@@ -108,3 +108,5 @@ _Avoid_: last page, latest messages, head (the oldest end).
 It is the app's and nothing else reads it, it holds one unbroken stretch of the transcript, it goes with the session, and it can be deleted at any time because the service still has everything ([0094](../adr/sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)).
 _Avoid_: transcript copy, offline store, history database.
 
+**Session marks** - What the person marks on a session: pinned, snoozed until a time, and what of it was seen (a turn not seen yet reads "Done"). The sessions service keeps them with the session, one set per server, and every front-end reads and writes them there ([0103](../adr/sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md)).
+_Avoid_: preferences (they are not the app's), flags, labels (those are GitHub's).

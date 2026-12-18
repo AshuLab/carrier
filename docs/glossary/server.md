@@ -58,3 +58,6 @@ _Avoid_: trusted device, paired device (nothing is paired), peer.
 
 **Login job** - The launchd job of the user that `carrier server install` makes: it starts the server at login and again after a crash, and a clean stop stays stopped until the next login or `carrier server start`. A server it keeps is supervised; one started by hand is not ([0073](../adr/server/0073-the-server-starts-at-login-through-a-launchd-job-that-restarts-it-only-after-a-crash.md)).
 _Avoid_: daemon, service (a service is a process of the server), startup item, login item (that is an app's).
+
+**Server code** - A QR code that a server shows (`carrier server status`, Settings › Server) with the address of its remote connection, and the token when the device is not an own device, so a phone adds the server by scanning it instead of typing.
+_Avoid_: pairing code (nothing is paired), invite.

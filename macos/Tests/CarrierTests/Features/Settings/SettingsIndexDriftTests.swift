@@ -8,6 +8,7 @@ import Testing
 /// index has to be carried by a view.
 @Suite struct SettingsIndexDriftTests {
     private static let sources = testPaths().sources
+    private static let appleSources = testPaths().appleSources
 
     /// The text of every Swift file of a folder of the sources and its subfolders; fewer than `minimum` files fails.
     static func text(in folder: URL, minimum: Int) throws -> String {
@@ -15,7 +16,7 @@ import Testing
     }
 
     private static func text(of folder: String, minimum: Int = 100) throws -> String {
-        try text(in: sources.appendingPathComponent(folder), minimum: minimum)
+        try text(in: (folder == "Carrier" ? sources : appleSources).appendingPathComponent(folder), minimum: minimum)
     }
 
     /// The views of the app and its pieces: the pages in `Carrier` and the rows, groups and selects they are made of in `CarrierUI`.
@@ -111,7 +112,7 @@ import Testing
     @Test func theGroupTheTitleAndTheDetailOfEveryRowAreKeysAndNeverWords() throws {
         // the words of the index are copy keys: the group of a `page(...)` call and the title and detail of a row tuple are names of keys, of one word or of many
         // every SettingsIndex*.swift: the rows of a page may live in an extension file of their own (SettingsIndex+Terminal.swift)
-        let folder = Self.sources.appendingPathComponent("CarrierCore/Settings")
+        let folder = Self.appleSources.appendingPathComponent("CarrierCore/Settings")
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("SettingsIndex") && $0.pathExtension == "swift" }.sorted { $0.path < $1.path }
         #expect(files.count >= 2, "SettingsIndex.swift and SettingsIndex+Terminal.swift were found")

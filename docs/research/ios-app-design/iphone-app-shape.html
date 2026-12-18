@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carrier for iPhone: shape of the app (v5)</title>
+<link rel="stylesheet" href="../macos-app-design/explorations/shared.css">
+<style>
+/* every class of this page is prefixed i- (shared.css already owns .row, .card, .dot…) */
+:root{--acc:#0a84ff;--r-row:14px}
+body.light{--acc:#007aff}
+.i-sec{margin-top:46px}
+.i-sec>h2{font-size:18px;margin:0 0 4px;font-weight:650}
+.i-strip{display:flex;gap:30px;overflow-x:auto;padding:10px 6px 20px;align-items:flex-start}
+.i-cap{width:320px;flex:none}
+.i-cap h3{margin:0 0 3px;font-size:13px;font-weight:650;display:flex;gap:6px;align-items:center}
+.i-cap h3 .i-n{width:18px;height:18px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:10px;color:var(--dim)}
+.i-cap p{margin:0 0 12px;color:var(--dim);font-size:12px;min-height:68px}
+.i-i{width:16px;height:16px;flex:none;display:inline-block;vertical-align:-3px}
+.i-i.s12{width:12px;height:12px;vertical-align:-1px}.i-i.s14{width:14px;height:14px;vertical-align:-2px}.i-i.s18{width:18px;height:18px}.i-i.s20{width:20px;height:20px}.i-i.s28{width:28px;height:28px}
+
+/* phone */
+.i-phone{width:320px;height:720px;border-radius:46px;background:var(--bg);box-shadow:var(--shadow),0 0 0 7px #2a2a2e;position:relative;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
+body.light .i-phone{box-shadow:var(--shadow),0 0 0 7px #c9c9d1}
+.i-status{height:44px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px;font-size:12.5px;font-weight:600}
+.i-island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:92px;height:26px;border-radius:14px;background:#000;z-index:3}
+.i-home{height:5px;width:116px;border-radius:3px;background:var(--text);opacity:.45;margin:8px auto 8px;flex:none}
+.i-nav{flex:none;height:44px;padding:0 12px;display:flex;align-items:center;gap:8px}
+.i-nav .i-ttl{flex:1;text-align:center;font-weight:650;font-size:15px;line-height:1.15}
+.i-nav .i-ttl small{display:block;font-size:11px;font-weight:400;color:var(--dim)}
+.i-btnc{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;color:var(--text);flex:none;position:relative}
+.i-btnc.i-acc{background:var(--acc);color:#fff}
+.i-btnc .i-cnt{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:var(--acc);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.i-large{padding:2px 18px 10px;flex:none}
+.i-large h1{margin:0;font-size:30px;font-weight:750;letter-spacing:-.025em;line-height:1.1}
+.i-large .i-sub{color:var(--dim);font-size:12.5px;margin-top:3px;display:flex;gap:6px;align-items:center}
+.i-sub .i-warn{color:var(--orange);font-weight:600}
+.i-scroll{flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column}
+.i-gap8{height:8px;flex:none}.i-gap16{height:16px;flex:none}.i-gap24{height:24px;flex:none}
+
+/* group labels and lists */
+.i-glabel{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--dim);margin:0 4px 6px}
+.i-glabel .i-i{color:var(--faint)}
+.i-glabel .i-r{margin-left:auto;color:var(--faint);font-weight:500}
+.i-list{background:var(--card);border-radius:var(--r-row);box-shadow:0 0 0 .5px var(--line) inset;overflow:hidden;flex:none}
+.i-row{display:flex;gap:11px;align-items:center;padding:0 12px;min-height:54px;position:relative}
+.i-row+.i-row::before{content:"";position:absolute;top:0;left:44px;right:0;border-top:.5px solid var(--line)}
+.i-row.i-flat{min-height:46px}
+.i-row .i-t{flex:1;min-width:0;padding:8px 0}
+.i-row .i-t b{display:block;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-row .i-t .i-meta{display:flex;gap:5px;align-items:center;color:var(--dim);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden}
+.i-row .i-t .i-meta .i-i{color:var(--faint)}
+.i-row .i-end{flex:none;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;display:flex;gap:4px;align-items:center}
+.i-row .i-end.i-needs{color:var(--orange);font-weight:650}
+.i-row .i-end.i-done{color:var(--green);font-weight:650}
+.i-row .i-chev{color:var(--faint);flex:none}
+.i-row.i-stale{opacity:.5}
+.i-row.i-sel{background:var(--sel)}
+
+/* state glyphs: never color alone, each has its own shape */
+.i-st{width:20px;height:20px;flex:none;display:grid;place-items:center}
+.i-ring{width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--acc) 25%,transparent);border-top-color:var(--acc);animation:i-spin 1s linear infinite}
+.i-stale .i-ring{animation:none}
+@keyframes i-spin{to{transform:rotate(360deg)}}
+.i-st.i-needs{color:var(--orange)}.i-st.i-done{color:var(--green)}.i-st.i-idle{color:var(--faint)}
+
+/* tiles and pills */
+.i-tile{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--card2);color:var(--text);position:relative}
+.i-tile.i-sm{width:22px;height:22px;border-radius:7px}
+.i-tile .i-sd{position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
+.i-hpill{display:inline-flex;gap:3px;align-items:center;padding:1px 6px 1px 4px;border-radius:99px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--hc) 20%,transparent);color:var(--hc)}
+.i-tag{display:inline-flex;padding:1px 6px;border-radius:99px;font-size:10.5px;font-weight:600;background:var(--card2);color:var(--dim)}
+.i-pv{width:13px;height:13px;flex:none;vertical-align:-2px}
+
+/* host header (By host): a title, not a boxed section */
+.i-host{display:flex;align-items:center;gap:8px;margin:0 4px 8px;height:24px}
+.i-host .i-hico{position:relative;color:var(--hc);display:grid;place-items:center}
+.i-host .i-hico .i-sd{position:absolute;right:-3px;bottom:-2px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
+.i-host b{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.i-host .i-hs{font-size:11.5px;color:var(--orange);font-weight:550;white-space:nowrap}
+.i-host .i-acts{margin-left:auto;display:flex;gap:12px;color:var(--faint)}
+.i-ws{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);font-weight:600;margin:12px 4px 6px}
+.i-ws .i-i{color:var(--faint)}
+.i-ws .i-r{margin-left:auto;color:var(--faint)}
+
+/* swipe */
+.i-swipe{display:flex;position:relative}
+.i-swipe .i-row{flex:1;transform:translateX(-150px);background:var(--card)}
+.i-swipe .i-acts{position:absolute;right:0;top:0;bottom:0;display:flex}
+.i-swipe .i-acts span{width:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font-size:10px;font-weight:600}
+
+/* foot rows */
+.i-foot{display:flex;gap:10px;margin-top:auto;padding-top:12px}
+.i-foot div{flex:1;background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line) inset;padding:9px 11px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:12.5px}
+.i-foot div .i-c{margin-left:auto;color:var(--faint);font-weight:500}
+.i-note{color:var(--faint);font-size:11.5px;text-align:center;margin:10px 0 0}
+.i-note b{color:var(--acc);font-weight:600}
+
+/* banners */
+.i-strip-warn{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange);border-radius:12px;padding:9px 11px;font-size:11.5px;font-weight:550;flex:none}
+
+/* onboarding: centered column, like the Mac's first-run flow */
+.i-ob{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 22px}
+.i-appicon{width:88px;height:88px;border-radius:21px;background:linear-gradient(150deg,#3a3a3f,#141416);display:grid;place-items:center;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 .5px rgba(255,255,255,.15) inset;position:relative}
+.i-appicon.i-s64{width:64px;height:64px;border-radius:15px}
+.i-appicon svg{width:60%;height:auto}
+.i-appicon .i-ok{position:absolute;right:-8px;bottom:-6px;width:28px;height:28px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;box-shadow:0 0 0 3px var(--bg)}
+.i-obh{font-size:24px;font-weight:750;letter-spacing:-.02em;margin:18px 0 6px;line-height:1.15}
+.i-obh.i-md{font-size:21px;margin-top:6px}
+.i-obl{font-size:13.5px;color:var(--dim);line-height:1.4;max-width:260px}
+.i-main{display:inline-flex;gap:6px;align-items:center;justify-content:center;background:var(--acc);color:#fff;font-weight:650;border-radius:99px;padding:13px 24px;font-size:14.5px;min-width:200px}
+.i-ghost{color:var(--acc);font-weight:600;font-size:13.5px;padding:10px}
+.i-obnav{display:flex;gap:10px;align-items:center;justify-content:center;padding:6px 0 2px;flex:none}
+.i-obnav .i-btnc{width:46px;height:46px}
+.i-steps{display:flex;gap:6px;justify-content:center;padding:12px 0 0;flex:none}
+.i-steps i{width:6px;height:6px;border-radius:3px;background:var(--card2)}
+.i-steps i.on{width:18px;background:var(--acc)}
+.i-obrows{width:100%;text-align:left;margin-top:20px}
+.i-obrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0}
+.i-obrow+.i-obrow{border-top:.5px solid var(--line)}
+.i-obrow .i-t{flex:1;min-width:0}
+.i-obrow .i-t b{font-weight:600;display:block}
+.i-obrow .i-t span{color:var(--dim);font-size:11.5px;display:block;margin-top:1px}
+.i-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:650;white-space:nowrap;flex:none}
+.i-badge.g{background:color-mix(in srgb,var(--green) 20%,transparent);color:var(--green)}
+.i-badge.o{background:color-mix(in srgb,var(--orange) 20%,transparent);color:var(--orange)}
+.i-badge.n{background:var(--card2);color:var(--dim)}
+.i-spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--card2);border-top-color:var(--dim);animation:i-spin .9s linear infinite}
+.i-cmd{display:flex;align-items:center;gap:6px;margin-top:8px;background:var(--card2);border-radius:9px;padding:6px 6px 6px 9px;font-family:var(--mono);font-size:10.5px;color:var(--text)}
+.i-cmd span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-cmd em{font-style:normal;width:24px;height:22px;border-radius:6px;background:var(--card);display:grid;place-items:center;color:var(--dim);font-family:var(--font)}
+.i-field{display:flex;gap:8px;align-items:center;background:var(--card2);border-radius:12px;padding:12px;text-align:left;width:100%}
+.i-field .i-i{color:var(--faint)}
+.i-field span{flex:1;min-width:0;font-family:var(--mono);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-field .i-ph{color:var(--faint);font-family:var(--font);font-size:13px}
+.i-flabel{font-size:11.5px;font-weight:600;color:var(--dim);margin:16px 4px 6px;align-self:flex-start}
+.i-icons{display:flex;gap:6px;width:100%}
+.i-icons span{flex:1;height:36px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--dim)}
+.i-icons span.on{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);box-shadow:0 0 0 1.5px var(--acc) inset}
+.i-diag{width:100%;margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:0}
+.i-dnode{width:100%;display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:11px 12px;text-align:left;box-shadow:0 0 0 .5px var(--line) inset}
+.i-dnode b{display:block;font-weight:600}.i-dnode span{display:block;color:var(--dim);font-size:11.5px}
+.i-dlink{height:22px;border-left:2px dashed var(--line);position:relative}
+.i-dlink small{position:absolute;left:10px;top:3px;font-size:10.5px;color:var(--faint);white-space:nowrap}
+
+/* sheets and pushed views */
+.i-dim{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:4}
+.i-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.35);padding:8px 16px 0;display:flex;flex-direction:column;z-index:5}
+.i-grab{width:38px;height:5px;border-radius:3px;background:var(--faint);margin:0 auto 6px;opacity:.6}
+.i-shead{display:flex;align-items:center;height:40px;margin-bottom:6px}
+.i-shead b{flex:1;text-align:center;font-size:15px}
+.i-shead span{color:var(--acc);font-weight:600;font-size:13.5px;min-width:44px}
+.i-seg{display:flex;background:var(--card2);border-radius:10px;padding:2px;flex:none}
+.i-seg span{flex:1;text-align:center;padding:6px 4px;border-radius:8px;font-size:12px;font-weight:550;color:var(--dim);display:flex;gap:4px;justify-content:center;align-items:center}
+.i-seg span.on{background:var(--card2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25);background:var(--bg)}
+body.light .i-seg span.on{background:#fff}
+.i-chips{display:flex;gap:6px;flex-wrap:wrap}
+.i-chip{display:inline-flex;gap:5px;align-items:center;background:var(--card2);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:550}
+.i-chip.on{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.i-search{display:flex;gap:7px;align-items:center;background:var(--card2);border-radius:11px;padding:9px 11px;color:var(--faint);flex:none}
+.i-search.on{color:var(--text)}
+.i-search .i-x{margin-left:auto;color:var(--faint)}
+.i-fchips{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 10px;flex:none}
+.i-fchips .i-chip{padding:4px 6px 4px 10px;font-size:11.5px}
+
+/* new session */
+.i-pick{display:flex;gap:11px;align-items:center;padding:0 12px;min-height:58px;position:relative}
+.i-pick+.i-pick::before{content:"";position:absolute;top:0;left:53px;right:0;border-top:.5px solid var(--line)}
+.i-pick .i-k{font-size:11px;color:var(--faint);font-weight:600;display:block}
+.i-pick .i-t{flex:1;min-width:0}
+.i-pick .i-t b{font-weight:600;font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-pick .i-t span{color:var(--dim);font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-plan{display:flex;flex-direction:column;gap:0;padding:2px 4px}
+.i-plan div{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:12px;color:var(--dim)}
+.i-plan div .i-i{color:var(--faint);margin-top:1px}
+.i-plan div b{color:var(--text);font-weight:600;display:block;font-size:12.5px}
+.i-composer{flex:none;margin:8px 12px 0;background:var(--card2);border-radius:22px;padding:8px 8px 8px 14px;display:flex;align-items:flex-end;gap:8px;box-shadow:0 0 0 .5px var(--line) inset}
+.i-composer .i-in{flex:1;color:var(--faint);padding:5px 0;font-size:13px;line-height:1.35}
+.i-composer .i-in.i-typed{color:var(--text)}
+.i-send{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.i-send.i-stop{background:var(--text);color:var(--bg)}
+.i-send.i-off{background:var(--card2);color:var(--faint)}
+.i-plus{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--dim);flex:none;margin-left:-6px}
+
+/* chat */
+.i-feed{flex:1;overflow:hidden;padding:4px 16px 0;display:flex;flex-direction:column;gap:12px}
+.i-user{align-self:flex-end;max-width:84%;background:var(--card2);border-radius:18px 18px 5px 18px;padding:9px 12px;line-height:1.4}
+.i-text{line-height:1.5;font-size:13.5px}
+.i-fold{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line) inset;overflow:hidden;flex:none}
+.i-fhead{height:34px;display:flex;align-items:center;gap:8px;padding:0 11px}
+.i-fhead b{font-weight:600}
+.i-fhead .i-sum{color:var(--dim);font-size:12px}
+.i-fhead .i-time{color:var(--faint);font-size:11.5px;margin-left:auto;font-variant-numeric:tabular-nums}
+.i-fhead .i-chev{color:var(--faint)}
+.i-fold.i-live{box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent) inset}
+.i-step{display:flex;gap:8px;align-items:center;padding:5px 11px 5px 15px;font-size:12px}
+.i-step .i-i{color:var(--faint)}
+.i-step b{font-weight:600}
+.i-step .i-subj{font-family:var(--mono);font-size:11px;color:var(--dim);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-step .i-res{color:var(--faint);font-size:11px}
+.i-step:last-child{padding-bottom:9px}
+.i-ask{background:color-mix(in srgb,var(--orange) 11%,transparent);border-radius:14px;padding:12px;box-shadow:0 0 0 .5px color-mix(in srgb,var(--orange) 35%,transparent) inset;flex:none}
+.i-ask .i-ah{display:flex;gap:8px;align-items:center;font-weight:650;color:var(--orange)}
+.i-ask .i-cmdline{font-family:var(--mono);font-size:11.5px;background:var(--card2);border-radius:8px;padding:8px 10px;margin:9px 0 10px}
+.i-ask .i-opts{display:flex;gap:6px}
+.i-ask .i-opts span{flex:1;text-align:center;background:var(--card2);border-radius:10px;padding:8px 0;font-size:12.5px;font-weight:600}
+.i-ask .i-opts span.i-pri{background:var(--orange);color:#fff}
+
+/* folders */
+.i-tree{font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre;background:var(--card);border-radius:14px;padding:14px 18px;overflow:auto;box-shadow:0 0 0 .5px var(--line) inset;max-width:760px}
+.i-tree .c{color:var(--faint)}.i-tree .n{color:var(--green)}.i-tree .m{color:var(--orange)}
+.i-q{max-width:900px;color:var(--dim)}
+.i-q li{margin-bottom:7px}.i-q b{color:var(--text)}
+.i-changes{max-width:900px;color:var(--dim);margin:0 0 6px;padding-left:18px}
+.i-changes li{margin-bottom:4px}.i-changes b{color:var(--text)}
+
+/* ---- Liquid Glass (iOS 27): only the layer of controls (bar buttons, message box, sheets, segmented, search in a bar, main buttons); rows and cards of content stay solid ---- */
+.i-btnc,.i-composer,.i-seg,.i-sheet,.i-nav .i-search,.i-main,.i-obnav .i-btnc{
+  background:color-mix(in srgb,var(--text) 9%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(1.9);backdrop-filter:blur(16px) saturate(1.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.06),inset 0 0 0 .5px rgba(255,255,255,.16),0 8px 24px rgba(0,0,0,.28)}
+body.light .i-btnc,body.light .i-composer,body.light .i-seg,body.light .i-sheet,body.light .i-nav .i-search,body.light .i-obnav .i-btnc{
+  background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(0,0,0,.08),0 8px 24px rgba(30,30,60,.14)}
+/* tinted glass: the one accent action */
+.i-btnc.i-acc,.i-main,.i-send{background:color-mix(in srgb,var(--acc) 82%,transparent);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.12),0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent)}
+.i-send.i-stop{background:color-mix(in srgb,var(--text) 88%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(0,0,0,.3)}
+.i-send.i-off{background:color-mix(in srgb,var(--text) 10%,transparent);box-shadow:none}
+.i-seg span.on{background:color-mix(in srgb,var(--text) 16%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+body.light .i-seg span.on{background:#fff}
+/* sheets float, inset from the edges */
+.i-sheet{left:7px;right:7px;bottom:7px;border-radius:38px;padding:8px 18px 14px}
+/* the message box floats over the feed, which scrolls under it */
+.i-composer{position:relative;z-index:2;margin:-58px 12px 0;border-radius:24px}
+.i-feed{padding-bottom:62px}
+.i-composer.i-big{flex-direction:column;align-items:stretch;gap:8px;padding:12px 10px 10px 14px;margin-top:0}
+.i-composer.i-big .i-in{padding:0 4px 0 0;font-size:13.5px}
+.i-cbar{display:flex;gap:6px;align-items:center;margin-left:-4px}
+.i-cchip{white-space:nowrap;display:inline-flex;gap:5px;align-items:center;padding:5px 9px;border-radius:99px;font-size:11.5px;font-weight:600;color:var(--dim);background:color-mix(in srgb,var(--text) 8%,transparent)}
+
+/* approvals */
+.i-choices{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.i-choices>span{display:flex;gap:8px;align-items:center;background:var(--card2);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600}
+.i-choices>span.i-pri{background:var(--orange);color:#fff}
+.i-decided{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:550}
+.i-decided .mono{font-size:11px}
+.i-radio{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1.5px var(--faint) inset;flex:none}
+.i-radio.on{box-shadow:0 0 0 6px var(--acc) inset}
+.i-md{font-size:12.5px;line-height:1.5;margin-top:8px}
+.i-md b{font-size:13.5px}.i-md ol{margin:4px 0 4px;padding-left:18px}
+.i-md code,.i-plan code{font-family:var(--mono);font-size:11px;background:var(--card2);padding:0 4px;border-radius:4px}
+/* step detail */
+.i-detail{margin:2px 10px 8px 37px;display:flex;flex-direction:column;gap:4px}
+.i-dh{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+.i-code{background:var(--card2);border-radius:8px;padding:7px 9px;font-family:var(--mono);font-size:10.5px;line-height:1.55;overflow:hidden;white-space:nowrap}
+.i-code.i-ln{display:grid;grid-template-columns:auto 1fr;column-gap:9px}
+.i-code.i-ln i{font-style:normal;color:var(--faint);text-align:right}
+.i-code span{overflow:hidden;text-overflow:ellipsis}
+.i-err{color:var(--red)}
+.i-more{color:var(--acc);font-size:12px;font-weight:600;padding:2px 0}
+.i-diff{font-family:var(--mono);font-size:10.5px;line-height:1.75;overflow:hidden}
+.i-diff div{display:flex;white-space:nowrap;padding-right:10px}
+.i-diff i{font-style:normal;color:var(--faint);width:34px;text-align:right;padding-right:10px;flex:none}
+.i-diff .a{background:color-mix(in srgb,var(--green) 16%,transparent)}
+.i-diff .d{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.i-diff .h{color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);padding-left:16px;margin:4px 0}
+.i-out .d{background:none;color:var(--red)}
+/* servers */
+.i-toggle{width:44px;height:26px;border-radius:13px;background:var(--card2);position:relative;flex:none}
+.i-toggle::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.i-toggle.on{background:var(--green)}.i-toggle.on::after{left:20px}
+/* empty states */
+.i-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 28px 60px;gap:6px}
+.i-empty b,.i-ecard b{font-size:16px;font-weight:700;margin-top:8px}
+.i-empty>span,.i-ecard>span{color:var(--dim);font-size:12.5px;line-height:1.45}
+.i-eico{width:60px;height:60px;border-radius:18px;background:var(--card2);display:grid;place-items:center;color:var(--dim)}
+.i-ecard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:var(--card);border-radius:18px;padding:18px 16px;box-shadow:0 0 0 .5px var(--line) inset;flex:none}
+.i-notice{flex:none;margin:8px 12px 0;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:22px;background:color-mix(in srgb,var(--text) 9%,transparent);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 .5px rgba(255,255,255,.14)}
+.i-notice div{flex:1}.i-notice b{display:block;font-size:12.5px}.i-notice div span{color:var(--dim);font-size:11.5px}
+/* context menu (glass) */
+.i-menu{margin:10px 40px 0 0;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.14),0 20px 50px rgba(0,0,0,.45)}
+.i-menu>div{display:flex;gap:11px;align-items:center;padding:11px 14px;font-size:13.5px}
+.i-menu>div+div{border-top:.5px solid var(--line)}
+.i-menu>div.sep{border-top:6px solid color-mix(in srgb,var(--text) 6%,transparent)}
+.i-menu>div.red{color:var(--red)}
+.i-menu>div.off{color:var(--faint)}
+.i-menu small{display:block;font-size:11px;color:var(--faint)}
+.i-menu .i-mhead{font-size:12px;font-weight:600;background:color-mix(in srgb,var(--text) 5%,transparent)}
+
+/* around the chat */
+.i-queued{flex:none;margin:0 12px;display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 40%,transparent);position:relative;z-index:3;margin-top:-64px;margin-bottom:0}
+.i-queued div{flex:1;min-width:0}.i-queued small{display:block;font-size:10.5px;color:var(--acc);font-weight:600}.i-queued span{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.i-queued + .i-composer.i-big{margin-top:8px}
+.i-tabs{display:flex;gap:6px}
+.i-tabs span{flex:1;display:flex;gap:6px;justify-content:center;align-items:center;padding:9px;border-radius:12px;font-weight:600;font-size:12.5px;color:var(--dim);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.i-tabs span.on{color:var(--text);background:color-mix(in srgb,var(--text) 14%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.i-access span.on{color:#fff;background:var(--t)}
+.i-btn2{display:inline-flex;gap:6px;align-items:center;padding:8px 13px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--card2)}
+.i-btn2.pri{background:var(--acc);color:#fff}
+.i-pill-top{position:absolute;top:96px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:7px;align-items:center;padding:6px 12px;border-radius:99px;font-size:11.5px;font-weight:600;color:var(--dim);background:color-mix(in srgb,var(--text) 10%,transparent);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 .5px rgba(255,255,255,.14),0 6px 18px rgba(0,0,0,.3);white-space:nowrap}
+.i-jump{position:relative;z-index:3;align-self:center;margin:-108px auto 62px;display:flex;gap:6px;align-items:center;padding:7px 13px;border-radius:99px;font-size:12px;font-weight:650;color:#fff;background:color-mix(in srgb,var(--acc) 85%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 18px rgba(0,0,0,.35)}
+
+.i-perm{border-collapse:collapse;max-width:1100px;font-size:12.5px;margin-top:6px}
+.i-perm th{text-align:left;color:var(--faint);font-weight:600;font-size:11.5px;padding:8px 12px;border-bottom:.5px solid var(--line)}
+.i-perm td{padding:10px 12px;border-bottom:.5px solid var(--line);vertical-align:top;color:var(--dim)}
+.i-perm td b{color:var(--text);display:block}
+.i-perm td .mono{font-size:10.5px;color:var(--faint)}
+</style>
+</head>
+<body>
+<!--SPRITE--><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="lu-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol><symbol id="lu-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1" />
+  <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+  <path d="M10 12h4" /></symbol><symbol id="lu-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" />
+  <path d="m19 12-7 7-7-7" /></symbol><symbol id="lu-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" /></symbol><symbol id="lu-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></symbol><symbol id="lu-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7" />
+  <path d="M12 19V5" /></symbol><symbol id="lu-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" /></symbol><symbol id="lu-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18V5" />
+  <path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4" />
+  <path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294" />
+  <path d="M17.996 5.125a4 4 0 012.526 5.77" />
+  <path d="M18 18a4 4 0 002-7.465" />
+  <path d="M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517" />
+  <path d="M6 18a4 4 0 01-2-7.465" />
+  <path d="M6.004 5.125a4 4 0 00-2.526 5.77" /></symbol><symbol id="lu-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="lu-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></symbol><symbol id="lu-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></symbol><symbol id="lu-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></symbol><symbol id="lu-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /></symbol><symbol id="lu-circle-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M12 8v8" />
+  <path d="m8 12 4 4 4-4" /></symbol><symbol id="lu-circle-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" /></symbol><symbol id="lu-circle-dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1" />
+  <circle cx="12" cy="12" r="10" /></symbol><symbol id="lu-circle-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <rect x="9" y="9" width="6" height="6" rx="1" /></symbol><symbol id="lu-circle-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" /></symbol><symbol id="lu-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /></symbol><symbol id="lu-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M12 6v6l4 2" /></symbol><symbol id="lu-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></symbol><symbol id="lu-cloud-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057" />
+  <path d="M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78" />
+  <path d="m2 2 20 20" /></symbol><symbol id="lu-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="lu-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2" />
+  <path d="M12 2v2" />
+  <path d="M17 20v2" />
+  <path d="M17 2v2" />
+  <path d="M2 12h2" />
+  <path d="M2 17h2" />
+  <path d="M2 7h2" />
+  <path d="M20 12h2" />
+  <path d="M20 17h2" />
+  <path d="M20 7h2" />
+  <path d="M7 20v2" />
+  <path d="M7 2v2" />
+  <rect x="4" y="4" width="16" height="16" rx="2" />
+  <rect x="8" y="8" width="8" height="8" rx="1" /></symbol><symbol id="lu-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" /></symbol><symbol id="lu-external-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6" />
+  <path d="M10 14 21 3" />
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol><symbol id="lu-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+  <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+  <path d="m2 2 20 20" /></symbol><symbol id="lu-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" /></symbol><symbol id="lu-file-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="m14.5 12.5-5 5" />
+  <path d="m9.5 12.5 5 5" /></symbol><symbol id="lu-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol><symbol id="lu-git-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3" />
+  <circle cx="18" cy="6" r="3" />
+  <circle cx="6" cy="18" r="3" /></symbol><symbol id="lu-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+  <path d="M2 12h20" /></symbol><symbol id="lu-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
+  <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" />
+  <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" />
+  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></symbol><symbol id="lu-hard-drive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16h.01" />
+  <path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+  <path d="M21.946 12.013H2.054" />
+  <path d="M6 16h.01" /></symbol><symbol id="lu-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" /></symbol><symbol id="lu-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol><symbol id="lu-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01" />
+  <path d="M3 12h.01" />
+  <path d="M3 19h.01" />
+  <path d="M8 5h13" />
+  <path d="M8 12h13" />
+  <path d="M8 19h13" /></symbol><symbol id="lu-list-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20" />
+  <path d="M6 12h12" />
+  <path d="M9 19h6" /></symbol><symbol id="lu-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="lu-lock-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 9.9-1" /></symbol><symbol id="lu-maximize-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6" />
+  <path d="m21 3-7 7" />
+  <path d="m3 21 7-7" />
+  <path d="M9 21H3v-6" /></symbol><symbol id="lu-message-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></symbol><symbol id="lu-messages-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+  <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" /></symbol><symbol id="lu-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2" />
+  <line x1="8" x2="16" y1="21" y2="21" />
+  <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="lu-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+  <path d="m15 5 4 4" /></symbol><symbol id="lu-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></symbol><symbol id="lu-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" />
+  <path d="M12 5v14" /></symbol><symbol id="lu-refresh-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" /></symbol><symbol id="lu-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" /></symbol><symbol id="lu-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" /></symbol><symbol id="lu-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" /></symbol><symbol id="lu-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" /></symbol><symbol id="lu-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+  <path d="M20 2v4" />
+  <path d="M22 4h-4" />
+  <circle cx="4" cy="20" r="2" /></symbol><symbol id="lu-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" /></symbol><symbol id="lu-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" /></symbol><symbol id="lu-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2" />
+  <line x1="12" x2="15" y1="14" y2="11" />
+  <circle cx="12" cy="14" r="8" /></symbol><symbol id="lu-trash-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6" />
+  <path d="M14 11v6" />
+  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+  <path d="M3 6h18" />
+  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="lu-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" /></symbol><symbol id="lu-undo-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" />
+  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></symbol><symbol id="lu-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" /></symbol><symbol id="pv-antigravity" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"></path></symbol><symbol id="pv-claude" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"></path></symbol><symbol id="pv-codex" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"></path></symbol><symbol id="carrier-mark" viewBox="11 19 498 243">
+<path d="M11 176.95H100.141C105.683 176.951 111.028 174.9 115.147 171.193L187.497 106.031C202.94 92.1218 222.985 84.4242 243.767 84.4231H427.776C433.318 84.4244 438.664 82.3735 442.783 78.6658L509.031 19H243.767C206.821 19.001 171.185 32.6849 143.73 57.4127L11 176.95Z" fill="currentColor"/>
+<path d="M156.775 196.577L218.762 140.752C225.625 134.573 234.532 131.154 243.766 131.154H307.698C309.21 131.153 310.687 131.612 311.934 132.469C313.18 133.326 314.138 134.541 314.679 135.953C315.221 137.366 315.321 138.91 314.967 140.381C314.613 141.852 313.822 143.18 312.697 144.192L267.192 185.175C266.21 186.06 265.519 187.222 265.21 188.508C264.902 189.794 264.99 191.143 265.464 192.378C265.937 193.612 266.774 194.675 267.863 195.424C268.952 196.174 270.243 196.576 271.565 196.577H308.305C313.846 196.576 319.192 198.626 323.311 202.334L389.55 262H243.766C234.532 262 225.625 258.581 218.762 252.402L156.775 196.577Z" fill="currentColor"/>
+<path d="M333.664 196.577H382.842C386.075 196.577 389.194 197.776 391.597 199.942L460.508 262H411.331C408.097 261.999 404.978 260.801 402.576 258.635L333.664 196.577Z" fill="currentColor"/>
+<path d="M404.622 196.577H431.364C434.598 196.577 437.717 197.776 440.12 199.942L509.031 262H482.279C479.049 261.997 475.933 260.799 473.534 258.635L404.622 196.577Z" fill="currentColor"/>
+</symbol></svg><!--/SPRITE-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="qr-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol></svg>
+<h1>Carrier for iPhone · v5</h1>
+<div class="sub">Prototype, nothing built. Sessions and chat for all your servers over Tailscale. The server can be a Mac or a headless Linux machine: the app assumes neither. Same icons (Lucide from the repo), same states and same behavior as the Mac sidebar.</div>
+<div class="bar"><button class="tog" onclick="document.body.classList.toggle('light')">Light / dark</button></div>
+<ul class="i-changes">
+<li><b>Onboarding</b> with the Mac's pattern: centered column, icon, title and one line, a single accent button, rows with a 30 pt tile and the state in a Badge with a word.</li>
+<li><b>Liquid Glass</b> on the controls layer: bar buttons, the message box, sheets, segmented controls and the main button. Content rows and cards stay solid, as Apple asks: content passes under the glass.</li>
+<li><b>Server, not Mac:</b> each host is named and has its icon (the Remote Hosts ones), and the text says “server”.</li>
+<li><b>Sessions</b> with the sidebar's behavior: several hosts, By host, pinned, filter (state, agent, host), search, swipe for Pin, Snooze and Archive, Snoozed and Archive, a host that does not answer.</li>
+<li><b>New in v5:</b> permissions and declarations (section 12); Tailscale in onboarding without a state; QR to add a server.</li>
+<li><b>v4:</b> around the chat (queued message, switch agent from the chip, setup that fails, returning to the app); each session's box carries the agent chip.</li>
+<li><b>v3:</b> needs you (permission, question, plan), step detail, Servers with Face ID, empty states and errors, press-and-hold menu.</li>
+<li><b>New session:</b> project first, from all hosts; then write, with branch and agent defaults inside the message box.</li>
+</ul>
+
+<!-- ============================== ONBOARDING ============================== -->
+<div class="i-sec">
+<h2>1. Onboarding</h2>
+<div class="sub">Four steps. No “Skip”: without a server the app has nothing to show. After the first server the app always opens on Sessions.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>Welcome</h3><p>Same as step 1 on the Mac: icon, title, one line and Continue.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-ob" style="justify-content:center">
+  <div class="i-appicon"><svg><use href="#carrier-mark"/></svg></div>
+  <div class="i-obh">Carrier on your iPhone</div>
+  <div class="i-obl">Follow and answer your servers' sessions, wherever you are.</div>
+</div>
+<div class="i-obnav"><span class="i-main">Continue <svg class="i-i s14"><use href="#lu-arrow-right"/></svg></span></div>
+<div class="i-steps"><i class="on"></i><i></i><i></i><i></i></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>What you need</h3><p>Like “Agents &amp; programs”, but without states: iOS does not let you see whether another app (Tailscale) is on. It is a reminder; the real test is step 3.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-ob" style="padding-top:22px">
+  <div class="i-obh i-md">Before connecting</div>
+  <div class="i-obl">Sessions run on your server. The iPhone reaches it over Tailscale.</div>
+  <div class="i-obrows">
+    <div class="i-obrow"><span class="i-tile"><svg class="i-i s18"><use href="#lu-globe"/></svg></span>
+      <div class="i-t"><b>Tailscale on this iPhone</b><span>On, with the same account as the server.</span><span class="i-btn2" style="margin-top:8px;display:inline-flex"><svg class="i-i s14"><use href="#lu-external-link"/></svg>Open Tailscale</span></div></div>
+    <div class="i-obrow"><span class="i-tile"><svg class="i-i s18"><use href="#lu-server"/></svg></span>
+      <div class="i-t"><b>Carrier server</b><span>On a Mac or on Linux. Run it once on the server:</span>
+        <div class="i-cmd"><span>carrier server install --listen tailscale</span><em><svg class="i-i s12"><use href="#lu-copy"/></svg></em></div>
+        <span style="margin-top:6px">On a Mac with the app: Settings › Server › Allow other devices to connect.</span></div></div>
+  </div>
+</div>
+<div class="i-obnav"><span class="i-btnc"><svg class="i-i s18"><use href="#lu-arrow-left"/></svg></span><span class="i-main">Continue <svg class="i-i s14"><use href="#lu-arrow-right"/></svg></span></div>
+<div class="i-steps"><i></i><i class="on"></i><i></i><i></i></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>Add the server</h3><p>The server's QR fills in the address (typing it is the alternative). It tests itself; if it does not answer: “Is Tailscale on?”. The token, only if the server asks for it.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-ob" style="padding-top:10px">
+  <div class="i-obh i-md">Your server</div>
+  <div class="i-obl">Scan the code the server shows, or type the address.</div>
+  <div class="i-gap16"></div>
+  <span class="i-btn2" style="width:100%;justify-content:center;padding:11px"><svg class="i-i"><use href="#qr-code"/></svg>Scan code</span>
+  <div class="i-flabel">Address</div>
+  <div class="i-field"><svg class="i-i"><use href="#lu-link"/></svg><span>studio.tail3f2a.ts.net:47770</span></div>
+  <div class="i-flabel">Name and icon</div>
+  <div class="i-field"><svg class="i-i"><use href="#lu-pencil"/></svg><span style="font-family:var(--font);font-size:13px">studio</span></div>
+  <div class="i-gap8"></div>
+  <div class="i-icons"><span class="on"><svg class="i-i s18"><use href="#lu-monitor"/></svg></span><span><svg class="i-i s18"><use href="#lu-server"/></svg></span><span><svg class="i-i s18"><use href="#lu-hard-drive"/></svg></span><span><svg class="i-i s18"><use href="#lu-cloud"/></svg></span><span><svg class="i-i s18"><use href="#lu-cpu"/></svg></span><span><svg class="i-i s18"><use href="#lu-ellipsis"/></svg></span></div>
+  <div class="i-obrows" style="margin-top:12px">
+    <div class="i-obrow" style="padding:8px 0;align-items:center"><div class="i-t"><b style="font-weight:500">Answers</b></div><span class="i-badge g">Ready</span></div>
+    <div class="i-obrow" style="padding:8px 0;align-items:center"><div class="i-t"><b style="font-weight:500">Lets you in</b><span>Your own device on Tailscale: no token.</span></div><span class="i-badge g">Ready</span></div>
+    <div class="i-obrow" style="padding:8px 0;align-items:center"><div class="i-t"><b style="font-weight:500">Sessions</b></div><span class="i-badge n"><i class="i-spin"></i>Checking</span></div>
+  </div>
+</div>
+<div class="i-obnav"><span class="i-btnc"><svg class="i-i s18"><use href="#lu-arrow-left"/></svg></span><span class="i-main" style="opacity:.45">Add server</span></div>
+<div class="i-steps"><i></i><i></i><i class="on"></i><i></i></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">4</span>Done</h3><p>Like the last step on the Mac: the icon with the check and the diagram of how it fits together, now with the iPhone on top.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-ob" style="padding-top:24px">
+  <div class="i-appicon i-s64"><svg><use href="#carrier-mark"/></svg><span class="i-ok"><svg class="i-i s14"><use href="#lu-check"/></svg></span></div>
+  <div class="i-obh i-md" style="margin-top:16px">All set</div>
+  <div class="i-obl">Here is how it fits.</div>
+  <div class="i-diag">
+    <div class="i-dnode"><span class="i-tile"><svg class="i-i s18"><use href="#lu-message-square"/></svg></span><div><b>This iPhone</b><span>You follow and answer.</span></div></div>
+    <div class="i-dlink"><small>Tailscale</small></div>
+    <div class="i-dnode"><span class="i-tile" style="color:#0a84ff"><svg class="i-i s18"><use href="#lu-monitor"/></svg></span><div><b>studio</b><span>Runs your sessions · 6 open</span></div></div>
+    <div class="i-dlink"></div>
+    <div class="i-dnode"><span class="i-tile"><svg class="i-i s18"><use href="#lu-bot"/></svg></span><div><b>Agents</b><span style="display:flex;gap:6px;align-items:center"><svg class="i-pv"><use href="#pv-claude"/></svg>Claude <svg class="i-pv"><use href="#pv-codex"/></svg>Codex · on each server</span></div></div>
+  </div>
+</div>
+<div class="i-obnav"><span class="i-main">Get started</span></div>
+<div class="i-steps"><i></i><i></i><i></i><i class="on"></i></div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== SESSIONS ============================== -->
+<div class="i-sec">
+<h2>2. Sessions</h2>
+<div class="sub">The Mac sidebar's rules (<span class="mono">sidebarSessions</span>, <span class="mono">SessionFilter</span>), drawn for the finger. With a single host, no host UI appears.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>All, By host</h3><p>Pinned on top with its host. Each host with its icon, color and status dot, and its workspaces inside. The one that does not answer is dimmed.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-server"/></svg></span><span style="flex:1"></span><span class="i-btnc"><svg class="i-i"><use href="#lu-search"/></svg></span><span class="i-btnc"><svg class="i-i"><use href="#lu-list-filter"/></svg></span><span class="i-btnc i-acc"><svg class="i-i"><use href="#lu-plus"/></svg></span></div>
+<div class="i-large"><h1>Sessions</h1><div class="i-sub">7 open · <span class="i-warn">1 needs you</span></div></div>
+<div class="i-scroll">
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-pin"/></svg>Pinned</div>
+  <div class="i-list">
+    <div class="i-row"><span class="i-st i-needs"><svg class="i-i s18"><use href="#lu-hand"/></svg></span><div class="i-t"><b>Migrate auth to tokens</b><div class="i-meta"><svg class="i-i s12"><use href="#lu-git-branch"/></svg>feat/auth<span class="i-hpill" style="--hc:#0a84ff"><svg class="i-i s12"><use href="#lu-monitor"/></svg>studio</span></div></div><span class="i-end i-needs">Needs you</span></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-host" style="--hc:#0a84ff"><span class="i-hico"><svg class="i-i s18"><use href="#lu-monitor"/></svg><span class="i-sd" style="background:var(--green)"></span></span><b>studio</b><span class="i-acts"><svg class="i-i"><use href="#lu-ellipsis"/></svg><svg class="i-i"><use href="#lu-chevron-down"/></svg></span></div>
+  <div class="i-ws" style="margin-top:0"><svg class="i-i s12"><use href="#lu-folder"/></svg>carrier<span class="i-r"><svg class="i-i s14"><use href="#lu-plus"/></svg></span></div>
+  <div class="i-list">
+    <div class="i-row"><span class="i-st"><span class="i-ring"></span></span><div class="i-t"><b>FoldCard unification</b><div class="i-meta"><svg class="i-pv"><use href="#pv-claude"/></svg><svg class="i-i s12"><use href="#lu-git-branch"/></svg>fold-card</div></div><span class="i-end">2 m</span></div>
+    <div class="i-swipe"><div class="i-row"><span class="i-st i-done"><svg class="i-i s18"><use href="#lu-circle-check"/></svg></span><div class="i-t"><b>Release 0.36.0</b><div class="i-meta"><svg class="i-pv"><use href="#pv-codex"/></svg><svg class="i-i s12"><use href="#lu-folder"/></svg>base folder</div></div><span class="i-end i-done">Done</span></div>
+      <div class="i-acts"><span style="background:#8e8e93"><svg class="i-i s18"><use href="#lu-pin"/></svg>Pin</span><span style="background:var(--purple)"><svg class="i-i s18"><use href="#lu-clock"/></svg>Snooze</span><span style="background:var(--acc)"><svg class="i-i s18"><use href="#lu-archive"/></svg>Archive</span></div></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-host" style="--hc:#30d158"><span class="i-hico"><svg class="i-i s18"><use href="#lu-server"/></svg><span class="i-sd" style="background:var(--faint)"></span></span><b>build-box</b><span class="i-hs">Not answering · 2 m</span><span class="i-acts"><svg class="i-i"><use href="#lu-ellipsis"/></svg><svg class="i-i"><use href="#lu-chevron-down"/></svg></span></div>
+  <div class="i-ws" style="margin-top:0"><svg class="i-i s12"><use href="#lu-folder"/></svg>storefront</div>
+  <div class="i-list">
+    <div class="i-row i-stale"><span class="i-st"><span class="i-ring"></span></span><div class="i-t"><b>Fix webhook retries</b><div class="i-meta"><svg class="i-pv"><use href="#pv-claude"/></svg><svg class="i-i s12"><use href="#lu-git-branch"/></svg>fix/retries</div></div><span class="i-end">40 s</span></div>
+  </div>
+  <div class="i-foot"><div><svg class="i-i s14"><use href="#lu-clock"/></svg>Snoozed<span class="i-c">2</span></div><div><svg class="i-i s14"><use href="#lu-archive"/></svg>Archive<span class="i-c">14</span></div></div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>Sort and filter</h3><p>A sheet with the same as the Mac's popover: sort (By host only with 2+ hosts) and filter by state, agent and host. It is shared with the list and not saved.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-server"/></svg></span><span style="flex:1"></span><span class="i-btnc"><svg class="i-i"><use href="#lu-search"/></svg></span><span class="i-btnc"><svg class="i-i"><use href="#lu-list-filter"/></svg><span class="i-cnt">2</span></span><span class="i-btnc i-acc"><svg class="i-i"><use href="#lu-plus"/></svg></span></div>
+<div class="i-large"><h1>Sessions</h1><div class="i-sub">2 of 7</div></div>
+<div class="i-dim"></div>
+<div class="i-sheet" style="top:150px">
+  <div class="i-grab"></div>
+  <div class="i-shead"><span>Clear</span><b>Sort and filter</b><span style="text-align:right">Done</span></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-arrow-up"/></svg>Sort</div>
+  <div class="i-seg"><span class="on"><svg class="i-i s12"><use href="#lu-server"/></svg>Host</span><span><svg class="i-i s12"><use href="#lu-folder"/></svg>Workspace</span><span><svg class="i-i s12"><use href="#lu-history"/></svg>Age</span><span><svg class="i-i s12"><use href="#lu-circle-dot"/></svg>State</span></div>
+  <div class="i-gap24"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-activity"/></svg>State</div>
+  <div class="i-chips"><span class="i-chip on"><svg class="i-i s12"><use href="#lu-hand"/></svg>Needs you</span><span class="i-chip"><svg class="i-i s12"><use href="#lu-activity"/></svg>Working</span><span class="i-chip"><svg class="i-i s12"><use href="#lu-circle-check"/></svg>Done</span><span class="i-chip"><svg class="i-i s12"><use href="#lu-circle"/></svg>Idle</span></div>
+  <div class="i-gap24"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-bot"/></svg>Agent</div>
+  <div class="i-chips"><span class="i-chip"><svg class="i-pv"><use href="#pv-claude"/></svg>Claude</span><span class="i-chip on"><svg class="i-pv"><use href="#pv-codex"/></svg>Codex</span></div>
+  <div class="i-gap24"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-server"/></svg>Host</div>
+  <div class="i-chips"><span class="i-chip"><svg class="i-i s12" style="color:#0a84ff"><use href="#lu-monitor"/></svg>studio</span><span class="i-chip"><svg class="i-i s12" style="color:#30d158"><use href="#lu-server"/></svg>build-box</span></div>
+  <div class="i-gap24"></div>
+</div>
+<div class="i-home" style="position:absolute;bottom:0;left:102px;z-index:6"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>Search</h3><p>Title, workspace, agent and host. Flat results with the workspace as a label; archived ones dimmed and marked.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav" style="padding:0 16px"><div class="i-search on" style="flex:1"><svg class="i-i s14"><use href="#lu-search"/></svg>auth<span class="i-x"><svg class="i-i s14"><use href="#lu-circle-x"/></svg></span></div><span style="color:var(--acc);font-weight:600;margin-left:6px">Cancel</span></div>
+<div class="i-fchips" style="padding-top:8px"><span class="i-chip on"><svg class="i-pv"><use href="#pv-codex"/></svg>Codex<svg class="i-i s12"><use href="#lu-x"/></svg></span></div>
+<div class="i-scroll">
+  <div class="i-glabel">3 results</div>
+  <div class="i-list">
+    <div class="i-row"><span class="i-st i-needs"><svg class="i-i s18"><use href="#lu-hand"/></svg></span><div class="i-t"><b>Migrate <u>auth</u> to tokens</b><div class="i-meta"><span class="i-tag">carrier</span><span class="i-hpill" style="--hc:#0a84ff"><svg class="i-i s12"><use href="#lu-monitor"/></svg>studio</span></div></div><span class="i-end i-needs">Needs you</span></div>
+    <div class="i-row"><span class="i-st i-idle"><svg class="i-i s18"><use href="#lu-circle"/></svg></span><div class="i-t"><b>OAuth callback page</b><div class="i-meta"><span class="i-tag">storefront</span><span class="i-hpill" style="--hc:#30d158"><svg class="i-i s12"><use href="#lu-server"/></svg>build-box</span></div></div><span class="i-end">3 h</span></div>
+    <div class="i-row" style="opacity:.55"><span class="i-st i-idle"><svg class="i-i s18"><use href="#lu-archive"/></svg></span><div class="i-t"><b>Old <u>auth</u> cleanup</b><div class="i-meta"><span class="i-tag">carrier</span><span class="i-tag">Archived</span></div></div><span class="i-end">12 d</span></div>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">4</span>Archive</h3><p>Full view from the foot of the list. Each row says when it is deleted; swipe: Restore or Delete. Snoozed is the same view, grouped by return day.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">Archive</span><span class="i-btnc" style="color:var(--red)"><svg class="i-i"><use href="#lu-trash-2"/></svg></span></div>
+<div class="i-scroll" style="padding-top:6px">
+  <div class="i-search"><svg class="i-i s14"><use href="#lu-search"/></svg>Search</div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel">Last 30 days<span class="i-r">9</span></div>
+  <div class="i-list">
+    <div class="i-row"><span class="i-tile i-sm" style="color:#0a84ff"><svg class="i-i s14"><use href="#lu-folder"/></svg></span><div class="i-t"><b>Old auth cleanup</b><div class="i-meta">Deleted in 12 days</div></div><span class="i-end">12 d</span></div>
+    <div class="i-swipe"><div class="i-row" style="transform:translateX(-100px)"><span class="i-tile i-sm" style="color:#30d158"><svg class="i-i s14"><use href="#lu-folder"/></svg></span><div class="i-t"><b>Pricing copy pass</b><div class="i-meta" style="color:var(--orange)"><svg class="i-i s12" style="color:var(--orange)"><use href="#lu-lock"/></svg>Kept: worktree with changes</div></div><span class="i-end">20 d</span></div>
+      <div class="i-acts"><span style="background:var(--acc)"><svg class="i-i s18"><use href="#lu-undo-2"/></svg>Restore</span><span style="background:var(--red)"><svg class="i-i s18"><use href="#lu-trash-2"/></svg>Delete</span></div></div>
+    <div class="i-row"><span class="i-tile i-sm" style="color:#0a84ff"><svg class="i-i s14"><use href="#lu-folder"/></svg></span><div class="i-t"><b>Docs for server</b><div class="i-meta">Deleted soon</div></div><span class="i-end">29 d</span></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel">Older<span class="i-r">5</span></div>
+  <div class="i-list">
+    <div class="i-row"><span class="i-tile i-sm" style="color:#0a84ff"><svg class="i-i s14"><use href="#lu-folder"/></svg></span><div class="i-t"><b>Spike: TextKit 2 feed</b><div class="i-meta">Deleted soon</div></div><span class="i-end">2 m</span></div>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">5</span>A host's ⋯</h3><p>With several hosts, each header has its ⋯: Reconnect, View server (goes to Servers) and Hide from Sessions. No Mute until there are notifications.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-server"/></svg></span><span style="flex:1"></span><span class="i-btnc"><svg class="i-i"><use href="#lu-search"/></svg></span><span class="i-btnc"><svg class="i-i"><use href="#lu-list-filter"/></svg></span><span class="i-btnc i-acc"><svg class="i-i"><use href="#lu-plus"/></svg></span></div>
+<div class="i-large"><h1>Sessions</h1><div class="i-sub">7 open · <span class="i-warn">1 needs you</span></div></div>
+<div class="i-scroll">
+  <div style="filter:blur(6px);opacity:.45"><div class="i-glabel">Pinned</div><div class="i-list" style="height:54px"></div><div class="i-gap16"></div></div>
+  <div class="i-host" style="--hc:#30d158;position:relative;z-index:3"><span class="i-hico"><svg class="i-i s18"><use href="#lu-server"/></svg><span class="i-sd" style="background:var(--faint)"></span></span><b>build-box</b><span class="i-hs">Not answering · 2 m</span><span class="i-acts"><span style="color:var(--acc)"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span><svg class="i-i"><use href="#lu-chevron-down"/></svg></span></div>
+  <div class="i-menu" style="margin:4px 0 0 60px;position:relative;z-index:3">
+    <div><svg class="i-i"><use href="#lu-refresh-cw"/></svg>Reconnect</div>
+    <div><svg class="i-i"><use href="#lu-server"/></svg>View server</div>
+    <div><svg class="i-i"><use href="#lu-eye-off"/></svg>Hide from Sessions</div>
+  </div>
+  <div style="filter:blur(6px);opacity:.45;margin-top:-90px"><div class="i-list" style="height:110px"></div></div>
+  <div class="i-note" style="margin-top:auto;padding-bottom:6px">With a hidden host, at the end of the list: <b>1 host hidden · Show</b></div>
+</div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== NEW SESSION ============================== -->
+<div class="i-sec">
+<h2>3. New session</h2>
+<div class="sub">The + opens the project first: the list from all hosts that answer, grouped by host. The project already says which host it runs on. Then the writing screen, with the branch and agent already chosen by default; changing them is optional and opens its own view. Nothing exists until you send.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>Choose project</h3><p>Recent on top, then each host with its projects. A host that does not answer is dimmed and cannot be chosen.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-x"/></svg></span><span class="i-ttl">New session</span><span style="width:34px"></span></div>
+<div class="i-scroll" style="padding-top:8px">
+  <div class="i-search"><svg class="i-i s14"><use href="#lu-search"/></svg>Search project</div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-history"/></svg>Recent</div>
+  <div class="i-list">
+    <div class="i-row"><span class="i-tile" style="background:#0a84ff;color:#fff;font-weight:700">C</span><div class="i-t"><b>carrier</b><div class="i-meta">AshuLab/carrier<span class="i-hpill" style="--hc:#0a84ff"><svg class="i-i s12"><use href="#lu-monitor"/></svg>studio</span></div></div><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-host" style="--hc:#0a84ff;margin-bottom:6px"><span class="i-hico"><svg class="i-i s18"><use href="#lu-monitor"/></svg><span class="i-sd" style="background:var(--green)"></span></span><b>studio</b><span class="i-acts" style="font-size:11.5px">3 projects</span></div>
+  <div class="i-list">
+    <div class="i-row i-flat"><span class="i-tile" style="background:#0a84ff;color:#fff;font-weight:700">C</span><div class="i-t"><b>carrier</b><div class="i-meta">AshuLab/carrier</div></div><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+    <div class="i-row i-flat"><span class="i-tile" style="background:#30d158;color:#fff;font-weight:700">S</span><div class="i-t"><b>storefront</b><div class="i-meta">local</div></div><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+    <div class="i-row i-flat"><span class="i-tile" style="background:#bf5af2;color:#fff;font-weight:700">S</span><div class="i-t"><b>solve</b><div class="i-meta">AshuLab/solve</div></div><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-host" style="--hc:#30d158;margin-bottom:6px"><span class="i-hico"><svg class="i-i s18"><use href="#lu-server"/></svg><span class="i-sd" style="background:var(--faint)"></span></span><b>build-box</b><span class="i-hs">Not answering</span></div>
+  <div class="i-list">
+    <div class="i-row i-flat i-stale"><span class="i-tile" style="background:#ff9f0a;color:#fff;font-weight:700">A</span><div class="i-t"><b>api-gateway</b><div class="i-meta">AshuLab/api-gateway</div></div></div>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>Write</h3><p>Like an empty chat of the project. On top, project and host. The branch and agent go inside the message box, in its bottom bar next to send: they read as part of what you send. Tapping one opens its view; otherwise it is sent with those.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">carrier<small style="display:flex;gap:4px;justify-content:center;align-items:center"><svg class="i-i s12" style="color:#0a84ff"><use href="#lu-monitor"/></svg>studio</small></span><span style="width:34px"></span></div>
+<div class="i-feed" style="justify-content:center;align-items:center;text-align:center">
+  <span class="i-tile" style="width:52px;height:52px;border-radius:14px;background:#0a84ff;color:#fff;font-weight:700;font-size:22px">C</span>
+  <div style="font-size:18px;font-weight:700;letter-spacing:-.01em">What shall we do in carrier?</div>
+  <div class="dim" style="font-size:12.5px;max-width:230px">The server prepares the session when you send the first message.</div>
+</div>
+<div class="i-composer i-big">
+  <div class="i-in i-typed">Check why the feed jumps when opening a long session</div>
+  <div class="i-cbar">
+    <span class="i-cchip"><svg class="i-i s12"><use href="#lu-git-branch"/></svg>Worktree · main</span>
+    <span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span>
+    <span style="flex:1"></span>
+    <span class="i-send"><svg class="i-i"><use href="#lu-arrow-up"/></svg></span>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>On send</h3><p>The chat opens and the first block is the setup, as on the Mac (“Prepared the session”): one step per row, and once the agent answers it folds.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">Feed jumps on open<small style="display:flex;gap:4px;justify-content:center;align-items:center"><svg class="i-i s12" style="color:#0a84ff"><use href="#lu-monitor"/></svg>studio · carrier · feed-jump</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed">
+  <div class="i-user">Check why the feed jumps when opening a long session</div>
+  <div class="i-fold i-live">
+    <div class="i-fhead"><span class="i-ring" style="width:13px;height:13px"></span><b>Preparing the session</b><span class="i-time">0:04</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-down"/></svg></div>
+    <div class="i-step"><svg class="i-i s14" style="color:var(--green)"><use href="#lu-circle-check"/></svg><b>Fetch</b><span class="i-subj">origin/main</span><span class="i-res">done</span></div>
+    <div class="i-step"><svg class="i-i s14" style="color:var(--green)"><use href="#lu-circle-check"/></svg><b>Worktree</b><span class="i-subj">feed-jump</span><span class="i-res">done</span></div>
+    <div class="i-step"><span class="i-ring" style="width:12px;height:12px;margin:0 1px"></span><b>Agent</b><span class="i-subj">Claude · Opus 5.5</span><span class="i-res">…</span></div>
+  </div>
+</div>
+<div class="i-composer i-big"><div class="i-in">Message</div><div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-stop"><svg class="i-i s12" style="fill:currentColor"><use href="#lu-square"/></svg></span></div></div>
+<div class="i-home"></div></div></div>
+<div class="i-cap"><h3><span class="i-n">4</span>Branch</h3><p>From the branch chip. New worktree or the base folder. Which branch it starts from, local and remote, with when the last fetch ran. The Mac's warnings (unpushed, behind origin, unsaved changes) go here.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">Branch<small>carrier</small></span><span style="width:34px"></span></div>
+<div class="i-scroll" style="padding-top:8px">
+  <div class="i-seg"><span class="on"><svg class="i-i s12"><use href="#lu-git-branch"/></svg>New worktree</span><span><svg class="i-i s12"><use href="#lu-folder"/></svg>Base folder</span></div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel">Name</div>
+  <div class="i-field" style="padding:10px 12px"><svg class="i-i s14"><use href="#lu-git-branch"/></svg><span>feed-jump</span></div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel">Starts from<span class="i-r" style="display:flex;gap:4px;align-items:center"><svg class="i-i s12"><use href="#lu-refresh-cw"/></svg>Fetched 3 min ago</span></div>
+  <div class="i-search"><svg class="i-i s14"><use href="#lu-search"/></svg>Search branches</div>
+  <div class="i-gap8"></div>
+  <div class="i-list">
+    <div class="i-row i-flat"><svg class="i-i" style="color:var(--faint)"><use href="#lu-git-branch"/></svg><div class="i-t"><b>main</b><div class="i-meta">local · up to date</div></div><svg class="i-i s18" style="color:var(--acc)"><use href="#lu-check"/></svg></div>
+    <div class="i-row i-flat"><svg class="i-i" style="color:var(--faint)"><use href="#lu-git-branch"/></svg><div class="i-t"><b>release/0.36.0</b><div class="i-meta" style="color:var(--orange)">2 unpushed</div></div></div>
+    <div class="i-row i-flat"><svg class="i-i" style="color:var(--faint)"><use href="#lu-cloud"/></svg><div class="i-t"><b>origin/fold-card</b><div class="i-meta">remote</div></div></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-strip-warn"><svg class="i-i s14"><use href="#lu-triangle-alert"/></svg><span>3 uncommitted files in the folder. A worktree keeps them out of the agent's way.</span></div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">5</span>Agent</h3><p>From the agent chip. The agents that server has (they change per server), their model and effort. One that is not installed shows, but dimmed with the reason.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">Agent<small>on studio</small></span><span style="width:34px"></span></div>
+<div class="i-scroll" style="padding-top:8px">
+  <div class="i-list">
+    <div class="i-row"><span class="i-tile"><svg class="i-pv" style="width:18px;height:18px;color:#d97757"><use href="#pv-claude"/></svg></span><div class="i-t"><b>Claude</b><div class="i-meta">you@… · Max</div></div><svg class="i-i s18" style="color:var(--acc)"><use href="#lu-check"/></svg></div>
+    <div class="i-row"><span class="i-tile"><svg class="i-pv" style="width:18px;height:18px"><use href="#pv-codex"/></svg></span><div class="i-t"><b>Codex</b><div class="i-meta">ChatGPT Pro</div></div></div>
+    <div class="i-row" style="opacity:.45"><span class="i-tile"><svg class="i-pv" style="width:18px;height:18px"><use href="#pv-antigravity"/></svg></span><div class="i-t"><b>Antigravity</b><div class="i-meta">Not installed on studio</div></div></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-sparkles"/></svg>Model</div>
+  <div class="i-list">
+    <div class="i-row i-flat"><div class="i-t"><b>Opus 5.5</b><div class="i-meta">Most capable</div></div><svg class="i-i s18" style="color:var(--acc)"><use href="#lu-check"/></svg></div>
+    <div class="i-row i-flat"><div class="i-t"><b>Sonnet 5.5</b><div class="i-meta">Fast</div></div></div>
+    <div class="i-row i-flat"><div class="i-t"><b>Fable 5.2</b></div></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-brain"/></svg>Effort</div>
+  <div class="i-seg"><span>Low</span><span>Medium</span><span class="on">High</span><span>Max</span></div>
+</div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== CHAT ============================== -->
+<div class="i-sec">
+<h2>4. Chat</h2>
+<div class="sub">The Mac feed's pieces (FoldCard, rows, timer) in their UIKit version; the header says where the session runs.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>Working</h3><p>Live group with its border, a running timer and rows with an icon per step type. Send turns into Stop.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small style="display:flex;gap:4px;justify-content:center;align-items:center"><svg class="i-i s12" style="color:#0a84ff"><use href="#lu-monitor"/></svg>studio · carrier · fold-card</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed">
+  <div class="i-user">Unify the tools group with delegation</div>
+  <div class="i-fold"><div class="i-fhead"><span style="color:var(--green)"><svg class="i-i s14"><use href="#lu-circle-check"/></svg></span><b>Explored</b><span class="i-sum">6 steps</span><span class="i-time">12 s</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-right"/></svg></div></div>
+  <div class="i-text">I found 4 places that draw the same card. I will start by moving <span class="mono" style="font-size:12px">Reveal</span> to CarrierUI.</div>
+  <div class="i-fold i-live">
+    <div class="i-fhead"><span class="i-ring" style="width:13px;height:13px"></span><b>Working</b><span class="i-sum">3 steps</span><span class="i-time">0:08</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-down"/></svg></div>
+    <div class="i-step"><svg class="i-i s14"><use href="#lu-file-text"/></svg><b>Read</b><span class="i-subj">ToolGroupParts.swift</span><span class="i-res">212 lines</span></div>
+    <div class="i-step"><svg class="i-i s14"><use href="#lu-pencil"/></svg><b>Edit</b><span class="i-subj">CarrierUI/…/Reveal.swift</span><span class="i-res">done</span></div>
+    <div class="i-step"><svg class="i-i s14" style="color:var(--acc)"><use href="#lu-terminal"/></svg><b>Bash</b><span class="i-subj">swift build</span><span class="i-res">…</span></div>
+  </div>
+</div>
+<div class="i-composer i-big"><div class="i-in">Message</div><div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-stop"><svg class="i-i s12" style="fill:currentColor"><use href="#lu-square"/></svg></span></div></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>Needs you, offline</h3><p>The permission is answered with one tap. If the server stops answering, the banner says so and the latest stays in view; when it is back, it reconnects and asks for the state.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">Migrate auth to tokens<small style="display:flex;gap:4px;justify-content:center;align-items:center"><svg class="i-i s12" style="color:#0a84ff"><use href="#lu-monitor"/></svg>studio · carrier · feat/auth</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed">
+  <div class="i-fold"><div class="i-fhead"><span style="color:var(--green)"><svg class="i-i s14"><use href="#lu-circle-check"/></svg></span><b>Changed</b><span class="i-sum">9 steps · <span style="color:var(--red)">1 failed</span></span><span class="i-time">41 s</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-right"/></svg></div></div>
+  <div class="i-text">The integration tests need the real database. Shall I run them?</div>
+  <div class="i-ask">
+    <div class="i-ah"><svg class="i-i"><use href="#lu-hand"/></svg>Allow Bash</div>
+    <div class="i-cmdline">pnpm test:integration</div>
+    <div class="i-opts"><span class="i-pri">Allow</span><span>Always</span><span>No</span></div>
+  </div>
+  <div style="flex:1"></div>
+  <div class="i-strip-warn"><svg class="i-i s14"><use href="#lu-cloud-off"/></svg><span style="flex:1">studio not answering · retrying</span><svg class="i-i s14"><use href="#lu-refresh-cw"/></svg></div>
+</div>
+<div class="i-composer i-big"><div class="i-in">Message</div><div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-off"><svg class="i-i"><use href="#lu-arrow-up"/></svg></span></div></div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== AROUND THE CHAT ============================== -->
+<div class="i-sec">
+<h2>5. Around the chat</h2>
+<div class="sub">What is inside the feed waits until after the unification. This is what surrounds the conversation, with the same behavior as the Mac.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>Queued message</h3><p>Typing while the turn is still open: the message waits above the box and goes out on its own when the turn ends, as on the Mac. It can be edited or removed.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small>studio · carrier · fold-card</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed">
+  <div class="i-user">Unify the tools group with delegation</div>
+  <div class="i-fold i-live"><div class="i-fhead"><span class="i-ring" style="width:13px;height:13px"></span><b>Working</b><span class="i-sum">5 steps</span><span class="i-time">0:41</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-right"/></svg></div></div>
+</div>
+<div class="i-queued"><svg class="i-i s14" style="color:var(--acc)"><use href="#lu-clock"/></svg><div><small>Sends when the turn ends</small><span>And then delete LogChevron</span></div><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-pencil"/></svg><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-x"/></svg></div>
+<div class="i-composer i-big" style="margin-top:6px">
+  <div class="i-in">Message</div>
+  <div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-stop"><svg class="i-i s12" style="fill:currentColor"><use href="#lu-square"/></svg></span></div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>Switch agent</h3><p>The agent chip opens the sheet: the server's agents as tabs, the models, the reasoning and the access from green to red. It applies to the next message.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small>studio · carrier</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-dim" style="background:rgba(0,0,0,.25)"></div>
+<div class="i-sheet" style="top:150px">
+  <div class="i-grab"></div>
+  <div class="i-tabs"><span class="on"><svg class="i-pv" style="color:#d97757;width:16px;height:16px"><use href="#pv-claude"/></svg>Claude</span><span><svg class="i-pv" style="width:16px;height:16px"><use href="#pv-codex"/></svg>Codex</span></div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-sparkles"/></svg>Model</div>
+  <div class="i-list">
+    <div class="i-row i-flat"><div class="i-t"><b>Opus 5.5</b></div><svg class="i-i s18" style="color:var(--acc)"><use href="#lu-check"/></svg></div>
+    <div class="i-row i-flat"><div class="i-t"><b>Sonnet 5.5</b></div></div>
+    <div class="i-row i-flat"><div class="i-t"><b>Haiku 5.5</b></div></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-brain"/></svg>Reasoning</div>
+  <div class="i-seg"><span>Low</span><span>Medium</span><span class="on">High</span><span>Max</span></div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-shield-check"/></svg>Access</div>
+  <div class="i-seg i-access"><span style="--t:var(--green)">Ask</span><span class="on" style="--t:var(--orange)">Edits</span><span style="--t:var(--red)">All</span></div>
+  <div class="i-note" style="text-align:left;margin:8px 4px 0">Edits files without asking; asks before running commands.</div>
+</div>
+<div class="i-home" style="position:absolute;bottom:0;left:102px;z-index:6"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>Setup fails</h3><p>The step that failed opens by itself with the reason in red and the title says so. Try again repeats what did not finish; Cancel deletes the session and returns the message to the draft.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">New session<small style="display:flex;gap:4px;justify-content:center;align-items:center"><svg class="i-i s12" style="color:#0a84ff"><use href="#lu-monitor"/></svg>studio · carrier</small></span><span style="width:34px"></span></div>
+<div class="i-feed">
+  <div class="i-user">Check why the feed jumps when opening a long session</div>
+  <div class="i-fold" style="box-shadow:0 0 0 1px color-mix(in srgb,var(--red) 45%,transparent) inset">
+    <div class="i-fhead"><span style="color:var(--red)"><svg class="i-i s14"><use href="#lu-circle-x"/></svg></span><b style="color:var(--red)">Could not prepare the session</b></div>
+    <div class="i-step"><svg class="i-i s14" style="color:var(--green)"><use href="#lu-circle-check"/></svg><b>Fetch</b><span class="i-subj">origin/main</span><span class="i-res">done</span></div>
+    <div class="i-step"><svg class="i-i s14" style="color:var(--red)"><use href="#lu-circle-x"/></svg><b>Worktree</b><span class="i-subj">feed-jump</span><span class="i-res" style="color:var(--red)">failed</span></div>
+    <div class="i-detail" style="margin-top:0"><div class="i-code" style="white-space:normal;color:var(--red);font-family:var(--font);font-size:11.5px;line-height:1.4">The feed-jump branch already exists in another worktree. Pick another name or delete that worktree.</div></div>
+    <div class="i-step" style="opacity:.5"><svg class="i-i s14"><use href="#lu-circle"/></svg><b>Agent</b><span class="i-subj">Claude · Opus 5.5</span></div>
+    <div style="display:flex;gap:8px;padding:6px 11px 11px"><span class="i-btn2 pri"><svg class="i-i s14"><use href="#lu-rotate-ccw"/></svg>Try again</span><span class="i-btn2">Cancel</span></div>
+  </div>
+</div>
+<div class="i-composer i-big">
+  <div class="i-in">Message</div>
+  <div class="i-cbar"><span class="i-cchip"><svg class="i-i s12"><use href="#lu-git-branch"/></svg>Worktree · main</span><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-off"><svg class="i-i"><use href="#lu-arrow-up"/></svg></span></div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">4</span>Returning to the app</h3><p>The latest content shows instantly, and a glass pill says it is catching up. If something arrived while you were not looking, “3 new” jumps to the end.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small>studio · carrier · fold-card</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-pill-top"><span class="i-spin"></span>Catching up</div>
+<div class="i-feed" style="padding-top:40px">
+  <div class="i-user">Unify the tools group with delegation</div>
+  <div class="i-fold"><div class="i-fhead"><span style="color:var(--green)"><svg class="i-i s14"><use href="#lu-circle-check"/></svg></span><b>Explored</b><span class="i-sum">6 steps</span><span class="i-time">12 s</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-right"/></svg></div></div>
+  <div class="i-text">I found 4 places that draw the same card. I will start by moving <span class="mono" style="font-size:12px">Reveal</span> to CarrierUI.</div>
+  <div class="i-fold"><div class="i-fhead"><span style="color:var(--green)"><svg class="i-i s14"><use href="#lu-circle-check"/></svg></span><b>Changed</b><span class="i-sum">9 steps</span><span class="i-time">1 m</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-right"/></svg></div></div>
+  <div style="flex:1"></div>
+</div>
+<div class="i-jump"><svg class="i-i s14"><use href="#lu-arrow-down"/></svg>3 new</div>
+<div class="i-composer i-big">
+  <div class="i-in">Message</div>
+  <div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-off"><svg class="i-i"><use href="#lu-arrow-up"/></svg></span></div>
+</div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== WAITS FOR YOU ============================== -->
+<div class="i-sec">
+<h2>6. Needs you</h2>
+<div class="sub">The three kinds of approval in the Mac feed (<span class="mono">ApprovalCard</span>): the generic permission with the options the provider gives, the question from <span class="mono">AskUserQuestion</span> and the plan. The options come from the agent, not the app. Once answered, a green or red line remains.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>Permission</h3><p>What it asks, the tool and its full argument (can be copied). The provider's options, one per row, the one that allows first.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">Migrate auth to tokens<small style="display:flex;gap:4px;justify-content:center;align-items:center"><svg class="i-i s12" style="color:#0a84ff"><use href="#lu-monitor"/></svg>studio · carrier · feat/auth</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed">
+  <div class="i-text">The integration tests need the real database. Shall I run them?</div>
+  <div class="i-ask">
+    <div class="i-ah"><svg class="i-i"><use href="#lu-hand"/></svg>Claude wants to run a command</div>
+    <div class="i-cmdline" style="display:flex;gap:8px;align-items:center"><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-terminal"/></svg><span style="flex:1">pnpm test:integration --filter auth</span><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-copy"/></svg></div>
+    <div class="i-choices">
+      <span class="i-pri"><svg class="i-i s14"><use href="#lu-check"/></svg>Yes</span>
+      <span><svg class="i-i s14"><use href="#lu-check"/></svg>Yes, and do not ask again for pnpm test</span>
+      <span><svg class="i-i s14"><use href="#lu-x"/></svg>No, and tell it what to do</span>
+    </div>
+  </div>
+  <div class="i-decided" style="color:var(--green)"><svg class="i-i s14"><use href="#lu-circle-check"/></svg>Allowed: <span class="mono">git status</span></div>
+</div>
+<div class="i-composer i-big"><div class="i-in">Message</div><div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-off"><svg class="i-i"><use href="#lu-arrow-up"/></svg></span></div></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>Question</h3><p>Glass sheet over the chat. One question per page (1 of 2), each option with its explanation; “Other” lets you type. It can be single or multiple choice.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small>studio · carrier</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed"><div class="i-text" style="opacity:.5">Before migrating the 4 places I need two decisions.</div></div>
+<div class="i-dim" style="background:rgba(0,0,0,.25)"></div>
+<div class="i-sheet" style="top:170px">
+  <div class="i-grab"></div>
+  <div style="display:flex;align-items:center;gap:8px;margin:2px 0 10px"><span class="i-tag" style="background:color-mix(in srgb,var(--orange) 20%,transparent);color:var(--orange)">Chevron</span><span class="faint" style="font-size:11.5px;margin-left:auto">1 of 2</span></div>
+  <div style="font-size:16px;font-weight:700;line-height:1.3;margin-bottom:12px">Which chevron stays for all the cards?</div>
+  <div class="i-list">
+    <div class="i-row"><span class="i-radio on"></span><div class="i-t"><b>CardChevron</b><div class="i-meta" style="white-space:normal">Rotates in 0.12 s; LogChevron is deleted.</div></div></div>
+    <div class="i-row"><span class="i-radio"></span><div class="i-t"><b>LogChevron</b><div class="i-meta" style="white-space:normal">Smaller, no background.</div></div></div>
+    <div class="i-row"><span class="i-radio"></span><div class="i-t"><b>Other…</b><div class="i-meta">Write your own</div></div></div>
+  </div>
+  <div style="flex:1"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><span class="i-main" style="min-width:0;flex:1;padding:12px">Next <svg class="i-i s14"><use href="#lu-arrow-right"/></svg></span></div>
+</div>
+<div class="i-home" style="position:absolute;bottom:0;left:102px;z-index:6"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>Plan</h3><p>The plan in markdown, in a card that reads in full (full view with “Read all”). The provider's options below, pinned.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small>studio · carrier</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed">
+  <div class="i-ask" style="background:var(--card);box-shadow:0 0 0 .5px var(--line) inset">
+    <div class="i-ah" style="color:var(--text)"><svg class="i-i" style="color:var(--orange)"><use href="#lu-list"/></svg>Plan to approve</div>
+    <div class="i-md">
+      <b>Unify into FoldCard</b>
+      <ol><li>Move <code>LeadView</code> to CarrierUI.</li><li>Migrate the tools group.</li><li>Migrate delegation and setup.</li><li>Delete <code>LogChevron</code>.</li></ol>
+      <span class="faint">Risk: the lazy feed recycles rows…</span>
+    </div>
+    <div style="color:var(--acc);font-weight:600;font-size:12.5px;margin-top:6px">Read all</div>
+  </div>
+  <div class="i-choices" style="margin-top:0">
+    <span class="i-pri" style="background:var(--orange)"><svg class="i-i s14"><use href="#lu-check"/></svg>Approve and accept edits</span>
+    <span><svg class="i-i s14"><use href="#lu-check"/></svg>Approve, ask on each edit</span>
+    <span><svg class="i-i s14"><use href="#lu-pencil"/></svg>Keep planning</span>
+  </div>
+</div>
+<div class="i-composer i-big"><div class="i-in">Message</div><div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-off"><svg class="i-i"><use href="#lu-arrow-up"/></svg></span></div></div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== STEP DETAIL ============================== -->
+<div class="i-sec">
+<h2>7. A step's detail</h2>
+<div class="sub">Tapping a step opens it in place with the essentials (as on the Mac: Shell with copy, Output with line numbers). “See all” opens a full view with horizontal scroll for code. Everything is text that comes from the server; the app does not read files.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>Open in the feed</h3><p>The command on top, the first lines of the output, and “See 25 more lines”. A step that failed says how it ended, in red.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small>studio · carrier</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed">
+  <div class="i-fold">
+    <div class="i-fhead"><span style="color:var(--green)"><svg class="i-i s14"><use href="#lu-circle-check"/></svg></span><b>Changed</b><span class="i-sum">4 steps · <span style="color:var(--red)">1 failed</span></span><span class="i-time">21 s</span><svg class="i-i s14 i-chev"><use href="#lu-chevron-down"/></svg></div>
+    <div class="i-step"><svg class="i-i s14"><use href="#lu-pencil"/></svg><b>Edit</b><span class="i-subj">FoldCard.swift</span><span class="i-res">+18 −4</span></div>
+    <div class="i-step"><svg class="i-i s14" style="color:var(--red)"><use href="#lu-terminal"/></svg><b>Bash</b><span class="i-subj">swift build</span><span class="i-res" style="color:var(--red)">failed</span></div>
+    <div class="i-detail">
+      <div class="i-dh"><span>Shell</span><svg class="i-i s12"><use href="#lu-copy"/></svg></div>
+      <div class="i-code"><span>swift build --product Carrier</span></div>
+      <div class="i-dh"><span>Output · exit 1</span><svg class="i-i s12"><use href="#lu-maximize-2"/></svg></div>
+      <div class="i-code i-ln"><i>1</i><span>Building for debugging...</span><i>2</i><span>[3/41] Compiling CarrierUI FoldCard.swift</span><i>3</i><span class="i-err">error: cannot find 'LogChevron' in scope</span><i>4</i><span>    LogChevron(open: open)</span></div>
+      <div class="i-more">See 25 more lines</div>
+    </div>
+    <div class="i-step"><svg class="i-i s14"><use href="#lu-pencil"/></svg><b>Edit</b><span class="i-subj">ToolGroupParts.swift</span><span class="i-res">+2 −9</span></div>
+  </div>
+</div>
+<div class="i-composer i-big"><div class="i-in">Message</div><div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-stop"><svg class="i-i s12" style="fill:currentColor"><use href="#lu-square"/></svg></span></div></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>An Edit: the diff</h3><p>Full view: the file, how much it added and removed, and the unified diff with green and red background and line numbers. It scrolls sideways.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard.swift<small style="color:var(--dim)"><span style="color:var(--green)">+18</span> <span style="color:var(--red)">−4</span> · CarrierUI/Cards</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-copy"/></svg></span></div>
+<div class="i-scroll" style="padding:4px 0 0">
+  <div class="i-diff">
+    <div class="h">@@ -12,8 +12,22 @@ struct FoldCard</div>
+    <div><i>12</i><span>    let title: String</span></div>
+    <div class="d"><i>13</i><span>-   var chevron: LogChevron</span></div>
+    <div class="a"><i>13</i><span>+   var status: FoldStatus = .none</span></div>
+    <div class="a"><i>14</i><span>+   var summary: String?</span></div>
+    <div class="a"><i>15</i><span>+   var time: FoldTime?</span></div>
+    <div><i>16</i><span>    @ViewBuilder let content: Content</span></div>
+    <div><i>17</i><span></span></div>
+    <div><i>18</i><span>    var body: some View {</span></div>
+    <div class="d"><i>19</i><span>-       HStack(spacing: 8) {</span></div>
+    <div class="a"><i>19</i><span>+       HStack(spacing: Tokens.Space.s10) {</span></div>
+    <div class="a"><i>20</i><span>+           FoldLead(status)</span></div>
+    <div><i>21</i><span>            Text(title).fontWeight(.semibold)</span></div>
+    <div class="a"><i>22</i><span>+           if let summary { Text(summary) }</span></div>
+    <div><i>23</i><span>            Spacer()</span></div>
+    <div class="h">@@ -40,6 +54,12 @@</div>
+    <div class="a"><i>54</i><span>+   private var chevron: some View {</span></div>
+    <div class="a"><i>55</i><span>+       CardChevron(open: open, size: 16)</span></div>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>Full output</h3><p>A command's whole output, monospaced, with numbers and without cutting long lines. Search inside and copy all at the top.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">swift build<small style="color:var(--red)">exit 1 · 29 lines · 14 s</small></span><span class="i-btnc"><svg class="i-i"><use href="#lu-search"/></svg></span></div>
+<div class="i-scroll" style="padding:4px 0 0">
+  <div class="i-diff i-out">
+    <div><i>1</i><span>Building for debugging...</span></div>
+    <div><i>2</i><span>[1/41] Write sources</span></div>
+    <div><i>3</i><span>[3/41] Compiling CarrierUI FoldCard.swift</span></div>
+    <div class="d"><i>4</i><span>/Users/…/CarrierUI/Cards/FoldCard.swift:31:13: error: cannot find 'LogChevron' in scope</span></div>
+    <div><i>5</i><span>            LogChevron(open: open)</span></div>
+    <div><i>6</i><span>            ^~~~~~~~~~</span></div>
+    <div><i>7</i><span>[4/41] Compiling CarrierUI Reveal.swift</span></div>
+    <div><i>8</i><span>[5/41] Compiling CarrierUI CardChevron.swift</span></div>
+    <div><i>9</i><span>[6/41] Compiling CarrierUI Avatar.swift</span></div>
+    <div><i>10</i><span>[7/41] Compiling CarrierUI Badge.swift</span></div>
+    <div><i>11</i><span>[8/41] Compiling CarrierUI Disc.swift</span></div>
+    <div><i>12</i><span>[9/41] Compiling CarrierUI LeadView.swift</span></div>
+    <div><i>13</i><span>[10/41] Compiling CarrierUI WorkCard.swift</span></div>
+    <div><i>14</i><span>[11/41] Emitting module CarrierUI</span></div>
+    <div class="d"><i>15</i><span>error: fatalError</span></div>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== SERVERS ============================== -->
+<div class="i-sec">
+<h2>8. Servers and Face ID</h2>
+<div class="sub">The only “settings” screen: it opens from the server icon in Sessions. The servers, each with its state and version, and the phone's security.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>Servers</h3><p>Each server with its icon and color, the address, the state and the version. Swipe: remove. Below, Face ID: your own server lets you in without a token, so the phone is the key.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-x"/></svg></span><span class="i-ttl">Servers</span><span class="i-btnc i-acc"><svg class="i-i"><use href="#lu-plus"/></svg></span></div>
+<div class="i-scroll" style="padding-top:8px">
+  <div class="i-list">
+    <div class="i-row"><span class="i-tile" style="color:#0a84ff"><svg class="i-i s18"><use href="#lu-monitor"/></svg><span class="i-sd" style="background:var(--green)"></span></span><div class="i-t"><b>studio</b><div class="i-meta">studio.tail3f2a.ts.net · 0.36.0</div></div><span class="i-end">6</span><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+    <div class="i-row"><span class="i-tile" style="color:#30d158"><svg class="i-i s18"><use href="#lu-server"/></svg><span class="i-sd" style="background:var(--faint)"></span></span><div class="i-t"><b>build-box</b><div class="i-meta" style="color:var(--orange)">Not answering · 2 m ago</div></div><span class="i-end">1</span><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+    <div class="i-row"><span class="i-tile" style="color:#bf5af2"><svg class="i-i s18"><use href="#lu-cloud"/></svg><span class="i-sd" style="background:var(--orange)"></span></span><div class="i-t"><b>lab</b><div class="i-meta" style="color:var(--orange)">Server needs an update</div></div><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+  </div>
+  <div class="i-gap24"></div>
+  <div class="i-glabel"><svg class="i-i s12"><use href="#lu-lock"/></svg>Security</div>
+  <div class="i-list">
+    <div class="i-row i-flat"><span class="i-tile"><svg class="i-i s18"><use href="#lu-shield-check"/></svg></span><div class="i-t"><b>Require Face ID</b></div><span class="i-toggle on"></span></div>
+    <div class="i-row i-flat"><span class="i-tile"><svg class="i-i s18"><use href="#lu-timer"/></svg></span><div class="i-t"><b>After</b></div><span class="i-end" style="color:var(--dim)">1 minute <svg class="i-i s12"><use href="#lu-chevron-down"/></svg></span></div>
+  </div>
+  <div class="i-note" style="text-align:left;margin:8px 4px 0">With the app closed or in the background longer than that, it asks for Face ID on return.</div>
+  <div class="i-gap24"></div>
+  <div class="i-note">Carrier 1.0 (12) · iOS 27</div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>A server</h3><p>What you change about it (name, icon, color) and what it says about itself: how it gets in, version and protocol. Reconnect, hide from Sessions, remove.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">studio</span><span style="width:34px"></span></div>
+<div class="i-scroll" style="padding-top:4px">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:14px"><span class="i-tile" style="width:60px;height:60px;border-radius:17px;color:#0a84ff;background:color-mix(in srgb,#0a84ff 18%,transparent)"><svg class="i-i s28"><use href="#lu-monitor"/></svg></span><span class="i-badge g">Connected</span></div>
+  <div class="i-list">
+    <div class="i-row i-flat"><div class="i-t"><b style="font-weight:500">Name</b></div><span class="i-end" style="color:var(--dim)">studio</span></div>
+    <div class="i-row i-flat"><div class="i-t"><b style="font-weight:500">Icon and color</b></div><svg class="i-i s14" style="color:#0a84ff"><use href="#lu-monitor"/></svg><svg class="i-i s14" style="color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+    <div class="i-row i-flat"><div class="i-t"><b style="font-weight:500">Address</b></div><span class="i-end mono" style="color:var(--dim);font-size:10.5px">studio.tail3f2a.ts.net:47770</span></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-list">
+    <div class="i-row i-flat"><div class="i-t"><b style="font-weight:500">Signs in as</b></div><span class="i-end" style="color:var(--dim)"><svg class="i-i s12"><use href="#lu-shield-check"/></svg>Your device</span></div>
+    <div class="i-row i-flat"><div class="i-t"><b style="font-weight:500">Carrier</b></div><span class="i-end" style="color:var(--dim)">0.36.0 · protocol 2</span></div>
+  </div>
+  <div class="i-gap16"></div>
+  <div class="i-list">
+    <div class="i-row i-flat"><svg class="i-i" style="color:var(--acc)"><use href="#lu-refresh-cw"/></svg><div class="i-t"><b style="color:var(--acc);font-weight:500">Reconnect</b></div></div>
+    <div class="i-row i-flat"><svg class="i-i" style="color:var(--acc)"><use href="#lu-eye-off"/></svg><div class="i-t"><b style="color:var(--acc);font-weight:500">Hide from Sessions</b></div></div>
+    <div class="i-row i-flat"><svg class="i-i" style="color:var(--red)"><use href="#lu-trash-2"/></svg><div class="i-t"><b style="color:var(--red);font-weight:500">Remove server</b></div></div>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>Locked</h3><p>On return after the chosen time: the content covered with glass and a single button. Nothing from the list shows, not even in the app switcher.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div style="position:absolute;inset:44px 0 0;padding:0 16px;filter:blur(14px);opacity:.6">
+  <div class="i-large" style="padding:50px 2px 10px"><h1>Sessions</h1></div>
+  <div class="i-list" style="height:120px"></div><div class="i-gap16"></div><div class="i-list" style="height:170px"></div>
+</div>
+<div class="i-ob" style="justify-content:center;position:relative;z-index:2">
+  <div class="i-appicon i-s64"><svg><use href="#carrier-mark"/></svg></div>
+  <div class="i-obh i-md" style="margin-top:16px">Carrier is locked</div>
+  <div class="i-obl">Your servers let you in without a token from this iPhone.</div>
+  <div class="i-gap24"></div>
+  <span class="i-main"><svg class="i-i s18"><use href="#lu-lock-open"/></svg>Unlock with Face ID</span>
+</div>
+<div class="i-home" style="position:relative;z-index:2"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">4</span>Add another server</h3><p>The + in Servers opens onboarding step 3 as a full view: QR or address, name and icon, the live test. A server that is already there (same id) says so instead of adding it twice.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-x"/></svg></span><span class="i-ttl">Add server</span><span style="width:34px"></span></div>
+<div class="i-scroll" style="padding-top:8px">
+  <span class="i-btn2" style="justify-content:center;padding:11px"><svg class="i-i"><use href="#qr-code"/></svg>Scan code</span>
+  <div class="i-glabel" style="margin-top:16px">Address</div>
+  <div class="i-field"><svg class="i-i"><use href="#lu-link"/></svg><span>lab.tail3f2a.ts.net:47770</span></div>
+  <div class="i-glabel" style="margin-top:16px">Name and icon</div>
+  <div class="i-field"><svg class="i-i"><use href="#lu-pencil"/></svg><span style="font-family:var(--font);font-size:13px">lab</span></div>
+  <div class="i-gap8"></div>
+  <div class="i-icons"><span><svg class="i-i s18"><use href="#lu-monitor"/></svg></span><span><svg class="i-i s18"><use href="#lu-server"/></svg></span><span><svg class="i-i s18"><use href="#lu-hard-drive"/></svg></span><span class="on"><svg class="i-i s18"><use href="#lu-cloud"/></svg></span><span><svg class="i-i s18"><use href="#lu-cpu"/></svg></span><span><svg class="i-i s18"><use href="#lu-ellipsis"/></svg></span></div>
+  <div class="i-gap16"></div>
+  <div class="i-list" style="padding:0 12px">
+    <div class="i-obrow" style="padding:9px 0;align-items:center"><div class="i-t"><b style="font-weight:500">Answers</b></div><span class="i-badge g">Ready</span></div>
+    <div class="i-obrow" style="padding:9px 0;align-items:center"><div class="i-t"><b style="font-weight:500">Lets you in</b><span>Your own device on Tailscale.</span></div><span class="i-badge g">Ready</span></div>
+    <div class="i-obrow" style="padding:9px 0;align-items:center"><div class="i-t"><b style="font-weight:500">Version</b><span>Carrier 0.29 · protocol 1</span></div><span class="i-badge o">Update</span></div>
+  </div>
+  <div class="i-note" style="text-align:left;margin:8px 4px 0">You can still add it: it stays in Servers with “Server needs an update”.</div>
+</div>
+<div style="padding:8px 16px 0;flex:none"><span class="i-main" style="width:100%">Add server</span></div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== EMPTY AND ERRORS ============================== -->
+<div class="i-sec">
+<h2>9. Empty states and errors</h2>
+<div class="sub">Same pattern as <span class="mono">EmptyStateView</span> on the Mac: icon, title, one line, and at most one action. The error is said in words and says what to do.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>No sessions</h3><p>First launch with the server already added. One action: the new session.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-server"/></svg></span><span style="flex:1"></span><span class="i-btnc i-acc"><svg class="i-i"><use href="#lu-plus"/></svg></span></div>
+<div class="i-large"><h1>Sessions</h1></div>
+<div class="i-empty"><span class="i-eico"><svg class="i-i s28"><use href="#lu-messages-square"/></svg></span><b>No sessions yet</b><span>Start one on any of your servers.</span><span class="i-main" style="min-width:0;margin-top:14px"><svg class="i-i s14"><use href="#lu-plus"/></svg>New session</span></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>No server answers</h3><p>What each one last said stays below, dimmed. It says why it may be and lets you try again.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-server"/></svg></span><span style="flex:1"></span><span class="i-btnc" style="opacity:.4"><svg class="i-i"><use href="#lu-plus"/></svg></span></div>
+<div class="i-large"><h1>Sessions</h1></div>
+<div class="i-scroll">
+  <div class="i-ecard"><span class="i-eico" style="width:44px;height:44px;color:var(--orange)"><svg class="i-i s20"><use href="#lu-cloud-off"/></svg></span><b>Your servers are not answering</b><span>Check that Tailscale is turned on in this iPhone and that the servers are running.</span><span class="i-main" style="min-width:0;margin-top:12px;padding:10px 18px"><svg class="i-i s14"><use href="#lu-refresh-cw"/></svg>Try again</span></div>
+  <div class="i-gap16"></div>
+  <div class="i-glabel">Latest · 4 m ago</div>
+  <div class="i-list">
+    <div class="i-row i-stale"><span class="i-st"><span class="i-ring"></span></span><div class="i-t"><b>FoldCard unification</b><div class="i-meta"><span class="i-hpill" style="--hc:#0a84ff"><svg class="i-i s12"><use href="#lu-monitor"/></svg>studio</span></div></div><span class="i-end">4 m</span></div>
+    <div class="i-row i-stale"><span class="i-st i-needs"><svg class="i-i s18"><use href="#lu-hand"/></svg></span><div class="i-t"><b>Migrate auth to tokens</b><div class="i-meta"><span class="i-hpill" style="--hc:#0a84ff"><svg class="i-i s12"><use href="#lu-monitor"/></svg>studio</span></div></div><span class="i-end">6 m</span></div>
+  </div>
+</div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">3</span>Different version</h3><p>The server speaks another protocol. It says which of the two to update and how; the app does not try to talk to it.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">lab</span><span style="width:34px"></span></div>
+<div class="i-empty" style="padding-top:40px"><span class="i-eico" style="color:var(--orange)"><svg class="i-i s28"><use href="#lu-circle-arrow-down"/></svg></span><b>lab needs an update</b><span>lab runs Carrier 0.29 (protocol 1). This app needs protocol 2: Carrier 0.33 or newer.</span>
+  <div class="i-cmd" style="width:100%;text-align:left"><span>brew upgrade carrier &amp;&amp; carrier server install</span><em><svg class="i-i s12"><use href="#lu-copy"/></svg></em></div>
+  <span class="faint" style="font-size:11.5px;margin-top:8px">If the server is newer than the app, the text asks to update the app from TestFlight.</span></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">4</span>Asks for a token</h3><p>The server does not recognize the iPhone as yours (another Tailscale account, or a tagged server): 401. It asks for the token and explains where it comes from.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">build-box</span><span style="width:34px"></span></div>
+<div class="i-empty" style="padding-top:36px"><span class="i-eico"><svg class="i-i s28"><use href="#lu-lock"/></svg></span><b>build-box asks for a token</b><span>It does not recognize you as the owner on Tailscale. The token is on the server: <span class="mono" style="font-size:11.5px">carrier server status</span>.</span>
+  <div class="i-gap16"></div>
+  <div class="i-field"><svg class="i-i"><use href="#lu-lock"/></svg><span class="i-ph">Paste the token</span><svg class="i-i"><use href="#lu-clipboard"/></svg></div>
+  <span class="i-main" style="margin-top:16px;opacity:.45">Connect</span></div>
+<div class="i-home"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">5</span>Session deleted</h3><p>It was deleted from the Mac while you were looking at it. What you saw stays, with a notice and the message locked.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">Release 0.36.0<small>studio · carrier</small></span><span style="width:34px"></span></div>
+<div class="i-feed" style="opacity:.5">
+  <div class="i-user">Prepare the 0.36.0 release</div>
+  <div class="i-fold"><div class="i-fhead"><span style="color:var(--green)"><svg class="i-i s14"><use href="#lu-circle-check"/></svg></span><b>Changed</b><span class="i-sum">7 steps</span><span class="i-time">1 m</span></div></div>
+  <div class="i-text">Done: tag v0.36.0 and the changelog.</div>
+</div>
+<div class="i-notice"><svg class="i-i" style="color:var(--faint)"><use href="#lu-file-x"/></svg><div><b>This session was deleted on studio</b><span>What you see is the last thing that arrived.</span></div><span style="color:var(--acc);font-weight:600;font-size:12.5px">Close</span></div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== LONG PRESS ============================== -->
+<div class="i-sec">
+<h2>10. Press and hold</h2>
+<div class="sub">The iOS context menu: the row lifts and the rest blurs. Same actions as the Mac's right click; what cannot be done (archiving one that is working) shows dimmed with the reason.</div>
+<div class="i-strip">
+
+<div class="i-cap"><h3><span class="i-n">1</span>A session in the list</h3><p>Pin, Snooze (submenu with the same five options), Rename, Stop, Archive and, set apart, Delete in red.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div style="position:absolute;inset:44px 0 0;padding:0 16px;filter:blur(8px);opacity:.5">
+  <div class="i-large" style="padding:50px 2px 10px"><h1>Sessions</h1></div>
+  <div class="i-list" style="height:60px"></div><div class="i-gap16"></div><div class="i-list" style="height:170px"></div>
+</div>
+<div style="position:relative;z-index:2;padding:150px 16px 0">
+  <div class="i-list" style="box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 .5px var(--line) inset;transform:scale(1.03)">
+    <div class="i-row"><span class="i-st"><span class="i-ring"></span></span><div class="i-t"><b>FoldCard unification</b><div class="i-meta"><svg class="i-pv"><use href="#pv-claude"/></svg><svg class="i-i s12"><use href="#lu-git-branch"/></svg>fold-card<span class="i-hpill" style="--hc:#0a84ff"><svg class="i-i s12"><use href="#lu-monitor"/></svg>studio</span></div></div><span class="i-end">2 m</span></div>
+  </div>
+  <div class="i-menu">
+    <div><svg class="i-i"><use href="#lu-pin"/></svg>Pin</div>
+    <div><svg class="i-i"><use href="#lu-clock"/></svg>Snooze<svg class="i-i s14" style="margin-left:auto;color:var(--faint)"><use href="#lu-chevron-right"/></svg></div>
+    <div><svg class="i-i"><use href="#lu-pencil"/></svg>Rename</div>
+    <div><svg class="i-i"><use href="#lu-circle-stop"/></svg>Stop</div>
+    <div class="off"><svg class="i-i"><use href="#lu-archive"/></svg><span>Archive<small>Stop it to archive it</small></span></div>
+    <div class="sep red"><svg class="i-i"><use href="#lu-trash-2"/></svg>Delete…</div>
+  </div>
+</div>
+<div class="i-home" style="position:absolute;bottom:0;left:102px;z-index:6"></div></div></div>
+
+<div class="i-cap"><h3><span class="i-n">2</span>The chat's ⋯</h3><p>The same actions from inside the session, plus what is specific to the chat: copy the conversation and see which folder and branch it works in.</p>
+<div class="i-phone"><div class="i-island"></div><div class="i-status"><span>9:41</span><span></span></div>
+<div class="i-nav"><span class="i-btnc"><svg class="i-i"><use href="#lu-chevron-left"/></svg></span><span class="i-ttl">FoldCard unification<small>studio · carrier</small></span><span class="i-btnc" style="box-shadow:0 0 0 2px var(--acc)"><svg class="i-i"><use href="#lu-ellipsis"/></svg></span></div>
+<div class="i-feed" style="filter:blur(3px);opacity:.5">
+  <div class="i-user">Unify the tools group with delegation</div>
+  <div class="i-fold"><div class="i-fhead"><b>Explored</b></div></div>
+  <div class="i-text">I found 4 places that draw the same card.</div>
+</div>
+<div class="i-menu" style="position:absolute;top:96px;right:12px;width:236px;z-index:5;margin:0">
+  <div class="i-mhead"><svg class="i-i s14"><use href="#lu-git-branch"/></svg><span>fold-card<small>~/…/worktrees/carrier/fold-card</small></span></div>
+  <div><svg class="i-i"><use href="#lu-pencil"/></svg>Rename</div>
+  <div><svg class="i-i"><use href="#lu-pin"/></svg>Pin</div>
+  <div><svg class="i-i"><use href="#lu-copy"/></svg>Copy conversation</div>
+  <div><svg class="i-i"><use href="#lu-circle-stop"/></svg>Stop</div>
+  <div class="off"><svg class="i-i"><use href="#lu-archive"/></svg><span>Archive<small>Stop it to archive it</small></span></div>
+  <div class="sep red"><svg class="i-i"><use href="#lu-trash-2"/></svg>Delete…</div>
+</div>
+<div class="i-composer i-big"><div class="i-in">Message</div><div class="i-cbar"><span class="i-cchip"><svg class="i-pv" style="color:#d97757"><use href="#pv-claude"/></svg>Opus 5.5 · high</span><span style="flex:1"></span><span class="i-send i-stop"><svg class="i-i s12" style="fill:currentColor"><use href="#lu-square"/></svg></span></div></div>
+<div class="i-home"></div></div></div>
+
+</div></div>
+
+<!-- ============================== FOLDERS ============================== -->
+<div class="i-sec">
+<h2>11. Folders: option B</h2>
+<div class="sub">What is shared moves out of <span class="mono">macos/</span> into its own package; each app depends on it. What is specific to each platform lives in its own file next to the shared one.</div>
+<div class="i-tree"><span class="n">apple/</span>                        <span class="c">Package.swift for macOS + iOS</span>
+<span class="m">  Sources/CarrierCore/</span>         <span class="c">data, connection, chat models · Foundation</span>
+<span class="m">  Sources/CarrierUI/</span>           <span class="c">components and tokens</span>
+    Cards/FoldCard.swift         <span class="c">SwiftUI: one for both</span>
+    Feedback/GlowEdge.swift      <span class="c">the shared part: tokens, timings, the API</span>
+<span class="m">    Feedback/GlowEdge+AppKit.swift</span>   <span class="c">#if os(macOS)</span>
+<span class="n">    Feedback/GlowEdge+UIKit.swift</span>    <span class="c">#if os(iOS)</span>
+  Tests/CarrierCoreTests/
+macos/
+  Package.swift                <span class="c">→ ../apple · Sparkle, WhisperKit, terminal, Mermaid</span>
+  Sources/Carrier/             <span class="c">the Mac app</span>
+  terminal/
+<span class="n">ios/</span>
+<span class="n">  Carrier.xcodeproj</span>            <span class="c">→ ../apple · synchronized folders</span>
+<span class="n">  Carrier/</span>                     <span class="c">Onboarding/ Sessions/ NewSession/ Chat/</span></div>
+</div>
+
+<div class="i-sec">
+<h2>12. Permissions and declarations</h2>
+<div class="sub">What the app declares in its <span class="mono">Info.plist</span> and what it asks of the person. Each permission is requested when it is needed, never on opening the app.</div>
+<table class="i-perm">
+<tr><th>What</th><th>What for</th><th>When it is asked</th><th>Text the person sees</th></tr>
+<tr><td><b>Camera</b><span class="mono">NSCameraUsageDescription</span></td><td>Scan the server's QR.</td><td>On tapping “Scan code”. If they say no, typing the address remains.</td><td>“Carrier uses the camera to read your server's code.”</td></tr>
+<tr><td><b>Face ID</b><span class="mono">NSFaceIDUsageDescription</span></td><td>Lock the app.</td><td>When turning on “Require Face ID” (it starts on: the first time the app locks).</td><td>“Carrier uses Face ID so nobody else gets into your servers from this iPhone.”</td></tr>
+<tr><td><b>Connection without TLS</b><span class="mono">NSAppTransportSecurity</span></td><td>The WebSocket is <span class="mono">ws://</span>; Tailscale already encrypts the path.</td><td>Never: it is a declaration, not a permission.</td><td>—. Exception for <span class="mono">ts.net</span>; <span class="mono">100.x</span> addresses need another (to test on an iPhone).</td></tr>
+<tr><td><b>Local network</b><span class="mono">NSLocalNetworkUsageDescription</span></td><td>Probably nothing: the server listens on Tailscale, not on the local network.</td><td>—</td><td>Only if the prompt appears on connecting on a real iPhone.</td></tr>
+<tr><td><b>Privacy manifest</b><span class="mono">PrivacyInfo.xcprivacy</span></td><td>APIs with a declared reason (UserDefaults, file dates). The app collects no data.</td><td>—</td><td>— (Apple reads it on upload to TestFlight and the store)</td></tr>
+<tr><td><b>Export encryption</b><span class="mono">ITSAppUsesNonExemptEncryption</span></td><td>System encryption only (Keychain, Face ID).</td><td>—</td><td>— (avoids the question on every TestFlight build)</td></tr>
+<tr><td><b>Keychain</b></td><td>Store the token of a server that asks for one.</td><td>Never: it asks no permission.</td><td>—</td></tr>
+</table>
+<div class="note"><b>For later, not now:</b> notifications (<span class="mono">aps-environment</span> and asking permission on receiving the first “needs you”), Live Activities (<span class="mono">NSSupportsLiveActivities</span>) and photos to attach (<span class="mono">PHPicker</span> asks no permission).</div>
+</div>
+
+<div class="i-sec">
+<h2>13. What it asks of the server</h2>
+<ul class="i-q">
+<li><b>A QR to add it:</b> <span class="mono">carrier server status</span> in the terminal (works on Linux) and Settings › Server on the Mac show a code with the address (and the token, for someone who is not the owner on Tailscale).</li>
+<li><b>Pins, snoozes and “seen” move to the server.</b> Today they are Mac preferences (<span class="mono">sidebar.pinned</span>, <span class="mono">sidebar.snoozed</span>, <span class="mono">sessions.seen</span>). With them on the server, the Mac and the iPhone show the same.</li>
+<li><b>Push: out of this version, with the seam ready.</b> The app separates “something changed” (today: the foreground WebSocket) from who brings it, so that later APNs and a Live Activity can come in without touching the screens.</li>
+<li><b>Nothing more for this version:</b> the rest already exists (<span class="mono">/info</span> with protocol and version, token-less entry over Tailscale, the sessions, the approvals).</li>
+</ul>
+</div>
+<div class="i-sec">
+<h2>14. Decided and to decide</h2>
+<ul class="i-q"><li><b>Decided:</b> the shared package is called <span class="mono">apple/</span>; QR to add a server; iPad later; Tailscale in onboarding is a stateless reminder and is checked when testing the server.</li></ul>
+<ul class="i-q">
+
+<li><b>A subagent's approvals:</b> the Mac does not let you answer them yet; neither does the iPhone, for now.</li>
+
+</ul>
+</div>
+</body>
+</html>

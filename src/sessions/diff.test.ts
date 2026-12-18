@@ -200,7 +200,7 @@ test('the app\'s fixture host answers sessionDiff in the shape of a real reply',
   const s = await begun();
   file('a', 'two\n');
   const real = await s.diff('a');
-  const golden = JSON.parse(readFileSync(new URL('../../macos/Tests/Fixtures/chat-explorer.json', import.meta.url), 'utf8')).diffs as Record<string, Record<string, unknown>>;
+  const golden = JSON.parse(readFileSync(new URL('../../apple/Tests/Fixtures/chat-explorer.json', import.meta.url), 'utf8')).diffs as Record<string, Record<string, unknown>>;
   const notes = new Set(['binary', 'too-big', 'no-changes', 'secret']);
   for (const [path, reply] of Object.entries(golden)) {
     for (const answer of [reply, ...(reply.shown === undefined ? [] : [reply.shown as Record<string, unknown>])]) {

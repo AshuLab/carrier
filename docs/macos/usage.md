@@ -25,7 +25,7 @@ A period or a filter with no turns draws an empty state instead, `Nothing matche
 `By workspace & source` (`usageWorkspaceRows`) groups by repository or folder and `Epic` / `Chat` / `External`.
 The Map sheet offers `$0.00 local`, a catalog model (`catalogModels`), custom `$/1M` rates (input and output required, cached read and cache write optional, each finite, from 0 to 10 000) and `Clear` for a model already priced; `UsageOverrideDraft.check` validates before `usageOverride` is called and says which field is wrong, the sheet keeps what was typed when the host refuses, and a save asks `usage` again so the cost follows.
 `CarrierCore/Usage/UsageModels.swift` holds the tolerant `Codable` mirror of the reply and the `usageOverride` request; `SessionsHost.usage` and `usageOverride` ask the host.
-Under `--fixture` the host answers `Tests/Fixtures/chat-usage.json`.
+Under `--fixture` the host answers `apple/Tests/Fixtures/chat-usage.json`.
 
 ## In the conversation
 

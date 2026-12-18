@@ -5,7 +5,8 @@ import Testing
 // the attachments, the registry's file); what is left to read from the source is that nothing of the old idea is still there, in the library or in the app.
 
 private func lines(in target: String) throws -> [(file: String, number: Int, text: String)] {
-    let root = testPaths().sources.appendingPathComponent(target)
+    let paths = testPaths()
+    let root = (target == "Carrier" ? paths.sources : paths.appleSources).appendingPathComponent(target)
     var found: [(String, Int, String)] = []
     for file in try swiftFiles(under: root, minimum: 100) where file.lastPathComponent.hasSuffix(".generated.swift") == false {
         let text = try String(contentsOf: file, encoding: .utf8)

@@ -105,6 +105,6 @@ test('a refusal with another code, or none, is a failure to ask again, whatever 
 });
 
 test('the code status decides by is in the golden list of text codes', () => {
-  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../macos/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
+  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../apple/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
   expect(codes).toContain(unknownEpic);
 });

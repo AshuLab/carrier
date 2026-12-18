@@ -153,9 +153,9 @@ The rows are `providersPage(_:)` (the reply of `providers`, whose accounts carry
 
 ### The projects file
 
-`projects.json` is read and checked by `CarrierCore/Projects/ProjectsFile.swift` (`ProjectsFileTests`, `ProjectsListTests`) and written by Node: `ProjectsModel` sends each change as a request of `CarrierCore/Connection/ProjectsRequests.swift` (`ProjectsRequestsTests`) and waits for the answer; the same rules as `src/config/projects.ts` are run over `Tests/Fixtures/projects.json` by `ContractTests`.
+`projects.json` is read and checked by `CarrierCore/Projects/ProjectsFile.swift` (`ProjectsFileTests`, `ProjectsListTests`) and written by Node: `ProjectsModel` sends each change as a request of `CarrierCore/Connection/ProjectsRequests.swift` (`ProjectsRequestsTests`) and waits for the answer; the same rules as `src/config/projects.ts` are run over `apple/Tests/Fixtures/projects.json` by `ContractTests`.
 
-The app writes no config file: `ContractTests` lists the requests of the sessions service that change one (`Tests/Fixtures/config-requests.json`, written by `src/sessions/config-requests.test.ts`) and checks that each one the app builds is encoded as its golden says. Only `FixtureServer` writes the scratch Carrier folder of `--fixture` (`FixtureServer+Projects`, `+Providers`, `+EngineConfig`), answering the requests like the real ones.
+The app writes no config file: `ContractTests` lists the requests of the sessions service that change one (`apple/Tests/Fixtures/config-requests.json`, written by `src/sessions/config-requests.test.ts`) and checks that each one the app builds is encoded as its golden says. Only `FixtureServer` writes the scratch Carrier folder of `--fixture` (`FixtureServer+Projects`, `+Providers`, `+EngineConfig`), answering the requests like the real ones.
 
 ### Projects
 
@@ -165,7 +165,7 @@ Gotchas:
 - An edit changes only its own key: `setDefault` writes `defaults` (the `updateProjectDefaults` request, read by `NewSessionModel.projectDefaults`), `setHidden` `hidden`, `locate` only `path`, `remove` only the entry (the host deletes the image it keeps).
 - The Carrier switch asks the project's host (`watchProject` and `unwatchProject`, and `listWatchedRepos` to read; `ProjectsModel.setWatching`, `refreshWatched`), so it works on any host; the Watching page keeps `setWatchedRepos` and `saveEngineConfig`.
 - Deleting what Carrier made goes to the Trash (`moveProjectToTrash`, tried by hand) after `projectDeletionCheck`.
-- `projectFolderRefusal` shares `Tests/Fixtures/project-folder.json` with `src/sessions/folder.ts`.
+- `projectFolderRefusal` shares `apple/Tests/Fixtures/project-folder.json` with `src/sessions/folder.ts`.
 - `projectIdentity`/`projectTile` (`CarrierCore/Projects/ProjectIcon.swift`) give the tile and title wherever a project shows; `retitled(_:projects:)` (`SessionRows.swift`) does it for the sidebar.
 - The host requests (`SessionsHost.swift`, `SessionsHostTests`); the fixture host answers with the `chat-new-project.json` and `chat-project-*.json` goldens, and `--fixture` writes its projects in `FixtureServer.writeProjects`.
 - The sheet's New session mode (`ProjectSheetMode.newSession`) only fills the plan (`NewSessionModel.choose(_:)`).

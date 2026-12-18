@@ -5,12 +5,12 @@ import type { SkillCreatedReply } from '../sessions/skill-create.ts';
 import type { SkillListReply } from '../sessions/skill-list.ts';
 import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply } from './replies.ts';
 
-// The contract with the macOS app: its tests decode these files (macos/Tests/CarrierCoreTests/RepliesTests.swift).
+// The contract with the macOS app: its tests decode these files (apple/Tests/CarrierCoreTests/RepliesTests.swift).
 // UPDATE_FIXTURES=1 rewrites them. Each sample has a value for every field, in every variant the app must draw.
 // `dev`: the copy in macos/DevFixtures, which the app run on fixtures reads, is written and checked too.
 function golden(name: string, reply: object, dev = false) {
-  for (const folder of dev ? ['Tests/Fixtures', 'DevFixtures'] : ['Tests/Fixtures']) {
-    const file = fileURLToPath(new URL(`../../macos/${folder}/reply-${name}.json`, import.meta.url));
+  for (const folder of dev ? ['apple/Tests/Fixtures', 'macos/DevFixtures'] : ['apple/Tests/Fixtures']) {
+    const file = fileURLToPath(new URL(`../../${folder}/reply-${name}.json`, import.meta.url));
     const json = `${JSON.stringify(reply, null, 2)}\n`;
     if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
     expect(json).toBe(readFileSync(file, 'utf8'));

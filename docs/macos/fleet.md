@@ -40,7 +40,7 @@ Its steps (`FleetSetupFlow`, `FleetSetupFlowTests`) follow the first-run flow's 
 4. **Repositories**: the projects of the host with a GitHub origin, with a search, none chosen by default, at most 500.
 5. **Summary**: the choices in four rows (identity, providers, the Lead reviewer when there is one, repositories) and what is still missing for Fleet to start.
 
-Identities, accounts and the default of each step are one rule (`FleetDraft.defaults`, `Tests/Fixtures/fleet-defaults.json`, the same fixture the host's tests read): each role takes the first account it is offered that the role before it did not take, so two roles differ when they can.
+Identities, accounts and the default of each step are one rule (`FleetDraft.defaults`, `apple/Tests/Fixtures/fleet-defaults.json`, the same fixture the host's tests read): each role takes the first account it is offered that the role before it did not take, so two roles differ when they can.
 The models and the effort are not asked: the host starts each role as `carrier init` does.
 Me mode has four steps and Bots five, so choosing Bots on the first step adds the second, and the mode can only be changed on the first step.
 
@@ -69,7 +69,7 @@ An engine with a problem says what GitHub refused (the Reviewer's identity, with
 
 ## Where it lives in the code
 
-- `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `Tests/CarrierCoreTests/Fleet/`.
+- `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `apple/Tests/CarrierCoreTests/Fleet/`.
 - `Carrier/Features/Fleet/`: `FleetSetupView` holds the flow and the draft; `FleetModel` reads the facts; one view per step (`Fleet*Step`), `FleetSetupParts` and `FleetNotices` the shared pieces, from the Onboarding's.
 - The sidebar row is `CarrierRow`, the detail pane `PanelView` and `StoppedView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
 - The host side: `createEngineConfig` and `getEngineSetup` in `src/sessions/engine-requests.ts`, the file in `src/config/engine-create.ts` ([ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).

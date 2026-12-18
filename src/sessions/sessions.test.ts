@@ -4013,7 +4013,7 @@ describe('forking a session', () => {
     const { session } = await s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! });
     expect(session).toMatchObject({ state: 'preparing', preparation: 'running', title: 'Fork: The task', agent: 'claude', forkedFrom: { id: source.id, title: 'The task' } });
     // the golden the app reads says what the host answers
-    const golden = JSON.parse(readFileSync(new URL('../../macos/Tests/Fixtures/chat-fork.json', import.meta.url), 'utf8'));
+    const golden = JSON.parse(readFileSync(new URL('../../apple/Tests/Fixtures/chat-fork.json', import.meta.url), 'utf8'));
     expect(Object.keys(session).sort()).toEqual(Object.keys(golden.session).sort());
     await settled(s, session.id);
 

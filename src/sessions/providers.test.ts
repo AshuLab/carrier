@@ -142,7 +142,7 @@ test('an account carries the editor\'s fields as the file has them and who uses 
   expect(reply.accounts[2]).toMatchObject({ provider: 'ollama', model: 'qwen3:8b' });
   const request = { cmd: 'providers' };
   const json = `${JSON.stringify({ request, reply: { ok: true, data: reply } }, null, 2)}\n`;
-  const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-providers-fields.json', import.meta.url));
+  const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-providers-fields.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
   expect(json).toBe(readFileSync(file, 'utf8'));
 });

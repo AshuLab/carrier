@@ -80,7 +80,7 @@ describe('suggestName with the fake git', () => {
 
 describe('checkWorktreeClash against the shared table and worktreePath', () => {
   type Case = { name: string; folder: string; repo?: string; others: { path: string; name?: string; repo?: string }[]; refusal: string | null };
-  const { cases } = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/worktree-clash.json', import.meta.url)), 'utf8')) as { cases: Case[] };
+  const { cases } = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/worktree-clash.json', import.meta.url)), 'utf8')) as { cases: Case[] };
   const remote = (repo: string) => `https://github.com/${repo}.git`;
   const info = (git: FakeGit, folder: string) => inspectFolder(git, folder);
   let home: string;

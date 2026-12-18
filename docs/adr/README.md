@@ -67,6 +67,7 @@ A status that names a later record means that record changed part or all of this
 - [0099](sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md) - The end of a created session's first task wakes its creator once (accepted; amends [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md))
 - [0100](sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md) - A created session starts at the higher of its creator's level and the person's default (accepted; amends [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md))
 - [0101](sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md) - The end of a provider run wakes its parent once (accepted; amends [0033](sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md))
+- [0103](sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md) - Pins, snoozes and what was seen are kept by the server (accepted) - one set per server, read and written by every front-end; the Mac stops keeping them
 
 ## projects
 
@@ -143,3 +144,4 @@ A status that names a later record means that record changed part or all of this
 - [0054](design/0054-the-look-the-words-and-the-apps-preferences-have-one-neutral-source-generated-for-each-front-end.md) - The look, the words and the app's preferences have one neutral source, generated for each front-end (proposed)
 - [0055](design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md) - A refusal, and every text Node sends a person, carries a code and its parameters, and its English words are the fallback (proposed)
 - [0064](design/0064-the-icon-picker-draws-its-colours-in-a-bright-step-of-their-own-and-its-menu-line-names-what-the-picker-holds.md) - The icon picker draws its colours in a bright step of their own, and its menu line names what the picker holds (accepted)
+- [0102](design/0102-the-iphone-app-is-a-native-front-end-that-shares-the-core-and-the-pieces-with-the-macos-app.md) - The iPhone app is a native front-end that shares the core and the pieces with the macOS app (accepted) - `CarrierCore` and `CarrierUI` move to an `apple/` package for macOS and iOS; SwiftUI unless measured too slow

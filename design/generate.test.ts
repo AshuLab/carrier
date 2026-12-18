@@ -581,11 +581,11 @@ describe('the tokens', () => {
 
   it('are in the output table with the Swift written and the TypeScript and CSS written nowhere', () => {
     expect(outputs.map((output) => output.path)).toEqual([
-      'macos/Sources/CarrierCore/Theme/Tokens.generated.swift',
-      'macos/Sources/CarrierCore/Settings/Preferences.generated.swift',
-      'macos/Sources/CarrierCore/Copy/Copy.generated.swift',
-      'macos/Sources/CarrierCore/Copy/TextShapes.generated.swift',
-      'macos/Sources/CarrierCore/Resources/Localizable.xcstrings',
+      'apple/Sources/CarrierCore/Theme/Tokens.generated.swift',
+      'apple/Sources/CarrierCore/Settings/Preferences.generated.swift',
+      'apple/Sources/CarrierCore/Copy/Copy.generated.swift',
+      'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift',
+      'apple/Sources/CarrierCore/Resources/Localizable.xcstrings',
     ]);
   });
 
@@ -728,7 +728,7 @@ describe('the preferences', () => {
   }
 
   it('are in the output table with the Swift written and the TypeScript written nowhere', () => {
-    expect(outputs.map((output) => output.path)).toContain('macos/Sources/CarrierCore/Settings/Preferences.generated.swift');
+    expect(outputs.map((output) => output.path)).toContain('apple/Sources/CarrierCore/Settings/Preferences.generated.swift');
   });
 });
 
@@ -805,7 +805,7 @@ describe('the committed copy', () => {
 
 describe('the words of the text codes', () => {
   type Golden = Record<string, { params: Record<string, string | number> }>;
-  const golden = JSON.parse(readFileSync(join(REPOSITORY_ROOT, 'macos', 'Tests', 'Fixtures', 'text-codes.json'), 'utf8')) as Golden;
+  const golden = JSON.parse(readFileSync(join(REPOSITORY_ROOT, 'apple', 'Tests', 'Fixtures', 'text-codes.json'), 'utf8')) as Golden;
   const sources = Object.fromEntries(['en', 'es'].map((language) => [language, JSON.parse(readFileSync(join(REPOSITORY_ROOT, 'design', 'copy', `${language}.json`), 'utf8')) as Record<string, string>]));
   const copy = loadSources(REPOSITORY_ROOT).copy;
   const keys = new Map(copy.keys.map((compiled) => [compiled.key, compiled]));

@@ -67,7 +67,7 @@ const goldenCases: { name: string; taken: string[] }[] = [
 
 test('the names and keys the app reads are the ones the engine derives', () => {
   const json = `${JSON.stringify(goldenCases.map(({ name, taken }) => ({ name, taken, key: extraReviewerKey(name, taken) })), null, 2)}\n`;
-  const golden = fileURLToPath(new URL('../../macos/Tests/Fixtures/extra-reviewer-keys.json', import.meta.url));
+  const golden = fileURLToPath(new URL('../../apple/Tests/Fixtures/extra-reviewer-keys.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(golden, json);
   expect(json).toBe(readFileSync(golden, 'utf8'));
 });

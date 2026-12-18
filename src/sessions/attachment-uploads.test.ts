@@ -179,7 +179,7 @@ test('a whole upload, request by request, equals attachment-upload.json', () => 
     return { request, reply: JSON.parse(JSON.stringify(reply).replaceAll(real, fixed).replaceAll(folder, '/carrier')) };
   });
   const json = `${JSON.stringify(exchanges, null, 2)}\n`;
-  const golden = fileURLToPath(new URL('../../macos/Tests/Fixtures/attachment-upload.json', import.meta.url));
+  const golden = fileURLToPath(new URL('../../apple/Tests/Fixtures/attachment-upload.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(golden, json);
   expect(json).toBe(readFileSync(golden, 'utf8'));
 });

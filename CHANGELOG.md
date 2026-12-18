@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session. Both go when everything finished; the finished ones stay in the conversation.
+
 ## [0.36.0] - 2026-12-17
 
 The preparation of a new session is a quiet group of the conversation's log instead of a large card, and it stays there, folded, after the agent answers.

@@ -152,3 +152,27 @@ private func handed(_ id: String, _ state: DelegationState) -> HandedOver { Hand
     #expect(running > 0 && finished == running && both > running)
     #expect(try height(list((1...30).map { handed("\($0)", .done) })) <= 400 * 2)
 }
+
+private func listedRecord(_ id: String, _ state: String, created by: String? = nil, children: String = "[]") throws -> SessionRecord {
+    try JSONDecoder().decode(SessionRecord.self, from: Data(#"{"id": "\#(id)", "agent": "claude", "harness": "claude", "folder": "/w", "state": "\#(state)", "createdAt": 1, "lastActiveAt": 1, "archived": false, "live": true, "createdBySessionId": \#(by.map { "\"\($0)\"" } ?? "null"), "children": \#(children)}"#.utf8))
+}
+
+// The capsule is there for a chat while one of what it handed over runs, over the conversation only, and goes when all finished.
+@MainActor @Test func theCapsuleIsThereForAChatWhileOneOfWhatItHandedOverRunsAndOnlyOverItsConversation() throws {
+    let shell = WindowShell()
+    shell.selection = .session(SessionKey(host: "h", id: "me"))
+    func shows(_ records: [SessionRecord], subagent: SubagentHeader? = nil) -> Bool { SessionHeaderCluster.shows(shell, subagent: subagent, handed: SessionHeaderCluster.handedOver(shell) { _ in records }?.lists) }
+    let run = #"[{"id": "r1", "agent": "codex", "harness": "codex", "state": "working", "level": 1, "needsPerson": false}]"#
+    let ended = #"[{"id": "r1", "agent": "codex", "harness": "codex", "state": "idle", "level": 1, "needsPerson": false, "lastOutcome": "ok"}]"#
+    #expect(shows([try listedRecord("me", "idle")]) == false)
+    #expect(shows([try listedRecord("me", "idle", children: run)]))
+    #expect(shows([try listedRecord("me", "idle"), try listedRecord("s1", "waiting_approval", created: "me")]))
+    #expect(shows([try listedRecord("me", "idle", children: ended), try listedRecord("s1", "idle", created: "me")]) == false)
+    #expect(SessionHeaderCluster.handedOver(shell) { _ in [try! listedRecord("me", "idle", children: run)] }?.host == "h")
+    // a subagent's view counts only what that subagent launched, and another page has none
+    shell.subagents = ["call-1"]
+    #expect(SessionHeaderCluster.handedOver(shell) { _ in [try! listedRecord("me", "idle", children: run)] } == nil)
+    shell.subagents = []
+    shell.selection = .newSession
+    #expect(shows([try listedRecord("me", "idle", children: run)]) == false)
+}

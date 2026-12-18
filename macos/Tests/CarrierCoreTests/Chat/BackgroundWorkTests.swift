@@ -86,14 +86,38 @@ private func child(_ id: String, _ state: String, outcome: String? = nil, title:
     #expect(lists.isVisible)
 }
 
-@Test func aChatThatHandedNothingOverHasNoSegmentsAndADoneSessionStaysUntilItIsArchived() throws {
+@Test func aSegmentIsThereOnlyWhileOneRunsAndGoesWhenAllFinishedOrThereIsNothing() throws {
     let none = HandedOverLists(of: "me", in: [try listed("me", "working"), try listed("other", "idle", created: "someone")])
-    #expect(none == .empty && none.isVisible == false && none.runs.counts.isVisible == false && none.sessions.counts.isVisible == false)
+    #expect(none == .empty && none.isVisible == false)
     // an unknown chat, as before the host listed it, has none either
     #expect(HandedOverLists(of: "gone", in: [try listed("other", "idle")]).isVisible == false)
-    // a created session that finished is a finished one: the segment stays with its check
-    let finished = HandedOverLists(of: "me", in: [try listed("me", "idle"), try listed("s1", "idle", created: "me", outcome: "ok")])
-    #expect(finished.sessions.counts == BackgroundCounts(running: 0, finished: 1) && finished.runs.counts.isVisible == false)
+    // everything finished: the segments go, and the finished ones live on in the conversation
+    let kids = "[" + [child("r1", "idle", outcome: "ok"), child("r2", "idle", outcome: "error")].joined(separator: ",") + "]"
+    let finished = HandedOverLists(of: "me", in: [try listed("me", "idle", children: kids), try listed("s1", "idle", created: "me", outcome: "ok")])
+    #expect(finished.runs.counts == BackgroundCounts(running: 0, finished: 2, failed: 1) && finished.runs.isVisible == false)
+    #expect(finished.sessions.counts == BackgroundCounts(running: 0, finished: 1) && finished.sessions.isVisible == false && finished.isVisible == false)
+    // one running brings its segment back with the finished beside it, and only that kind's
+    let some = HandedOverLists(of: "me", in: [try listed("me", "idle", children: kids), try listed("s1", "working", created: "me"), try listed("s2", "idle", created: "me", outcome: "ok")])
+    #expect(some.runs.isVisible == false && some.sessions.isVisible && some.sessions.counts == BackgroundCounts(running: 1, finished: 1))
+    // a run that waits for the person or is still preparing counts as running
+    let waiting = HandedOverLists(of: "me", in: [try listed("me", "idle", children: "[" + child("r1", "waiting_approval") + "]"), try listed("s1", "preparing", created: "me")])
+    #expect(waiting.runs.isVisible && waiting.sessions.isVisible)
+}
+
+@Test func aCreatedSessionWhosePreparationFailedFailedAndOneBeingPreparedRuns() throws {
+    func created(_ state: String, _ preparation: String?) throws -> SessionRecord {
+        try record(#"{"id": "s", "agent": "claude", "harness": "claude", "folder": "/w", "state": "\#(state)", "createdAt": 1, "lastActiveAt": 1, "archived": false, "live": true, "createdBySessionId": "me", "preparation": \#(preparation.map { "\"\($0)\"" } ?? "null")}"#)
+    }
+    let failed = HandedOverLists(of: "me", in: [try created("idle", "failed")])
+    #expect(failed.sessions.items.map(\.state) == [.failed] && failed.sessions.counts == BackgroundCounts(running: 0, finished: 1, failed: 1) && failed.isVisible == false)
+    #expect(HandedOverLists(of: "me", in: [try created("preparing", "running")]).sessions.items.map(\.state) == [.working])
+    #expect(HandedOverLists(of: "me", in: [try created("idle", nil)]).sessions.items.map(\.state) == [.done])
+}
+
+@MainActor @Test func aRowOfTheHeadersListsOpensThatSessionOnItsHost() {
+    let shell = WindowShell()
+    shell.openHandedOver("run-1", host: "mac-studio")
+    #expect(shell.selection == .session(SessionKey(host: "mac-studio", id: "run-1")))
 }
 
 @Test func theSegmentsSayTheirCountsToVoiceOverInEnglishAndSpanish() throws {

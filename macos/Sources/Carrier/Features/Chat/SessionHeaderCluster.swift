@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// The counts of a view's header as one glass capsule with a hairline between them (`SeparatedButtons`, which fades it while the pointer is over either button): the Subagents
-/// segment, the Provider runs and Sessions segments and the Processes segment, each shown while it has something running or finished, and each its own button with its own popover under it. A view counts only what it launched: the
+/// segment, the Provider runs and Sessions segments and the Processes segment, each shown while it has something running or finished (Provider runs and Sessions only while one runs), and each its own button with its own popover under it. A view counts only what it launched: the
 /// conversation, what the main agent did and what the chat handed to other sessions (read from the host's list, `HandedOverLists`); a subagent's view, what that subagent did. The capsule is drawn once, and the arc turns round all of it while a subagent runs.
 /// It keeps the popovers' state and reads the shell itself: the header is made again on every event of a running session, and a popover anchored to a
 /// view that is made again closes at once.
@@ -13,6 +13,8 @@ struct SessionHeaderCluster: View {
     var subagent: SubagentHeader?
     /// Overrides whether the running arc moves; nil follows Reduce Motion.
     var moves: Bool?
+    /// What the open chat handed to other sessions (`handedOver`), read once by the window for both whether the capsule shows and what it draws.
+    var handed: (lists: HandedOverLists, host: String)?
     @State fileprivate var subagentsOpen = false
     @State fileprivate var processesOpen = false
     @State fileprivate var runsOpen = false
@@ -20,21 +22,22 @@ struct SessionHeaderCluster: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Whether the view has anything for the capsule: the window leaves the item out when not.
-    static func shows(_ shell: WindowShell, subagent: SubagentHeader? = nil) -> Bool {
-        subagent != nil || shell.subagentsList.counts.isVisible || shell.processes != nil || handedOver(shell)?.lists.isVisible == true
+    @MainActor static func shows(_ shell: WindowShell, subagent: SubagentHeader? = nil, handed: HandedOverLists? = nil) -> Bool {
+        subagent != nil || shell.subagentsList.counts.isVisible || shell.processes != nil || handed?.isVisible == true
     }
 
     /// What the open chat handed to other sessions, with the host that lists them; nil when the open page is not a session or a subagent's view is over it.
-    @MainActor private static func handedOver(_ shell: WindowShell) -> (lists: HandedOverLists, host: String)? {
+    /// `sessions` is the host's list of a host (what a test replaces).
+    @MainActor static func handedOver(_ shell: WindowShell, sessions: @MainActor (String) -> [SessionRecord] = { ReferenceCatalog.of($0).sessions }) -> (lists: HandedOverLists, host: String)? {
         guard case .session(let key) = shell.selection, shell.subagents.isEmpty else { return nil }
-        return (HandedOverLists(of: key.id, in: ReferenceCatalog.of(key.host).sessions), key.host)
+        return (HandedOverLists(of: key.id, in: sessions(key.host)), key.host)
     }
 
     var body: some View {
         let list = shell.subagentsList
         let counts = list.counts
         let card = shell.processes
-        let handed = subagent == nil ? Self.handedOver(shell) : nil
+        let handed = subagent == nil ? self.handed : nil
         let runs = handed?.lists.runs ?? .empty
         let created = handed?.lists.sessions ?? .empty
         SeparatedButtons {
@@ -55,14 +58,14 @@ struct SessionHeaderCluster: View {
                         )
                     }
             }
-            if runs.counts.isVisible, let host = handed?.host {
+            if runs.isVisible, let host = handed?.host {
                 BackgroundSegment(icon: .cpu, counts: runs.counts, spoken: runs.runsSpoken(), open: runsOpen) { runsOpen.toggle() }
                     .transition(segmentTransition)
                     .popover(isPresented: $runsOpen, arrowEdge: .bottom) {
                         HandedOverListPopover(list: runs, spoken: Copy.chatProviderRunsListSpoken(), opens: Copy.chatProviderRunOpensHint(), host: host) { open($0, host: host) }
                     }
             }
-            if created.counts.isVisible, let host = handed?.host {
+            if created.isVisible, let host = handed?.host {
                 BackgroundSegment(icon: .messages, counts: created.counts, spoken: created.sessionsSpoken(), open: createdOpen) { createdOpen.toggle() }
                     .transition(segmentTransition)
                     .popover(isPresented: $createdOpen, arrowEdge: .bottom) {
@@ -85,16 +88,16 @@ struct SessionHeaderCluster: View {
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: counts.isVisible)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: card == nil)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: runs.counts.isVisible)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: created.counts.isVisible)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: runs.isVisible)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: created.isVisible)
         .glassSurface(in: .capsule)
-        .overlay { if counts.isRunning || runs.counts.isRunning || created.counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
+        .overlay { if counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
         .onChange(of: shell.selection) { closeLists() }
         .onChange(of: shell.subagents) { closeLists() }
         .onChange(of: counts.isVisible) { _, visible in if visible == false { subagentsOpen = false } }
         .onChange(of: card == nil) { _, gone in if gone { processesOpen = false } }
-        .onChange(of: runs.counts.isVisible) { _, visible in if visible == false { runsOpen = false } }
-        .onChange(of: created.counts.isVisible) { _, visible in if visible == false { createdOpen = false } }
+        .onChange(of: runs.isVisible) { _, visible in if visible == false { runsOpen = false } }
+        .onChange(of: created.isVisible) { _, visible in if visible == false { createdOpen = false } }
     }
 }
 
@@ -119,7 +122,7 @@ extension SessionHeaderCluster {
     /// A row of the Provider runs or Sessions list opens that session in the window.
     fileprivate func open(_ id: String, host: String) {
         closeLists()
-        shell.selection = .session(SessionKey(host: host, id: id))
+        shell.openHandedOver(id, host: host)
     }
 }
 

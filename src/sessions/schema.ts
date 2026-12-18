@@ -47,6 +47,7 @@ export const sessions = sqliteTable(
     reaches: text({ mode: 'json' }).$type<string[]>(), // the sessions this one may read and drive: the ones the person named in it and the ones it created (ADR 0089)
     createdBySessionId: text(), // set for a session another one created, which may be deleted since
     creatorRequestId: text(), // the `requestId` of the `session_create` that made it, so a retry returns it
+    creatorTold: integer({ mode: 'boolean' }).notNull().default(false), // set once, when the creator was told how this session's first task ended (ADR 0099)
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
     startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
   },

@@ -89,7 +89,7 @@ const DAY = 86_400_000;
 /** A page of `events` is cut when its serialized events pass this many bytes (a message can hold 64,000 characters, so 200 of them are megabytes). */
 const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
-const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'step'];
+const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
 export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
@@ -133,7 +133,7 @@ const WORKTREES_PARALLEL = 4;
 /** A child session as its parent's summary lists it; `title` is its task's first line, `level` the permission level it runs at, `needsPerson` says that it waits for an approval or a question, and `lastOutcome` how its last turn ended (null before any). */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; title: string | null; level: Level | null; needsPerson: boolean; lastOutcome: string | null };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'ownOptions' | 'startState'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'ownOptions' | 'startState'> & {
   workspace: SessionWorkspace;
   /** Set for a fork: the session it was cut from, with the title it has now (null once it is deleted). */
   forkedFrom?: { id: string; title: string | null };
@@ -541,7 +541,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       needsPerson: child.state === 'waiting_approval',
       lastOutcome: child.lastOutcome,
     }));
-  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
     ...(forkedFromSessionId !== null && { forkedFrom: { id: forkedFromSessionId, title: db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, forkedFromSessionId)).get()?.title ?? null } }),
     children: childrenOf(rest.id),
@@ -792,20 +792,50 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const events = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'step'))).orderBy(desc(chatEvents.id)).all();
     return events.find((event) => event.data.step === step)?.data.status as StepEvent['status'] | undefined;
   };
-  /** Says in the creator's transcript how the first task of a session it created ended. It starts no turn there. */
-  const tellCreator = (sessionId: string, finished: boolean) => {
-    const { createdBySessionId, title: named } = row(sessionId);
-    if (createdBySessionId === null || !exists(createdBySessionId)) return;
+  /** The last words the session's own agent said, not its subagents'. */
+  const answerOf = (sessionId: string) => {
+    const said = db.select({ data: chatEvents.data }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'assistant'), sql`json_extract(${chatEvents.data}, '$.parentCallId') IS NULL`)).orderBy(desc(chatEvents.id)).limit(1).get()?.data.text;
+    return typeof said === 'string' ? said : '';
+  };
+  /**
+   * Tells the creator how the first task of a session it created ended, once (ADR 0099): the mark on the created session's row keeps a retry, a failed preparation run again and the person's turns from telling again.
+   * A creator that is idle with its agent open gets a turn with the answer; any other gets a notice in its transcript and no turn.
+   */
+  const tellCreator = (sessionId: string, finished: boolean, answer: string) => {
+    const { createdBySessionId, title: named, creatorTold } = row(sessionId);
+    if (createdBySessionId === null || creatorTold) return;
+    db.update(sessions).set({ creatorTold: true }).where(eq(sessions.id, sessionId)).run();
+    if (!exists(createdBySessionId)) return;
     const title = named || 'Untitled';
+    const creator = lives.get(createdBySessionId);
+    const open = creator !== undefined && creator.state === 'idle' && creator.turn === undefined && row(createdBySessionId).archived === false && row(createdBySessionId).plan === null
+      && [switching, deleting, restoring, starting, reopening, sending].every((busy) => busy.has(createdBySessionId) === false);
+    if (open) {
+      const said = clean(answer, CHILD_MESSAGE);
+      const outcome = finished ? 'finished its first task' : 'stopped without finishing its first task';
+      try {
+        const text = `This message was written by the agent of the session "${title}" (id ${sessionId}), which you created, not typed by the person. That session ${outcome}${said === '' ? '.' : `. Its answer:\n\n${said}`}`;
+        deliver(createdBySessionId, creator, text, text, undefined, { byPerson: true, wake: { kind: 'wake', text: `The session "${title}", created here, ${finished ? 'finished' : 'stopped without finishing'}.`, session: sessionId, title, outcome: finished ? 'ok' : 'failed', answer: said } });
+        return;
+      } catch (error) {
+        log.error('waking the creator of a session failed, so it is told in a notice', error, { sessionId });
+      }
+    }
     store(createdBySessionId, finished
       ? { kind: 'notice', text: `The session "${title}", created here, finished.`, code: 'session.notice.createdFinished', params: { title }, session: sessionId }
       : { kind: 'notice', text: `The session "${title}", created here, stopped without finishing.`, code: 'session.notice.createdFailed', params: { title }, session: sessionId });
+  };
+  /** The first task of a created session ends when it is idle after a turn with none of its own agent work running (ADR 0099): a turn that ended before its subagents did is not yet. */
+  const firstTaskEnded = (sessionId: string, live: Live) => {
+    if (live.state !== 'idle' || live.turn !== undefined || live.tasks.size > 0 || live.background.some((task) => task.agentWork)) return;
+    const last = db.select({ outcome: chatTurns.outcome }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).orderBy(desc(chatTurns.id)).limit(1).get();
+    if (last !== undefined) tellCreator(sessionId, last.outcome === 'ok', answerOf(sessionId));
   };
   /** Stops a preparation at a step: the session is idle, the plan stays and the event says why. */
   const failStep = (sessionId: string, step: Step, detail: Reason, action?: Pick<StepEvent, 'action' | 'when'>) => {
     stepEvent(sessionId, step, 'failed', detail, action);
     updateRow(sessionId, { state: 'idle', lastActiveAt: clock.now() });
-    tellCreator(sessionId, false);
+    tellCreator(sessionId, false, detail.words);
   };
   // A host that stopped mid-preparation left sessions whose last step is still running: it comes back failed as interrupted.
   for (const { id: sessionId } of db.select({ id: sessions.id }).from(sessions).where(isNotNull(sessions.plan)).all()) {
@@ -825,6 +855,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       armIdle(sessionId, live);
       rowChanged(sessionId);
       onLiveChange();
+      firstTaskEnded(sessionId, live); // the agent work its first turn left may be what just ended
       return;
     }
     // A process that ended is a record and nothing more: it moves no state (a process never holds `working`), wakes no turn and does not touch the session's time.
@@ -900,7 +931,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const ran = live.turn;
       live.turn = undefined;
       changes.filesChanged(sessionId); // what the turn wrote is in the folder now: the panel reads it again
-      if (db.select({ n: count() }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).get()?.n === 1) tellCreator(sessionId, event.outcome === 'ok');
       // what the turn ran says what to read again; a turn with no record of it reads everything
       void data.afterTurn(sessionId, ran === undefined ? undefined : { acted: ran.acted, github: githubWorkOf(ran.commands) });
       if (event.outcome === 'ok') void autoTitle(sessionId);
@@ -912,11 +942,15 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       live.cancelFollowUp?.();
       live.cancelFollowUp = clock.after(FOLLOW_UP_MS, async () => {
         live.cancelFollowUp = undefined;
-        if (lives.get(sessionId) === live && live.turn === undefined && live.tasks.size === 0 && live.state === 'working') touch(sessionId, live, 'idle');
+        if (lives.get(sessionId) === live && live.turn === undefined && live.tasks.size === 0 && live.state === 'working') {
+          touch(sessionId, live, 'idle');
+          firstTaskEnded(sessionId, live);
+        }
       });
     }
     const next = event.kind === 'turn_end' ? (busy ? 'working' : 'idle') : event.kind === 'task' ? (busy || lastEnded ? (live.state === 'idle' ? 'working' : live.state) : 'idle') : live.state;
     touch(sessionId, live, event.kind === 'approval' ? 'waiting_approval' : event.kind === 'approval_answered' ? 'working' : next);
+    if (event.kind === 'turn_end') firstTaskEnded(sessionId, live);
   };
 
   /** The agents that were told to end and have not yet: a close that does not wait leaves them here, and the host's stop waits for them. */
@@ -1091,12 +1125,12 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /** Records a message, starts its turn and hands it to the agent: the person's through `send`, and a child's first one, its task, from the host itself. */
-  const deliver = (sessionId: string, live: Live, shown: string, text: string, invoked?: ChatCommand, { byPerson = false, ...said }: { byPerson?: boolean; references?: Reference[]; from?: { sessionId: string; title: string }; requestId?: string } = {}) => {
+  const deliver = (sessionId: string, live: Live, shown: string, text: string, invoked?: ChatCommand, { byPerson = false, wake, ...said }: { byPerson?: boolean; references?: Reference[]; from?: { sessionId: string; title: string }; requestId?: string; /** What is stored in place of the message: a wake is not the person's. */ wake?: Extract<ChatEvent, { kind: 'wake' }> } = {}) => {
     live.cancelFollowUp?.(); // a message sent while only subagents run: the wait for a turn of the SDK's own must not flip the session idle under this one
     live.cancelFollowUp = undefined;
     live.turn = openTurn(byPerson);
     const hand = () => {
-      store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
+      store(sessionId, wake ?? { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
       touch(sessionId, live, 'working');
       live.conversation.send(text, invoked);
     };

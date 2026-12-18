@@ -137,6 +137,7 @@ A transcript written before those names (`delegate_*`, `sessions`) keeps them, a
 A child's approvals cannot be answered from the app yet, and a child has no view of its own.
 A list of sessions is a card of those working or waiting for an approval now.
 A message another session sent here says so over its bubble ("Sent from …"), and the notice that a session created here finished has Open session.
+When that session ended while this chat was idle, its end is a wake instead: the turn it opened here starts with a plain line that says so, until the answer rows draw it (`ChatFeed.swift`; `ChatConversationTests`).
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
 The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadRowView` (`ToolGroupSteps.swift`), with no tests.

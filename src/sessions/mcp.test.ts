@@ -392,6 +392,19 @@ test('session_read says a message another session sent is from an agent, with th
   }
 });
 
+test('session_read shows a wake as one, from the session that ended, with the answer', async () => {
+  const wake: Stored = { sessionId: 's1', position: 2, kind: 'wake', data: { text: 'The session "Docs", created here, finished.', session: 's9', title: 'Docs', outcome: 'ok', answer: 'All written' } };
+  const sent: Stored[] = [{ sessionId: 's1', position: 1, kind: 'user', data: { text: 'typed by the person' } }, wake];
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: { ...store, storedEvents: (_id, { kinds }) => sent.filter((e) => kinds.includes(e.kind)), storedEvent: (_id, position) => sent.find((e) => e.position === position) } });
+  try {
+    const token = issue();
+    const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read' } }) })).json()) as any;
+    expect(JSON.parse(res.result.content[0].text).events[1]).toEqual({ position: 2, id: '2', kind: 'wake', from: { sessionId: 's9', title: 'Docs' }, text: 'The session "Docs", created here, finished.\n\nAll written' });
+  } finally {
+    await own.close();
+  }
+});
+
 test('session_read called with no arguments defaults to 40 events and pages via nextPosition until null', async () => {
   const many: Stored[] = Array.from({ length: 45 }, (_, i) => ({ sessionId: 's1', position: i + 1, kind: i % 2 === 0 ? 'user' : 'assistant', data: { text: `msg-${i + 1}` } }));
   const own = await startMcpServer({

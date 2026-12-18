@@ -31,6 +31,8 @@ export function boundEvent(event: ChatEvent | StepEvent): Record<string, unknown
       const { kind: _kind, text, taskType, ...rest } = event;
       return { ...rest, text: clean(text, chatCaps.arg), taskType: clean(taskType, chatCaps.title) };
     }
+    case 'wake':
+      return { text: clean(event.text, chatCaps.message), session: event.session, title: clean(event.title, chatCaps.title), outcome: event.outcome, answer: clean(event.answer, chatCaps.message) };
     case 'compact': {
       const { kind: _kind, error, ...rest } = event;
       return { ...rest, ...(error !== undefined && { error: clean(error, chatCaps.error) }) };

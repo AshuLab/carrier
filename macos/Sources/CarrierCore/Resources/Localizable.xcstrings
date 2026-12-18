@@ -6751,23 +6751,6 @@
         }
       }
     },
-    "chatDelegationUsageLimit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usage limit"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Límite de uso"
-          }
-        }
-      }
-    },
     "chatDetails": {
       "extractionState": "manual",
       "localizations": {
@@ -8032,6 +8015,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leerlo en este chat"
+          }
+        }
+      }
+    },
+    "chatHandBackReadItBusy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent is working, so it cannot be sent yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente está trabajando, así que aún no se puede enviar"
           }
         }
       }

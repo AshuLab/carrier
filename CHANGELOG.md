@@ -16,8 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   An archived one gets a notice.
   A wake pending when the host stops is delivered when it starts again.
 - When a provider run ends, well or not, the chat that started it gets one turn with the answer, under the same rules as a created session: once, reopening a closed chat, waiting for a busy one, and no turn when it was waiting for that run with `provider_run_wait`.
-- The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session. Both go when everything finished; the finished ones stay in the conversation.
-- The link of a hand-over card opens what it handed over: a created session opens as any conversation, and a provider run opens with its whole transcript, no message box, "This run is read-only." and a ‹ Back to chat button that returns to the session that started it; an approval the run waits for is answered there.
+- The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session.
+  Both go when everything finished; the finished ones stay in the conversation.
+- The link of a hand-over card opens what it handed over.
+  A created session opens as any conversation.
+  A provider run opens with its whole transcript, no message box, "This run is read-only." and a ‹ Back to chat button that returns to the session that started it; an approval the run waits for is answered there.
 - What comes back from a session a chat created or a provider run it started is a row in the conversation, at the moment it happens: "Answered" or "Failed" when its first task ends, and "Needs you" each time it starts waiting for an approval (once for approvals that wait together).
   The row shows the answer, the failure or what it asks, and a button, "Open session" or "View run", that opens it; two that answer in reverse order show in that order, and VoiceOver announces a new row.
 - The answer row says whether the chat has the answer: "Read in this chat" once its agent got it, from the wake or from a wait, and "This chat is waiting for it" while a wait still holds it.
@@ -28,8 +31,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Every call an agent makes on another session (a read, a message, a stop and the list of sessions) is a step of its tool group, with the session's title as a link that opens it and a chevron that opens what was read, sent or listed.
   The lines "Message sent to …" and "Stopped …" and the card of the sessions that are working are gone, and a lone read is a group of one.
   The live line says "Sending to …", "Stopping …" or "Listing sessions", the summary counts them, and a call that failed counts in the group's "N failed".
-- Each session a chat creates and each task it hands to another account is one card that never changes: "New session" or "Run on", the first line of the task, a link to where it runs and a chevron that opens the task, what it runs on, where it works and its permissions. A card shows the provider and model only when the agent is not the chat's own, never an account name; a refused call draws the card with the refusal, and the answer is not in the card but in its own row. Several calls are several cards: the "delegated together" summary is gone.
+- Each session a chat creates and each task it hands to another account is one card that never changes: "New session" or "Run on", the first line of the task, a link to where it runs and a chevron that opens the task, what it runs on, where it works and its permissions.
+  A card shows the provider and model only when the agent is not the chat's own, never an account name.
+  A refused call draws the card with the refusal, and the answer is not in the card but in its own row.
+  Several calls are several cards: the "delegated together" summary is gone.
 - A session an agent creates starts at the higher of the creating session's permission level and your default for the new session's account, so a session in plan mode no longer makes one that has to be raised by hand.
+- The tools of the sessions MCP are renamed: `delegate_start`, `delegate_wait`, `delegate_list` and `delegate_cancel` are `provider_run_start`, `provider_run_wait`, `provider_run_list` and `provider_run_stop`; `agents` is `account_list`; `sessions` is `session_list`.
+  `provider_run_start` takes `account` where it took `agent`, and a run is named by `runId` and its `account`.
+  An agent that has them in its own notes or skills has to use the new names.
+- The answer of a session or run that ends is given to the agent between `<answer>` and `</answer>`, and the title in the message has no quotes or line breaks, so what the other agent wrote cannot pass for words of the message.
+  A created session that fails tells its creator why it stopped, as a run does.
+  A creator that stops a session it created with `session_stop` is not woken for it.
+  A `session_wait` cut off by the end of its turn leaves the answers it had not returned as wakes, and the answer row no longer says they were read in that chat.
 - What the sessions service refuses about a provider run says "provider run", in English and Spanish, and no longer "child session" or "children".
 
 ## [0.36.0] - 2026-12-17

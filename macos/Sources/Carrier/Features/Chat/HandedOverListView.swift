@@ -63,7 +63,7 @@ private struct HandedOverLine: View {
         case .working: .ring
         case .needsYou: .waiting
         case .done: .done
-        case .failed, .usageLimit: .failed
+        case .failed: .failed
         case .interrupted: .stopped
         }
     }
@@ -72,7 +72,7 @@ private struct HandedOverLine: View {
         HStack(spacing: Tokens.Space.s10) {
             LeadView(lead: lead)
             AccountMark(account: item.agent, host: host, size: 12)
-            Text(item.title.isEmpty ? Copy.chatReferenceUntitled() : item.title).scaledFont(12.5, weight: item.state.running ? .bold : .semibold).lineLimit(1).truncationMode(.tail).layoutPriority(1)
+            Text(item.title.isEmpty ? Copy.chatReferenceUntitled() : item.title).scaledFont(12.5, weight: item.state.running ? .bold : .semibold).foregroundStyle(item.state.running ? .primary : .secondary).lineLimit(1).truncationMode(.tail).layoutPriority(1)
             Spacer(minLength: Tokens.Space.s8)
             switch item.state {
             case .needsYou: Badge(item.state.words(), tone: .warning).fixedSize()
@@ -82,7 +82,6 @@ private struct HandedOverLine: View {
             }
             CardChevron(open: false, width: 9)
         }
-        .opacity(item.state.running ? 1 : 0.55)
         .scaledFont(12, weight: .medium)
         .padding(.horizontal, Tokens.Space.s10)
         .frame(height: 30)

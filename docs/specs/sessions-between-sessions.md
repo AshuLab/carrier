@@ -69,9 +69,16 @@ A call that reads several sessions at once is one tool-group card with a node fo
 When the first task of a created session ends, well or not, the sessions service opens one turn in its creator with the answer as its input ([0099](../adr/sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md)).
 The first task ends when the session is idle for the first time with none of its own agent work running, so an answer that waits for its own subagents is not taken early.
 A mark on the created session's row says the creator was told, set once and kept across a restart: a retry, a failed preparation run again, or anything the person does in that session afterwards wakes nobody.
-A creator closed for being idle is reopened for it; one that is working or switching its agent gets it when it is idle, with every session that ended meanwhile in that one turn, in the order they ended; one that was waiting for that session with `session_wait` when it ended gets the answer there and no turn; one that is archived or deleted gets nothing.
+A creator closed for being idle is reopened for it.
+One that is working or switching its agent gets it when it is idle, with every session that ended meanwhile in that one turn, in the order they ended.
+One that was waiting for that session with `session_wait` when it ended gets the answer there and no turn; if that turn is cut off before the wait returned, the answer is a wake again.
+One that is archived gets a notice in its transcript and no turn, and one that is deleted gets nothing.
+A creator that stops the session itself with `session_stop` gets no wake for it, as a parent that stops its run gets none.
 A wake still pending when the host stops is delivered when it comes back.
 The input names the session, its id and how it ended, says that the answer was written by that session's agent and not by the person, as a message from another session does today, and cuts the answer at 4000 characters.
+The answer stands between `<answer>` and `</answer>`, and a closing tag inside it is escaped, so it cannot end early.
+The title in the input has no quotes or line breaks.
+A session that failed says why it stopped, as a run does, and not its own words.
 The provider records it as a message of the user, which is what it accepts; Carrier stores it as a wake, never as the person's message, and `session_read` shows it as one.
 That turn is a turn like any other: it may create sessions, write to them, stop them and start provider runs.
 The four created sessions and four provider runs that may work at a time, and the single wake of each created session, are what bound a chain.
@@ -101,7 +108,7 @@ The app and the service ship together and nothing is gated on the hello for this
 2. An agent waits for sessions with `session_wait`: one to four ids and 1 to 45 seconds, answering when none is working or at the timeout with each state and last message, an unreachable id as not found, a failed preparation as error, and refusing five ids - done when the calls answer so - seam: `createSessions` with `FakeChatRunner` in `src/sessions/sessions.test.ts`, and the tool in `src/sessions/mcp.test.ts`.
 3. The instructions of the agents use the new names, say to wait with `session_wait` or `provider_run_wait` and never to `sleep`, and say what a wake is; `session_create` no longer says the agent is not told when it ends - done when `instructions.test.ts` requires them - seam: `src/sessions/instructions.test.ts`.
 4. The first task of a created session ending, ok or failed, opens one turn in its idle creator, not before its own agent work ends, and never again for that session: not after a retry, a failed preparation run again or the person's turns - done when each case leaves the creator with one turn - seam: `createSessions` with `FakeChatRunner` and `FakeClock` in `src/sessions/sessions.test.ts`.
-5. The wake reaches a creator in each state: closed for idleness (reopened), working or switching (after, several in one turn in order), waiting with `session_wait` (no turn), archived or deleted (none), and pending across a restart (delivered) - done when each is observed - seam: `src/sessions/sessions.test.ts`.
+5. The wake reaches a creator in each state: closed for idleness (reopened), working or switching (after, several in one turn in order), waiting with `session_wait` (no turn, and a wake again if the wait is cut off before it returned), archived (a notice, no turn) or deleted (nothing), and pending across a restart (delivered) - done when each is observed - seam: `src/sessions/sessions.test.ts`.
 6. The wake's input is framed as another session's agent, names the session and how it ended, and holds at most 4000 characters of the answer; it is stored as a wake and `session_read` shows it so - done when the stored event and the text the runner received say so - seam: `src/sessions/sessions.test.ts`, and the text each runner is sent, through `FakeChatRunner`.
 7. A woken turn may create, write to and stop sessions and start provider runs - done when each call succeeds in it - seam: `src/sessions/sessions.test.ts`.
 8. A created session starts at the higher of its creator's level and the person's default - done when a creator in plan with a default of auto, and one in auto with a default of plan, both create at auto - seam: `src/sessions/sessions.test.ts`.

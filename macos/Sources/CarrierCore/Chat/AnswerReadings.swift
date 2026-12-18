@@ -2,9 +2,15 @@ import Foundation
 
 /// The answer rows that still wait for an event to say whether this chat has read them, which a feed made in pieces carries across a cut (docs/research/where-the-feed-can-be-cut.md): the ones owed a wake or a notice
 /// (`answering`, by session), the ones held by a wait of this chat (`holding`, by the id of their row) and the ones offered with the button (`unread`, until a message of the person carries the answer).
+struct HeldAnswer {
+    var id: String
+    var back: HandBack
+    var calls: Set<String>
+}
+
 struct AnswerState {
     var answering: [String: (id: String, back: HandBack)] = [:]
-    var holding: [String: Set<String>] = [:]
+    var holding: [String: HeldAnswer] = [:]
     var unread: [String: (id: String, back: HandBack)] = [:]
 }
 
@@ -15,12 +21,13 @@ func answerReadings(in events: [ChatEvent], from state: AnswerState = AnswerStat
     var readings: [String: HandBack.Reading?] = [:]
     // the waits of this chat that have not answered: what the notice of an end says it waited for
     var waits: Set<String> = []
-    // a wait of this chat answered (all of them when the turn ended): the answers it held are read
-    func answered(by call: String?) {
-        for (id, calls) in state.holding {
-            let rest = call.map { calls.subtracting([$0]) } ?? []
-            state.holding[id] = rest.isEmpty ? nil : rest
-            if rest.isEmpty { readings[id] = .read }
+    // a wait of this chat answered: the answers it held are read
+    func answered(by call: String) {
+        for (id, held) in state.holding {
+            var held = held
+            held.calls.subtract([call])
+            state.holding[id] = held.calls.isEmpty ? nil : held
+            if held.calls.isEmpty { readings[id] = .read }
         }
     }
     for event in events where event.parentCallId == nil {
@@ -29,8 +36,13 @@ func answerReadings(in events: [ChatEvent], from state: AnswerState = AnswerStat
         case "tool_start" where event.tool.map(delegationWaits.contains) == true:
             if let call = event.callId { waits.insert(call) }
         case "turn_end":
+            // a wait that was still open when the turn ended was cut off, and it never gave the answer: the host owes it as a wake, which reads it
             waits = []
-            answered(by: nil)
+            for (id, held) in state.holding {
+                state.answering[held.back.session] = (held.id, held.back)
+                readings[id] = .pending
+            }
+            state.holding = [:]
         case "user":
             for (session, open) in state.unread where open.back.carries(event) {
                 readings[open.id] = .sent
@@ -46,7 +58,7 @@ func answerReadings(in events: [ChatEvent], from state: AnswerState = AnswerStat
         case "notice" where HandBack.endNotices.contains(event.code ?? ""):
             guard let session = event.session, let open = state.answering.removeValue(forKey: session) else { continue }
             if event.waited == true {
-                if waits.isEmpty { readings[open.id] = .read } else { state.holding[open.id] = waits; readings[open.id] = .waiting }
+                if waits.isEmpty { readings[open.id] = .read } else { state.holding[open.id] = HeldAnswer(id: open.id, back: open.back, calls: waits); readings[open.id] = .waiting }
             } else if open.back.answer.isEmpty {
                 readings[open.id] = .some(nil)
             } else {

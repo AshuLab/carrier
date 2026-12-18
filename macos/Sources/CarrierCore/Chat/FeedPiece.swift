@@ -26,7 +26,7 @@ struct FeedPiece {
     init() {}
 
     init(_ events: [ChatEvent], contextBefore: Double?, answersBefore: AnswerState = AnswerState(), streaming: String = "", pending: Set<String> = [], working: Bool = true) {
-        rows = chatFeed(events, streaming: streaming, pending: pending, working: working, contextBefore: contextBefore)
+        rows = chatFeed(events, streaming: streaming, pending: pending, working: working, contextBefore: contextBefore, handedBack: Set(answersBefore.answering.keys))
         context = contextEnding(rows, before: contextBefore)
         forkPoints = CarrierCore.forkPoints(in: events)
         mentions = rowMentions(events)

@@ -11,7 +11,7 @@ let delegationPolls: Set<String> = delegationWaits.union(["mcp__carrier-sessions
 
 /// Where a handed-over agent stands, as the header lists it.
 public enum DelegationState: Equatable {
-    case working, needsYou, done, failed, usageLimit, interrupted
+    case working, needsYou, done, failed, interrupted
 
     public var running: Bool { self == .working || self == .needsYou }
 
@@ -21,7 +21,6 @@ public enum DelegationState: Equatable {
         case .needsYou: Copy.chatDelegationNeedsYou(bundle: bundle, locale: locale)
         case .done: Copy.chatDelegationDone(bundle: bundle, locale: locale)
         case .failed: Copy.chatFailed(bundle: bundle, locale: locale)
-        case .usageLimit: Copy.chatDelegationUsageLimit(bundle: bundle, locale: locale)
         case .interrupted: Copy.chatDelegationInterrupted(bundle: bundle, locale: locale)
         }
     }

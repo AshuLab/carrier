@@ -58,14 +58,29 @@ private struct ScaledFont: ViewModifier {
     let weight: Font.Weight?
     let design: Font.Design?
     @Environment(\.textScale) private var scale
+    #if os(iOS)
+    // the phone's text size (Dynamic Type) scales `base` before the person's: `font` below is a value and cannot read the environment
+    @ScaledMetric private var points: CGFloat
 
+    init(base: CGFloat, weight: Font.Weight?, design: Font.Design?) {
+        (self.base, self.weight, self.design) = (base, weight, design)
+        _points = ScaledMetric(wrappedValue: base, relativeTo: .body)
+    }
+
+    func body(content: Content) -> some View { content.font(.system(size: scale.size(points), weight: weight, design: design)) }
+    #else
     func body(content: Content) -> some View { content.font(scale.font(base, weight: weight, design: design)) }
+    #endif
 }
 
 extension TypeScale {
     /// The system font at `base` points scaled by this text size: for a font that is a value (an attributed string's run), where `scaledFont` cannot go.
     public func font(_ base: CGFloat, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Font {
+        #if os(iOS)
+        .system(size: dynamicSize(base), weight: weight, design: design)
+        #else
         .system(size: size(base), weight: weight, design: design)
+        #endif
     }
 }
 

@@ -76,6 +76,8 @@ The provider records it as a message of the user, which is what it accepts; Carr
 That turn is a turn like any other: it may create sessions, write to them, stop them and start provider runs.
 The four created sessions and four provider runs that may work at a time, and the single wake of each created session, are what bound a chain.
 
+A provider run that ends, well or not, wakes its parent the same way and under the same rules, once, and `provider_run_wait` takes the place of `session_wait` ([0101](../adr/sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md)).
+
 When there was no wake, because the creator was archived when the session ended or the wake failed, the answer row offers "Read it in this chat": a message of the person that starts a turn with the answer.
 Otherwise the row says "This chat is waiting for it" while a `session_wait` holds it and "Read in this chat" once the creator had it.
 
@@ -98,7 +100,7 @@ The app and the service ship together and nothing is gated on the hello for this
 3. The instructions of the agents use the new names, say to wait with `session_wait` or `provider_run_wait` and never to `sleep`, and say what a wake is; `session_create` no longer says the agent is not told when it ends - done when `instructions.test.ts` requires them - seam: `src/sessions/instructions.test.ts`.
 4. The first task of a created session ending, ok or failed, opens one turn in its idle creator, not before its own agent work ends, and never again for that session: not after a retry, a failed preparation run again or the person's turns - done when each case leaves the creator with one turn - seam: `createSessions` with `FakeChatRunner` and `FakeClock` in `src/sessions/sessions.test.ts`.
 5. The wake reaches a creator in each state: closed for idleness (reopened), working or switching (after, several in one turn in order), waiting with `session_wait` (no turn), archived or deleted (none), and pending across a restart (delivered) - done when each is observed - seam: `src/sessions/sessions.test.ts`.
-6. The wake's input is framed as another session's agent, names the session and how it ended, and holds at most 4000 characters of the answer; it is stored as a wake and `session_read` shows it so - done when the stored event and the text the runner received say so - seam: `src/sessions/sessions.test.ts`, and the way each runner starts that turn in `src/sessions/claude.test.ts` and `src/sessions/codex.test.ts`.
+6. The wake's input is framed as another session's agent, names the session and how it ended, and holds at most 4000 characters of the answer; it is stored as a wake and `session_read` shows it so - done when the stored event and the text the runner received say so - seam: `src/sessions/sessions.test.ts`, and the text each runner is sent, through `FakeChatRunner`.
 7. A woken turn may create, write to and stop sessions and start provider runs - done when each call succeeds in it - seam: `src/sessions/sessions.test.ts`.
 8. A created session starts at the higher of its creator's level and the person's default - done when a creator in plan with a default of auto, and one in auto with a default of plan, both create at auto - seam: `src/sessions/sessions.test.ts`.
 9. The summary carries the creator, and the creator or parent receives an event for a created session's end, a provider run's end, an approval starting in either, and a wake - done when the app decodes a fixture of each - seam: `src/sessions/server.test.ts`, and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests`.
@@ -111,11 +113,13 @@ The app and the service ship together and nothing is gated on the hello for this
 16. Every new word and code has English and Spanish text - done when `src/sessions/text-codes.test.ts` and the app's string catalog check pass with the new codes - seam: `src/sessions/text-codes.test.ts`, `macos/Tests/Fixtures/text-codes.json`.
 17. VoiceOver reads the cards, the answer rows and their buttons by what they do, and announces a new answer row - done when checked in the `macos-ui-change` procedure - no tests: checked by hand with VoiceOver.
 18. `docs/ui.md` describes the new pieces, and [sessions-an-agent-can-reach](sessions-an-agent-can-reach.md) says where this spec changed it - no tests: documents.
+19. A provider run that ends wakes its parent once, under the rules of stories 4 to 7, with `provider_run_wait` in the place of `session_wait` - done when an idle, a closed, a busy and a waiting parent each get what a creator gets - seam: `createSessions` with `FakeChatRunner` in `src/sessions/sessions.test.ts`.
 
 ## Decisions
 
 ### Calls made with the owner
 
+- A provider run wakes its parent too, once, under the same rules ([0101](../adr/sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md)).
 - One wake, and only for the first task. The end of anything after it is the person's business with that session, and the creator is not told again.
 - The woken turn has the reach of any turn, as T3 Code does; the limits on what works at once bound a chain ([0099](../adr/sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md)).
 - A creator closed for being idle is reopened for the wake, or a long task would never wake it.
@@ -125,7 +129,7 @@ The app and the service ship together and nothing is gated on the hello for this
 
 ### Calls made while writing the spec
 
-- The wake is the agent's own turn, like the wake a harness gives for a background task, and Carrier stores it as a wake. A runner has no way to start such a turn today (`ChatConversation` only sends), so each gains one; the provider records a user message, framed, which is what T3 Code does with its delegated completions.
+- The wake is the agent's own turn, like the wake a harness gives for a background task, and Carrier stores it as a wake. It goes through the runner's `send`, as any message does, and the provider records it as a user message, framed, which is what T3 Code does with its delegated completions; no runner gains a method.
 - The mark that the creator was told is on the created session's row, because the notice was sent from two places (a failed preparation and the end of the first turn) and could be sent twice.
 - A wake pending at a restart is kept and delivered, now that the mark is stored anyway.
 - Sessions that end while their creator is busy go into one turn, so a creator of four sessions is not woken four times in a row.
@@ -137,6 +141,7 @@ The app and the service ship together and nothing is gated on the hello for this
 - A summary card for several delegated together, and a progress-bar or batch view, for the same reason.
 - Calling a provider run a subagent or a child session: the first is the provider's and the second is a name of the code.
 - Provider runs inside the Subagents segment: they are not the provider's helpers, and both can work in one chat.
+- A provider run with no wake, as 0033 had it: an agent that ends its turn without waiting leaves the answer unread.
 - The notice only, as 0090 had it, and the button as the only way to read an answer: the agent would poll with `sleep` or stop to ask the person for what it was told to do.
 - A woken turn that may not create, write to or stop sessions or start provider runs: it was the first choice, and the owner chose T3 Code's trust.
 - A setting for the level of a created session (creator's or the person's default), and the person's default capped at the creator's: the higher of the two was chosen.

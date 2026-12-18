@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
+
 ## [0.36.0] - 2026-12-17
 
 The preparation of a new session is a quiet group of the conversation's log instead of a large card, and it stays there, folded, after the agent answers.

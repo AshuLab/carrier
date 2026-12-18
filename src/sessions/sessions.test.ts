@@ -4245,6 +4245,40 @@ describe('reaching other sessions', () => {
     expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toHaveLength(1); // the first task only
   });
 
+  test('session_wait answers working at its timeout, and done with the last message as soon as a created session ends its task', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs' });
+    const wait = (timeoutMs: number) => s.sessions.mcpView.waitSessions(me.id, [sessionId], timeoutMs);
+
+    const timedOut = wait(2000); // still being prepared counts as working
+    await s.clock.advance(2000);
+    expect(await timedOut).toEqual([{ id: sessionId, state: 'working' }]);
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    const created = s.claude.conversations.at(-1)!;
+
+    const ended = wait(45_000);
+    await s.clock.advance(10_000);
+    created.emit({ kind: 'assistant', text: 'Docs written.' });
+    end(created);
+    expect(await ended).toEqual([{ id: sessionId, state: 'done', message: 'Docs written.' }]);
+  });
+
+  test('session_wait answers needs_approval for a session that waits for one, error for a failed preparation, and refuses a session the caller does not reach', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    const asking = (await s.sessions.mcpView.createSession(me.id, { task: 'Ask first' })).sessionId;
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    s.claude.conversations.at(-1)!.emit(approval);
+    s.claude.refuseOpen = { nth: s.claude.opened.length + 1, with: 'not logged in' };
+    const failed = (await s.sessions.mcpView.createSession(me.id, { task: 'Never starts' })).sessionId;
+    expect(await s.sessions.mcpView.waitSessions(me.id, [asking, failed], 45_000)).toEqual([{ id: asking, state: 'needs_approval' }, { id: failed, state: 'error' }]);
+
+    const stranger = await s.parent();
+    for (const id of [stranger.id, 'nope']) await expect(s.sessions.mcpView.waitSessions(me.id, [asking, id], 1000)).rejects.toThrow('There is no such session');
+    await expect(s.sessions.mcpView.waitSessions(stranger.id, [asking], 1000)).rejects.toThrow('There is no such session');
+  });
+
   test('a session created from a repository gets a worktree of its own', async () => {
     const git = new FakeGit();
     mkdirSync(join(work, '.git'));

@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Reply: a selection in the agent's text floats a pill with Reply, Copy and ⋯, and a message's footer has a Reply button beside Copy and Fork.
   The quote is one line in the message box, goes at the start of the message as Markdown quote lines and is drawn inside the bubble.
   ⋯ opens a new session in the same project with the words quoted and a tag of the session, or asks another agent about them.
+  A click on the quote in a sent message glides to where the words were said and points them out.
+  Sending a message takes the chat to its end, wherever you were reading.
 - An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
 - When a session an agent created ends its first task, the agent that created it gets one turn with the answer, and is never woken again by that session.
   A creator closed for being idle is reopened for it.

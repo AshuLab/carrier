@@ -36,23 +36,40 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Discover
+      # The newest Xcode on the image, so a runner image that ships the iOS 27 SDK is used without touching this file.
+      - name: Xcode and simulator
+        id: sim
         run: |
-          ls -d /Applications/Xcode*
-          xcode-select -p
+          xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
           xcodebuild -version
-          xcodebuild -showsdks
-          xcrun simctl list runtimes
-          xcrun simctl list devices available
-          /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -version
-          ls /Applications | head -50
-          xcodes version 2>&1 | head -2 || true
-      - name: Experiment, build with the deployment target lowered
+          # The newest iOS runtime that has an iPhone: the device by its id, never by a name that changes with the runtime.
+          xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          found = []
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              name = runtime.rsplit(".", 1)[-1]
+              if not name.startswith("iOS-"):
+                  continue
+              version = tuple(int(n) for n in name[4:].split("-"))
+              for device in devices:
+                  if device["name"].startswith("iPhone"):
+                      found.append((version, device["udid"], device["name"]))
+          version, udid, name = max(found)
+          print("runtime=%d.%d" % version[:2])
+          print("udid=" + udid)
+          print("device " + name, file=sys.stderr)
+          ' >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      # The package declares iOS 27 and the image has no iOS 27 runtime yet (its newest is 26.5), which cannot run a binary built for 27.0: until it has one, the tests build for the runtime they run on.
+      # `xcodebuild test` builds the scheme first, so a change that breaks the iOS build fails here.
+      # The schemes run their tests serially (a parallel run mixes locales on iOS), so nothing is passed for it.
+      - name: Tests
         working-directory: apple
         run: |
-          xcodebuild -scheme CarrierCore -destination 'generic/platform=iOS Simulator' IPHONEOS_DEPLOYMENT_TARGET=26.0 build 2>&1 | tail -40
-          xcodebuild -scheme CarrierUI -destination 'generic/platform=iOS Simulator' IPHONEOS_DEPLOYMENT_TARGET=26.0 build 2>&1 | tail -40
-      - name: Experiment, as declared
-        working-directory: apple
-        run: |
-          xcodebuild -scheme CarrierCore -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -30
+          runtime='${{ steps.sim.outputs.runtime }}'
+          target=()
+          if [ "${runtime%%.*}" -lt 27 ]; then target=("IPHONEOS_DEPLOYMENT_TARGET=$runtime"); fi
+          for scheme in CarrierCore CarrierUI; do
+            xcodebuild test -scheme "$scheme" -destination 'platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}' "${target[@]}"
+          done

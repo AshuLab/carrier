@@ -17,6 +17,8 @@ public struct LiveTimer: Equatable {
     public let turnMs: Int?
     /// Whether the call has run past `slowCallMs`: its timer is amber.
     public let slow: Bool
+
+    public init(primaryMs: Int, turnMs: Int?, slow: Bool) { (self.primaryMs, self.turnMs, self.slow) = (primaryMs, turnMs, slow) }
 }
 
 /// A `tool_start` completed by its `tool_end`.

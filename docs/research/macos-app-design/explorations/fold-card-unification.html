@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>FoldCard — hoy y normalizado</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* f- = this page only */
+.f-top{display:flex;gap:8px;align-items:center;margin-bottom:22px;flex-wrap:wrap}
+.f-sec{max-width:1240px;margin:0 0 40px}
+.f-sec>h2{font-size:15px;margin:0 0 4px;font-weight:650}
+.f-sec>p{color:var(--dim);max-width:860px;margin:0 0 16px;line-height:1.5}
+.f-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:22px}
+.f-cell{background:var(--win);border-radius:18px;padding:16px 18px 14px;box-shadow:var(--shadow);min-width:0}
+.f-h{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin:0 0 2px}
+.f-h b{color:var(--text);letter-spacing:0;text-transform:none;font-size:13px}
+.f-file{font:11px var(--mono);color:var(--faint);margin:0 0 12px;word-break:break-all}
+.f-specs{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.f-specs span{font:10.5px var(--mono);padding:2px 7px;border-radius:99px;background:var(--card2);color:var(--dim)}
+.f-specs span.d{background:rgba(255,159,10,.16);color:var(--orange)}
+.f-specs span.g{background:rgba(48,209,88,.14);color:var(--green)}
+.f-note{margin-top:10px;font-size:12px;color:var(--dim);line-height:1.45}
+.f-note b{color:var(--text)}
+
+/* ---- the card, drawn with variables so today's differences can be shown ---- */
+.f-card{--padx:10px;--gap:10px;--h:30px;border-radius:12px;background:var(--card);box-shadow:0 0 0 .5px var(--line) inset;padding:0 var(--padx)}
+.f-line{display:flex;align-items:center;gap:var(--gap);height:var(--h);font-size:12px;font-weight:500;cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;color:var(--text)}
+.f-line.off{cursor:default}
+.f-lead{width:16px;height:16px;display:grid;place-items:center;flex:none}
+.f-t{font-size:12.5px;font-weight:600;white-space:nowrap}
+.f-s{font-size:12.5px;font-weight:400;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.f-q{font-size:12px;font-weight:400;color:var(--faint);white-space:nowrap}
+.f-g{flex:1;min-width:0}
+.f-chev{flex:none;display:grid;place-items:center;color:var(--faint)}
+.f-chev svg{width:9px;height:9px;transition:transform var(--turn,.12s) ease-out}
+.f-card.open>.f-line .f-chev svg{transform:rotate(90deg)}
+.f-chev.no{visibility:hidden}
+.f-fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--anim,.35s) ease}
+.f-card.open>.f-fold{grid-template-rows:1fr}
+.f-fold>div{overflow:hidden;min-height:0}
+.f-body{padding-bottom:var(--bottom,8px)}
+.f-node{width:18px;height:18px;border-radius:50%;background:var(--card2);display:grid;place-items:center;margin-left:-6px;box-shadow:0 0 0 1.5px var(--bgc,#2a2a2e)}
+.f-node:first-child{margin-left:0}
+.f-node svg{width:10px;height:10px}
+.f-node.th{background:rgba(201,160,255,.24);color:#c9a0ff}
+.f-nodes{display:flex}
+.f-step{display:flex;align-items:center;gap:8px;height:26px;font-size:12px;color:var(--text)}
+.f-step .n{width:18px;height:18px;border-radius:50%;background:var(--card2);display:grid;place-items:center;flex:none}
+.f-step .n svg{width:10px;height:10px}
+.f-step .t{margin-left:auto;color:var(--faint);font-size:11px;width:44px;text-align:right}
+.f-badge{font-size:11px;font-weight:550;padding:2px 7px;border-radius:99px;background:rgba(235,235,245,.12);white-space:nowrap}
+.f-ring{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(235,235,245,.25);border-top-color:var(--dim);animation:f-r .8s linear infinite}
+@keyframes f-r{to{transform:rotate(360deg)}}
+.f-tick{color:var(--green);width:13px;height:13px}
+.f-div{height:.5px;background:var(--line);margin:0 calc(var(--padx) * -1)}
+.f-bleed{margin:0 -6px;padding:0 6px}
+.f-row{display:flex;align-items:center;gap:10px;height:30px;font-size:12px;font-weight:500}
+.f-hover:hover{background:rgba(255,255,255,.07);border-radius:7px}
+body.light .f-hover:hover{background:rgba(0,0,0,.05)}
+.f-detail{padding:0 0 10px 28px;font-size:12px;color:var(--dim);line-height:1.45}
+.f-evid{font:11px/1.5 var(--mono);color:var(--dim);background:rgba(0,0,0,.22);border-radius:8px;padding:7px 10px;margin:0 0 8px;white-space:pre-wrap}
+.f-mono{font:11.5px var(--mono)}
+.f-red{color:var(--red)}.f-green{color:var(--green)}.f-orange{color:var(--orange)}
+.f-sh{background:linear-gradient(90deg,var(--dim) 30%,#fff 50%,var(--dim) 70%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:f-sh 2.2s linear infinite;font-weight:600}
+@keyframes f-sh{from{background-position:200% 0}to{background-position:-200% 0}}
+body.light .f-sh{background-image:linear-gradient(90deg,var(--dim) 30%,#000 50%,var(--dim) 70%)}
+/* slot outlines (view "slots") */
+body.f-slots .f-lead,body.f-slots .f-t,body.f-slots .f-s,body.f-slots .f-q,body.f-slots .f-chev{outline:1px dashed rgba(10,132,255,.7);outline-offset:1px}
+body.f-slots .f-line{outline:1px dashed rgba(255,159,10,.55);outline-offset:-1px}
+
+/* ---- matrix ---- */
+.f-mx{border-collapse:separate;border-spacing:0;font-size:11.5px;width:100%;max-width:1240px;background:var(--win);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.f-mx th,.f-mx td{padding:7px 10px;border-bottom:.5px solid var(--line);text-align:left;vertical-align:top;color:var(--dim)}
+.f-mx th{color:var(--text);font-weight:600;background:var(--card);position:sticky;top:0}
+.f-mx td:first-child{color:var(--text);font-weight:600;white-space:nowrap}
+.f-mx td.d{color:var(--orange);background:rgba(255,159,10,.07)}
+.f-mx td.g{color:var(--green)}
+.f-mx tr.grp td{background:var(--card);color:var(--faint);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:650}
+.f-mx code{font:11px var(--mono)}
+
+/* ---- decisions / api ---- */
+.f-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1240px}
+.f-box{background:var(--card);border-radius:14px;padding:12px 16px;color:var(--dim);line-height:1.5;font-size:12.5px}
+.f-box b{color:var(--text)}
+.f-box h3{margin:0 0 6px;font-size:13px;color:var(--text)}
+.f-box ol,.f-box ul{margin:4px 0 0;padding-left:18px}
+.f-box li{margin:3px 0}
+body.light pre.f-code{background:rgba(0,0,0,.06)}
+pre.f-code{font:11.5px/1.55 var(--mono);background:rgba(0,0,0,.28);border-radius:10px;padding:10px 12px;color:var(--text);overflow:auto;margin:6px 0 0;white-space:pre}
+.f-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin:0 0 12px}
+.f-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+/* ---- slot API ---- */
+.f-wait{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 7px rgba(255,159,10,.6)}
+.f-stop{width:8px;height:8px;border-radius:2px;background:var(--dim)}
+.f-card.fail .f-t{color:var(--red)}
+.f-card .f-sum.tone-warn{color:var(--orange)}
+.f-card .f-sum.tone-bad{color:var(--red)}
+.f-code.sm{font-size:10.5px;margin:10px 0 0;padding:8px 10px}
+body.f-slots [data-slot]{outline:1px dashed rgba(10,132,255,.7);outline-offset:1px;position:relative}
+body.f-slots [data-slot]::after{content:attr(data-slot);position:absolute;left:0;top:-13px;font:9px var(--mono);color:#5aa9ff;background:transparent;pointer-events:none;white-space:nowrap}
+.f-play{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,520px);gap:22px;align-items:start;background:var(--win);border-radius:18px;padding:18px;box-shadow:var(--shadow);max-width:900px}
+.f-ctl{display:flex;flex-direction:column;gap:10px;font-size:12px;color:var(--dim)}
+.f-ctl label{display:flex;flex-direction:column;gap:3px}
+.f-ctl select,.f-ctl input[type=text]{font:inherit;color:var(--text);background:var(--card2);border:0;border-radius:8px;padding:5px 8px}
+.f-ctl .f-chk{flex-direction:row;align-items:center;gap:8px}
+.f-rown{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);cursor:default}
+.f-rown.can{cursor:pointer}
+.f-rown .n{width:18px;height:18px;border-radius:50%;background:var(--card2);display:grid;place-items:center;flex:none}
+.f-rown .n svg{width:10px;height:10px}
+.f-rown .x{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-rown .tm{width:44px;text-align:right;color:var(--faint);font-size:11px;flex:none;font-variant-numeric:tabular-nums}
+.f-rowc{padding:0 0 0 26px;font-size:11.5px;color:var(--dim);overflow:hidden}
+.f-rowc .bar{height:3px;border-radius:2px;background:var(--card2);margin:4px 0 8px;width:70%}
+.f-rowc .bar i{display:block;height:100%;width:62%;border-radius:2px;background:var(--dim)}
+.f-rowx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.f-rowx.open{grid-template-rows:1fr}
+.f-rowx>div{min-height:0;overflow:hidden}
+.f-rowwrap.open .f-chev svg{transform:rotate(90deg)}
+/* ---- rows of the real app ---- */
+.f-rown .lb{font-weight:600;flex:none}
+.f-rown .sj{font:12px var(--mono);font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-rown .rs{flex:none;color:var(--faint);font-size:11.5px;font-weight:400;white-space:nowrap}
+.f-rown.bad .lb,.f-rown.bad .sj{color:var(--red)}
+.f-rown.bad .rs{color:var(--red)}
+.f-rown.bad .n{background:rgba(255,69,58,.2);color:var(--red)}
+.f-rown.thought{align-items:flex-start;height:auto!important;padding:4px 0}
+.f-rown.thought .x{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;font-weight:400}
+.f-rown.plain .x{font-weight:600}
+.f-panel{border-radius:9px;background:rgba(0,0,0,.2);box-shadow:0 0 0 .5px var(--line) inset;margin:2px 0 6px;overflow:hidden}
+body.light .f-panel{background:rgba(0,0,0,.05)}
+.f-panel .ph{display:flex;justify-content:space-between;padding:6px 11px;font-size:10.5px;color:var(--faint);background:rgba(255,255,255,.04)}
+.f-panel pre{margin:0;padding:8px 11px;font:11px/1.55 var(--mono);color:var(--text);white-space:pre-wrap;word-break:break-all}
+.f-panel .more{text-align:center;font-size:11px;color:var(--faint);padding:6px;background:rgba(255,255,255,.04)}
+.f-rowc{padding:0 0 0 26px!important}
+/* ---- live animation ---- */
+.f-livebox{display:grid;grid-template-columns:minmax(0,640px) minmax(260px,1fr);gap:20px;align-items:start;max-width:1240px}
+.f-livemain{background:var(--win);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
+.f-livecard{--k:1;position:relative}
+.f-lv{position:relative;border-radius:12px;background:var(--card);box-shadow:0 0 0 .5px var(--line) inset;padding:0 10px}
+@property --f-a{syntax:"<angle>";initial-value:0deg;inherits:false}
+.f-glow{position:absolute;inset:0;border-radius:12px;padding:1.2px;pointer-events:none;opacity:0;transition:opacity calc(.5s*var(--k)) ease-out;
+  background:conic-gradient(from var(--f-a),transparent 0 62%,rgba(201,160,255,.95) 82%,rgba(140,170,255,.4) 92%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.f-lv.live .f-glow,.f-lv.wait .f-glow{opacity:1}
+.f-lv.live .f-glow{animation:f-rot calc(3.4s*var(--k)) linear infinite}
+.f-lv.wait .f-glow{background:rgba(255,159,10,.9);animation:f-breath calc(.9s*var(--k)) ease-in-out infinite alternate}
+.f-lv.fail .f-glow{background:conic-gradient(from var(--f-a),transparent 0 62%,rgba(255,69,58,.95) 82%,transparent 100%)}
+@keyframes f-rot{to{--f-a:360deg}}
+@keyframes f-breath{from{opacity:.35}to{opacity:1}}
+.f-lvline{display:flex;align-items:center;gap:10px;height:30px;font-size:12px;font-weight:500;cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;position:relative}
+.f-lead2{width:16px;height:16px;position:relative;flex:none}
+.f-lead2 .li{position:absolute;inset:0;display:grid;place-items:center;transition:transform calc(.3s*var(--k)) ease,opacity calc(.3s*var(--k)) ease}
+.f-lead2 .li.in{transform:scale(.5);opacity:0}
+.f-lead2 .li.out{transform:scale(.5);opacity:0}
+.f-tick{animation:f-kick calc(.5s*var(--k)) cubic-bezier(.3,1.6,.5,1)}
+@keyframes f-kick{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.f-roll{position:relative;height:22px;overflow:hidden;flex:none;min-width:0;max-width:100%;transition:width calc(.3s*var(--k)) ease}
+.f-ri{position:absolute;left:0;top:0;height:22px;display:flex;align-items:center;gap:8px;white-space:nowrap;
+  transition:transform calc(.3s*var(--k)) cubic-bezier(.3,.1,.2,1),opacity calc(.3s*var(--k)) ease}
+.f-ri.in{transform:translateY(100%);opacity:0}
+.f-ri.out{transform:translateY(-100%);opacity:0}
+.f-rollmask{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;gap:8px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.f-chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.f-chip svg{width:10px;height:10px;flex:none}
+.f-chip.thought{background:rgba(201,160,255,.2);color:#c9a0ff}
+.f-chip.shell{background:rgba(48,209,88,.18);color:#5fd987}
+.f-chip.files{background:rgba(10,132,255,.2);color:#5aa9ff}
+.f-chip.mcp{background:rgba(255,159,10,.2);color:var(--orange)}
+.f-chip.sub{background:rgba(191,90,242,.22);color:#d08cf5}
+.f-chip.attn{background:rgba(255,159,10,.22);color:var(--orange)}
+.f-lvwords{font-size:12.5px;font-weight:600;color:var(--dim)}
+body:not(.f-rm) .f-lvwords.sh{background:linear-gradient(90deg,var(--dim) 30%,#fff 50%,var(--dim) 70%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:f-sh calc(2.2s*var(--k)) linear infinite}
+body.light:not(.f-rm) .f-lvwords.sh{background-image:linear-gradient(90deg,var(--dim) 30%,#000 50%,var(--dim) 70%)}
+.f-stepn{color:var(--faint);font-weight:400;font-size:12px;white-space:nowrap}
+.f-tm{display:flex;gap:8px;align-items:baseline;flex:none;font-variant-numeric:tabular-nums}
+.f-tm .turn{font-size:11.5px;color:rgba(235,235,245,.3)}
+body.light .f-tm .turn{color:rgba(60,60,67,.3)}
+.f-tm .own{font-size:12px;color:var(--faint)}
+.f-tm .own.slow{color:var(--orange)}
+.f-lvbody{padding-bottom:8px}
+.f-lvbody .earlier{font-size:11.5px;color:var(--faint);padding-left:26px;height:22px;display:flex;align-items:center;cursor:pointer}
+body.f-rm .f-ri,body.f-rm .f-lead2 .li{transition:opacity calc(.3s*var(--k)) ease;transform:none!important}
+body.f-rm .f-lv.live .f-glow{animation:none;--f-a:200deg}
+body.f-rm .f-ring{animation:none}
+.f-spec{width:100%;border-collapse:collapse;font-size:11.5px}
+.f-spec td{padding:5px 6px;border-bottom:.5px solid var(--line);vertical-align:top;color:var(--dim)}
+.f-spec td:first-child{color:var(--text);font-weight:600;white-space:nowrap;padding-left:0}
+.f-spec code{font:10.5px var(--mono)}
+.f-ctlb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.f-ctlb .tab{padding:5px 11px;font-size:12px}
+
+.f-lv.open .f-chev svg{transform:rotate(90deg)}
+.f-lv .f-chev{color:var(--faint);display:grid;place-items:center}
+.f-lv .f-chev svg{width:9px;height:9px;transition:transform .12s}
+.f-lv.open>.f-fold{grid-template-rows:1fr}
+.f-lv>.f-fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.f-lv>.f-fold>div{overflow:hidden;min-height:0}
+.f-rin{animation:f-slide calc(.28s*var(--k,1)) ease-out}
+@keyframes f-slide{from{opacity:0;transform:translateY(6px)}}
+.f-btn{font:inherit;font-size:12px;color:var(--dim);background:none;border:0;padding:3px 8px;border-radius:7px;cursor:pointer}
+.f-btn:hover{background:var(--card2);color:var(--text)}
+.f-btn.glass{background:var(--card2);color:var(--text);padding:5px 12px;border-radius:99px;font-weight:550}
+.f-foot{padding:4px 0 8px 28px;font-size:11.5px}
+.f-foot .slow{color:var(--orange);line-height:1.45}
+.f-foot .slow b{display:block;font-weight:600}
+.f-foot .bad{color:var(--red);line-height:1.45;padding:2px 0}
+.f-prog{height:3px;border-radius:2px;background:var(--card2);margin:5px 0 3px;width:70%}
+.f-prog i{display:block;height:100%;border-radius:2px;background:var(--dim)}
+.f-rown .rt{width:44px;text-align:right;color:var(--faint);font-size:11px;flex:none}
+.f-dim{opacity:.55}
+.f-livefill{background:linear-gradient(90deg,transparent,rgba(201,160,255,.10),transparent);background-size:200% 100%;animation:f-fill 2.4s linear infinite;border-radius:7px}
+@keyframes f-fill{from{background-position:200% 0}to{background-position:-200% 0}}
+.f-warnb{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,159,10,.2);color:var(--orange);white-space:nowrap}
+.f-prob{padding:0 0 6px 28px;font-size:11.5px;color:var(--red)}
+
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="f-chev" viewBox="0 0 10 10"><path d="M3 1.5L6.8 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="f-term" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 4.5l4 3.5-4 3.5M8.5 12h4.5"/></symbol>
+  <symbol id="f-file" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 1.8h5l3 3V14H4z M9 1.8V5h3"/></symbol>
+  <symbol id="f-spark" viewBox="0 0 16 16"><path fill="currentColor" d="M6.5 1.5l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3L2 6l3.3-1.2zM12 9l.7 1.8 1.8.7-1.8.7L12 14l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+  <symbol id="f-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path fill="none" stroke="#000" stroke-opacity=".7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4.8 8.3l2.2 2.2 4.2-4.8"/></symbol>
+  <symbol id="f-warn" viewBox="0 0 16 16"><path fill="currentColor" d="M8 1.6l6.6 11.6H1.4z"/><path stroke="#000" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round" d="M8 6.2v3.2M8 11.3v.1"/></symbol>
+</defs></svg>
+
+<h1>FoldCard — qué hay hoy y cómo lo normalizamos</h1>
+<p class="sub">Una «tarjeta con una línea de 30 pt que se pliega» está dibujada a mano en <b>4 componentes</b> del chat (el grupo de herramientas, la delegación, la preparación y la tarjeta de resultado), y hay <b>2 parientes</b> que parecen lo mismo y no lo son (los pies de FindingsCard y las filas de navegación). Abajo: <b>1</b> cómo se ve cada uno hoy, con sus medidas (en naranja lo que se aparta de lo común), <b>2</b> la matriz de parecidos, <b>3</b> los mismos casos con una sola tarjeta, y <b>4</b> el API propuesto y lo que hay que decidir. Todas las tarjetas se abren y se cierran.</p>
+
+<div class="f-top">
+  <button class="tab" id="f-theme">Claro / oscuro</button>
+  <button class="tab" id="f-slots">Ver las ranuras</button>
+  <button class="tab" id="f-all">Abrir todas</button>
+  <button class="tab" id="f-none">Cerrar todas</button>
+</div>
+
+<section class="f-sec">
+  <h2>1 · Hoy — cada sitio con su propia versión</h2>
+  <p>A la vista las diferencias son pequeñas (por eso nadie las ve); el costo está en el código, donde cada sitio las escribe otra vez. Mismas piezas (tarjeta, línea de 30, chevron, cuerpo), pero con separaciones, chevrons, animaciones y accesibilidad distintas. Las etiquetas naranjas son las diferencias reales leídas del código.</p>
+  <div class="f-grid" id="f-today"></div>
+</section>
+
+<section class="f-sec">
+  <h2>2 · La matriz de parecidos</h2>
+  <p>Cada fila es una decisión que hoy se toma en cada sitio. En naranja, el valor que se aparta del más repetido. En verde, el valor que proponemos como único.</p>
+  <div id="f-matrix"></div>
+</section>
+
+<section class="f-sec">
+  <h2>3 · Normalizado — los casos reales de la app</h2>
+  <p>Ocho capturas de la app (grupo de herramientas en todas sus formas y la preparación) más la delegación y el resultado. Ranuras de la línea, en orden fijo: <b>status</b> · <b>title</b> · <b>accessory</b> · <b>summary</b> · <b>alert</b> · <b>time</b> · chevron. «Ver las ranuras» pone el nombre de cada una. Las filas de dentro son <code>FoldCardRow</code>, de tres tipos: llamada, pensamiento y simple.</p>
+  <div class="f-legend"><span><i style="outline:1px dashed rgba(255,159,10,.8)"></i>la línea (la fija la tarjeta)</span><span><i style="outline:1px dashed rgba(10,132,255,.8)"></i>una ranura (la rellena quien la usa)</span></div>
+  <div class="f-grid" id="f-norm"></div>
+</section>
+
+<section class="f-sec">
+  <h2>4 · La animación de paso en paso (en vivo)</h2>
+  <p>Sacada del video: el grupo en vivo cambia de paso (<b>Thinking → Shell → Thinking → …</b>) y cada cambio mueve cuatro cosas a la vez: las palabras ruedan, el ícono del inicio se intercambia, el contador cambia en su sitio y el temporizador de la llamada aparece y desaparece. Mientras tanto un arco recorre el borde. <b>La tarjeta está plegada por defecto</b>: todo esto pasa en el espacio de su única línea, y solo se abre si la persona quiere ver los pasos. Aquí está hecha con los mismos tiempos del código. Usa <b>Cámara lenta</b> para ver cada movimiento.</p>
+  <div class="f-livebox">
+    <div class="f-livemain">
+      <div class="f-top" id="f-livectl"></div>
+      <div id="f-livecard"></div>
+      <p class="f-note" id="f-livestate"></p>
+    </div>
+    <div class="f-box" id="f-livespec"></div>
+  </div>
+</section>
+
+<section class="f-sec">
+  <h2>5 · Más estados en vivo: la preparación y la delegación</h2>
+  <p>Faltaban los dos casos que se mueven mientras corren. Piden dos ranuras más: <b>trailing</b> (una vista en el lugar del tiempo: el botón Cancel de la preparación) y <b>footer</b> (lo que va bajo las filas: Try again, el aviso de lentitud). Y filas con estado propio: anillo mientras corre, cruz roja, fondo vivo, atenuada, palabra al final.</p>
+  <div class="f-two" style="max-width:1240px">
+    <div class="f-livemain"><p class="f-h"><b>Preparación de la sesión</b> · <code>trailing</code> + <code>footer</code></p>
+      <div class="f-ctlb" id="f-pctl" style="margin:8px 0 12px"></div>
+      <div id="f-prep"></div><p class="f-note" id="f-pnote"></p></div>
+    <div class="f-livemain"><p class="f-h"><b>Delegación</b> · estado por fila</p>
+      <div class="f-ctlb" id="f-dctl" style="margin:8px 0 12px"></div>
+      <div id="f-deleg"></div><p class="f-note" id="f-dnote"></p></div>
+  </div>
+</section>
+
+<section class="f-sec">
+  <h2>6 · Pruébalo — mueve las ranuras</h2>
+  <p>Una sola tarjeta: cambia lo que va en cada ranura y mira que el orden, los huecos y los colores no se mueven.</p>
+  <div class="f-play">
+    <div class="f-ctl" id="f-ctl"></div>
+    <div id="f-play-card"></div>
+  </div>
+</section>
+
+<section class="f-sec">
+  <h2>7 · FoldCardRow — las filas de dentro</h2>
+  <p>Las capturas muestran tres tipos de fila, no uno. La columna de la derecha es un <b>resultado</b> (<code>done</code>, <code>failed</code>, <code>37 lines</code>, <code>Launching skill…</code>), no un tiempo. Lo que se ve al abrir una fila (la caja Shell, la caja Output) es contenido suyo.</p>
+  <div class="f-grid" id="f-rows"></div>
+</section>
+
+<section class="f-sec">
+  <h2>8 · API propuesto y lo que queda por decidir</h2>
+  <div class="f-two">
+    <div class="f-box"><h3>El API</h3>
+<pre class="f-code">FoldCard(
+  label:    String,               // VoiceOver, obligatorio
+  open:     Bool, toggle: () -> Void,
+  foldable: Bool = true,
+  title:    String | { chip + palabras },
+  titleKey: String? = nil,        // si cambia, las palabras ruedan
+  status:   FoldStatus = .none,   // .running .waiting .done
+                                  // .failed .stopped .mark(icon, tone)
+  summary:  String? = nil,        // "8 steps"
+  alert:    String? = nil,        // "1 failed", en rojo
+  time:     FoldTime? = nil,      // .fixed(ms)
+                                  // .running(since:, turn:)
+  trailing: { Cancel button } = nil, // en lugar de time
+  live:     FoldLive? = nil,      // borde que corre, brillo, cierre
+  accessory: { AvatarGroup / Badge } = { EmptyView() },
+  footer:   { Try again, aviso } = nil     // bajo las filas
+) { content }                      // lo que se ve al abrir
+
+FoldCardRow(
+  node: .icon / .done / .running / .failed,
+  label: "Bash", subject: "pnpm test",     // llamada
+  result: "done" | .failed("failed"),
+  detail: { Shell / Output panels },       // abre con el chevron
+  state: .running | .failed | .live | .dimmed   // anillo, cruz roja, fondo vivo, atenuada
+)
+FoldCardRow(thought: "…")                  // texto en 2 líneas, sin chevron
+FoldCardRow(text: "Made the worktree")     // simple</pre>
+    </div>
+    <div class="f-box"><h3>Qué cambió respecto a la versión anterior</h3>
+      <ol>
+        <li><b>La animación en vivo es de la tarjeta</b> (<code>live:</code>), no un modificador suelto: al terminar, el borde se apaga, el tick rebota, las palabras ruedan al resumen y el tick devuelve su sitio, todo en una coreografía.</li>
+        <li><b>El título puede ser una vista</b> (chip + palabras con brillo) con <code>titleKey</code> para disparar el rodado.</li>
+        <li><b>Dos tiempos</b> en <code>.running(since:, turn:)</code>; el del turno solo se ve mientras es mayor que el de la llamada.</li>
+        <li><b><code>alert</code></b>: «1 failed» en rojo junto a «N steps». El título solo se pone rojo si el turno entero terminó en error.</li>
+        <li><b>Las filas tienen <code>result</code>, no <code>time</code></b>, y tres tipos.</li>
+        <li><b>Dos ranuras más: <code>trailing</code> y <code>footer</code></b>. La preparación pone Cancel a la derecha y «Try again» y el aviso de lentitud bajo las filas; la delegación necesita filas con estado propio (fondo vivo, atenuada, palabra al final).</li>
+        <li><b>Abrir por defecto es del dueño</b>: el ajuste «Tool output» (plegado, desplegado, plegado salvo los que fallaron) y «abierta mientras corre» (delegación) o «abierta si falló» (preparación) se resuelven fuera y llegan como <code>open</code>.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="f-two" style="margin-top:14px">
+    <div class="f-box"><h3>Quedan por decidir</h3>
+      <ol>
+        <li><b>¿El contador «step N» ruede o cambie en su sitio?</b> Hoy cambia en su sitio (no entra en la clave). Se ve bien así: lo único que rueda es lo que cambió de significado.</li>
+        <li><b>El tono de <code>.mark</code></b>: reutilizar <code>BadgeTone</code>.</li>
+        <li><b>Tope de cuatro pasos en vivo</b> y «N earlier steps»: ¿es del cuerpo del grupo o de <code>FoldCard</code>? Propuesta: del grupo.</li>
+        <li><b>Textos de accesibilidad</b> neutros en <code>design/copy</code>.</li>
+      </ol>
+    </div>
+    <div class="f-box"><h3>Fuera de la v1</h3>
+      <ul>
+        <li><b>La otra familia</b> de cabecera de dos líneas con chevron redondo: <code>FilesChangedView</code>, <code>UsageView</code>, filas de sesiones colapsadas, <code>ReviewHistoryRow</code> (que además pone el chevron a la izquierda).</li>
+        <li><b>Disclosures sin tarjeta:</b> <code>&lt;details&gt;</code> de Markdown, <code>SessionReachRow</code>, detalle de error de <code>ContextCutDivider</code>.</li>
+        <li><b>Pies plegables</b> de <code>FindingsCard</code> y <b>filas de navegación</b> (<code>SubagentLine</code>, <code>SliceCard</code>).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+const I = n => `<svg class="f-i" viewBox="0 0 16 16" width="14" height="14"><use href="#f-${n}"/></svg>`;
+const chev = (kind, w, no) => kind === 'none' ? '' : `<span class="f-chev${no?' no':''}" style="width:${w}px;${kind==='log'?'':'--turn:0s'}"><svg><use href="#f-chev"/></svg></span>`;
+const node = (i, th) => `<span class="f-node${th?' th':''}">${I(i)}</span>`;
+const kinds = `<span class="f-nodes">${node('spark',1)}${node('term')}${node('file')}</span>`;
+const steps = `<div class="f-body"><div class="f-step"><span class="n" style="background:rgba(201,160,255,.24);color:#c9a0ff">${I('spark')}</span>Thinking about the failing test<span class="t">3 s</span></div><div class="f-step"><span class="n">${I('term')}</span><span class="f-mono">pnpm test</span><span class="t">9 s</span></div><div class="f-step"><span class="n">${I('file')}</span><span class="f-mono">src/login.ts</span><span class="t">0.4 s</span></div></div>`;
+
+/* Each case: what it draws today (t) and what the one card draws (n). Same content; only the measures differ. */
+const cases = [
+ { id:'tool', name:'Grupo de herramientas — terminado', file:'Chat/ChatToolGroupView.swift',
+   open:false,
+   line:() => `<span class="f-t">Worked</span>${kinds}<span class="f-s">8 steps</span><span class="f-g"></span><span class="f-q">17 s</span>`,
+   body:() => steps,
+   today:{ gap:'12 / 10 / 8', chevron:'log', chevW:16, bottom:8, anim:'.35 s', a11y:'label + hint', state:'set <code>flipped</code> por id', extra:'' },
+   specs:[['hueco 12 / 10 / 8',1],['LogChevron 16',1],['abajo 8',0],['anim 0.35 (flip)',0],['a11y: label + hint',1],['estado: Set por id',0]],
+   note:'La línea tiene tres huecos anidados: 12 entre lead y derecha, 10 entre lead y palabras, 8 entre palabras.',
+   css:'--gap:10px' , todayCss:'--gap:8px'},
+ { id:'live', name:'Grupo de herramientas — en vivo', file:'Chat/ChatToolGroupView.swift',
+   open:false,
+   line:() => `<span class="f-lead"><span class="f-ring"></span></span><span class="f-s f-sh" style="font-weight:600;font-size:12.5px">Running pnpm test</span><span class="f-q">Step 3</span><span class="f-g"></span><span class="f-q" style="color:var(--faint)">1m 02s</span><span class="f-q">4 s</span>`,
+   body:() => steps,
+   today:{}, specs:[['igual que el terminado',0],['+ brillo, borde que corre y palabras que ruedan',1],['dos temporizadores',1]],
+   note:'El brillo, el borde y el rodado se quedan en el grupo de herramientas: la tarjeta no los conoce.'},
+ { id:'think', name:'Grupo sin pasos (Thought)', file:'Chat/ChatToolGroupView.swift',
+   open:false, foldable:false,
+   line:() => `<span class="f-t">Thought</span><span class="f-g"></span><span class="f-q">2 s</span>`,
+   body:() => '',
+   today:{ chevron:'log', chevW:16, nochev:true }, specs:[['chevron invisible, conserva sitio',0]],
+   note:'Hoy ya conserva el sitio del chevron con <code>opacity(0)</code>; pasa a ser <code>foldable: false</code>.'},
+ { id:'deleg1', name:'Delegación — un agente', file:'Chat/DelegationCard.swift',
+   open:false,
+   line:() => `<span class="f-lead f-green">${I('ok')}</span><span class="f-t">Delegated</span><span class="f-badge">claude-opus</span><span class="f-s">Review the migration plan</span><span class="f-g"></span><span class="f-q">1m 04s</span>`,
+   body:() => `<div class="f-detail">opus · high<br><b style="color:var(--faint);font-size:10.5px;letter-spacing:.05em">TASK</b><br>Read the plan in docs/ and list what could break the data on upgrade.</div>`,
+   today:{ gap:'10', chevron:'card', chevW:16, bottom:10, anim:'.3 s', a11y:'label + value', state:'<code>FeedRowState</code>', extra:'detalle: padding-left 28' },
+   specs:[['hueco 10',0],['CardChevron 16',0],['abajo 10',1],['anim 0.3 (flipCard)',1],['a11y: label + value',1],['estado: FeedRowState',0]],
+   note:'Ya está casi en lo común; lo único propio es el cuerpo con sangría de 28.', bodyIndent:true},
+ { id:'delegN', name:'Delegación — varios agentes', file:'Chat/DelegationCard.swift',
+   open:true,
+   line:() => `<span class="f-lead f-green">${I('ok')}</span><span class="f-t">Delegated</span><span class="f-badge">2</span><span class="f-s">2 done</span><span class="f-g"></span><span class="f-q">2m 10s</span>`,
+   body:() => `<div class="f-body" style="padding-bottom:4px"><div class="f-div"></div><div style="padding:4px 0"><div class="f-row f-bleed f-hover"><span class="f-lead f-green">${I('ok')}</span><span class="f-badge">claude-opus</span><span class="f-s">Review the migration plan</span><span class="f-g"></span><span class="f-q">1m 04s</span>${chev('card',16)}</div><div class="f-row f-bleed f-hover"><span class="f-lead f-green">${I('ok')}</span><span class="f-badge">codex</span><span class="f-s">Write the upgrade test</span><span class="f-g"></span><span class="f-q">2m 10s</span>${chev('card',16)}</div></div></div>`,
+   today:{ gap:'10', chevron:'card', chevW:16, bottom:4, anim:'.3 s', a11y:'label + value', state:'<code>FeedRowState</code>', extra:'divisor y filas con margen negativo' },
+   specs:[['divisor con -10 a mano',1],['filas con -6 a mano',1],['abajo 4',1],['cada fila otro botón con su chevron',1]],
+   note:'Necesita un cuerpo a ancho completo: <code>fullWidth</code>. Las filas internas son otro nivel (cada una abre su detalle).', bottomOverride:4},
+ { id:'prep', name:'Preparación — terminada', file:'Chat/PreparationGroupView.swift',
+   open:false,
+   line:() => `<span class="f-t" style="margin-left:4px">Prepared the session</span><span class="f-g"></span><span class="f-q">12 s</span>`,
+   body:() => steps,
+   today:{ gap:'8', chevron:'log', chevW:16, bottom:4, anim:'.35 s', a11y:'solo hint', state:'<code>@State opened</code>', extra:'título con padding-left 4, sin lead' },
+   specs:[['hueco 8',1],['LogChevron 16',1],['abajo 4',1],['anim 0.35 (.animation)',1],['a11y: solo hint',1],['estado: @State local',1],['sin lead, título +4',1]],
+   note:'La única que guarda su estado dentro (<code>@State</code>); sirve porque no está en el feed perezoso con id estable.', gapOverride:8, bottomOverride:4, lineStyleT:'margin-left:4px'},
+ { id:'result', name:'Tarjeta de resultado de la sesión', file:'Sessions/SessionSectionsView.swift',
+   open:false,
+   line:() => `<span class="f-lead f-green">${I('ok')}</span><span class="f-t">Ready for review</span><span class="f-orange" style="font-weight:400">· 2 flaky</span><span class="f-g"></span>`,
+   body:() => `<div class="f-body"><div class="f-evid">✓ typecheck   0 errors\n✓ test        412 passed\n! lint        2 warnings</div></div>`,
+   today:{ gap:'8', chevron:'card', chevW:16, bottom:0, anim:'ninguna propia', a11y:'label + hint', state:'dueño', extra:'sin chevron si no hay detalle' },
+   specs:[['hueco 8',1],['CardChevron 16',0],['abajo 0 (el bloque lleva el suyo)',1],['sin chevron si no hay detalle',1],['a11y: label + hint',1]],
+   note:'Cuando no hay detalle es una línea sin botón (<code>foldable: false</code>).', gapOverride:8, bottomOverride:0}
+];
+
+const today = document.getElementById('f-today'), norm = document.getElementById('f-norm');
+function spec(arr){ return `<div class="f-specs">${arr.map(([t,d])=>`<span class="${d?'d':'g'}">${t}</span>`).join('')}</div>`; }
+
+function card(c, mode){
+  const t = c.today || {};
+  const isToday = mode === 'today';
+  const vars = [];
+  if (isToday && c.gapOverride) vars.push(`--gap:${c.gapOverride}px`);
+  if (isToday && c.todayCss) vars.push(c.todayCss);
+  const bottom = isToday ? (c.bottomOverride ?? t.bottom ?? 8) : 8;
+  vars.push(`--bottom:${bottom}px`);
+  if (isToday && t.anim === '.3 s') vars.push('--anim:.3s');
+  const chevKind = isToday ? (t.chevron || 'card') : 'card';
+  const foldable = c.foldable !== false;
+  return `<div class="f-card${c.open?' open':''}" style="${vars.join(';')}" data-fold="${foldable?1:0}">
+    <div class="f-line${foldable?'':' off'}">${c.line()}${chev(chevKind,16,!foldable)}</div>
+    ${foldable ? `<div class="f-fold"><div>${c.body()}</div></div>` : ''}
+  </div>`;
+}
+
+cases.forEach((c,i) => {
+  today.insertAdjacentHTML('beforeend', `<div class="f-cell"><p class="f-h"><b>${i+1} · ${c.name}</b></p><p class="f-file">macos/Sources/Carrier/Features/${c.file}</p>${card(c,'today')}${spec(c.specs)}<p class="f-note">${c.note}</p></div>`);
+});
+
+/* extra "relatives" cell, today only */
+today.insertAdjacentHTML('beforeend', `<div class="f-cell"><p class="f-h"><b>8 · FindingsCard — dos pies plegables</b></p><p class="f-file">macos/Sources/Carrier/Features/Epics/FindingsCardView.swift</p>
+  <div class="f-card open"><div class="f-line off" style="gap:8px"><span class="f-lead f-orange">${I('warn')}</span><span class="f-t">Changes requested</span><span class="f-s">3 findings</span><span class="f-g"></span><span class="f-q">round 2</span><span class="f-badge">#412</span></div>
+  <div class="f-div"></div>
+  <div class="f-line" style="--padx:12px;height:32px;padding:0 2px"><span class="f-s" style="font-weight:400">2 suggestions</span><span class="f-g"></span>${chev('card',12)}</div>
+  <div class="f-div"></div>
+  <div class="f-line" style="gap:8px"><span class="f-s" style="font-size:12px">Verified: passed</span><span class="f-g"></span>${chev('card',16)}</div></div>
+  <div class="f-specs"><span class="d">cabecera: no pliega</span><span class="d">pie 1: alto 32, chevron 12, hover</span><span class="d">pie 2: alto 30, chevron 16</span></div>
+  <p class="f-note">Es una tarjeta con <b>pies</b> plegables, no una línea que pliega: un <code>FoldBar</code> futuro, no el FoldCard.</p></div>`);
+today.insertAdjacentHTML('beforeend', `<div class="f-cell"><p class="f-h"><b>9 · SubagentLine / SliceCard — otras familias</b></p><p class="f-file">Chat/SubagentsListView.swift · Epics/SliceCardView.swift</p>
+  <div class="f-card"><div class="f-line" style="padding:0"><span class="f-lead f-green">${I('ok')}</span><span class="f-badge">explorer</span><span class="f-s" style="color:var(--text);font-weight:600">Find the login handler</span><span class="f-g"></span><span class="f-q">8 steps</span><span class="f-q">12 s</span>${chev('card',9)}</div></div>
+  <div class="f-specs"><span class="d">chevron 9 que NO gira</span><span class="d">abre una pantalla</span></div>
+  <p class="f-note">Esto es una <b>fila de navegación</b> (<code>NavigationRow</code>): su chevron no dice «abierto o cerrado» sino «hay más». No entra.</p></div>`);
+
+
+/* ================= the slot API ================= */
+document.querySelector('svg defs').insertAdjacentHTML('beforeend', `
+<symbol id="f-pencil" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M10.5 3l2.5 2.5L5.5 13H3v-2.5z"/></symbol>
+<symbol id="f-robot" viewBox="0 0 16 16"><rect x="3" y="5.5" width="10" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5.5V3M6 9v1M10 9v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="f-book" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M4 2.5h8v11H4zM6.5 5.5h3"/></symbol>
+<symbol id="f-branch" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 9c4 0 6-1 6-4"/><circle cx="5" cy="3" r="1.3" fill="currentColor"/><circle cx="5" cy="13" r="1.3" fill="currentColor"/><circle cx="11" cy="4.5" r="1.3" fill="currentColor"/></symbol>
+<symbol id="f-send" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2.5 7.5l11-5-4 11-2-4.5z"/></symbol>
+<symbol id="f-copy" viewBox="0 0 16 16"><rect x="5" y="5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10.5V4a1 1 0 011-1h6.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>`);
+
+const fmt = ms => ms < 1000 ? ms+' ms' : ms < 60000 ? Math.floor(ms/1000)+' s' : Math.floor(ms/60000)+'m '+String(Math.floor(ms/1000)%60).padStart(2,'0')+'s';
+const kindsOf = list => `<span class="f-nodes">${list.map((n,i)=>node(n, n==='spark')).join('')}</span>`;
+const STATUS = {
+  none:'', running:'<span class="f-ring"></span>', waiting:'<span class="f-wait"></span>',
+  done:`<span class="f-green">${I('ok')}</span>`, failed:`<span class="f-red">${I('warn')}</span>`, stopped:'<span class="f-stop"></span>',
+  markok:`<span class="f-green">${I('ok')}</span>`
+};
+function timeHTML(t){
+  if (!t) return '';
+  if (t.turn != null) return `<span class="f-tm" data-slot="time"><span class="turn">${fmt(t.turn)}</span><span class="own">${fmt(t.own)}</span></span>`;
+  if (t.fixed != null) return `<span class="f-q" data-slot="time">${fmt(t.fixed)}</span>`;
+  return `<span class="f-q" data-slot="time" data-since="${Date.now() - (t.startedAgo||0)}">${fmt(t.startedAgo||0)}</span>`;
+}
+setInterval(() => document.querySelectorAll('[data-since]').forEach(e => e.textContent = fmt(Date.now() - +e.dataset.since)), 1000);
+
+function call(o){
+  const l = [`label: "${o.title || 'title'}"`];
+  if (o.foldable === false) l.push('foldable: false');
+  l.push(o.titleHTML ? 'title: { KindChip + words }, titleKey: chip + label' : `title: "${o.title}"`);
+  if (o.status && o.status !== 'none') l.push('status: ' + (o.status==='markok' ? '.mark(.checkCircle, .success)' : '.'+o.status));
+  if (o.summary) l.push(`summary: "${o.summary}"`);
+  if (o.alert) l.push(`alert: "${o.alert}"`);
+  if (o.time) l.push('time: ' + (o.time.turn != null ? '.running(since: call, turn: turn)' : o.time.fixed != null ? `.fixed(ms: ${o.time.fixed})` : '.running(since: start)'));
+  if (o.acc) l.push('accessory: { ' + o.acc[1] + ' }');
+  return 'FoldCard(\n  ' + l.join(',\n  ') + '\n) ' + (o.foldable === false ? '' : '{ ' + (o.contentName || 'rows') + ' }');
+}
+
+function foldCard(o){
+  const foldable = o.foldable !== false;
+  const status = o.status && o.status !== 'none' ? `<span class="f-lead" data-slot="status">${STATUS[o.status] ?? ''}</span>` : '';
+  const title = o.titleHTML ? `<span style="display:flex;gap:8px;align-items:center;min-width:0" data-slot="title">${o.titleHTML}</span>` : `<span class="f-t" data-slot="title">${o.title}</span>`;
+  const acc = o.acc ? `<span style="display:flex;align-items:center" data-slot="accessory">${o.acc[0]}</span>` : '';
+  const sum = o.summary ? `<span class="f-s f-sum ${o.sumTone ? 'tone-'+o.sumTone : ''}" data-slot="summary">${o.summary}</span>` : '';
+  const alert = o.alert ? `<span class="f-s f-red" style="font-weight:500" data-slot="alert">${o.alert}</span>` : '';
+  return `<div class="f-card${o.open?' open':''}${o.status==='failed'?' fail':''}" style="--bottom:8px" data-fold="${foldable?1:0}">
+    <div class="f-line${foldable?'':' off'}">${status}${title}${acc}${sum}${alert}<span class="f-g"></span>${timeHTML(o.time)}<span class="f-chev${foldable?'':' no'}" data-slot="chevron" style="width:16px"><svg><use href="#f-chev"/></svg></span></div>
+    ${foldable ? `<div class="f-fold"><div>${o.body || ''}</div></div>` : ''}
+  </div>`;
+}
+
+/* ---- FoldCardRow: three kinds (call, thought, plain) + agent row; its detail is a panel ---- */
+const panel = (title, text, extra='') => `<div class="f-panel"><div class="ph"><span>${title}</span>${title==='Shell'?I('copy'):''}</div><pre>${text}</pre>${extra}</div>`;
+function row(r){
+  const type = r.type || 'call';
+  const can = !!r.detail;
+  let inner = '';
+  if (type === 'thought') inner = `<span class="n" style="background:rgba(201,160,255,.24);color:#c9a0ff" data-slot="node">${I('spark')}</span><span class="x">${r.text}</span>`;
+  else if (type === 'plain') inner = `<span class="n" data-slot="node">${I(r.icon)}</span><span class="x">${r.text}</span>`;
+  else if (type === 'agent') inner = `<span class="n" style="background:none;color:var(--green)" data-slot="node">${I('ok')}</span><span class="f-badge">${r.badge}</span><span class="x">${r.text}</span><span class="rs" data-slot="result">${r.result||''}</span>`;
+  else inner = `<span class="n" data-slot="node">${I(r.icon||'term')}</span><span class="lb" data-slot="label">${r.label}</span><span class="sj" data-slot="subject">${r.subject}</span><span class="rs" data-slot="result">${r.result||'done'}</span>`;
+  const h = r.h ? `style="height:${r.h}px"` : '';
+  return `<div class="f-rowwrap${r.open?' open':''}">
+    <div class="f-rown ${type}${can?' can':''}${r.bad?' bad':''}" ${type==='thought'?'':h || 'style="height:26px"'}>${inner}<span class="f-chev${can?'':' no'}" style="width:16px"><svg><use href="#f-chev"/></svg></span></div>
+    ${can?`<div class="f-rowx${r.open?' open':''}"><div><div class="f-rowc">${r.detail}</div></div></div>`:''}
+  </div>`;
+}
+const rowsOf = (list, pad=4) => `<div class="f-body" style="padding-bottom:${pad}px">${list.map(row).join('')}</div>`;
+
+const BASH = (s, r) => ({label:'Bash', subject:s, result:r||'done'});
+const T1 = 'The merge seems to have gone through, since the issue closed, so the change has landed. Next I\'ll free up lane-1, delete the branch, and pull the epic in the shared tree.';
+const T2 = 'The remote branch is already gone, since the repo deletes head branches on merge, so nothing to clean up there and lane 1 is free. Next round I can start #1984, #1985, #1986 and #1989, but only #1984 fits right now because just one lane is open, and I\'m still weighing whether rounds only begin after the current batch merges....';
+const shellGrep = 'grep -n -i -A3 "slice delivery" docs/agents/solve.md | head -10; git status --porcelain; git worktree list | head; cat /Users/vemec/.claude-ashu-lab-agent/plugins/cache/ashulab/solve/0.33.0/skills/ship/SLICES-GITHUB.md';
+const outGrep = '/Users/vemec/DG-Projects/AshuLab/carrier                         0866bca7b [main]\n/Users/vemec/.carrier/sessions/worktrees/…/infested-devourer-factory  094824423 […]\n/Users/vemec/.carrier/sessions/worktrees/…/mutated-shuttle-nydus      4c294d1b8 […]\n# Slice delivery - github\n\nSteps 2-6 when **Slice delivery** in `docs/agents/solve.md` is `github`, or absent.';
+
+const normCases = [
+ { name:'Worked · 5 pasos · llamadas y pensamientos', o:{ title:'Worked', summary:'5 steps', time:{fixed:34000}, acc:[kindsOf(['spark','term']),'AvatarGroup(kinds)'], open:true, contentName:'rows',
+   body: rowsOf([
+     {...BASH('gh pr checks 1995 --repo AshuLab/carrier 2>&1 | head -10; gh pr…tate,baseRefName --jq \'[.mergeable,.state]\'')},
+     {...BASH('gh pr merge 1995 --repo AshuLab/carrier --merge && gh issue clos…g-first origin/feat/epic && echo landed')},
+     {type:'thought', text:T1}, {...BASH('L1=/Users/vemec/.solve/worktrees/carrier/sessions-between-session…--delete $B && echo deleted; git pull -q')},
+     {type:'thought', text:T2}]) } },
+ { name:'Grupo en vivo — esperando a un subagente', o:{ status:'running', titleHTML:`<span class="f-chip sub">${I('robot')}1 subagent</span><span class="f-lvwords">Waiting for them…</span>`, summary:'· step 3', time:{turn:151000, own:137000},
+   note:'Un chip antes de las palabras y dos tiempos: el del turno (apagado) y el de la llamada. La animación de este caso está en la sección 4.',
+   body: rowsOf([{type:'thought', text:'I\'m settling on the approach: only segment while something is working or needs the user\'s input. The user said "seguimos," so I\'ll keep moving and send the fixes now.…'}, {...BASH('kill 64133 && echo stopped')}, {type:'thought', text:'I\'m checking whether #1983 can be merged now: the batch\'s members have all reported, with 1993 and 1994 re-dispatched for findings.…'}]) } },
+ { name:'Thought · 1 paso', o:{ title:'Thought', summary:'1 step', acc:[kindsOf(['spark']),'AvatarGroup(kinds)'], open:true,
+   body: rowsOf([{type:'thought', text:'I\'m going over five findings to send back: reverting the arc glow, since created sessions aren\'t the model and arc turns should only apply to subagents, plus two performance items for the server and app.…'}]) } },
+ { name:'Changed · 6 pasos · una escritura', o:{ title:'Changed', summary:'6 steps', time:{fixed:21000}, acc:[kindsOf(['spark','pencil','term']),'AvatarGroup(kinds)'], open:true,
+   body: rowsOf([
+     {type:'thought', text:'I\'m making this slice ticket the last one in the epic by blocking it on all the other open tickets, roughly #1983 through #1994.'},
+     {...BASH('cd /Users/vemec/.solve/worktrees/carrier/sessions-between-sessio…tion\\.[a-zA-Z]+))" design/copy/en.json | cut -c1-200')},
+     {label:'Write', icon:'pencil', subject:'/var/folders/k_/fjsrsfrd2wg690wbghkg77c80000gn/T/sbs-tickets/body-13', result:'done'},
+     {type:'thought', text:'I\'m checking whether the dependency on issue 1983 needs to be listed explicitly, but since every other issue already relies on it and it will be closed soon, I don\'t need to include it.'}]) } },
+ { name:'Worked · plegado, un solo tipo de paso', o:{ title:'Worked', summary:'3 steps', time:{fixed:2394000}, acc:[kindsOf(['robot']),'AvatarGroup(kinds)'],
+   body: rowsOf([{...BASH('claude --version')}]) }, note:'Un solo avatar; el tiempo largo («39m 54s») no mueve el chevron.' },
+ { name:'Worked · una llamada abierta con sus paneles', o:{ title:'Worked', summary:'8 steps', time:{fixed:17000}, acc:[kindsOf(['spark','term','book']),'AvatarGroup(kinds)'], open:true,
+   body: rowsOf([
+     {type:'thought', text:'I\'m invoking the solve:ship skill on the epic, with the instruction that subagents run on sonnet.'},
+     {label:'Skill', icon:'book', subject:'solve:ship', result:'Launching skill: solve:ship'},
+     {...BASH('sed -n 40,200p docs/agents/solve.md')},
+     {...BASH(shellGrep.slice(0,92)+'…'), open:true, detail: panel('Shell', shellGrep) + panel('Output', outGrep, '<div class="more">Show 25 more lines</div>')},
+     {type:'thought', text:'Slice delivery isn\'t set in solve.md, so it defaults to github. I\'m checking the pre-flight now: the working tree is clean, and the other worktrees belong to other sessions.…'}]) },
+   note:'El detalle de una fila son paneles («Shell», «Output») que empiezan en la columna del texto: es contenido de la fila.' },
+ { name:'Prepared the session', o:{ title:'Prepared the session', time:{fixed:4000}, open:true, contentName:'FoldCardRow(text:) × n',
+   body: rowsOf([{type:'plain', icon:'branch', text:'Made the worktree'},{type:'plain', icon:'robot', text:'Started the agent'},{type:'plain', icon:'send', text:'The agent answered'}], 6) },
+   note:'Sin status ni summary; filas simples, sin resultado ni chevron.' },
+ { name:'Changed · 18 pasos, una llamada falló', o:{ title:'Changed', summary:'18 steps', alert:'1 failed', time:{fixed:125000}, acc:[kindsOf(['spark','file','pencil','term']),'AvatarGroup(kinds)'], open:true,
+   body: rowsOf([
+     {...BASH('mkdir -p "$TMPDIR/sessions-reach-experience" && echo "$TMPDIR/sessions-reach-experience"')},
+     {label:'Write', icon:'pencil', subject:'/var/folders/…/sessions-reach-experience/index.html', result:'done'},
+     {...BASH('cd "$TMPDIR/sessions-reach-experience" && python3 - <<\'EOF\'', 'failed'), bad:true, open:true,
+       detail: panel('Shell', 'cd "$TMPDIR/sessions-reach-experience" && python3 - <<\'EOF\'\np=\'index.html\'; s=open(p).read()\ns=s.replace(…)\nEOF\nnode --check /tmp/proto-check.js && echo syntax ok; which agent-browser') + panel('Output', 'Exit code 1\nsyntax ok\nagent-browser not found')},
+     {type:'thought', text:'I\'ve written the patch myself and the syntax checks out. Next I want to render it in headless Chrome and take screenshots to confirm it looks right.'},
+     {label:'Read', icon:'file', subject:'/var/folders/…/T/shots/B.png', result:'0 lines'}]) },
+   note:'El título no se pone rojo: solo «1 failed» y la fila que falló. El título rojo es para cuando el turno entero acabó en error.' },
+ { name:'Turno que acabó en error', o:{ title:'Failed', status:'failed', summary:'8 steps', time:{fixed:17000}, acc:[kindsOf(['spark','term']),'AvatarGroup(kinds)'], body: rowsOf([{...BASH('pnpm test','failed'), bad:true}]) },
+   note:'Aquí sí: <code>status: .failed</code> pinta el título y el ícono.' },
+ { name:'Delegación — un agente', o:{ title:'Delegated', status:'done', summary:'Review the migration plan', time:{fixed:64000}, acc:['<span class="f-badge">claude-opus</span>','Badge("claude-opus")'],
+   body:'<div class="f-detail">opus · high<br><b style="color:var(--faint);font-size:10.5px;letter-spacing:.05em">TASK</b><br>Read the plan in docs/ and list what could break the data on upgrade.</div>', contentName:'detail' } },
+ { name:'Delegación — varios agentes', o:{ title:'Delegated', status:'done', summary:'2 done', time:{fixed:130000}, acc:['<span class="f-badge">2</span>','Badge("2")'], open:true, contentName:'FoldCardRow × n',
+   body: rowsOf([
+     {type:'agent', badge:'claude-opus', text:'Review the migration plan', result:'1m 04s', h:30, detail:'Answered: the plan misses the backfill.'},
+     {type:'agent', badge:'codex', text:'Write the upgrade test', result:'2m 10s', h:30, detail:'Answered: test added in tests/upgrade.'}]) },
+   note:'Sin márgenes negativos: las filas son <code>FoldCardRow</code>, del ancho de la tarjeta.' },
+ { name:'Tarjeta de resultado', o:{ title:'Ready for review', status:'markok', summary:'· 2 flaky', sumTone:'warn', contentName:'evidence',
+   body:'<div class="f-body"><div class="f-evid">✓ typecheck   0 errors\n✓ test        412 passed\n! lint        2 warnings</div></div>' } },
+ { name:'Sin pasos todavía', o:{ title:'Thought', foldable:false, time:{fixed:2000} }, note:'El chevron conserva su sitio: <code>foldable: false</code>.' },
+];
+normCases.forEach((c,i) => {
+  norm.insertAdjacentHTML('beforeend', `<div class="f-cell"><p class="f-h"><b>${i+1} · ${c.name}</b></p>${foldCard(c.o)}<pre class="f-code sm">${call(c.o)}</pre>${c.note?`<p class="f-note">${c.note}</p>`:''}</div>`);
+});
+
+/* ================= the live animation ================= */
+const lvRoot = document.getElementById('f-livecard');
+lvRoot.className = 'f-livecard';
+lvRoot.innerHTML = `<div class="f-lv live" id="lv"><div class="f-glow"></div>
+  <div class="f-lvline" id="lvline"><span class="f-lead2" id="lvlead"></span>
+    <span class="f-rollmask"><span class="f-roll" id="lvroll"></span><span class="f-stepn" id="lvstep"></span></span>
+    <span id="lvtime"></span><span class="f-chev" style="width:16px"><svg><use href="#f-chev"/></svg></span></div>
+  <div class="f-fold"><div><div class="f-lvbody" id="lvbody"></div></div></div></div>`;
+const lv = document.getElementById('lv');
+const SEQ = [
+  {kind:'thought'},
+  {kind:'shell', chip:'Shell', icon:'term', words:'Running pnpm test --filter carrier', ms:1500, label:'Bash', subject:'pnpm test --filter carrier'},
+  {kind:'thought'},
+  {kind:'files', chip:'Read', icon:'file', words:'Reading src/login.ts', ms:900, label:'Read', subject:'src/login.ts'},
+  {kind:'thought'},
+  {kind:'files', chip:'Edit', icon:'pencil', words:'Editing FoldCard.swift', ms:1400, label:'Edit', subject:'FoldCard.swift'},
+  {kind:'thought'},
+  {kind:'mcp', chip:'github', icon:'book', words:'Using gh pr view', ms:1100, label:'github', subject:'gh pr view 1995'},
+  {kind:'thought'},
+  {kind:'sub', chip:'1 subagent', icon:'robot', words:'Waiting for them…', ms:2600, label:'Agent', subject:'explorer'},
+];
+const THOUGHTS = ['I\'m checking how the tests are laid out before changing the card.','The failure is in the login helper, so I\'ll read it next.','That settles it; I\'ll make the edit and run the suite again.','I\'ll look at the open PR before I decide what to send back.'];
+const LV = {state:'live', step:14, i:-1, auto:false, t:null, turnStart:Date.now()-45000, callStart:null, callKind:null, rows:[], earlier:false, slowCall:false, th:0};
+const K = () => document.getElementById('lvslow')?.checked ? 4 : 1;
+const lead = (kind) => {
+  const el = document.getElementById('lvlead');
+  const html = {spark:`<span style="color:#c9a0ff;width:12px;height:12px">${I('spark')}</span>`, ring:'<span class="f-ring"></span>', wait:'<span class="f-wait"></span>',
+    done:`<span class="f-tick f-green">${I('ok')}</span>`, fail:`<span class="f-red">${I('warn')}</span>`, stop:'<span class="f-stop"></span>', none:''}[kind];
+  const old = el.querySelector('.li:not(.out)');
+  if (old && old.dataset.k === kind) return;
+  const n = document.createElement('span'); n.className = 'li' + (old ? ' in' : ''); n.dataset.k = kind; n.innerHTML = html; el.appendChild(n);
+  void n.offsetWidth; requestAnimationFrame(() => n.classList.remove('in'));
+  if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 320 * K()); }
+};
+const rollTo = (html) => {
+  const el = document.getElementById('lvroll'), old = el.querySelector('.f-ri:not(.out)');
+  const n = document.createElement('span'); n.className = 'f-ri' + (old ? ' in' : ''); n.innerHTML = html; el.appendChild(n);
+  el.style.width = n.offsetWidth + 'px';
+  void n.offsetWidth; requestAnimationFrame(() => n.classList.remove('in'));
+  if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 320 * K()); }
+};
+const titleFor = it => it.kind === 'thought'
+  ? `<span class="f-chip thought">${I('spark')}Thinking</span>`
+  : `<span class="f-chip ${it.kind}">${I(it.icon)}${it.chip}</span><span class="f-lvwords sh">${it.words}</span>`;
+function paintTime(){
+  const t = document.getElementById('lvtime');
+  if (LV.state === 'live' || LV.state === 'wait') {
+    const turn = Date.now() - LV.turnStart, own = LV.callStart ? Date.now() - LV.callStart + (LV.slowCall ? 35000 : 0) : null;
+    const slow = own != null && own > 30000 && (LV.callKind === 'shell' || LV.callKind === 'mcp');
+    t.innerHTML = own != null && turn > own ? `<span class="f-tm"><span class="turn">${fmt(turn)}</span><span class="own${slow?' slow':''}">${fmt(own)}</span></span>`
+      : `<span class="f-tm"><span class="own${slow?' slow':''}">${fmt(own ?? turn)}</span></span>`;
+  }
+}
+setInterval(paintTime, 200);
+function paintRows(){
+  const body = document.getElementById('lvbody');
+  const live = LV.state === 'live' || LV.state === 'wait';
+  const capped = live && LV.rows.length > 4 && !LV.earlier;
+  const shown = capped ? LV.rows.slice(-4) : LV.rows;
+  body.innerHTML = (live && LV.rows.length > 4 ? `<div class="earlier" id="lvearlier">${capped ? (LV.rows.length-4)+' earlier steps' : 'Hide earlier steps'}</div>` : '')
+    + shown.map((r,i) => (r.fresh ? (r.fresh=false, row({...r, cls:'f-rin'}).replace('class="f-rowwrap','class="f-rowwrap f-rin"')) : row(r))).join('');
+}
+function setStep(){ document.getElementById('lvstep').textContent = LV.state==='live'||LV.state==='wait' ? '· step '+LV.step : ''; }
+function next(){
+  if (LV.state === 'wait') setState('live');
+  if (LV.state !== 'live') return;
+  LV.i = (LV.i + 1) % SEQ.length; const it = SEQ[LV.i]; LV.step++;
+  LV.callStart = it.kind === 'thought' ? null : Date.now(); LV.callKind = it.kind; LV.slowCall = false;
+  rollTo(titleFor(it)); lead(it.kind === 'thought' ? 'spark' : 'ring'); setStep();
+  LV.rows.push(it.kind === 'thought' ? {type:'thought', text:THOUGHTS[LV.th++ % THOUGHTS.length], fresh:true} : {label:it.label, icon:it.icon, subject:it.subject, result:'done', fresh:true});
+  paintRows();
+  clearTimeout(LV.t); if (LV.auto) LV.t = setTimeout(next, (it.ms || 1700) * K());
+}
+function setState(s){
+  const was = LV.state; LV.state = s; clearTimeout(LV.t);
+  lv.classList.remove('live','wait','fail');
+  const state = document.getElementById('f-livestate');
+  if (s === 'live') { lv.classList.add('live'); state.textContent = 'En vivo, plegada: cada paso hace rodar las palabras dentro de la misma línea, cambia el ícono y mueve el contador. Pulsa la línea para ver los pasos.'; return; }
+  if (s === 'wait') {
+    lv.classList.add('wait'); lead('wait'); LV.callStart = null;
+    rollTo(`<span class="f-chip attn">${I('warn')}Needs you</span><span class="f-lvwords">Waiting for your answer</span>`);
+    state.textContent = 'Esperando a la persona: el borde entero se enciende en ámbar y respira; el arco deja de correr.'; return;
+  }
+  // an end: the glow fades (0.5 s), the words roll to the summary, the tick bounces and then gives its place back
+  const total = Math.max(1, LV.step - 13), ms = Date.now() - LV.turnStart;
+  LV.callStart = null; setStep();
+  const end = {done:['Worked','done'], fail:['Failed','fail'], stop:['Worked','stop']}[s];
+  rollTo(`<span class="f-t" style="${s==='fail'?'color:var(--red)':''}">${end[0]}</span>${kindsOf(['spark','term','file'])}<span class="f-s">${total} steps</span>`);
+  lead(end[1]);
+  document.getElementById('lvtime').innerHTML = `<span class="f-q">${fmt(ms)}</span>`;
+  if (s === 'done') setTimeout(() => { if (LV.state === 'done') lead('none'); }, (550 + 700) * K());
+  state.textContent = {done:'Terminó: el borde se apaga en 0.5 s, las palabras ruedan al resumen, el tick rebota una vez y a los 0.7 s devuelve su sitio.',
+    fail:'Terminó con error: el ícono rojo se queda, y el título se pone rojo.', stop:'Detenido: el cuadrado se queda.'}[s];
+  paintRows();
+}
+function restart(){
+  clearTimeout(LV.t); Object.assign(LV, {state:'live', step:14, i:-1, turnStart:Date.now()-45000, callStart:null, callKind:null, rows:[], earlier:false, th:0});
+  document.getElementById('lvroll').innerHTML = ''; document.getElementById('lvroll').style.width = '0'; document.getElementById('lvlead').innerHTML = '';
+  lv.className = 'f-lv live'; lead('spark'); rollTo(titleFor(SEQ[0])); LV.i = 0; LV.rows.push({type:'thought', text:THOUGHTS[LV.th++]}); setStep(); paintRows(); setState('live');
+  if (LV.auto) LV.t = setTimeout(next, 1500 * K());
+}
+document.getElementById('f-livectl').innerHTML = `<div class="f-ctlb">
+  <button class="tab on" id="lvauto">▶ Automático</button><button class="tab" id="lvnext">Siguiente paso</button><button class="tab" id="lvwait">Esperando respuesta</button>
+  <button class="tab" id="lvdone">✓ Terminar</button><button class="tab" id="lvfail">✕ Falló</button><button class="tab" id="lvstop">■ Detener</button><button class="tab" id="lvre">↺ Reiniciar</button></div>
+  <div class="f-ctlb" style="margin-top:8px"><label class="f-chk" style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim)"><input type="checkbox" id="lvslow"> Cámara lenta (×4)</label>
+  <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim)"><input type="checkbox" id="lvrm"> Reduce Motion</label>
+  <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim)"><input type="checkbox" id="lvslowcall"> Llamada lenta (+35 s)</label></div>`;
+const $$ = id => document.getElementById(id);
+$$('lvauto').onclick = () => { LV.auto = !LV.auto; $$('lvauto').classList.toggle('on', LV.auto); $$('lvauto').textContent = LV.auto ? '⏸ Automático' : '▶ Automático'; if (LV.auto) next(); else clearTimeout(LV.t); };
+$$('lvauto').classList.remove('on'); $$('lvnext').onclick = next; $$('lvwait').onclick = () => { if (LV.state === 'live') setState('wait'); };
+$$('lvdone').onclick = () => { if (LV.state === 'live' || LV.state === 'wait') setState('done'); };
+$$('lvfail').onclick = () => { if (LV.state === 'live' || LV.state === 'wait') setState('fail'); };
+$$('lvstop').onclick = () => { if (LV.state === 'live' || LV.state === 'wait') setState('stop'); };
+$$('lvre').onclick = restart;
+$$('lvslow').onchange = e => lvRoot.style.setProperty('--k', e.target.checked ? 4 : 1);
+$$('lvrm').onchange = e => document.body.classList.toggle('f-rm', e.target.checked);
+$$('lvslowcall').onchange = e => { LV.slowCall = e.target.checked; paintTime(); };
+document.getElementById('lvline').addEventListener('click', () => lv.classList.toggle('open'));
+document.addEventListener('click', e => { if (e.target.id === 'lvearlier') { LV.earlier = !LV.earlier; paintRows(); } });
+/* starts live at "step 14" with a thought, like the video */
+lead('spark'); rollTo(titleFor(SEQ[0])); LV.i = 0; LV.rows.push({type:'thought', text:THOUGHTS[LV.th++]}); setStep(); paintRows(); setState('live');
+// the first step is already running (SEQ[0]); the next is the Shell call
+document.getElementById('f-livespec').innerHTML = `<h3>Qué se mueve en cada paso</h3><table class="f-spec">
+<tr><td>Palabras</td><td>Ruedan: las nuevas entran desde abajo y las viejas salen hacia arriba, con opacidad, en <code>0.3 s</code> suave, dentro de una ventana de 22 pt recortada. Se dispara al cambiar la <b>clave</b> (chip + palabras), no el contador.</td></tr>
+<tr><td>Ícono del inicio</td><td>Chispa (pensando) ⇄ anillo (llamada) ⇄ punto ámbar (esperando): escala 0.5 y opacidad, <code>0.3 s</code>.</td></tr>
+<tr><td>Contador «step N»</td><td>Cambia en su sitio, sin animación.</td></tr>
+<tr><td>Tiempos</td><td>Cuentan cada 1 s. Pensando: solo el del turno. Con una llamada: el del turno (apagado) y el suyo. Ámbar si un Shell o un MCP pasa de 30 s.</td></tr>
+<tr><td>Brillo</td><td>Una luz cruza las palabras, <code>2.2 s</code>. No toca el chip ni el texto «Thinking».</td></tr>
+<tr><td>Borde</td><td>Un arco recorre el borde cada <code>3.4 s</code>, de 1.2 pt (violeta; rojo si hay error). Esperando: borde entero ámbar que respira cada <code>0.9 s</code>.</td></tr>
+<tr><td>Al terminar</td><td>Borde: se apaga en <code>0.5 s</code> (y se retira a los 0.55 s). Palabras: ruedan al resumen. Tick: rebota una vez. A los <code>0.7 s</code> el tick sale y devuelve el sitio. Un error o una parada dejan su ícono.</td></tr>
+<tr><td>Cuerpo en vivo</td><td>Solo los últimos <b>4</b> pasos; el resto detrás de «N earlier steps». Cada paso nuevo entra con un deslizamiento corto.</td></tr>
+<tr><td>Reduce Motion</td><td>Todo se vuelve opacidad: no ruedan, no hay arco ni brillo ni giro. El ícono y las palabras siguen diciéndolo.</td></tr>
+<tr><td>Ventana oculta</td><td>Todo se detiene (<code>Viewing</code>): arco, brillo, chispa, giro y cuenta.</td></tr></table>`;
+
+/* playground */
+const play = {title:'Worked', status:'done', summary:'8 steps', time:'fixed', acc:'avatars', foldable:true};
+const ctl = document.getElementById('f-ctl');
+const sel = (k, opts) => `<label>${k==='acc'?'accessory':k}<select data-k="${k}">${opts.map(o=>`<option${play[k]===o?' selected':''}>${o}</option>`).join('')}</select></label>`;
+ctl.innerHTML = `<label>title<input type="text" data-k="title" value="${play.title}"></label>`
+  + sel('status',['none','running','waiting','done','failed','stopped'])
+  + `<label>summary<input type="text" data-k="summary" value="${play.summary}"></label>`
+  + `<label>alert<input type="text" data-k="alert" value=""></label>`
+  + sel('time',['off','fixed','running'])
+  + sel('acc',['none','avatars','badge'])
+  + `<label class="f-chk"><input type="checkbox" data-k="foldable" checked> foldable (hay contenido)</label>`;
+function paint(){
+  const acc = play.acc==='avatars' ? [kindsOf(['spark','term','file']),''] : play.acc==='badge' ? ['<span class="f-badge">claude-opus</span>',''] : null;
+  const time = play.time==='fixed' ? {fixed:17000} : play.time==='running' ? {startedAgo:3000} : null;
+  const open = document.querySelector('#f-play-card .f-card')?.classList.contains('open');
+  document.getElementById('f-play-card').innerHTML = foldCard({title:play.title, status:play.status, summary:play.summary||'', alert:play.alert||'', time, acc, foldable:play.foldable, open,
+    body: rowsOf([{type:'thought', text:'Thinking about the failing test.'},{...BASH('pnpm test')},{label:'Read', icon:'file', subject:'src/login.ts', result:'37 lines'}])});
+}
+ctl.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; play[k] = e.target.type==='checkbox' ? e.target.checked : e.target.value; paint(); });
+paint();
+
+/* FoldCardRow cells */
+const rowsHost = document.getElementById('f-rows');
+[['Llamada — label · subject · result · chevron', rowsOf([
+    {...BASH('pnpm test --filter carrier')},
+    {label:'Read', icon:'file', subject:'/Users/vemec/…/src/sessions/instructions.ts', result:'37 lines'},
+    {label:'Skill', icon:'book', subject:'solve:ship', result:'Launching skill: solve:ship'},
+    {...BASH('python3 - <<\'EOF\'','failed'), bad:true}], 0),
+  'FoldCardRow(node: .icon(.shell), label: "Bash", subject: cmd,\n             result: "done") { detail }'],
+ ['Pensamiento — texto en 2 líneas, sin resultado', rowsOf([{type:'thought', text:T2}, {type:'thought', text:'Short thought.'}], 0),
+  'FoldCardRow(thought: text)   // nodo violeta, 2 líneas, "…"'],
+ ['Simple — nodo y texto (preparación)', rowsOf([{type:'plain', icon:'branch', text:'Made the worktree'},{type:'plain', icon:'robot', text:'Started the agent'}], 0),
+  'FoldCardRow(node: .icon(.branch), text: "Made the worktree")'],
+ ['Agente — badge, tarea, resultado (30 pt)', rowsOf([{type:'agent', badge:'claude-opus', text:'Review the migration plan', result:'1m 04s', h:30, detail:'Answered: the plan misses the backfill.'}], 0),
+  'FoldCardRow(accessory: Badge(agent), text: task, result: "1m 04s") { answer }'],
+ ['Con detalle abierto — paneles', rowsOf([{...BASH('grep -n -i -A3 "slice delivery" docs/agents/solve.md | head -10'), open:true, detail: panel('Shell', 'grep -n -i -A3 "slice delivery" docs/agents/solve.md | head -10') + panel('Output', '# Slice delivery - github\n\nSteps 2-6 when **Slice delivery** in `docs/agents/solve.md` is `github`.', '<div class="more">Show 25 more lines</div>')}], 0),
+  'detail: { CodeBlock("Shell", cmd); CodeBlock("Output", out) }   // empieza en la columna del texto']
+].forEach(([name, body, code], i) => rowsHost.insertAdjacentHTML('beforeend', `<div class="f-cell"><p class="f-h"><b>${i+1} · ${name}</b></p><div class="f-card" style="--bottom:0">${body}</div><pre class="f-code sm">${code}</pre></div>`));
+
+
+/* ================= preparation, live ================= */
+const PREP_STEPS = [
+  {run:'Making the worktree…', done:'Made the worktree', icon:'branch', progress:true},
+  {run:'Starting the agent…', done:'Started the agent', icon:'robot'},
+  {run:'Waiting for the agent…', done:'The agent answered', icon:'send'}];
+const P = {phase:'running', n:1, t0:Date.now(), stepSince:Date.now(), reason:'', shown:0, justDone:false};
+const mmss = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function renderPrep(){
+  const host = $$('f-prep');
+  const failed = P.phase === 'failed', stopped = P.phase === 'stopped', done = P.phase === 'done', live = P.phase === 'running';
+  const open = host.querySelector('.f-card')?.classList.contains('open');
+  const stepSecs = Math.floor((Date.now() - P.stepSince) / 1000);
+  const rows = PREP_STEPS.slice(0, P.n).map((s, i) => {
+    const running = live && i === P.n - 1, bad = (failed || stopped) && i === P.n - 1;
+    const node = running ? '<span class="f-ring" style="width:10px;height:10px"></span>' : bad ? I('warn') : I(s.icon);
+    return `<div class="f-rowwrap${i >= P.shown ? ' f-rin' : ''}"><div class="f-rown plain${bad?' bad':''}" style="height:26px"><span class="n" ${bad?'':''}data-slot="node">${node}</span><span class="x">${running ? s.run : s.done}</span>
+      <span class="rt">${running && stepSecs >= 5 ? mmss(stepSecs) : ''}</span><span class="f-chev ${running && s.progress ? '' : 'no'}" style="width:16px"><svg><use href="#f-chev"/></svg></span></div>
+      ${running && s.progress ? `<div class="f-rowc" style="padding-left:26px!important"><div class="f-prog"><i style="width:${Math.min(95, 20 + stepSecs*6)}%"></i></div><span style="font-size:11px;color:var(--dim)">Receiving objects: ${Math.min(95, 20 + stepSecs*6)}%</span></div>` : ''}</div>`;
+  }).join('');
+  const slow = live && stepSecs >= 20;
+  const footer = `<div class="f-foot" data-slot="footer">
+    ${slow ? `<div class="slow"><b>Still waiting for the agent · ${mmss(stepSecs)}</b>It usually answers in a few seconds. It may be busy, or not signed in.</div>` : ''}
+    ${failed ? `<div class="bad">${P.reason}</div><button class="f-btn glass" id="ptry">Try again</button>` : ''}
+    ${stopped ? `<div class="bad">The preparation stopped.</div>` : ''}</div>`;
+  const status = done ? '' : failed || stopped ? `<span class="f-red">${I('warn')}</span>` : '<span class="f-ring"></span>';
+  const title = done ? 'Prepared the session' : failed || stopped ? 'Could not prepare the session' : 'Preparing the session…';
+  const trailing = live ? '<button class="f-btn" id="pcancel" data-slot="trailing">Cancel</button>' : done ? `<span class="f-q" data-slot="time">${fmt(Date.now()-P.t0)}</span>` : '';
+  const foldable = done;
+  const isOpen = done ? (P.justDone ? false : open) : true; P.justDone = false; P.shown = P.n;
+  host.innerHTML = `<div class="f-card${isOpen ? ' open' : ''}" style="--bottom:4px">
+    <div class="f-line${foldable?'':' off'}"><span class="f-lead" data-slot="status">${status}</span><span class="f-t" data-slot="title" style="${failed||stopped?'color:var(--red)':live?'color:var(--dim)':''}">${title}</span><span class="f-g"></span>${trailing}<span class="f-chev${foldable?'':' no'}" style="width:16px" data-slot="chevron"><svg><use href="#f-chev"/></svg></span></div>
+    <div class="f-fold"><div><div class="f-body" style="padding-bottom:4px">${rows}</div>${footer}</div></div></div>`;
+  $$('f-pnote').textContent = {running:'En curso: el botón Cancel va en la ranura trailing, y el aviso de lentitud en el footer. La tarjeta no se puede plegar mientras corre.',
+    failed:'Falló: la tarjeta queda abierta sola, el título y la cruz van en rojo, la causa y Try again van en el footer.', stopped:'Cancelada: igual que un fallo, sin Try again.',
+    done:'Terminó: se pliega a «Prepared the session» con lo que tardó, y se puede abrir.'}[P.phase];
+  $$('pcancel')?.addEventListener('click', () => { P.phase = 'stopped'; renderPrep(); });
+  $$('ptry')?.addEventListener('click', prepReset);
+}
+function prepNext(){ if (P.phase !== 'running') return; if (P.n === PREP_STEPS.length) { P.phase = 'done'; P.justDone = true; } else { P.n++; P.stepSince = Date.now(); } renderPrep(); }
+function prepReset(){ Object.assign(P, {phase:'running', n:1, t0:Date.now(), stepSince:Date.now(), shown:0}); renderPrep(); }
+$$('f-pctl').innerHTML = `<button class="tab" id="pnext">Siguiente paso</button><button class="tab" id="pslow">El agente tarda (+25 s)</button><button class="tab" id="pfail">Falló</button><button class="tab" id="preset">↺ Reiniciar</button>`;
+$$('pnext').onclick = prepNext;
+$$('pslow').onclick = () => { if (P.phase === 'running') { P.stepSince -= 25000; renderPrep(); } };
+$$('pfail').onclick = () => { if (P.phase === 'running') { P.phase = 'failed'; P.reason = 'fatal: unable to access the remote: Could not resolve host'; renderPrep(); } };
+$$('preset').onclick = prepReset;
+setInterval(() => { if (P.phase === 'running') renderPrep(); }, 1000);
+renderPrep();
+
+/* ================= delegation, live ================= */
+const AG = [{badge:'claude-opus', task:'Review the migration plan'}, {badge:'codex', task:'Write the upgrade test'}, {badge:'gemini', task:'Check the docs'}];
+const SC = {
+  'Todos trabajando':     ['working','working','working'],
+  'Uno necesita a la persona': ['working','needs','working'],
+  'Uno terminó':          ['done','working','working'],
+  'Uno falló':            ['done','failed','working'],
+  'Todos terminaron':     ['done','done','done'],
+  'Interrumpido y límite':['interrupted','usage','done']};
+let DS = SC['Uno necesita a la persona'], dOpenRow = {};
+const DW = {working:'Working', needs:'Needs you', done:'Done', failed:'Failed', usage:'Usage limit', interrupted:'Interrupted'};
+function renderDeleg(){
+  const host = $$('f-deleg'), running = DS.some(s => s === 'working' || s === 'needs');
+  const open = host.querySelector('.f-card') ? host.querySelector('.f-card').classList.contains('open') : running;
+  const lead = DS.includes('needs') ? STATUS.waiting : DS.includes('working') ? STATUS.running : DS.includes('failed') || DS.includes('usage') ? STATUS.failed : DS.every(s => s === 'done') ? STATUS.done : STATUS.stopped;
+  const cnt = k => DS.filter(s => s === k).length;
+  const sum = [cnt('working') ? cnt('working')+' working' : '', cnt('needs') ? cnt('needs')+' needs you' : '', cnt('done') ? cnt('done')+' done' : '', cnt('failed')+cnt('usage') ? (cnt('failed')+cnt('usage'))+' failed' : '', cnt('interrupted') ? cnt('interrupted')+' interrupted' : ''].filter(Boolean).join(' · ');
+  const trail = s => s === 'needs' ? '<span class="f-warnb">Needs you</span>' : s === 'failed' ? '<span class="f-red" style="font-weight:500">Failed</span>' : s === 'usage' ? '<span class="f-orange" style="font-weight:500">Usage limit</span>' : s === 'interrupted' ? '<span style="color:var(--dim);font-weight:500">Interrupted</span>' : '';
+  const rows = DS.map((s, i) => `<div class="${s==='working'?'f-livefill':''} ${running && s==='done'?'f-dim':''}" style="margin:0 -6px;padding:0 6px">
+      <div class="f-rown agent can" data-i="${i}" style="height:30px"><span class="f-lead">${s==='working'?STATUS.running:s==='needs'?STATUS.waiting:s==='done'?STATUS.done:s==='failed'||s==='usage'?STATUS.failed:STATUS.stopped}</span><span class="f-badge">${AG[i].badge}</span><span class="x">${AG[i].task}</span>${trail(s)}<span class="rs">${s==='working'||s==='needs'?'<span data-since="'+(Date.now()-64000)+'">1m 04s</span>':'1m 04s'}</span><span class="f-chev" style="width:16px"><svg><use href="#f-chev"/></svg></span></div>
+      ${s==='failed'?'<div class="f-prob">The agent stopped: the repository has uncommitted changes.</div>':''}
+      ${dOpenRow[i]?`<div class="f-rowc" style="padding-left:28px!important;padding-bottom:8px">Task: ${AG[i].task}.</div>`:''}</div>`).join('');
+  host.innerHTML = `<div class="f-card${open?' open':''}" style="--bottom:4px"><div class="f-line"><span class="f-lead" data-slot="status">${lead}</span><span class="f-t" data-slot="title">Delegated</span><span data-slot="accessory" class="f-badge">${AG.length}</span><span class="f-s" data-slot="summary">${sum}</span><span class="f-g"></span>${running?`<span class="f-q" data-slot="time" data-since="${Date.now()-130000}">2m 10s</span>`:'<span class="f-q" data-slot="time">2m 10s</span>'}<span class="f-chev" style="width:16px" data-slot="chevron"><svg><use href="#f-chev"/></svg></span></div>
+    <div class="f-fold"><div><div class="f-body" style="padding-bottom:4px"><div class="f-div"></div><div style="padding:4px 0">${rows}</div></div></div></div></div>`;
+  host.querySelectorAll('.f-rown.agent').forEach(r => r.addEventListener('click', () => { dOpenRow[r.dataset.i] = !dOpenRow[r.dataset.i]; renderDeleg(); }));
+  $$('f-dnote').textContent = 'El ícono del inicio sigue la prioridad: necesita a la persona > trabajando > falló > terminó > detenido. Mientras alguno corre, la tarjeta está abierta y las filas terminadas se atenúan.';
+}
+$$('f-dctl').innerHTML = Object.keys(SC).map(k => `<button class="tab" data-sc="${k}">${k}</button>`).join('');
+$$('f-dctl').addEventListener('click', e => { const k = e.target.dataset.sc; if (!k) return; DS = SC[k]; dOpenRow = {}; $$('f-deleg').innerHTML = ''; renderDeleg(); });
+renderDeleg();
+if (location.hash.includes('pfail')) setTimeout(() => { prepNext(); $$('pfail').click(); }, 50);
+if (location.hash.includes('pslow')) setTimeout(() => { prepNext(); $$('pslow').click(); }, 50);
+if (location.hash.includes('pdone')) setTimeout(() => { prepNext(); prepNext(); prepNext(); }, 50);
+if (location.hash.includes('dfail')) setTimeout(() => $$('f-dctl').querySelector('[data-sc="Uno falló"]').click(), 50);
+
+/* matrix */
+const rows = [
+ ['grp','Forma'],
+ ['Alto de la línea',['30','30','30','30','30','30'],null,'30'],
+ ['Padding horizontal',['10','10','10','10','10','10'],null,'10'],
+ ['Hueco entre piezas',['12 / 10 / 8','10','10','8','8','—'],[0,0,0,1,1,1],'10'],
+ ['grp','Chevron'],
+ ['Tipo',['LogChevron','CardChevron','CardChevron','LogChevron','CardChevron','CardChevron'],[1,0,0,1,0,0],'CardChevron'],
+ ['Ancho',['16','16','16','16','16','16'],null,'16'],
+ ['Gira',['0.12 s','no','no','0.12 s','no','no'],[0,1,1,0,1,1],'0.12 s'],
+ ['Sitio sin nada que abrir',['opacity 0','—','—','—','—','sin chevron'],[0,0,0,0,0,1],'opacity 0 (foldable: false)'],
+ ['grp','Cuerpo'],
+ ['Espacio debajo',['8','10','4','4','0','—'],[0,1,1,1,1,0],'8'],
+ ['Transición',['.reveal','.reveal','.reveal','.reveal','.reveal','—'],null,'.reveal'],
+ ['Animación del plegado',['flip 0.35','flipCard 0.3','flipCard 0.3','.animation 0.35','—','flipCard 0.3'],[0,1,1,0,1,1],'0.35 dentro de la tarjeta'],
+ ['grp','Estado y accesibilidad'],
+ ['Quién guarda abierto/cerrado',['Set por id (feed)','FeedRowState','FeedRowState','@State local','dueño','dueño'],[0,0,0,1,0,0],'el dueño (open + toggle)'],
+ ['VoiceOver',['label + hint','label + value','label + value','solo hint','label + hint','label + hint'],[0,1,1,1,0,0],'label + valor (obligatorio)'],
+];
+const heads = ['Herramientas','Delegación 1','Delegación N','Preparación','Resultado sesión','FindingsCard pie'];
+let html = `<table class="f-mx"><tr><th></th>${heads.map(h=>`<th>${h}</th>`).join('')}<th>Propuesto</th></tr>`;
+rows.forEach(r => {
+  if (r[0]==='grp') { html += `<tr class="grp"><td colspan="8">${r[1]}</td></tr>`; return; }
+  const [name, vals, diff, prop] = r;
+  html += `<tr><td>${name}</td>${vals.map((v,i)=>`<td class="${diff&&diff[i]?'d':''}">${v}</td>`).join('')}<td class="g">${prop}</td></tr>`;
+});
+document.getElementById('f-matrix').innerHTML = html + '</table>';
+
+/* interactions */
+document.addEventListener('click', e => {
+  const r = e.target.closest('.f-rown.can'); if (r) { const w = r.closest('.f-rowwrap'); w.classList.toggle('open'); w.querySelector('.f-rowx').classList.toggle('open'); return; }
+  const line = e.target.closest('.f-line'); if (!line || line.classList.contains('off')) return;
+  const card = line.closest('.f-card'); if (card.querySelector(':scope > .f-fold')) card.classList.toggle('open');
+});
+const $ = id => document.getElementById(id);
+if (location.hash.includes('slow')) { $$('lvslow').checked = true; lvRoot.style.setProperty('--k', 4); }
+if (location.hash.includes('auto')) setTimeout(() => $$('lvauto').click(), 50);
+if (location.hash.includes('wait')) setTimeout(() => { next(); next(); next(); setState('wait'); }, 50);
+if (location.hash.includes('end')) setTimeout(() => { next(); next(); next(); setState('done'); }, 50);
+if (location.hash.includes('slots')) document.body.classList.add('f-slots');
+if (location.hash.includes('light')) document.body.classList.add('light');
+$('f-theme').onclick = () => document.body.classList.toggle('light');
+$('f-slots').onclick = () => document.body.classList.toggle('f-slots');
+$('f-all').onclick = () => document.querySelectorAll('.f-card').forEach(c => { if (c.querySelector(':scope > .f-fold')) c.classList.add('open'); });
+$('f-none').onclick = () => document.querySelectorAll('.f-card').forEach(c => c.classList.remove('open'));
+</script>
+</body></html>

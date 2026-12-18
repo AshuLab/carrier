@@ -16,6 +16,7 @@ A new component gets a page there (`ComponentPage`, in `Carrier/Features/Compone
 | `Avatar`, `AvatarGroup` | Who or what a thing is, on its own: a project, a bot, an account, a provider, a server, a tile at the left of a row; several that are one, as a group | A mark in a line of text or a menu (`AccountMark`), a file's type (`FileIconView`), a state (`Disc`) |
 | `AlertView` | Everything the app tells the person: notices, banners, problems | Nothing to show, a word that goes away (`Toast`), something that happened to a conversation (`ContextCutDivider`), a question that stops the app (the system's `.alert`) |
 | `Badge` | A short word that says a state, a count or a tag: every capsule of the app, with content of its own through the slot | A pull request in a line (`PullRequestChip`), a button on glass (`ToolbarPillButton`) |
+| `FoldCard` | A card of the feed that is one 30 pt line of fixed slots and folds what is under it: a tool group, a delegation, the preparation of a session, a result; `FoldCardRow` for the rows inside | A row inside a list (`HoverRow`), a card that opens a screen (`NavigationRow`), a card with no line of its own (`WorkCard`) |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 
@@ -53,3 +54,16 @@ A new component gets a page there (`ComponentPage`, in `Carrier/Features/Compone
 - Its colour is a fill, never a foreground drawn by hand: `.neutral` for a mark in the text colour, `.tone` for a state's colour (contrast kept), `.color` or `.glass(c)` for a colour with white in it (`c` must keep 4.5:1 with white, as `ProjectIcon.palette` does).
 - A corner is a `badge`, which sits on the edge of the shape; do not offset an overlay by hand, it lands outside a circle.
 - A group's label says who is in it; its avatars do not say it one by one.
+
+## FoldCard
+
+- It owns the shell (`.workCard()`), the 30 pt line, the chevron, the VoiceOver value and the reveal; the line is **named slots in a fixed order**, so every card reads the same: status (lead) · title · accessory · summary · alert · time (or trailing) · chevron.
+  `status` is `FoldStatus`, `title` a string or a view (with `titleKey` when it changes while it goes), `summary` the "8 steps", `alert` the red "1 failed", `time` a `FoldTime` (`.fixed(ms:)` or `.running(since:turnSince:slowAfterMs:)`).
+  An accessory is `.foldAccessory { }` (avatars, a badge), the right side instead of the time is `.foldTrailing { }` (Cancel), and what goes under the rows is `.foldFooter { }` (a notice, Try again).
+- Open or folded is the owner's (`open`, `toggle`): a lazy feed recycles its rows, so a `@State` here would be lost; the owner also decides the default (the Tool output setting, a delegation open while it runs). `toggle` only changes it; the animation is made inside the card, so what is under it moves in the same transaction.
+- `label` is required: it is what VoiceOver reads for the line, with Opened or Folded as its value.
+- Nothing to open yet is `foldable: false`, not a missing chevron: its place stays, so the right side does not move when the first step arrives. `open` does not depend on it (a preparation is open and not foldable while it goes).
+- A card that goes is `live: FoldLive?`: the glow around it, the words that roll when `titleKey` changes, the lead that swaps, the timers (the turn's, and the call's, amber past 30 s) and the end (the glow fades, the tick stays and then gives its place back) all happen on the one line, so a live tool group starts folded.
+- Its content comes in as `.reveal` (`Modifiers/Reveal.swift`), also what the sidebar and the terminals use to open a group: never a plain `.opacity` or `.move`.
+- The rows inside are `FoldCardRow`: `.call(label:subject:)` with its result at the right (`done`, `37 lines`; a result, not a time), `.thought` (two lines, all when opened), `.step` and `.task`; a `node` at the left, a `state` (`normal`, `live`, `dimmed`, `failed`), `.foldRowAccessory { }` and `.foldRowTrailing { }`, and a `detail` (the Shell and Output panels) that starts at the text column.
+- Out of it: the cards with a round chevron (files changed, usage, the collapsed sessions), rows that open a screen (`NavigationRow`) and a disclosure inside a text.

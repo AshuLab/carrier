@@ -151,7 +151,7 @@ private struct SVGScanner {
 
     private func isDigit(_ byte: UInt8) -> Bool { byte >= 0x30 && byte <= 0x39 }
 
-    /// The next number: `-.5`, `1.5.5` (two numbers), `1e-3`; nil when the next thing is a command or the end.
+    /// The next number: `-.5`, `1.5.5` (two numbers), `1e-3`; nil when the next thing is a command, the end or a number too big to be finite (`1e999`).
     private mutating func number() -> CGFloat? {
         skipSeparators()
         let start = index
@@ -169,7 +169,7 @@ private struct SVGScanner {
                 index = end
             }
         }
-        guard let text = String(bytes: bytes[start..<index], encoding: .utf8), let value = Double(text) else {
+        guard let text = String(bytes: bytes[start..<index], encoding: .utf8), let value = Double(text), value.isFinite else {
             index = start
             return nil
         }
@@ -293,6 +293,8 @@ private enum SVGArc {
                 x: -cosPhi * rx * sin(angle) - sinPhi * ry * cos(angle),
                 y: -sinPhi * rx * sin(angle) + cosPhi * ry * cos(angle))
         }
+        // huge radii overflow to NaN; a straight line is what is left to draw
+        guard delta.isFinite else { return path.addLine(to: p1) }
         let segments = max(1, Int((abs(delta) / (.pi / 2)).rounded(.up)))
         let step = delta / CGFloat(segments)
         let handle = 4 / 3 * tan(step / 4)

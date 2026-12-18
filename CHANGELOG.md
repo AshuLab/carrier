@@ -17,10 +17,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   A wake pending when the host stops is delivered when it starts again.
 - The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session. Both go when everything finished; the finished ones stay in the conversation.
 - The link of a hand-over card opens what it handed over: a created session opens as any conversation, and a provider run opens with its whole transcript, no message box, "This run is read-only." and a ‹ Back to chat button that returns to the session that started it; an approval the run waits for is answered there.
+- What comes back from a session a chat created or a provider run it started is a row in the conversation, at the moment it happens: "Answered" or "Failed" when its first task ends, and "Needs you" each time it starts waiting for an approval.
+  The row shows the answer, the failure or what it asks, and a button, "Open session" or "View run", that opens it; two that answer in reverse order show in that order, and VoiceOver announces a new row.
 
 ### Changed
 
-- Each session a chat creates and each task it hands to another account is one card that never changes: "New session" or "Run on", the first line of the task, a link to where it runs and a chevron that opens the task, what it runs on, where it works and its permissions. A card shows the provider and model only when the agent is not the chat's own, never an account name; a refused call draws the card with the refusal, and a provider run's answer is still in its card. Several calls are several cards: the "delegated together" summary is gone.
+- Each session a chat creates and each task it hands to another account is one card that never changes: "New session" or "Run on", the first line of the task, a link to where it runs and a chevron that opens the task, what it runs on, where it works and its permissions. A card shows the provider and model only when the agent is not the chat's own, never an account name; a refused call draws the card with the refusal, and the answer is not in the card but in its own row. Several calls are several cards: the "delegated together" summary is gone.
 - A session an agent creates starts at the higher of the creating session's permission level and your default for the new session's account, so a session in plan mode no longer makes one that has to be raised by hand.
 
 ## [0.36.0] - 2026-12-17

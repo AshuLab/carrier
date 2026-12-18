@@ -1,32 +1,10 @@
 import Foundation
 
 // What a chat handed to another session (docs/macos/chat.md): each `session_create` and `provider_run_start` is a card that never changes, and what `provider_run_wait`, `provider_run_list`,
-// `provider_run_stop` and `session_wait` answer is not a step of the agent's work: it only brings a provider run's answer to its card.
+// `provider_run_stop` and `session_wait` answer is not a step of the agent's work and is not drawn: what came back is the answer row (`HandBack`).
 
 /// The tools whose answers say how the delegated agents stand.
 let delegationPolls: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop", "mcp__carrier-sessions__session_wait"]
-
-/// One child as a poll answered it.
-struct ChildReport: Equatable {
-    enum State: String { case working, needsApproval = "needs_approval", done, error, usageLimit = "usage_limit", interrupted }
-
-    let childId: String
-    let state: State
-    /// The last thing it said, once it is done.
-    let message: String?
-    /// The commands or questions it waits for the person to approve.
-    let asks: [String]
-
-    /// Each child is read by itself: the host cuts a long output in its middle, so the whole may not be JSON.
-    static func all(in output: [String]) -> [ChildReport] {
-        output.joined(separator: "\n").replacingOccurrences(of: "\n…\n", with: "…").components(separatedBy: #"{"runId""#).dropFirst().compactMap { rest in
-            let child = #"{"runId""# + rest
-            guard let childId = jsonField("runId", in: child), let state = jsonField("state", in: child).flatMap(State.init) else { return nil }
-            let asks = child.components(separatedBy: #"{"tool""#).dropFirst().compactMap { ask in jsonField("arg", in: ask) ?? jsonField("question", in: ask) }
-            return ChildReport(childId: childId, state: state, message: jsonField("message", in: child), asks: asks)
-        }
-    }
-}
 
 /// Where a handed-over agent stands, as the header lists it.
 public enum DelegationState: Equatable {

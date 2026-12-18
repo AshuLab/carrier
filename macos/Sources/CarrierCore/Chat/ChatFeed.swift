@@ -83,7 +83,7 @@ public func chatFeed(
             if let call = event.callId { polls.insert(call) }
         // one that failed is drawn, as any call: its words are not lost
         case "tool_end" where event.callId.map(polls.contains) == true && event.status != "err":
-            for child in ChildReport.all(in: event.output ?? []) { apply(child, to: &rows) }
+            continue
         case "tool_start" where SessionReach(start: event) != nil:
             release()
             let reach = SessionReach(start: event)!
@@ -148,15 +148,19 @@ public func chatFeed(
         case "notice":
             // said by the host (a resume that began a new conversation): a notice, never the banner of a failed turn; a change of agent is its own row
             release()
+            // the end of a session or run started here, for a chat that could not be woken: its answer row says it
+            if HandBack.endNotices.contains(event.code ?? "") { continue }
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
             else if let forked = forkedRow(id: id, event) { rows.append(forked) }
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
                 rows.append(SessionNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
             }
-        case "wake":
-            // the end of a session this one created, which opened the turn that follows: a plain line until the answer rows draw it (docs/specs/sessions-between-sessions.md)
+        case "handback":
             release()
-            if let text = event.shown(event.text, bundle: bundle, locale: locale) { rows.append(.line(id: id, text: text)) }
+            if let back = HandBack(event) { rows.append(.handedBack(id: id, back)) }
+        case "wake":
+            // the end of a session this one created, which opened the turn that follows: its answer row says it
+            release()
         default:
             continue
         }
@@ -188,16 +192,6 @@ private func change(_ row: inout FeedRow, _ body: (inout SessionReach) -> Void) 
         body(&reach)
         row = .handedOver(id: id, reach)
     default: break
-    }
-}
-
-/// Gives a poll's answer to the provider run that started that child.
-// shortcut: a run before the place a long feed is cut (`FeedPiece.cut`) does not get the answer of a poll made after it, and shows only what the host says of the child; carry the reports across the cut if it shows.
-private func apply(_ child: ChildReport, to rows: inout [FeedRow]) {
-    for row in rows.indices.reversed() {
-        guard case .handedOver(_, let reach) = rows[row], reach.childId == child.childId else { continue }
-        change(&rows[row]) { $0.apply(child) }
-        return
     }
 }
 

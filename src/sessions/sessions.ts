@@ -89,7 +89,7 @@ const DAY = 86_400_000;
 /** A page of `events` is cut when its serialized events pass this many bytes (a message can hold 64,000 characters, so 200 of them are megabytes). */
 const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
-const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'step'];
+const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
 export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
@@ -888,17 +888,36 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     db.update(sessions).set({ creatorWake: { at: (lastWakeAt = Math.max(clock.now(), lastWakeAt + 1)), text, event } }).where(eq(sessions.id, sessionId)).run();
     void wakeCreator(createdBySessionId);
   };
+  /**
+   * Leaves the creator of a session, or the parent of a provider run, an event of what came back (the answer row), at the moment it happens. The end of the first task says so once: a session that already handed back its end
+   * (a failed preparation, then a retry that works) says nothing more, and the creator that is gone or being deleted gets nothing.
+   */
+  const handBack = (sessionId: string, outcome: 'ok' | 'failed' | 'needs_you', answer: string) => {
+    const { createdBySessionId, parentSessionId, title } = row(sessionId);
+    const creatorId = createdBySessionId ?? parentSessionId;
+    if (creatorId === null || !exists(creatorId) || deleting.has(creatorId)) return;
+    if (outcome !== 'needs_you') {
+      const ended = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, creatorId), eq(chatEvents.kind, 'handback'), sql`json_extract(${chatEvents.data}, '$.session') = ${sessionId}`, sql`json_extract(${chatEvents.data}, '$.outcome') != 'needs_you'`)).limit(1).get();
+      if (ended !== undefined) return;
+    }
+    store(creatorId, { kind: 'handback', session: sessionId, title: title || 'Untitled', run: parentSessionId !== null, outcome, answer: clean(answer, CHILD_MESSAGE) });
+  };
+  /** The end of the first task: the row comes back to the creator first, then the wake that opens its turn (`tellCreator`). */
+  const firstTaskEnd = (sessionId: string, finished: boolean, answer: string, stopped?: string) => {
+    handBack(sessionId, finished ? 'ok' : 'failed', stopped === undefined ? answer : `It stopped: ${stopped}`);
+    tellCreator(sessionId, finished, answer, stopped);
+  };
   /** The first task of a created session ends when it is idle after a turn with none of its own agent work running (ADR 0099): a turn that ended before its subagents did is not yet. */
   const firstTaskEnded = (sessionId: string, live: Live) => {
     if (live.state !== 'idle' || live.turn !== undefined || live.tasks.size > 0 || live.background.some((task) => task.agentWork)) return;
     const last = db.select({ outcome: chatTurns.outcome }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).orderBy(desc(chatTurns.id)).limit(1).get();
-    if (last !== undefined) tellCreator(sessionId, last.outcome === 'ok', answerOf(sessionId));
+    if (last !== undefined) firstTaskEnd(sessionId, last.outcome === 'ok', answerOf(sessionId));
   };
   /** Stops a preparation at a step: the session is idle, the plan stays and the event says why. */
   const failStep = (sessionId: string, step: Step, detail: Reason, action?: Pick<StepEvent, 'action' | 'when'>) => {
     stepEvent(sessionId, step, 'failed', detail, action);
     updateRow(sessionId, { state: 'idle', lastActiveAt: clock.now() });
-    tellCreator(sessionId, false, '', detail.words);
+    firstTaskEnd(sessionId, false, '', detail.words);
   };
   // A host that stopped mid-preparation left sessions whose last step is still running: it comes back failed as interrupted.
   for (const { id: sessionId } of db.select({ id: sessions.id }).from(sessions).where(isNotNull(sessions.plan)).all()) {
@@ -961,6 +980,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (event.kind === 'assistant' || event.kind === 'turn_end') live.streaming = '';
     const eventId = store(sessionId, event);
     if (event.kind === 'approval') live.approvals.set(event.approvalId, boundEvent(event) as PendingApproval);
+    if (event.kind === 'approval') handBack(sessionId, 'needs_you', [event.tool, event.arg].filter(Boolean).join(' ')); // each time it starts waiting, the one that made it hears
     if (event.kind === 'approval_answered') {
       live.approvals.delete(event.approvalId);
     }

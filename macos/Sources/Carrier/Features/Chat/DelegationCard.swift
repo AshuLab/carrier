@@ -4,7 +4,7 @@ import SwiftUI
 
 /// What the agent handed over, one card for each `session_create` and each `provider_run_start`, drawn with the pieces of the tool group: `.workCard()` and its 30 pt line. The line says the kind ("New session" or
 /// "Run on"), the agent when it is not the chat's own (its provider and model in a `Badge`), the first line of the task, a link to where it runs and the chevron; it never changes afterwards, so it has no state mark and
-/// no timer. Opened it shows the task, what it runs on, where it works and its permissions, and a provider run's answer, which is still where the person reads it.
+/// no timer. Opened it shows the task, what it runs on, where it works and its permissions; what came back is another row (`HandBackRow`).
 struct DelegationCard: View {
     let reach: SessionReach
     /// The host of the session that handed it over: the agent and the session are that host's.
@@ -86,17 +86,6 @@ struct DelegationCard: View {
             if reach.problem == nil {
                 section(Copy.chatHandOverWhere(), reach.whereWords())
                 section(Copy.chatHandOverPermissions(), reach.permissionWords())
-            }
-            // the last polled state of the run, until the card follows the host's session list live (story 11)
-            if reach.asks.isEmpty == false {
-                Text(Copy.chatDelegationAsks()).sectionLabel().padding(.top, Tokens.Space.s4)
-                ForEach(Array(reach.asks.enumerated()), id: \.offset) { _, ask in
-                    Text(ask).codeFont(11.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if let answer = reach.answer {
-                Text(Copy.chatDelegationAnswer()).sectionLabel().padding(.top, Tokens.Space.s4)
-                MarkdownView(text: answer, ended: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

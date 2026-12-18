@@ -3737,6 +3737,14 @@ public enum Copy {
         String(localized: "chatHandOverPermissionsRun", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatHandBackAnswered(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackAnswered", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHandBackViewRun(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackViewRun", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatDelegationNeedsYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDelegationNeedsYou", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3755,10 +3763,6 @@ public enum Copy {
 
     public static func chatDelegationTask(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDelegationTask", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatDelegationAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatDelegationAnswer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatDelegationAsks(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -208,13 +208,12 @@
       "id": 21,
       "at": 0,
       "ago": 800000,
-      "kind": "notice",
-      "text": "The session \"Write the release notes\", created here, finished.",
-      "code": "session.notice.createdFinished",
-      "params": {
-        "title": "Write the release notes"
-      },
-      "session": "b4000000-0000-4000-8000-00000000000b"
+      "kind": "handback",
+      "session": "b4000000-0000-4000-8000-00000000000b",
+      "title": "Write the release notes",
+      "run": false,
+      "outcome": "ok",
+      "answer": "The notes are in docs/release-notes.md, three lines for 0.36.0 with the link to the pull request."
     },
     {
       "id": 22,

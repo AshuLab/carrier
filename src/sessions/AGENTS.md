@@ -32,6 +32,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   A created session's first task end owes its creator a wake (ADR 0099): `tellCreator` keeps it in `creatorWake` and `wakeCreator` delivers every one owed in one turn, reopening a closed creator, waiting for a busy one (`touch` to idle, `attach` and the end of a switch run it again), leaving a notice for an archived one or one that waits with `session_wait` (`waitingOn`), and `wakePending`, which the host calls once its MCP is up, for what was pending.
   `switchAgent` (ADR 0032) opens the new conversation before it closes the old one, so a refusal leaves the session as it was; every request checks `switching`.
   `regenerateTitle` (ADR 0038), `regenerateTitles` and `autoTitle` write titles with the text generator.
+  What comes back to a creator or parent is also a `handback` event (`handBack`, `firstTaskEnd`): stored in the creator at the moment a created session's first task ends or a provider run ends, before the wake, and each time one of them starts waiting for an approval; the app draws it as the answer row ([spec](../../docs/specs/sessions-between-sessions.md)).
 - `text-generator.ts`, `title-prompt.ts`: the text-generator port (`realTextGenerator`, `FakeTextGenerator` in `fake.ts`) and the title prompt.
 - `session-data.ts`, `pull-requests.ts`: the `diff` and `pr` of a `list` row, read in a background sweep ([spec](../../docs/specs/sessions-service.md#decisions)).
 - `plan.ts`: the plan's request schema and step types.

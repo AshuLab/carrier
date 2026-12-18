@@ -4399,6 +4399,58 @@ describe('reaching other sessions', () => {
     expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId, outcome: 'failed' })]);
   });
 
+  const backOf = (s: ReturnType<typeof delegation>, id: string) => eventsOf(s, id).filter((event) => event.kind === 'handback');
+
+  test('what comes back to the creator is an event at the moment it happens, before the wake, with the answer cut at 4000 characters, and the first task says it once', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    conversation.emit({ kind: 'assistant', text: 'x'.repeat(5000) }, { kind: 'turn_end', outcome: 'ok' });
+    expect(backOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId, title: 'Write the docs', run: false, outcome: 'ok', answer: expect.stringMatching(/^x{3999}…$/) })]);
+    expect(eventsOf(s, me.id).map((event) => event.kind).slice(-2)).toEqual(['handback', 'wake']);
+    // what the person does in that session afterwards, and a retry, hand back nothing more
+    await s.sessions.send({ sessionId, text: 'more' });
+    conversation.emit({ kind: 'assistant', text: 'again' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(backOf(s, me.id)).toHaveLength(1);
+    // the answer is not read by the creator's agent as a message: `session_read` keeps to messages and wakes
+    expect(s.sessions.mcpView.storedEvents(me.id, { after: -1, kinds: ['user', 'assistant', 'wake'], limit: 20 }).map((event) => event.kind)).not.toContain('handback');
+  });
+
+  test('a creator that is busy has the answer row when the session ends, though its wake waits; a failure says how it failed; two that end in reverse order are stored in that order', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful'); // its turn is still running
+    const first = await createdAlso(s, me.id, 'First task');
+    const second = await createdAlso(s, me.id, 'Second task');
+    second.conversation.emit({ kind: 'assistant', text: 'Second done' }, { kind: 'turn_end', outcome: 'ok' });
+    first.conversation.emit({ kind: 'assistant', text: 'It broke' }, { kind: 'turn_end', outcome: 'error' });
+    expect(backOf(s, me.id).map((event) => [event.session, event.outcome, event.answer])).toEqual([[second.sessionId, 'ok', 'Second done'], [first.sessionId, 'failed', 'It broke']]);
+    expect(wakesOf(s, me.id)).toEqual([]);
+  });
+
+  test('a session that waits for an approval hands back one event each time it starts waiting, with what it asks', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    conversation.emit({ ...approval, arg: 'git fetch' });
+    conversation.emit({ kind: 'approval_answered', approvalId: 'a1', choiceId: 'allow' });
+    conversation.emit({ ...approval, approvalId: 'a2', arg: 'git push' });
+    expect(backOf(s, me.id).map((event) => [event.session, event.outcome, event.answer])).toEqual([[sessionId, 'needs_you', 'Bash git fetch'], [sessionId, 'needs_you', 'Bash git push']]);
+    // the end of its first task is still the end of its first task
+    conversation.emit({ kind: 'approval_answered', approvalId: 'a2', choiceId: 'allow' });
+    conversation.emit({ kind: 'assistant', text: 'Pushed' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(backOf(s, me.id).map((event) => event.outcome)).toEqual(['needs_you', 'needs_you', 'ok']);
+  });
+
+  test('a provider run hands back its end and its approvals to its parent as a run', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful');
+    const opened = s.claude.conversations.length;
+    const { childId } = await s.start(me.id, 'edit', 'Review it');
+    const run = s.claude.conversations[opened]!;
+    run.emit({ ...approval, arg: 'git fetch' });
+    run.emit({ kind: 'approval_answered', approvalId: 'a1', choiceId: 'allow' });
+    run.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(backOf(s, me.id).map((event) => [event.session, event.run, event.outcome, event.answer])).toEqual([[childId, true, 'needs_you', 'Bash git fetch'], [childId, true, 'ok', 'Looks fine']]);
+  });
+
   test('the wake waits for the created session\'s own agent work to end', async () => {
     const s = delegation();
     const { me, conversation } = await created(s);
@@ -4446,6 +4498,8 @@ describe('reaching other sessions', () => {
     expect(wakesOf(s, me.id)).toHaveLength(1);
     expect(me.conversation.sent).toHaveLength(2);
     expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toEqual([]);
+    // the failure came back as a row once, and the retry that worked added none
+    expect(backOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId, outcome: 'failed', answer: expect.stringContaining('It stopped:') })]);
   });
 
   /** A second session the same creator made, with its conversation. */

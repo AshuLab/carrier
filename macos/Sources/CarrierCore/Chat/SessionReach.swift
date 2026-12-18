@@ -20,9 +20,6 @@ public struct SessionReach: Equatable {
     public internal(set) var childId: String?
     /// Why a hand-over was refused; its task stays in `detail`.
     public internal(set) var problem: String?
-    /// What the last poll of a provider run said it answered and what it waits for the person to approve.
-    public internal(set) var answer: String?
-    public internal(set) var asks: [String] = []
     public internal(set) var status: CallStatus = .running
 
     static let prefix = "mcp__carrier-sessions__"
@@ -73,12 +70,6 @@ public struct SessionReach: Equatable {
     }
 
     mutating func stop() { status = .stopped }
-
-    /// What a poll said of the child.
-    mutating func apply(_ child: ChildReport) {
-        asks = child.asks
-        answer = child.message ?? answer
-    }
 }
 
 /// The value of a string field of a JSON text that may be cut anywhere; nil when the field is not there.

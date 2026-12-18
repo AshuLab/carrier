@@ -2,16 +2,14 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Where the app opens with a server added: the sessions' screen, a placeholder until the list exists. The server icon will open the Servers view; for now it shows what each server says of itself.
+/// Where the app opens with a server added: the sessions' screen inside its navigation stack. The server icon opens the Servers view; for now it shows what each server says of itself.
 struct SessionsPlaceholder: View {
     let servers: PhoneServers
     @State private var showServers = false
 
     var body: some View {
         NavigationStack {
-            EmptyStateView(icon: .messages, title: Copy.phoneSessionsEmptyTitle(), line: Copy.phoneSessionsEmptyLine())
-                .themedWindowBackground()
-                .navigationTitle(Copy.phoneSessionsTitle())
+            SessionsScreen(servers: servers, showServers: { showServers = true })
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button { showServers = true } label: { Glyph(.server, size: 18) }

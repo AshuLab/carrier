@@ -4916,10 +4916,18 @@
   "phoneDiagramServerDetail": "Runs your sessions.",
   "phoneGetStarted": "Get started",
   "phoneSessionsTitle": "Sessions",
-  "phoneSessionsEmptyTitle": "Sessions are coming",
-  "phoneSessionsEmptyLine": "Your servers are added. Their sessions will show here in the next step of the app.",
   "phoneServersLabel": "Servers",
   "phoneUnexpectedTitle": "The server answered with an error",
   "phoneInvalidTitle": "That address does not work",
-  "phoneNotKeptTitle": "The token was not kept"
+  "phoneNotKeptTitle": "The token was not kept",
+  "phoneSortFilterTitle": "Sort and filter",
+  "phoneFilterClear": "Clear",
+  "phoneFilterDone": "Done",
+  "phoneFilterState": "State",
+  "phoneHostViewServer": "View server",
+  "phoneHostHide": "Hide from Sessions",
+  "phoneRefusalOk": "OK",
+  "phoneNothingSnoozedTitle": "Nothing snoozed",
+  "phoneNothingSnoozedLine": "Sessions you put off for later wait here.",
+  "phoneSessionsReading": "Reading the sessions"
 }

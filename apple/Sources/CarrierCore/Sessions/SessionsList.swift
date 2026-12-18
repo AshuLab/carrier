@@ -1,0 +1,320 @@
+import Foundation
+import Observation
+
+// The iPhone's Sessions list as one observable value: the rows of every server with the marks they carry (ADR 0103), the Mac sidebar's rules over them (`sidebarSessions`, `SessionFilter`) and what the
+// person does to a row (pin, snooze, mark as unread, archive, rename, delete), shown at once and sent to the session's server. The Mac's window does the same inside its own model (`PanelModel`), with
+// the terminals and the flights of its rows in it; this one is what a list with no window needs, and the views only draw it.
+
+/// A question the person answers before something is done: an alert with `confirm` as its button, which is red when what it does cannot be undone.
+public struct SessionQuestion: Identifiable {
+    public let id = UUID()
+    public let question: Question
+    public let destructive: Bool
+    public let confirm: () -> Void
+}
+
+@MainActor @Observable public final class SessionsList {
+    /// The sessions as the sidebar's rules list them, for the filter, the search and the sort in force.
+    public private(set) var sidebar = SidebarSessions()
+    /// What a search finds: every session that matches, archived and snoozed ones too, in one group; empty while nothing is searched.
+    public private(set) var found = SessionsPage(subtitle: "", groups: [], emptyState: nil)
+    /// Every session of the servers that are not hidden and answered, with the marks it carries and what the person just did to them.
+    public private(set) var rows: [SessionRow] = []
+    /// The servers, in the order the person added them, each with how it stands.
+    public private(set) var hosts: [HostLabel] = []
+    /// The line under the title: how many are active, how many wait for the person.
+    public private(set) var subtitle = ""
+    /// How many sessions wait for the person, are snoozed and are archived, for the foot of the list.
+    public private(set) var waiting = 0
+    public private(set) var snoozedCount = 0
+    public private(set) var archivedCount = 0
+    /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
+    public private(set) var reading = true
+    /// What the person has hidden from the list and folded: kept on the device, by server id.
+    public private(set) var hidden: Set<String>
+    public private(set) var folded: Set<String>
+
+    /// What the filter keeps, shared by the list and the search while the app runs and not kept between launches.
+    public var filter = SessionFilter() { didSet { if filter != oldValue { refresh() } } }
+    /// What the bar's search holds.
+    public var query = "" { didSet { if query != oldValue { refresh() } } }
+    /// What went wrong, in words, to tell in an alert: a server refusing a mark or an action.
+    public var refusal: String?
+    /// A question to answer before archiving a session that has processes or deleting one; the view draws it as an alert.
+    public var asking: SessionQuestion?
+
+    @ObservationIgnored private let actions: SessionActions
+    @ObservationIgnored private let store: SidebarStore
+    @ObservationIgnored private let clock: @MainActor () -> Date
+    /// Each server's list as it gave it, with the marks its sessions carry; a server is here once it answered a list.
+    @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
+    @ObservationIgnored private var workOrder = WorkingOrder()
+    /// The time last asked of the server as seen, for each session (ms): a `seen` is asked once, and a server that refuses it is not asked again.
+    @ObservationIgnored private var seenSent: [SessionKey: Int] = [:]
+    @ObservationIgnored private var owedSeen: [(key: SessionKey, at: Date)] = []
+    @ObservationIgnored private var seenDrain: Task<Void, Never>?
+    @ObservationIgnored private var wake: Task<Void, Never>?
+    @ObservationIgnored private var feed: Task<Void, Never>?
+
+    public init(actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }) {
+        self.actions = actions
+        self.store = store
+        self.clock = clock
+        hidden = store.hiddenHosts
+        folded = store.foldedHosts
+        actions.archivingChanged = { [weak self] in Task { @MainActor in self?.refresh() } }
+    }
+
+    /// The list over the app's connections: a request that went through reads the lists again, as the Mac's window does.
+    public convenience init(connections: HostConnections, store: SidebarStore = SidebarStore()) {
+        let actions = SessionActions(hosts: { connections.client(for: $0) })
+        actions.changed = { key in Task { @MainActor in connections.client(for: key)?.refreshSessions(archived: true) } }
+        self.init(actions: actions, store: store)
+    }
+
+    // MARK: - What brings the sessions
+
+    /// Follows every server's sessions from now on: a change notice makes the server's list be read, and what it read comes here (`AllSessions`); nothing is asked on a timer. A second call does nothing.
+    /// The list is held by the screen that shows it, so this ends with it, at the next change.
+    public func start(following all: AllSessions) {
+        guard feed == nil else { return }
+        setHosts(all.labels)
+        followLabels(of: all)
+        feed = Task { [weak self] in
+            for await change in all.updates() {
+                guard let self else { return }
+                adopt(change)
+            }
+        }
+    }
+
+    private func followLabels(of all: AllSessions) {
+        withObservationTracking { _ = all.labels } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.setHosts(all.labels)
+                self.followLabels(of: all)
+            }
+        }
+    }
+
+    /// A change of one server's sessions (`AllSessions.updates`). A server that is gone, or has no list, takes its rows with it.
+    public func adopt(_ change: HostSessions) {
+        if change.read { hostRows[change.host] = change.rows } else { hostRows[change.host] = nil }
+        refresh()
+    }
+
+    /// The servers as `AllSessions.labels` says them: a rename, a new icon, one that stops answering or comes back, one added or removed.
+    public func setHosts(_ labels: [HostLabel]) {
+        guard labels != hosts else { return }
+        hosts = labels
+        // a server that left takes what the person kept of it with it
+        let present = Set(labels.map(\.id))
+        if hidden.isSubset(of: present) == false { hidden.formIntersection(present); store.hiddenHosts = hidden }
+        if folded.isSubset(of: present) == false { folded.formIntersection(present); store.foldedHosts = folded }
+        // a host ticked in the filter that is gone, or the only one left, means nothing now
+        let kept = filter.keeping(hosts: labels)
+        if filter != kept { filter = kept } else { refresh() }
+    }
+
+    // MARK: - What the person keeps
+
+    /// The sort in force: the person's, or By host with more than one server.
+    public var sort: SessionSort { store.effectiveSessionSort(hostCount: hosts.count) }
+
+    public func setSort(_ sort: SessionSort) {
+        store.sessionSort = sort
+        refresh()
+    }
+
+    public func fold(_ host: String) {
+        if folded.contains(host) { folded.remove(host) } else { folded.insert(host) }
+        store.foldedHosts = folded
+        refresh()
+    }
+
+    public func hide(_ host: String) {
+        hidden.insert(host)
+        store.hiddenHosts = hidden
+        refresh()
+    }
+
+    public func show(host: String) {
+        hidden.remove(host)
+        store.hiddenHosts = hidden
+        refresh()
+    }
+
+    // MARK: - What the person does to a session
+
+    /// Pin or unpin.
+    public func pin(_ key: SessionKey, _ pinned: Bool) {
+        guard let row = held(key) else { return }
+        mark(.pinned(pinned), of: row) { await $0.pin(key, pinned) }
+    }
+
+    /// Snooze until a time, or bring the session back with nil. A time that is not in the future cannot hold (`activeSnoozes` would drop it at once), so it is refused.
+    public func snooze(_ key: SessionKey, until date: Date?) {
+        guard let row = held(key) else { return }
+        if let date {
+            if date <= clock() { return }
+            if let why = snoozeBlock(row) { return refusal = why }
+        }
+        mark(.snoozed(date), of: row) { await $0.snooze(key, until: date) }
+    }
+
+    /// Mark as unread or as read: unread is the epoch, which the server keeps for every client.
+    public func setUnread(_ key: SessionKey, _ unread: Bool) {
+        guard let row = held(key) else { return }
+        let at = unread ? Date(timeIntervalSince1970: 0) : row.updatedAt
+        seenSent[key] = at.epochMilliseconds
+        mark(.seen(at), of: row) { await $0.seen(key, at: at) }
+    }
+
+    /// Archive; one with background processes asks first what the archive stops. What the host refuses (a session that works) is told.
+    public func archive(_ row: SessionRow) {
+        if let why = archiveBlock(row) { return refusal = why }
+        guard let question = archiveStopsQuestion(row) else { return archiveNow(row) }
+        asking = SessionQuestion(question: question, destructive: false) { [weak self] in self?.archiveNow(row) }
+    }
+
+    private func archiveNow(_ row: SessionRow) {
+        Task { if let refusal = await actions.archive(row.key) { self.refusal = refusal } }
+    }
+
+    /// Ends the turn that is in progress.
+    public func stop(_ key: SessionKey) {
+        Task { if let refusal = await actions.stop(key) { self.refusal = refusal } }
+    }
+
+    public func restore(_ row: SessionRow) {
+        Task { if let refusal = await actions.restore(row.key) { self.refusal = refusal } }
+    }
+
+    public func rename(_ key: SessionKey, to title: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard title.isEmpty == false else { return }
+        Task { if let refusal = await actions.rename(key, title) { self.refusal = refusal } }
+    }
+
+    /// Delete after asking what it discards, unless the person switched the question off and it stops nothing.
+    public func delete(_ row: SessionRow) {
+        if let why = deleteBlock(row) { return refusal = why }
+        Task { [weak self, actions] in
+            switch await actions.confirmDelete(row) {
+            case .refused(let refusal): self?.refusal = refusal
+            case .ask(let question): self?.asking = SessionQuestion(question: question, destructive: true) { [weak self] in self?.deleteNow(row) }
+            case .proceed: self?.deleteNow(row)
+            }
+        }
+    }
+
+    private func deleteNow(_ row: SessionRow) {
+        Task { if let refusal = await actions.delete(row.key) { self.refusal = refusal } }
+    }
+
+    private func held(_ key: SessionKey) -> SessionRow? { hostRows[key.host]?.first { $0.key == key } }
+
+    /// A mark shows on the row at once and goes to the session's server; the server's change notice then brings the same. What the server refuses (a server older than the app does not know the
+    /// request) is told in words and the row goes back as it was.
+    private func mark(_ mark: SessionMark, of row: SessionRow, _ send: @escaping (SessionActions) async -> String?) {
+        show(mark, on: row.key)
+        let before: SessionMark = switch mark {
+        case .pinned: .pinned(row.pinned)
+        case .snoozed: .snoozed(row.snoozedUntil)
+        case .seen: .seen(row.seenAt)
+        }
+        Task { [actions] in
+            guard let refusal = await send(actions) else { return }
+            show(before, on: row.key)
+            self.refusal = refusal
+        }
+    }
+
+    /// Changes the row as held, as the server will: nothing else is asked.
+    private func show(_ mark: SessionMark, on key: SessionKey, redraw: Bool = true) {
+        guard let at = hostRows[key.host]?.firstIndex(where: { $0.key == key }) else { return }
+        hostRows[key.host]?[at].apply(mark)
+        if redraw { refresh() }
+    }
+
+    /// A snooze that stopped before its time is brought back on the server too. Not told when it fails: the row is shown back already, and the next list says what the server holds.
+    private func endSnooze(_ key: SessionKey) {
+        show(.snoozed(nil), on: key, redraw: false)
+        Task { [actions] in _ = await actions.snooze(key, until: nil) }
+    }
+
+    /// The `seen` the servers are owed (`seenToSend`): not the person's doing, so a refusal is not told.
+    private func sendOwedSeen(_ rows: [SessionRow]) {
+        let present = Set(rows.map(\.key))
+        if seenSent.keys.contains(where: { present.contains($0) == false }) { seenSent = seenSent.filter { present.contains($0.key) } }
+        for (key, at) in seenToSend(rows, viewing: nil, sent: seenSent) {
+            seenSent[key] = at.epochMilliseconds
+            show(.seen(at), on: key, redraw: false)
+            owedSeen.append((key, at))
+        }
+        drainSeen()
+    }
+
+    /// One at a time, so the first mark of every working session of a long list is not a burst of requests to the server.
+    private func drainSeen() {
+        guard seenDrain == nil, owedSeen.isEmpty == false else { return }
+        seenDrain = Task { [weak self, actions] in
+            while let next = self?.owedSeen.first {
+                self?.owedSeen.removeFirst()
+                _ = await actions.seen(next.key, at: next.at)
+            }
+            self?.seenDrain = nil
+        }
+    }
+
+    // MARK: - What the list shows
+
+    /// Sets the lists again: when a server's list changes, when a mark is made and when the person filters, searches or sorts. A snooze that stopped holding (its time passed, its session began to work or was
+    /// archived) leaves its row now, and a `seen` a server is owed is asked.
+    private func refresh() {
+        // a server that left takes its rows with it
+        let present = Set(hosts.map(\.id))
+        if hostRows.keys.contains(where: { present.contains($0) == false }) { hostRows = hostRows.filter { present.contains($0.key) } }
+        reading = hostRows.isEmpty && hosts.contains { $0.status == .reading }
+        let listed = hosts.flatMap { hostRows[$0.id] ?? [] }
+        var rows = listed
+        workOrder.apply(to: &rows)
+        // a session the person just archived is drawn archived before the server's list says so
+        actions.settle(listed)
+        let leaving = actions.archiving
+        let now = clock()
+        let holding = activeSnoozes(rows, now: now)
+        for index in rows.indices {
+            let key = rows[index].key
+            // cut short before its time: the server is told, or the session would be put off again when it stops
+            if let until = rows[index].snoozedUntil, until > now, holding[key] == nil, rows[index].stale == false { endSnooze(key) }
+            rows[index].snoozedUntil = holding[key]
+            if leaving.contains(key) { rows[index].archived = true }
+        }
+        sendOwedSeen(rows)
+        scheduleWake(holding.values.min())
+        let visible = rows.filter { hidden.contains($0.host) == false }
+        self.rows = visible
+        waiting = Sessions(rows: visible, hosts: hosts).waiting
+        snoozedCount = CarrierCore.snoozedCount(visible)
+        archivedCount = CarrierCore.archivedCount(visible)
+        sidebar = sidebarSessions(rows, hosts: hosts, by: sort, query: query, filter: filter, folded: folded, hidden: hidden, now: now)
+        let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        found = searching ? sessionsPage(visible, by: sort, query: query, filter: filter, hosts: hosts, now: now) : SessionsPage(subtitle: "", groups: [], emptyState: nil)
+        let shown = searching ? found.groups.reduce(0) { $0 + $1.rows.count } : sidebar.shown
+        subtitle = sessionsSubtitle(active: visible.filter { $0.archived == false }.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching)
+    }
+
+    /// The lists are read again when the first snooze comes back (and once more a moment after, so a clock a little behind does not miss it).
+    private func scheduleWake(_ next: Date?) {
+        wake?.cancel()
+        guard let next else { return }
+        let seconds = max(1, next.timeIntervalSince(clock())) + 0.5
+        wake = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard Task.isCancelled == false else { return }
+            self?.refresh()
+        }
+    }
+}

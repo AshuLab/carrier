@@ -16,6 +16,8 @@ public struct ProjectIcon: View {
     var finished = false
     /// The side of the tile: the list's 32 by default, a project's own page draws it larger. The corner, the mark and the letters grow with it.
     var side: CGFloat = ProjectIcon.size
+    /// A plain fill of the color and not glass: the tile of a row that scrolls in a long list, where glass is for the controls.
+    var solid = false
 
     public init(
         initials: String,
@@ -25,7 +27,8 @@ public struct ProjectIcon: View {
         working: Bool = false,
         background: Bool = false,
         finished: Bool = false,
-        side: CGFloat = ProjectIcon.size
+        side: CGFloat = ProjectIcon.size,
+        solid: Bool = false
     ) {
         self.initials = initials
         self.color = color
@@ -35,6 +38,7 @@ public struct ProjectIcon: View {
         self.background = background
         self.finished = finished
         self.side = side
+        self.solid = solid
     }
     @Environment(\.rowActive) private var active
     public static let size: CGFloat = 32
@@ -54,21 +58,24 @@ public struct ProjectIcon: View {
 
     public var body: some View {
         // glass tinted with the colour while the row is active, clear glass (a quiet fill with Glass off) while it is not
-        Avatar(size: AvatarSize(side), shape: .tile, fill: .glass(image == nil && active ? color : nil)) { _ in face }
+        Avatar(size: AvatarSize(side), shape: .tile, fill: solid ? .color(color) : .glass(image == nil && active ? color : nil)) { _ in face }
             .animation(.easeOut(duration: 0.15), value: active)
             .overlay { if working || finished { WorkingRing(finished: finished && working == false, background: background).transition(.opacity) } }
             .animation(.easeOut(duration: 0.3), value: finished)
     }
 
+    /// Whether the tile wears its color: its row is active, or it is a plain fill that always does.
+    private var lit: Bool { active || solid }
+
     /// The picture, or the mark, or the letters; neutral until the row is active.
     @ViewBuilder private var face: some View {
         if let image {
-            Image(platform: image).resizable().scaledToFill().frame(width: side, height: side).saturation(active ? 1 : 0).opacity(active ? 1 : 0.72)
+            Image(platform: image).resizable().scaledToFill().frame(width: side, height: side).saturation(lit ? 1 : 0).opacity(lit ? 1 : 0.72)
         } else if let mark {
-            Glyph(mark, size: 15 * scale, bold: true).foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+            Glyph(mark, size: 15 * scale, bold: true).foregroundStyle(lit ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
         } else {
             Text(initials).scaledFont((initials.count > 2 ? 10.5 : 12) * scale, weight: .semibold).tracking(initials.count > 2 ? 0 : 0.3)
-                .foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                .foregroundStyle(lit ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
         }
     }
 }

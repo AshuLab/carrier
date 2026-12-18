@@ -18959,14 +18959,6 @@ public enum Copy {
         String(localized: "phoneSessionsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneSessionsEmptyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneSessionsEmptyTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneSessionsEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneSessionsEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneServersLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneServersLabel", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -18981,5 +18973,45 @@ public enum Copy {
 
     public static func phoneNotKeptTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNotKeptTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSortFilterTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSortFilterTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterClear", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterDone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterState(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterState", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHostViewServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHostViewServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHostHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHostHide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneRefusalOk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneRefusalOk", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNothingSnoozedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNothingSnoozedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNothingSnoozedLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNothingSnoozedLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSessionsReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSessionsReading", bundle: bundle ?? carrierResources, locale: locale)
     }
 }

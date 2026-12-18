@@ -11,7 +11,12 @@ import Observation
     let connections = HostConnections.shared
     /// What fixture mode lets a person or a script do in the onboarding, where the Simulator has no camera.
     let script: FixtureScript
+    /// What the person keeps of the Sessions list (the sort, the servers folded and hidden): the device's preferences, or in fixture mode a store that starts empty at each launch.
+    let sidebarStore: SidebarStore
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
+
+    /// The colors the person gave the servers, by id; a fixture server brings its own.
+    var hostColors: [String: HostColor] { fixtureHosts?.colors ?? sidebarStore.hostColors }
 
     init() {
         let registry = ServerRegistry.shared
@@ -19,12 +24,20 @@ import Observation
             let places = CarrierPlaces(folder: URL.applicationSupportDirectory.appendingPathComponent("Carrier").path)
             registry.use(file: StateFile(fileURL: URL(fileURLWithPath: places.servers), label: "servers"), tokens: KeychainTokenStore(), thisMac: false)
             script = FixtureScript()
+            sidebarStore = SidebarStore()
             return
         }
+        let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
+        fixtureDefaults.removePersistentDomain(forName: "dev.ashulab.carrier.ios.fixture")
+        sidebarStore = SidebarStore(defaults: fixtureDefaults)
         registry.use(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
         do {
             guard let hosts = Bundle.main.url(forResource: "hosts", withExtension: "json") else { throw FixtureError.unreadable("hosts.json") }
-            fixtureHosts = try FixtureHosts(plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path), registry: registry, down: false, reading: false)
+            // `--fixture-many <n>` gives each answering server n more sessions, to scroll a long list; `--fixture-host-down` stops the first one a few seconds in, so its rows stay, dimmed
+            let arguments = CommandLine.arguments
+            let many = arguments.firstIndex(of: "--fixture-many").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil } ?? 0
+            fixtureHosts = try FixtureHosts(
+                plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path, generated: many), registry: registry, down: arguments.contains("--fixture-host-down"), reading: false)
             script = FixtureScript(hosts: hosts, registry: registry, older: try fixtureHosts?.serverOnProtocol(1, serverId: "5e1f0000-0000-4000-8000-0000000000b1"))
             if CommandLine.arguments.contains("--fixture-empty") {
                 for choice in registry.choices { if case .remote(let record) = choice { registry.remove(record) } }

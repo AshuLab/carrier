@@ -45963,6 +45963,57 @@
         }
       }
     },
+    "phoneFilterClear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpiar"
+          }
+        }
+      }
+    },
+    "phoneFilterDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
+    "phoneFilterState": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
+          }
+        }
+      }
+    },
     "phoneGetStarted": {
       "extractionState": "manual",
       "localizations": {
@@ -45976,6 +46027,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empezar"
+          }
+        }
+      }
+    },
+    "phoneHostHide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide from Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar de Sesiones"
+          }
+        }
+      }
+    },
+    "phoneHostViewServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver servidor"
           }
         }
       }
@@ -46269,6 +46354,40 @@
         }
       }
     },
+    "phoneNothingSnoozedLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions you put off for later wait here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las sesiones que pospongas esperan aquí."
+          }
+        }
+      }
+    },
+    "phoneNothingSnoozedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing snoozed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada pospuesto"
+          }
+        }
+      }
+    },
     "phoneOpenSettings": {
       "extractionState": "manual",
       "localizations": {
@@ -46316,6 +46435,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pegar dirección o enlace"
+          }
+        }
+      }
+    },
+    "phoneRefusalOk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
           }
         }
       }
@@ -46439,36 +46575,19 @@
         }
       }
     },
-    "phoneSessionsEmptyLine": {
+    "phoneSessionsReading": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your servers are added. Their sessions will show here in the next step of the app."
+            "value": "Reading the sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus servidores están añadidos. Sus sesiones aparecerán aquí en el siguiente paso de la app."
-          }
-        }
-      }
-    },
-    "phoneSessionsEmptyTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessions are coming"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las sesiones llegan pronto"
+            "value": "Leyendo las sesiones"
           }
         }
       }
@@ -46486,6 +46605,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesiones"
+          }
+        }
+      }
+    },
+    "phoneSortFilterTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort and filter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar y filtrar"
           }
         }
       }

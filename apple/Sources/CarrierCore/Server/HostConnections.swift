@@ -115,7 +115,8 @@ import Observation
         connections.forEach { $0.stop() }
     }
 
-    /// The phone's scene: a WebSocket does not survive the background, so every host is let go when the app leaves the foreground and read again, at once, when it comes back.
+    /// The phone's scene: a WebSocket does not survive the background, so every host is let go only when the scene reaches `.background` (`active` false) and read again, at once, when it leaves it (`active` true).
+    /// The scene's `.inactive` (app switcher, Notification or Control Center, a call banner, the Face ID prompt) is not the background: the caller keeps `active` true there, so no socket drops and reconnects.
     /// What the screens read is each connection's own state and `updates()`, never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
     public func foreground(_ active: Bool) {
         if active { start() } else { stop() }

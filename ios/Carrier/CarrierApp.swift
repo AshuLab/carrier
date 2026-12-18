@@ -12,7 +12,7 @@ struct CarrierApp: App {
             Showcase(servers: servers).themed()
         }
         // the WebSocket does not survive the background: the hosts are let go on leaving and read again, at once, on coming back
-        .onChange(of: phase, initial: true) { servers.connections.foreground(phase == .active) }
+        .onChange(of: phase, initial: true) { servers.connections.foreground(phase != .background) }
     }
 }
 

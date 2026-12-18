@@ -31,9 +31,7 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     #expect(rows.count == 2)
     let list = handOvers(rows)
     #expect(list.map(\.childId) == ["c1", "c2"] && list.map(\.detail) == ["Write the tests", "Review the diff"] && list[0].model == "gpt-5.5")
-    // a run's answer stays in its own card; what the last poll said of it is all it keeps
-    #expect(list[0].asks.isEmpty && list[0].answer == nil)
-    #expect(list[1].answer == "Two findings." && list[1].asks.isEmpty)
+    // what a poll says is not in the card: the answer comes back as its own row
     #expect(workInProgress(in: rows) == nil)
 }
 
@@ -103,12 +101,6 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     #expect(rows.isEmpty)
 }
 
-@Test func aLongAnswerCutInItsMiddleIsStillRead() {
-    let cut = [#"{"runs":[{"runId":"c1","account":"codex","state":"done","message":"The first"#, "…", #"and the last."}]}"#]
-    let reports = ChildReport.all(in: cut)
-    #expect(reports.map(\.childId) == ["c1"] && reports.first?.state == .done && reports.first?.message == "The first…and the last.")
-}
-
 @Test func aRefusedHandOverIsStillACardWithItsTaskAndTheRefusalAndAFailedPollIsDrawn() {
     let rows = chatFeed([
         start(1, "a", "provider_run_start", #"{"account":"agy","task":"Draw it"}"#),
@@ -144,6 +136,65 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     let list = handOvers(chatFeed(reply.events))
     #expect(list.map(\.action) == [.created, .created, .delegated, .delegated, .delegated, .created, .delegated])
     #expect(list.map { $0.badge(own: "claude", harness: harness) != nil } == [false, true, true, true, true, false, true])
-    #expect(list[2].answer?.hasPrefix("Two minor risks") == true && list[3].answer == "All 2229 tests pass.")
     #expect(list.map { $0.problem != nil } == [false, false, false, false, true, true, false])
+}
+
+// MARK: what comes back
+
+private func back(_ id: Int, _ session: String, _ outcome: String, _ answer: String, run: Bool = false, title: String = "T") -> ChatEvent {
+    ChatEvent(id: id, at: id * 1000, kind: "handback", outcome: outcome, session: session, title: title, run: run, answer: answer)
+}
+
+private func backs(_ rows: [FeedRow]) -> [HandBack] { rows.compactMap { if case .handedBack(_, let back) = $0 { back } else { nil } } }
+
+@Test func whatComesBackIsARowWhereItHappenedSoTwoSessionsThatAnswerInReverseOrderShowInThatOrder() {
+    let rows = chatFeed([
+        start(1, "a", "session_create", #"{"task":"First"}"#), end(2, "a", [#"{"sessionId":"s1"}"#]),
+        start(3, "b", "session_create", #"{"task":"Second"}"#), end(4, "b", [#"{"sessionId":"s2"}"#]),
+        ChatEvent(id: 5, at: 5000, kind: "assistant", text: "Both started."), ChatEvent(id: 6, at: 6000, kind: "turn_end", outcome: "ok"),
+        back(7, "s2", "ok", "Second answer", title: "Second"),
+        back(8, "s1", "failed", "It stopped: not logged in", title: "First"),
+    ])
+    #expect(handOvers(rows).map(\.sessionId) == ["s1", "s2"])
+    #expect(backs(rows).map(\.session) == ["s2", "s1"] && rows.suffix(2).map(\.id) == ["e7", "e8"])
+    #expect(backs(rows).map(\.outcome) == [.answered, .failed] && backs(rows).map(\.answer) == ["Second answer", "It stopped: not logged in"])
+}
+
+@Test func theRowsWordsAndItsButtonSayWhatHappenedAndWhereItGoesInBothLanguages() throws {
+    let rows = chatFeed([
+        back(1, "s1", "ok", "Done", title: "Docs"), back(2, "s1", "failed", "Broke", title: "Docs"), back(3, "r1", "needs_you", "Bash git push", run: true, title: "Review"),
+        back(4, "r1", "ok", "Fine", run: true, title: "Review"), ChatEvent(id: 5, at: 5000, kind: "handback", outcome: "later", session: "s9"), ChatEvent(id: 6, at: 6000, kind: "handback", outcome: "ok"),
+    ])
+    let list = backs(rows)
+    #expect(list.count == 4, "an outcome the app does not know and a row with no session are not drawn")
+    #expect(list.map { $0.words(bundle: english.bundle, locale: english.locale) } == ["Answered", "Failed", "Needs you", "Answered"])
+    #expect(list.map { $0.words(bundle: spanish.bundle, locale: spanish.locale) } == ["Respondió", "Falló", "Te necesita", "Respondió"])
+    #expect(list.map { $0.openWords(bundle: english.bundle, locale: english.locale) } == ["Open session", "Open session", "View run", "View run"])
+    #expect(list.map { $0.openWords(bundle: spanish.bundle, locale: spanish.locale) } == ["Abrir sesión", "Abrir sesión", "Ver ejecución", "Ver ejecución"])
+    #expect(list[0].spoken(bundle: english.bundle, locale: english.locale) == "Answered, Docs")
+    #expect(list.map(\.run) == [false, false, true, true])
+}
+
+@Test func theWakeAndTheNoticesOfAnEndAreNoLineOfTheirOwnBecauseTheRowSaysIt() {
+    let wake = ChatEvent(id: 3, at: 3000, kind: "wake", text: "The session \"T\", created here, finished.", code: "session.notice.createdFinished")
+    let notices = ["session.notice.createdFinished", "session.notice.createdFailed", "session.notice.runFinished", "session.notice.runFailed"].enumerated().map { ChatEvent(id: 10 + $0.offset, at: 0, kind: "notice", text: "ended", code: $0.element) }
+    let other = ChatEvent(id: 20, at: 0, kind: "notice", text: "Stopped from the session \"X\".", code: "session.notice.stoppedBy")
+    let rows = chatFeed([back(1, "s1", "ok", "Done"), wake] + notices + [other], bundle: english.bundle, locale: english.locale)
+    #expect(rows.count == 2 && backs(rows).count == 1)
+    #expect(rows.last.map { if case .line = $0 { true } else { false } } == true)
+}
+
+@Test func anApprovalThatStartsWaitingIsARowEachTimeAndTheAnswerAfterItToo() {
+    let rows = chatFeed([back(1, "s1", "needs_you", "Bash git fetch"), back(2, "s1", "needs_you", "Bash git push"), back(3, "s1", "ok", "Pushed")])
+    #expect(backs(rows).map(\.outcome) == [.needsYou, .needsYou, .answered] && backs(rows).map(\.answer) == ["Bash git fetch", "Bash git push", "Pushed"])
+}
+
+@Test func theFixtureOfWhatComesBackIsWhatTheHostStoresAndDrawsInTheOrderItHappened() throws {
+    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("chat-events-hand-backs.json")))
+    let rows = chatFeed(reply.events)
+    let list = backs(rows)
+    #expect(list.map(\.run) == [true, false, false, false] && list.map(\.outcome) == [.answered, .needsYou, .answered, .failed])
+    #expect(list.map(\.session) == ["b4000000-0000-4000-8000-0000000000d1", "b4000000-0000-4000-8000-00000000000b", "b4000000-0000-4000-8000-00000000000b", "b4000000-0000-4000-8000-00000000000a"])
+    // the wake that opened the last turn says nothing of its own: the row said it
+    #expect(rows.contains { if case .line = $0 { true } else { false } } == false)
 }

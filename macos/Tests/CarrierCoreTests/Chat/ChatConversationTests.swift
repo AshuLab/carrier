@@ -16,6 +16,7 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .user(_, let text): "user: \(text)"
         case .reach(_, let reach): "reach: \(reach.action) \(reach.sessionId ?? "")"
         case .handedOver(_, let reach): "handed over: \(reach.action) \(reach.agent ?? "")"
+        case .handedBack(_, let back): "handed back: \(back.outcome) \(back.session)"
         case .agent(_, let text, let inProgress): "agent\(inProgress ? "…" : ""): \(text.prefix(24))"
         case .turnEnd(_, let summary): "end: \(summary.text(bundle: english.bundle, locale: english.locale))"
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"
@@ -1448,15 +1449,10 @@ private func eventsRequest() async throws -> String {
     #expect(pendingApprovals(answered).isEmpty && visibleFeed(answered, mode: .expanded).count == 1)
 }
 
-@Test func aWakeIsAPlainLineBetweenTheTurnItOpensAndTheOneBefore() {
-    let wake = ChatEvent(id: 2, at: 0, kind: "wake", text: "The session \"Docs\", created here, finished.")
-    let rows = chatFeed([ChatEvent(id: 1, at: 0, kind: "user", text: "go"), wake, ChatEvent(id: 3, at: 0, kind: "assistant", text: "Thanks")], bundle: english.bundle, locale: english.locale)
-    #expect(texts(visibleFeed(rows, mode: .expanded)) == ["user: go", "line: The session \"Docs\", created here, finished.", "agent: Thanks"])
-}
-
-@Test func aWakeIsSaidInThePersonsLanguageFromItsCode() throws {
+@Test func aWakeHasNoLineOfItsOwnBecauseTheAnswerRowSaysTheEnd() throws {
     let wake = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":2,"at":0,"kind":"wake","text":"words","code":"session.notice.createdFinished","params":{"title":"Docs"}}"#.utf8))
-    #expect(texts(visibleFeed(chatFeed([wake], bundle: spanish.bundle, locale: spanish.locale), mode: .expanded)) == ["line: La sesión \"Docs\", creada desde acá, terminó."])
+    let rows = chatFeed([ChatEvent(id: 1, at: 0, kind: "user", text: "go"), wake, ChatEvent(id: 3, at: 0, kind: "assistant", text: "Thanks")], bundle: english.bundle, locale: english.locale)
+    #expect(texts(visibleFeed(rows, mode: .expanded)) == ["user: go", "agent: Thanks"])
 }
 
 @Test func theFractionOfAClonesProgressComesFromGitsPercentage() {

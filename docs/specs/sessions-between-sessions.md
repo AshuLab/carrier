@@ -90,7 +90,7 @@ A provider run still runs at its parent's level ([0036](../adr/sessions/0036-a-s
 ### What the app receives
 
 The summary of a session carries the session that created it, so the header knows which sessions this chat created.
-The end of a created session's first task and the end of a provider run each leave an event in the creator or parent with the session, how it ended and the answer, bounded; an approval that starts in either leaves one too, once for each time it starts waiting.
+The end of a created session's first task and the end of a provider run each leave an event in the creator or parent with the session, how it ended and the answer, bounded; an approval that starts in either leaves one too, once for each time it starts waiting, not for each approval that waits together.
 A wake is an event of its own, which is what the answer row reads to choose its words.
 The app and the service ship together and nothing is gated on the hello for this.
 

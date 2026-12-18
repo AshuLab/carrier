@@ -119,6 +119,10 @@ public struct ChatEvent: Codable, Equatable {
     public var from: SentFrom?
     /// The other session a `notice` is about.
     public var session: String?
+    /// A `handback`, what came back from a session this one created or a provider run it started (`session`): its title then, `run` for a provider run, `outcome` (`ok`, `failed` or `needs_you`) and the `answer`, or what it asks.
+    public var title: String?
+    public var run: Bool?
+    public var answer: String?
 
     public struct SentFrom: Codable, Equatable, Sendable {
         public let sessionId: String
@@ -158,7 +162,8 @@ public struct ChatEvent: Codable, Equatable {
         answers: [String: String]? = nil, parentCallId: String? = nil, taskId: String? = nil, state: String? = nil, agentType: String? = nil,
         lastTool: String? = nil, tools: Int? = nil, tokens: Int? = nil, ms: Int? = nil, background: Bool? = nil, taskType: String? = nil, parentTaskId: String? = nil, switched: Switched? = nil, reason: String? = nil, resetsAt: Int? = nil, resetText: String? = nil,
         trigger: String? = nil, before: Double? = nil, after: Double? = nil, error: String? = nil,
-        code: String? = nil, params: [String: TextParam]? = nil, summary: String? = nil, references: [MessageReference]? = nil, from: SentFrom? = nil, session: String? = nil
+        code: String? = nil, params: [String: TextParam]? = nil, summary: String? = nil, references: [MessageReference]? = nil, from: SentFrom? = nil, session: String? = nil,
+        title: String? = nil, run: Bool? = nil, answer: String? = nil
     ) {
         self.id = id
         self.at = at
@@ -206,5 +211,8 @@ public struct ChatEvent: Codable, Equatable {
         self.references = references
         self.from = from
         self.session = session
+        self.title = title
+        self.run = run
+        self.answer = answer
     }
 }

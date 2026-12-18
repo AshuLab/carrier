@@ -89,7 +89,7 @@ const DAY = 86_400_000;
 /** A page of `events` is cut when its serialized events pass this many bytes (a message can hold 64,000 characters, so 200 of them are megabytes). */
 const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
-const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'step'];
+const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
 export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
@@ -874,8 +874,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const { createdBySessionId, parentSessionId, title: named, creatorTold } = row(sessionId);
     const creatorId = createdBySessionId ?? parentSessionId; // a provider run is told to its parent like a created session to its creator (ADR 0101)
     if (creatorId === null || creatorTold) return;
-    db.update(sessions).set({ creatorTold: true }).where(eq(sessions.id, sessionId)).run();
-    if (!exists(creatorId) || deleting.has(creatorId)) return;
     const run = parentSessionId !== null;
     const title = named || 'Untitled';
     // a preparation that failed has no answer: what the host says is why it stopped, never the agent's words
@@ -892,10 +890,27 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       : finished
         ? { kind: 'wake', code: 'session.notice.createdFinished', params: { title }, outcome: 'ok', ...rest }
         : { kind: 'wake', code: 'session.notice.createdFailed', params: { title }, outcome: 'failed', ...rest };
-    if (row(creatorId).archived || (waitingOn.get(creatorId)?.get(sessionId) ?? 0) > 0) return void noticeOfEnd(creatorId, event);
     const text = `This message was written by the agent of the ${run ? 'provider run' : 'session'} "${title}" (id ${sessionId}), which you ${run ? 'started' : 'created'}, not typed by the person. That ${run ? 'run' : 'session'} ${outcome}${said === '' ? '.' : stopped === undefined ? `. Its answer:\n\n${said}` : `. ${said}`}`;
-    db.update(sessions).set({ creatorWake: { at: (lastWakeAt = Math.max(clock.now(), lastWakeAt + 1)), text, event } }).where(eq(sessions.id, sessionId)).run();
-    void wakeCreator(creatorId);
+    // the mark, the answer row and what is owed go together: the row is there before the wake, whatever becomes of the creator after
+    const owed = db.transaction(() => {
+      db.update(sessions).set({ creatorTold: true }).where(eq(sessions.id, sessionId)).run();
+      if (!exists(creatorId) || deleting.has(creatorId)) return false;
+      store(creatorId, { kind: 'handback', session: sessionId, title, run, outcome: finished ? 'ok' : 'failed', answer: said });
+      if (row(creatorId).archived || (waitingOn.get(creatorId)?.get(sessionId) ?? 0) > 0) {
+        noticeOfEnd(creatorId, event);
+        return false;
+      }
+      db.update(sessions).set({ creatorWake: { at: (lastWakeAt = Math.max(clock.now(), lastWakeAt + 1)), text, event } }).where(eq(sessions.id, sessionId)).run();
+      return true;
+    });
+    if (owed) void wakeCreator(creatorId);
+  };
+  /** Leaves the creator of a session, or the parent of a provider run, a row of the moment it starts waiting for the person (the end of its task is stored by `tellCreator`); a creator that is gone or being deleted gets nothing. */
+  const handBack = (sessionId: string, answer: string) => {
+    const { createdBySessionId, parentSessionId, title } = row(sessionId);
+    const creatorId = createdBySessionId ?? parentSessionId;
+    if (creatorId === null || !exists(creatorId) || deleting.has(creatorId)) return;
+    store(creatorId, { kind: 'handback', session: sessionId, title: title || 'Untitled', run: parentSessionId !== null, outcome: 'needs_you', answer: clean(answer, CHILD_MESSAGE) });
   };
   /** The first task of a created session, or the one task of a provider run, ends when it is idle after a turn with none of its own agent work running (ADR 0099, 0101): a turn that ended before its subagents did is not yet. */
   const firstTaskEnded = (sessionId: string, live: Live) => {
@@ -972,7 +987,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (event.kind === 'turn_end' && live.turn === undefined) return; // a turn already recorded (an interrupt, then the adapter's own end)
     if (event.kind === 'assistant' || event.kind === 'turn_end') live.streaming = '';
     const eventId = store(sessionId, event);
-    if (event.kind === 'approval') live.approvals.set(event.approvalId, boundEvent(event) as PendingApproval);
+    if (event.kind === 'approval') {
+      if (live.approvals.size === 0) handBack(sessionId, event.questions?.[0]?.question ?? [event.tool, event.arg].filter(Boolean).join(' ')); // once for each time it starts waiting, not for each parallel approval
+      live.approvals.set(event.approvalId, boundEvent(event) as PendingApproval);
+    }
     if (event.kind === 'approval_answered') {
       live.approvals.delete(event.approvalId);
     }

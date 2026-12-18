@@ -6496,6 +6496,57 @@
         }
       }
     },
+    "chatCreatedSessionOpensHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la sesión"
+          }
+        }
+      }
+    },
+    "chatCreatedSessionsCountsSpoken %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions, %1$lld running, %2$lld finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones, %1$lld en marcha, %2$lld terminadas"
+          }
+        }
+      }
+    },
+    "chatCreatedSessionsListSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
+          }
+        }
+      }
+    },
     "chatDecidedAnswered": {
       "extractionState": "manual",
       "localizations": {
@@ -9184,6 +9235,57 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "chatProviderRunOpensHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la ejecución"
+          }
+        }
+      }
+    },
+    "chatProviderRunsCountsSpoken %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider runs, %1$lld running, %2$lld finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuciones de proveedor, %1$lld en marcha, %2$lld terminadas"
+          }
+        }
+      }
+    },
+    "chatProviderRunsListSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider runs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuciones de proveedor"
           }
         }
       }

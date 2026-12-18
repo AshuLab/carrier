@@ -1,7 +1,7 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It is an empty shell for now: one screen drawn by a `CarrierUI` piece in the theme, with no signing for a device, no TestFlight, no permissions and no tests (its build is the check).
+It is an empty shell for now: one scrolling screen that shows the `CarrierUI` pieces the phone draws (the theme, icons, marks, a fold card and the running animations), with no signing for a device, no TestFlight, no permissions and no tests (its build is the check).
 
 ## Build and run
 

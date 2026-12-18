@@ -58,9 +58,11 @@ jobs:
       - name: Apple package, build
         working-directory: apple
         run: swift build --build-tests --build-system swiftbuild
+      # Under the same watchdog as the app's tests (it samples and kills a hung run after 420 s), and a timeout of its own as the last line.
       - name: Apple package, tests
         working-directory: apple
-        run: swift test --build-system swiftbuild
+        timeout-minutes: 12
+        run: scripts/test-ci.sh
       - name: Structure
         working-directory: macos
         run: scripts/check-structure.sh

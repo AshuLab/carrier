@@ -1,6 +1,7 @@
 # Apple package
 
-Status: sharpening
+Status: spec
+Source: AshuLab/carrier#2017
 
 ## Problem
 
@@ -9,25 +10,57 @@ The iPhone app ([its brief](iphone-app.md)) is to share the Mac app's core and p
 Until that changes, no iOS target can even be built, and every piece written meanwhile for the Mac may reach for AppKit again.
 We will know it is fixed when `CarrierCore` and `CarrierUI` live in their own package built for macOS and iOS, the Mac app builds, tests and behaves as before on top of it, an empty iPhone app builds against it and opens in the simulator, and CI builds both, so nothing that breaks the iOS build can land.
 
-## Direction
+## Solution
 
-One epic, small, that lands on main before any iPhone screen is built, so everything after it (the iPhone app, and whatever else is going on in the Mac app) starts from the new layout instead of colliding with it.
+One small epic that lands on main before any iPhone screen is built, so everything after it (the iPhone app, and whatever else goes on in the Mac app) starts from the new layout instead of colliding with it.
+It runs in four steps, in this order.
 
-- **The move**, one ticket: `CarrierCore`, `CarrierUI` and their tests go to `apple/`, a Swift package for macOS and iOS; `macos/` keeps the Mac app, its terminal and their dependencies and depends on `apple/`; the paths follow (CI's filters, `design/generate.ts` and the generated files, the build scripts that name them, the AGENTS files and the docs that link them). No behavior changes, so it is reviewed as a move. It goes first, since every other ticket edits files it moves.
-- **`CarrierCore` builds for iOS**: what is macOS-only in it (the two files that run processes, the terminal's) is kept behind `#if os(macOS)`.
-- **`CarrierUI` builds for iOS**: the generated tokens are already values ([0054](../adr/design/0054-the-look-the-words-and-the-apps-preferences-have-one-neutral-source-generated-for-each-front-end.md)); what turns them into colors and fonts gets a platform side for each, and each `NS*` piece goes behind `#if os(macOS)` or gets its UIKit twin, following the rule in `CarrierUI/COMPONENTS.md`. A piece the iPhone will not use in its first version (the terminal's, the dictation's, the window's) may stay macOS-only behind `#if`, rather than be ported for nothing.
-- **An empty iPhone app**: `ios/`, an Xcode project with synchronized folders, iOS 27, that depends on `apple/` and shows one screen drawn with a `CarrierUI` piece and the theme, proving both reach the phone.
-- **CI builds both**: the Mac build and tests as today, plus the `apple/` package and the `ios/` app for iOS, so a change that breaks either is stopped.
+**The move.** `CarrierCore` and `CarrierUI` go to `apple/`, a Swift package of their own whose `Package.swift` declares macOS 26 and iOS 27 and has no dependencies.
+Their tests go with them: `CarrierCoreTests` whole, and the tests under `macos/Tests/CarrierTests/UI` that reach only `CarrierUI` become `apple/Tests/CarrierUITests`; a test that also needs the `Carrier` target stays where it is.
+`macos/` keeps the Mac app, its terminal, its dependencies and its own tests, and reaches the package with `.package(path: "../apple")`.
+Every path follows in the same change: `design/generate.ts` and its test (the generated Swift and the string catalog now live under `apple/`), CI's path filters (`macos-tests.yml` and `engine.yml`, which today treat everything outside `macos/` as the engine's), the build and release scripts that name the folders, and the `AGENTS.md` files and docs that link them, `CarrierUI/COMPONENTS.md` among them.
+Nothing changes behavior, so the pull request is reviewed as a move: git sees renames, and the open pull requests of the component unification rebase onto it once.
+The package is declared for iOS from this first step, but it only has to build for macOS yet.
 
-`to-tickets` cuts the middle two into as many tickets as they need; the move is first and the empty app last.
-FoldCard and FoldCardRow, the first pieces of the component unification, are already in `CarrierUI` and draw with SwiftUI alone; the unification's next pull requests rebase onto the move once (git follows the renames), which is why the move goes first and merges quickly.
+**`CarrierCore` builds for iOS.** What is macOS-only in it, the files that run processes or open a terminal (`Platform/TerminalOpener.swift`, `Terminal/TerminalProcess.swift`, `Terminal/TerminalProcessSampling.swift`, and what else the iOS build names), goes behind `#if os(macOS)`.
+Its callers are all in the Mac app, so nothing on the Mac changes.
 
-**Lost along the way:**
+**`CarrierUI` builds for iOS.** The generated tokens are already values ([0054](../adr/design/0054-the-look-the-words-and-the-apps-preferences-have-one-neutral-source-generated-for-each-front-end.md)); what turns them into colors and fonts (`AppTheme`, `PieceTheme`, `ScaledFont`) gets a side for each platform, so a piece asks for a color or a font the same way on both.
+Each of the 23 files that import AppKit then goes behind `#if os(macOS)` or gets a UIKit twin in its own file, following the rule in `CarrierUI/COMPONENTS.md`.
+A twin is written only for a piece the iPhone's first version draws: the theme, the buttons, the cards (FoldCard and FoldCardRow already draw with SwiftUI alone), the meters, the feedback and the animations that run while a session works.
+The terminal's pieces, the dictation's and the window's stay macOS-only.
+
+**An empty iPhone app, and CI building both.** `ios/` is an Xcode project with synchronized folders, iOS 27, that depends on `apple/` and opens one screen drawn with a `CarrierUI` piece and the theme, proving both reach the phone.
+CI keeps the Mac build and tests as today and adds a job on a macOS runner that builds `apple/` for the iOS simulator, runs its tests on it, and builds `ios/`, triggered by changes under `apple/`, `ios/` or the workflow.
+
+## Scope
+
+1. The core and the pieces live in `apple/`, and the Mac app is unchanged on top of them - done when `swift test` passes in `apple/` and in `macos/`, `pnpm design:check` passes with the generated files under `apple/`, and `./build-app.sh` builds Carrier Dev and it opens as before - seam: the existing suites (`CarrierCoreTests`, `CarrierTests`, the moved `CarrierUITests`, `design/generate.test.ts`) moved, not rewritten.
+2. `CarrierCore` builds for iOS - done when `xcodebuild` builds the `CarrierCore` scheme of `apple/` for `generic/platform=iOS Simulator` and `CarrierCoreTests` pass on the iOS simulator - seam: `CarrierCoreTests`, run on both platforms.
+3. The theme gives colors and fonts on iOS - done when the token tests (today under `CarrierTests/UI/Tokens`, moved to `CarrierUITests` in story 1) pass on the iOS simulator as they do on the Mac - seam: those tests, which read the theme the way a piece does.
+4. `CarrierUI` builds for iOS with the pieces the iPhone's first version draws - done when `xcodebuild` builds the `CarrierUI` scheme for the iOS simulator and the Mac suites still pass - no tests: no new behavior; the build is the check, and the Mac's suites guard the Mac.
+5. An empty iPhone app opens - done when `ios/` builds against `apple/` and, in the simulator, shows one screen drawn with a `CarrierUI` piece in the theme's colors, with a screenshot in the pull request - no tests: an empty shell, its build is the check.
+6. CI stops a change that breaks either platform - done when a pull request touching `apple/` runs the Mac job and the iOS job, one touching only `ios/` runs the iOS job, and a commit that breaks the iOS build fails the check (shown once, then reverted) - no tests: the workflow is the check.
+
+## Decisions
+
+- The package is `apple/`, beside `macos/` and `ios/`: one folder per platform plus the one both share ([0102](../adr/design/0102-the-iphone-app-is-a-native-front-end-that-shares-the-core-and-the-pieces-with-the-macos-app.md)).
+- `apple/Package.swift` declares `platforms: [.macOS(.v26), .iOS(.v27)]` and no dependencies; the resources of `CarrierCore` (icons, brand, the string catalog) go with it unchanged.
+- The platform split is written `#if os(macOS)` / `#if os(iOS)`, never `canImport(AppKit)`, and a UIKit twin lives in a file of its own, as `CarrierUI/COMPONENTS.md` says.
+- SwiftUI for everything that is not the chat's feed or an always-running animation, until a measurement says otherwise (the same rule).
+- The move is the first ticket and touches nothing but paths; every other ticket edits files it moves, so they all wait on it.
+- `ios/` is an Xcode project, not a package: an app needs a bundle, an Info.plist and later signing; synchronized folders keep its project file from changing with every new Swift file.
+- The iOS CI job is separate from the Mac one, so a Mac-only change does not pay for the simulator.
+- The CI workflows run on pull requests to main only, and slice pull requests target the epic branch, so the iOS job proves itself through `workflow_dispatch` on its slice's branch, and then on the integration pull request.
+
+**Lost:**
 
 - *Everything in one iPhone epic* - the move would sit on the epic branch for weeks while main moves, and the person wants other work to go on over `apple/` without waiting for the app; a small epic that lands first does that with no pull request aimed at main from inside an epic and no cherry-pick.
 - *The move as a direct-lane change outside any epic* - the move alone leaves the package building only for macOS; making it build for iOS is the part that needs slicing and review, and it belongs with the move.
 - *Porting every `NS*` piece to UIKit now* - pieces the iPhone's first version does not draw would be written twice for nothing; they stay macOS-only until a screen needs them.
 - *A TestFlight build in this epic* - signing, the privacy manifest and the permissions belong with the app that has something to show; here the simulator is enough.
+- *Moving every `CarrierTests/UI` test* - some reach the `Carrier` target too; they stay in `macos/` rather than be split by hand.
+- *Running the iOS job on every Mac change* - it would double the cost of each Mac pull request for code the iPhone does not build.
 
 ## Out of scope
 

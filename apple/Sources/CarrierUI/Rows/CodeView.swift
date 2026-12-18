@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import SwiftUI
@@ -159,3 +160,4 @@ private struct LineNumberButton: ViewModifier {
         }
     }
 }
+#endif

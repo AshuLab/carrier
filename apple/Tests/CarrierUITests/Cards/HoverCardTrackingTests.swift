@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 import Testing
 
@@ -15,3 +16,4 @@ struct HoverCardTrackingTests {
         #expect(onCard == [true, false])
     }
 }
+#endif

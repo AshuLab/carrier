@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -101,3 +102,4 @@ public struct SegmentedChoice<Value: Hashable>: View {
         return min(max(Int(x / slot), 0), options.count - 1)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 
 /// The image of a bundled file icon, read once. One with a `_light` twin beside it draws the twin on a light background.
@@ -20,3 +21,4 @@ import AppKit
         return image
     }
 }
+#endif

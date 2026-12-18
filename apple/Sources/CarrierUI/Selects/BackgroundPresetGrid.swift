@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import CoreGraphics
 import ImageIO
@@ -113,3 +114,4 @@ private enum PresetThumbnails {
         return decoded
     }
 }
+#endif

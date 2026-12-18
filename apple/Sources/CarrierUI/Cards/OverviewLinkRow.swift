@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -23,3 +24,4 @@ public struct OverviewLinkRow<Content: View>: View {
         .accessibilityAddTraits(action == nil ? [] : .isButton)
     }
 }
+#endif

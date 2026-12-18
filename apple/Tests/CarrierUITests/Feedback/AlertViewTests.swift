@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierUI
 import SwiftUI
 import Testing
@@ -11,3 +12,4 @@ import Testing
         #expect(NSHostingController(rootView: alert).sizeThatFits(in: CGSize(width: 0, height: 10_000)).height < 300)
     }
 }
+#endif

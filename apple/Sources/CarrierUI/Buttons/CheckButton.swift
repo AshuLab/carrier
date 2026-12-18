@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -122,3 +123,4 @@ private struct MarkShape: Shape {
         return path
     }
 }
+#endif

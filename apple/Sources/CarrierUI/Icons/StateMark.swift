@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -30,3 +31,4 @@ public struct StateMark: View {
         }
     }
 }
+#endif

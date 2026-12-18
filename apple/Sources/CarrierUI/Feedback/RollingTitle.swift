@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -24,3 +25,4 @@ public struct RollingTitle: View {
         .accessibilityLabel(waiting ? Copy.pieceTitleWriting(title: text) : text)
     }
 }
+#endif

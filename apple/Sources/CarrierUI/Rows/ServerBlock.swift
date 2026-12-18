@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -36,3 +37,4 @@ public struct ServerBlock: View {
         .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityValue(detail)
     }
 }
+#endif

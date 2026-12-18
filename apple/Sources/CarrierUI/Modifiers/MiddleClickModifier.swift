@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 
@@ -122,3 +123,4 @@ public final class MiddleClickMonitorView: NSView {
         }
     }
 }
+#endif

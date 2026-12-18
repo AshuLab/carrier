@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import SwiftUI
@@ -48,3 +49,4 @@ public struct ImagePreview: View {
         .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile).strokeBorder(Color.primary.opacity(0.1), lineWidth: 1))
     }
 }
+#endif

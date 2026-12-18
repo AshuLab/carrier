@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -65,3 +66,4 @@ public struct FindBar: View {
         .accessibilityLabel(placeholder)
     }
 }
+#endif

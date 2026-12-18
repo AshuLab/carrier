@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -147,3 +148,4 @@ extension SettingsGroup where Accessory == EmptyView {
         self.init(id: id, title: title, footer: footer, card: card, accessory: { EmptyView() }, content: content)
     }
 }
+#endif

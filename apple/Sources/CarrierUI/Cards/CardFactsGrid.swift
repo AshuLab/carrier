@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -83,3 +84,4 @@ public struct CardFactsGrid<Extra: View>: View {
 extension CardFactsGrid where Extra == EmptyView {
     public init(facts: [Fact]) { self.init(facts: facts, extra: { EmptyView() }) }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import QuartzCore
@@ -77,3 +78,4 @@ extension CALayer {
         add(new, forKey: key)
     }
 }
+#endif

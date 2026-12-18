@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import SwiftUI
@@ -31,3 +32,4 @@ extension View {
     /// The row is the window's title bar to the hand: drag it to move the window, double-click it as the Mac is set to.
     public func windowDragArea() -> some View { background(WindowDragArea()) }
 }
+#endif

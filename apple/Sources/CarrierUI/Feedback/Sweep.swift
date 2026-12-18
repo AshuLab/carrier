@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import QuartzCore
@@ -112,3 +113,4 @@ final class SweepView: LoopHostView {
 
     var animating: Bool { light.animation(forKey: Self.key) != nil }
 }
+#endif

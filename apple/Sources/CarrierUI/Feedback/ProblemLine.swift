@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -24,3 +25,4 @@ public struct ProblemLine: View {
             .onChange(of: text) { _, text in if announces { AccessibilityNotification.Announcement(text).post() } }
     }
 }
+#endif

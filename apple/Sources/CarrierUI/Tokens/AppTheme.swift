@@ -1,4 +1,3 @@
-import AppKit
 import CarrierCore
 import Observation
 import SwiftUI
@@ -9,7 +8,8 @@ import SwiftUI
     public static let shared = AppTheme()
 
     private(set) var surfaces = AppTheme.current()
-    @ObservationIgnored private var appearance: NSKeyValueObservation?
+    /// What keeps the platform's observation of the system alive (its side is `AppTheme+macOS.swift` and `AppTheme+iOS.swift`).
+    @ObservationIgnored private var systemObservation: Any?
 
     private init() {
         let refresh = { [self] in
@@ -18,9 +18,7 @@ import SwiftUI
         }
         // any change of the defaults: what Settings writes, and what Reset removes
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in refresh() }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { _ in refresh() }
-        // the Mac switching between light and dark while the color scheme is System
-        appearance = NSApplication.shared.observe(\.effectiveAppearance) { _, _ in DispatchQueue.main.async { refresh() } }
+        systemObservation = Self.observeSystem(refresh)
     }
 
     private static func current() -> ThemeSurfaces {
@@ -28,11 +26,11 @@ import SwiftUI
         let dark = switch preferences.colorScheme {
         case .light: false
         case .dark: true
-        case .system: NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        case .system: Self.systemIsDark
         }
         return themeSurfaces(
             preferences.theme, scheme: dark ? .dark : .light, accent: preferences.accent, tint: preferences.tint,
-            translucent: preferences.translucent(systemReducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
+            translucent: preferences.translucent(systemReducesTransparency: Self.systemReducesTransparency)
         )
     }
 
@@ -43,14 +41,6 @@ import SwiftUI
 extension Color {
     public init(_ color: RGBA) { self.init(.sRGB, red: color.red, green: color.green, blue: color.blue, opacity: color.alpha) }
 
-    /// A semantic color of `design/tokens.json`: its light or its dark version, whichever the appearance in force is.
-    public init(_ pair: SchemePair<UInt32>) {
-        self.init(nsColor: NSColor(name: nil) { appearance in
-            let color = RGBA(hex: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? pair.dark : pair.light)
-            return NSColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
-        })
-    }
-
     /// A color by hue, saturation and brightness: the dictation's, derived from the accent the person picked.
     public init(_ hsb: HSB) { self.init(hue: hsb.hue, saturation: hsb.saturation, brightness: hsb.brightness) }
 
@@ -58,7 +48,7 @@ extension Color {
     /// system's while the theme has none of its own (Carrier's translucent windows).
     public static var themeWindow: Color {
         let window = AppTheme.shared.surfaces.window
-        return window.alpha > 0 ? Color(window) : Color(nsColor: .windowBackgroundColor)
+        return window.alpha > 0 ? Color(window) : Color.systemWindow
     }
 }
 

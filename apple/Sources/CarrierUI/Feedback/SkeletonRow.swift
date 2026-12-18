@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import SwiftUI
@@ -47,3 +48,4 @@ public struct SkeletonRow: View {
         .accessibilityHidden(true)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import QuartzCore
@@ -205,3 +206,4 @@ public struct SpinningGlyph: NSViewRepresentable {
         CGSize(width: diameter, height: diameter)
     }
 }
+#endif

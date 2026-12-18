@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -326,3 +327,4 @@ private struct CodeCopyButton: View {
         .opacity(visible || copied ? 1 : 0)
     }
 }
+#endif

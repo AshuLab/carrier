@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 @testable import CarrierUI
@@ -258,3 +259,4 @@ private struct SwiftUIArc: View {
     let drawn = arcAngle(try #require(context.makeImage()))
     #expect(abs(drawn - expected) < 8, "the arc is at \(drawn)°, SwiftUI's was at \(expected)°")
 }
+#endif

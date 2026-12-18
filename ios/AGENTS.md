@@ -14,4 +14,4 @@ Shut down the device you booted when you finish, and delete `ios/.build` (gitign
 
 - `Carrier/`: the app's sources, a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`.
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
-- A piece or a rule that both apps need goes to `apple/`, never here; `CarrierUI` pieces that still draw a `Glyph` are macOS-only until a slice ports them.
+- A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

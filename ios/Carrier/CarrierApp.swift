@@ -31,7 +31,7 @@ private struct Showcase: View {
                     HStack(spacing: Tokens.Space.s16) {
                         ProviderMark(name: "claude", size: 24)
                         ProviderMark(name: "codex", size: 24)
-                        Avatar(initials: "DG", color: theme.accent, size: .lg, shape: .circle)
+                        Avatar(initials: "AB", color: theme.accent, size: .lg, shape: .circle)
                         ProjectIcon(initials: "CA", color: theme.accent)
                         ProjectIcon(initials: "AS", color: ProjectIcon.palette[0], working: true)
                         Text("working ring").scaledFont(12).foregroundStyle(.secondary)

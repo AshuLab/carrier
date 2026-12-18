@@ -680,9 +680,9 @@ test('provider_run_wait is a readsAsSession tool that takes one to four ids and 
 test('session_wait is a readsAsSession tool that takes one to four session ids and a timeout of 1 to 45 seconds, and answers what the host reports for its own session', async () => {
   const waited: unknown[] = [];
   const reports = [{ id: 's2', state: 'done', message: 'ok' }];
-  const own = await startMcpServer({ registry, tools: [sessionWait], sessions: { host: 'box', exists: () => true, live: () => true, waitSessions: async (...args: unknown[]) => (waited.push(args), reports) } as any });
+  const own = await startMcpServer({ registry, tools: [sessionWait], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined, waitSessions: async (...args: unknown[]) => (waited.push(args), reports) } as any });
   try {
-    expect(sessionWait).toMatchObject({ name: 'session_wait', access: 'readsAsSession' });
+    expect(sessionWait).toMatchObject({ name: 'session_wait', access: 'readsAsSession', delegation: true });
     const token = issue(['read']);
     const wait = async (args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_wait', arguments: args } }) })).json()) as any;
 
@@ -709,6 +709,16 @@ test('the sessions MCP lists exactly the new names, and a call to an old name is
     for (const old of ['agents', 'sessions', 'delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel']) {
       expect((await rpcOf('tools/call', { name: old, arguments: {} })).error).toEqual({ code: -32602, message: `Unknown tool ${old}` });
     }
+  } finally {
+    await own.close();
+  }
+});
+
+test('a session that may not delegate is not offered session_wait', async () => {
+  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => 'Sessions on gemini cannot delegate' } as any });
+  try {
+    const listed = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()) as any;
+    expect(listed.result.tools.map((tool: { name: string }) => tool.name)).not.toContain('session_wait');
   } finally {
     await own.close();
   }

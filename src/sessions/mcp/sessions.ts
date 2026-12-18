@@ -46,6 +46,7 @@ export const sessionWait = defineTool({
     'Waits for reachable sessions, usually ones you created, up to timeoutMs (1000 to 45000, default 30000), and answers as soon as none of them is working or being prepared; one that waits for the person to approve something counts as stopped. ' +
     'Each session answers with its state: working, needs_approval, done (with message, its last assistant text up to 4000 characters), error (its preparation or its turn failed) or interrupted. Call again while one is working; never wait with sleep.',
   access: 'readsAsSession',
+  delegation: true,
   input: z.strictObject({ sessionIds: z.array(name).min(1).max(4), timeoutMs: z.int().min(1000).max(45000).optional() }),
   handler: async ({ sessionIds, timeoutMs = 30_000 }, { sessionId, sessions }) => ({ sessions: await sessions.waitSessions(sessionId, sessionIds, timeoutMs) }),
 });

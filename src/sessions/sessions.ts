@@ -1883,7 +1883,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const target = reachable(callerId, targetId);
     const live = lives.get(targetId)?.state;
     if (target.state === 'preparing' || restoring.has(targetId) || live === 'working' || live === 'preparing') return { id: targetId, state: 'working' };
-    if (target.plan !== null) return { id: targetId, state: 'error' };
+    if (target.plan !== null) return { id: targetId, state: 'error' }; // the plan is cleared only once the first message succeeds, so one left here means the preparation failed
     if (live === 'waiting_approval') return { id: targetId, state: 'needs_approval' };
     const { state, message } = lastTurn(targetId);
     return { id: targetId, state: state === 'usage_limit' ? 'error' : state, ...(message !== undefined && { message }) };

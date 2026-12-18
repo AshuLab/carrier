@@ -2847,6 +2847,10 @@ public enum Copy {
         String(localized: "chatSummaryFilesRead \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSummarySessionsRead(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummarySessionsRead \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSummarySearches(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSummarySearches \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3667,10 +3671,6 @@ public enum Copy {
 
     public static func chatReachMessages(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReachMessages \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatReachSessions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatReachSessions \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReachNoneWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {

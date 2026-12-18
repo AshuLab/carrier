@@ -82,6 +82,71 @@ struct CallRowView: View {
     }
 }
 
+/// One read of a session, a step of the run like any call: what it did, the session's title as a link that opens it, how many messages it brought
+/// (or why it failed), and the chevron that opens what was read. Opened by default as the Tool output setting says, as a call is.
+struct SessionReadRowView: View {
+    let key: String
+    let call: ToolCall
+    @Binding var flipped: Set<String>
+    @Environment(\.workingHost) private var host
+    @Environment(\.feedActions) private var actions
+    @AppStorage(Preference.chatToolOutput) private var mode
+    @AppStorage(Preference.chatOpensFailedCalls) private var opensFailed
+
+    private var title: String { call.sessionRead.flatMap { ReferenceCatalog.of(host).title(of: $0) } ?? Copy.chatReachGone() }
+
+    /// The call's result in words: how many messages it brought, or that it failed or was stopped.
+    private var result: String { call.status == .ok ? call.sessionReadMessages.map { Copy.chatReachMessages(count: $0) } ?? "" : call.result() }
+
+    var body: some View {
+        let open = call.opensByDefault(mode, opensFailed: opensFailed) != flipped.contains(key)
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            HStack(spacing: Tokens.Space.s10) {
+                node
+                Text(Copy.chatReachRead()).fontWeight(.medium)
+                Button { if let id = call.sessionRead { actions.open(id) } } label: { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
+                    .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
+                    .accessibilityLabel(Copy.chatReferenceOpen() + " " + title)
+                Spacer(minLength: Tokens.Space.s8)
+                if call.status == .failed || call.status == .stopped { StateMark(shape: call.status.shape, size: 11, weight: .semibold).foregroundStyle(.red) }
+                Text(result).foregroundStyle(call.status == .failed ? .red : .secondary).lineLimit(1)
+                Button { flip(key, in: $flipped) } label: { LogChevron(open: open).frame(height: 26).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Copy.chatCallSpoken(label: Copy.chatReachRead(), subject: title, result: call.status == .running ? Copy.chatCallRunning() : result))
+                    .accessibilityHint(open ? Copy.chatCallHintHide() : Copy.chatCallHintShow())
+            }
+            .scaledFont(12)
+            .foregroundStyle(call.status == .failed ? .red : .primary)
+            .padding(.trailing, Tokens.Space.s6).frame(height: 26)
+            .contentShape(Rectangle())
+            .onTapGesture { flip(key, in: $flipped) }
+            if open { detail.padding(.leading, Tokens.Space.s24).padding(.top, Tokens.Space.s6).padding(.bottom, Tokens.Space.s6) }
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let text = call.sessionReadDetail {
+            Text(text).scaledFont(12).foregroundStyle(call.status == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)).textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            Text(call.status == .running ? Copy.chatCallRunningDots() : Copy.chatCallNoOutput()).scaledFont(11.5).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s6)
+        }
+    }
+
+    /// The node on the rail: the session mark, a ring while it goes, red when it failed.
+    @ViewBuilder private var node: some View {
+        ZStack {
+            Circle().fill(call.status == .failed ? Color.red.opacity(0.18) : .stepNodeFill)
+            if call.status == .running {
+                SpinningRing(diameter: 9, lineWidth: 1.3, color: .secondaryLabelColor)
+            } else {
+                Glyph(call.stepKind.icon, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(call.status == .failed ? Color.red : .stepNodeInk)
+            }
+        }
+        .frame(width: LogMetrics.node, height: LogMetrics.node)
+    }
+}
+
 /// What a call opens to: a change as its diff, anything else as the command (when it does not fit the row) and the output, each in the
 /// code block of the messages, folded where the Output length setting says.
 struct CallDetailView: View {

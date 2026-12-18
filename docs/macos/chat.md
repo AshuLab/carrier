@@ -119,8 +119,8 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-What the agent then does with other sessions is a line of the feed each (`SessionReachRow`): read, created, message sent, stopped, with the other session's current title, which opens it, and the task or the message under a chevron.
-Sessions it reads one after the other, with nothing drawn between the calls, are one card (`SessionReadsCard`) that says how many were read and opens to a row for each, which opens that session; one read stays its line.
+What the agent then does with other sessions is a line of the feed each (`SessionReachRow`): created, message sent, stopped, and a read that is alone in its run, with the other session's current title, which opens it, and the task or the message under a chevron.
+Reading sessions is otherwise a step of the run's tool group: several reads, with thoughts or other calls between them, are one group whose summary counts the distinct sessions read ("3 sessions read"), with a row for each that names the session, opens it and unfolds to what was read or why it failed.
 What it delegates is a card (`DelegationCard`): the tasks handed over one after the other are one card, one agent being its line alone and several a summary over a row each, open while any runs and folded once all ended.
 A row says whether its agent works, needs the person, is done, failed, hit a usage limit or was interrupted, and how long it took, and opens to its model, the task, what it waits to run and what it answered.
 `delegate_wait`, `delegate_list` and `delegate_cancel` are not drawn as calls (one that fails is): their answers update the card, and what the host's session list says of a child now wins over them (`Delegation.swift`; `DelegationTests`).
@@ -129,8 +129,8 @@ A list of sessions is a card of those working or waiting for an approval now.
 A message another session sent here says so over its bubble ("Sent from …"), and the notice that a session created here finished has Open session.
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
-The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, which also has the card of reads); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadsCard.swift`, with no tests.
-Under `--fixture` the session "Reaching other sessions" has every one of these lines.
+The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadRowView` (`ToolGroupSteps.swift`), with no tests.
+Under `--fixture` the session "Reaching other sessions" has every one of these lines, and a last turn that reads three sessions (one gone) in one tool group.
 
 ### What is left in the box
 

@@ -325,8 +325,6 @@ public enum Preference {
     public static let sidebarSessionSort = PreferenceKey<SessionSort>("sidebar.sessionSort", default: SessionSort(rawValue: "workspace")!)
     public static let sidebarArchiveSort = PreferenceKey<ArchiveSort>("sidebar.archiveSort", default: ArchiveSort(rawValue: "dateArchived")!)
     public static let sidebarArchiveListSort = PreferenceKey<SessionSort>("sidebar.archiveListSort", default: SessionSort(rawValue: "age")!)
-    public static let sidebarPinned = PreferenceKey<String>("sidebar.pinned", default: "")
-    public static let sidebarSnoozed = PreferenceKey<String>("sidebar.snoozed", default: "")
     public static let sidebarFoldedHosts = PreferenceKey<String>("sidebar.foldedHosts", default: "")
     public static let sidebarHiddenHosts = PreferenceKey<String>("sidebar.hiddenHosts", default: "")
     public static let sidebarHostColors = PreferenceKey<String>("sidebar.hostColors", default: "")
@@ -340,7 +338,6 @@ public enum Preference {
     public static let sidebarOpen = PreferenceKey<String>("sidebar.open", default: "sessions")
     public static let sidebarSlotsTotal = OptionalPreferenceKey<Int>("sidebar.slotsTotal")
     public static let sidebarWidth = PreferenceKey<Double>("sidebar.width", default: 360)
-    public static let sessionsSeen = PreferenceKey<[String: Double]>("sessions.seen", default: [:])
     public static let inspectorTab = OptionalPreferenceKey<InspectorTab>("inspector.tab")
     public static let paletteRecent = PreferenceKey<String>("palette.recent", default: "")
     public static let paletteLastTerminalGroup = PreferenceKey<String>("palette.lastTerminalGroup", default: "")
@@ -560,8 +557,6 @@ public enum Preference {
         "sidebar.sessionSort": "workspace",
         "sidebar.archiveSort": "dateArchived",
         "sidebar.archiveListSort": "age",
-        "sidebar.pinned": "",
-        "sidebar.snoozed": "",
         "sidebar.foldedHosts": "",
         "sidebar.hiddenHosts": "",
         "sidebar.hostColors": "",

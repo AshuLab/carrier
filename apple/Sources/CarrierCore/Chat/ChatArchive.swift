@@ -236,7 +236,7 @@ public func newSessionTitle(_ row: SessionRow, bundle: Bundle? = nil, locale: Lo
 /// `context` adds what only some views can do: Mark as unread, New session on its branch and Project settings.
 /// An archived session is not listed in the groups, so it has no Pin and no Snooze (a snoozed one has Bring back in its place).
 public func sessionMenu(
-    _ row: SessionRow, pinned: Bool = false, canFilter: Bool = false, context: SessionMenuContext = SessionMenuContext(),
+    _ row: SessionRow, canFilter: Bool = false, context: SessionMenuContext = SessionMenuContext(),
     now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [[SessionMenuItem]] {
     var copies = [SessionMenuItem(Copy.sessionMenuPath(bundle: bundle, locale: locale), "folder", .copy(row.folder))]
@@ -247,7 +247,7 @@ public func sessionMenu(
     if row.isWorking { control.append(SessionMenuItem(Copy.sessionMenuStop(bundle: bundle, locale: locale), "stop.circle", .stop)) }
     if row.archived == false {
         control.append(
-            pinned ? SessionMenuItem(Copy.sessionUnpin(bundle: bundle, locale: locale), "pin.slash", .unpin) : SessionMenuItem(Copy.sessionPin(bundle: bundle, locale: locale), "pin", .pin)
+            row.pinned ? SessionMenuItem(Copy.sessionUnpin(bundle: bundle, locale: locale), "pin.slash", .unpin) : SessionMenuItem(Copy.sessionPin(bundle: bundle, locale: locale), "pin", .pin)
         )
     }
     if row.archived == false {

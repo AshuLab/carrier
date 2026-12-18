@@ -85,7 +85,7 @@ final class FixtureLive: @unchecked Sendable {
 extension FixtureServer {
     /// The commands that change what `list` or a conversation shows: the fixture announces after each, as the real service does when its sessions change.
     private static let changing: Set<String> = [
-        "send", "answer", "archive", "delete", "open", "resume", "close", "interrupt", "setOption", "rename", "switchAgent", "stopTask", "regenerateTitle", "regenerateTitles", "cancelPreparation", "retryPreparation",
+        "send", "answer", "archive", "delete", "pin", "snooze", "seen", "open", "resume", "close", "interrupt", "setOption", "rename", "switchAgent", "stopTask", "regenerateTitle", "regenerateTitles", "cancelPreparation", "retryPreparation",
     ]
 
     /// The reply to `subscribe`: the set of the connection becomes the one sent (an id that is not a string, or more than 50, is refused as the real service does), and the answer is the list's

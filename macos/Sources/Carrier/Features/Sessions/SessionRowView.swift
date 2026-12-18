@@ -27,9 +27,7 @@ struct SessionRowView: View {
     /// The Snooze button's popover is open: its buttons stay while the pointer is in it, and not on the row.
     @State private var snoozing = false
     @Environment(SessionActions.self) private var actions
-    @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
     private let titles = TitleRegeneration.shared
-    @AppStorage(Preference.sidebarPinned) private var pinnedStored
     @AppStorage(Preference.sidebarRowIcon) private var showsIcon
     @AppStorage(Preference.sidebarRowBranch) private var showsBranch
     @AppStorage(Preference.sidebarRowPullRequest) private var showsPullRequest
@@ -56,12 +54,9 @@ struct SessionRowView: View {
         )
     }
 
-    private var pinned: Bool { pinnedKeys(pinnedStored).contains(row.key) }
+    private var pinned: Bool { row.pinned }
 
-    private func togglePin() {
-        let ids = pinnedKeys(pinnedStored)
-        pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
-    }
+    private func togglePin() { WindowController.shared.pin(row.key, pinned == false) }
 
     /// What the host refuses (a session that is working) is told in an alert, as the context menu does.
     private func archive() {
@@ -73,7 +68,7 @@ struct SessionRowView: View {
         Task { if let refusal = await actions.restore(row.key) { tell(refusal) } }
     }
 
-    private func wake() { snoozes?.wake(row.key) }
+    private func wake() { WindowController.shared.snooze(row.key, until: nil) }
 
     /// Where it works: an icon and its words side by side, as views. Not as one `Text` with the icon inside (`Image(inline:)`): SwiftUI draws
     /// that apart from the row, so while the rows moved (one archived, a state that changed) this line went on its own time, over the title.
@@ -136,7 +131,7 @@ struct SessionRowView: View {
                             .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                                 SnoozeMenu { date in
                                     snoozing = false
-                                    snoozes?.snooze(row.key, until: date)
+                                    WindowController.shared.snooze(row.key, until: date)
                                 }
                             }
                         hoverButton(.archive, Copy.sessionArchive(), why: archiveBlock(row), archive)

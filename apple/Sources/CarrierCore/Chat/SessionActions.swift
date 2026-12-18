@@ -69,6 +69,15 @@ public enum SessionRemovalKind: Sendable {
         return await deleteConfirmedSession(key)
     }
 
+    /// The person's marks go to the host that owns the session, which keeps them (ADR 0103); each answers what the host refused in words, nil when it worked. A host older than the app refuses the request itself.
+    public func pin(_ key: SessionKey, _ pinned: Bool) async -> String? { await run(pinned ? "pin" : "unpin", key) { try await $0.pin(key.id, pinned) } }
+
+    /// Snoozes the session until `until`, or brings it back with nil.
+    public func snooze(_ key: SessionKey, until: Date?) async -> String? { await run(until == nil ? "bring back" : "snooze", key) { try await $0.snooze(key.id, until: until) } }
+
+    /// Marks the session seen at `at`: the time of the activity read, and the epoch for Mark as unread.
+    public func seen(_ key: SessionKey, at: Date) async -> String? { await run("mark as seen", key) { try await $0.seen(key.id, at: at) } }
+
     /// Ends the turn that is in progress.
     public func stop(_ key: SessionKey) async -> String? { await run("stop", key) { try await $0.interrupt(key.id) } }
 

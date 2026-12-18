@@ -84,7 +84,7 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     #expect(created[0].sessionId == "aaaa1" && created[0].detail == "Write the \"docs\"" && created[0].agent == "diego" && created[0].status == .ok)
     let calls = try #require(runs(rows).first).calls
     #expect(calls.count == 1 && calls[0].session == SessionCall(tool: "mcp__carrier-sessions__session_send", arg: "{\"sessionId\":\"bbbb2\",\"message\":\"add a te"))
-    #expect(calls[0].session?.id == "bbbb2" && calls[0].sessionDetail() == "add a te" && calls[0].status == .stopped)
+    #expect(calls[0].session?.id == "bbbb2" && calls[0].sessionDetail == "add a te" && calls[0].status == .stopped)
 }
 
 @Test func aReadOpensOnWhatWasSaidInTheOtherSession() throws {
@@ -94,7 +94,7 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
         ChatEvent(id: 2, at: 2, kind: "tool_end", callId: "a", output: [reply], status: "ok"),
     ])
     let call = try #require(runs(rows).first?.calls.first)
-    #expect(call.sessionResult(bundle: english.bundle, locale: english.locale) == "2 messages" && call.sessionDetail() == "> fix it\n\nFixed.")
+    #expect(call.result(bundle: english.bundle, locale: english.locale) == "2 messages" && call.sessionDetail == "> fix it\n\nFixed.")
 }
 
 // MARK: reading sessions is a step of the run
@@ -120,7 +120,7 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
     ], bundle: english.bundle, locale: english.locale)
     #expect(rows.count == 3)
     let group = try #require(runs(rows).first)
-    #expect(group.calls.map { $0.session?.id } == ["aaaa1", "bbbb2", "cccc3"] && group.calls.allSatisfy { $0.status == .ok && $0.sessionResult(bundle: english.bundle, locale: english.locale) == "2 messages" })
+    #expect(group.calls.map { $0.session?.id } == ["aaaa1", "bbbb2", "cccc3"] && group.calls.allSatisfy { $0.status == .ok && $0.result(bundle: english.bundle, locale: english.locale) == "2 messages" })
     #expect(group.title(bundle: english.bundle, locale: english.locale) == "Explored" && group.summary(bundle: english.bundle, locale: english.locale) == "3 sessions read")
     #expect(group.summaryParts(bundle: english.bundle, locale: english.locale).map(\.kind.icon) == [.message])
     guard case .agent(_, let said, _) = rows[2] else { Issue.record("the answer follows the group"); return }
@@ -147,8 +147,8 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
     ], bundle: english.bundle, locale: english.locale)
     let group = try #require(runs(rows).first)
     #expect(group.calls.count == 3 && group.summary(bundle: english.bundle, locale: english.locale) == "2 sessions read")
-    #expect(group.failed == 1 && group.calls[2].sessionDetail() == "no such session" && group.calls[2].sessionResult(bundle: english.bundle, locale: english.locale) == "failed")
-    #expect(group.calls[0].sessionDetail() == "> go\n\nDone.")
+    #expect(group.failed == 1 && group.calls[2].sessionDetail == "no such session" && group.calls[2].result(bundle: english.bundle, locale: english.locale) == "failed")
+    #expect(group.calls[0].sessionDetail == "> go\n\nDone.")
 }
 
 @Test func aTurnThatEndsMidReadStopsItInTheGroup() throws {
@@ -166,7 +166,7 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
     #expect(lone.count == 2)
     let one = try #require(runs(lone).first)
     #expect(one.calls.count == 1 && one.calls[0].session?.id == "aaaa1" && one.summary(bundle: english.bundle, locale: english.locale) == "1 session read")
-    #expect(one.calls[0].sessionResult(bundle: english.bundle, locale: english.locale) == "2 messages" && one.calls[0].sessionDetail() == "> go\n\nDone.")
+    #expect(one.calls[0].result(bundle: english.bundle, locale: english.locale) == "2 messages" && one.calls[0].sessionDetail == "> go\n\nDone.")
 }
 
 @Test func aReadThatRunsIsLabelledAsASessionAndNotAsAFile() throws {
@@ -202,19 +202,20 @@ private func ended(_ id: Int, _ call: String, _ output: [String], status: String
     let group = try #require(runs(rows).first)
     #expect(group.calls.map { $0.session?.action } == [.list, .send, .stop, .send])
     #expect(group.title(bundle: english.bundle, locale: english.locale) == "Worked")
-    #expect(group.summary(bundle: english.bundle, locale: english.locale) == "2 messages sent · 1 session stopped · 1 list of sessions")
+    #expect(group.summary(bundle: english.bundle, locale: english.locale) == "1 message sent · 1 session stopped · 1 session list")
     #expect(group.failed == 1)
-    #expect(group.calls[0].sessionResult(bundle: english.bundle, locale: english.locale) == "3 sessions")
-    #expect(group.calls[0].sessionDetail(bundle: english.bundle, locale: english.locale) == "Fix the sidebar \u{00B7} Working\nUntitled\nQueue \u{00B7} Waiting for your approval")
-    #expect(group.calls[1].sessionDetail() == "That session is working" && group.calls[1].sessionResult(bundle: english.bundle, locale: english.locale) == "failed")
-    #expect(group.calls[2].sessionDetail() == nil && group.calls[2].sessionResult(bundle: english.bundle, locale: english.locale) == "")
-    #expect(group.calls[3].sessionDetail() == "Now add it.")
+    #expect(group.calls[0].result(bundle: english.bundle, locale: english.locale) == "3 sessions")
+    #expect(group.calls[0].sessionDetail == "Fix the sidebar \u{00B7} Working\nUntitled\nQueue \u{00B7} Waiting for your approval")
+    #expect(group.calls[1].sessionDetail == "That session is working\n\nAdd a test." && group.calls[1].result(bundle: english.bundle, locale: english.locale) == "failed")
+    #expect(group.calls[2].sessionDetail == nil && group.calls[2].result(bundle: english.bundle, locale: english.locale) == "done")
+    #expect(group.calls.map(\.label) == ["List sessions", "Send to", "Stop", "Send to"] && group.calls.map(\.subject) == ["", "", "", ""])
+    #expect(group.calls[3].sessionDetail == "Now add it.")
 }
 
 @Test func aListAloneIsExploredAndTheLiveLineSaysWhatTheCallDoes() throws {
     let listing = try #require(runs(chatFeed([call(1, "l", "session_list", "{}"), ended(2, "l", [#"{"sessions":[]}"#])], bundle: english.bundle, locale: english.locale)).first)
-    #expect(listing.title(bundle: english.bundle, locale: english.locale) == "Explored" && listing.summary(bundle: english.bundle, locale: english.locale) == "1 list of sessions")
-    #expect(listing.calls[0].sessionDetail(bundle: english.bundle, locale: english.locale) == "No other session")
+    #expect(listing.title(bundle: english.bundle, locale: english.locale) == "Explored" && listing.summary(bundle: english.bundle, locale: english.locale) == "1 session list")
+    #expect(listing.calls[0].sessionDetail == "No other session")
 
     let title: (String) -> String? = { $0 == "s1" ? "Fix the sidebar" : nil }
     func doing(_ rows: [ChatEvent], _ locale: (bundle: Bundle, locale: Locale) = english) -> String? {
@@ -235,4 +236,26 @@ private func ended(_ id: Int, _ call: String, _ output: [String], status: String
         call(1, "a", "session_stop", #"{"sessionId":"s1"}"#), ended(2, "a", ["{}"]), call(3, "b", "session_stop", #"{"sessionId":"s1"}"#), ended(4, "b", ["{}"]),
     ], bundle: english.bundle, locale: english.locale)
     #expect(try #require(runs(rows).first).summary(bundle: english.bundle, locale: english.locale) == "1 session stopped")
+}
+
+@Test func aSendAndAStopThatFailedAreNotCountedAsDone() throws {
+    let rows = chatFeed([
+        call(1, "a", "session_send", #"{"sessionId":"s1","message":"hi"}"#), ended(2, "a", ["no"], status: "err"),
+        call(3, "b", "session_stop", #"{"sessionId":"s1"}"#), ended(4, "b", ["no"], status: "err"),
+    ], bundle: english.bundle, locale: english.locale)
+    let group = try #require(runs(rows).first)
+    #expect(group.summary(bundle: english.bundle, locale: english.locale) == "" && group.failed == 2)
+}
+
+@Test func theFixtureOfSessionsThatReachOthersYieldsEachCallAsAStepOfAGroup() throws {
+    struct Fixture: Decodable { let events: [ChatEvent] }
+    let reply = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: testPaths().root.appendingPathComponent("macos/AppFixture/chat-events-reach.json")))
+    let groups = runs(chatFeed(reply.events, bundle: english.bundle, locale: english.locale))
+    let actions = groups.map { $0.calls.compactMap { $0.session?.action } }
+    // a lone read, a lone list, then a refused send, a stop and a send, then three reads of which one failed
+    #expect(actions == [[.read], [.list], [.send, .stop, .send], [.read, .read, .read]])
+    #expect(groups[2].calls.map(\.status) == [.failed, .ok, .ok] && groups[2].failed == 1)
+    #expect(groups[2].summary(bundle: english.bundle, locale: english.locale) == "1 message sent · 1 session stopped")
+    #expect(groups[3].calls.map(\.status) == [.ok, .ok, .failed] && groups[3].failed == 1)
+    #expect(groups[3].summary(bundle: english.bundle, locale: english.locale) == "2 thoughts · 3 sessions read")
 }

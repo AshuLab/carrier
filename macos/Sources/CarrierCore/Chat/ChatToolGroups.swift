@@ -74,8 +74,10 @@ public struct ToolGroup: Equatable {
             let count = switch kind {
             case .thought: thoughts.count
             case .edit: changed
-            // one session read or stopped twice counts once
-            case .sessionRead, .sessionStop: Set(calls.filter { $0.stepKind == kind }.compactMap { $0.session?.id }).count
+            // one session read or stopped twice counts once; a message or a stop that failed did not happen, and its red "failed" says so
+            case .sessionRead: Set(calls.filter { $0.stepKind == kind }.compactMap { $0.session?.id }).count
+            case .sessionStop: Set(calls.filter { $0.stepKind == kind && $0.status != .failed }.compactMap { $0.session?.id }).count
+            case .sessionSend: calls.filter { $0.stepKind == kind && $0.status != .failed }.count
             case .subagent: subagents.count
             default: calls.filter { $0.stepKind == kind }.count
             }

@@ -5614,6 +5614,23 @@
         }
       }
     },
+    "chatCallSpokenNoSubject %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "chatChipEdit": {
       "extractionState": "manual",
       "localizations": {
@@ -9854,13 +9871,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Listed sessions"
+            "value": "List sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Listó las sesiones"
+            "value": "Listar sesiones"
           }
         }
       }
@@ -9989,7 +10006,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leyó"
+            "value": "Leer"
           }
         }
       }
@@ -10000,13 +10017,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Message sent to"
+            "value": "Send to"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mensaje enviado a"
+            "value": "Enviar a"
           }
         }
       }
@@ -10078,13 +10095,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stopped"
+            "value": "Stop"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frenó"
+            "value": "Frenar"
           }
         }
       }
@@ -12846,13 +12863,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg list of sessions"
+                      "value": "%arg session list"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg lists of sessions"
+                      "value": "%arg session lists"
                     }
                   }
                 }

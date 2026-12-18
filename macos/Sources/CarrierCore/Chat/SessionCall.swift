@@ -3,7 +3,19 @@ import Foundation
 /// A call of Carrier's own tools that looks at or acts on another session of the person's: a step of the run's group like any call, with its detail under the chevron
 /// (docs/specs/sessions-an-agent-can-reach.md). What hands a task over is a card instead (`SessionReach`).
 public struct SessionCall: Equatable {
-    public enum Action: Equatable { case read, send, stop, list }
+    public enum Action: Equatable {
+        case read, send, stop, list
+
+        /// What the row says it did, in the infinitive like the live line's chip: "Read", "Send to", "Stop", "List sessions".
+        func verb(bundle: Bundle?, locale: Locale) -> String {
+            switch self {
+            case .read: Copy.chatReachRead(bundle: bundle, locale: locale)
+            case .send: Copy.chatReachSent(bundle: bundle, locale: locale)
+            case .stop: Copy.chatReachStopped(bundle: bundle, locale: locale)
+            case .list: Copy.chatReachListed(bundle: bundle, locale: locale)
+            }
+        }
+    }
 
     public let action: Action
     /// The session it names; nil for a list.
@@ -41,49 +53,42 @@ struct SessionReading: Equatable {
     }
 }
 
-/// What a list of sessions brought: each session's title and the state the host said.
+/// What a list of sessions brought: how many, and one line for each with its title and the state the host said.
 struct SessionListing: Equatable {
-    let sessions: [(title: String?, state: String)]
+    let count: Int
+    let text: String
 
     /// Nil unless the output is the answer of a list.
-    init?(output: [String]) {
+    init?(output: [String], bundle: Bundle?, locale: Locale) {
         guard let data = output.joined(separator: "\n").data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let listed = reply["sessions"] as? [[String: Any]] else { return nil }
-        sessions = listed.map { ($0["title"] as? String, $0["state"] as? String ?? "") }
-    }
-
-    static func == (a: Self, b: Self) -> Bool { a.sessions.map(\.title) == b.sessions.map(\.title) && a.sessions.map(\.state) == b.sessions.map(\.state) }
-
-    /// One line for each session: "Fix the sidebar · Working"; the ones that wait for nothing say no state.
-    func text(bundle: Bundle?, locale: Locale) -> String {
-        if sessions.isEmpty { return Copy.chatReachNoSessions(bundle: bundle, locale: locale) }
-        return sessions.map { session in
-            let state: String? = switch session.state {
+        count = listed.count
+        // "Fix the sidebar · Working"; the ones that wait for nothing say no state
+        text = listed.isEmpty ? Copy.chatReachNoSessions(bundle: bundle, locale: locale) : listed.map { session in
+            let state: String? = switch session["state"] as? String {
             case "working": Copy.chatReachWorking(bundle: bundle, locale: locale)
             case "waiting_approval": Copy.chatReachWaiting(bundle: bundle, locale: locale)
             case "preparing": Copy.chatReachPreparing(bundle: bundle, locale: locale)
             default: nil
             }
-            return [session.title ?? Copy.chatReferenceUntitled(bundle: bundle, locale: locale), state].compactMap { $0 }.joined(separator: " \u{00B7} ")
+            return [session["title"] as? String ?? Copy.chatReferenceUntitled(bundle: bundle, locale: locale), state].compactMap { $0 }.joined(separator: " \u{00B7} ")
         }.joined(separator: "\n")
     }
 }
 
 extension ToolCall {
-    /// What the row says of the result: how many messages a read brought or sessions a list did, that the call failed or was stopped; nothing while it runs or when the answer did not say.
-    public func sessionResult(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch status {
-        case .running: ""
-        case .failed, .stopped: result(bundle: bundle, locale: locale)
-        case .ok:
-            if let reading { Copy.chatReachMessages(count: reading.messages, bundle: bundle, locale: locale) }
-            else if let listing { Copy.chatReachSessions(count: listing.sessions.count, bundle: bundle, locale: locale) }
-            else { "" }
-        }
+    /// What the row says of an answer that went well: how many messages a read brought or sessions a list did; "done" for a send, a stop or an answer that did not say.
+    func sessionResultLine(bundle: Bundle?, locale: Locale) -> String {
+        if let reading { return Copy.chatReachMessages(count: reading.messages, bundle: bundle, locale: locale) }
+        if let listing { return Copy.chatReachSessions(count: listing.count, bundle: bundle, locale: locale) }
+        return Copy.chatResultDone(bundle: bundle, locale: locale)
     }
 
-    /// What the row opens to: the host's reason when it failed, the message a send carries, what a read said or the sessions a list brought; nil while it goes on and when there is none.
-    public func sessionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        if status == .failed { return output.isEmpty ? nil : output.joined(separator: "\n") }
-        return session?.message ?? reading?.text ?? listing?.text(bundle: bundle, locale: locale)
+    /// What the row opens to: the host's reason when it failed with the message a send tried to carry under it, the message a send carries, what a read said or the sessions a list brought; nil when there is none.
+    public var sessionDetail: String? {
+        if status == .failed {
+            let said = [output.isEmpty ? nil : output.joined(separator: "\n"), session?.message].compactMap { $0 }
+            return said.isEmpty ? nil : said.joined(separator: "\n\n")
+        }
+        return session?.message ?? reading?.text ?? listing?.text
     }
 }

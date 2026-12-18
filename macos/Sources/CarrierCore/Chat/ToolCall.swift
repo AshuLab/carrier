@@ -55,12 +55,12 @@ public struct ToolCall: Equatable, Identifiable {
     }
 
     /// A call whose start was before the page the cursor began at.
-    init(orphanEnd event: ChatEvent) {
+    init(orphanEnd event: ChatEvent, bundle: Bundle? = nil, locale: Locale = .current) {
         self.init(start: ChatEvent(id: event.id, at: event.at, kind: "tool_start", callId: event.callId, tool: event.tool, arg: event.arg))
-        finish(event)
+        finish(event, bundle: bundle, locale: locale)
     }
 
-    mutating func finish(_ end: ChatEvent) {
+    mutating func finish(_ end: ChatEvent, bundle: Bundle? = nil, locale: Locale = .current) {
         endedAt = end.at
         output = end.output ?? []
         while output.last?.isEmpty == true { output.removeLast() }
@@ -69,7 +69,7 @@ public struct ToolCall: Equatable, Identifiable {
         guard status == .ok else { return }
         switch session?.action {
         case .read: reading = SessionReading(output: output)
-        case .list: listing = SessionListing(output: output)
+        case .list: listing = SessionListing(output: output, bundle: bundle, locale: locale)
         case .send, .stop, nil: break
         }
     }
@@ -103,12 +103,15 @@ public struct ToolCall: Equatable, Identifiable {
 
     /// What the call is named in a row: the tool, and for an MCP call the tool without its server (`create_issue`, not `mcp__linear__create_issue`).
     public var label: String {
+        if let session { return session.action.verb(bundle: nil, locale: .current) }
         if case .mcp(_, let name) = kind { return name }
         return tool.isEmpty ? Copy.chatToolUnnamed() : tool
     }
 
     /// What the row says the call is on: its argument, and for an MCP call its server, never the JSON of its arguments (those open with the step).
+    /// A call on a session is on none of that: the row names the session by its current title, which only the window knows (`CallRowView.link`).
     public var subject: String {
+        if session != nil { return "" }
         if case .mcp(let server, _) = kind { return server }
         return arg
     }
@@ -172,6 +175,7 @@ public struct ToolCall: Equatable, Identifiable {
     private func resultLine(bundle: Bundle?, locale: Locale) -> String {
         let done = Copy.chatResultDone(bundle: bundle, locale: locale)
         let lines = output.filter { $0.allSatisfy(\.isWhitespace) == false }
+        if session != nil { return sessionResultLine(bundle: bundle, locale: locale) }
         switch kind {
         case .read: return Copy.chatResultLines(count: output.count, bundle: bundle, locale: locale)
         case .search: return Copy.chatResultMatches(count: lines.count, bundle: bundle, locale: locale)

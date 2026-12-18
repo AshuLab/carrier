@@ -3413,6 +3413,10 @@ public enum Copy {
         String(localized: "chatCallSpoken \(label) \(subject) \(result)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatCallSpokenNoSubject(label: String, result: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatCallSpokenNoSubject \(label) \(result)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatCallRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatCallRunning", bundle: bundle ?? carrierResources, locale: locale)
     }

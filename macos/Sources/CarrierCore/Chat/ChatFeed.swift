@@ -97,10 +97,10 @@ public func chatFeed(
             going[call.id] = place(call, in: &rows, id: id, held: &held)
         case "tool_end":
             if let call = event.callId, let spot = going.removeValue(forKey: call), case .tools(let group, var calls) = rows[spot.row] {
-                calls.calls[spot.call].finish(event)
+                calls.calls[spot.call].finish(event, bundle: bundle, locale: locale)
                 rows[spot.row] = .tools(id: group, calls)
             } else {
-                _ = place(ToolCall(orphanEnd: event), in: &rows, id: id, held: &held)
+                _ = place(ToolCall(orphanEnd: event, bundle: bundle, locale: locale), in: &rows, id: id, held: &held)
             }
         case "approval":
             if let approval = event.approvalId { asked[approval] = (rows.count, event) }

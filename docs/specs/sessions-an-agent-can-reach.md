@@ -94,9 +94,9 @@ Only the person answers an approval, in any session.
 
 ### What the transcript shows
 
-Each action is a line that names the session with its reference: "Read", with how many messages, which opens to show them (both only when the answer was kept whole); "Session created", which opens to show the task; "Message sent to", with the text; "Stopped".
+Each action on another session (read, send, stop, list) is a step of the run's tool group, a row that says what it did ("Read", "Send to", "Stop", "List sessions"), names the session by its current title as a link, says how many messages or sessions it brought or that it failed, and opens to what was read, the message sent or the sessions listed ([every call is a step](sessions-between-sessions.md)); a session created is a card of its own, "Session created", which opens to show the task.
 A delegation shows "Delegated to" the account, with the model, the effort and whether it is still working.
-Asking how the sessions are going shows a card with one row per session that is not idle, its state, and a click that opens it; one that waits for an approval says so.
+Asking how the sessions are going is a step that opens to one line per session with its state; one that waits for an approval says so.
 
 ### The delegation gaps
 

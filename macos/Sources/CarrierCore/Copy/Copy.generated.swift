@@ -2847,6 +2847,10 @@ public enum Copy {
         String(localized: "chatSummaryFilesRead \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSummarySessionsRead(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummarySessionsRead \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSummarySearches(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSummarySearches \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2907,6 +2911,14 @@ public enum Copy {
         case .shell: return String(localized: "chatDoingOn.shell \(arg)", bundle: bundle ?? carrierResources, locale: locale)
         case .other: return String(localized: "chatDoingOn.other \(arg) \(tool)", bundle: bundle ?? carrierResources, locale: locale)
         }
+    }
+
+    public static func chatDoingSession(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSession \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingSessionUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSessionUnknown", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatResultFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {

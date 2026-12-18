@@ -3,8 +3,7 @@ import CarrierUI
 import SwiftUI
 
 extension Color {
-    /// The fill of a step's node and the colour of its icon: enough to be told apart on the card's glass, in both schemes.
-    static let stepNodeFill = Color.primary.opacity(0.14)
+    /// The colour of a step's icon: enough to be told apart on the card's glass, in both schemes.
     static let stepNodeInk = Color.primary.opacity(0.85)
 }
 
@@ -15,19 +14,7 @@ struct ThoughtRowView: View {
     @Binding var flipped: Set<String>
 
     var body: some View {
-        let whole = flipped.contains(key)
-        HStack(alignment: .top, spacing: Tokens.Space.s10) {
-            Glyph(.sparkles, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(Color.thought)
-                .frame(width: LogMetrics.node, height: LogMetrics.node).background(Circle().fill(Color.thought.opacity(0.24)))
-            // as tall as the icon at least, so the first line is level with it
-            Text(thought.text).scaledFont(12.5).lineSpacing(2).foregroundStyle(.secondary).lineLimit(whole ? nil : 2).multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, minHeight: LogMetrics.node, alignment: .topLeading).textSelection(.enabled)
-        }
-        .padding(.vertical, Tokens.Space.s6)
-        .contentShape(Rectangle())
-        .onTapGesture { flip(key, in: $flipped) }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.chatThoughtSpoken(text: thought.text))
+        FoldCardRow(.thought(thought.text), node: .thought, spoken: Copy.chatThoughtSpoken(text: thought.text), open: flipped.contains(key), toggle: { flip(key, in: $flipped) }) { EmptyView() }
     }
 }
 
@@ -53,58 +40,28 @@ struct CallRowView: View {
         let title = sessionTitle
         let subject = title ?? call.subject
         let result = call.result()
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            Button {
-                flip(key, in: $flipped)
-            } label: {
-                HStack(spacing: Tokens.Space.s10) {
-                    node
-                    Text(call.label).fontWeight(.medium)
-                    if let title, let id = sessionId {
-                        Button { actions.open(id) } label: { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
-                            .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        Text(subject).codeFont(12).lineLimit(1).truncationMode(.middle)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if call.status != .running {
-                        StateMark(shape: call.status.shape, size: 11, weight: .semibold).foregroundStyle(.red)
-                        Text(result).foregroundStyle(call.status == .failed ? .red : .secondary)
-                    }
-                    LogChevron(open: open)
-                }
-                .scaledFont(12)
-                .foregroundStyle(call.status == .failed ? .red : .primary)
-                .padding(.trailing, Tokens.Space.s6).frame(height: 26)
-                .contentShape(Rectangle())
+        var row = FoldCardRow(
+            .call(label: call.label, subject: subject),
+            node: call.status == .running ? .running : .icon(call.stepKind.icon),
+            result: call.status == .running || result.isEmpty ? nil : result,
+            failed: call.status == .failed,
+            spoken: spoken(subject: subject, result: result), open: open, toggle: { flip(key, in: $flipped) }
+        ) { CallDetailView(call: call) }
+        if let title, let id = sessionId {
+            row = row.foldRowSubject {
+                Button { actions.open(id) } label: { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
+                    .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(spoken(subject: subject, result: result))
-            .accessibilityHint(open ? Copy.chatCallHintHide() : Copy.chatCallHintShow())
-            // the link inside the row is not an element of its own: opening the session is a named action of the row
-            .accessibilityActions { if let id = sessionId { Button(Copy.chatReferenceOpen()) { actions.open(id) } } }
-            if open { CallDetailView(call: call).padding(.leading, Tokens.Space.s24).padding(.top, Tokens.Space.s6).padding(.bottom, Tokens.Space.s6) }
         }
+        // the link inside the row is not an element of its own: opening the session is a named action of the row
+        return row.accessibilityActions { if let id = sessionId { Button(Copy.chatReferenceOpen()) { actions.open(id) } } }
     }
 
     /// The row as it is spoken: a call with no subject (a list of sessions) does not leave a gap before the comma.
     private func spoken(subject: String, result: String) -> String {
         let said = result.isEmpty ? Copy.chatCallRunning() : result
         return subject.isEmpty ? Copy.chatCallSpokenNoSubject(label: call.label, result: said) : Copy.chatCallSpoken(label: call.label, subject: subject, result: said)
-    }
-
-    /// The call's node on the rail: its kind, a ring while it goes, red when it failed.
-    @ViewBuilder private var node: some View {
-        ZStack {
-            Circle().fill(call.status == .failed ? Color.red.opacity(0.18) : .stepNodeFill)
-            if call.status == .running {
-                SpinningRing(diameter: 9, lineWidth: 1.3, color: .secondaryLabelColor)
-            } else {
-                Glyph(call.stepKind.icon, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(call.status == .failed ? Color.red : .stepNodeInk)
-            }
-        }
-        .frame(width: LogMetrics.node, height: LogMetrics.node)
     }
 }
 

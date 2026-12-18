@@ -31,6 +31,7 @@ public struct FoldCard<Content: View>: View {
     private var accessory: AnyView?
     private var trailing: AnyView?
     private var footer: AnyView?
+    private var action: AnyView?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// What the lead shows once the run is not live and the caller gives no status: a tick for a moment, a red mark, nothing.
@@ -85,8 +86,10 @@ public struct FoldCard<Content: View>: View {
     public func foldAccessory<V: View>(@ViewBuilder _ view: () -> V) -> Self { var copy = self; copy.accessory = AnyView(view()); return copy }
     /// In the place of the time: a Cancel button.
     public func foldTrailing<V: View>(@ViewBuilder _ view: () -> V) -> Self { var copy = self; copy.trailing = AnyView(view()); return copy }
-    /// Under the content, inside the card: Try again, a notice.
+    /// Under the content, inside the card, and there while the card is folded: a notice, a reason in red, Try again.
     public func foldFooter<V: View>(@ViewBuilder _ view: () -> V) -> Self { var copy = self; copy.footer = AnyView(view()); return copy }
+    /// At the right of the line, beside the button that folds and not inside it: a button of its own (Cancel, the arrow that opens the session).
+    public func foldAction<V: View>(@ViewBuilder _ view: () -> V) -> Self { var copy = self; copy.action = AnyView(view()); return copy }
 
     private var lead: FoldStatus {
         if let live { return live.lead(status) }
@@ -95,18 +98,18 @@ public struct FoldCard<Content: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            Button(action: toggle) { line }
-                .buttonStyle(.plain)
-                .disabled(foldable == false)
-                .accessibilityLabel(label)
-                .accessibilityValue(foldable ? (open ? Copy.chatReachOpened() : Copy.chatReachFolded()) : "")
-            Unfold(open: open) {
-                VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                    content
-                    if let footer { footer }
-                }
-                .padding(.bottom, Tokens.Space.s8)
+            HStack(spacing: Tokens.Space.s10) {
+                Button(action: toggle) { line }
+                    .buttonStyle(.plain)
+                    .disabled(foldable == false)
+                    .accessibilityLabel(label)
+                    .accessibilityValue(foldable ? (open ? Copy.chatReachOpened() : Copy.chatReachFolded()) : "")
+                if let action { action }
             }
+            Unfold(open: open) {
+                content.padding(.bottom, footer == nil ? Tokens.Space.s8 : Tokens.Space.none)
+            }
+            if let footer { footer.padding(.bottom, Tokens.Space.s8) }
         }
         .padding(.horizontal, Tokens.Space.s10)
         .workCard()

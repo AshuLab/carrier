@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What came back from a session this chat created or a provider run it started, as another row of the card's own pieces (`DelegationCard`): `.workCard()` and its 30 pt line, with the state's mark (`LeadView`), what happened
+/// What came back from a session this chat created or a provider run it started, as another row of the card's own pieces (`DelegationCard`): `.workCard()` and its 30 pt line, with the state's mark (`FoldStatusMark`), what happened
 /// ("Answered", "Failed" or "Needs you"), the title of the session, the link and the chevron. Opened, which it is until the person folds it, it shows the answer, the failure in red or what the session asks for, and a Secondary button that
 /// says where it goes: "Open session" opens the created session as any conversation, "View run" opens the provider run read-only. It stands where the event falls, and VoiceOver announces it when it arrives.
 struct HandBackRow: View {
@@ -16,7 +16,7 @@ struct HandBackRow: View {
 
     private var open: Bool { actions.model?.state(ofRow: rowId).choice ?? local.choice ?? true }
 
-    private var lead: ChatToolGroupView.Lead {
+    private var status: FoldStatus {
         switch back.outcome {
         case .answered: .done
         case .failed: .failed
@@ -27,38 +27,12 @@ struct HandBackRow: View {
     private var title: String { back.title.isEmpty ? Copy.chatReferenceUntitled() : back.title }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            line
-            if open { detail }
-        }
-        .padding(.horizontal, Tokens.Space.s10)
-        .workCard()
-        .onAppear { if arrives { AccessibilityNotification.Announcement(back.spoken()).post() } }
+        FoldCard(label: back.spoken(), open: open, toggle: toggle, status: status, summary: title, title: back.words()) { detail }
+            .foldAction { IconButton(icon: .arrowUpRight, name: "\(back.openWords()), \(title)", size: .mini) { actions.open(back.session) } }
+            .onAppear { if arrives { AccessibilityNotification.Announcement(back.spoken()).post() } }
     }
 
     private func toggle() { flipCard { (actions.model?.state(ofRow: rowId) ?? local).choice = !open } }
-
-    private var line: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            Button(action: toggle) {
-                HStack(spacing: Tokens.Space.s10) {
-                    LeadView(lead: lead)
-                    Text(back.words()).scaledFont(12.5, weight: .semibold).fixedSize()
-                    Text(title).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: Tokens.Space.s8)
-                    CardChevron(open: open, width: 16)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(back.spoken())
-            .accessibilityValue([open ? Copy.chatReachOpened() : Copy.chatReachFolded(), back.readingWords()].compactMap { $0 }.joined(separator: ", "))
-            .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
-            IconButton(icon: .arrowUpRight, name: "\(back.openWords()), \(title)", size: .mini) { actions.open(back.session) }
-        }
-        .scaledFont(12, weight: .medium)
-        .frame(height: 30)
-    }
 
     private var detail: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
@@ -87,7 +61,7 @@ struct HandBackRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s10)
+        .padding(.leading, Tokens.Space.s28)
     }
 
     private var openButton: some View {

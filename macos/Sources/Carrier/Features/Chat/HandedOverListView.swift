@@ -58,9 +58,9 @@ private struct HandedOverLine: View {
     let item: HandedOver
     let host: String
 
-    private var lead: ChatToolGroupView.Lead {
+    private var lead: FoldStatus {
         switch item.state {
-        case .working: .ring
+        case .working: .running
         case .needsYou: .waiting
         case .done: .done
         case .failed: .failed
@@ -70,7 +70,7 @@ private struct HandedOverLine: View {
 
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
-            LeadView(lead: lead)
+            FoldStatusMark(status: lead)
             AccountMark(account: item.agent, host: host, size: 12)
             Text(item.title.isEmpty ? Copy.chatReferenceUntitled() : item.title).scaledFont(12.5, weight: item.state.running ? .bold : .semibold).foregroundStyle(item.state.running ? .primary : .secondary).lineLimit(1).truncationMode(.tail).layoutPriority(1)
             Spacer(minLength: Tokens.Space.s8)

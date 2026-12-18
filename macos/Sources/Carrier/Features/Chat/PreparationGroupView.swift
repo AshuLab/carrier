@@ -38,62 +38,48 @@ struct PreparationGroupView: View {
     var body: some View {
         if group.live {
             TickingTimeline(every: 1) { context in
-                group(elapsed: context.date.timeIntervalSince(since))
+                card(elapsed: context.date.timeIntervalSince(since))
             }
             .onChange(of: key, initial: true) { since = Date() }
             .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
-        } else if group.stopped {
-            group(elapsed: 0)
         } else {
-            foldedGroup
+            card(elapsed: 0)
         }
     }
 
-    /// The group after the agent answered: its one line, and the rows it had under it once opened.
-    private var foldedGroup: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            Button { opened.toggle() } label: {
-                HStack(spacing: Tokens.Space.s8) {
-                    Text(Copy.epicsPrepDone()).scaledFont(12.5, weight: .semibold).lineLimit(1).padding(.leading, Tokens.Space.s4)
-                    Spacer(minLength: 0)
-                    if let ms = group.ms { Text(formatCallDuration(ms)).scaledFont(12, weight: .medium).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1) }
-                    LogChevron(open: opened).frame(width: 16)
-                }
-                .frame(height: 30)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(opened ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
-            if opened {
-                VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                    ForEach(steps) { row in
-                        StepRowView(row: row, open: row.openable && folded.contains(row.id) == false, time: nil) {
-                            if folded.remove(row.id) == nil { folded.insert(row.id) }
-                        }
-                    }
-                    Color.clear.frame(height: Tokens.Space.s4)
-                }
-                .transition(reduceMotion ? .opacity : .reveal)
-            }
-        }
-        .padding(.horizontal, Tokens.Space.s10)
-        .workCard()
-        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: opened)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func group(elapsed: TimeInterval) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            header
+    /// One card for every state: open and with a Cancel while the preparation goes, open with the reason when it could not be done, and one line that opens to
+    /// the same rows once the agent answered.
+    private func card(elapsed: TimeInterval) -> some View {
+        let goes = group.live || group.stopped
+        let title = couldNot ? Copy.epicsPrepFailed() : group.live ? Copy.epicsPrepPreparing() : Copy.epicsPrepDone()
+        var card = FoldCard(
+            label: title, open: goes || opened, foldable: goes == false, toggle: { opened.toggle() },
+            status: couldNot ? .failed : group.live ? .running : .none,
+            time: goes ? nil : group.ms.map { .fixed(ms: $0) },
+            title: title
+        ) {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
                 ForEach(steps) { row in
-                    StepRowView(row: row, open: row.openable && folded.contains(row.id) == false, time: row.id == current?.id && stepTimerShown(row.status, elapsed: elapsed) ? clock(elapsed) : nil) {
+                    StepRowView(row: row, open: row.openable && folded.contains(row.id) == false, time: group.live && row.id == current?.id && stepTimerShown(row.status, elapsed: elapsed) ? clock(elapsed) : nil) {
                         if folded.remove(row.id) == nil { folded.insert(row.id) }
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
-            if let current, stepSlow(current.step, current.status, elapsed: elapsed) {
+        }
+        if group.live, couldNot == false {
+            card = card.foldAction {
+                Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()) }
+                    .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
+            }
+        }
+        return card.foldFooter { notices(elapsed: elapsed) }
+    }
+
+    /// Under the rows: the amber notice when the agent is slow, why it stopped, what the host refused, and Try again.
+    @ViewBuilder private func notices(elapsed: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            if group.live, let current, stepSlow(current.step, current.status, elapsed: elapsed) {
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     Text(Copy.epicsPrepStillWaiting(clock: clock(elapsed))).fontWeight(.semibold)
                     Text(Copy.epicsPrepSlowDetail())
@@ -114,28 +100,7 @@ struct PreparationGroupView: View {
                 Button(Copy.epicsTryAgain(), action: retry).buttonStyle(.carrier(.glass))
                     .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
-            Color.clear.frame(height: Tokens.Space.s4)
         }
-        .padding(.horizontal, Tokens.Space.s10)
-        .workCard()
-        .accessibilityElement(children: .contain)
-    }
-
-    private var header: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            if couldNot {
-                Glyph(.exclamation, size: 11, bold: true).foregroundStyle(Color.red).frame(width: LogMetrics.node, height: LogMetrics.node)
-            } else {
-                SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor).frame(width: LogMetrics.node, height: LogMetrics.node)
-            }
-            Text(couldNot ? Copy.epicsPrepFailed() : Copy.epicsPrepPreparing()).scaledFont(12.5, weight: .semibold).foregroundStyle(couldNot ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1)
-            Spacer(minLength: 0)
-            if couldNot == false {
-                Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()) }
-                    .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
-            }
-        }
-        .frame(height: 30)
     }
 
     private func clock(_ seconds: TimeInterval) -> String {
@@ -152,47 +117,19 @@ private struct StepRowView: View {
     let toggle: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            // a row with nothing to open is plain text for VoiceOver, not a button that does nothing
-            if row.openable {
-                Button(action: toggle) { line }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
-            } else {
-                line
-            }
-            if open, let detail = row.progress ?? row.reason {
-                detailView(detail).padding(.leading, Tokens.Space.s28).padding(.top, Tokens.Space.s2).padding(.bottom, Tokens.Space.s6)
-            }
+        // a row with nothing to open is plain text for VoiceOver, not a button that does nothing
+        FoldCardRow(.step(row.line), node: node, result: time, failed: row.status == .failed, open: open, toggle: row.openable ? toggle : nil) {
+            if let detail = row.progress ?? row.reason { detailView(detail).padding(.top, Tokens.Space.s2) }
         }
-    }
-
-    private var line: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            node
-            Text(row.line).fontWeight(.medium).foregroundStyle(row.status == .failed ? Color.red : .primary).lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(time ?? "").scaledFont(11).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1).frame(width: LogMetrics.durationColumn, alignment: .trailing)
-            LogChevron(open: open).opacity(row.openable ? 1 : 0)
-        }
-        .scaledFont(12)
-        .padding(.trailing, Tokens.Space.s6).frame(height: 26)
-        .contentShape(Rectangle())
     }
 
     /// The step's node on the rail: a ring while it goes, its own icon once it ended, a red cross when it failed.
-    private var node: some View {
-        ZStack {
-            Circle().fill(row.status == .failed ? Color.red.opacity(0.18) : .stepNodeFill)
-            if row.status == .running {
-                SpinningRing(diameter: 9, lineWidth: 1.3, color: .secondaryLabelColor)
-            } else if row.status == .failed {
-                Glyph(.close, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(Color.red)
-            } else {
-                Glyph(row.icon ?? Self.icon(of: row.step), size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(Color.stepNodeInk)
-            }
+    private var node: FoldNode {
+        switch row.status {
+        case .running: .running
+        case .failed: .failed
+        default: .icon(row.icon ?? Self.icon(of: row.step))
         }
-        .frame(width: LogMetrics.node, height: LogMetrics.node)
     }
 
     private static func icon(of step: String) -> AppIcon {

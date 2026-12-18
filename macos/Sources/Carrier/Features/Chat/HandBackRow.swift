@@ -23,6 +23,8 @@ struct HandBackRow: View {
         }
     }
 
+    private var title: String { back.title.isEmpty ? Copy.chatReferenceUntitled() : back.title }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             line
@@ -41,7 +43,7 @@ struct HandBackRow: View {
                 HStack(spacing: Tokens.Space.s10) {
                     LeadView(lead: lead)
                     Text(back.words()).scaledFont(12.5, weight: .semibold).fixedSize()
-                    Text(back.title.isEmpty ? Copy.chatReferenceUntitled() : back.title).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                    Text(title).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: Tokens.Space.s8)
                     CardChevron(open: open, width: 16)
                 }
@@ -51,7 +53,7 @@ struct HandBackRow: View {
             .accessibilityLabel(back.spoken())
             .accessibilityValue(open ? Copy.chatReachOpened() : Copy.chatReachFolded())
             .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
-            IconButton(icon: .arrowUpRight, name: back.openWords(), size: .mini) { actions.open(back.session) }
+            IconButton(icon: .arrowUpRight, name: "\(back.openWords()), \(title)", size: .mini) { actions.open(back.session) }
         }
         .scaledFont(12, weight: .medium)
         .frame(height: 30)
@@ -62,7 +64,7 @@ struct HandBackRow: View {
             if back.answer.isEmpty == false {
                 switch back.outcome {
                 case .answered: MarkdownView(text: back.answer, ended: true)
-                case .failed: Text(back.answer).scaledFont(12).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                case .failed: MarkdownView(text: back.answer, ended: true).foregroundStyle(.red)
                 case .needsYou:
                     VStack(alignment: .leading, spacing: Tokens.Space.s4) {
                         Text(Copy.chatDelegationAsks()).sectionLabel()

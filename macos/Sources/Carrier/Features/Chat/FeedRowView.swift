@@ -145,7 +145,7 @@ struct FeedRowView: View, Equatable {
     }
 
     /// Whether the row's event is of this moment, so its cut comes in; the history, and a row scrolled back to, is simply there.
-    private var arrives: Bool { time.map { Date().timeIntervalSince(Date(ms: $0)) < 3 } ?? false }
+    private var arrives: Bool { time.map { (0..<3).contains(Date().timeIntervalSince(Date(ms: $0))) } ?? false }
 }
 
 extension FeedRowView {

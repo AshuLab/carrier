@@ -12,9 +12,11 @@ public struct SessionFacts: Equatable {
     public let baseFolder: String?
     /// The folder the session's agent runs in (the worktree's own, for a worktree session): where the files it names are; nil from a host that does not say.
     public let folder: String?
+    /// The session that started this one, for a provider run (a child session, which the list leaves out and which takes no message from the person); nil for any other.
+    public let parentSessionId: String?
 
-    public init(agent: String? = nil, archived: Bool = false, live: Bool, background: [BackgroundTask] = [], baseFolder: String? = nil, folder: String? = nil) {
-        (self.agent, self.archived, self.live, self.background, self.baseFolder, self.folder) = (agent, archived, live, background, baseFolder, folder)
+    public init(agent: String? = nil, archived: Bool = false, live: Bool, background: [BackgroundTask] = [], baseFolder: String? = nil, folder: String? = nil, parentSessionId: String? = nil) {
+        (self.agent, self.archived, self.live, self.background, self.baseFolder, self.folder, self.parentSessionId) = (agent, archived, live, background, baseFolder, folder, parentSessionId)
     }
 }
 
@@ -114,7 +116,8 @@ public struct ChatEvents: Decodable, Equatable {
                 facts = SessionFacts(
                     agent: try? values.decodeIfPresent(String.self, forKey: .agent), archived: (try? values.decodeIfPresent(Bool.self, forKey: .archived)) ?? false,
                     live: live, background: (try? values.decodeIfPresent([BackgroundTask].self, forKey: .background)) ?? [],
-                    baseFolder: Self.base(values), folder: (try? values.decodeIfPresent(String.self, forKey: .folder)) ?? nil
+                    baseFolder: Self.base(values), folder: (try? values.decodeIfPresent(String.self, forKey: .folder)) ?? nil,
+                    parentSessionId: (try? values.decodeIfPresent(String.self, forKey: .parentSessionId)) ?? nil
                 )
             } else {
                 facts = nil
@@ -127,7 +130,7 @@ public struct ChatEvents: Decodable, Equatable {
             return (try? values.decodeIfPresent(String.self, forKey: .folder)) ?? nil
         }
 
-        private enum CodingKeys: String, CodingKey { case state, turn, preparation, agent, archived, live, background, folder, workspace }
+        private enum CodingKeys: String, CodingKey { case state, turn, preparation, agent, archived, live, background, folder, workspace, parentSessionId }
     }
     private struct Approval: Decodable { let approvalId: String }
 

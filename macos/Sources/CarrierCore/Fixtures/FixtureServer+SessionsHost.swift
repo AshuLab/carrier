@@ -102,7 +102,7 @@ extension FixtureServer {
             guard let body = try? JSONSerialization.data(withJSONObject: ["sessions": sessions], options: .sortedKeys) else { break }
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}")
         case "events":
-            guard let session = request?["sessionId"] as? String, locked({ chatSessions.contains(where: { $0["id"] as? String == session }) }) else {
+            guard let session = request?["sessionId"] as? String, locked({ listedOrChild(session) }) != nil else {
                 return Self.refused(id, "session.unknown", "unknown session")
             }
             if request?["after"] != nil, request?["before"] != nil {
@@ -129,11 +129,11 @@ extension FixtureServer {
                 "events": page, "cursor": page.last?["id"] as? Int ?? after, "more": older, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": conversation.1] as [String: Any],
                 "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [],
                 "session": locked {
-                    let listed = chatSessions.first { $0["id"] as? String == session }
+                    let listed = listedOrChild(session)
                     var summary: [String: Any] = ["state": listed?["state"] as? String ?? "idle"]
                     if let preparation = listed?["preparation"] as? String { summary["preparation"] = preparation }
                     // what the real host adds to the summary of `events`, from the row its list gives
-                    for key in ["agent", "archived", "live", "background"] { if let value = listed?[key] { summary[key] = value } }
+                    for key in ["agent", "archived", "live", "background", "parentSessionId"] { if let value = listed?[key] { summary[key] = value } }
                     // a turn is open while the session works, unless its row says only subagents run (`turn: false`)
                     summary["turn"] = listed?["turn"] as? Bool ?? (summary["state"] as? String != "idle")
                     return summary

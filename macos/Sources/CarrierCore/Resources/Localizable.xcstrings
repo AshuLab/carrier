@@ -10247,6 +10247,23 @@
         }
       }
     },
+    "chatRunReadOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This run is read-only."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ejecución es de solo lectura."
+          }
+        }
+      }
+    },
     "chatSandboxReadOnly": {
       "extractionState": "manual",
       "localizations": {

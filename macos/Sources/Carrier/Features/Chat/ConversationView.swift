@@ -259,7 +259,7 @@ struct ConversationView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            Group { if model.archived { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
+            Group { if model.archived && model.parentId == nil { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
                 .padding(.trailing, scrollerRoom)
         }
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }
@@ -344,7 +344,7 @@ struct ConversationView: View {
 
     /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the queued message above it, then the box with the
     /// session's provider and the options the provider lists in one button, and what the host refused under it.
-    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations) }
+    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
 }
 
 /// Makes its value the first time it is asked for and keeps it: held in a `State`, it is made once while the view lives, and not at each pass of the parent.

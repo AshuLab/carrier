@@ -8,6 +8,8 @@ struct ConversationBox: View {
     @Binding var boxFocused: Bool
     /// The times the global shortcut asked this box to dictate.
     var dictations: Int
+    /// Opens the session that started this one, for a provider run (`model.parentId`).
+    var backToParent: (String) -> Void = { _ in }
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
     @AppStorage(Preference.chatShowsContextUsage) private var showsContextUsage
@@ -34,47 +36,11 @@ struct ConversationBox: View {
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            if model.folderGone { FolderGoneNotice().transition(.opacity) }
-            else if model.asleep { ClosedSessionNotice(chosen: model.wakeOptions.isEmpty == false).transition(.opacity) }
-            if let queued = model.queued {
-                QueuedMessageCard(
-                    text: queued, interrupts: whileWorking == .interrupt,
-                    edit: { model.editQueued() }, sendNow: { Task { await model.sendQueuedNow() } }, cancel: { model.cancelQueued() }
-                )
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-            MessageBox(
-                text: $model.draft, attachments: $model.files, placeholder: Copy.chatComposerPlaceholder(), minLines: 2,
-                canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
-                focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
-                history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
-                // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
-                uploads: model.uploads, host: model.key.host,
-                folderRefusal: folderAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),
-                meter: showsContextUsage ? contextMeter : nil,
-                send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }
-            ) {
-                ComposerMenuButton(
-                    host: model.key.host,
-                    // the agents the host can switch the session to; with none listed (an older host) the panel shows the session's own
-                    providers: model.switchTargets.isEmpty
-                        ? (model.agent.isEmpty ? [] : [ProviderTab(name: model.agent, icon: ProviderIdentityStore.shared.harness(of: model.agent, host: model.key.host))])
-                        : model.switchTargets.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) },
-                    agent: model.pendingAgent ?? model.agent, locked: model.canSwitchNow == false,
-                    options: model.shownOptions,
-                    // a closed session lists what it offered when it last ran, and what is chosen waits for the message that wakes it; one the app
-                    // never saw running lists nothing, and the panel says so
-                    emptyNote: model.pendingAgent.map { Copy.chatComposerTakingOver(agent: $0) } ?? (model.asleep ? Copy.chatComposerAsleep() : Copy.chatComposerReading()),
-                    busy: model.busy, chooseAgent: { name in model.chooseAgent(name) }, choose: { option, value in Task { await model.setOption(option, value) } }
-                )
-            }
-            if let refusal = model.optionRefusal { ProblemNotice(text: refusal) }
-            if let refusal = model.refusal {
-                if model.refusedText == nil {
-                    ProblemNotice(text: refusal.shown())
-                } else {
-                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent, host: model.key.host), reason: refusal), agent: model.agent, host: model.key.host, copyDetails: false, retry: { Task { await model.retry() } })
-                }
+            if let parent = model.parentId {
+                // a provider run takes nothing from the person but the answer to what it asks, which is the card above
+                ReadOnlyNote(words: Copy.chatRunReadOnly(), backToChat: { backToParent(parent) }, backTitle: Copy.chatSubagentBackToChat())
+            } else {
+                composer
             }
         }
         .environment(\.alertSurface, .glass)
@@ -87,6 +53,52 @@ struct ConversationBox: View {
         .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
         .promptPane()
-        .onAppear { boxFocused = true }
+        .onAppear { boxFocused = model.parentId == nil }
+    }
+
+    /// What is under the approval card for a session the person talks to: the notices, the queued message and the message box.
+    @ViewBuilder private var composer: some View {
+        if model.folderGone { FolderGoneNotice().transition(.opacity) }
+        else if model.asleep { ClosedSessionNotice(chosen: model.wakeOptions.isEmpty == false).transition(.opacity) }
+        if let queued = model.queued {
+            QueuedMessageCard(
+                text: queued, interrupts: whileWorking == .interrupt,
+                edit: { model.editQueued() }, sendNow: { Task { await model.sendQueuedNow() } }, cancel: { model.cancelQueued() }
+            )
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+        MessageBox(
+            text: $model.draft, attachments: $model.files, placeholder: Copy.chatComposerPlaceholder(), minLines: 2,
+            canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
+            focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
+            history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
+            // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
+            uploads: model.uploads, host: model.key.host,
+            folderRefusal: folderAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),
+            meter: showsContextUsage ? contextMeter : nil,
+            send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }
+        ) {
+            ComposerMenuButton(
+                host: model.key.host,
+                // the agents the host can switch the session to; with none listed (an older host) the panel shows the session's own
+                providers: model.switchTargets.isEmpty
+                    ? (model.agent.isEmpty ? [] : [ProviderTab(name: model.agent, icon: ProviderIdentityStore.shared.harness(of: model.agent, host: model.key.host))])
+                    : model.switchTargets.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) },
+                agent: model.pendingAgent ?? model.agent, locked: model.canSwitchNow == false,
+                options: model.shownOptions,
+                // a closed session lists what it offered when it last ran, and what is chosen waits for the message that wakes it; one the app
+                // never saw running lists nothing, and the panel says so
+                emptyNote: model.pendingAgent.map { Copy.chatComposerTakingOver(agent: $0) } ?? (model.asleep ? Copy.chatComposerAsleep() : Copy.chatComposerReading()),
+                busy: model.busy, chooseAgent: { name in model.chooseAgent(name) }, choose: { option, value in Task { await model.setOption(option, value) } }
+            )
+        }
+        if let refusal = model.optionRefusal { ProblemNotice(text: refusal) }
+        if let refusal = model.refusal {
+            if model.refusedText == nil {
+                ProblemNotice(text: refusal.shown())
+            } else {
+                FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent, host: model.key.host), reason: refusal), agent: model.agent, host: model.key.host, copyDetails: false, retry: { Task { await model.retry() } })
+            }
+        }
     }
 }

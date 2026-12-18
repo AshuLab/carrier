@@ -478,6 +478,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var turn: Bool?
     /// The folder the summary of `events` says the session works from.
     var baseFolder: String?
+    var parentSessionId: String?
     var interrupts = 0
     /// Set, the next `events` waits on it before it reads the page: a test holds a round in flight while another starts.
     var hold: (@Sendable () async -> Void)?
@@ -511,7 +512,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     }
     /// What the summary of an `events` reply says of the session, when the host does: as it is, an archived session that was resumed says `live`.
     private var facts: SessionFacts? {
-        summaryHasLive ? SessionFacts(agent: "claude", archived: archivedSession, live: live, background: background, baseFolder: baseFolder) : nil
+        summaryHasLive ? SessionFacts(agent: "claude", archived: archivedSession, live: live, background: background, baseFolder: baseFolder, parentSessionId: parentSessionId) : nil
     }
     func resume(_ id: String) async throws {
         resumed += 1
@@ -600,6 +601,20 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     // nothing reached the host: not a resume, not a send
     #expect(host.sent.isEmpty && host.resumed == 0)
     #expect(folderGoneNotice(bundle: english.bundle, locale: english.locale).title.contains("folder was deleted"))
+}
+
+// A provider run is a child session: the host's summary names its parent, which is how the box gives way to the read-only note and its way back.
+
+@MainActor @Test func aProviderRunKnowsItsParentAndAnyOtherSessionHasNone() async {
+    let host = ScriptedHost()
+    host.parentSessionId = "parent"
+    let run = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await run.poll()
+    #expect(run.parentId == "parent")
+    host.parentSessionId = nil
+    let plain = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await plain.poll()
+    #expect(plain.parentId == nil)
 }
 
 @MainActor @Test func aSessionOfAnotherHostIsNeverJudgedByThisMacsDisk() async {

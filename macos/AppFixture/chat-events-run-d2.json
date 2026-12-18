@@ -1,0 +1,12 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-0000000000d2",
+  "events": [
+    {"at": 1792200014700, "kind": "user", "text": "Apply the migration to a scratch database and report what changed", "id": 1},
+    {"at": 1792200015000, "kind": "assistant", "text": "I will run the migration against a copy of the database, not the real one.", "id": 2},
+    {"at": 1792200015400, "kind": "tool_start", "callId": "r2", "tool": "Bash", "arg": "pnpm db:migrate --database /tmp/scratch.db", "id": 3},
+    {"at": 1792200015500, "kind": "approval", "approvalId": "r2a", "tool": "Bash", "arg": "pnpm db:migrate --database /tmp/scratch.db", "choices": [{"id": "accept", "label": "Allow", "allow": true}, {"id": "acceptForSession", "label": "Allow for this session", "allow": true}, {"id": "decline", "label": "Decline", "allow": false}], "id": 4}
+  ],
+  "cursor": 4,
+  "streaming": {"id": 1, "from": 0, "text": ""},
+  "options": []
+}

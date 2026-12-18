@@ -159,6 +159,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     static let settle: TimeInterval = 1
     /// Whether the session is in the archive: its transcript is read only and the box gives way to a notice with Resume.
     public internal(set) var archived = false
+    /// The session that started this one when it is a provider run: it takes no message from the person, so the box gives way to a read-only note with a way back to that session.
+    public internal(set) var parentId: String?
     /// What the agent waits for after its turn ended, from the summary of the host's `events`: the header's Subagents and Processes buttons say it.
     public internal(set) var background: [BackgroundTask] = []
     /// The processes the open view launched, for the header's Processes button (the main agent's in the conversation, a subagent's in its view): the ones that run,

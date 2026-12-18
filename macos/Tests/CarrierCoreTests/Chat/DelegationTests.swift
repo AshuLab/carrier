@@ -142,8 +142,8 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
 @Test func theFixtureSessionOfHandOversDrawsOneCardForEachCall() throws {
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(contentsOf: testPaths().root.appendingPathComponent("macos/AppFixture/chat-events-hand-overs.json")))
     let list = handOvers(chatFeed(reply.events))
-    #expect(list.map(\.action) == [.created, .created, .delegated, .delegated, .delegated, .created])
-    #expect(list.map { $0.badge(own: "claude", harness: harness) != nil } == [false, true, true, true, true, false])
+    #expect(list.map(\.action) == [.created, .created, .delegated, .delegated, .delegated, .created, .delegated])
+    #expect(list.map { $0.badge(own: "claude", harness: harness) != nil } == [false, true, true, true, true, false, true])
     #expect(list[2].answer?.hasPrefix("Two minor risks") == true && list[3].answer == "All 2229 tests pass.")
-    #expect(list.map { $0.problem != nil } == [false, false, false, false, true, true])
+    #expect(list.map { $0.problem != nil } == [false, false, false, false, true, true, false])
 }

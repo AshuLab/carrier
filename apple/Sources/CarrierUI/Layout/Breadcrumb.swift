@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -70,3 +71,4 @@ public struct Breadcrumb: View {
         .accessibilityLabel(Copy.explorerPathHidden())
     }
 }
+#endif

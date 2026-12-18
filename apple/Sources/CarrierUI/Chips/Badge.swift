@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -115,3 +116,4 @@ extension Badge where Content == BadgeLabel {
         }
     }
 }
+#endif

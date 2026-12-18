@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -57,3 +58,4 @@ public struct UnderlineTabs<ID: Hashable>: View {
         .fixedSize(horizontal: !fill, vertical: true)
     }
 }
+#endif

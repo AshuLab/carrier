@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import CoreGraphics
 import Testing
@@ -17,3 +18,4 @@ import Testing
     let nearest = (centre * centre * 2).squareRoot() - radius
     #expect(nearest > CGFloat(LayoutMetrics.radius) * 2.0.squareRoot())
 }
+#endif

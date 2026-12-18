@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -56,3 +57,4 @@ public struct BrandLogo: View {
         image.size.height > 0 ? height * image.size.width / image.size.height : 0
     }
 }
+#endif

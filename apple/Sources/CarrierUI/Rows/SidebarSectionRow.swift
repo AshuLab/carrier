@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -72,3 +73,4 @@ public struct SidebarSectionRow<Actions: View, HoverActions: View, Below: View>:
         .accessibilityElement(children: .contain)
     }
 }
+#endif

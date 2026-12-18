@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import Observation
@@ -194,3 +195,4 @@ private struct GlyphKick<Trigger: Equatable>: ViewModifier {
     }
 }
 
+#endif

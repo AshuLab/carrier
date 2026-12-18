@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import QuartzCore
@@ -120,3 +121,4 @@ final class SparkView: LoopHostView {
 
     var animating: Bool { glyph.animation(forKey: "turn") != nil }
 }
+#endif

@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import QuartzCore
@@ -144,3 +145,4 @@ public final class WorkingRingHostView: NSView {
         gradient.add(turn, forKey: Self.key)
     }
 }
+#endif

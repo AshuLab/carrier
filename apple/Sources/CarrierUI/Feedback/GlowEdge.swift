@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import QuartzCore
@@ -174,3 +175,4 @@ final class GlowEdgeView: LoopHostView {
     var turning: Bool { gradient.animation(forKey: "turn") != nil }
     var breathing: Bool { border.animation(forKey: "breathe") != nil }
 }
+#endif

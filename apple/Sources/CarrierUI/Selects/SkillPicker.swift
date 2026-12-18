@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -188,3 +189,4 @@ public struct SkillPickerPanel: View {
         .frame(maxWidth: .infinity).padding(Tokens.Space.s16)
     }
 }
+#endif

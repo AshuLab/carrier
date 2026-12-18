@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -181,3 +182,4 @@ public struct EmptyStateView: View {
         if let other { Button(other.title, action: other.run).buttonStyle(.carrier(.secondary, size: height)) }
     }
 }
+#endif

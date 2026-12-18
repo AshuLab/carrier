@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -20,3 +21,4 @@ public struct FileIconView: View {
         }
     }
 }
+#endif

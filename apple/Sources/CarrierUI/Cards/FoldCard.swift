@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -246,3 +247,4 @@ extension FoldTone {
         }
     }
 }
+#endif

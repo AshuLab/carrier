@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -15,3 +16,4 @@ public struct CheckMarkBox: View {
             .frame(width: 16, height: 16).accessibilityHidden(true)
     }
 }
+#endif

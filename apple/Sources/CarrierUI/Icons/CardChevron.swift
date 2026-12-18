@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -16,3 +17,4 @@ public struct CardChevron: View {
             .frame(width: width).accessibilityHidden(true)
     }
 }
+#endif

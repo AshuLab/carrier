@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 
 /// Tells a view when its window can be seen. The window is kept for the life of the app and ordering it out does not stop an animation, so a view
@@ -20,3 +21,4 @@ import AppKit
 
     deinit { observers.forEach(NotificationCenter.default.removeObserver) }
 }
+#endif

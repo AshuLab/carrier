@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import SwiftUI
@@ -73,3 +74,4 @@ public struct ProjectIcon: View {
         }
     }
 }
+#endif

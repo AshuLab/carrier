@@ -92,7 +92,9 @@ private struct SidebarDivider: View {
         Color.clear
             .contentShape(Rectangle())
             .onGeometryChange(for: Double.self) { $0.frame(in: .named(splitSpace)).minX } action: { left = $0 }
+            #if os(macOS)
             .pointerStyle(shown ? .columnResize : nil)
+            #endif
             .allowsHitTesting(shown)
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .named(splitSpace))

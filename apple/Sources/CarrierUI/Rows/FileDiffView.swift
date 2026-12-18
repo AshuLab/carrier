@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import CarrierCore
 import SwiftUI
@@ -110,3 +111,4 @@ public struct FileDiffView: View {
         }
     }
 }
+#endif

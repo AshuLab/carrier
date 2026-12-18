@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Not generated: the package scheme has no test action, and `Apple-Package` also builds CarrierUI, which does not build for iOS yet. Serial because parallel runs mix the locales of the English and Spanish tests (a "900,0K" for "900.0K"), which the Mac does not do. -->
+<!-- Not generated: the package scheme has no test action, and `Apple-Package` builds every target. Serial because parallel runs mix the locales of the English and Spanish tests (a "900,0K" for "900.0K"), which the Mac does not do. -->
 <Scheme LastUpgradeVersion="1600" version="1.7">
    <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
       <BuildActionEntries>

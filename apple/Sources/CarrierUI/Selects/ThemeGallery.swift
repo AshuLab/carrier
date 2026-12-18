@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -163,3 +164,4 @@ private struct ThemeCellButtonStyle: ButtonStyle {
         }
     }
 }
+#endif

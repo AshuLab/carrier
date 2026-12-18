@@ -1,3 +1,4 @@
+#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -71,3 +72,4 @@ public struct NumberField<Value: Equatable>: View {
         .buttonStyle(.plain).accessibilityLabel(direction < 0 ? Copy.pieceNumberLess() : Copy.pieceNumberMore())
     }
 }
+#endif

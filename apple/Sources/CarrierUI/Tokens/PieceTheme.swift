@@ -1,4 +1,3 @@
-import AppKit
 import CarrierCore
 import Observation
 import SwiftUI
@@ -28,17 +27,10 @@ public struct PieceTheme: Equatable, Sendable {
 
     public var accent: Color { surfaces.accent.map(Color.init) ?? .accentColor }
 
-    /// The accent as numbers, for a piece that has to know how it reads (`SoftPill`): the theme's, or the one the person chose in the Mac's System Settings while
+    /// The accent as numbers, for a piece that has to know how it reads (`SoftPill`): the theme's, or the one the person chose in the system's settings while
     /// the theme has none (what `.tint` carries), as it is in `scheme`.
     public func accentRGBA(_ scheme: ThemeScheme) -> RGBA {
-        if let accent = surfaces.accent { return accent }
-        var system = RGBA(hex: scheme == .dark ? Tokens.Accent.system.dark : Tokens.Accent.system.light)
-        NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
-            if let color = NSColor.controlAccentColor.usingColorSpace(.sRGB) {
-                system = RGBA(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent)
-            }
-        }
-        return system
+        surfaces.accent ?? Self.systemAccent(scheme)
     }
 
     /// The accent a main action is tinted with on glass (the New session pill, the message box's send button): darkened, so white reads on it and it is not as loud as the system's prominent button.
@@ -102,23 +94,5 @@ public struct PieceEnvironment: ViewModifier {
         content
             .environment(\.textScale, TextSize.shared.scale)
             .environment(\.pieceTheme, PieceTheme(surfaces: AppTheme.shared.surfaces, iconWeight: icons.weight, iconSet: icons.set, fileIconSet: icons.fileSet, statesByShape: icons.statesByShape))
-    }
-}
-
-extension IconImages {
-    /// For the AppKit that draws an icon itself (an attachment, a layer): the icon in the set and at the weight now, with `bold` as `Glyph` has it. An SF
-    /// Symbol comes at `pointSize` and the weight as the weight of its font, as `Glyph` draws it.
-    public static func image(_ icon: AppIcon, bold: Bool = false, pointSize: CGFloat = 24) -> NSImage {
-        let style = IconAppearance.shared
-        return image(icon, set: style.set, weight: style.weight, bold: bold, pointSize: pointSize)
-    }
-}
-
-extension Image {
-    /// An icon of the interface to put inside a `Text` (`Text("\(Image(inline: .gitBranch)) main")`), where a view cannot go: sized in points to the text, in
-    /// the set and weight now, and a template, so it takes the color of the text.
-    @MainActor public init(inline icon: AppIcon, size: CGFloat = 11) {
-        let style = IconAppearance.shared
-        self.init(nsImage: IconImages.inline(icon, side: TextSize.shared.scale.size(size), set: style.set, weight: style.weight))
     }
 }

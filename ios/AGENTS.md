@@ -1,7 +1,7 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It opens on the onboarding with no server and on the sessions screen (a placeholder until the list exists) with one, and has no tests of its own (its build and the Simulator are the check; what is not a view is tested in `CarrierCoreTests`).
+It opens on the onboarding with no server and on the sessions screen (a placeholder until the list exists) with one, whose server icon opens the Servers view, and has no tests of its own (its build and the Simulator are the check; what is not a view is tested in `CarrierCoreTests`).
 The only permission it asks for at use is the camera, when Scan code is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings), never at launch.
 Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`) for the lock that is still to come.
 
@@ -20,6 +20,12 @@ A server is looked at with `checkServer` (`CarrierCore`'s `GET /info`: answered,
 The WebSocket does not survive the background: the app calls `HostConnections.foreground(_:)` with the scene phase, so every host is let go on leaving and read again, at once, on coming back.
 Screens read each connection's own state and `updates()` and never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
 
+The Servers view (`Servers/`, `ServersView`) lists every connection with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name, address, version or what is wrong, a swipe that removes after a confirmation, the + (`AddServerView`: `ServerStep` with `heading: false` as a full view) and the app's version at the end.
+The state is `CarrierCore`'s `ServerStanding` (the connection's reach, a look at `/info` for a protocol the app does not speak, `HostConnection.answeredAt` for "Not answering · 2 min ago").
+A server opens `ServerPage`: name, icon and color (`ServerIconColorPicker`, kept as they are tapped), address, how it gets in (a token kept in the Keychain, or "Your device"), Carrier's version and protocol read from `/info` when the page opens, Reconnect, Hide from Sessions and Remove server (its token goes with it).
+Hide from Sessions is `ServerRecord.hidden`, kept in `servers.json` on the device: the server stays connected and listed here, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
+The Security group of Face ID goes between the servers and the version.
+
 ## Fixture mode
 
 `--fixture` starts the app on fake servers and keeps nothing: no Keychain, no file, no network.
@@ -35,6 +41,7 @@ The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneSe
 - `--fixture-empty`: the fake servers run but none is added, so the app opens on the onboarding.
   The server step lists each as a chip whose tap plays scanning its code (`Home server + token` is the code with the token, `lab (older)` a server on protocol 1 for the "different version" state, `build-box` the one that does not answer).
 - `--fixture-step <welcome|needs|server|done>` opens the onboarding on that step.
+- `--fixture-older` adds `lab`, a server on protocol 1, so the Servers view shows "needs an update"; `--fixture-open <servers|server|icon|add|remove>` (with `--fixture-server <name>` for which server) opens the Servers view on that screen, with no tapping.
 - `--fixture-enter "<chip name>"` fills the server step as that scan would and tries it; `--fixture-token <token>` adds a token (`fixture-token` is the right one).
 - For example, `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture --fixture-empty --fixture-step server --fixture-enter "Home server"` shows the token asked.
 A host that plays the gateway is `FixtureGate` in front of the host's WebSocket; a new state of a fixture server goes in `FixtureHosts` and `hosts.json`, never in the app.
@@ -66,6 +73,6 @@ The release workflow does not build the iPhone app.
 
 ## Tree
 
-- `Carrier/`: the app's sources (`Onboarding/`, `Sessions/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Sessions/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces, reached from the Servers view's last row), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

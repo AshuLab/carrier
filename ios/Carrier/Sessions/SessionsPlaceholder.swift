@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Where the app opens with a server added: the sessions' screen, a placeholder until the list exists. The server icon will open the Servers view; for now it shows what each server says of itself.
+/// Where the app opens with a server added: the sessions' screen, a placeholder until the list exists. The server icon opens the Servers view.
 struct SessionsPlaceholder: View {
     let servers: PhoneServers
     @State private var showServers = false
@@ -19,15 +19,7 @@ struct SessionsPlaceholder: View {
                     }
                 }
         }
-        .sheet(isPresented: $showServers) {
-            NavigationStack {
-                Group {
-                    if servers.fixtureMode { Showcase(servers: servers) } else { ScrollView { ServersDebug(connections: servers.connections).padding() } }
-                }
-                .navigationTitle(Copy.phoneServersLabel())
-                .navigationBarTitleDisplayMode(.inline)
-            }
-            .themed()
-        }
+        .task { showServers = servers.fixtureMode && servers.script.open != nil }
+        .sheet(isPresented: $showServers) { ServersView(servers: servers).themed() }
     }
 }

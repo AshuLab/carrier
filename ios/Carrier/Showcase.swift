@@ -2,18 +2,16 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Fixture mode's showcase that the `CarrierUI` pieces reach the phone (the theme, the icons, a card and the animations), under a debug list of the servers; not a product screen.
+/// Fixture mode's showcase that the `CarrierUI` pieces reach the phone (the theme, the icons, a card and the animations), reached from the bottom of the Servers view; not a product screen.
 struct Showcase: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
     @State private var open = true
-    let servers: PhoneServers
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s16) {
                 Text("Carrier").scaledFont(28, weight: .semibold)
-                section(servers.fixtureMode ? "Servers (fixture mode)" : "Servers") { ServersDebug(connections: servers.connections) }
                 section("Theme") {
                     ThemeTile(theme: AppPreferences().theme, scheme: scheme == .dark ? .dark : .light)
                         .frame(maxWidth: 320)

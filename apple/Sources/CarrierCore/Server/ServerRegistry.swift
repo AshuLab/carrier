@@ -12,9 +12,11 @@ public struct ServerRecord: Codable, Equatable, Identifiable, Sendable {
     public var color: HostColor?
     /// The server's own id (`GET /info`), so the same server reached at another address is recognized and not added twice; nil until it has said it.
     public var serverId: String?
+    /// The person hid it from the sessions' list (Hide from Sessions): it stays connected and in the Servers view, kept on this device. The sessions list leaves out the hosts that have it.
+    public var hidden: Bool
 
-    public init(id: UUID = UUID(), name: String, url: URL, icon: HostIcon = .carrier, color: HostColor? = nil, serverId: String? = nil) {
-        (self.id, self.name, self.url, self.icon, self.color, self.serverId) = (id, name, url, icon, color, serverId)
+    public init(id: UUID = UUID(), name: String, url: URL, icon: HostIcon = .carrier, color: HostColor? = nil, serverId: String? = nil, hidden: Bool = false) {
+        (self.id, self.name, self.url, self.icon, self.color, self.serverId, self.hidden) = (id, name, url, icon, color, serverId, hidden)
     }
 
     /// A server kept before it had an icon, or with one this version does not know (written by a newer one), reads as the Carrier mark.
@@ -26,6 +28,7 @@ public struct ServerRecord: Codable, Equatable, Identifiable, Sendable {
         icon = (try? values.decodeIfPresent(HostIcon.self, forKey: .icon)) ?? .carrier
         color = try? values.decodeIfPresent(HostColor.self, forKey: .color)
         serverId = try? values.decodeIfPresent(String.self, forKey: .serverId)
+        hidden = (try? values.decodeIfPresent(Bool.self, forKey: .hidden)) ?? false
     }
 }
 
@@ -193,6 +196,28 @@ public final class ServerRegistry: Sendable {
         backing.withLock { backing in
             guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
             backing.state.servers[index].color = color
+            backing.file.save(backing.state)
+        }
+        changed()
+    }
+
+    /// Changes what a server is called, nothing else; an empty name is the host of its address, as in `add`. Throws `nameTooLong` and changes nothing then. A server that is not in the list is ignored.
+    public func setName(_ name: String, for record: ServerRecord) throws {
+        let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
+        backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
+            backing.state.servers[index].name = typed.isEmpty ? (backing.state.servers[index].url.host ?? record.name) : typed
+            backing.file.save(backing.state)
+        }
+        changed()
+    }
+
+    /// Hides a server from the sessions' list, or shows it again; its connection and its entry in the Servers view stay. A server that is not in the list is ignored.
+    public func setHidden(_ hidden: Bool, for record: ServerRecord) {
+        backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
+            backing.state.servers[index].hidden = hidden
             backing.file.save(backing.state)
         }
         changed()

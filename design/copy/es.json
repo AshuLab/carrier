@@ -1379,6 +1379,8 @@
   "chatSubagentBriefShowLess": "Mostrar menos",
   "chatSubagentBriefExpandSpoken": "Mostrar todo el encargo",
   "chatSubagentBriefCollapseSpoken": "Plegar el encargo",
+  "chatRunReadOnly": "Esta ejecución es de solo lectura.",
+  "chatRunFallback": "Ejecución",
   "chatSubagentReadOnly": "El trabajo del subagente es de solo lectura.",
   "chatSubagentTitleSpoken": "Subagente {title}",
   "chatSubagentResult": "Resultado",

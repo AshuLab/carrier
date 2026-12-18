@@ -73,7 +73,7 @@ struct PanelView: View {
         if let epic { return "\(epic.subject.repo.split(separator: "/").last ?? "") #\(epic.subject.issue)" }
         switch model.shell.selection {
         case .sessions: return Copy.sidebarSessions()
-        case .session: return openSession.map { conversationTitle($0) } ?? Copy.epicsPanelSession()
+        case .session: return openSession.map { conversationTitle($0) } ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).title } ?? Copy.epicsPanelSession()
         case .newSession: return Copy.sessionsNew()
         case .terminals: return Copy.epicsPanelTerminal()
         case .terminal(let id): return terminalStore.standaloneTerminal(id: id)?.title() ?? Copy.epicsPanelTerminal()
@@ -108,11 +108,14 @@ struct PanelView: View {
         return model.sessions.rows.first { $0.key == key }
     }
 
+    /// The row of the session that started the open provider run.
+    private func parentRow(of run: OpenRun) -> SessionRow? { model.sessions.rows.first { $0.key == run.parent } }
+
     var subtitle: String {
         switch model.shell.selection {
         case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? ""
         case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
-        case .session: openSession.map(conversationSubtitle) ?? ""
+        case .session: openSession.map(conversationSubtitle) ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).subtitle } ?? ""
         case .terminals: terminalsSubtitle(count: terminalStore.standaloneTerminals().count)
         case .terminal(let id): terminalStore.standaloneTerminal(id: id)?.subtitle() ?? ""
         case .archive: archivePage(model.sessions.rows, by: archiveSort, query: "").subtitle
@@ -208,7 +211,7 @@ struct PanelView: View {
                         } else if shell.selection == .newSession {
                             NewSessionView(model: model.newSession, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
                         } else if case .session(let key) = shell.selection {
-                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, forked: { shell.selection = .session($0) }) { plan in
+                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run, forked: { shell.selection = .session($0) }) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(key)

@@ -5,7 +5,7 @@ import SwiftUI
 /// The subagent view (docs/glossary.md): the brief the subagent was given as a glass card at the top of the flow, then its calls, thoughts and messages
 /// as flow items, drawn by the views the main agent's are (`FlowItemView`, so the same live line and chip; any subagents it launched are nested
 /// under it in the header's Subagents list). It takes `SubagentWork` and not a session, so the epic's slice card can show it from its own items.
-/// Nothing can be typed to a subagent: the place of the message box holds `SubagentNote`.
+/// Nothing can be typed to a subagent: the place of the message box holds `ReadOnlyNote`.
 struct SubagentView: View {
     let work: SubagentWork
     /// The window's header says the rest of `work.header`; the note's Back button leaves for the conversation, or the Agent output tab.
@@ -43,7 +43,7 @@ struct SubagentView: View {
         ScrollView { flow }
         .defaultScrollAnchor(.top)
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            SubagentNote(backToChat: backToChat, backTitle: backTitle)
+            ReadOnlyNote(words: Copy.chatSubagentReadOnly(), backToChat: backToChat, backTitle: backTitle)
                 .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
                 .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
         }
@@ -175,15 +175,16 @@ private struct BriefCardLayout: Layout {
     }
 }
 
-/// The message box's place in a subagent view: the read-only note and the way back to the conversation.
-private struct SubagentNote: View {
+/// The message box's place in a view the person only reads, a subagent's or a provider run's: the read-only note and the way back to the conversation.
+struct ReadOnlyNote: View {
+    let words: String
     let backToChat: () -> Void
     let backTitle: String
 
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
             Glyph(.lock, size: 12).foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(Copy.chatSubagentReadOnly()).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1)
+            Text(words).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 8)
             Button(action: backToChat) { Label(backTitle, icon: .chevronLeft) }
                 .buttonStyle(.carrier(.secondary, size: .regular))

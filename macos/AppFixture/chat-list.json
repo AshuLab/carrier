@@ -456,7 +456,12 @@
       "createdAgo": 3600000,
       "lastActiveAgo": 120000,
       "archived": false,
-      "live": true
+      "live": true,
+      "children": [
+        {"id": "b4000000-0000-4000-8000-0000000000d1", "agent": "codex", "harness": "codex", "state": "idle", "title": "Review the diff and tell me the risks", "level": 1, "needsPerson": false, "lastOutcome": "ok"},
+        {"id": "b4000000-0000-4000-8000-0000000000d2", "agent": "codex", "harness": "codex", "state": "waiting_approval", "title": "Apply the migration to a scratch database and report what changed", "level": 1, "needsPerson": true},
+        {"id": "b4000000-0000-4000-8000-0000000000d3", "agent": "claude-beta", "harness": "claude", "state": "idle", "title": "Run the tests of the chat and list what fails", "level": 1, "needsPerson": false, "lastOutcome": "ok"}
+      ]
     }
   ]
 }

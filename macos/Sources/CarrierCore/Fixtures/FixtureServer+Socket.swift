@@ -93,6 +93,19 @@ extension FixtureServer {
         return body()
     }
 
+    /// The row of a listed session, or the one of a provider run (a child a listed session holds in `children`, which the list leaves out as the host's does) with its parent named. Call it with the lock held.
+    func listedOrChild(_ session: String) -> [String: Any]? {
+        if let listed = chatSessions.first(where: { $0["id"] as? String == session }) { return listed }
+        for parent in chatSessions {
+            guard var child = (parent["children"] as? [[String: Any]])?.first(where: { $0["id"] as? String == session }) else { continue }
+            child["parentSessionId"] = parent["id"]
+            child["live"] = true
+            child["archived"] = false
+            return child
+        }
+        return nil
+    }
+
     static func line(_ text: String) -> Data { Data((text + "\n").utf8) }
 
     func send(_ data: Data, to fd: Int32) -> Bool {

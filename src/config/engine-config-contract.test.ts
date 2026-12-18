@@ -33,8 +33,8 @@ test.each(cases)('the engine says $field = $value is valid: $valid', ({ field, v
   expect(schema.safeParse(value).success).toBe(valid);
 });
 
-test('the defaults and the cases equal macos/Tests/Fixtures/engine-config.json', () => {
-  const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-config.json', import.meta.url));
+test('the defaults and the cases equal apple/Tests/Fixtures/engine-config.json', () => {
+  const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/engine-config.json', import.meta.url));
   const json = `${JSON.stringify({ defaults, cases }, null, 2)}\n`;
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
   expect(json).toBe(readFileSync(file, 'utf8'));

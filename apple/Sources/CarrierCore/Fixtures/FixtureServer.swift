@@ -7,7 +7,7 @@ public enum FixtureError: Error, Equatable {
 }
 
 /// A fake Carrier for the app's `--fixture` mode: a control server on a temporary socket that answers the snapshot and the
-/// requests from the golden files (macos/Tests/Fixtures), and `availableRepos` with a made-up list, so the app is exercised through its real client path with no engine.
+/// requests from the golden files (apple/Tests/Fixtures), and `availableRepos` with a made-up list, so the app is exercised through its real client path with no engine.
 /// A second socket, `<home>/sessions/state/sessions.sock`, is a fake sessions service: `agents` and `list` from `chat-agents.json` and `chat-list.json`,
 /// `events` from the `chat-events-*.json` files (each names its session; a listed session with none has no events) with the approvals
 /// asked and not answered as pending, `answer`, which records the answer as an event, `archive` and `delete` on the listed sessions

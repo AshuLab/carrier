@@ -4,7 +4,7 @@ import Foundation
 /// `Contents/Resources` where `build-app.sh` puts it, and it traps when it finds nothing, so the packaged app crashed on
 /// the first icon. Look in `Contents/Resources` first; `Bundle.module` stays the answer for `swift run` and the tests.
 let carrierResources: Bundle = {
-    if let url = Bundle.main.resourceURL?.appendingPathComponent("Carrier_CarrierCore.bundle"),
+    if let url = Bundle.main.resourceURL?.appendingPathComponent("Apple_CarrierCore.bundle"),
         let bundle = Bundle(url: url)
     {
         return bundle

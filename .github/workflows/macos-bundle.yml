@@ -22,8 +22,9 @@ on:
       - 'macos/terminal/LICENSE-libghostty-vt'
       - 'macos/scripts/**'
       - 'macos/Resources/**'
-      - 'macos/Tests/Fixtures/**'
-      - 'macos/Sources/*/Resources/**'
+      - 'apple/Tests/Fixtures/**'
+      - 'apple/Sources/*/Resources/**'
+      - 'apple/Package.swift'
       - 'THIRD-PARTY-NOTICES.md'
       - '.github/workflows/macos-bundle.yml'
   workflow_dispatch:

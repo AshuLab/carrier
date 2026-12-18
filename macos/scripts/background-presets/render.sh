@@ -1,10 +1,10 @@
 #!/bin/bash
 # Dev tool, not part of the build: draws the 12 factory backgrounds of index.html with headless Chrome and writes them as 2560 x 1600 JPEGs to
-# Sources/CarrierCore/Resources/BackgroundPresets/<id>.jpg, which are committed. Run it after changing a color in index.html; needs Google Chrome.
+# ../apple/Sources/CarrierCore/Resources/BackgroundPresets/<id>.jpg, which are committed. Run it after changing a color in index.html; needs Google Chrome.
 set -euo pipefail
 cd "$(dirname "$0")"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-OUT="../../Sources/CarrierCore/Resources/BackgroundPresets"
+OUT="../../../apple/Sources/CarrierCore/Resources/BackgroundPresets"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"

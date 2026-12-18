@@ -20,8 +20,8 @@ import Testing
     }
 
     @Test func noViewSetsAFontSizeByHand() throws {
-        let sources = testPaths().sources
-        let found = try Self.offenders(in: sources, minimum: 100)
+        let paths = testPaths()
+        let found = try [paths.sources, paths.appleSources].flatMap { try Self.offenders(in: $0, minimum: 100) }
         #expect(found.isEmpty, "Set by hand, take the size from the type scale (.scaledFont):\n\(found.joined(separator: "\n"))")
     }
 

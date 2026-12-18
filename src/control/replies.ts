@@ -3,8 +3,8 @@ import type { EpicOptions, PanelAgent, PanelReviewers, UnansweredObservations } 
 import type { executionStates } from '../storage/executions.ts';
 import type { AgentFailure } from '../execution/agent-runner.ts';
 
-// What the new control requests answer in `data`. The macOS app has matching types (macos/Sources/CarrierCore/Replies.swift)
-// and decodes the golden files macos/Tests/Fixtures/reply-*.json, written by replies.test.ts. Times are ms since epoch.
+// What the new control requests answer in `data`. The macOS app has matching types (apple/Sources/CarrierCore/Replies.swift)
+// and decodes the golden files apple/Tests/Fixtures/reply-*.json, written by replies.test.ts. Times are ms since epoch.
 
 /** One row of an execution's output. A tool call is two immutable events joined by `callId`: the app merges them. */
 export type ExecEvent = {

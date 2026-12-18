@@ -1,7 +1,7 @@
 import Foundation
 
 // The engine's `PanelSnapshot` (src/status/types.ts), field for field. Times are ms since epoch.
-// macos/Tests/Fixtures/snapshot.json, written by the engine's test, is what the tests decode.
+// apple/Tests/Fixtures/snapshot.json, written by the engine's test, is what the tests decode.
 // Every field the redesign added is optional: an engine that predates it sends none of them (snapshot-old-engine.json).
 
 public struct PanelSnapshot: Codable, Equatable, Sendable {

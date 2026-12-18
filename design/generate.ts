@@ -36,11 +36,11 @@ export function copyOutputs(paths: { swift: string; catalog: string; typescript:
  * The tokens', the preferences' and the copy's Swift are written, with the copy catalog; the TypeScript (and the tokens' CSS) are emitted and tested but written nowhere until a web front-end exists.
  */
 export const outputs: Output[] = [
-  { path: 'macos/Sources/CarrierCore/Theme/Tokens.generated.swift', render: (sources) => emitTokensSwift(sources.tokens) },
-  { path: 'macos/Sources/CarrierCore/Settings/Preferences.generated.swift', render: (sources) => emitPreferencesSwift(sources.preferences) },
-  { path: 'macos/Sources/CarrierCore/Copy/Copy.generated.swift', render: (sources) => emitSwift(sources.copy) },
-  { path: 'macos/Sources/CarrierCore/Copy/TextShapes.generated.swift', render: (sources) => emitTextShapes(sources.copy) },
-  { path: 'macos/Sources/CarrierCore/Resources/Localizable.xcstrings', render: (sources) => emitCatalog(sources.copy) },
+  { path: 'apple/Sources/CarrierCore/Theme/Tokens.generated.swift', render: (sources) => emitTokensSwift(sources.tokens) },
+  { path: 'apple/Sources/CarrierCore/Settings/Preferences.generated.swift', render: (sources) => emitPreferencesSwift(sources.preferences) },
+  { path: 'apple/Sources/CarrierCore/Copy/Copy.generated.swift', render: (sources) => emitSwift(sources.copy) },
+  { path: 'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift', render: (sources) => emitTextShapes(sources.copy) },
+  { path: 'apple/Sources/CarrierCore/Resources/Localizable.xcstrings', render: (sources) => emitCatalog(sources.copy) },
 ];
 
 export const REPOSITORY_ROOT = join(import.meta.dirname, '..');

@@ -10,7 +10,7 @@ import { ChatRefused, textCode } from './runner.ts';
 // or where a helper's reason has `code: '<code>'` (`refusedFor` throws it; `config/problems.ts` gives a config problem its parameters),
 // which is also how a notice, a preparation step, a clone's error, a cleanup's reason, a provider's problem, a usage message and the reason an epic needs a human carry theirs.
 const root = fileURLToPath(new URL('../', import.meta.url));
-const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/text-codes.json', import.meta.url));
+const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/text-codes.json', import.meta.url));
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -117,7 +117,7 @@ function found(): Found[] {
 
 type Golden = Record<string, { params: Record<string, string | number> }>;
 
-test('macos/Tests/Fixtures/text-codes.json lists every code a refusal can carry, with an example of its parameters', () => {
+test('apple/Tests/Fixtures/text-codes.json lists every code a refusal can carry, with an example of its parameters', () => {
   const all = found();
   expect(all.length).toBeGreaterThan(100);
   const keysByCode = new Map<string, string[]>();

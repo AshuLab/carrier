@@ -701,7 +701,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     live.state = state;
     updateRow(sessionId, { state, lastActiveAt: clock.now(), ...nativeIdOf(live.conversation) });
     armIdle(sessionId, live);
-    if (state === 'idle') wakeCreatorSoon(sessionId); // what its sessions' ends owe it is told once it is idle
+    if (state === 'idle') {
+      waitingOn.delete(sessionId); // a session_wait still open here was abandoned with its turn: the answer it would have had is a wake now
+      wakeCreatorSoon(sessionId); // what its sessions' ends owe it is told once it is idle
+    }
   };
   /** Stores what was said or done and answers the event's id, or nothing for one that is not kept. */
   const store = (sessionId: string, event: ChatEvent | StepEvent) => {
@@ -809,26 +812,27 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const release = () => {
       for (const id of targetIds) held.set(id, (held.get(id) ?? 1) - 1);
       for (const [id, count] of held) if (count === 0) held.delete(id);
-      if (held.size === 0) waitingOn.delete(creatorId);
+      if (held.size === 0 && waitingOn.get(creatorId) === held) waitingOn.delete(creatorId);
     };
     done.then(release, release);
   };
   /** The notice a creator that cannot be woken gets of how a session it created ended. */
   const noticeOfEnd = (creatorId: string, { code, params, session, text }: Pick<Extract<ChatEvent, { kind: 'wake' }>, 'code' | 'params' | 'session' | 'text'>) => store(creatorId, { kind: 'notice', text, code, params, session });
   const waking = new Set<string>();
+  let lastWakeAt = 0; // wakes of one millisecond keep the order they ended in
   /**
    * Gives a creator the wakes it is owed, all in one turn and in the order the sessions ended, once it is idle with its agent open: a closed one is reopened, a busy one waits (this runs again when it is idle).
    * An archived creator gets notices instead, and a delivery that fails does too. Delivering takes the pending wakes off in the same step, so none is told twice.
    */
   const wakeCreator = async (creatorId: string): Promise<void> => {
-    if (waking.has(creatorId) || !exists(creatorId)) return;
+    if (waking.has(creatorId) || closed || !exists(creatorId)) return; // a microtask after the host closed finds no database
     const owed = () => db.select({ id: sessions.id, wake: sessions.creatorWake }).from(sessions).where(and(eq(sessions.createdBySessionId, creatorId), isNotNull(sessions.creatorWake))).all()
-      // shortcut: ties in the millisecond keep the order of the table, not of the ends; upgrade if two ends in one tick ever matter
       .sort((a, b) => a.wake!.at - b.wake!.at);
-    const settle = (pending: ReturnType<typeof owed>, notices: boolean) => {
+    /** Takes the wakes off and leaves each as a notice. */
+    const settle = (pending: ReturnType<typeof owed>) => {
       for (const { id, wake } of pending) {
         db.update(sessions).set({ creatorWake: null }).where(eq(sessions.id, id)).run();
-        if (notices) noticeOfEnd(creatorId, wake!.event);
+        noticeOfEnd(creatorId, wake!.event);
       }
     };
     const unable = () => {
@@ -836,7 +840,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return found.plan !== null || deleting.has(creatorId) || [switching, restoring, starting, reopening, sending].some((busy) => busy.has(creatorId));
     };
     if (owed().length === 0) return;
-    if (row(creatorId).archived) return settle(owed(), true);
+    if (row(creatorId).archived) return settle(owed());
     if (unable()) return;
     waking.add(creatorId);
     try {
@@ -844,19 +848,18 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const pending = owed();
       const live = lives.get(creatorId);
       if (pending.length === 0 || !exists(creatorId)) return;
-      if (row(creatorId).archived) return settle(pending, true);
+      if (row(creatorId).archived) return settle(pending);
       if (live === undefined || live.state !== 'idle' || live.turn !== undefined || unable()) return;
       try {
         const text = pending.map(({ wake }) => wake!.text).join('\n\n');
-        deliver(creatorId, live, text, text, undefined, { byPerson: true, wake: pending.map(({ wake }) => wake!.event) });
-        settle(pending, false);
+        deliver(creatorId, live, text, text, undefined, { byPerson: true, wake: pending.map(({ wake }) => wake!.event) }); // it takes them off in the transaction that stores them
       } catch (error) {
         log.error('waking the creator of a session failed, so it is told in a notice', error, { creatorId });
-        settle(pending, true);
+        settle(pending);
       }
     } catch (error) {
       log.error('reopening the creator of a session to wake it failed, so it is told in a notice', error, { creatorId });
-      settle(owed(), true);
+      settle(owed());
     } finally {
       waking.delete(creatorId);
     }
@@ -882,7 +885,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       : { kind: 'wake', code: 'session.notice.createdFailed', params: { title }, outcome: 'failed', ...rest };
     if (row(createdBySessionId).archived || (waitingOn.get(createdBySessionId)?.get(sessionId) ?? 0) > 0) return void noticeOfEnd(createdBySessionId, event);
     const text = `This message was written by the agent of the session "${title}" (id ${sessionId}), which you created, not typed by the person. That session ${outcome}${said === '' ? '.' : stopped === undefined ? `. Its answer:\n\n${said}` : `. ${said}`}`;
-    db.update(sessions).set({ creatorWake: { at: clock.now(), text, event } }).where(eq(sessions.id, sessionId)).run();
+    db.update(sessions).set({ creatorWake: { at: (lastWakeAt = Math.max(clock.now(), lastWakeAt + 1)), text, event } }).where(eq(sessions.id, sessionId)).run();
     void wakeCreator(createdBySessionId);
   };
   /** The first task of a created session ends when it is idle after a turn with none of its own agent work running (ADR 0099): a turn that ended before its subagents did is not yet. */
@@ -1189,7 +1192,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     live.cancelFollowUp = undefined;
     live.turn = openTurn(byPerson);
     const hand = () => {
-      for (const stored of Array.isArray(wake) ? wake : [wake]) store(sessionId, stored ?? { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
+      for (const stored of Array.isArray(wake) ? wake : [wake]) {
+        store(sessionId, stored ?? { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
+        if (stored !== undefined) db.update(sessions).set({ creatorWake: null }).where(eq(sessions.id, stored.session)).run(); // stored whole or not at all, and told once
+      }
       touch(sessionId, live, 'working');
       live.conversation.send(text, invoked);
     };
@@ -2735,6 +2741,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (archived) await settle(sessionId, 'archive');
       else row(sessionId);
       updateRow(sessionId, { archived, ...(archived === false && { lastActiveAt: clock.now(), keptAt: null }) });
+      if (archived) wakeCreatorSoon(sessionId); // the wakes it was owed become notices
       return {};
     },
 
@@ -2960,6 +2967,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /** Whether a typed worktree name is valid and free. */
     checkName: async ({ folder, name }: { folder: string; name: string }) => checkName(git, checkFolder(folder, carrierHome()), name),
 
+    /** Delivers the wakes that were pending when the host stopped (ADR 0099), closed creators reopened: the host calls it once its MCP is up, or a reopened creator would get none. */
+    wakePending() {
+      for (const { id } of db.selectDistinct({ id: sessions.createdBySessionId }).from(sessions).where(isNotNull(sessions.creatorWake)).all()) wakeCreatorSoon(id!);
+    },
+
     /** Closes every live session: the host's stop. */
     async closeAll() {
       closed = true;
@@ -2969,8 +2981,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       await Promise.all(snapshotting.values()); // their rows are written before the database closes
     },
   };
-  // A wake that was pending when the host stopped is delivered now (ADR 0099): the creators it is owed to, closed ones reopened.
-  for (const { id } of db.selectDistinct({ id: sessions.createdBySessionId }).from(sessions).where(isNotNull(sessions.creatorWake)).all()) wakeCreatorSoon(id!);
   return api;
 }
 

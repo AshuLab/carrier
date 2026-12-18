@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
+  A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.
 - An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
 - When a session an agent created ends its first task, the agent that created it gets one turn with the answer, and is never woken again by that session.
   A creator closed for being idle is reopened for it.

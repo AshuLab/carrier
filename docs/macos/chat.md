@@ -151,6 +151,7 @@ The words are `SessionReach.kindWords`, `badge`, `runsOn`, `whereWords` and `per
 `provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` are not drawn as calls (one that fails is): what they answer is the row above.
 A transcript written before those names (`delegate_*`, `sessions`) keeps them, and the app draws those calls as plain tool calls, with no card and no line.
 The link of a created session opens it as any conversation, with its message box.
+A created session works in the project its creator named with `project` (one of the registered projects, which `project_list` lists), or in the creator's repository when none is named.
 The link of a provider run opens the run (a child session, which the list leaves out: the summary of its `events` names `parentSessionId`, `SessionFacts`, `ConversationModel.parentId`) as a conversation with its whole transcript, and where the message box would be a `ReadOnlyNote`: "This run is read-only." and a ‹ Back to chat button, which opens the session that started it.
 Nothing can be typed to a run, but an approval it waits for is the card above that note, answered as in any session.
 The window's header names the run by its task (the title of its summary, "Run" with none) with the title of the session that started it under it, and offers no Archive or Rename (`WindowShell.run`, `runHeader`).

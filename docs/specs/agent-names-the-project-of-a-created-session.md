@@ -22,7 +22,7 @@ A hidden project is not listed.
 `session_create` takes an optional `project`, a name or a folder.
 The host resolves it against `projects.json` at each call, so a project added a minute ago works and one removed does not.
 A name is matched against the listed projects; a folder is matched exactly against every entry, hidden ones included, since hiding is a tidy-up and not a secret.
-The host refuses with `project.unknown` what is not an entry, with `project.ambiguous` (and the folders) a name two entries share, and with `project.folder-gone` an entry whose folder no longer exists.
+The host refuses with `project.unknown` what is not an entry, with `project.ambiguous` (and the folders) a name two entries share, and with `project.folderGone` an entry whose folder no longer exists.
 A folder that exists but is not a project is never accepted: an allowlist, not a path the agent may pick.
 
 Without `project` the call is as today.
@@ -39,7 +39,7 @@ The card the Mac chat draws for a created session says where it works ("In this 
 
 1. An agent can list the projects - done when `project_list` returns name, folder, tags, repository and folder-present for each entry of `projects.json`, and leaves out a hidden one - seam: the sessions MCP tool called through `src/sessions/mcp.test.ts`.
 2. An agent can create a session in a named project - done when `session_create` with `project` set to a listed name, or to its folder, creates the session in that project: a worktree from the default branch in a repository, the shared folder otherwise - seam: `sessions.test.ts` (`createSession` over the fakes) and the tool in `mcp.test.ts`.
-3. A folder that is not a listed project is refused - done when `project.unknown` comes back for a path that exists but is no entry and for a name that matches nothing, no session is created, and an entry whose folder is gone returns `project.folder-gone` - seam: `mcp.test.ts`.
+3. A folder that is not a listed project is refused - done when `project.unknown` comes back for a path that exists but is no entry and for a name that matches nothing, no session is created, and an entry whose folder is gone returns `project.folderGone` - seam: `mcp.test.ts`.
 4. A shared name asks for the folder - done when two entries with one name return `project.ambiguous` with both folders, and the folder resolves it - seam: `mcp.test.ts`.
 5. A hidden project resolves by its exact folder and never by name - done when the folder of a hidden entry creates the session and its name returns `project.unknown` - seam: `mcp.test.ts`.
 6. Without `project` nothing changes - done when the existing `session_create` tests pass untouched - seam: the existing `mcp.test.ts` and `sessions.test.ts` cases.

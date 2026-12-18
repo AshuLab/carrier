@@ -1,5 +1,6 @@
 import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { ForkPlan, Plan } from './plan.ts';
+import type { ChatEvent } from './runner.ts';
 import type { StartState } from './snapshot.ts';
 
 export const sessionStates = ['working', 'waiting_approval', 'idle', 'preparing'] as const;
@@ -40,13 +41,15 @@ export const sessions = sqliteTable(
     prChecks: text({ enum: ['passing', 'failing', 'pending'] }),
     prCheckedAt: integer(), // ms since epoch: when GitHub last said how it is; a merged or closed one is not asked again
     parentSessionId: text().references((): AnySQLiteColumn => sessions.id), // set for a child session, started by a delegation of that session
-    delegationRequestId: text(), // the `requestId` of the `delegate_start` that made this child, so a retry returns it; never in a summary
+    delegationRequestId: text(), // the `requestId` of the `provider_run_start` that made this child, so a retry returns it; never in a summary
     forkedFromSessionId: text(), // set for a fork: its source, which may be deleted since
     forkedAtEventId: integer(), // the source's `turn_end` event it was cut at
     forkPending: text({ mode: 'json' }).$type<{ nativeId: string | null; turnId: string }>(), // what to fork from at each open, until the fork has a conversation of its own
     reaches: text({ mode: 'json' }).$type<string[]>(), // the sessions this one may read and drive: the ones the person named in it and the ones it created (ADR 0089)
     createdBySessionId: text(), // set for a session another one created, which may be deleted since
     creatorRequestId: text(), // the `requestId` of the `session_create` that made it, so a retry returns it
+    creatorTold: integer({ mode: 'boolean' }).notNull().default(false), // set once, when the creator (or the parent of a provider run) was told how this session's first task, or the run's one task, ended (ADR 0099, 0101)
+    creatorWake: text({ mode: 'json' }).$type<{ at: number; text: string; event: Extract<ChatEvent, { kind: 'wake' }> }>(), // the wake this session's end owes its creator or parent, until a turn of theirs took it or a wait answered it (ADR 0099, 0101); `at` orders the ones that wait
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
     startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
   },

@@ -5614,6 +5614,23 @@
         }
       }
     },
+    "chatCallSpokenNoSubject %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "chatChipEdit": {
       "extractionState": "manual",
       "localizations": {
@@ -5661,6 +5678,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar"
+          }
+        }
+      }
+    },
+    "chatChipSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión"
           }
         }
       }
@@ -6496,6 +6530,57 @@
         }
       }
     },
+    "chatCreatedSessionOpensHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la sesión"
+          }
+        }
+      }
+    },
+    "chatCreatedSessionsCountsSpoken %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions, %1$lld running, %2$lld finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones, %1$lld en marcha, %2$lld terminadas"
+          }
+        }
+      }
+    },
+    "chatCreatedSessionsListSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
+          }
+        }
+      }
+    },
     "chatDecidedAnswered": {
       "extractionState": "manual",
       "localizations": {
@@ -6642,23 +6727,6 @@
         }
       }
     },
-    "chatDelegationAnswer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Answer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respuesta"
-          }
-        }
-      }
-    },
     "chatDelegationAsks": {
       "extractionState": "manual",
       "localizations": {
@@ -6710,67 +6778,6 @@
         }
       }
     },
-    "chatDelegationNeedCount %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg needs you"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg need you"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg te necesita"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg te necesitan"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "chatDelegationNeedsYou": {
       "extractionState": "manual",
       "localizations": {
@@ -6818,23 +6825,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delegado"
-          }
-        }
-      }
-    },
-    "chatDelegationUsageLimit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usage limit"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Límite de uso"
           }
         }
       }
@@ -7202,6 +7192,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ejecutando %1$@"
+          }
+        }
+      }
+    },
+    "chatDoingSession %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo %1$@"
+          }
+        }
+      }
+    },
+    "chatDoingSessionList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listing sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listando las sesiones"
+          }
+        }
+      }
+    },
+    "chatDoingSessionSend %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviando a %1$@"
+          }
+        }
+      }
+    },
+    "chatDoingSessionSendUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviando a una sesión"
+          }
+        }
+      }
+    },
+    "chatDoingSessionStop %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frenando %1$@"
+          }
+        }
+      }
+    },
+    "chatDoingSessionStopUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frenando una sesión"
+          }
+        }
+      }
+    },
+    "chatDoingSessionUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo una sesión"
           }
         }
       }
@@ -7899,6 +8008,312 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabajando"
+          }
+        }
+      }
+    },
+    "chatHandBackAnswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answered"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respondió"
+          }
+        }
+      }
+    },
+    "chatHandBackMessageAnswered %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", a session or run that this chat started, answered:\n\n%2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", una sesión o ejecución que este chat inició, respondió:\n\n%2$@"
+          }
+        }
+      }
+    },
+    "chatHandBackMessageFailed %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", a session or run that this chat started, failed:\n\n%2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", una sesión o ejecución que este chat inició, falló:\n\n%2$@"
+          }
+        }
+      }
+    },
+    "chatHandBackRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read in this chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leído en este chat"
+          }
+        }
+      }
+    },
+    "chatHandBackReadIt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read it in this chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leerlo en este chat"
+          }
+        }
+      }
+    },
+    "chatHandBackReadItBusy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent is working, so it cannot be sent yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente está trabajando, así que aún no se puede enviar"
+          }
+        }
+      }
+    },
+    "chatHandBackSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to this chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado a este chat"
+          }
+        }
+      }
+    },
+    "chatHandBackViewRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver ejecución"
+          }
+        }
+      }
+    },
+    "chatHandBackWaiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chat is waiting for it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este chat lo está esperando"
+          }
+        }
+      }
+    },
+    "chatHandOverPermissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permisos"
+          }
+        }
+      }
+    },
+    "chatHandOverPermissionsRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chat's level"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nivel de este chat"
+          }
+        }
+      }
+    },
+    "chatHandOverPermissionsSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chat's level, or the default for new sessions if that is higher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nivel de este chat, o el predeterminado de las sesiones nuevas si es mayor"
+          }
+        }
+      }
+    },
+    "chatHandOverRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar en"
+          }
+        }
+      }
+    },
+    "chatHandOverRunsOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ejecuta en"
+          }
+        }
+      }
+    },
+    "chatHandOverSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión"
+          }
+        }
+      }
+    },
+    "chatHandOverWhere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where it works"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dónde trabaja"
+          }
+        }
+      }
+    },
+    "chatHandOverWhereRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the folder of this chat, and it ends with this chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la carpeta de este chat, y termina con este chat"
+          }
+        }
+      }
+    },
+    "chatHandOverWhereSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this repository, in a worktree of its own"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este repositorio, en un worktree propio"
           }
         }
       }
@@ -9154,6 +9569,57 @@
         }
       }
     },
+    "chatProviderRunOpensHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la ejecución"
+          }
+        }
+      }
+    },
+    "chatProviderRunsCountsSpoken %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider runs, %1$lld running, %2$lld finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuciones de proveedor, %1$lld en marcha, %2$lld terminadas"
+          }
+        }
+      }
+    },
+    "chatProviderRunsListSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider runs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuciones de proveedor"
+          }
+        }
+      }
+    },
     "chatQuestionBack": {
       "extractionState": "manual",
       "localizations": {
@@ -9443,40 +9909,6 @@
         }
       }
     },
-    "chatReachCreated": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Session created"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesión creada"
-          }
-        }
-      }
-    },
-    "chatReachDelegated": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delegated to"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delegó a"
-          }
-        }
-      }
-    },
     "chatReachFolded": {
       "extractionState": "manual",
       "localizations": {
@@ -9517,13 +9949,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions that are working"
+            "value": "List sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones trabajando"
+            "value": "Listar sesiones"
           }
         }
       }
@@ -9589,19 +10021,19 @@
         }
       }
     },
-    "chatReachNoneWorking": {
+    "chatReachNoSessions": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No other session is working"
+            "value": "No other session"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna otra sesión está trabajando"
+            "value": "Ninguna otra sesión"
           }
         }
       }
@@ -9652,7 +10084,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leyó"
+            "value": "Leer"
           }
         }
       }
@@ -9663,13 +10095,74 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Message sent to"
+            "value": "Send to"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mensaje enviado a"
+            "value": "Enviar a"
+          }
+        }
+      }
+    },
+    "chatReachSessions %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg session"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sessions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sesión"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sesiones"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9680,13 +10173,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stopped"
+            "value": "Stop"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frenó"
+            "value": "Frenar"
           }
         }
       }
@@ -10127,6 +10620,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "detenida"
+          }
+        }
+      }
+    },
+    "chatRunFallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecución"
+          }
+        }
+      }
+    },
+    "chatRunReadOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This run is read-only."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ejecución es de solo lectura."
           }
         }
       }
@@ -12388,6 +12915,250 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg búsquedas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatSummarySessionLists %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg session list"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg session lists"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lista de sesiones"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg listas de sesiones"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatSummarySessionsRead %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg session read"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sessions read"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sesión leída"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sesiones leídas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatSummarySessionsSent %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg message sent"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg messages sent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg mensaje enviado"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg mensajes enviados"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatSummarySessionsStopped %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg session stopped"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sessions stopped"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sesión frenada"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sesiones frenadas"
                     }
                   }
                 }
@@ -90162,13 +90933,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child session cannot start children of its own"
+            "value": "A provider run cannot start provider runs of its own"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión hija no puede iniciar hijas propias"
+            "value": "Una ejecución de proveedor no puede iniciar ejecuciones de proveedor propias"
           }
         }
       }
@@ -90179,13 +90950,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be archived"
+            "value": "This provider run belongs to its parent session and cannot be archived"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede archivar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede archivar"
           }
         }
       }
@@ -90196,13 +90967,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be deleted"
+            "value": "This provider run belongs to its parent session and cannot be deleted"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede eliminar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede eliminar"
           }
         }
       }
@@ -90213,13 +90984,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be forked"
+            "value": "This provider run belongs to its parent session and cannot be forked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede hacer un fork de ella"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede hacer un fork de ella"
           }
         }
       }
@@ -90230,13 +91001,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be changed"
+            "value": "This provider run belongs to its parent session and cannot be changed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede cambiar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede cambiar"
           }
         }
       }
@@ -90247,13 +91018,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be renamed"
+            "value": "This provider run belongs to its parent session and cannot be renamed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede renombrar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede renombrar"
           }
         }
       }
@@ -90264,13 +91035,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be restored"
+            "value": "This provider run belongs to its parent session and cannot be restored"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede restaurar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede restaurar"
           }
         }
       }
@@ -90281,13 +91052,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be resumed"
+            "value": "This provider run belongs to its parent session and cannot be resumed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede reanudar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede reanudar"
           }
         }
       }
@@ -90298,13 +91069,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be retitled"
+            "value": "This provider run belongs to its parent session and cannot be retitled"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se le puede cambiar el título"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se le puede cambiar el título"
           }
         }
       }
@@ -90315,13 +91086,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be sent a message"
+            "value": "This provider run belongs to its parent session and cannot be sent a message"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se le puede enviar un mensaje"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se le puede enviar un mensaje"
           }
         }
       }
@@ -90332,13 +91103,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be given other options"
+            "value": "This provider run belongs to its parent session and cannot be given other options"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se le pueden dar otras opciones"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se le pueden dar otras opciones"
           }
         }
       }
@@ -90349,13 +91120,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be switched to another agent"
+            "value": "This provider run belongs to its parent session and cannot be switched to another agent"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede cambiar a otro agente"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede cambiar a otro agente"
           }
         }
       }
@@ -90366,13 +91137,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for an approval; interrupt or close it first, then %1$@ the session"
+            "value": "A provider run of this session is waiting for an approval; interrupt or close it first, then %1$@ the session"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está esperando una aprobación; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
+            "value": "Una ejecución de proveedor de esta sesión está esperando una aprobación; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
           }
         }
       }
@@ -90383,13 +91154,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is working; interrupt or close it first, then %1$@ the session"
+            "value": "A provider run of this session is working; interrupt or close it first, then %1$@ the session"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está trabajando; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
+            "value": "Una ejecución de proveedor de esta sesión está trabajando; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
           }
         }
       }
@@ -90400,13 +91171,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is starting; try again in a moment, then archive it"
+            "value": "A provider run of this session is starting; try again in a moment, then archive it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está arrancando; inténtalo de nuevo en un momento y luego archívala"
+            "value": "Una ejecución de proveedor de esta sesión está arrancando; inténtalo de nuevo en un momento y luego archívala"
           }
         }
       }
@@ -90417,13 +91188,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is starting; try again in a moment, then delete it"
+            "value": "A provider run of this session is starting; try again in a moment, then delete it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está arrancando; inténtalo de nuevo en un momento y luego elimínala"
+            "value": "Una ejecución de proveedor de esta sesión está arrancando; inténtalo de nuevo en un momento y luego elimínala"
           }
         }
       }
@@ -90434,13 +91205,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is starting; try again in a moment"
+            "value": "A provider run of this session is starting; try again in a moment"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está arrancando; inténtalo de nuevo en un momento"
+            "value": "Una ejecución de proveedor de esta sesión está arrancando; inténtalo de nuevo en un momento"
           }
         }
       }
@@ -90451,7 +91222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for %#@count@; stop %#@count2@ first, then archive the session"
+            "value": "A provider run of this session is waiting for %#@count@; stop %#@count2@ first, then archive the session"
           },
           "substitutions": {
             "count": {
@@ -90499,7 +91270,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión espera %#@count@; detén %#@count2@ primero y luego archiva la sesión"
+            "value": "Una ejecución de proveedor de esta sesión espera %#@count@; detén %#@count2@ primero y luego archiva la sesión"
           },
           "substitutions": {
             "count": {
@@ -90552,7 +91323,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for %#@count@; stop %#@count2@ first, then delete the session"
+            "value": "A provider run of this session is waiting for %#@count@; stop %#@count2@ first, then delete the session"
           },
           "substitutions": {
             "count": {
@@ -90600,7 +91371,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión espera %#@count@; detén %#@count2@ primero y luego elimina la sesión"
+            "value": "Una ejecución de proveedor de esta sesión espera %#@count@; detén %#@count2@ primero y luego elimina la sesión"
           },
           "substitutions": {
             "count": {
@@ -90653,7 +91424,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for %#@count@; stop %#@count2@ first"
+            "value": "A provider run of this session is waiting for %#@count@; stop %#@count2@ first"
           },
           "substitutions": {
             "count": {
@@ -90701,7 +91472,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión espera %#@count@; detén %#@count2@ primero"
+            "value": "Una ejecución de proveedor de esta sesión espera %#@count@; detén %#@count2@ primero"
           },
           "substitutions": {
             "count": {
@@ -90754,7 +91525,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session already has %1$lld children working or waiting for an approval; start another when one of them has finished"
+            "value": "This session already has %1$lld provider runs working or waiting for an approval; start another when one of them has finished"
           }
         },
         "es": {
@@ -90771,13 +91542,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg hija trabajando o esperando"
+                      "value": "%arg ejecución de proveedor trabajando o esperando"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg hijas trabajando o esperando"
+                      "value": "%arg ejecuciones de proveedor trabajando o esperando"
                     }
                   }
                 }
@@ -90844,13 +91615,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session's options are off the permission scale, so a child cannot be given a level"
+            "value": "This session's options are off the permission scale, so a provider run cannot be given a level"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las opciones de esta sesión están fuera de la escala de permisos, así que no se le puede dar un nivel a una hija"
+            "value": "Las opciones de esta sesión están fuera de la escala de permisos, así que no se le puede dar un nivel a una ejecución de proveedor"
           }
         }
       }
@@ -90861,13 +91632,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The session cannot delegate with those permissions"
+            "value": "This session cannot start a provider run with those permissions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sesión no puede delegar con esos permisos"
+            "value": "Esta sesión no puede iniciar una ejecución de proveedor con esos permisos"
           }
         }
       }
@@ -90878,13 +91649,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so a session cannot delegate to it"
+            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so a provider run cannot be started on it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que una sesión no puede delegarle"
+            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que no se puede iniciar en él una ejecución de proveedor"
           }
         }
       }
@@ -90929,13 +91700,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child session cannot create or drive sessions"
+            "value": "A provider run cannot create or drive sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión hija no puede crear ni manejar sesiones"
+            "value": "Una ejecución de proveedor no puede crear ni manejar sesiones"
           }
         }
       }
@@ -91127,19 +91898,36 @@
         }
       }
     },
+    "text.session.host.notReachable %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host \"%1$@\" is not reachable yet: only this session's own host, \"%2$@\", is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host \"%1$@\" todavía no es alcanzable: solo lo es el host de esta sesión, \"%2$@\""
+          }
+        }
+      }
+    },
     "text.session.list.child": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child session cannot list the other sessions"
+            "value": "A provider run cannot list the other sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión hija no puede listar las otras sesiones"
+            "value": "Una ejecución de proveedor no puede listar las otras sesiones"
           }
         }
       }
@@ -91421,6 +92209,40 @@
         }
       }
     },
+    "text.session.notice.runFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider run \"%1$@\", started here, stopped without finishing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ejecución en otro proveedor \"%1$@\", iniciada desde acá, se detuvo sin terminar."
+          }
+        }
+      }
+    },
+    "text.session.notice.runFinished %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider run \"%1$@\", started here, finished."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ejecución en otro proveedor \"%1$@\", iniciada desde acá, terminó."
+          }
+        }
+      }
+    },
     "text.session.notice.startedFromFetched %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -91585,13 +92407,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The session that asked for this child no longer exists"
+            "value": "The session that asked for this provider run no longer exists"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sesión que pidió esta hija ya no existe"
+            "value": "La sesión que pidió esta ejecución de proveedor ya no existe"
           }
         }
       }

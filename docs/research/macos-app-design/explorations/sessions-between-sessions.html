@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carrier · one delegation card for agents and sessions (prototype, throwaway)</title>
+<style>
+  /* tokens of docs/research/macos-app-design/explorations/shared.css (dark) */
+  :root { --win:#232326; --side:#2a2a2e; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09); --line:rgba(255,255,255,.10);
+    --text:#f5f5f7; --dim:rgba(235,235,245,.62); --faint:rgba(235,235,245,.34); --green:#30d158; --orange:#ff9f0a; --red:#ff453a; --accent:#a78bfa; --bubble:#3a3646; }
+  * { box-sizing:border-box; margin:0; }
+  body { font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; background:#0d0c10; color:var(--text); min-height:100vh; padding:16px; display:flex; flex-direction:column; align-items:center; gap:12px; -webkit-font-smoothing:antialiased; }
+  button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; text-align:left; }
+  svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  code { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:11.5px; background:rgba(0,0,0,.28); padding:1px 5px; border-radius:5px; }
+  a { color:var(--accent); cursor:pointer; }
+
+  .question { width:min(1180px,96vw); background:#1d1b24; border:1px solid rgba(167,139,250,.35); border-radius:12px; padding:10px 14px; color:var(--dim); }
+  .question b { color:var(--text); } .question em { color:var(--accent); font-style:normal; }
+  .controls { width:min(1180px,96vw); display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; background:#1a191e; border:1px solid var(--line); border-radius:12px; padding:8px 12px; font-size:12px; }
+  .grp { display:flex; align-items:center; gap:8px; }
+  .seg { display:inline-flex; flex-wrap:wrap; background:var(--card); border-radius:8px; padding:2px; }
+  .seg button { padding:3px 10px; border-radius:6px; color:var(--dim); white-space:nowrap; } .seg button.on { background:var(--card2); color:var(--text); font-weight:600; }
+  .btn { padding:3px 10px; border:1px solid var(--line); border-radius:7px; } .btn:hover { background:var(--card); }
+  input[type=range] { accent-color:var(--accent); } #clock { font-variant-numeric:tabular-nums; color:var(--dim); min-width:60px; }
+
+  .win { width:min(1180px,96vw); height:min(800px,82vh); background:var(--win); border:1px solid var(--line); border-radius:18px; display:flex; position:relative; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.5); }
+  .side { width:236px; flex:none; background:var(--side); border-right:1px solid var(--line); padding:14px 8px; display:flex; flex-direction:column; gap:2px; overflow:auto; }
+  .side h6 { font-size:11px; font-weight:600; color:var(--faint); padding:10px 10px 3px; text-transform:uppercase; letter-spacing:.05em; }
+  .si { display:flex; align-items:center; gap:8px; width:100%; padding:5px 10px; border-radius:8px; color:var(--text); } .si:hover { background:var(--card); } .si.on { background:var(--card2); }
+  .si .tt { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .si .sub { color:var(--faint); font-size:11px; }
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; position:relative; }
+  .top { display:flex; align-items:center; gap:10px; padding:10px 20px; border-bottom:1px solid var(--line); min-height:49px; }
+  .top .ttl { flex:1; min-width:0; } .top b { display:block; font-weight:600; } .top small { color:var(--faint); font-size:11.5px; }
+  .back { color:var(--accent); padding:3px 8px 3px 4px; border-radius:7px; display:inline-flex; align-items:center; gap:4px; } .back:hover { background:var(--card); }
+  .capsule { display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--dim); position:relative; font-variant-numeric:tabular-nums; }
+  .capsule.run { color:var(--text); }
+  @property --a { syntax:'<angle>'; inherits:false; initial-value:0deg; } @keyframes rot { to { --a:360deg } }
+  .capsule .arc { position:absolute; inset:-2px; border-radius:999px; padding:1.5px; background:conic-gradient(from var(--a),var(--accent) 0 22%,transparent 22% 100%); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:rot 1.3s linear infinite; pointer-events:none; }
+  .stoppill { padding:3px 11px; border-radius:999px; background:var(--card2); color:var(--text); }
+  .chat { flex:1; overflow:auto; padding:20px 0 24px; }
+  .col { max-width:760px; margin:0 auto; padding:0 24px; display:flex; flex-direction:column; gap:12px; }
+  .me { align-self:flex-end; background:var(--bubble); padding:8px 14px; border-radius:16px; max-width:80%; }
+  .from { align-self:flex-end; font-size:11px; color:var(--faint); margin-bottom:-8px; }
+  .bot { line-height:22px; } .bot b { font-weight:600; } .bot ul { padding-left:20px; margin:6px 0; } .bot li { margin:3px 0; }
+  .fade { animation:in .35s ease; } @keyframes in { from { opacity:0; transform:translateY(4px) } }
+  .composer { max-width:760px; width:calc(100% - 48px); margin:0 auto 14px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:9px 14px; }
+  .agentst { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); margin-bottom:5px; min-height:18px; } .agentst .x { margin-left:auto; color:var(--faint); }
+  .ph { color:var(--faint); } .ro { display:flex; align-items:center; gap:12px; color:var(--dim); padding:2px 0; } .ro .btnq { margin-left:auto; color:var(--accent); }
+  .pillwrap { position:absolute; left:0; right:0; bottom:104px; display:flex; justify-content:center; pointer-events:none; }
+  .pill { pointer-events:auto; background:var(--accent); color:#1a1330; font-weight:600; border-radius:999px; padding:5px 14px; box-shadow:0 6px 20px rgba(0,0,0,.45); }
+
+  /* ---- the work card the app already has (WorkCardShell, 30 pt line, LeadView, Badge, AvatarGroup) ---- */
+  .wc { border-radius:12px; background:rgba(255,255,255,.045); box-shadow:0 0 0 .5px var(--line) inset; padding:0 10px; overflow:hidden; }
+  .l30 { display:flex; align-items:center; gap:10px; height:30px; width:100%; font-size:12px; font-weight:500; font-variant-numeric:tabular-nums; border-radius:8px; }
+  .l30 b { font-weight:600; font-size:12.5px; white-space:nowrap; } .l30 .tk { font-size:12.5px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .l30 .tk.s { color:var(--text); font-weight:600; } .l30 .sp { flex:1; } .l30 .tm { color:var(--faint); white-space:nowrap; } .l30 .sm { color:var(--dim); font-size:12.5px; font-weight:400; white-space:nowrap; }
+  .l30 .tag { color:var(--faint); display:inline-flex; gap:3px; align-items:center; font-size:11.5px; font-weight:400; white-space:nowrap; } .tag svg { width:11px; height:11px; }
+  .l30 .bad { color:var(--red); white-space:nowrap; } .l30 .go { color:var(--dim); display:inline-flex; padding:3px; border-radius:5px; } .l30 .go:hover { color:var(--text); background:var(--card2); }
+  .chev { color:var(--faint); width:16px; display:grid; place-items:center; transition:transform .15s; } .chev svg { width:9px; height:9px; stroke-width:2; } .chev.open { transform:rotate(90deg); }
+  .lead { width:16px; height:16px; display:grid; place-items:center; flex:none; }
+  .ring { width:11px; height:11px; border-radius:50%; border:1.5px solid rgba(235,235,245,.25); border-top-color:var(--dim); animation:spin .8s linear infinite; } @keyframes spin { to { transform:rotate(360deg) } }
+  .wdot { width:8px; height:8px; border-radius:50%; background:var(--orange); box-shadow:0 0 6px rgba(255,159,10,.6); }
+  .done { width:12px; height:12px; border-radius:50%; background:var(--green); display:grid; place-items:center; color:#0b2514; } .done svg { width:8px; height:8px; stroke-width:2.6; }
+  .fail { width:12px; height:12px; border-radius:50%; background:var(--red); display:grid; place-items:center; color:#fff; font-size:9px; font-weight:800; line-height:1; }
+  .stopm { width:8px; height:8px; border-radius:2px; background:var(--dim); }
+  .badge { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; color:var(--dim); background:rgba(255,255,255,.08); border-radius:6px; padding:1px 7px 1px 4px; white-space:nowrap; flex:none; }
+  .badge.warn { background:rgba(255,159,10,.18); color:var(--orange); padding-left:7px; }
+  .amark { width:12px; height:12px; border-radius:4px; background:var(--c); display:grid; place-items:center; color:#fff; flex:none; } .amark svg { width:8px; height:8px; stroke-width:1.8; }
+  .ag { display:flex; } .ag .m { width:18px; height:18px; border-radius:50%; background:rgba(255,255,255,.14); display:grid; place-items:center; margin-left:-6px; box-shadow:0 0 0 2px #2b2b2e; } .ag .m:first-child { margin-left:0; }
+  .ag .m svg { width:10px; height:10px; }
+  .ag .amark { width:12px; height:12px; border-radius:50%; }
+  .rows { border-top:1px solid var(--line); margin:0 -10px; padding:4px 4px; } .rows .l30 { padding:0 6px; } .rows .l30:hover { background:rgba(255,255,255,.04); }
+  .l30.live { background:linear-gradient(90deg,transparent,rgba(167,139,250,.09),transparent); background-size:220% 100%; animation:slide 2.4s linear infinite; } @keyframes slide { from { background-position:120% 0 } to { background-position:-120% 0 } }
+  .l30.dim { opacity:.55; }
+  .detail { padding:2px 8px 10px 28px; display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--dim); }
+  .detail .md b { color:var(--text); } .detail .mc { color:var(--faint); font-size:11px; }
+  .sec { font-size:10.5px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--faint); margin-top:6px; }
+  .detail .ans { color:var(--text); font-size:12.5px; display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; }
+  .detail .ask code { display:block; padding:4px 8px; } .detail .prob { color:var(--red); }
+  .foot { display:flex; align-items:center; gap:14px; font-size:12px; color:var(--faint); padding:0 0 9px 28px; }
+  .foot .push { margin-left:auto; padding-right:8px; display:inline-flex; gap:5px; align-items:center; } .foot .send { color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:1px 8px; } .foot .send:hover { background:var(--card2); }
+  .foot a.warn { color:var(--orange); } .foot .ok { color:var(--faint); }
+
+  .read { display:flex; align-items:center; gap:8px; color:var(--faint); font-size:12.5px; padding:0 3px; flex-wrap:wrap; }
+  .ref { display:inline-flex; align-items:center; gap:4px; height:20px; padding:0 7px 0 5px; border-radius:6px; background:rgba(167,139,250,.16); color:var(--accent); font-weight:500; cursor:pointer; white-space:nowrap; } .ref svg { width:12px; height:12px; }
+  .nodes { display:flex; flex-direction:column; gap:2px; padding:0 8px 8px 8px; font-size:12px; color:var(--dim); } .nodes div { display:flex; gap:9px; align-items:center; height:24px; } .nodes i { width:18px; height:18px; border-radius:50%; background:rgba(255,255,255,.14); display:grid; place-items:center; } .nodes i svg { width:10px; height:10px; }
+  .banner { border-radius:12px; padding:10px 12px; background:rgba(255,69,58,.10); box-shadow:0 0 0 .5px rgba(255,69,58,.4) inset; color:var(--dim); } .banner b { color:var(--text); }
+  .appr { border-radius:12px; padding:10px 12px; background:rgba(255,159,10,.10); box-shadow:0 0 0 .5px rgba(255,159,10,.4) inset; color:var(--dim); } .appr b { color:var(--text); }
+  .pop { position:absolute; right:16px; top:48px; width:380px; z-index:5; background:#2b2b2f; border:1px solid var(--line); border-radius:14px; padding:8px; box-shadow:0 16px 40px rgba(0,0,0,.55); }
+  .pop h4 { font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--faint); padding:6px 8px 4px; }
+  .prow { display:flex; gap:10px; align-items:center; padding:6px 8px; border-radius:8px; width:100%; } .prow:hover { background:rgba(255,255,255,.05); } .prow .m { flex:1; min-width:0; } .prow .m b { display:block; font-weight:500; } .prow .m small { color:var(--faint); } .prow .d { color:var(--dim); font-size:11.5px; font-variant-numeric:tabular-nums; }
+
+  .sent { width:16px; height:16px; border-radius:5px; background:rgba(255,255,255,.12); display:grid; place-items:center; color:var(--dim); } .sent svg { width:10px; height:10px; stroke-width:1.6; }
+  .openbtn { display:inline-flex; gap:6px; align-items:center; background:rgba(167,139,250,.16); color:var(--accent); border-radius:7px; padding:3px 10px; font-weight:600; font-size:12px; } .openbtn svg { width:12px; height:12px; } .openbtn:hover { background:rgba(167,139,250,.26); } .openbtn.warn { background:rgba(255,159,10,.16); color:var(--orange); }
+  .kinds { width:min(1180px,96vw); border-collapse:collapse; font-size:12px; color:var(--dim); background:#1a191e; border:1px solid var(--line); border-radius:12px; overflow:hidden; } .kinds th, .kinds td { text-align:left; padding:7px 12px; border-top:1px solid var(--line); vertical-align:top; } .kinds th { color:var(--text); font-weight:600; border-top:0; } .kinds td:first-child { color:var(--faint); width:130px; } .kinds .q { color:var(--orange); }
+  .tagp { display:inline-block; background:rgba(167,139,250,.22); color:var(--accent); padding:0 6px; border-radius:6px; font-weight:500; }
+  .hostchip { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--dim); background:rgba(255,255,255,.08); border-radius:6px; padding:1px 7px 1px 4px; white-space:nowrap; flex:none; } .hostchip svg { width:11px; height:11px; }
+  .badge .md { color:var(--faint); font-weight:400; }
+  .capsule.segs { padding:0; gap:0; } .capsule.segs .seg1 { display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:999px; } .capsule.segs .seg1:hover { background:rgba(255,255,255,.06); } .capsule.segs .div { width:1px; align-self:stretch; background:var(--line); margin:6px 0; }
+  .dnote { border:1px dashed rgba(167,139,250,.5); color:var(--dim); border-radius:12px; padding:8px 12px; font-size:12px; } .dnote b { color:var(--text); }
+  .side h6 svg { width:11px; height:11px; vertical-align:-1px; margin-right:4px; }
+  .notes { width:min(1180px,96vw); display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; }
+  .notes div { background:#1a191e; border:1px solid var(--line); border-radius:12px; padding:10px 12px; color:var(--dim); font-size:12px; } .notes b { color:var(--text); display:block; margin-bottom:3px; }
+</style>
+</head>
+<body>
+
+<div class="question">
+  <b>Question:</b> can a <em>subagent</em>, a <em>provider run</em> and a <em>new session</em> be told apart at a glance and still be one family: a static card for what was handed over, another row of the same component for the answer, and the live state in the header?
+  <br><b>Built from:</b> <code>DelegationCard</code> + <code>workCard()</code> + <code>LeadView</code> + <code>Badge</code> + <code>AvatarGroup</code> (30 pt line, state mark first, timer and chevron last). Nothing here is a new component except the <em>return card</em> and the <em>session view</em> behind the link. Simulated; scrub to any moment.
+</div>
+
+<div class="controls">
+  <span class="grp"><b>Case</b><span class="seg" id="scenarios">
+    <button data-s="single" class="on">One session, I walk away</button><button data-s="several">Several, answers apart</button><button data-s="wait">Agent waits</button><button data-s="models">Model / provider chosen</button><button data-s="host">Another host (not built)</button><button data-s="delegate">Provider runs</button><button data-s="mixed">Session + run</button><button data-s="kinds">The three kinds</button><button data-s="problems">Approval / failure</button>
+  </span></span>
+  <span class="grp"><b>Cards</b><span class="seg" id="style"><button data-y="split" class="on">Sent + answer, separate (new)</button><button data-y="live">One live card (today)</button></span></span>
+  <span class="grp"><b>New session starts with (a setting)</b><span class="seg" id="perm"><button data-p="creator" class="on">This chat's level</button><button data-p="own">The user's defaults</button></span></span>
+  <span class="grp"><b>History</b><span class="seg" id="hist"><button data-h="short" class="on">Short</button><button data-h="long">Long (scrolls)</button></span></span>
+  <span class="grp"><b>Speed</b><span class="seg" id="speeds"><button data-x="1">1×</button><button data-x="3" class="on">3×</button><button data-x="8">8×</button></span></span>
+  <button class="btn" id="play">Pause</button><button class="btn" id="restart">Restart</button>
+  <label class="grp"><input type="range" id="scrub" min="0" max="100" step="0.1" value="0" style="width:220px"><span id="clock">0.0 s</span></label>
+</div>
+
+<div class="win">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <div class="chat" id="chat"><div class="col" id="col"></div></div>
+    <div id="pillslot" class="pillwrap"></div>
+    <div class="composer" id="composer"></div>
+    <div id="popslot"></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div><b>Same card, three kinds</b>One shell, one 30 pt line. What changes is the label, a small kind tile and the link: "New session" opens a conversation you can continue; "Run on" opens a read-only view; a subagent has no card, only its run's line and the Subagents list.</div>
+  <div><b>Sent, then answered</b>The sent card never changes. The answer is another row of the same component, when it arrives. The live state is in the header.</div>
+  <div><b>The agent shown is not the chat's own</b>A new session on this chat's own agent shows no badge; a different provider or model shows its mark, the provider and the model. The account name only appears in the detail.</div>
+  <div><b>Reading sessions</b>The same card as any tool: icons while folded, one node per session inside.</div>
+</div>
+<table class="kinds">
+  <tr><th></th><th>Subagent</th><th>Provider run</th><th>New session</th></tr>
+  <tr><td>What it is</td><td>The harness's own (Claude's Agent tool)</td><td>A headless call to another provider through the MCP (<code>delegate_start</code>)</td><td>An independent conversation, any provider, model or host</td></tr>
+  <tr><td>Depends on this chat</td><td>Yes, same turn</td><td>Yes: child session, ends with this chat, takes no message</td><td>No</td></tr>
+  <tr><td>Permissions</td><td>Inherits this session</td><td>Capped at this chat's level</td><td class="q">A setting: the user's defaults, or this chat's level</td></tr>
+  <tr><td>In the sidebar</td><td>No</td><td>No</td><td>Yes (under its host)</td></tr>
+  <tr><td>Header</td><td>Subagents segment</td><td>Provider runs segment</td><td>Sessions segment</td></tr>
+  <tr><td>The link opens</td><td>Subagent view (read-only)</td><td>The same view, read-only</td><td>The conversation, which you can continue</td></tr>
+</table>
+
+<script>
+const TIMEOUT = 45, RECALL = 1.3, FINAL_LAG = 1.6;
+const ICONS = {
+  session: '<path d="M2 3h8.5v6.5H5L2 12z"/><path d="M12.5 6H14v8l-2.5-2H7.5"/>',
+  person: '<circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.5c.6-2.8 2.6-4 5-4s4.4 1.2 5 4"/>',
+  code: '<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>',
+  brief: '<rect x="2.5" y="5" width="11" height="8" rx="1.5"/><path d="M6 5V3.5h4V5M2.5 8.5h11"/>',
+  chev: '<path d="M6 3.5 10.5 8 6 12.5"/>', back: '<path d="M10 3.5 5.5 8 10 12.5"/>',
+  check: '<path d="M3.5 8.5 6.5 11.5 12.5 4.5"/>',
+  open: '<path d="M9 3h4v4M13 3 7.5 8.5M12 9.5V13H3V4h3.5"/>',
+  chip: '<rect x="4" y="4" width="8" height="8" rx="1.5"/><path d="M6.5 1.5v2M9.5 1.5v2M6.5 12.5v2M9.5 12.5v2M1.5 6.5h2M1.5 9.5h2M12.5 6.5h2M12.5 9.5h2"/>',
+  server: '<rect x="2.5" y="3" width="11" height="4" rx="1"/><rect x="2.5" y="9" width="11" height="4" rx="1"/><path d="M5 5h.01M5 11h.01"/>',
+  arrowup: '<path d="M5 11 11 5M6 5h5v5"/>',
+  branch: '<circle cx="4.5" cy="4" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="11.5" cy="8" r="1.5"/><path d="M4.5 5.5v5M6 8h4"/>',
+  term: '<path d="M3 4.5 7 8l-4 3.5M8.5 12h4.5"/>', read: '<path d="M3 2.5h6.5L13 6v7.5H3z"/><path d="M9.5 2.5V6H13"/>', globe: '<circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11"/>',
+};
+const svg = (n, c = '') => `<svg viewBox="0 0 16 16" class="${c}">${ICONS[n]}</svg>`;
+const AG = { diego: { name: 'diego', model: 'Sonnet', icon: 'person', color: '#3b82f6' }, work: { name: 'work', model: 'Opus', icon: 'brief', color: '#e08a00' }, codex: { name: 'codex', model: 'GPT-5.5', icon: 'code', color: '#7d7d8a' } };
+
+AG.diego.harness = 'Claude'; AG.work.harness = 'Claude'; AG.codex.harness = 'Codex';
+// kind 'session': the person's own, in the sidebar · kind 'agent': a child of this session, read-only, not in the sidebar
+const SS = (id, title, agent, at, prep, work, end, task, answer, extra = {}) => ({ kind: 'session', id, title, agent: AG[agent], at, prep, work, end, task, answer, steps: [['term', 'Ran the check'], ['globe', 'Looked it up'], ['read', 'Wrote the answer']], ...extra });
+const SUB = (id, title, type, task, agent, at, work) => ({ kind: 'subagent', id, title, type, task, agent: AG[agent], at, prep: 0, work, end: 'done', answer: '', steps: [] });
+const DD = (id, title, task, agent, effort, at, work, end, answer) => ({ kind: 'run', id, title, task, agent: { ...AG[agent], effort }, at, prep: 1, work, end, answer, steps: [['read', 'Read the diff'], ['term', 'Ran the tests'], ['read', 'Wrote the findings']] });
+const HORA = 'Son las **04:35** del viernes 18 de diciembre de 2026 en Tokio (JST, UTC+9).';
+const CLIMA = 'Soleado, **16 °C**, sensación térmica de 3 °C por un viento de unos 65 km/h. Humedad 68 %. Fuente: wttr.in (no oficial).';
+const me = (at, text) => ({ at, k: 'me', text }), bot = (at, text) => ({ at, k: 'bot', text }), rd = (at, ids) => ({ at, k: 'read', ids });
+
+const SCN = {
+  single: () => ({ title: 'Hora de Japón',
+    sessions: [SS('e7a4', 'Hora actual en Japón', 'diego', 0.6, 5, 3, 'done', 'Decime la hora actual en Japón', HORA, { readAt: 17.2 })], delegates: [], waits: [],
+    script: () => [me(0, 'Creá una sesión que me diga la hora en Japón. Yo sigo con otra cosa mientras tanto.'), bot(1.2, 'Listo, la creé. Cuando responda lo vas a ver acá.'),
+      me(5, 'Mientras tanto: ¿qué hace el flag `--fixture`?'), bot(6.4, 'Carga datos de ejemplo en lugar de leer `~/.carrier`, para probar la interfaz sin tocar sesiones reales.'),
+      me(16, 'Dale, usá esa hora en el mensaje del release.'), rd(17.2, ['e7a4']), bot(18.4, 'Listo: puse **04:35 JST** en el mensaje del release.')],
+    turns: () => [[0, 1.8], [5, 7], [16, 19]], total: () => 24 }),
+  models: () => ({ title: 'Modelo y proveedor a elección',
+    sessions: [SS('m1', 'Revisar el README', 'diego', 0.6, 5, 6, 'done', 'Revisá el README y marcá lo desactualizado', 'Tres secciones desactualizadas: **instalación**, **flags** y la **tabla de agentes**.', { readAt: 30 }),
+      SS('m2', 'Plan de migración del esquema', 'work', 0.75, 6, 16, 'done', 'Pensá un plan de migración del esquema', 'Plan en cuatro pasos: añadir la columna, rellenarla en segundo plano, cambiar las lecturas y borrar la vieja.', { chosen: ['Opus', 'high'], readAt: 30 }),
+      SS('m3', 'Segunda opinión del diff', 'codex', 0.9, 6, 10, 'done', 'Dame una segunda opinión sobre el diff', 'Veo un riesgo: `session_wait` no valida que el id sea alcanzable antes de esperar.', { chosen: ['GPT-5.5', 'low'], readAt: 30 })], delegates: [], waits: [],
+    script: () => [me(0, 'Creá tres sesiones: una como siempre para revisar el README, otra con @[work · Opus · high] para el plan de migración, y otra con @[codex · GPT-5.5 · low] para una segunda opinión del diff.'),
+      bot(1.4, 'Listo, creé las tres. La primera corre en **diego** con su modelo por defecto; la segunda en **work** con Opus en esfuerzo alto; la tercera en **codex**.'), me(29, 'Resumime lo que dijeron.'), rd(29.8, ['m1', 'm2', 'm3']), bot(31, 'Las tres terminaron: README desactualizado en tres secciones, un plan en cuatro pasos y un riesgo en `session_wait`.')],
+    turns: () => [[0, 2], [29, 33]], total: () => 36 }),
+  kinds: () => ({ title: 'Tres clases de delegación',
+    subs: [SUB('s1', 'Explorar src/sessions/mcp', 'Explore', 'Mapeá cómo se registran las herramientas del MCP', 'diego', 0.8, 13)],
+    sessions: [SS('d3f1', 'Actualizar el CHANGELOG', 'diego', 0.9, 6, 22, 'done', 'Actualizá el CHANGELOG con lo de 0.36.0', 'Agregué las entradas de 0.36.0 y ordené la sección «Unreleased». Diff listo para revisar.')],
+    delegates: [DD('c1', 'Review del diff', 'Revisá el diff y decime los riesgos', 'codex', 'medium', 1.0, 12, 'done', 'Dos riesgos menores: un `sleep` sin tope y un id sin validar en `session_wait`.')],
+    waits: [{ start: 1.8, ids: ['c1'], noun: 'runs' }],
+    script: (m) => [me(0, 'Hacé tres cosas: que un subagente explore el módulo del MCP, que codex revise el diff y creá una sesión que actualice el CHANGELOG.'), bot(0.3, 'Lanzo un subagente, le pido la review a codex y abro la sesión del changelog. Espero a codex.'),
+      bot(m.waits[0].lastEnd + FINAL_LAG, 'Volvió codex con **dos riesgos menores** y el subagente terminó de explorar. La sesión del changelog sigue por su cuenta; la vas a ver acá cuando termine.')],
+    turns: (m) => [[0, m.waits[0].lastEnd + FINAL_LAG + 1.5]], total: () => 34 }),
+  host: () => ({ title: 'Sesión en otro host',
+    note: '<b>Design only, not built.</b> The server does all of it, the app only shows it: the servers keep the registry of hosts, a tool lists them with their agents, <code>session_create</code> takes a <code>host</code>, and the server asks the other server. The session then appears under that host because the app already reads every host.',
+    sessions: [SS('h1', 'Correr la suite en el Mac mini', 'diego', 0.6, 8, 14, 'done', 'Corré la suite completa y decime qué falla', 'La suite pasó **1.482 de 1.482** en 11 min. Sin fallos.', { host: 'Mac mini', readAt: 20 })], delegates: [], waits: [],
+    script: () => [me(0, 'Corré la suite completa en el @[Mac mini] y avisame. Yo sigo con otra cosa.'), { at: 0.5, k: 'hosts' }, bot(1.4, 'Vi que el **Mac mini** tiene Claude y Codex. Creé la sesión ahí. Cuando termine lo vas a ver acá.'),
+      me(9, '¿Qué hace el flag `--fixture`?'), bot(10.4, 'Carga datos de ejemplo en lugar de leer `~/.carrier`.'), me(19, 'Decime cómo salió la suite.'), rd(20, ['h1']), bot(21.2, 'Salió bien: **1.482 de 1.482**.')],
+    turns: () => [[0, 2], [9, 11], [19, 22]], total: () => 26 }),
+  several: () => ({ title: 'Tres sesiones, tres tiempos',
+    sessions: [SS('e7a4', 'Hora actual en Japón', 'diego', 0.6, 5, 3, 'done', 'Decime la hora actual en Japón', HORA, { readAt: 43 }), SS('052a', 'Clima actual en Tokio', 'diego', 0.75, 6, 12, 'done', 'Decime el clima actual en Tokio', CLIMA, { readAt: 43 }),
+      SS('9c31', 'Feriados de diciembre en Japón', 'work', 0.9, 7, 30, 'done', 'Listá los feriados de diciembre en Japón', 'No hay feriados nacionales; del **29 de dic al 3 de ene** es el cierre de fin de año (shōgatsu) y muchos comercios no abren.', { readAt: 43 })], delegates: [], waits: [],
+    script: () => [me(0, 'Disparame tres sesiones: hora en Japón, clima en Tokio y feriados de diciembre. Yo sigo.'), bot(1.4, 'Lancé las tres. Te aviso acá a medida que respondan.'),
+      me(12, '¿Cómo quedó el tema de los tests flaky?'), bot(13.4, 'Quedó en la cola: falta reproducirlo con el socket cerrándose.'),
+      me(25, 'Anotá que el release sale el lunes.'), bot(26.2, 'Anotado: release el lunes.'),
+      me(42, 'Resumime lo que respondieron las tres.'), rd(42.8, ['e7a4', '052a', '9c31']),
+      bot(44.5, `<ul><li><b>Hora:</b> 04:35 JST.</li><li><b>Clima:</b> soleado, 16 °C, viento fuerte.</li><li><b>Feriados:</b> sin nacionales; cierre de fin de año del 29 al 3.</li></ul>`)],
+    turns: () => [[0, 2], [12, 14], [25, 27], [42, 47]], total: () => 49 }),
+  wait: () => ({ title: 'El agente espera',
+    sessions: [SS('e7a4', 'Hora actual en Japón', 'diego', 0.6, 5, 3, 'done', 'Decime la hora actual en Japón', HORA), SS('052a', 'Clima actual en Tokio', 'diego', 0.75, 6, 8, 'done', 'Decime el clima actual en Tokio', CLIMA)], delegates: [], waits: [{ start: 1.4, ids: ['e7a4', '052a'], noun: 'sessions' }],
+    script: (m) => [me(0, 'Pedile a dos sesiones la hora y el clima de Japón y resumímelo.'), bot(0.3, 'Las lanzo en paralelo y espero sus respuestas.'),
+      bot(m.waits[0].lastEnd + FINAL_LAG, `Las dos respondieron:<ul><li><b>Hora:</b> 04:35 del viernes 18 (JST, UTC+9).</li><li><b>Clima:</b> soleado, 16 °C, viento de 65 km/h; la fuente (wttr.in) no es oficial.</li></ul>`)],
+    turns: (m) => [[0, m.waits[0].lastEnd + FINAL_LAG + 2]], total: (m) => m.waits[0].lastEnd + FINAL_LAG + 4 }),
+  delegate: () => ({ title: 'Revisión por otros agentes',
+    sessions: [], delegates: [DD('c1', 'Review del diff', 'Revisá el diff de src/sessions/mcp y volvé con los riesgos', 'codex', 'medium', 0.8, 12, 'done', 'Dos riesgos: `delegate_wait` no aplica a sesiones creadas (no tienen `parentSessionId`) y el timeout de 45 s no se renueva solo si el cliente cierra la llamada.'),
+      DD('c2', 'Tests propuestos', 'Proponé los casos de test para la espera', 'work', 'high', 0.95, 20, 'done', 'Cinco casos: todas terminan antes del timeout, vence y se re-espera, una pide aprobación, una falla, y un id que no es alcanzable.')],
+    waits: [{ start: 1.6, ids: ['c1', 'c2'], noun: 'runs' }],
+    script: (m) => [me(0, 'Que codex revise el diff de src/sessions/mcp y que work proponga los tests. Esperá a los dos.'), bot(0.3, 'Delego las dos tareas y espero.'),
+      bot(m.waits[0].lastEnd + FINAL_LAG, `Volvieron los dos:<ul><li><b>codex:</b> dos riesgos en la espera de sesiones creadas.</li><li><b>work:</b> cinco casos de test para <code>session_wait</code>.</li></ul>`)],
+    turns: (m) => [[0, m.waits[0].lastEnd + FINAL_LAG + 2]], total: (m) => m.waits[0].lastEnd + FINAL_LAG + 4 }),
+  mixed: () => ({ title: 'Una sesión y un proveedor',
+    sessions: [SS('d3f1', 'Actualizar el CHANGELOG', 'diego', 0.7, 6, 24, 'done', 'Actualizá el CHANGELOG con lo de 0.36.0', 'Agregué las entradas de 0.36.0 (sesiones entre sesiones, `session_wait`) y ordené la sección «Unreleased». Dejé el diff listo para revisar.')],
+    delegates: [DD('c1', 'Review del diff', 'Revisá el diff y decime los riesgos', 'codex', 'medium', 1, 9, 'done', 'Dos riesgos menores: un `sleep` sin tope en las instrucciones y un id sin validar en `session_wait`.')],
+    waits: [{ start: 1.8, ids: ['c1'], noun: 'runs' }],
+    script: (m) => [me(0, 'Abrí una sesión que actualice el CHANGELOG y pedile a codex una review del diff. Esperá solo a codex.'), bot(0.3, 'Abro la sesión del changelog y delego la review a codex. Espero solo a codex.'),
+      bot(m.waits[0].lastEnd + FINAL_LAG, 'codex terminó: **dos riesgos menores**. La sesión del changelog sigue trabajando por su cuenta; la vas a ver acá cuando termine.')],
+    turns: (m) => [[0, m.waits[0].lastEnd + FINAL_LAG + 1.5]], total: () => 36 }),
+  problems: () => ({ title: 'Aprobación y fallo',
+    sessions: [SS('e7a4', 'Hora actual en Japón', 'diego', 0.6, 5, 3, 'done', 'Decime la hora actual en Japón', HORA, { readAt: 21.6 }), SS('052a', 'Clima actual en Tokio', 'codex', 0.75, 6, 6, 'approval', 'Decime el clima actual en Tokio', 'Quiere correr `curl -s wttr.in/Tokyo?format=j1`', { ask: 'curl -s wttr.in/Tokyo?format=j1' }),
+      SS('b210', 'Tipo de cambio ARS → JPY', 'work', 0.9, 5, 5, 'error', 'Decime el cambio ARS → JPY', 'No pudo salir a la red: `Could not resolve host`. Nada se modificó.')], delegates: [], waits: [],
+    script: () => [me(0, 'Disparame tres sesiones: hora, clima en Tokio y el cambio ARS → JPY.'), bot(1.4, 'Lancé las tres. Te aviso acá a medida que respondan.'),
+      me(20, '¿Cómo van?'), rd(21.6, ['e7a4']), bot(22.8, 'La hora ya está. **Clima** espera tu aprobación para correr `curl`, y **cambio** falló por la red.')],
+    turns: () => [[0, 2], [20, 24]], total: () => 27 }),
+};
+
+const st = { perm: 'creator', style: 'split', sc: 'single', grp: 'one', ret: 'event', long: false, speed: 3, t: 0, playing: true, choice: {}, sent: new Set(), view: null, pill: 0, peekWork: false, pop: false };
+
+function model() {
+  const def = SCN[st.sc]();
+  const mkx = (x) => ({ ...x, created: x.at, prepEnd: x.at + x.prep, settle: x.at + x.prep + x.work });
+  const subs = (def.subs || []).map(mkx), sessions = def.sessions.map(mkx), delegates = def.delegates.map(mkx), all = [...sessions, ...delegates].sort((a, b) => a.created - b.created);
+  const waits = def.waits.map((w) => {
+    const S = Math.max(...all.filter((x) => w.ids.includes(x.id)).map((x) => x.settle)), rounds = []; let s = w.start;
+    for (;;) { if (s + TIMEOUT < S) { rounds.push({ start: s, end: s + TIMEOUT }); s += TIMEOUT + RECALL; } else { rounds.push({ start: s, end: Math.max(s, S) + 0.1 }); break; } }
+    return { ...w, S, rounds, lastEnd: rounds.at(-1).end };
+  });
+  waits.forEach((w) => w.ids.forEach((id) => { const x = all.find((y) => y.id === id); if (x.readAt === undefined) x.readAt = w.lastEnd; x.waited = true; }));
+  // the tasks handed over one after the other are one card
+  const cards = []; all.forEach((x) => { const g = st.grp === 'one' && cards.at(-1) && x.created - cards.at(-1).items.at(-1).created < 2.5 ? cards.at(-1) : (cards.push({ items: [] }), cards.at(-1)); g.items.push(x); });
+  const m = { title: def.title, subs, sessions, delegates, all, waits, cards, note: def.note };
+  m.script = def.script(m); m.turns = def.turns(m); m.total = def.total(m);
+  return m;
+}
+const stateAt = (x, t) => t < x.created ? 'none' : t < x.prepEnd ? 'preparing' : t < x.settle ? 'working' : x.end;
+const busy = (s) => s === 'preparing' || s === 'working';
+const running = (s) => busy(s) || s === 'approval';
+const fmt = (x) => { x = Math.max(0, x); return x >= 60 ? `${Math.floor(x / 60)} m ${Math.floor(x % 60)} s` : `${Math.floor(x)} s`; };
+const md = (s) => s.replace(/@\[(.+?)\]/g, '<span class="tagp">@$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const first = (s) => s.split('\n')[0];
+const amark = (x, cls = '') => `<span class="amark" style="--c:${x.agent.color}">${svg(x.agent.icon)}</span>`;
+const modelTxt = (x) => x.chosen ? x.chosen.join(' · ') : [x.agent.model, x.agent.effort].filter(Boolean).join(' · ');
+// the agent is shown only when it is not this chat's own: a mark, the provider and the model, never an account name that reads as a person
+const sameAsChat = (x) => x.kind === 'session' && !x.chosen && x.agent.name === 'diego';
+const badge = (x) => sameAsChat(x) ? '' : `<span class="badge" title="account ${x.agent.name}">${amark(x)}${x.agent.harness} <span class="md">· ${modelTxt(x)}</span></span>`;
+const hostchip = (x) => x.host ? `<span class="hostchip">${svg('server')}${x.host}</span>` : '';
+const ref = (x) => `<a class="ref" data-open="${x.id}">${svg('session')}${x.title}</a>`;
+const lead = (kind) => `<span class="lead">${{ ring: '<i class="ring"></i>', waiting: '<i class="wdot"></i>', done: `<i class="done">${svg('check')}</i>`, failed: '<i class="fail">!</i>', stopped: '<i class="stopm"></i>' }[kind]}</span>`;
+const leadOf = (ss) => ss.includes('approval') ? 'waiting' : ss.some(busy) ? 'ring' : ss.includes('error') ? 'failed' : ss.every((s) => s === 'done') ? 'done' : 'stopped';
+const chev = (open) => `<span class="chev ${open ? 'open' : ''}">${svg('chev')}</span>`;
+const spinner = () => `<i class="ring" style="display:inline-block"></i>`;
+const dotS = (s) => s === 'approval' ? '<i class="wdot"></i>' : busy(s) ? '<i class="ring"></i>' : '';
+
+function waitAt(w, t) {
+  if (t < w.start) return { kind: 'none' };
+  for (let i = 0; i < w.rounds.length; i++) {
+    const r = w.rounds[i];
+    if (t >= r.start && t < r.end) return { kind: 'waiting', round: i + 1, left: r.start + TIMEOUT - t };
+    const n = w.rounds[i + 1]; if (n && t >= r.end && t < n.start) return { kind: 'between' };
+  }
+  return { kind: 'settled' };
+}
+const agentHas = (m, x, t) => st.sent.has(x.id) ? 'sent' : (x.readAt !== undefined && t >= x.readAt) ? 'read' : m.waits.some((w) => w.ids.includes(x.id) && t >= w.start && t < w.lastEnd) ? 'waiting' : 'unread';
+const inPlace = (x) => x.kind === 'run' || st.ret === 'card' || x.waited === true;
+
+// ---- the delegation card: one family for agents and sessions ----
+function stateWords(s) { return { preparing: 'Preparing', working: 'Working', done: 'Done', approval: 'Needs you', error: 'Failed' }[s]; }
+function trail(s) { return s === 'approval' ? `<span class="badge warn">Needs you</span>` : s === 'error' ? `<span class="bad">Failed</span>` : ''; }
+function timeOf(x, t) { const s = stateAt(x, t); return `<span class="tm">${fmt((running(s) ? t : x.settle) - x.created)}</span>`; }
+const go = (x) => `<a class="go" data-open="${x.id}" title="${x.kind === 'session' ? 'Open session' : 'Open (read-only)'}">${svg('open')}</a>`;
+const tagOf = (x) => x.kind === 'session' ? `<span class="tag">${svg('session')}session</span>` : x.kind === 'run' ? `<span class="tag">${svg('chip')}run</span>` : '';
+
+function detail(m, x, t) {
+  const s = stateAt(x, t);
+  return `<div class="detail"><span class="mc">${[x.agent.model, x.agent.effort].filter(Boolean).join(' · ')}</span>` +
+    `<div class="sec">Task</div><div>${md(x.task)}</div>` +
+    (s === 'approval' && x.ask ? `<div class="sec">Wants to run</div><div class="ask"><code>${x.ask}</code></div>` : '') +
+    (s === 'error' ? `<div class="prob">${md(x.answer)}</div>` : (s === 'done' || s === 'approval') && s !== 'approval' ? `<div class="sec">Answer</div><div class="ans md">${md(x.answer)}</div>` : '') +
+    (x.kind === 'session' && s === 'done' ? `<div class="mc" style="margin-top:4px">It is an ordinary session now: <a data-open="${x.id}">open it</a> and carry on from where it left off.</div>` : '') + `</div>`;
+}
+function rowLine(m, x, t, open, dim) {
+  const s = stateAt(x, t);
+  return `<button class="l30 ${s === 'working' || s === 'preparing' ? 'live' : ''} ${dim ? 'dim' : ''}" data-choice="row:${x.id}" data-def="${open ? 1 : 0}">${lead(leadOf([s]))}${badge(x)}${tagOf(x)}<span class="tk s">${first(x.task)}</span><span class="sp"></span>${trail(s)}${timeOf(x, t)}${x.kind === 'session' || true ? go(x) : ''}${chev(open)}</button>`;
+}
+const chosen = (key, def) => st.choice[key] ?? def;
+function dispatchCard(m, t, card) {
+  const xs = card.items.filter((x) => t >= x.created), ss = xs.map((x) => stateAt(x, t)), any = ss.some(running);
+  const startedAt = Math.min(...xs.map((x) => x.created)), endedAt = Math.max(...xs.map((x) => x.settle));
+  if (xs.length === 1) {
+    const x = xs[0], s = ss[0], key = 'row:' + x.id, open = chosen(key, false);
+    return `<div class="wc fade"><button class="l30" data-choice="${key}" data-def="0">${lead(leadOf(ss))}<b>Delegated to</b>${badge(x)}${tagOf(x)}<span class="tk">${first(x.task)}</span><span class="sp"></span>${trail(s)}${timeOf(x, t)}${go(x)}${chev(open)}</button>${open ? detail(m, x, t) : ''}</div>`;
+  }
+  const key = 'card:' + card.items[0].id, open = chosen(key, any), needs = ss.filter((s) => s === 'approval').length, failed = ss.filter((s) => s === 'error').length;
+  const summary = [`${xs.length} agents`, needs ? `${needs} need${needs > 1 ? '' : 's'} you` : '', failed ? `${failed} failed` : ''].filter(Boolean).join(' · ');
+  const head = `<button class="l30" data-choice="${key}" data-def="${any ? 1 : 0}">${lead(leadOf(ss))}<b>Delegated</b><span class="ag">${xs.slice(0, 4).map((x) => `<span class="m">${amark(x)}</span>`).join('')}</span><span class="sm">${summary}</span><span class="sp"></span><span class="tm">${fmt((any ? t : endedAt) - startedAt)}</span>${chev(open)}</button>`;
+  const rows = open ? `<div class="rows">${xs.map((x) => { const rk = 'row:' + x.id, ro = chosen(rk, false); return rowLine(m, x, t, ro, any && stateAt(x, t) === 'done') + (ro ? detail(m, x, t) : ''); }).join('')}</div>` : '';
+  return `<div class="wc fade">${head}${rows}</div>`;
+}
+
+function runsOn(x) {
+  const mdl = modelTxt(x), mine = sameAsChat(x);
+  const where = x.kind === 'session' ? (x.host ? `On ${x.host}, in that project's folder · it shows in the sidebar under that host` : 'This Mac, in a worktree of its own · it shows in the sidebar') : 'Inside this chat · no sidebar entry; you can read it, not write to it';
+  const perm = x.kind === 'run' ? "Capped at this chat's level; it ends with this chat" : st.perm === 'own' ? "The default permissions the user set for new sessions (Settings)" : "The same level as this chat, never more";
+  return `<div class="sec">Runs on</div><div>${mine ? `The same agent as this chat · ${mdl}` : `${x.agent.harness} · ${mdl} <span class="mc">· account ${x.agent.name}</span>`}</div><div class="mc">${mine ? 'Nothing was asked for' : 'Chosen in the request'}</div><div class="sec">Where</div><div>${where}</div><div class="sec">Permissions</div><div>${perm}</div>`;
+}
+const kindTile = (k) => `<span class="lead"><i class="sent">${svg({ session: 'session', run: 'chip', subagent: 'branch' }[k])}</i></span>`;
+// what was handed over, and nothing else: it never changes afterwards
+function sentCard(m, x, t) {
+  const key = 'sent:' + x.id, open = chosen(key, false), label = x.kind === 'run' ? 'Run on' : x.host ? 'New session on' : 'New session';
+  return `<div class="wc fade"><button class="l30" data-choice="${key}" data-def="0">${kindTile(x.kind)}<b>${label}</b>${x.kind === 'session' ? hostchip(x) : ''}${badge(x)}<span class="tk">${first(x.task)}</span><span class="sp"></span>${go(x)}${chev(open)}</button>${open ? `<div class="detail"><div class="sec">Task</div><div>${md(x.task)}</div>${runsOn(x)}</div>` : ''}</div>`;
+}
+// the answer, as another row of the same component, at the moment it arrives
+function returnCard(m, x, t) {
+  const s = x.end, has = agentHas(m, x, t), key = 'ret:' + x.id, open = chosen(key, true);
+  const label = s === 'done' ? 'Answered' : s === 'approval' ? 'Needs you' : 'Failed', ls = leadOf([s]);
+  const body = s === 'approval' ? `<div class="detail"><div class="sec">Wants to run</div><div class="ask"><code>${x.ask}</code></div></div>` : s === 'error' ? `<div class="detail"><div class="prob">${md(x.answer)}</div></div>` : `<div class="detail"><div class="ans md">${md(x.answer)}</div></div>`;
+  const note = s === 'approval' ? '<span class="push ok">This chat will not see it until you approve</span>' : s === 'error' ? '' : has === 'read' ? `<span class="push ok">${svg('check')} Read in this chat</span>` : has === 'sent' ? `<span class="push ok">${svg('check')} Sent to this chat</span>` : has === 'waiting' ? '<span class="push" style="color:var(--accent)">This chat is waiting for it</span>' : `<span class="push"><button class="send" data-send="${x.id}">Read it in this chat</button></span>`;
+  const openLabel = s === 'approval' ? 'Open and approve' : x.kind === 'run' ? 'View run' : 'Open session';
+  return `<div class="wc fade"><button class="l30" data-choice="${key}" data-def="1">${lead(ls)}<b>${label}</b>${hostchip(x)}${badge(x)}<span class="tk s">${x.title}</span>${tagOf(x)}<span class="sp"></span>${s === 'done' ? '' : trail(s)}<span class="tm">${fmt(x.settle - x.created)}</span>${go(x)}${chev(open)}</button>${open ? body + `<div class="foot"><button class="openbtn ${s === 'approval' ? 'warn' : ''}" data-open="${x.id}">${svg('open')}${openLabel}</button>${note}</div>` : ''}</div>`;
+}
+// reading sessions: the same card, one node per session inside
+function readCard(m, it, t) {
+  const xs = it.ids.map((id) => m.all.find((y) => y.id === id)), key = 'read:' + it.at, open = chosen(key, false);
+  const nodes = xs.slice(0, 4).map(() => `<span class="m" style="box-shadow:0 0 0 2px #2a2a2d">${svg('session')}</span>`).join('');
+  const rows = open ? `<div class="rows">${xs.map((x) => `<div class="l30">${lead('done')}${ref(x)}<span class="sm">1 message</span><span class="sp"></span>${go(x)}</div>`).join('')}</div>` : '';
+  return `<div class="wc fade"><button class="l30" data-choice="${key}" data-def="0">${lead('done')}<b>Read</b><span class="ag">${nodes}</span><span class="sm">${xs.length} session${xs.length > 1 ? 's' : ''}</span><span class="sp"></span>${chev(open)}</button>${rows}</div>`;
+}
+function hostsCard(it, t) {
+  const key = 'hosts', open = chosen(key, false), hs = [['This Mac', 'Claude (diego, work) · Codex'], ['Mac mini', 'Claude (diego) · Codex']];
+  const rows = open ? `<div class="rows">${hs.map(([n, a]) => `<div class="l30"><span class="lead">${svg('server')}</span><b>${n}</b><span class="sm">${a}</span></div>`).join('')}</div>` : '';
+  return `<div class="wc fade"><button class="l30" data-choice="${key}" data-def="0">${lead('done')}<b>Looked at hosts</b><span class="ag">${hs.map(() => `<span class="m" style="box-shadow:0 0 0 2px #2a2a2d">${svg('server')}</span>`).join('')}</span><span class="sm">${hs.length} hosts</span><span class="sp"></span>${chev(open)}</button>${rows}</div>`;
+}
+// a harness's own subagents: no row of their own, the run's line says it (docs/macos/chat.md)
+function subCard(m, t) {
+  const live = m.subs.filter((x) => t >= x.created), any = live.some((x) => running(stateAt(x, t))), start = Math.min(...live.map((x) => x.created)), end = Math.max(...live.map((x) => x.settle));
+  return `<div class="wc fade"><div class="l30">${lead(any ? 'ring' : 'done')}<b>${any ? `${live.length} subagent${live.length > 1 ? 's' : ''} · Waiting for them…` : 'Worked'}</b>${any ? '' : `<span class="ag"><span class="m" style="box-shadow:0 0 0 2px #2a2a2d">${svg('branch')}</span></span><span class="sm">${live.length} subagent${live.length > 1 ? 's' : ''}</span>`}<span class="sp"></span><span class="tm">${fmt((any ? t : end) - start)}</span></div></div>`;
+}
+
+function timeline(m, t) {
+  const out = []; let n = 0; const add = (at, html) => { if (at <= t) out.push({ at, n: n++, html }); };
+  if (st.long) [['me', 'Revisá por qué falla el selftest de vez en cuando.'], ['bot', 'Es una carrera cuando el socket se cierra durante el handshake. Lo reproduje 3 de 30 veces.'], ['me', 'Arreglalo y corré la suite.'], ['bot', 'Arreglado en `src/sessions/runner.ts`. La suite pasa 1.482 de 1.482.'], ['me', 'Subilo como PR.'], ['bot', 'PR #1983 abierto con el arreglo y una prueba de regresión.'], ['me', 'Perfecto. Ahora quiero ordenar el changelog.'], ['bot', 'Dale. Decime el alcance de la versión y lo preparo.']].forEach(([k, text], i) => add(-100 + i, k === 'me' ? `<div class="me">${text}</div>` : `<div class="bot">${md(text)}</div>`));
+  m.script.forEach((it) => add(it.at, it.k === 'me' ? `<div class="me fade">${md(it.text)}</div>` : it.k === 'bot' ? `<div class="bot fade">${md(it.text)}</div>`
+    : it.k === 'hosts' ? hostsCard(it, t) : readCard(m, it, t)));
+  if (m.subs.length) add(Math.min(...m.subs.map((x) => x.created)), subCard(m, t));
+  if (m.note) add(-200, `<div class="dnote">${m.note}</div>`);
+  if (st.style === 'split') { m.all.forEach((x) => add(x.created, sentCard(m, x, t))); m.all.forEach((x) => add(x.settle, returnCard(m, x, t))); }
+  else { m.cards.forEach((c) => add(Math.min(...c.items.map((x) => x.created)), dispatchCard(m, t, c))); m.sessions.filter((x) => !inPlace(x)).forEach((x) => add(x.settle, returnCard(m, x, t))); }
+  return out.sort((a, b) => a.at - b.at || a.n - b.n).map((i) => i.html).join('');
+}
+
+// ---- the session behind the link ----
+function peek(m, t, x) {
+  const s = stateAt(x, t), ro = x.kind === 'run', el = (running(s) ? t : x.settle) - x.created, o = st.peekWork;
+  const nodes = x.steps.map(([ic, tx]) => `<div><i>${svg(ic)}</i>${tx}</div>`).join('');
+  const work = s === 'preparing' ? `<div class="wc"><div class="l30">${lead('ring')}<b>Preparing the session</b><span class="sp"></span><span class="tm">${fmt(t - x.created)}</span></div></div>`
+    : `<div class="wc"><button class="l30" data-peekwork="1">${lead(s === 'working' ? 'ring' : 'done')}<b>${s === 'working' ? 'Working…' : 'Worked'}</b><span class="ag">${x.steps.map(([ic]) => `<span class="m" style="box-shadow:0 0 0 2px #2b2b2e">${svg(ic)}</span>`).join('')}</span><span class="sm">${x.steps.length} steps</span><span class="sp"></span><span class="tm">${fmt(Math.max(0, el - (x.prep)))}</span>${chev(o)}</button>${o ? `<div class="nodes">${nodes}</div>` : ''}</div>`;
+  const tail = s === 'done' ? `<div class="bot">${md(x.answer)}</div>` : s === 'approval' ? `<div class="appr"><b>Waiting for your approval</b><br>Wants to run <code>${x.ask}</code></div>` : s === 'error' ? `<div class="banner"><b>Failed</b><br>${md(x.answer)}</div>` : '';
+  const brief = ro ? `<div class="wc"><div class="l30"><b>Brief</b><span class="tk">${first(x.task)}</span></div></div>` : `<div class="from">Sent from «${m.title}»</div><div class="me">${md(x.task)}</div>`;
+  return `${brief}${s === 'none' ? '' : work}${tail}`;
+}
+
+// ---- chrome ----
+function sideHtml(m, t) {
+  const created = m.sessions.filter((x) => t >= x.created).reverse(), hosts = [...new Set(created.filter((x) => x.host).map((x) => x.host))];
+  const item = (id, title, on, extra = '') => `<button class="si ${on ? 'on' : ''}" ${id ? `data-open="${id}"` : 'data-static="1"'}><span class="tt">${title}</span>${extra}</button>`;
+  const mine = (x) => item(x.id, x.title, st.view === x.id, `<span style="display:inline-flex;width:14px;justify-content:center">${dotS(stateAt(x, t))}</span>`);
+  return `<h6>Today</h6>` + created.filter((x) => !x.host).map(mine).join('') + `<button class="si ${st.view === null ? 'on' : ''}" data-back="1"><span class="tt">${m.title}</span></button>` +
+    hosts.map((h) => `<h6>${svg('server')}${h}</h6>` + created.filter((x) => x.host === h).map(mine).join('')).join('') +
+    `<h6>Yesterday</h6>` + item('', 'Fix mermaid diagrams', false) + item('', 'Review PR #1979', false);
+}
+function topHtml(m, t) {
+  if (st.view === null) {
+    const live = [...m.subs, ...m.all].filter((x) => t >= x.created); if (!live.length) return `<div class="ttl"><b>${m.title}</b></div>`;
+    const names = { subagents: 'Subagents', runs: 'Provider runs', sessions: 'Sessions' };
+    const seg = (name, xs, icon) => { if (!xs.length) return ''; const ss = xs.map((x) => stateAt(x, t)), run = ss.filter(running).length, done = ss.filter((q) => q === 'done').length;
+      return `<button class="seg1" data-pop="${name}" title="${names[name]}">${svg(icon)}<b>${run}</b><span style="color:var(--green);display:inline-flex">${svg('check')}</span><b style="color:var(--dim)">${done}</b>${ss.includes('approval') ? '<i class="wdot"></i>' : ''}${ss.includes('error') ? '<i class="fail">!</i>' : ''}</button>`; };
+    const parts = [seg('subagents', live.filter((x) => x.kind === 'subagent'), 'branch'), seg('runs', live.filter((x) => x.kind === 'run'), 'chip'), seg('sessions', live.filter((x) => x.kind === 'session'), 'session')].filter(Boolean);
+    const any = live.some((x) => running(stateAt(x, t)));
+    return `<div class="ttl"><b>${m.title}</b></div><div class="capsule segs ${any ? 'run' : ''}">${any ? '<i class="arc"></i>' : ''}${parts.join('<i class="div"></i>')}</div>`;
+  }
+  const x = m.all.find((y) => y.id === st.view), s = stateAt(x, t), ro = x.kind === 'run', el = (running(s) ? t : x.settle) - x.created;
+  const cap = running(s) ? `<span class="capsule run"><i class="arc"></i>${s === 'approval' ? 'Needs you' : 'Running'} · ${fmt(el)}</span>` : `<span class="capsule">${s === 'done' ? 'Finished' : 'Failed'} · ${fmt(el)}</span>`;
+  return `<button class="back" data-back="1">${svg('back')}Back</button><div class="ttl"><b>${x.title}</b><small>${ro ? `Provider run of «${m.title}» · ${x.agent.harness} · ${modelTxt(x)}` : `${x.agent.name} · ${x.chosen ? x.chosen.join(' · ') : x.agent.model}${x.host ? ' · on ' + x.host : ''} · created from «${m.title}»`}</small></div>${cap}${busy(s) && !ro ? '<button class="stoppill">Stop</button>' : ''}`;
+}
+function composerHtml(m, t) {
+  if (st.view !== null) {
+    const x = m.all.find((y) => y.id === st.view), s = stateAt(x, t);
+    if (x.kind === 'run') return `<div class="ro">This run is read-only.<button class="btnq" data-back="1">‹ Back to chat</button></div>`;
+    const bar = busy(s) ? `${spinner()}<span>Working…</span><span class="x">Stop</span>` : s === 'approval' ? `<i class="wdot"></i><span>Waiting for your approval</span>` : `<i class="dot-i" style="width:9px;height:9px;border-radius:50%;background:var(--faint);display:inline-block"></i><span>${s === 'done' ? 'Idle · you can carry on this conversation' : 'Stopped · write here to try again'}</span>`;
+    return `<div class="agentst">${bar}</div><div class="ph">Message the agent…</div>`;
+  }
+  const sess = m.sessions.filter((x) => busy(stateAt(x, t)));
+  const w = m.waits.map((x) => ({ x, a: waitAt(x, t) })).find((y) => y.a.kind === 'waiting' || y.a.kind === 'between');
+  const inTurn = m.turns.some(([a, b]) => t >= a && t < b);
+  const bar = w ? `${spinner()}<span>Waiting for ${w.x.ids.length} ${w.x.noun}${w.a.kind === 'waiting' ? ' · ' + Math.ceil(w.a.left) + ' s left in this wait' : ' · asking again'}</span><span class="x">Stop</span>`
+    : inTurn ? `${spinner()}<span>Working…</span><span class="x">Stop</span>` : `<i style="width:9px;height:9px;border-radius:50%;background:var(--faint);display:inline-block"></i><span>Idle${sess.length ? ` · ${sess.length} session${sess.length > 1 ? 's' : ''} still working on their own` : ' · ready for your message'}</span>`;
+  return `<div class="agentst">${bar}</div><div class="ph">Message the agent…</div>`;
+}
+function popHtml(m, t) {
+  if (!st.pop || st.view !== null) return '';
+  const live = [...m.subs, ...m.all].filter((x) => t >= x.created && x.kind === ({ subagents: 'subagent', runs: 'run', sessions: 'session' }[st.pop]));
+  const row = (x) => { const q = stateAt(x, t); return `<button class="prow" data-open="${x.id}"><span class="amark" style="--c:${x.agent.color};width:18px;height:18px;border-radius:50%">${svg(x.agent.icon)}</span><span class="m"><b>${x.title}</b><small>${x.kind === 'subagent' ? x.type : sameAsChat(x) ? 'This chat\'s agent' : x.agent.harness + ' · ' + modelTxt(x)}${x.host ? ' · ' + x.host : ''} · ${stateWords(q)}</small></span><span class="d">${fmt((running(q) ? t : x.settle) - x.created)}</span></button>`; };
+  const r = live.filter((x) => running(stateAt(x, t))), f = live.filter((x) => !running(stateAt(x, t)));
+  return `<div class="pop fade">${r.length ? `<h4>Working · ${r.length}</h4>${r.map(row).join('')}` : ''}${f.length ? `<h4>Finished · ${f.length}</h4>${f.map(row).join('')}` : ''}</div>`;
+}
+
+// ---- keep nodes that are still there so animations keep running ----
+function sync(a, b) {
+  const ac = [...a.childNodes], bc = [...b.childNodes];
+  bc.forEach((y, i) => {
+    const x = ac[i];
+    if (!x) return a.appendChild(y.cloneNode(true));
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) return a.replaceChild(y.cloneNode(true), x);
+    if (x.nodeType === 3) { if (x.data !== y.data) x.data = y.data; return; }
+    for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+    for (const { name } of [...x.attributes]) if (!y.hasAttribute(name)) x.removeAttribute(name);
+    sync(x, y);
+  });
+  while (a.childNodes.length > bc.length) a.removeChild(a.lastChild);
+}
+const morph = (el, html) => { const tpl = document.createElement('template'); tpl.innerHTML = html; sync(el, tpl.content); };
+const $ = (id) => document.getElementById(id), chat = $('chat'), col = $('col');
+const atBottom = () => chat.scrollTop + chat.clientHeight >= chat.scrollHeight - 40;
+let cache = {}, fresh = true, lastRet = 0;
+const paint = (id, html) => { if (cache[id] !== html) { cache[id] = html; morph($(id), html); } };
+
+function render() {
+  const m = model(), t = st.t, ret = m.sessions.filter((x) => t >= x.settle).length;
+  if (fresh) { ['col', 'top', 'side', 'composer', 'popslot'].forEach((id) => ($(id).innerHTML = '')); cache = {}; lastRet = ret; st.pill = 0; fresh = false; chat.scrollTop = st.view ? 0 : 1e9; }
+  const stick = atBottom(), x = st.view && m.all.find((y) => y.id === st.view);
+  const html = x ? peek(m, t, x) : timeline(m, t);
+  if (cache.col !== html) { cache.col = html; morph(col, html); if (stick && !st.view) chat.scrollTop = chat.scrollHeight; }
+  if (!st.view) { if (ret > lastRet && !stick) st.pill += ret - lastRet; if (stick) st.pill = 0; } lastRet = ret;
+  $('pillslot').innerHTML = st.pill && !st.view ? `<button class="pill fade" data-pill>${st.pill} answer${st.pill > 1 ? 's' : ''} arrived ↓</button>` : '';
+  paint('top', topHtml(m, t)); paint('side', sideHtml(m, t)); paint('composer', composerHtml(m, t)); paint('popslot', popHtml(m, t));
+  const sc = $('scrub'); sc.max = m.total.toFixed(1); if (document.activeElement !== sc) sc.value = t; $('clock').textContent = t.toFixed(1) + ' s';
+}
+let prev = performance.now();
+setInterval(() => { const now = performance.now(), dt = (now - prev) / 1000; prev = now; if (st.playing) st.t = Math.min(st.t + dt * st.speed, model().total); render(); }, 100);
+chat.addEventListener('scroll', () => { if (atBottom()) st.pill = 0; });
+
+const pick = (sel, attr, val) => document.querySelectorAll(sel + ' button').forEach((b) => b.classList.toggle('on', b.dataset[attr] === val));
+const reset = () => { st.t = 0; st.sent.clear(); st.choice = {}; st.view = null; st.pop = false; fresh = true; };
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-open],[data-back],[data-choice],[data-send],[data-pill],[data-peekwork],[data-pop],button'); if (!el) return; const d = el.dataset;
+  if (d.s) { st.sc = d.s; pick('#scenarios', 's', d.s); reset(); }
+  if (d.p) { st.perm = d.p; pick('#perm', 'p', d.p); fresh = true; }
+  if (d.y) { st.style = d.y; pick('#style', 'y', d.y); fresh = true; }
+  if (d.h) { st.long = d.h === 'long'; pick('#hist', 'h', d.h); fresh = true; }
+  if (d.x) { st.speed = +d.x; pick('#speeds', 'x', d.x); }
+  if (d.open) { e.preventDefault(); st.view = d.open; st.pop = false; st.peekWork = false; fresh = true; }
+  if (d.back) { st.view = null; fresh = true; }
+  if (d.choice) { const cur = st.choice[d.choice] ?? d.def === '1'; st.choice[d.choice] = !cur; }
+  if (d.send) st.sent.add(d.send);
+  if (d.pill !== undefined) { chat.scrollTop = chat.scrollHeight; st.pill = 0; }
+  if (d.peekwork) st.peekWork = !st.peekWork;
+  if (d.pop) st.pop = st.pop === d.pop ? false : d.pop;
+  if (el.id === 'play') { st.playing = !st.playing; el.textContent = st.playing ? 'Pause' : 'Play'; }
+  if (el.id === 'restart') { reset(); st.playing = true; $('play').textContent = 'Pause'; }
+  render();
+});
+$('scrub').addEventListener('input', (e) => { st.t = +e.target.value; st.playing = false; $('play').textContent = 'Play'; render(); });
+const q = new URLSearchParams(location.search);
+if (q.get('nofade')) document.head.insertAdjacentHTML('beforeend', '<style>.fade{animation:none!important}</style>');
+if (q.get('s')) { st.sc = q.get('s'); pick('#scenarios', 's', st.sc); }
+if (q.get('y')) { st.style = q.get('y'); pick('#style', 'y', st.style); }
+if (q.get('h') === 'long') { st.long = true; pick('#hist', 'h', 'long'); }
+if (q.get('view')) st.view = q.get('view'); if (q.get('work')) st.peekWork = true; if (q.get('pop')) st.pop = q.get('pop');
+if (q.get('t')) { st.t = +q.get('t'); st.playing = false; $('play').textContent = 'Play'; }
+render();
+</script>
+</body>
+</html>

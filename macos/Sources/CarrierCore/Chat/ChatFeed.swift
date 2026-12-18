@@ -17,9 +17,11 @@ let streamingRowId = "streaming"
 /// Anything else the host may add is not drawn.
 /// `contextBefore` is the context the turns before these events ended with (`contextEnding` of the rows before), which a `/clear` here says it freed: the feed of a stretch
 /// cut where `FeedPiece.cut` says is the feed of the whole transcript (docs/research/where-the-feed-can-be-cut.md).
+/// `handedBack` are the sessions whose answer row an older stretch already drew: the notice of their end is that row's, and not a line of its own.
 public func chatFeed(
-    _ events: [ChatEvent], streaming: String = "", pending: Set<String> = [], working: Bool = true, contextBefore: Double? = nil, bundle: Bundle? = nil, locale: Locale = .current
+    _ events: [ChatEvent], streaming: String = "", pending: Set<String> = [], working: Bool = true, contextBefore: Double? = nil, handedBack: Set<String> = [], bundle: Bundle? = nil, locale: Locale = .current
 ) -> [FeedRow] {
+    var handedBack = handedBack
     var rows: [FeedRow] = []
     // where each call still going is: its row and its place in it
     var going: [String: (row: Int, call: Int)] = [:]
@@ -32,9 +34,9 @@ public func chatFeed(
     let nested = Set(events.compactMap { $0.kind == "task" && $0.parentCallId != nil ? $0.callId : nil })
     let launching = Set(events.compactMap { $0.kind == "task" && $0.parentCallId == nil ? $0.callId : nil }).subtracting(nested)
     var subagents: [String: (row: Int, index: Int)] = [:]
-    // the row of each call that reaches another session and has not ended, and its place in it for a delegation, which shares its row
-    var reaching: [String: (row: Int, index: Int)] = [:]
-    // the calls that ask how the delegated agents stand, not ended yet
+    // the row of each hand-over that has not ended
+    var reaching: [String: Int] = [:]
+    // the calls that ask how the delegated agents stand
     var polls: Set<String> = []
     // thoughts no call came to take: a run of their own, where the piece that ends them begins
     func release() {
@@ -83,32 +85,24 @@ public func chatFeed(
             if let call = event.callId { polls.insert(call) }
         // one that failed is drawn, as any call: its words are not lost
         case "tool_end" where event.callId.map(polls.contains) == true && event.status != "err":
-            for child in ChildReport.all(in: event.output ?? []) { apply(child, at: event.at, to: &rows) }
+            continue
         case "tool_start" where SessionReach(start: event) != nil:
             release()
             let reach = SessionReach(start: event)!
-            var spot = (row: rows.count, index: 0)
-            // delegations made one after the other, with nothing drawn between them, are one card
-            if reach.action == .delegated, case .delegations(let row, var list)? = rows.last {
-                spot = (rows.count - 1, list.count)
-                list.append(reach)
-                rows[spot.row] = .delegations(id: row, list)
-            } else {
-                rows.append(reach.action == .delegated ? .delegations(id: id, [reach]) : .reach(id: id, reach))
-            }
-            if let call = event.callId { reaching[call] = spot }
+            rows.append(.handedOver(id: id, reach))
+            if let call = event.callId { reaching[call] = rows.count - 1 }
         case "tool_end" where event.callId.flatMap({ reaching[$0] }) != nil:
-            guard let call = event.callId, let spot = reaching.removeValue(forKey: call) else { continue }
-            change(&rows[spot.row], at: spot.index) { $0.finish(event) }
+            guard let call = event.callId, let row = reaching.removeValue(forKey: call) else { continue }
+            change(&rows[row]) { $0.finish(event) }
         case "tool_start":
             let call = ToolCall(start: event)
             going[call.id] = place(call, in: &rows, id: id, held: &held)
         case "tool_end":
             if let call = event.callId, let spot = going.removeValue(forKey: call), case .tools(let group, var calls) = rows[spot.row] {
-                calls.calls[spot.call].finish(event)
+                calls.calls[spot.call].finish(event, bundle: bundle, locale: locale)
                 rows[spot.row] = .tools(id: group, calls)
             } else {
-                _ = place(ToolCall(orphanEnd: event), in: &rows, id: id, held: &held)
+                _ = place(ToolCall(orphanEnd: event, bundle: bundle, locale: locale), in: &rows, id: id, held: &held)
             }
         case "approval":
             if let approval = event.approvalId { asked[approval] = (rows.count, event) }
@@ -130,7 +124,7 @@ public func chatFeed(
                 rows[spot.row] = .tools(id: group, calls)
             }
             going = [:]
-            for spot in reaching.values { change(&rows[spot.row], at: spot.index) { $0.stop() } }
+            for row in reaching.values { change(&rows[row]) { $0.stop() } }
             reaching = [:]
             if event.outcome == "error" { markLastRunErred(in: &rows) }
             // a `/clear` the agent answered with nothing: the empty line of its turn is the divider of the clear, and the context starts again from none
@@ -156,11 +150,23 @@ public func chatFeed(
         case "notice":
             // said by the host (a resume that began a new conversation): a notice, never the banner of a failed turn; a change of agent is its own row
             release()
+            // the end of a session or run started here, for a chat that could not be woken: its answer row says it, and whether a wait of this chat gave it the answer (`answerReadings`)
+            // a transcript from before the answer rows has no row for it: its notice is drawn as it always was
+            if HandBack.endNotices.contains(event.code ?? ""), let session = event.session, handedBack.contains(session) { continue }
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
             else if let forked = forkedRow(id: id, event) { rows.append(forked) }
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
                 rows.append(SessionNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
             }
+        case "handback":
+            release()
+            if let back = HandBack(event) {
+                handedBack.insert(back.session)
+                rows.append(.handedBack(id: id, back))
+            }
+        case "wake":
+            // the end of a session this one created, which opened the turn that follows: its answer row says it
+            release()
         default:
             continue
         }
@@ -174,30 +180,15 @@ public func chatFeed(
         }
     }
     if streaming.isEmpty == false { rows.append(.agent(id: streamingRowId, text: streaming, inProgress: true)) }
-    return rows
+    // whether this chat has each answer, as the events of this stretch say it: a feed made in pieces says the rest of it again with what the later pieces say (`makeFeed`)
+    return applying(answerReadings(in: events).readings, to: rows)
 }
 
-/// Changes the reach of a row, or the delegation at `index` of a card.
-private func change(_ row: inout FeedRow, at index: Int, _ body: (inout SessionReach) -> Void) {
-    switch row {
-    case .reach(let id, var reach):
-        body(&reach)
-        row = .reach(id: id, reach)
-    case .delegations(let id, var list):
-        body(&list[index])
-        row = .delegations(id: id, list)
-    default: break
-    }
-}
-
-/// Gives a poll's answer to the delegation that started that child.
-// shortcut: a delegation before the place a long feed is cut (`FeedPiece.cut`) does not get the answer of a poll made after it, and shows only what the host says of the child; carry the reports across the cut if it shows.
-private func apply(_ child: ChildReport, at: Int, to rows: inout [FeedRow]) {
-    for row in rows.indices.reversed() {
-        guard case .delegations(_, let list) = rows[row], let index = list.firstIndex(where: { $0.childId == child.childId }) else { continue }
-        change(&rows[row], at: index) { $0.apply(child, at: at) }
-        return
-    }
+/// Changes the hand-over a row is.
+private func change(_ row: inout FeedRow, _ body: (inout SessionReach) -> Void) {
+    guard case .handedOver(let id, var reach) = row else { return }
+    body(&reach)
+    row = .handedOver(id: id, reach)
 }
 
 /// The context the rows end with, as `chatFeed` keeps it: the last turn that said its context, what a `compact` left (a failed one changed nothing) or none after a `/clear`;

@@ -91,6 +91,8 @@ export type McpSessions = {
   exists(sessionId: string): boolean;
   /** Whether the session has a live conversation in the host. */
   live(sessionId: string): boolean;
+  /** The name of the host this runs on, which is the only `host` a tool accepts until sessions-across-hosts. */
+  host: string;
   /** What the session is, from its row and its live options: nothing that says where a binary or a login is on this machine. */
   snapshot(sessionId: string): { id: string; agent: string; harness: string; folder: string; model: string | null; options: Record<string, string> };
   /** Why the session may not delegate now, in words, or undefined when it may: its current options, the harness and whether it is a child. */
@@ -117,6 +119,8 @@ export type McpSessions = {
   sendToSession(sessionId: string, targetId: string, args: { message: string; requestId?: string }): Promise<{ sent: true }>;
   /** Stops what a session the caller reaches is doing. */
   stopSession(sessionId: string, targetId: string): Promise<{ stopped: boolean }>;
+  /** Waits until none of the sessions the caller reaches is working or being prepared, or `timeoutMs` passes, and answers how each stands; refuses an id it does not reach like one that does not exist. */
+  waitSessions(sessionId: string, targetIds: string[], timeoutMs: number): Promise<SessionReport[]>;
   /** Whether `sessionId` may read `otherId`: its child, its parent, or a session it reaches (ADR 0089). */
   related(sessionId: string, otherId: string): boolean;
   /** Waits until none of the children of `parentId` is working (one that waits for an approval counts as stopped) or `timeoutMs` passes, and answers the state of each, with the last assistant message of one that is done; refuses with words an id that is not a child of `parentId`. */
@@ -132,6 +136,9 @@ export type ChildState = 'working' | 'needs_approval' | 'done' | 'error' | 'usag
 export type ChildApproval = { tool: string; arg?: string; question?: string };
 /** `waitingFor` lists the first approvals of a child that needs one, and `more` counts the ones it leaves out. */
 export type ChildReport = { childId: string; agent: string; state: ChildState; message?: string; waitingFor?: ChildApproval[]; more?: number };
+
+/** How a session another one reaches stands, as `session_wait` answers it. */
+export type SessionReport = { id: string; state: 'working' | 'done' | 'needs_approval' | 'error' | 'interrupted'; message?: string };
 
 export type StoredEvent = { position: number; kind: string; data: Record<string, unknown> };
 

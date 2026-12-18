@@ -41,11 +41,14 @@ extension ConversationModel {
 
     /// Sends the text, resuming the session first when the host's list says it is not live. A refusal is shown and the text goes back
     /// to the box when it came from there or from the queue (`refill`); on success the box is emptied unless the person has typed something else.
-    func deliver(_ text: String, refill: Bool = true) async {
+    /// Whether the host took the message.
+    @discardableResult
+    func deliver(_ text: String, refill: Bool = true) async -> Bool {
+        guard takesMessages else { return false }
         // the project's folder was deleted: nothing is asked of the host, and what was typed stays in the box
         if folderGone {
             refusal = .folderGone
-            return
+            return false
         }
         let tags = sentReferences(in: text, picked: picked)
         sends += 1
@@ -70,7 +73,7 @@ extension ConversationModel {
             refusal = report(error, "send the message")
             refusedText = text
             if refill, draft.isEmpty { draft = text }
-            return
+            return false
         }
         clearRefusal()
         if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
@@ -85,6 +88,15 @@ extension ConversationModel {
         // the loop may be in a long wait of an idle session: the turn that just began is read at the turn's pace from now
         nap.wake()
         await poll()
+        return true
+    }
+
+    /// Sends the answer of a session this chat created, or of a provider run it started, as a message of the person (the answer row's "Read it in this chat"): the agent gets it as it would a typed message and a turn starts.
+    /// Not while a turn is open (the button is disabled): the composer holds one message for then and this one must not replace it. The row says it was sent from now (`answersAsked`) and goes back to the button if the host refuses.
+    public func readAnswer(_ back: HandBack) async {
+        guard busy == false, answersAsked.contains(back.session) == false else { return }
+        answersAsked.insert(back.session)
+        if await deliver(back.message(), refill: false) == false { answersAsked.remove(back.session) }
     }
 
     /// The choices made while the session was closed, now that its agent runs: the model first, as the reasoning levels depend on it. One

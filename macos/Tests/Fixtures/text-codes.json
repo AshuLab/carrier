@@ -814,6 +814,12 @@
   "session.gone": {
     "params": {}
   },
+  "session.host.notReachable": {
+    "params": {
+      "host": "example",
+      "own": "example"
+    }
+  },
   "session.list.child": {
     "params": {}
   },
@@ -892,6 +898,16 @@
       "folder": "example",
       "reason": "example",
       "reasonCode": "example"
+    }
+  },
+  "session.notice.runFailed": {
+    "params": {
+      "title": "example"
+    }
+  },
+  "session.notice.runFinished": {
+    "params": {
+      "title": "example"
     }
   },
   "session.notice.startedFromFetched": {

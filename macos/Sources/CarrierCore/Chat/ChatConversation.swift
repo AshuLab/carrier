@@ -159,6 +159,12 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     static let settle: TimeInterval = 1
     /// Whether the session is in the archive: its transcript is read only and the box gives way to a notice with Resume.
     public internal(set) var archived = false
+    /// The session that started this one when it is a provider run: it takes no message from the person, so the box gives way to a read-only note with a way back to that session.
+    public internal(set) var parentId: String?
+    /// The host's title for the session: for a provider run the first line of its task, which the window's header says.
+    public internal(set) var hostTitle: String?
+    /// Whether the person can talk to this session: a provider run takes nothing from them (its parent agent sends, retries and stops it), so every path that sends or interrupts asks it.
+    public var takesMessages: Bool { parentId == nil }
     /// What the agent waits for after its turn ended, from the summary of the host's `events`: the header's Subagents and Processes buttons say it.
     public internal(set) var background: [BackgroundTask] = []
     /// The processes the open view launched, for the header's Processes button (the main agent's in the conversation, a subagent's in its view): the ones that run,
@@ -180,6 +186,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var refusedText: String?
     /// Why the last send, resume, stop or answer was refused, said under the box; nil when it worked.
     public internal(set) var refusal: Refusal?
+    /// The sessions and runs whose answer the row's button sent to this chat, which the host has not stored yet as a message of the person (`readAnswer`).
+    public internal(set) var answersAsked: Set<String> = []
     /// What the provider offers and the values it runs with, as the last `events` reply said: the pill follows this, never a request.
     public internal(set) var options: [ChatOption] = []
     /// Why the last change of an option was refused, said in the panel; nil when it worked.
@@ -390,5 +398,3 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         } while again
     }
 }
-
-extension ConversationModel: AttachmentBox {}

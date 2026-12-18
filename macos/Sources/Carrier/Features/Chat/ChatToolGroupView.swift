@@ -25,6 +25,7 @@ struct ChatToolGroupView: View {
     var clock: Date?
     @Binding var flipped: Set<String>
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.workingHost) private var host
     /// What the lead slot shows once the run is not live: a tick for a moment after it ended, a square when it was stopped, nothing.
     @State private var finished = Lead.none
     @State private var glowing = false
@@ -130,7 +131,7 @@ struct ChatToolGroupView: View {
 
     private var liveLabel: String {
         if waiting { return Copy.chatToolWaitingForAnswer() }
-        return group.doing().map { Copy.chatToolDoingLive(doing: $0) } ?? Copy.chatToolThinking()
+        return group.doing(sessionTitle: { ReferenceCatalog.of(host).title(of: $0) }).map { Copy.chatToolDoingLive(doing: $0) } ?? Copy.chatToolThinking()
     }
 
     @ViewBuilder private var words: some View {

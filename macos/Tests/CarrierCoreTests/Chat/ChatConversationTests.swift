@@ -14,8 +14,8 @@ private func texts(_ rows: [FeedRow]) -> [String] {
     rows.map {
         switch $0 {
         case .user(_, let text): "user: \(text)"
-        case .reach(_, let reach): "reach: \(reach.action) \(reach.sessionId ?? "")"
-        case .delegations(_, let list): "delegated: \(list.compactMap(\.agent).joined(separator: ", "))"
+        case .handedOver(_, let reach): "handed over: \(reach.action) \(reach.agent ?? "")"
+        case .handedBack(_, let back): "handed back: \(back.outcome) \(back.session)"
         case .agent(_, let text, let inProgress): "agent\(inProgress ? "…" : ""): \(text.prefix(24))"
         case .turnEnd(_, let summary): "end: \(summary.text(bundle: english.bundle, locale: english.locale))"
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"
@@ -478,6 +478,8 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var turn: Bool?
     /// The folder the summary of `events` says the session works from.
     var baseFolder: String?
+    var parentSessionId: String?
+    var title: String?
     var interrupts = 0
     /// Set, the next `events` waits on it before it reads the page: a test holds a round in flight while another starts.
     var hold: (@Sendable () async -> Void)?
@@ -511,7 +513,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     }
     /// What the summary of an `events` reply says of the session, when the host does: as it is, an archived session that was resumed says `live`.
     private var facts: SessionFacts? {
-        summaryHasLive ? SessionFacts(agent: "claude", archived: archivedSession, live: live, background: background, baseFolder: baseFolder) : nil
+        summaryHasLive ? SessionFacts(agent: "claude", archived: archivedSession, live: live, background: background, baseFolder: baseFolder, parentSessionId: parentSessionId, title: title) : nil
     }
     func resume(_ id: String) async throws {
         resumed += 1
@@ -600,6 +602,42 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     // nothing reached the host: not a resume, not a send
     #expect(host.sent.isEmpty && host.resumed == 0)
     #expect(folderGoneNotice(bundle: english.bundle, locale: english.locale).title.contains("folder was deleted"))
+}
+
+// A provider run is a child session: the host's summary names its parent, which is how the box gives way to the read-only note and its way back.
+
+@MainActor @Test func aProviderRunKnowsItsParentAndAnyOtherSessionHasNone() async {
+    let host = ScriptedHost()
+    host.parentSessionId = "parent"
+    let run = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await run.poll()
+    #expect(run.parentId == "parent")
+    host.parentSessionId = nil
+    let plain = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await plain.poll()
+    #expect(plain.parentId == nil)
+}
+
+@MainActor @Test func aProviderRunTakesNothingFromThePerson() async {
+    let host = ScriptedHost()
+    host.parentSessionId = "parent"
+    host.title = "Review the diff"
+    host.state = .working
+    host.turn = true
+    let run = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await run.poll()
+    #expect(run.takesMessages == false && run.hostTitle == "Review the diff")
+    run.draft = "hello"
+    await run.submit()
+    await run.retry()
+    await run.continueTurn()
+    #expect(host.sent.isEmpty && run.queued == nil && host.interrupts == 0)
+    host.parentSessionId = nil
+    let plain = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await plain.poll()
+    #expect(plain.takesMessages)
+    await plain.continueTurn()
+    #expect(host.sent == ["Continue"])
 }
 
 @MainActor @Test func aSessionOfAnotherHostIsNeverJudgedByThisMacsDisk() async {
@@ -831,6 +869,57 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     await model.poll()
     await model.retry()
     #expect(host.sent == ["hello again", "hello"])
+}
+
+@Test @MainActor func theAnswerRowsButtonSendsTheAnswerAsAMessageOfThePersonAndAHostRefusalIsSaid() async {
+    let host = ScriptedHost()
+    host.live = false
+    host.events = [
+        ChatEvent(id: 1, at: 1, kind: "handback", outcome: "failed", session: "s2", title: "Docs", run: false, answer: "It stopped: not logged in"),
+        ChatEvent(id: 2, at: 2, kind: "notice", text: "ended", code: "session.notice.createdFailed", session: "s2"),
+    ]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    guard case .handedBack(_, let back)? = model.rows.first else { Issue.record("no answer row"); return }
+    #expect(back.reading == .unread)
+    host.refusing = .remote(.words("Claude is not logged in"))
+    await model.readAnswer(back)
+    // the host refused: the row goes back to the button
+    #expect(host.sent.isEmpty && model.refusal?.text == "Claude is not logged in" && model.answersAsked.isEmpty)
+    host.refusing = nil
+    await model.readAnswer(back)
+    #expect(host.sent == [back.message()] && model.refusal == nil && model.answersAsked == ["s2"])
+    // pressed again before the host stored it, nothing more is sent
+    await model.readAnswer(back)
+    #expect(host.sent.count == 1)
+    // the host stores it as a message of the person and the row says it was sent
+    host.events += [ChatEvent(id: 3, at: 3, kind: "user", text: back.message())]
+    await model.poll()
+    guard case .handedBack(_, let sent)? = model.rows.first else { Issue.record("no answer row"); return }
+    #expect(sent.reading == .sent)
+}
+
+@Test @MainActor func theAnswerRowsButtonSendsNothingWhileATurnIsOpenAndAnUnrelatedRefusalDoesNotTakeItBack() async {
+    let host = ScriptedHost()
+    host.events = [
+        ChatEvent(id: 1, at: 1, kind: "handback", outcome: "ok", session: "s2", title: "Docs", run: false, answer: "Done"),
+        ChatEvent(id: 2, at: 2, kind: "notice", text: "ended", code: "session.notice.createdFinished", session: "s2"),
+    ]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    guard case .handedBack(_, let back)? = model.rows.first else { Issue.record("no answer row"); return }
+    model.queued = "held for later"
+    model.busy = true
+    await model.readAnswer(back)
+    // the composer's held message is not replaced and the answer is not sent into the open turn
+    #expect(host.sent.isEmpty && model.queued == "held for later" && model.answersAsked.isEmpty)
+    model.busy = false
+    model.queued = nil
+    await model.readAnswer(back)
+    #expect(host.sent == [back.message()] && model.answersAsked == ["s2"])
+    // a refusal of something else, later, leaves the row as sent
+    model.refusal = .hostNotAnswering
+    #expect(model.answersAsked == ["s2"])
 }
 
 // MARK: the steps of a preparation
@@ -1410,6 +1499,12 @@ private func eventsRequest() async throws -> String {
     #expect(pendingApprovals(answered).isEmpty && visibleFeed(answered, mode: .expanded).count == 1)
 }
 
+@Test func aWakeHasNoLineOfItsOwnBecauseTheAnswerRowSaysTheEnd() throws {
+    let wake = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":2,"at":0,"kind":"wake","text":"words","code":"session.notice.createdFinished","params":{"title":"Docs"}}"#.utf8))
+    let rows = chatFeed([ChatEvent(id: 1, at: 0, kind: "user", text: "go"), wake, ChatEvent(id: 3, at: 0, kind: "assistant", text: "Thanks")], bundle: english.bundle, locale: english.locale)
+    #expect(texts(visibleFeed(rows, mode: .expanded)) == ["user: go", "agent: Thanks"])
+}
+
 @Test func theFractionOfAClonesProgressComesFromGitsPercentage() {
     #expect(progressFraction("Receiving objects:  63% (1234/1960)") == 0.63)
     #expect(progressFraction("Resolving deltas: 100% (10/10), done.") == 1)
@@ -1473,6 +1568,7 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
         (.read, "Read", .files, .fileText),
         (.search, "Search", .files, .search),
         (.edit, "Edit", .files, .pencil),
+        (.session, "Session", .files, .message),
         (.shell, "Shell", .shell, .terminal),
         (.mcp(server: "linear"), "linear", .mcp, .plug),
         (.subagents(1), "1 subagent", .subagents, .robot),
@@ -1919,7 +2015,7 @@ func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
     model.state(ofRow: "e5").copied = true
     #expect(model.state(ofRow: "e5") === model.state(ofRow: "e5") && model.state(ofRow: "e5").copied)
     #expect(model.state(ofRow: "e6").copied == false)
-    // the fold of a cut's error or a reach row is kept there too: it is still open after the row leaves and comes back
+    // the fold of a cut's error or a hand-over card is kept there too: it is still open after the row leaves and comes back
     model.state(ofRow: "e5").opened = true
     #expect(model.state(ofRow: "e5").opened && model.state(ofRow: "e6").opened == false)
 }

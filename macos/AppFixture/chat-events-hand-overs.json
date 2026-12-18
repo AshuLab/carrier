@@ -1,0 +1,36 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-00000000000d",
+  "events": [
+    {"at": 1792200000000, "kind": "user", "text": "Open a session for the changelog, then hand two reviews to other accounts, and one that will be refused.", "id": 1},
+    {"at": 1792200001000, "kind": "tool_start", "callId": "h1", "tool": "mcp__carrier-sessions__session_create", "arg": "{\"task\": \"Write the changelog entry for 0.36.0\\nKeep it to three lines and link the PR.\"}", "id": 2},
+    {"at": 1792200001600, "kind": "tool_end", "callId": "h1", "tool": "mcp__carrier-sessions__session_create", "status": "ok", "output": ["{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\"}"], "id": 3},
+    {"at": 1792200003000, "kind": "tool_start", "callId": "h2", "tool": "mcp__carrier-sessions__session_create", "arg": "{\"task\": \"Plan the migration of the sessions schema, with a rollback for each step\", \"account\": \"claude\", \"model\": \"claude-opus-4-8\", \"effort\": \"high\"}", "id": 4},
+    {"at": 1792200003600, "kind": "tool_end", "callId": "h2", "tool": "mcp__carrier-sessions__session_create", "status": "ok", "output": ["{\"sessionId\": \"b4000000-0000-4000-8000-00000000000b\"}"], "id": 5},
+    {"at": 1792200005000, "kind": "tool_start", "callId": "h3", "tool": "mcp__carrier-sessions__provider_run_start", "arg": "{\"task\": \"Review the diff and tell me the risks\", \"account\": \"codex\", \"model\": \"gpt-5.5\", \"effort\": \"medium\"}", "id": 6},
+    {"at": 1792200005600, "kind": "tool_end", "callId": "h3", "tool": "mcp__carrier-sessions__provider_run_start", "status": "ok", "output": ["{\"runId\": \"b4000000-0000-4000-8000-0000000000d1\"}"], "id": 7},
+    {"at": 1792200007000, "kind": "tool_start", "callId": "h4", "tool": "mcp__carrier-sessions__provider_run_start", "arg": "{\"task\": \"Run the tests of the chat and list what fails\", \"account\": \"claude-beta\"}", "id": 8},
+    {"at": 1792200007600, "kind": "tool_end", "callId": "h4", "tool": "mcp__carrier-sessions__provider_run_start", "status": "ok", "output": ["{\"runId\": \"b4000000-0000-4000-8000-0000000000d3\"}"], "id": 9},
+    {"at": 1792200008000, "kind": "handback", "session": "b4000000-0000-4000-8000-0000000000d3", "title": "Run the tests of the chat and list what fails", "run": true, "outcome": "ok", "answer": "All 2229 tests pass.", "id": 10},
+    {"at": 1792200008400, "kind": "handback", "session": "b4000000-0000-4000-8000-0000000000d1", "title": "Review the diff and tell me the risks", "run": true, "outcome": "ok", "answer": "Two minor risks: a `sleep` without a bound and an id that `session_wait` does not validate.\n\nNothing else blocks the merge.", "id": 11},
+    {"at": 1792200008800, "kind": "handback", "session": "b4000000-0000-4000-8000-00000000000b", "title": "Write the release notes", "run": false, "outcome": "failed", "answer": "It stopped: that account is not signed in.", "id": 12},
+    {"at": 1792200008900, "kind": "handback", "session": "b4000000-0000-4000-8000-00000000000a", "title": "Move the sync worker to the new queue", "run": false, "outcome": "ok", "answer": "The worker now reads from `sync.v2` and the old queue is drained.\n\n- the tests pass\n- the rollback is one revert", "id": 13},
+    {"at": 1792200009000, "kind": "tool_start", "callId": "h5", "tool": "mcp__carrier-sessions__provider_run_wait", "arg": "{\"runIds\": [\"b4000000-0000-4000-8000-0000000000d1\", \"b4000000-0000-4000-8000-0000000000d3\"]}", "id": 14},
+    {"at": 1792200009600, "kind": "tool_end", "callId": "h5", "tool": "mcp__carrier-sessions__provider_run_wait", "status": "ok", "output": ["{\"runs\": [{\"runId\": \"b4000000-0000-4000-8000-0000000000d1\", \"account\": \"codex\", \"state\": \"done\", \"message\": \"Two minor risks: a `sleep` without a bound and an id that `session_wait` does not validate.\"}, {\"runId\": \"b4000000-0000-4000-8000-0000000000d3\", \"account\": \"claude-beta\", \"state\": \"done\", \"message\": \"All 2229 tests pass.\"}]}"], "id": 15},
+    {"at": 1792200011000, "kind": "tool_start", "callId": "h6", "tool": "mcp__carrier-sessions__provider_run_start", "arg": "{\"task\": \"Draw the new header\", \"account\": \"agy\"}", "id": 16},
+    {"at": 1792200011600, "kind": "tool_end", "callId": "h6", "tool": "mcp__carrier-sessions__provider_run_start", "status": "err", "output": ["agy has no permission levels"], "id": 17},
+    {"at": 1792200013000, "kind": "tool_start", "callId": "h7", "tool": "mcp__carrier-sessions__session_create", "arg": "{\"task\": \"Summarise the release notes for the website\"}", "id": 18},
+    {"at": 1792200013600, "kind": "tool_end", "callId": "h7", "tool": "mcp__carrier-sessions__session_create", "status": "err", "output": ["That account is not signed in"], "id": 19},
+    {"at": 1792200014000, "kind": "tool_start", "callId": "h8", "tool": "mcp__carrier-sessions__provider_run_start", "arg": "{\"task\": \"Apply the migration to a scratch database and report what changed\", \"account\": \"codex\"}", "id": 20},
+    {"at": 1792200014600, "kind": "tool_end", "callId": "h8", "tool": "mcp__carrier-sessions__provider_run_start", "status": "ok", "output": ["{\"runId\": \"b4000000-0000-4000-8000-0000000000d2\"}"], "id": 21},
+    {"at": 1792200014700, "kind": "handback", "session": "b4000000-0000-4000-8000-0000000000d2", "title": "Apply the migration to a scratch database and report what changed", "run": true, "outcome": "needs_you", "answer": "Bash psql scratch -f migrations/0042_sessions.sql", "id": 22},
+    {"at": 1792200015000, "kind": "assistant", "text": "Two sessions are open, both reviews came back, one run waits for you and the last two calls were refused.", "id": 23},
+    {"at": 1792200015600, "kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": {"input_tokens": 900, "output_tokens": 220, "cache_read_input_tokens": 6000}, "id": 24}
+  ],
+  "cursor": 24,
+  "streaming": {"id": 1, "from": 0, "text": ""},
+  "options": [
+    {"id": "model", "label": "Model", "values": [{"id": "sonnet", "label": "Sonnet"}, {"id": "opus", "label": "Opus"}], "current": "sonnet"},
+    {"id": "effort", "label": "Effort", "values": [{"id": "medium", "label": "Medium"}, {"id": "high", "label": "High"}], "current": "high"},
+    {"id": "permissionMode", "label": "Permissions", "values": [{"id": "default", "label": "Ask first"}, {"id": "acceptEdits", "label": "Accept edits"}], "current": "default"}
+  ]
+}

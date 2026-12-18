@@ -138,3 +138,60 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
     #expect(try height(popover(many)) <= 400 * 2)
 }
 
+
+private func handed(_ id: String, _ state: DelegationState) -> HandedOver { HandedOver(id: id, agent: "codex", title: "Task \(id)", state: state) }
+
+// The Provider runs and Sessions lists: a Running section and a Finished one, each row a line; taller with both, capped by the window.
+@MainActor @Test func theHandedOverListHasARunningSectionAndAFinishedOneAndIsCappedByTheWindow() throws {
+    func list(_ items: [HandedOver]) -> HandedOverListPopover {
+        HandedOverListPopover(list: HandedOverList(items: items), spoken: "Sessions", opens: "Opens the session", host: ServerChoice.thisMacID) { _ in }
+    }
+    let running = try height(list([handed("a", .working)]))
+    let finished = try height(list([handed("a", .done)]))
+    let both = try height(list([handed("a", .working), handed("b", .needsYou), handed("c", .failed), handed("d", .done)]))
+    #expect(running > 0 && finished == running && both > running)
+    #expect(try height(list((1...30).map { handed("\($0)", .done) })) <= 400 * 2)
+}
+
+private func listedRecord(_ id: String, _ state: String, created by: String? = nil, children: String = "[]") throws -> SessionRecord {
+    try JSONDecoder().decode(SessionRecord.self, from: Data(#"{"id": "\#(id)", "agent": "claude", "harness": "claude", "folder": "/w", "state": "\#(state)", "createdAt": 1, "lastActiveAt": 1, "archived": false, "live": true, "createdBySessionId": \#(by.map { "\"\($0)\"" } ?? "null"), "children": \#(children)}"#.utf8))
+}
+
+// The capsule is there for a chat while one of what it handed over runs, over the conversation only, and goes when all finished.
+@MainActor @Test func theCapsuleIsThereForAChatWhileOneOfWhatItHandedOverRunsAndOnlyOverItsConversation() throws {
+    let shell = WindowShell()
+    shell.selection = .session(SessionKey(host: "h", id: "me"))
+    func shows(_ records: [SessionRecord], subagent: SubagentHeader? = nil) -> Bool { SessionHeaderCluster.shows(shell, subagent: subagent, handed: SessionHeaderCluster.handedOver(shell) { _ in records }?.lists) }
+    let run = #"[{"id": "r1", "agent": "codex", "harness": "codex", "state": "working", "level": 1, "needsPerson": false}]"#
+    let ended = #"[{"id": "r1", "agent": "codex", "harness": "codex", "state": "idle", "level": 1, "needsPerson": false, "lastOutcome": "ok"}]"#
+    #expect(shows([try listedRecord("me", "idle")]) == false)
+    #expect(shows([try listedRecord("me", "idle", children: run)]))
+    #expect(shows([try listedRecord("me", "idle"), try listedRecord("s1", "waiting_approval", created: "me")]))
+    #expect(shows([try listedRecord("me", "idle", children: ended), try listedRecord("s1", "idle", created: "me")]) == false)
+    #expect(SessionHeaderCluster.handedOver(shell) { _ in [try! listedRecord("me", "idle", children: run)] }?.host == "h")
+    // a subagent's view counts only what that subagent launched, and another page has none
+    shell.subagents = ["call-1"]
+    #expect(SessionHeaderCluster.handedOver(shell) { _ in [try! listedRecord("me", "idle", children: run)] } == nil)
+    shell.subagents = []
+    shell.selection = .newSession
+    #expect(shows([try listedRecord("me", "idle", children: run)]) == false)
+}
+
+// The lists are kept for one read of the host's sessions: the same read answers from the cache, a newer one (the host's sessions changed) or another session makes them again.
+@MainActor @Test func theHandedOverListsAreKeptForOneReadAndMadeAgainWhenTheHostsSessionsChange() throws {
+    let run = #"[{"id": "r1", "agent": "codex", "harness": "codex", "state": "working", "level": 1, "needsPerson": false}]"#
+    let before = Date(timeIntervalSince1970: 100)
+    let key = SessionHeaderCluster.HandedKey(session: "me", host: "h", read: before)
+    var made = 0
+    func lists(_ key: SessionHeaderCluster.HandedKey, _ records: [SessionRecord]) -> HandedOverLists {
+        SessionHeaderCluster.handedLists(key) { made += 1; return HandedOverLists(of: key.session, in: records) }
+    }
+    let first = lists(key, [try listedRecord("me", "idle")])
+    #expect(first.runs.isVisible == false)
+    // the same read: the lists kept, whatever it is asked to make
+    #expect(lists(key, [try listedRecord("me", "idle", children: run)]) == first && made == 1)
+    // a later read of the host's sessions, or another session: fresh lists
+    let later = SessionHeaderCluster.HandedKey(session: "me", host: "h", read: before.addingTimeInterval(1))
+    #expect(lists(later, [try listedRecord("me", "idle", children: run)]).runs.isVisible && made == 2)
+    #expect(lists(SessionHeaderCluster.HandedKey(session: "other", host: "h", read: later.read), [try listedRecord("other", "idle")]).runs.isVisible == false && made == 3)
+}

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { childOptions, delegationRefusal, levelOf, type Level } from './levels.ts';
+import { childOptions, createdOptions, delegationRefusal, levelOf, type Level } from './levels.ts';
 
 const claude = (permissionMode: string) => ({ permissionMode });
 const codex = (sandbox: string, approvalPolicy?: string) => ({ sandbox, ...(approvalPolicy && { approvalPolicy }) });
@@ -39,8 +39,18 @@ test('delegation is refused only for what the mechanism cannot do: options off t
   expect(delegationRefusal('codex', codex('read-only', 'never'), '0.130.0')).toBeUndefined();
   expect(delegationRefusal('claude', claude('bypassPermissions'))).toMatch(/off the permission scale/);
   expect(delegationRefusal('codex', codex('danger-full-access', 'on-request'), '0.130.0')).toMatch(/off the permission scale/);
-  expect(delegationRefusal('gemini', {})).toBe('Sessions on gemini cannot delegate');
-  expect(delegationRefusal('agy', {})).toBe('Sessions on Antigravity cannot delegate');
+  expect(delegationRefusal('gemini', {})).toBe('Sessions on gemini cannot start provider runs');
+  expect(delegationRefusal('agy', {})).toBe('Sessions on Antigravity cannot start provider runs');
   expect(delegationRefusal('codex', {})).toMatch(/not known/);
   expect(delegationRefusal('codex', {}, '0.121.9')).toMatch(/older than 0.122.0/);
+});
+
+test('a created session takes the higher of the creator\'s level and the agent\'s own, and an own default off the scale gives way', () => {
+  expect(createdOptions('claude', claude('auto'), 0)).toEqual(claude('auto'));
+  expect(createdOptions('claude', claude('plan'), 3)).toEqual(claude('auto'));
+  expect(createdOptions('claude', { model: 'opus', ...claude('dontAsk') }, 2)).toEqual({ model: 'opus', ...claude('acceptEdits') });
+  expect(createdOptions('claude', {}, 0)).toEqual(claude('default')); // the adapter's default is the person's
+  expect(createdOptions('claude', {}, 3)).toEqual(claude('auto'));
+  expect(createdOptions('claude', claude('bypassPermissions'), 1)).toEqual(claude('default'));
+  expect(createdOptions('codex', codex('read-only', 'untrusted'), 3)).toEqual(codex('workspace-write', 'on-request'));
 });

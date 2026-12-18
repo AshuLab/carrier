@@ -32,15 +32,27 @@ struct ThoughtRowView: View {
 }
 
 /// One call: what, on what and a short result; a failed call is red. It opens to the diff of a change or the provider's output.
+/// A call on another session (a read, a message, a stop, a list) is the same row: the verb, the session's current title as a link that opens it
+/// (a list names none) and how many messages or sessions it brought.
 struct CallRowView: View {
     let key: String
     let call: ToolCall
     @Binding var flipped: Set<String>
+    @Environment(\.workingHost) private var host
+    @Environment(\.feedActions) private var actions
     @AppStorage(Preference.chatToolOutput) private var mode
     @AppStorage(Preference.chatOpensFailedCalls) private var opensFailed
 
+    private var sessionId: String? { call.session?.id }
+
+    /// The session's title as the window knows it now.
+    private var sessionTitle: String? { sessionId.map { ReferenceCatalog.of(host).title(of: $0) ?? Copy.chatReachGone() } }
+
     var body: some View {
         let open = call.opensByDefault(mode, opensFailed: opensFailed) != flipped.contains(key)
+        let title = sessionTitle
+        let subject = title ?? call.subject
+        let result = call.result()
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             Button {
                 flip(key, in: $flipped)
@@ -48,11 +60,17 @@ struct CallRowView: View {
                 HStack(spacing: Tokens.Space.s10) {
                     node
                     Text(call.label).fontWeight(.medium)
-                    Text(call.subject).codeFont(12).lineLimit(1).truncationMode(.middle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let title, let id = sessionId {
+                        Button { actions.open(id) } label: { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
+                            .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text(subject).codeFont(12).lineLimit(1).truncationMode(.middle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if call.status != .running {
                         StateMark(shape: call.status.shape, size: 11, weight: .semibold).foregroundStyle(.red)
-                        Text(call.result()).foregroundStyle(call.status == .failed ? .red : .secondary)
+                        Text(result).foregroundStyle(call.status == .failed ? .red : .secondary)
                     }
                     LogChevron(open: open)
                 }
@@ -62,10 +80,18 @@ struct CallRowView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Copy.chatCallSpoken(label: call.label, subject: call.subject, result: call.result().isEmpty ? Copy.chatCallRunning() : call.result()))
+            .accessibilityLabel(spoken(subject: subject, result: result))
             .accessibilityHint(open ? Copy.chatCallHintHide() : Copy.chatCallHintShow())
+            // the link inside the row is not an element of its own: opening the session is a named action of the row
+            .accessibilityActions { if let id = sessionId { Button(Copy.chatReferenceOpen()) { actions.open(id) } } }
             if open { CallDetailView(call: call).padding(.leading, Tokens.Space.s24).padding(.top, Tokens.Space.s6).padding(.bottom, Tokens.Space.s6) }
         }
+    }
+
+    /// The row as it is spoken: a call with no subject (a list of sessions) does not leave a gap before the comma.
+    private func spoken(subject: String, result: String) -> String {
+        let said = result.isEmpty ? Copy.chatCallRunning() : result
+        return subject.isEmpty ? Copy.chatCallSpokenNoSubject(label: call.label, result: said) : Copy.chatCallSpoken(label: call.label, subject: subject, result: said)
     }
 
     /// The call's node on the rail: its kind, a ring while it goes, red when it failed.
@@ -97,15 +123,21 @@ struct CallDetailView: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 // the row cuts a long or multi-line command in the middle: opened, the call shows all of it
                 if call.kind == .shell, call.arg.contains("\n") || call.arg.count > 80 { CodeBlockView(language: "bash", code: call.arg) }
-                if case .mcp = call.kind, call.arg.isEmpty == false {
+                if case .mcp = call.kind, call.session == nil, call.arg.isEmpty == false {
                     CodeBlockView(language: resolvedCodeLanguage(nil, code: call.arg) ?? Copy.chatCodeArguments(), code: call.arg)
                 }
-                if call.output.isEmpty {
-                    Text(call.status == .running ? Copy.chatCallRunningDots() : Copy.chatCallNoOutput()).scaledFont(11.5).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s6)
+                if let text = shown {
+                    CodeBlockView(language: Copy.chatCodeOutput(), code: text, foldAfter: OutputLength(rawValue: lines)?.rawValue ?? AppPreferences.defaultOutputLength.rawValue, spare: 0)
                 } else {
-                    CodeBlockView(language: Copy.chatCodeOutput(), code: call.output.joined(separator: "\n"), foldAfter: OutputLength(rawValue: lines)?.rawValue ?? AppPreferences.defaultOutputLength.rawValue, spare: 0)
+                    Text(call.status == .running ? Copy.chatCallRunningDots() : Copy.chatCallNoOutput()).scaledFont(11.5).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s6)
                 }
             }
         }
+    }
+
+    /// What the call brought, as one text: a call on a session says it in words (what was read, the message, the sessions), any other is the provider's own output.
+    private var shown: String? {
+        if call.session != nil { return call.sessionDetail }
+        return call.output.isEmpty ? nil : call.output.joined(separator: "\n")
     }
 }

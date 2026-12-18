@@ -1,6 +1,6 @@
 # 0090 - A session an agent drives never does more than the agent could
 
-- Status: proposed
+- Status: proposed; amended by [0099](0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md), which wakes the creator once with a turn that may act, and by [0100](0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md), which raises the level a created session starts at
 - Date: 2026-12-11
 
 ## Context

@@ -4,8 +4,10 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { z } from 'zod';
 import { FakeClock } from '../orchestration/fake.ts';
 import { capabilities } from './mcp/capabilities.ts';
-import { agents } from './mcp/agents.ts';
-import { delegateStart, delegateWait } from './mcp/delegate.ts';
+import { accountList } from './mcp/accounts.ts';
+import { providerRunList, providerRunStart, providerRunStop, providerRunWait } from './mcp/provider-run.ts';
+import { sessionCreate, sessionList, sessionWait } from './mcp/sessions.ts';
+import { mcpTools } from './mcp/tools.ts';
 import { sessionRead } from './mcp/read.ts';
 import { delegationRefusal } from './levels.ts';
 import { defineTool, McpSessionRegistry, startMcpServer, type McpServer, type McpSessions, type StoredEvent } from './mcp.ts';
@@ -75,7 +77,7 @@ beforeEach(async () => {
   liveOnes = new Set(['s1']);
   seen = [];
   started = [];
-  server = await startMcpServer({ registry, tools, sessions: { exists: (id) => existing.has(id), live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); } } });
+  server = await startMcpServer({ registry, tools, sessions: { host: 'box', exists: (id) => existing.has(id), live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] } });
 });
 afterEach(() => server.close());
 
@@ -271,7 +273,7 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
   const own = await startMcpServer({
     registry,
     tools: [capabilities],
-    sessions: { exists: () => true, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); } },
+    sessions: { host: 'box', exists: () => true, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
   });
   try {
     const token = issue();
@@ -279,7 +281,7 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
     for (const args of [undefined, {}]) {
       const result = await ask(args);
       expect(result.isError).toBe(false);
-      expect(JSON.parse(result.content[0].text)).toEqual({ session: view });
+      expect(JSON.parse(result.content[0].text)).toEqual({ session: view, host: 'box' });
     }
     expect((await ask({ extra: 1 })).isError).toBe(true);
     expect((await ask([])).isError).toBe(true);
@@ -305,6 +307,7 @@ const stored: Stored[] = [
   { sessionId: 's2', position: 10, kind: 'assistant', data: { text: 'not yours' } },
 ];
 const store: McpSessions = {
+  host: 'box',
   exists: (id) => id === 's1' || id === 's2',
   live: () => true,
   snapshot: () => { throw new Error('not used'); },
@@ -321,7 +324,7 @@ const store: McpSessions = {
   related: () => false,
   waitChildren: async () => [],
   listChildren: () => [],
-  cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); },
+  cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [],
   toolStatuses: (_id, callIds) => Object.fromEntries(callIds.flatMap((c): [string, 'ok' | 'err'][] => (c === 'c1' ? [[c, 'ok']] : c === 'c3' ? [[c, 'err']] : []))),
 };
 
@@ -384,6 +387,19 @@ test('session_read says a message another session sent is from an agent, with th
     expect(events[1]).toEqual({ position: 2, id: '2', kind: 'agent', from, text: 'sent by an agent' });
     expect(await ask({ itemId: '2' })).toEqual({ itemId: '2', kind: 'agent', from, text: 'sent by an agent', nextTextOffset: null });
     expect(await ask({ itemId: '1' })).toEqual({ itemId: '1', text: 'typed by the person', nextTextOffset: null });
+  } finally {
+    await own.close();
+  }
+});
+
+test('session_read shows a wake as one, from the session that ended, with the answer', async () => {
+  const wake: Stored = { sessionId: 's1', position: 2, kind: 'wake', data: { text: 'The session "Docs", created here, finished.', session: 's9', title: 'Docs', outcome: 'ok', answer: 'All written' } };
+  const sent: Stored[] = [{ sessionId: 's1', position: 1, kind: 'user', data: { text: 'typed by the person' } }, wake];
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: { ...store, storedEvents: (_id, { kinds }) => sent.filter((e) => kinds.includes(e.kind)), storedEvent: (_id, position) => sent.find((e) => e.position === position) } });
+  try {
+    const token = issue();
+    const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read' } }) })).json()) as any;
+    expect(JSON.parse(res.result.content[0].text).events[1]).toEqual({ position: 2, id: '2', kind: 'wake', from: { sessionId: 's9', title: 'Docs' }, text: 'The session "Docs", created here, finished.\n\nAll written' });
   } finally {
     await own.close();
   }
@@ -471,7 +487,7 @@ test('session_read refuses a bad limit, position, offset or type, and another se
   }
 });
 
-// ---- agents ----
+// ---- account_list ----
 
 type Listed = { name: string; harness: string; account: string; found: boolean };
 const roster: Listed[] = [
@@ -491,7 +507,7 @@ const askAgents = async (caller: { harness: string; options: Record<string, stri
   probed = [];
   const own = await startMcpServer({
     registry,
-    tools: [agents],
+    tools: [accountList],
     sessions: {
       ...store,
       snapshot: (id) => ({ id, agent: 'caller', harness: caller.harness, folder: '/work', model: null, options: caller.options }),
@@ -506,27 +522,27 @@ const askAgents = async (caller: { harness: string; options: Record<string, stri
     },
   });
   try {
-    const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue()}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'agents', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
+    const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue()}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'account_list', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
     return { isError: res.result.isError as boolean, text: res.result.content[0].text as string };
   } finally {
     await own.close();
   }
 };
 
-test('agents says an Antigravity agent cannot be delegated to, and gives it no child level', async () => {
+test('account_list says an Antigravity account cannot be handed a run, and gives it no run level', async () => {
   const listed = [...roster.slice(0, 1), { name: 'anti', harness: 'agy', account: 'agy', found: true }];
   const { text } = await askAgents({ harness: 'claude', options: { permissionMode: 'default' } }, undefined, listed);
-  expect(JSON.parse(text).agents).toEqual([
-    { name: 'claude-edit', harness: 'claude', found: true, childLevel: 1 },
-    { name: 'anti', harness: 'agy', found: true, notOffered: 'Sessions on Antigravity cannot delegate' },
+  expect(JSON.parse(text).accounts).toEqual([
+    { name: 'claude-edit', harness: 'claude', found: true, runLevel: 1 },
+    { name: 'anti', harness: 'agy', found: true, notOffered: 'Sessions on Antigravity cannot start provider runs' },
   ]);
 });
 
-test('agents shows a child level in every mode of the caller, up to 3 for Claude auto, and 2 for Codex under it', async () => {
+test('account_list shows a run level in every mode of the caller, up to 3 for Claude auto, and 2 for Codex under it', async () => {
   const levels = async (caller: { harness: string; options: Record<string, string> }) => {
-    const { agents: listed } = JSON.parse((await askAgents(caller)).text);
-    for (const agent of listed) expect(agent).not.toHaveProperty('notOffered');
-    return listed.map((agent: any) => agent.childLevel);
+    const { accounts: listed } = JSON.parse((await askAgents(caller)).text);
+    for (const account of listed) expect(account).not.toHaveProperty('notOffered');
+    return listed.map((account: any) => account.runLevel);
   };
   // claude-edit is configured at 2, claude-read at 0, claude-auto at 3; codex and gone set no permission and take the caller's level (Codex has nothing above 2)
   expect(await levels({ harness: 'claude', options: { permissionMode: 'auto' } })).toEqual([2, 0, 2, 3, 3]); // a Claude child of an auto parent that sets no permission opens in auto
@@ -535,63 +551,63 @@ test('agents shows a child level in every mode of the caller, up to 3 for Claude
   expect(await levels({ harness: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'never' } })).toEqual([2, 0, 2, 2, 2]); // Codex has nothing at 3
 });
 
-test('agents answers notOffered with the words of the refusal and no childLevel when the caller may not delegate', async () => {
+test('account_list answers notOffered with the words of the refusal and no runLevel when the caller may not delegate', async () => {
   const off: { harness: string; options: Record<string, string> }[] = [
     { harness: 'claude', options: { permissionMode: 'bypassPermissions' } },
     { harness: 'codex', options: { sandbox: 'danger-full-access', approvalPolicy: 'on-request' } },
   ];
   for (const caller of off) {
-    const { agents: listed } = JSON.parse((await askAgents(caller)).text);
+    const { accounts: listed } = JSON.parse((await askAgents(caller)).text);
     expect(listed).toHaveLength(5);
-    for (const agent of listed) {
-      expect(agent).not.toHaveProperty('childLevel');
-      expect(agent.notOffered).toBe(delegationRefusal(caller.harness, caller.options, '0.122.0'));
+    for (const account of listed) {
+      expect(account).not.toHaveProperty('runLevel');
+      expect(account.notOffered).toBe(delegationRefusal(caller.harness, caller.options, '0.122.0'));
     }
     expect(listed[0].notOffered).toMatch(/off the permission scale/);
   }
 });
 
-test('agents lists models and efforts from the probe only when asked, and says so for an agent whose probe fails or that is not found', async () => {
-  const { agents: listed } = JSON.parse((await askAgents({ harness: 'claude', options: { permissionMode: 'default' } }, { models: true })).text);
+test('account_list lists models and efforts from the probe only when asked, and says so for an agent whose probe fails or that is not found', async () => {
+  const { accounts: listed } = JSON.parse((await askAgents({ harness: 'claude', options: { permissionMode: 'default' } }, { models: true })).text);
   expect(probed.sort()).toEqual(['claude-auto', 'claude-edit', 'claude-read', 'codex']); // a probe for an agent that is not found would only fail
   expect(listed[0]).toMatchObject({ name: 'claude-edit', models: [{ id: 'opus', label: 'Opus' }, { id: 'haiku', label: 'Haiku' }], efforts: ['low', 'high'] });
   expect(listed[1]).toMatchObject({ name: 'claude-read', models: [{ id: 'sonnet', label: 'Sonnet' }], efforts: [] });
-  expect(listed[2]).toMatchObject({ name: 'codex', childLevel: 1, modelsUnavailable: 'The models of this agent could not be listed' });
+  expect(listed[2]).toMatchObject({ name: 'codex', runLevel: 1, modelsUnavailable: 'The models of this account could not be listed' });
   expect(listed[2]).not.toHaveProperty('models');
   expect(JSON.stringify(listed)).not.toContain('secret');
   expect(listed[3]).toMatchObject({ name: 'gone', modelsUnavailable: expect.stringContaining('not found') });
 });
 
-test('delegate_start is an actsAsSession tool: a token without act can neither list nor call it, one with act starts a child for its own session and gets its id', async () => {
-  expect(delegateStart).toMatchObject({ name: 'delegate_start', access: 'actsAsSession' });
-  expect(delegateStart.description).toContain('Delegate only when the person asked for other agents');
-  const withDelegate = await startMcpServer({ registry, tools: [delegateStart], sessions: { exists: () => true, live: () => true, delegationRefusal: () => undefined, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
+test('provider_run_start is an actsAsSession tool: a token without act can neither list nor call it, one with act starts a run for its own session and gets its runId', async () => {
+  expect(providerRunStart).toMatchObject({ name: 'provider_run_start', access: 'actsAsSession' });
+  expect(providerRunStart.description).toContain('Hand a task over only when the person asked for another account');
+  const withDelegate = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
   try {
     const ask = async (token: string, method: string, params?: unknown) => (await (await fetch(withDelegate.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
-    const delegate = (token: string, args: unknown) => ask(token, 'tools/call', { name: 'delegate_start', arguments: args });
+    const delegate = (token: string, args: unknown) => ask(token, 'tools/call', { name: 'provider_run_start', arguments: args });
 
     expect((await ask(issue(['read']), 'tools/list')).result.tools).toEqual([]);
-    expect((await delegate(issue(['read']), { agent: 'codex', task: 'review' })).result).toMatchObject({ isError: true, content: [{ text: 'This session may not use this tool' }] });
+    expect((await delegate(issue(['read']), { account: 'codex', task: 'review' })).result).toMatchObject({ isError: true, content: [{ text: 'This session may not use this tool' }] });
     expect(started).toEqual([]);
 
     const token = issue(['read', 'act']);
     const listed = (await ask(token, 'tools/list')).result.tools[0];
-    expect(listed).toMatchObject({ name: 'delegate_start', inputSchema: { required: ['agent', 'task'], additionalProperties: false } });
-    const answer = (await delegate(token, { agent: 'codex', task: 'review the diff', model: 'gpt-5', requestId: 'r1' })).result;
-    expect(answer).toEqual({ content: [{ type: 'text', text: '{"childId":"child-1"}' }], isError: false });
+    expect(listed).toMatchObject({ name: 'provider_run_start', inputSchema: { required: ['task', 'account'], additionalProperties: false } });
+    const answer = (await delegate(token, { account: 'codex', task: 'review the diff', model: 'gpt-5', requestId: 'r1' })).result;
+    expect(answer).toEqual({ content: [{ type: 'text', text: '{"runId":"child-1"}' }], isError: false });
     expect(started).toEqual([{ parentId: 's1', args: { agent: 'codex', task: 'review the diff', model: 'gpt-5', requestId: 'r1' } }]);
 
-    for (const args of [{ task: 'x' }, { agent: 'a' }, { agent: '', task: 'x' }, { agent: 'a', task: '' }, { agent: 'a'.repeat(101), task: 'x' }, { agent: 'a', task: 'x'.repeat(64_001) }, { agent: 'a', task: 'x', model: 'm'.repeat(101) }, { agent: 'a', task: 'x', requestId: '' }, { agent: 'a', task: 'x', requestId: 'r'.repeat(65) }, { agent: 'a', task: 'x', level: 2 }]) {
+    for (const args of [{ task: 'x' }, { account: 'a' }, { account: '', task: 'x' }, { account: 'a', task: '' }, { account: 'a'.repeat(101), task: 'x' }, { account: 'a', task: 'x'.repeat(64_001) }, { account: 'a', task: 'x', model: 'm'.repeat(101) }, { account: 'a', task: 'x', requestId: '' }, { account: 'a', task: 'x', requestId: 'r'.repeat(65) }, { account: 'a', task: 'x', level: 2 }, { agent: 'a', task: 'x' }]) {
       expect((await delegate(token, args)).result, JSON.stringify(args).slice(0, 60)).toMatchObject({ isError: true });
     }
     expect(started).toHaveLength(1);
-    expect((await delegate(token, { agent: 'a', task: 'x'.repeat(64_000), requestId: 'r'.repeat(64) })).result.isError).toBe(false);
+    expect((await delegate(token, { account: 'a', task: 'x'.repeat(64_000), requestId: 'r'.repeat(64) })).result.isError).toBe(false);
 
     // the words of a refusal reach the agent as they are
-    const refusing = await startMcpServer({ registry, tools: [delegateStart], sessions: { exists: () => true, live: () => true, delegationRefusal: () => undefined, startChild: async () => { throw new ChatRefused('session.children.full', 'This session already has 4 children'); } } as any });
+    const refusing = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined, startChild: async () => { throw new ChatRefused('session.children.full', 'This session already has 4 provider runs'); } } as any });
     try {
-      const refused = (await (await fetch(refusing.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'delegate_start', arguments: { agent: 'a', task: 'x' } } }) })).json()) as any;
-      expect(refused.result).toMatchObject({ isError: true, content: [{ text: 'This session already has 4 children' }] });
+      const refused = (await (await fetch(refusing.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'provider_run_start', arguments: { account: 'a', task: 'x' } } }) })).json()) as any;
+      expect(refused.result).toMatchObject({ isError: true, content: [{ text: 'This session already has 4 provider runs' }] });
     } finally {
       await refusing.close();
     }
@@ -601,24 +617,24 @@ test('delegate_start is an actsAsSession tool: a token without act can neither l
 });
 
 test('a delegation tool is listed and callable only while the session may delegate, and the call re-checks what the listing saw', async () => {
-  expect(delegateStart.delegation).toBe(true);
+  expect(providerRunStart.delegation).toBe(true);
   let refusal: string | undefined;
-  const own = await startMcpServer({ registry, tools: [delegateStart, whoami], sessions: { exists: () => true, live: () => true, delegationRefusal: () => refusal, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
+  const own = await startMcpServer({ registry, tools: [providerRunStart, whoami], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => refusal, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
   try {
     const ask = async (method: string, params?: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
     const token = issue(['read', 'act']);
     const names = async () => (await ask('tools/list')).result.tools.map((tool: { name: string }) => tool.name);
-    const start = async () => (await ask('tools/call', { name: 'delegate_start', arguments: { agent: 'codex', task: 'review' } })).result;
+    const start = async () => (await ask('tools/call', { name: 'provider_run_start', arguments: { account: 'codex', task: 'review' } })).result;
 
-    expect(await names()).toEqual(['delegate_start', 'test_whoami']);
-    refusal = 'This session\'s options are off the permission scale, so a child cannot be given a level';
+    expect(await names()).toEqual(['provider_run_start', 'test_whoami']);
+    refusal = 'This session\'s options are off the permission scale, so a provider run cannot be given a level';
     expect(await names()).toEqual(['test_whoami']); // what reads stays
     expect(await start()).toMatchObject({ isError: true, content: [{ text: refusal }] });
     expect(started).toEqual([]);
 
     // the agent listed the tools while the mode asked, and the person changed it after: the call is the check that holds
     refusal = undefined;
-    expect(await names()).toContain('delegate_start');
+    expect(await names()).toContain('provider_run_start');
     refusal = 'now it is off the scale';
     expect(await start()).toMatchObject({ isError: true, content: [{ text: 'now it is off the scale' }] });
     expect(started).toEqual([]);
@@ -649,26 +665,125 @@ test('session_read reads a child for its parent and a parent for its child, and 
   }
 });
 
-test('delegate_wait is a readsAsSession tool that takes one to four ids and a timeout of 1 to 45 seconds, and answers what the host reports for its own session', async () => {
+test('provider_run_wait is a readsAsSession tool that takes one to four ids and a timeout of 1 to 45 seconds, and answers what the host reports for its own session', async () => {
   const waited: unknown[] = [];
   const reports = [{ childId: 'c1', agent: 'a', state: 'done', message: 'ok' }];
-  const own = await startMcpServer({ registry, tools: [delegateWait], sessions: { exists: () => true, live: () => true, waitChildren: async (...args: unknown[]) => (waited.push(args), reports) } as any });
+  const own = await startMcpServer({ registry, tools: [providerRunWait], sessions: { host: 'box', exists: () => true, live: () => true, waitChildren: async (...args: unknown[]) => (waited.push(args), reports) } as any });
   try {
-    expect(delegateWait).toMatchObject({ name: 'delegate_wait', access: 'readsAsSession' });
+    expect(providerRunWait).toMatchObject({ name: 'provider_run_wait', access: 'readsAsSession' });
     const token = issue(['read']);
-    const wait = async (args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'delegate_wait', arguments: args } }) })).json()) as any;
+    const wait = async (args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'provider_run_wait', arguments: args } }) })).json()) as any;
     const listed = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()) as any;
-    expect(listed.result.tools.map((t: any) => t.name)).toEqual(['delegate_wait']); // a token that only reads sees it
+    expect(listed.result.tools.map((t: any) => t.name)).toEqual(['provider_run_wait']); // a token that only reads sees it
 
-    expect((await wait({ childIds: ['c1'] })).result).toEqual({ content: [{ type: 'text', text: JSON.stringify({ children: reports }) }], isError: false });
-    expect((await wait({ childIds: ['c1', 'c2', 'c3', 'c4'], timeoutMs: 45000 })).result.isError).toBe(false);
-    expect((await wait({ childIds: ['c1'], timeoutMs: 1000 })).result.isError).toBe(false);
+    expect((await wait({ runIds: ['c1'] })).result).toEqual({ content: [{ type: 'text', text: JSON.stringify({ runs: [{ runId: 'c1', account: 'a', state: 'done', message: 'ok' }] }) }], isError: false });
+    expect((await wait({ runIds: ['c1', 'c2', 'c3', 'c4'], timeoutMs: 45000 })).result.isError).toBe(false);
+    expect((await wait({ runIds: ['c1'], timeoutMs: 1000 })).result.isError).toBe(false);
     expect(waited).toEqual([['s1', ['c1'], 30000], ['s1', ['c1', 'c2', 'c3', 'c4'], 45000], ['s1', ['c1'], 1000]]);
 
-    for (const args of [{ childIds: [] }, { childIds: ['1', '2', '3', '4', '5'] }, {}, { childIds: ['c1'], timeoutMs: 999 }, { childIds: ['c1'], timeoutMs: 45001 }, { childIds: ['c1'], timeoutMs: 1500.5 }, { childIds: [1] }, { childIds: ['c1'], more: true }]) {
+    for (const args of [{ runIds: [] }, { runIds: ['1', '2', '3', '4', '5'] }, {}, { runIds: ['c1'], timeoutMs: 999 }, { runIds: ['c1'], timeoutMs: 45001 }, { runIds: ['c1'], timeoutMs: 1500.5 }, { runIds: [1] }, { runIds: ['c1'], more: true }]) {
       expect((await wait(args)).result, JSON.stringify(args)).toMatchObject({ isError: true });
     }
     expect(waited).toHaveLength(3);
+  } finally {
+    await own.close();
+  }
+});
+
+test('session_wait is a readsAsSession tool that takes one to four session ids and a timeout of 1 to 45 seconds, and answers what the host reports for its own session', async () => {
+  const waited: unknown[] = [];
+  const reports = [{ id: 's2', state: 'done', message: 'ok' }];
+  const own = await startMcpServer({ registry, tools: [sessionWait], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined, waitSessions: async (...args: unknown[]) => (waited.push(args), reports) } as any });
+  try {
+    expect(sessionWait).toMatchObject({ name: 'session_wait', access: 'readsAsSession', delegation: true });
+    const token = issue(['read']);
+    const wait = async (args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_wait', arguments: args } }) })).json()) as any;
+
+    expect((await wait({ sessionIds: ['s2'] })).result).toEqual({ content: [{ type: 'text', text: JSON.stringify({ sessions: reports }) }], isError: false });
+    expect((await wait({ sessionIds: ['a', 'b', 'c', 'd'], timeoutMs: 45000 })).result.isError).toBe(false);
+    expect(waited).toEqual([['s1', ['s2'], 30000], ['s1', ['a', 'b', 'c', 'd'], 45000]]);
+
+    for (const args of [{ sessionIds: [] }, { sessionIds: ['1', '2', '3', '4', '5'] }, {}, { sessionIds: ['s2'], timeoutMs: 999 }, { sessionIds: ['s2'], timeoutMs: 45001 }, { sessionIds: [''] }, { runIds: ['s2'] }]) {
+      expect((await wait(args)).result, JSON.stringify(args)).toMatchObject({ isError: true });
+    }
+    expect(waited).toHaveLength(2);
+  } finally {
+    await own.close();
+  }
+});
+
+// ---- the names of the tools ----
+
+test('the sessions MCP lists exactly the new names, and a call to an old name is unknown', async () => {
+  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined } as any });
+  try {
+    const rpcOf = async (method: string, params?: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
+    expect((await rpcOf('tools/list')).result.tools.map((tool: { name: string }) => tool.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'session_create', 'session_send', 'session_stop', 'session_wait']);
+    for (const old of ['agents', 'sessions', 'delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel']) {
+      expect((await rpcOf('tools/call', { name: old, arguments: {} })).error).toEqual({ code: -32602, message: `Unknown tool ${old}` });
+    }
+  } finally {
+    await own.close();
+  }
+});
+
+test('a session that may not delegate is not offered session_wait', async () => {
+  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => 'Sessions on gemini cannot start provider runs' } as any });
+  try {
+    const listed = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()) as any;
+    expect(listed.result.tools.map((tool: { name: string }) => tool.name)).not.toContain('session_wait');
+  } finally {
+    await own.close();
+  }
+});
+
+test('provider_run_list and provider_run_stop speak of runs, and provider_run_stop takes runId and no childId', async () => {
+  const stopped: unknown[] = [];
+  const own = await startMcpServer({
+    registry,
+    tools: [providerRunList, providerRunStop],
+    sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined, listChildren: () => [{ childId: 'c1', agent: 'codex', state: 'working' }], cancelChild: async (...args: unknown[]) => (stopped.push(args), { childId: 'c1', agent: 'codex', state: 'interrupted' }) } as any,
+  });
+  try {
+    const token = issue(['read', 'act']);
+    const ask = async (name: string, args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).json()) as any;
+    expect(JSON.parse((await ask('provider_run_list', {})).result.content[0].text)).toEqual({ runs: [{ runId: 'c1', account: 'codex', state: 'working' }] });
+    expect(JSON.parse((await ask('provider_run_stop', { runId: 'c1' })).result.content[0].text)).toEqual({ runId: 'c1', account: 'codex', state: 'interrupted' });
+    expect(stopped).toEqual([['s1', 'c1']]);
+    expect((await ask('provider_run_stop', { childId: 'c1' })).result.isError).toBe(true);
+  } finally {
+    await own.close();
+  }
+});
+
+// ---- host ----
+
+test('host equal to the session\'s own host works on account_list, session_list and session_create, and any other host is refused with words', async () => {
+  const created: unknown[] = [];
+  const own = await startMcpServer({
+    registry,
+    tools: [accountList, sessionList, sessionCreate],
+    sessions: {
+      ...store,
+      snapshot: (id) => ({ id, agent: 'caller', harness: 'claude', folder: '/work', model: null, options: { permissionMode: 'default' } }),
+      listSessions: () => [],
+      createSession: async (...args: unknown[]) => (created.push(args), { sessionId: 'new-1' }),
+    },
+  });
+  try {
+    const token = issue(['read', 'act']);
+    const ask = async (name: string, args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).json()) as any;
+    const calls: [string, Record<string, unknown>][] = [['account_list', {}], ['session_list', {}], ['session_create', { task: 'do it' }]];
+    for (const [name, args] of calls) {
+      expect((await ask(name, args)).result.isError, name).toBe(false); // left out, it is this host
+      expect((await ask(name, { ...args, host: 'box' })).result.isError, name).toBe(false);
+      expect((await ask(name, { ...args, host: 'elsewhere' })).result, name).toEqual({ content: [{ type: 'text', text: 'The host "elsewhere" is not reachable yet: only this session\'s own host, "box", is' }], isError: true });
+    }
+    // the refused one created nothing, and `account` reaches the host as the agent it is
+    expect(created).toHaveLength(2);
+    await ask('session_create', { task: 'x', account: 'codex', host: 'box' });
+    expect(created.at(-1)).toEqual(['s1', { task: 'x', agent: 'codex' }]);
+    expect((await ask('session_create', { task: 'x', agent: 'codex' })).result.isError).toBe(true);
   } finally {
     await own.close();
   }

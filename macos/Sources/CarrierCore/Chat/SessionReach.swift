@@ -1,87 +1,55 @@
 import Foundation
 
-/// A call of Carrier's own tools that reaches another session or agent. The conversation draws it as a line of its own that names it, and
-/// not as a step of the agent's work (docs/specs/sessions-an-agent-can-reach.md).
+/// A call of Carrier's own tools that hands a task to another session or agent: the conversation draws it as a card of its own, not as a step of the
+/// agent's work (docs/specs/sessions-an-agent-can-reach.md). The calls that only look at or act on a session are steps (`SessionCall`).
 public struct SessionReach: Equatable {
-    public enum Action: Equatable { case read, created, sent, stopped, listed, delegated }
+    public enum Action: Equatable { case created, delegated }
 
     public let action: Action
     /// The session reached, from the call or from its answer.
     public internal(set) var sessionId: String?
-    /// The agent a session was created on or a task delegated to, with what the call chose for it.
+    /// The account a session was created on or a task delegated to, with what the call chose for it.
     public let agent: String?
     public let model: String?
     public let effort: String?
-    /// The task, the message or what was read (the person's with a `>` before it); the host's reason when the call failed.
+    /// The task, or the host's reason when the call failed.
     public internal(set) var detail: String?
-    /// How many messages a read brought, when its answer came whole.
-    public internal(set) var messages: Int?
     /// The child a delegation started, which says whether it is still working.
     public internal(set) var childId: String?
-    /// When the call started, and when the poll that first found the child ended.
-    public let startedAt: Int
-    public internal(set) var endedAt: Int?
-    /// Why a delegation was refused; its task stays in `detail`.
+    /// Why a hand-over was refused; its task stays in `detail`.
     public internal(set) var problem: String?
-    /// How the last poll found the child, what it answered and what it waits for the person to approve.
-    internal(set) var report: ChildReport.State?
-    public internal(set) var answer: String?
-    public internal(set) var asks: [String] = []
     public internal(set) var status: CallStatus = .running
 
-    private static let prefix = "mcp__carrier-sessions__"
+    static let prefix = "mcp__carrier-sessions__"
 
-    /// Nil for any other call, and for a `session_read` that reads the session itself.
+    /// Nil for any other call, and for the calls that are steps of the run's group (`SessionCall`).
     init?(start event: ChatEvent) {
         guard let tool = event.tool, tool.hasPrefix(Self.prefix) else { return nil }
         let arg = event.arg ?? ""
         // the host cuts a long argument, so the JSON may not close: each field is read by itself
-        let sessionId = jsonField("sessionId", in: arg)
         switch tool.dropFirst(Self.prefix.count) {
-        case "session_read":
-            guard sessionId != nil else { return nil }
-            action = .read
         case "session_create": action = .created
-        case "session_send": action = .sent
-        case "session_stop": action = .stopped
-        case "sessions": action = .listed
-        case "delegate_start": action = .delegated
+        case "provider_run_start": action = .delegated
         default: return nil
         }
-        startedAt = event.at
-        self.sessionId = sessionId
-        agent = jsonField("agent", in: arg)
+        agent = jsonField("account", in: arg)
         model = jsonField("model", in: arg)
         effort = jsonField("effort", in: arg)
-        detail = jsonField("task", in: arg) ?? jsonField("message", in: arg)
+        detail = jsonField("task", in: arg)
     }
 
     mutating func finish(_ end: ChatEvent) {
         let output = (end.output ?? []).joined(separator: "\n")
         status = end.status == "err" ? .failed : .ok
         if status == .failed {
-            if action == .delegated { problem = output } else { detail = output.isEmpty ? detail : output }
+            problem = output
             return
         }
         if action == .created { sessionId = jsonField("sessionId", in: output) }
-        if action == .delegated { childId = jsonField("childId", in: output) }
-        if action == .read, let data = output.data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let events = reply["events"] as? [[String: Any]] {
-            let said = events.filter { ["user", "assistant"].contains($0["kind"] as? String) }
-            messages = said.count
-            let lines = said.compactMap { event in (event["text"] as? String).map { event["kind"] as? String == "user" ? "> \($0)" : $0 } }
-            if lines.isEmpty == false { detail = lines.joined(separator: "\n\n") }
-        }
+        if action == .delegated { childId = jsonField("runId", in: output) }
     }
 
     mutating func stop() { status = .stopped }
-
-    /// What a poll said of the child.
-    mutating func apply(_ child: ChildReport, at: Int) {
-        report = child.state
-        asks = child.asks
-        answer = child.message ?? answer
-        if child.state != .working, child.state != .needsApproval { endedAt = endedAt ?? at }
-    }
 }
 
 /// The value of a string field of a JSON text that may be cut anywhere; nil when the field is not there.

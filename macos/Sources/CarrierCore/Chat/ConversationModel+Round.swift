@@ -49,8 +49,10 @@ extension ConversationModel {
                 // (a session closed, archived and resumed is archived and live)
                 assign(\.live, facts.live && !facts.archived)
                 assign(\.archived, facts.archived)
-                // `events` also answers for a child session, which the list leaves out and so never read as unknown; the app opens no child
-                // (every id it has comes from that list), so `known` is always true here
+                assign(\.parentId, facts.parentSessionId)
+                assign(\.hostTitle, facts.title)
+                // `events` also answers for a child session, which the list leaves out and so never read as unknown (a card of the parent opens it,
+                // and the summary names the parent), so `known` is always true here
                 known = true
                 preparingSession = reply.state == .preparing
                 assign(\.background, facts.archived ? [] : facts.background)

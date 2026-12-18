@@ -941,3 +941,28 @@ private struct ScratchEngine {
     let stopped = try await groups("15")
     #expect(stopped.map(\.kind) == [.start, .restore(after: 7)] && stopped.map(\.stopped) == [false, true] && stopped[1].steps.last?.reason != nil)
 }
+
+@Test func aProviderRunOfTheHandOversFixtureOpensWithItsParentAndItsApproval() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("run-fixtures-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.copyItem(at: testPaths().fixtures, to: folder)
+    let app = testPaths().root.appendingPathComponent("macos/AppFixture")
+    for name in try FileManager.default.contentsOfDirectory(atPath: app.path) where name == "chat-list.json" || name.hasPrefix("chat-events-run-") {
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        try FileManager.default.copyItem(at: app.appendingPathComponent(name), to: folder.appendingPathComponent(name))
+    }
+    let server = try FixtureServer(fixtures: folder.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let parent = "b4000000-0000-4000-8000-00000000000d"
+    let waiting = try await host.events("b4000000-0000-4000-8000-0000000000d2", after: 0, limit: 200)
+    // the list leaves the run out, and `events` still answers for it, naming its parent and what it waits for
+    #expect(try await host.list(archived: false).contains { $0.id == "b4000000-0000-4000-8000-0000000000d2" } == false)
+    #expect(waiting.facts?.parentSessionId == parent)
+    #expect(waiting.state == .waitingApproval)
+    #expect(waiting.pending == ["r2a"])
+    try await host.answer("b4000000-0000-4000-8000-0000000000d2", approval: "r2a", choice: "accept", answers: nil)
+    #expect(try await host.events("b4000000-0000-4000-8000-0000000000d2", after: 0, limit: 200).pending.isEmpty)
+    // a created session is a session of the list, with no parent
+    #expect(try await host.events("b4000000-0000-4000-8000-00000000000a", after: 0, limit: 200).facts?.parentSessionId == nil)
+}

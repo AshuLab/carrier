@@ -114,10 +114,10 @@ struct FeedRowView: View, Equatable {
                     Button(Copy.chatReferenceOpen()) { actions.open(session) }.buttonStyle(.carrier(.link))
                 }
             }
-        case .reach(_, let reach):
-            SessionReachRow(reach: reach, host: host, rowId: row.id)
-        case .delegations(_, let reaches):
-            DelegationCard(reaches: reaches, host: host, rowId: row.id)
+        case .handedOver(_, let reach):
+            DelegationCard(reach: reach, host: host, rowId: row.id)
+        case .handedBack(_, let back):
+            HandBackRow(back: back, rowId: row.id, arrives: arrives)
         case .forked(_, let from, let turn, let filesRewound):
             ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
                               detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)
@@ -143,7 +143,7 @@ struct FeedRowView: View, Equatable {
     }
 
     /// Whether the row's event is of this moment, so its cut comes in; the history, and a row scrolled back to, is simply there.
-    private var arrives: Bool { time.map { Date().timeIntervalSince(Date(ms: $0)) < 3 } ?? false }
+    private var arrives: Bool { time.map { (0..<3).contains(Date().timeIntervalSince(Date(ms: $0))) } ?? false }
 }
 
 extension FeedRowView {

@@ -9,6 +9,7 @@ import { FakeClock } from '../orchestration/fake.ts';
 import type { Machine } from '../doctor/detect.ts';
 import { FakeChatRunner, FakeGit } from './fake.ts';
 import { SessionsConfigInvalid, HostBusy, startSessionsHost } from './host.ts';
+import { startMcpServer } from './mcp.ts';
 
 let root: string;
 let stops: (() => Promise<void>)[];
@@ -730,7 +731,7 @@ test('the host serves the sessions MCP to the conversation it opened: capabiliti
   const mcp = claude.opened[0]!.mcp!;
   expect(mcp).toMatchObject({ serverName: 'carrier-sessions', url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/) });
   const listed = (await (await callMcp(mcp, 'tools/list')).json()) as any;
-  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'agents', 'delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel', 'sessions', 'session_create', 'session_send', 'session_stop']); // a conversation in any mode may delegate
+  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'session_create', 'session_send', 'session_stop', 'session_wait']); // a conversation in any mode may delegate
   const called = (await (await callMcp(mcp, 'tools/call', { name: 'capabilities' })).json()) as any;
   expect(called.result.isError).toBe(false);
   expect(JSON.parse(called.result.content[0].text).session).toMatchObject({ id: session.id, agent: 'claude' });
@@ -804,4 +805,26 @@ test('offers answers from providers.json as it is now, and an edit through the h
   // back to what it was: the revision is the first one again
   await c.ask({ id: 6, cmd: 'editAccount', name: 'claude', changes: { color: null, label: null } });
   expect((await c.ask({ id: 7, cmd: 'offers' })).data.rev).toBe(first.rev);
+});
+
+test('a creator reopened at host start for a wake it was owed gets the MCP even when the MCP starts late', async () => {
+  const work = join(root, 'w');
+  mkdirSync(work);
+  const first = await host();
+  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
+  const { session: creator } = (await client.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
+  const { session: made } = (await client.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
+  client.close();
+  await first.stop();
+  const event = { kind: 'wake', code: 'session.notice.createdFinished', params: { title: 'made' }, outcome: 'ok', text: 'The session "made", created here, finished.', session: made.id, title: 'made', answer: 'Done' };
+  const db = new Database(join(root, 'sessions', 'state', 'sessions.db'));
+  db.prepare('update sessions set createdBySessionId = ?, creatorWake = ? where id = ?').run(creator.id, JSON.stringify({ at: 1, text: 'It finished. Its answer:\n\nDone', event }), made.id);
+  db.close();
+
+  const claude = new FakeChatRunner();
+  const started = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude }, binaryFound: () => true, startMcp: async (args) => (await new Promise((resolve) => setTimeout(resolve, 20)), startMcpServer(args)) });
+  stops.push(started.stop);
+  await vi.waitFor(() => expect(claude.conversations).toHaveLength(1));
+  expect(claude.opened[0]!.mcp).toMatchObject({ serverName: 'carrier-sessions', url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/) });
+  expect(claude.conversations[0]!.sent).toEqual(['It finished. Its answer:\n\nDone']);
 });

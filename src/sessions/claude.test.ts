@@ -160,13 +160,13 @@ test('the approvals of a child offer Allow and Deny and none of the suggestions'
   expect(seen.permissions[0]).not.toHaveProperty('updatedPermissions');
 });
 
-test('delegate_start is pre-approved like the other tools of the sessions MCP: no card, no input and no allowance for the session; only in plan, where the harness asks for every tool of a server, the adapter allows the sessions MCP\'s tools and nothing else', async () => {
-  const tool = 'mcp__carrier-sessions__delegate_start';
-  const input = { agent: 'codex', task: 'review the diff' };
+test('provider_run_start is pre-approved like the other tools of the sessions MCP: no card, no input and no allowance for the session; only in plan, where the harness asks for every tool of a server, the adapter allows the sessions MCP\'s tools and nothing else', async () => {
+  const tool = 'mcp__carrier-sessions__provider_run_start';
+  const input = { account: 'codex', task: 'review the diff' };
   const asking = (toolName: string): Segment => ({ ...main[0]!, lines: [{ host: 'canUseTool', toolName, input, toolUseID: 'toolu_d', suggestions: [] } as Line, ...main[0]!.lines] });
   const run = async (toolName: string, permissionMode: string) => {
     const replayed = replay([asking(toolName)]);
-    const conversation = await claudeChatRunner(deps(replayed.query)).open({ folder: '/work', env: {}, options: { permissionMode }, mcp: { serverName: 'carrier-sessions', url: 'http://127.0.0.1:1/mcp', token: 'token', tools: ['capabilities', 'delegate_start'] } });
+    const conversation = await claudeChatRunner(deps(replayed.query)).open({ folder: '/work', env: {}, options: { permissionMode }, mcp: { serverName: 'carrier-sessions', url: 'http://127.0.0.1:1/mcp', token: 'token', tools: ['capabilities', 'provider_run_start'] } });
     const events: ChatEvent[] = [];
     conversation.onEvent((e) => e.kind === 'approval' && queueMicrotask(() => conversation.answer(e.approvalId, 'deny')));
     conversation.onEvent((e) => events.push(e));
@@ -184,7 +184,7 @@ test('delegate_start is pre-approved like the other tools of the sessions MCP: n
   expect(asked.permission).toMatchObject({ behavior: 'deny' });
 
   // a tool that is not the sessions MCP's still asks in plan, and so does another server's
-  for (const other of ['Bash', 'mcp__other__delegate_start']) expect((await run(other, 'plan')).approvals).toHaveLength(1);
+  for (const other of ['Bash', 'mcp__other__provider_run_start']) expect((await run(other, 'plan')).approvals).toHaveLength(1);
 });
 
 test('AskUserQuestion is asked as questions, the answers go back in the tool input, a skip is a deny, and bad input is a generic approval', async () => {
@@ -549,14 +549,14 @@ test('an account\'s compaction and launch arguments reach the SDK as extraArgs, 
 
 const mcp = { serverName: 'carrier-sessions', url: 'http://127.0.0.1:4000/mcp', token: 'tok-secret' };
 
-test('the sessions MCP is handed to the SDK with every one of its tools, delegate_start among them, pre-approved by name, on a fresh open and on a resume; the token rides in the process environment, and neither extraArgs nor the mcpServers the SDK turns into argv hold it', async () => {
+test('the sessions MCP is handed to the SDK with every one of its tools, provider_run_start among them, pre-approved by name, on a fresh open and on a resume; the token rides in the process environment, and neither extraArgs nor the mcpServers the SDK turns into argv hold it', async () => {
   for (const resume of [undefined, sessionId]) {
     const { query, seen } = replay([]);
-    const conversation = await claudeChatRunner(deps(query)).open({ folder: '/work', env: { PATH: '/bin' }, mcp: { ...mcp, tools: ['capabilities', 'delegate_start'] }, ...(resume && { resume }) });
+    const conversation = await claudeChatRunner(deps(query)).open({ folder: '/work', env: { PATH: '/bin' }, mcp: { ...mcp, tools: ['capabilities', 'provider_run_start'] }, ...(resume && { resume }) });
     expect(seen.options.mcpServersDelivery).toBe('argv'); // the user's own claude may be older than the one that reads them over stdin
     expect(seen.options.mcpServers).toEqual({ 'carrier-sessions': { type: 'http', url: mcp.url, headers: { Authorization: 'Bearer ${CARRIER_MCP_TOKEN}' } } });
     expect(seen.options.env).toEqual({ PATH: '/bin', CARRIER_MCP_TOKEN: 'tok-secret' });
-    expect(seen.options.allowedTools).toEqual(['mcp__carrier-sessions__capabilities', 'mcp__carrier-sessions__delegate_start']);
+    expect(seen.options.allowedTools).toEqual(['mcp__carrier-sessions__capabilities', 'mcp__carrier-sessions__provider_run_start']);
     expect(seen.options.resume).toBe(resume);
     expect(JSON.stringify(seen.options.extraArgs)).not.toContain('tok-secret');
     expect(conversation.mcpProblem).toBeUndefined();

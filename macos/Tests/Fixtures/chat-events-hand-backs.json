@@ -1,0 +1,33 @@
+{
+  "sessionId": "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e30",
+  "events": [
+    {"id": 1, "at": 1792300000000, "kind": "user", "text": "Write the docs and plan the migration in two sessions, and have the diff reviewed by another account."},
+    {"id": 2, "at": 1792300001000, "kind": "tool_start", "callId": "a1", "tool": "mcp__carrier-sessions__session_create", "arg": "{\"task\": \"Write the docs for the sessions between sessions\"}"},
+    {"id": 3, "at": 1792300001400, "kind": "tool_end", "callId": "a1", "tool": "mcp__carrier-sessions__session_create", "status": "ok", "output": ["{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\"}"]},
+    {"id": 4, "at": 1792300003000, "kind": "tool_start", "callId": "a2", "tool": "mcp__carrier-sessions__session_create", "arg": "{\"task\": \"Plan the migration of the sessions schema\"}"},
+    {"id": 5, "at": 1792300003400, "kind": "tool_end", "callId": "a2", "tool": "mcp__carrier-sessions__session_create", "status": "ok", "output": ["{\"sessionId\": \"b4000000-0000-4000-8000-00000000000b\"}"]},
+    {"id": 6, "at": 1792300005000, "kind": "tool_start", "callId": "a3", "tool": "mcp__carrier-sessions__provider_run_start", "arg": "{\"task\": \"Review the diff and tell me the risks\", \"account\": \"codex\"}"},
+    {"id": 7, "at": 1792300005400, "kind": "tool_end", "callId": "a3", "tool": "mcp__carrier-sessions__provider_run_start", "status": "ok", "output": ["{\"runId\": \"b4000000-0000-4000-8000-0000000000d1\"}"]},
+    {"id": 8, "at": 1792300007000, "kind": "assistant", "text": "Two sessions are open and the review is running."},
+    {"id": 9, "at": 1792300007500, "kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5"},
+    {"id": 10, "at": 1792300060000, "kind": "handback", "session": "b4000000-0000-4000-8000-0000000000d1", "title": "Review the diff and tell me the risks", "run": true, "outcome": "ok", "answer": "Two minor risks: the migration is not reversible, and the retry reuses a stale id."},
+    {"id": 11, "at": 1792300090000, "kind": "handback", "session": "b4000000-0000-4000-8000-00000000000b", "title": "Plan the migration of the sessions schema", "run": false, "outcome": "needs_you", "answer": "Bash git push origin main"},
+    {"id": 12, "at": 1792300120000, "kind": "handback", "session": "b4000000-0000-4000-8000-00000000000b", "title": "Plan the migration of the sessions schema", "run": false, "outcome": "ok", "answer": "The plan has four steps, each with its rollback. Step 3 needs a backup first."},
+    {"id": 13, "at": 1792300150000, "kind": "handback", "session": "b4000000-0000-4000-8000-00000000000a", "title": "Write the docs for the sessions between sessions", "run": false, "outcome": "failed", "answer": "It stopped: not logged in"},
+    {"id": 14, "at": 1792300151000, "kind": "wake", "text": "The provider run \"Review the diff and tell me the risks\", started here, finished.", "code": "session.notice.runFinished", "params": {"title": "Review the diff and tell me the risks"}, "session": "b4000000-0000-4000-8000-0000000000d1", "title": "Review the diff and tell me the risks", "outcome": "ok", "answer": "Two minor risks: the migration is not reversible, and the retry reuses a stale id."},
+    {"id": 15, "at": 1792300151000, "kind": "wake", "text": "The session \"Plan the migration of the sessions schema\", created here, finished.", "code": "session.notice.createdFinished", "params": {"title": "Plan the migration of the sessions schema"}, "session": "b4000000-0000-4000-8000-00000000000b", "title": "Plan the migration of the sessions schema", "outcome": "ok", "answer": "The plan has four steps, each with its rollback. Step 3 needs a backup first."},
+    {"id": 16, "at": 1792300151000, "kind": "wake", "text": "The session \"Write the docs for the sessions between sessions\", created here, stopped without finishing.", "code": "session.notice.createdFailed", "params": {"title": "Write the docs for the sessions between sessions"}, "session": "b4000000-0000-4000-8000-00000000000a", "title": "Write the docs for the sessions between sessions", "outcome": "failed", "answer": "It stopped: not logged in"},
+    {"id": 17, "at": 1792300155000, "kind": "assistant", "text": "The docs session could not start: it is not signed in. The plan and the review are in."},
+    {"id": 18, "at": 1792300155500, "kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5"},
+    {"id": 19, "at": 1792300200000, "kind": "user", "text": "Review it once more and wait for the run."},
+    {"id": 20, "at": 1792300201000, "kind": "tool_start", "callId": "w1", "tool": "mcp__carrier-sessions__provider_run_wait", "arg": "{\"runIds\": [\"b4000000-0000-4000-8000-0000000000d9\"]}"},
+    {"id": 21, "at": 1792300230000, "kind": "handback", "session": "b4000000-0000-4000-8000-0000000000d9", "title": "Review the diff once more", "run": true, "outcome": "ok", "answer": "No new risks."},
+    {"id": 22, "at": 1792300230000, "kind": "notice", "text": "The provider run \"Review the diff once more\", started here, finished.", "code": "session.notice.runFinished", "params": {"title": "Review the diff once more"}, "session": "b4000000-0000-4000-8000-0000000000d9", "waited": true},
+    {"id": 23, "at": 1792300230500, "kind": "tool_end", "callId": "w1", "tool": "mcp__carrier-sessions__provider_run_wait", "status": "ok", "output": ["{\"runs\": [{\"runId\": \"b4000000-0000-4000-8000-0000000000d9\", \"state\": \"done\", \"message\": \"No new risks.\"}]}"]},
+    {"id": 24, "at": 1792300231000, "kind": "assistant", "text": "No new risks this time."},
+    {"id": 25, "at": 1792300231500, "kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5"}
+  ],
+  "cursor": 25,
+  "streaming": {"id": 1, "from": 0, "text": ""},
+  "options": [{"id": "model", "label": "Model", "values": [{"id": "sonnet", "label": "Sonnet"}, {"id": "opus", "label": "Opus"}], "current": "sonnet"}, {"id": "effort", "label": "Effort", "values": [{"id": "medium", "label": "Medium"}, {"id": "high", "label": "High"}], "current": "high"}, {"id": "permissionMode", "label": "Permissions", "values": [{"id": "default", "label": "Ask first"}, {"id": "acceptEdits", "label": "Accept edits"}], "current": "default"}]
+}

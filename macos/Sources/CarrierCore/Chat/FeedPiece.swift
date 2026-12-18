@@ -19,17 +19,20 @@ struct FeedPiece {
     var ended: [EndedProcess] = []
     var taskIds: Set<String> = []
     var launched: [Launched] = []
+    /// What the stretch's events say of the answer rows, those of older stretches too (`answerReadings`), and the answers still waiting for an event at its end.
+    var readings: [String: HandBack.Reading?] = [:]
+    var answers = AnswerState()
 
     init() {}
 
-    init(_ events: [ChatEvent], contextBefore: Double?, streaming: String = "", pending: Set<String> = [], working: Bool = true) {
-        rows = chatFeed(events, streaming: streaming, pending: pending, working: working, contextBefore: contextBefore)
+    init(_ events: [ChatEvent], contextBefore: Double?, answersBefore: AnswerState = AnswerState(), streaming: String = "", pending: Set<String> = [], working: Bool = true) {
+        rows = chatFeed(events, streaming: streaming, pending: pending, working: working, contextBefore: contextBefore, handedBack: Set(answersBefore.answering.keys))
         context = contextEnding(rows, before: contextBefore)
         forkPoints = CarrierCore.forkPoints(in: events)
         mentions = rowMentions(events)
         times = Dictionary(events.compactMap { event -> (String, Int)? in
             switch event.kind {
-            case "user", "assistant", "error", "compact", "notice": ("e\(event.id)", event.at)
+            case "user", "assistant", "error", "compact", "notice", "wake", "handback": ("e\(event.id)", event.at)
             // a stopped turn's cut is the second row of its `turn_end`
             case "turn_end": (event.outcome == "interrupted" ? "e\(event.id)-stopped" : "e\(event.id)", event.at)
             default: nil
@@ -38,6 +41,7 @@ struct FeedPiece {
         ended = endedProcesses(in: events)
         taskIds = Set(events.compactMap { $0.kind == "task" ? $0.taskId : nil })
         launched = launchedSubagents(in: events, rows: rows, working: working)
+        (readings, answers) = answerReadings(in: events, from: answersBefore)
     }
 
     /// Joins the stretch that comes right after this one.
@@ -51,10 +55,12 @@ struct FeedPiece {
         ended = next.ended + ended.filter { newer.contains($0.id) == false }
         taskIds.formUnion(next.taskIds)
         launched += next.launched
+        readings.merge(next.readings) { $1 }
+        answers = next.answers
     }
 
     /// The newest place the feed of `events[start...]` can be cut, which is the index of a message of the person: the turn before it has ended (its last event is a `turn_end`)
-    /// and no subagent runs. `start` is a cut already made (or 0), so what is before it has ended and runs nothing; nil when there is no cut after `start`.
+    /// and no subagent runs. An answer row that waits for a later event is no reason not to cut: `makeFeed` says it again with what the later stretches say (`answerReadings`). `start` is a cut already made (or 0), so what is before it has ended and runs nothing; nil when there is no cut after `start`.
     /// With `oldest`, the first such place and not the newest: where a stretch of events read from the middle of a transcript can start.
     static func cut(in events: [ChatEvent], after start: Int, oldest: Bool = false) -> Int? {
         var cut: Int?
@@ -131,15 +137,16 @@ func makeFeed(_ job: FeedJob) -> FeedMade {
     var sealedCount = job.sealedCount
     var work = 0
     if let cut = FeedPiece.cut(in: job.events, after: sealedCount) {
-        sealed.append(FeedPiece(Array(job.events[sealedCount..<cut]), contextBefore: sealed.context, working: job.working))
+        sealed.append(FeedPiece(Array(job.events[sealedCount..<cut]), contextBefore: sealed.context, answersBefore: sealed.answers, working: job.working))
         work += cut - sealedCount
         sealedCount = cut
     }
     let tail = Array(job.events[sealedCount...])
     work += tail.count
     var piece = sealed
-    piece.append(FeedPiece(tail, contextBefore: sealed.context, streaming: job.streaming, pending: job.pending, working: job.working))
-    var rows = showing(job.outgoing, in: piece.rows, events: job.events)
+    piece.append(FeedPiece(tail, contextBefore: sealed.context, answersBefore: sealed.answers, streaming: job.streaming, pending: job.pending, working: job.working))
+    // the answer rows of the stretches sealed before, said again with what the events after them say
+    var rows = showing(job.outgoing, in: applying(piece.readings, to: piece.rows), events: job.events)
     if let firstMessage = job.firstMessage, job.events.contains(where: { $0.kind == "user" }) == false { rows.insert(.user(id: "first-message", text: firstMessage), at: 0) }
     // the message being written is not in the rows: its text changes at each update and the rows must not, so a streamed update is not a change of the feed
     if let index = rows.lastIndex(where: { $0.id == streamingRowId }) { rows[index] = .agent(id: streamingRowId, text: "", inProgress: true) }

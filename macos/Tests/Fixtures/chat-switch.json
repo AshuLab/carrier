@@ -12,6 +12,7 @@
     "lastActiveAt": 1791940060000,
     "archived": false,
     "parentSessionId": null,
+    "createdBySessionId": null,
     "children": [],
     "preparation": null,
     "workspace": { "kind": "folder" }

@@ -53,6 +53,10 @@ const ageOf = (ms: number) => {
 
 const describeOption = (o: Option) => `${o.label} (${o.id}): ${o.current}\n    offers: ${o.values.map((v) => v.id).join(', ')}\n`;
 
+/** What came back from a session this chat created or a provider run it started, in a line (English, like the rest of this client: it has no copy of its own). */
+const handBackLine = ({ title, run, outcome }: Record<string, any>) =>
+  `${run ? 'Provider run' : 'Session'} "${title}" ${outcome === 'ok' ? 'answered' : outcome === 'failed' ? 'failed' : 'needs you'}`;
+
 /**
  * Opens a conversation, or resumes a session, and runs it in plain lines: one line in, the answer out as it streams. `/quit` leaves and the
  * session stays open until the host closes it for being idle. Ctrl+C (`sigint`) while a turn runs interrupts it and returns to the prompt; at the prompt it leaves.
@@ -77,7 +81,8 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
       if (event.kind === 'assistant') write(`${String(event.text).slice(printed)}\n`), (printed = 0);
       else if (event.kind === 'tool_start') write(`  [${event.tool}${event.arg ? ` ${event.arg}` : ''}]\n`);
       else if (event.kind === 'error') write(`error: ${event.text}\n`);
-      else if (event.kind === 'notice') write(`[${event.text}]\n`);
+      else if (event.kind === 'notice' || event.kind === 'wake') write(`[${event.text}]\n`);
+      else if (event.kind === 'handback') write(`[${handBackLine(event)}]\n`);
       else if (event.kind === 'turn_end') {
         finished = true;
         printed = 0;
@@ -102,7 +107,8 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
       else if (event.kind === 'assistant') write(`${event.text}\n`);
       else if (event.kind === 'tool_start') write(`  [${event.tool}${event.arg ? ` ${event.arg}` : ''}]\n`);
       else if (event.kind === 'error') write(`error: ${event.text}\n`);
-      else if (event.kind === 'notice') write(`[${event.text}]\n`);
+      else if (event.kind === 'notice' || event.kind === 'wake') write(`[${event.text}]\n`);
+      else if (event.kind === 'handback') write(`[${handBackLine(event)}]\n`);
     }
   }
 

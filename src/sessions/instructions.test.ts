@@ -11,9 +11,30 @@ test('a session is told of the tools only when it has them, and a delegated one 
   expect(chatInstructions({ mcp: false })).toContain('mermaid');
   expect(chatInstructions({ mcp: false })).not.toContain('carrier-sessions');
   expect(chatInstructions({ mcp: true, child: true })).toContain('`session_read`');
-  expect(chatInstructions({ mcp: true, child: true })).not.toContain('delegate_start');
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('provider_run_start');
   expect(chatInstructions({ mcp: true, child: true })).toContain('start no subagents');
-  expect(chatInstructions({ mcp: true })).toContain('`delegate_wait`, never `sleep`');
+  expect(chatInstructions({ mcp: true })).toContain('`provider_run_wait`, never `sleep`');
+});
+
+test('the instructions say what a wake is, and a delegated session is not told of it', () => {
+  expect(chatInstructions({ mcp: true })).toContain('A wake is a message that says it was written by the agent of a session you created or of a provider run you started, not typed by the person');
+  expect(chatInstructions({ mcp: true })).toContain('once for each provider run, unless you waited for it with `session_wait` or `provider_run_wait`');
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('A wake');
+});
+
+test('an agent is told to wait for sessions with session_wait and runs with provider_run_wait, never with sleep, and session_create no longer says it is not told when one ends', () => {
+  const text = chatInstructions({ mcp: true });
+  expect(text).toContain('`session_wait`: wait for the sessions you reach, usually ones you created, never with `sleep`');
+  expect(text).toContain('wait with `provider_run_wait`, never `sleep`');
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('session_wait');
+  const create = mcpTools.find((tool) => tool.name === 'session_create')!;
+  expect(create.description).not.toContain('You are not told');
+  expect(create.description).toContain('session_wait');
+});
+
+test('the instructions name none of the old tools', () => {
+  const old = ['delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel', '`agents`', '`sessions`'];
+  for (const text of [chatInstructions({ mcp: true }), chatInstructions({ mcp: true, child: true })]) for (const name of old) expect(text).not.toContain(name);
 });
 
 test('a handoff goes after everything else', () => {

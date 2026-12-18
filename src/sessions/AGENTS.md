@@ -29,6 +29,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   `openPlan` turns a plan into a `preparing` session whose steps run in the background and are stored as `step` events (ADR 0018, [spec](../../docs/specs/session-prepared-on-first-message.md)); a project's actions (ADR 0039, `runActions`) are read from `projects.json` at each preparation ([projects spec](../../docs/specs/projects.md)).
   A child session (`parentSessionId`, ADR 0033) inserts its row first, with no `await` before, so it holds one of the parent's four slots while it opens; `refuseChild` keeps its level and identity from changing.
   Sessions an agent reaches ([spec](../../docs/specs/sessions-an-agent-can-reach.md)): `references` name them, `reaches` keeps them (ADR 0089); create, send, stop need `Turn.byPerson` (ADR 0090).
+  Wakes and answer rows (`tellCreator`, `wakeCreator`, `handback`, `waitingOn`; ADR 0099, 0101): [spec](../../docs/specs/sessions-between-sessions.md).
   `switchAgent` (ADR 0032) opens the new conversation before it closes the old one, so a refusal leaves the session as it was; every request checks `switching`.
   `regenerateTitle` (ADR 0038), `regenerateTitles` and `autoTitle` write titles with the text generator.
 - `text-generator.ts`, `title-prompt.ts`: the text-generator port (`realTextGenerator`, `FakeTextGenerator` in `fake.ts`) and the title prompt.
@@ -46,11 +47,11 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `providers.ts`: the `providers` request (accounts with their state, the editor's fields; from `doctor/detect.ts`).
 - `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` (the `gh` login and the bots), the reads that go with its writes, and `createEngineConfig`, which makes `engine.json` once and never over a file ([ADR 0088](../../docs/adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)); the reads name no capability.
 - `mcp.ts`: the sessions MCP (ADR 0024), a loopback HTTP server the host starts before `sessions.sock`; toolkits under `mcp/` ([spec](../../docs/specs/sessions-mcp-engine.md)).
-  `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`delegate_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
+  `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`provider_run_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools), sent on every non-probe open; a new MCP tool must be named here or its test fails.
   Claude always runs on the `claude_code` preset with this appended after any `--append-system-prompt[-file]` launch args; Codex appends it after `developer_instructions`.
 - `handoff.ts`: `buildHandoff`, a switched session's handoff (16,000 bytes at most), appended at the end of those instructions.
-- `levels.ts`: the four permission levels as pure data (`levelOf`, `childOptions`; ADR 0036).
+- `levels.ts`: the four permission levels as pure data (`levelOf`, `childOptions`, `createdOptions`; ADR 0036, 0100).
 - `git.ts`: the port to git (`realGit`, `FakeGit` in `fake.ts`); `retryingOnLock` redoes a fetch or prune once on a `.lock` (`execution/git-lock.ts`, shared with the engine).
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives and `checkWorktreeClash` (shared table: `macos/Tests/Fixtures/worktree-clash.json`).

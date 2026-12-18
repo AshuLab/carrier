@@ -1,11 +1,15 @@
 import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { connect } from 'node:net';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { FakeClock } from '../orchestration/fake.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { accountList } from './mcp/accounts.ts';
 import { providerRunList, providerRunStart, providerRunStop, providerRunWait } from './mcp/provider-run.ts';
+import { projectList } from './mcp/projects.ts';
 import { sessionCreate, sessionList, sessionWait } from './mcp/sessions.ts';
 import { mcpTools } from './mcp/tools.ts';
 import { sessionRead } from './mcp/read.ts';
@@ -718,7 +722,7 @@ test('the sessions MCP lists exactly the new names, and a call to an old name is
   const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined } as any });
   try {
     const rpcOf = async (method: string, params?: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
-    expect((await rpcOf('tools/list')).result.tools.map((tool: { name: string }) => tool.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'session_create', 'session_send', 'session_stop', 'session_wait']);
+    expect((await rpcOf('tools/list')).result.tools.map((tool: { name: string }) => tool.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait']);
     for (const old of ['agents', 'sessions', 'delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel']) {
       expect((await rpcOf('tools/call', { name: old, arguments: {} })).error).toEqual({ code: -32602, message: `Unknown tool ${old}` });
     }
@@ -787,4 +791,53 @@ test('host equal to the session\'s own host works on account_list, session_list 
   } finally {
     await own.close();
   }
+});
+
+// ---- project_list ----
+
+test('project_list lists the entries of projects.json at each call, without the hidden ones, and is offered like the other reading tools', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pl-')));
+  vi.stubEnv('CARRIER_HOME', root);
+  const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
+  const own = await startMcpServer({ registry, tools: [projectList], sessions: { host: 'box', exists: () => true, live: () => true } as any });
+  try {
+    const repo = join(root, 'repo');
+    const plain = join(root, 'plain');
+    mkdirSync(join(repo, '.git'), { recursive: true });
+    mkdirSync(plain);
+    const token = issue(['read']); // a reading token, no `act`
+    const ask = async (args: unknown = {}) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'project_list', arguments: args } }) })).json()) as any;
+    const answer = async (args?: unknown) => JSON.parse((await ask(args)).result.content[0].text);
+
+    expect(await answer()).toEqual({ projects: [] }); // no file, no projects
+    write([
+      { path: repo, name: 'Repo', origin: 'added', tags: ['work'] },
+      { path: plain, origin: 'created', tags: [] },
+      { path: join(root, 'gone'), name: 'Gone', origin: 'added', tags: [] },
+      { path: join(root, 'tucked'), name: 'Tucked', origin: 'added', hidden: true, tags: [] },
+    ]);
+    expect(await answer({ host: 'box' })).toEqual({
+      projects: [
+        { name: 'Repo', folder: repo, tags: ['work'], repository: true, folderPresent: true },
+        { name: 'plain', folder: plain, tags: [], repository: false, folderPresent: true },
+        { name: 'Gone', folder: join(root, 'gone'), tags: [], repository: false, folderPresent: false },
+      ],
+    });
+    // added and removed after the host started: the next answer has it
+    write([{ path: plain, name: 'Only', origin: 'added' }]);
+    expect((await answer()).projects.map((p: { name: string }) => p.name)).toEqual(['Only']);
+    // a file that does not match is refused with words, and another host is not reachable
+    writeFileSync(join(root, 'projects.json'), '{ nope');
+    expect((await ask()).result.isError).toBe(true);
+    expect((await ask({ host: 'elsewhere' })).result.isError).toBe(true);
+  } finally {
+    await own.close();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('project_list is a reading tool of the session, like session_list and account_list', () => {
+  expect(projectList.access).toBe(sessionList.access);
+  expect(mcpTools).toContain(projectList);
 });

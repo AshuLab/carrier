@@ -3,11 +3,14 @@ import Foundation
 import Observation
 
 /// The app's servers and its connections to them: the servers the person added, kept in the app's own Application Support with each token in the Keychain, or, with `--fixture`, the fake servers of `Fixtures/hosts.json` and nothing on disk.
+/// With `--fixture-empty` the fake servers run but the app starts with none added, so the onboarding can be walked: the person adds them from `script.chips`.
 /// There is no This Mac on the phone: the connections are the servers and nothing else. Every screen reads `connections`; none of them knows what brings a change.
 @MainActor @Observable final class PhoneServers {
     /// Launched with `--fixture`: the servers are fake ones on loopback, with no Keychain and no file.
     let fixtureMode = CommandLine.arguments.contains("--fixture")
     let connections = HostConnections.shared
+    /// What fixture mode lets a person or a script do in the onboarding, where the Simulator has no camera.
+    let script: FixtureScript
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
 
     init() {
@@ -15,15 +18,67 @@ import Observation
         guard fixtureMode else {
             let places = CarrierPlaces(folder: URL.applicationSupportDirectory.appendingPathComponent("Carrier").path)
             registry.use(file: StateFile(fileURL: URL(fileURLWithPath: places.servers), label: "servers"), tokens: KeychainTokenStore(), thisMac: false)
+            script = FixtureScript()
             return
         }
         registry.use(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
         do {
             guard let hosts = Bundle.main.url(forResource: "hosts", withExtension: "json") else { throw FixtureError.unreadable("hosts.json") }
             fixtureHosts = try FixtureHosts(plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path), registry: registry, down: false, reading: false)
+            script = FixtureScript(hosts: hosts, registry: registry, older: try fixtureHosts?.serverOnProtocol(1, serverId: "5e1f0000-0000-4000-8000-0000000000b1"))
+            if CommandLine.arguments.contains("--fixture-empty") {
+                for choice in registry.choices { if case .remote(let record) = choice { registry.remove(record) } }
+            }
         } catch {
             FileHandle.standardError.write(Data("carrier: --fixture failed: \(error)\n".utf8))
             exit(1)
         }
+    }
+}
+
+/// Fixture mode's help for walking the onboarding without a camera. Each fixture server is a chip that plays what scanning its code gives; the launch arguments `--fixture-step <welcome|needs|server|done>`,
+/// `--fixture-enter <server name>` (as if its chip was tapped) and `--fixture-token <token>` put a screen or a state on the Simulator without tapping, for a screenshot.
+struct FixtureScript {
+    struct Chip {
+        let name: String
+        let link: String
+    }
+
+    var chips: [Chip] = []
+    private(set) var step: OnboardingView.Step?
+    private let enter: String?
+
+    init() { enter = nil }
+
+    init(hosts: URL, registry: ServerRegistry, older: URL?) {
+        let arguments = CommandLine.arguments
+        func value(_ flag: String) -> String? { arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil } }
+        step = value("--fixture-step").flatMap { name in OnboardingView.Step.allCases.first { "\($0)" == name } }
+        enter = value("--fixture-enter")
+        let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
+        let planned = plan?["hosts"] as? [[String: Any]] ?? []
+        let urls = Dictionary(registry.choices.compactMap { choice -> (String, URL)? in
+            if case .remote(let record) = choice { (record.name, record.url) } else { nil }
+        }, uniquingKeysWith: { first, _ in first })
+        for host in planned {
+            guard let name = host["name"] as? String, let url = urls[name] else { continue }
+            let id = host["serverId"] as? String ?? "fixture-\(name)"
+            chips.append(Chip(name: name, link: ServerCode(url: url.absoluteString, id: id).link))
+            if host["access"] as? String == "token" {
+                chips.append(Chip(name: name + " + token", link: ServerCode(url: url.absoluteString, id: id, token: FixtureHosts.token).link))
+            }
+        }
+        if let older { chips.append(Chip(name: "lab (older)", link: ServerCode(url: older.absoluteString, id: "5e1f0000-0000-4000-8000-0000000000b1").link)) }
+        token = value("--fixture-token")
+    }
+
+    private var token: String?
+
+    /// Plays `--fixture-enter`: fills the server step as a scan of that fixture would, adds the token when one was given, and tries.
+    @MainActor func run(model: ServerEntryModel) async {
+        guard let enter, let chip = chips.first(where: { $0.name == enter }) else { return }
+        model.fill(chip.link)
+        if let token { model.token = token }
+        await model.add()
     }
 }

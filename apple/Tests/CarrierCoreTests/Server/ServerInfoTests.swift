@@ -11,7 +11,7 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
 private func url(_ text: String) -> URL { URL(string: text)! }
 
 /// The phone's fixture hosts on loopback, their addresses by name; stopped by `stop`.
-private final class Hosts {
+final class PhoneFixtureHosts {
     let hosts: FixtureHosts
     let urls: [String: URL]
     private let scratch = NSTemporaryDirectory() + "carrier-server-info-\(UUID().uuidString)"
@@ -31,14 +31,14 @@ private final class Hosts {
 }
 
 @Test func aServerThatAnswersInfoIsAnsweredWithItsIdAndVersion() async throws {
-    let rig = try Hosts()
+    let rig = try PhoneFixtureHosts()
     defer { rig.stop() }
     let check = await checkServer(try #require(rig.urls["Mac Studio"]), token: "")
     #expect(check == .answered(ServerInfo(protocolVersion: 2, serverId: "5e1f0000-0000-4000-8000-0000000000a1", version: "fixture")))
 }
 
 @Test func aServerThatWantsATokenIsToldAsSuchAndAcceptsTheRightOne() async throws {
-    let rig = try Hosts()
+    let rig = try PhoneFixtureHosts()
     defer { rig.stop() }
     let base = try #require(rig.urls["Home server"])
     #expect(await checkServer(base, token: "") == .needsToken)
@@ -47,7 +47,7 @@ private final class Hosts {
 }
 
 @Test func aServerWithNobodyListeningDoesNotAnswer() async throws {
-    let rig = try Hosts()
+    let rig = try PhoneFixtureHosts()
     defer { rig.stop() }
     #expect(await checkServer(try #require(rig.urls["build-box"]), token: "", timeout: 2) == .noAnswer)
 }
@@ -60,6 +60,13 @@ func aServerOnAProtocolTheAppDoesNotSpeakShowsTheDifferentVersionState(protocolV
     #expect(check == .differentVersion(expected, ServerInfo(protocolVersion: protocolVersion, serverId: "other", version: "9.9.9")))
 }
 
+@Test func theFixtureServerOnAnOlderProtocolShowsTheDifferentVersionState() async throws {
+    let rig = try PhoneFixtureHosts()
+    defer { rig.stop() }
+    let old = try rig.hosts.serverOnProtocol(1, serverId: "old")
+    #expect(await checkServer(old, token: "") == .differentVersion(.carrierOlder, ServerInfo(protocolVersion: 1, serverId: "old", version: "0.1.0")))
+}
+
 @Test func aServerOlderThanInfoAnswers404AndIsTakenAsOlder() async throws {
     let old = try RemoteHostServer(.status(404))
     defer { old.stop() }
@@ -67,10 +74,10 @@ func aServerOnAProtocolTheAppDoesNotSpeakShowsTheDifferentVersionState(protocolV
 }
 
 @Test(arguments: [500, 503, 403])
-func whateverElseAnswersIsNotACarrierServerAndIsToldAsNoAnswer(status: Int) async throws {
+func aServerThatAnswersAnotherStatusIsUpAndSaysWhich(status: Int) async throws {
     let other = try RemoteHostServer(.status(status))
     defer { other.stop() }
-    #expect(await checkServer(url(other.url), token: "", timeout: 2) == .noAnswer)
+    #expect(await checkServer(url(other.url), token: "", timeout: 2) == .unexpectedStatus(status))
 }
 
 // The range of protocols a client speaks.

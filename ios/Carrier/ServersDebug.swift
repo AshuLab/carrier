@@ -52,6 +52,7 @@ private struct ServerRow: View {
         case .needsToken?: "asks for a token"
         case .noAnswer?: "no answer"
         case .differentVersion(let match, _)?: "different version (\(match))"
+        case .unexpectedStatus(let status)?: "answered \(status)"
         }
     }
 

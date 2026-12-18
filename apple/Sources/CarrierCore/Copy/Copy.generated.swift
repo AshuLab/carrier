@@ -18754,4 +18754,232 @@ public enum Copy {
     public static func projectsRefsCleanSays(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsRefsCleanSays \(branch)", bundle: bundle ?? carrierResources, locale: locale)
     }
+
+    public static func phoneWelcomeTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWelcomeTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneWelcomeLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWelcomeLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNeedsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNeedsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNeedsLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNeedsLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNeedsTailscaleTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNeedsTailscaleTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNeedsTailscaleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNeedsTailscaleDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneOpenTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneOpenTailscale", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNeedsServerTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNeedsServerTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNeedsServerDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNeedsServerDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNeedsServerMac(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNeedsServerMac", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneCommandCopied(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneCommandCopied", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServerTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServerTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServerLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServerLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneScanCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneScanCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneScanTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneScanTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneScanHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneScanHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneScanUnavailable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneScanUnavailable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneCameraRefused(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneCameraRefused", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneOpenSettings(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneOpenSettings", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAddressLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAddressLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAddressPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAddressPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phonePaste(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phonePaste", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNameLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNameLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNamePlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNamePlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneIconAccessibility(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneIconAccessibility \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAddServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAddServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChecking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChecking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTokenTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTokenTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTokenDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTokenDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTokenWrong(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTokenWrong", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTokenPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTokenPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNoAnswerTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNoAnswerTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNoAnswerDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNoAnswerDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneUnexpectedStatus(status: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUnexpectedStatus \(status)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInvalidAddress(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInvalidAddress", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInsecureAddress(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInsecureAddress", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNotKept(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNotKept", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneVersionServerTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneVersionServerTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneVersionServerDetail(version: String, theirs: String, lowest: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneVersionServerDetail \(version) \(theirs) \(lowest)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneVersionServerTooOld(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneVersionServerTooOld", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneVersionServerCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneVersionServerCommand", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneVersionAppTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneVersionAppTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneVersionAppDetail(version: String, theirs: String, highest: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneVersionAppDetail \(version) \(theirs) \(highest)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneDoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneDoneTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneDoneLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneDoneLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneDiagramPhoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneDiagramPhoneTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneDiagramPhoneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneDiagramPhoneDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneDiagramLink(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneDiagramLink", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneDiagramServerDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneDiagramServerDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneGetStarted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneGetStarted", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSessionsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSessionsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSessionsEmptyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSessionsEmptyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSessionsEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSessionsEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServersLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServersLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneUnexpectedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUnexpectedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInvalidTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInvalidTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNotKeptTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNotKeptTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
 }

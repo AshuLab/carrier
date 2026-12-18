@@ -1,0 +1,172 @@
+import AVFoundation
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// A host's icon: the app's icon in the set the person chose, or the Carrier mark.
+struct ServerGlyph: View {
+    let icon: HostIcon
+    var size: CGFloat = 18
+
+    var body: some View {
+        if let app = icon.appIcon {
+            Glyph(app, size: size)
+        } else {
+            BrandMark().frame(width: size, height: size)
+        }
+    }
+}
+
+/// Step 3: the server, by its code or by its address. Scan code is the main way (the camera is asked for only when it is tapped); the address, a name and an icon are the other; a token is asked for when the server wants one.
+/// What the last try found says so under the fields: nobody answered ("Is Tailscale on?"), another version, an address that cannot be opened.
+struct ServerStep: View {
+    @Bindable var model: ServerEntryModel
+    let servers: PhoneServers
+    let scan: () -> Void
+    @FocusState private var focus: Field?
+    @Environment(\.openURL) private var openURL
+
+    private enum Field { case address, name, token }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Tokens.Space.s20) {
+                OnboardingHeading(title: Copy.phoneServerTitle(), lead: Copy.phoneServerLead())
+                scanButton
+                if let problem = model.scanProblem { scanLine(problem) }
+                fields
+                if let problem = model.problem { problemView(problem).transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top))) }
+                if servers.fixtureMode, servers.script.chips.isEmpty == false { fixtureChips }
+            }
+            .padding(.horizontal, Tokens.Space.s24).padding(.top, Tokens.Space.s24).padding(.bottom, Tokens.Space.s16)
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
+            .animation(.smooth(duration: 0.3), value: model.problem)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: model.asksForToken) { _, asks in if asks { focus = .token } }
+    }
+
+    private var scanButton: some View {
+        Button(action: scan) {
+            Label { Text(Copy.phoneScanCode()).scaledFont(17, weight: .semibold) } icon: { Image(systemName: "qrcode.viewfinder").font(.system(size: 20, weight: .medium)) }
+                .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
+        .disabled(model.checking)
+    }
+
+    private func scanLine(_ problem: ServerEntryModel.ScanProblem) -> some View {
+        VStack(spacing: Tokens.Space.s8) {
+            Text(problem == .refused ? Copy.phoneCameraRefused() : Copy.phoneScanUnavailable()).scaledFont(14).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if problem == .refused {
+                Button(Copy.phoneOpenSettings()) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+                    .buttonStyle(.glass).scaledFont(14, weight: .semibold)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+            label(Copy.phoneAddressLabel())
+            HStack(spacing: Tokens.Space.s8) {
+                Glyph(.link, size: 16).foregroundStyle(.tertiary)
+                TextField(Copy.phoneAddressPlaceholder(), text: $model.address)
+                    .codeFont(15).focused($focus, equals: .address)
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.URL).submitLabel(.go)
+                    .onSubmit { Task { await model.add() } }
+                    .onChange(of: model.address) { model.edited() }
+                PasteButton(payloadType: String.self) { strings in
+                    guard let text = strings.first else { return }
+                    Task { @MainActor in model.fill(text) }
+                }
+                .labelStyle(.iconOnly).buttonBorderShape(.capsule).accessibilityLabel(Copy.phonePaste())
+            }
+            .modifier(FieldBox())
+            label(Copy.phoneNameLabel()).padding(.top, Tokens.Space.s10)
+            HStack(spacing: Tokens.Space.s8) {
+                Glyph(.pencil, size: 16).foregroundStyle(.tertiary)
+                TextField(Copy.phoneNamePlaceholder(), text: $model.name).scaledFont(16).focused($focus, equals: .name).submitLabel(.done)
+            }
+            .modifier(FieldBox())
+            iconRow
+        }
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).scaledFont(13, weight: .semibold).foregroundStyle(.secondary).padding(.leading, Tokens.Space.s4)
+    }
+
+    private var iconRow: some View {
+        HStack(spacing: Tokens.Space.s6) {
+            ForEach(ServerEntryModel.icons, id: \.self) { icon in
+                let on = model.icon == icon
+                Button { model.icon = icon } label: {
+                    ServerGlyph(icon: icon, size: 19).frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.07)))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.accentColor, lineWidth: on ? 1.5 : 0))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Copy.phoneIconAccessibility(name: icon.title()))
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.top, Tokens.Space.s4)
+    }
+
+    @ViewBuilder private func problemView(_ problem: ServerEntryModel.Problem) -> some View {
+        switch problem {
+        case .needsToken(let wrong):
+            OnboardingProblem(icon: .lock, title: Copy.phoneTokenTitle(), line: wrong ? Copy.phoneTokenWrong() : Copy.phoneTokenDetail()) {
+                SecureField(Copy.phoneTokenPlaceholder(), text: $model.token)
+                    .codeFont(15).focused($focus, equals: .token).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.password).submitLabel(.go)
+                    .onSubmit { Task { await model.add() } }
+                    .modifier(FieldBox())
+            }
+        case .noAnswer:
+            OnboardingProblem(icon: .cloudWarning, title: Copy.phoneNoAnswerTitle(), line: Copy.phoneNoAnswerDetail()) { EmptyView() }
+        case .unexpectedStatus(let status):
+            OnboardingProblem(icon: .warning, title: Copy.phoneUnexpectedTitle(), line: Copy.phoneUnexpectedStatus(status: String(status))) { EmptyView() }
+        case .invalid(let reason):
+            OnboardingProblem(icon: .warning, title: Copy.phoneInvalidTitle(), line: reason == .urlInsecure ? Copy.phoneInsecureAddress() : Copy.phoneInvalidAddress()) { EmptyView() }
+        case .notKept:
+            OnboardingProblem(icon: .lock, title: Copy.phoneNotKeptTitle(), line: Copy.phoneNotKept()) { EmptyView() }
+        case .differentVersion(let match, let info):
+            if match == .carrierOlder {
+                OnboardingProblem(icon: .warning, title: Copy.phoneVersionServerTitle(), line: info.map { Copy.phoneVersionServerDetail(version: $0.version, theirs: String($0.protocolVersion), lowest: String(lowestSupportedProtocol)) } ?? Copy.phoneVersionServerTooOld()) {
+                    VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                        Text(Copy.phoneVersionServerCommand()).scaledFont(13).foregroundStyle(.secondary)
+                        CommandChip(command: "brew upgrade carrier && carrier server install")
+                    }
+                }
+            } else {
+                OnboardingProblem(icon: .warning, title: Copy.phoneVersionAppTitle(), line: info.map { Copy.phoneVersionAppDetail(version: $0.version, theirs: String($0.protocolVersion), highest: String(supportedProtocol)) } ?? "") { EmptyView() }
+            }
+        }
+    }
+
+    /// Fixture mode only: the fixture servers as the codes they would show, since the Simulator has no camera. A tap is a scan.
+    private var fixtureChips: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+            label("Fixture servers (a tap is a scan)").frame(maxWidth: .infinity, alignment: .leading)
+            FlowLayout(spacing: Tokens.Space.s6) {
+                ForEach(servers.script.chips, id: \.name) { chip in
+                    Button(chip.name) { Task { await model.scanned(chip.link) } }.buttonStyle(.glass).scaledFont(13, weight: .medium)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The solid box of a text field: rows and fields stay solid, glass is for the controls.
+private struct FieldBox: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s10)
+            .frame(minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.07)))
+    }
+}

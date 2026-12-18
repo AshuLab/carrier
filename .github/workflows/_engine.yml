@@ -1,9 +1,14 @@
 name: Carrier Engine
 
-# The TypeScript side (engine, sessions service, terminal CLI): one job per question, in parallel, on Linux.
+# The TypeScript side (engine, sessions service, terminal CLI): one job per question, in parallel, on Linux (the AOT executable's also on macOS).
 # Reusable: engine.yml (a pull request, a push to main) and release.yml (a tag) call it, so what a release checks is what a pull request checked.
 on:
   workflow_call:
+    inputs:
+      # the executable of ADR 0104 is not released, so the release does not run its check
+      aot:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -89,6 +94,7 @@ jobs:
   # AOT does not cross-compile, so it is built and run on each platform it is meant for.
   aot:
     name: AOT executable (${{ matrix.os }})
+    if: inputs.aot
     strategy:
       fail-fast: false
       matrix:

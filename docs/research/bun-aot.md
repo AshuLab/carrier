@@ -11,9 +11,11 @@ One Apple Silicon Mac (macOS), Node 26.12, Bun 1.5.0, Carrier 0.36.0, 2026-12-18
 Every run used a scratch `CARRIER_HOME` and a scratch `HOME`, and no run touched `~/.carrier`.
 Each process was stopped by the PID taken when it started.
 
-- **Variants:** Node running `dist/` (what is published), the same with `NODE_COMPILE_CACHE`, and the AOT executable. Earlier rounds also tried `bun compile --no-aot` (the JIT inside an executable) and `--no-aot --bytecode`.
+- **Variants:** Node running `dist/` (what is published), the same with `NODE_COMPILE_CACHE`, and the AOT executable.
+  Earlier rounds also tried `bun compile --no-aot` (the JIT inside an executable) and `--no-aot --bytecode`.
 - **Short commands:** `--version`, `--help`, `schema` and `status`, 30 runs each after 2 warm-ups, the variants interleaved, under `/usr/bin/time -l`.
-- **Sessions service:** 4 repetitions, the order alternating. After 5 s idle, 15 s of warm-up load, then each of four read requests (`list`, `agents`, `hostInfo`, `listProjects`) alone for 8 s over 8 connections from a Node process, then 10 s idle again.
+- **Sessions service:** 4 repetitions, the order alternating.
+  After 5 s idle, 15 s of warm-up load, then each of four read requests (`list`, `agents`, `hostInfo`, `listProjects`) alone for 8 s over 8 connections from a Node process, then 10 s idle again.
 - **Engine:** 4 repetitions of 60 s watching one repo through a stand-in `gh` that answers every read with an empty list (no epic is found, so no agent starts), polling every 6 s.
 
 The first throughput round had no warm-up and varied 3 to 4 times between identical runs, so it was thrown away: Node's own JIT needs seconds to warm.
@@ -50,7 +52,8 @@ The compile cache of Node did not change the cost of a short command.
 - `--version`, `--help`, `schema` and `status` print the same bytes with the same exit code as under Node.
 - The sessions service answers `list`, `agents`, `hostInfo`, `listProjects`, `providers` and `offers` identically (process ids and paths aside), with no error under load.
 - The engine polled the stand-in `gh` the same 9 times in 60 s and logged no error or warning.
-- The vitest suite, run by `bun test` over the same files: 2,966 pass, 106 skip and 7 fail, with `--aot` and without it. Node's own run passes all 2,910 of its 173 files; the two counts (3,079 and 2,910) were not reconciled, and Bun also picks up the `*.integration.test.ts` files.
+- The vitest suite, run by `bun test` over the same files: 2,966 pass, 106 skip and 7 fail, with `--aot` and without it.
+  Node's own run passes all 2,910 of its 173 files; the two counts (3,079 and 2,910) were not reconciled, and Bun also picks up the `*.integration.test.ts` files.
 - Stopping a command that ignores `SIGTERM` takes the same 3 s grace (3007 ms compiled, 3010 ms under Node) and leaves nothing behind.
 
 The seven failures are the same with and without AOT, so AOT adds none over Bun:
@@ -63,11 +66,15 @@ The seven failures are the same with and without AOT, so AOT adds none over Bun:
 
 ## What building it needed
 
-- `--asset package.json --asset src/storage/migrations --asset src/sessions/migrations`: `carrier --version` reads `package.json`, and each database reads its migrations from the folder next to its module. Compiled, the paths inside the executable are the repo's own, so the two `migrations` folders do not collide.
-- With `--no-aot` the modules are bundled into one file and the two `migrations` folders do collide, and `../../package.json` is no longer where `version.ts` looks. AOT keeps the module paths.
+- `--asset package.json --asset src/storage/migrations --asset src/sessions/migrations`: `carrier --version` reads `package.json`, and each database reads its migrations from the folder next to its module.
+  Compiled, the paths inside the executable are the repo's own, so the two `migrations` folders do not collide.
+- With `--no-aot` the modules are bundled into one file and the two `migrations` folders do collide, and `../../package.json` is no longer where `version.ts` looks.
+  AOT keeps the module paths.
 - `better-sqlite3`, a native module, is embedded and loads with no change.
-- A program that starts itself again cannot use `process.argv[1]`: in the executable it is `/$bunfs/root/...`, a path inside it. `selfCommand` handles that.
-- The compile type-checks the program with the TypeScript 7 checker and passes without a change. `bun compile --explain` lists 28 places where an object read from outside (GitHub's JSON, for one) keeps the code on slower lookups; none was changed.
+- A program that starts itself again cannot use `process.argv[1]`: in the executable it is `/$bunfs/root/...`, a path inside it.
+  `selfCommand` handles that.
+- The compile type-checks the program with the TypeScript 7 checker and passes without a change.
+  `bun compile --explain` lists 28 places where an object read from outside (GitHub's JSON, for one) keeps the code on slower lookups; none was changed.
 - 33 regular expressions of the claude-agent-sdk and 9 of zod are compiled when the program runs, not before.
 - It builds only for the machine it runs on: no cross-compilation.
 

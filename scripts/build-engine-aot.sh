@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the engine as one executable with Bun AOT (ADR 0104): the program, its dependencies, the migrations and this machine's native modules, and no Node.
 # Usage: scripts/build-engine-aot.sh --out <dir>
-# <dir> must not exist or must be empty. It ends up holding carrier (the executable), VERSION, LICENSE and THIRD-PARTY-NOTICES.md when the repo has one.
+# <dir> must not exist or must be empty. It ends up holding carrier (the executable), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.
 # It needs `pnpm install --frozen-lockfile` done (the compile type-checks the program and reads the dependencies from node_modules) and the Bun of .bun-version on PATH.
 set -euo pipefail
@@ -16,6 +16,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$OUT" ] || { echo "error: --out is required" >&2; exit 1; }
+# absolute before anything else: the checks and the cleanup below run from the repo's folder, and a relative path would name another folder there than the one the caller meant
+case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
 if [ -e "$OUT" ]; then
   [ -d "$OUT" ] || { echo "error: $OUT exists and is not a folder" >&2; exit 1; }
   [ -z "$(ls -A "$OUT")" ] || { echo "error: $OUT is not empty" >&2; exit 1; }
@@ -42,8 +44,7 @@ bun compile --no-script src/terminal/cli/main.ts \
   --asset package.json --asset src/storage/migrations --asset src/sessions/migrations \
   --outfile "$OUT/carrier" >&2
 [ -x "$OUT/carrier" ] || { echo "error: bun compile left no executable in $OUT" >&2; exit 1; }
-cp LICENSE "$OUT/"
-[ ! -f THIRD-PARTY-NOTICES.md ] || cp THIRD-PARTY-NOTICES.md "$OUT/"
+cp LICENSE THIRD-PARTY-NOTICES.md "$OUT/"
 printf '%s\n' "$VERSION" > "$OUT/VERSION"
 done_ok=true
 echo "engine $VERSION (Bun $WANT_BUN AOT) in $OUT ($(du -sh "$OUT" | cut -f1))" >&2

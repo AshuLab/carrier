@@ -11,7 +11,7 @@ pnpm only (never npm or yarn). Node 26 runs the TypeScript directly.
 - `pnpm typecheck` and `pnpm test` (unit, fakes and a temp SQLite: no network, no real agents). Run both before a PR.
 - `pnpm test:integration`: real tools, each file skips itself unless its `CARRIER_IT_*` / `CARRIER_TEST_*` variables are set (the header of each file lists them).
 - `pnpm build`: compiles to `dist/` (what is published as `@ashulab/carrier`).
-- `pnpm build:aot`: the engine as one executable with Bun AOT, in `dist-aot/carrier` ([ADR 0104](docs/adr/release/0104-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md)); needs the Bun of `.bun-version`, and `scripts/check-engine-aot.sh` proves it.
+- `pnpm build:aot`: the engine as one Bun AOT executable, `dist-aot/carrier` ([ADR 0104](docs/adr/release/0104-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md)).
 - `pnpm design` writes what `design/generate.ts` generates from `design/` (the copy in English and Spanish, the tokens and the app's preferences); `pnpm design:check` fails when a committed generated file differs, and CI runs it.
 - `pnpm db:generate`: new Drizzle migration after changing the schema in `src/storage`.
 - `pnpm replay:events <stdout.log>`: prints the events a Claude log yields as JSON lines (`--db <file> --execution <id>` stores them).

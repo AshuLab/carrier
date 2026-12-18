@@ -12,9 +12,10 @@ Bun 1.5.0, released on 2026-12-18, has `bun compile`: it type-checks the program
 It is marked experimental.
 [The measurements](../../research/bun-aot.md) on Carrier's own code, against the Node build:
 
-- A short command (`--version`, `schema`, `status`) takes 20 ms and under 10 ms of CPU, against 600 to 1200 ms and about 490 ms, in 25 MB of memory against 205 MB.
+- A short command (`--version`, `--help`, `schema`, `status`) takes 20 ms, against 600 to 1200 ms, in 25 MB of memory against 205 MB; the CPU of `--version` is under 10 ms against 490 ms.
 - The engine watching a repo uses 48 MB and 130 ms of CPU in a minute, against 197 MB and 790 ms.
-- The sessions service holds 71 MB after a load, against 214 MB, and answers three of four request kinds faster. The fourth, `listProjects`, is a quarter slower, because a warm JIT beats the compiler on that code.
+- The sessions service holds 71 MB after a load, against 214 MB, and answers three of four request kinds faster.
+  The fourth, `listProjects`, is about 30% slower, because a warm JIT beats the compiler on that code.
 - The executable is 83 MB, and needs no Node.
 - Its output and its replies are the same as Node's, and the same tests pass with and without AOT under `bun test`.
 
@@ -22,7 +23,8 @@ Speed, CPU and memory are what Carrier is trying to spend least of, and the exec
 
 ## Decision
 
-**The engine can be built as one executable with Bun AOT, as a second build next to the Node one. The release, the npm package, the formula and the app are not changed.**
+**The engine can be built as one executable with Bun AOT, as a second build next to the Node one.
+The release, the npm package, the formula and the app are not changed.**
 
 - `pnpm build:aot` runs `scripts/build-engine-aot.sh` and leaves `dist-aot/carrier`, an executable with the migrations, `package.json` and the native modules inside.
   It builds for the machine it runs on, because AOT does not cross-compile.
@@ -55,7 +57,8 @@ They bundle Node, 141 MB, and its JIT stays.
 
 ## Consequences
 
-A second build to keep passing, on two platforms, in the checks of every pull request that is not a draft and of every release (`release.yml` calls `_engine.yml`): a failure of the experimental build stops a release until it is fixed or the job is taken out.
+A second build to keep passing, on two platforms, in the checks of every pull request that is not a draft.
+The release does not run that job (`release.yml` passes `aot: false` to `_engine.yml`): the release ships no executable, so an experimental build cannot stop it.
 
 Bun is a new tool of the repository, pinned in one file.
 Linux is checked only by that CI job, since the measurements are from macOS.

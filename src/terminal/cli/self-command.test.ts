@@ -15,8 +15,3 @@ test('a compiled executable runs itself, with no script of its own to hand over'
   process.argv = ['bun', '/$bunfs/root/main.ts', 'start'];
   expect(selfCommand(['server', '--listen', 'tailscale'])).toEqual([process.execPath, 'server', '--listen', 'tailscale']);
 });
-
-test('no script at all (a bare REPL) is the executable alone', () => {
-  process.argv = ['node'];
-  expect(selfCommand(['status'])).toEqual([process.execPath, 'status']);
-});

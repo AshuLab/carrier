@@ -65,7 +65,7 @@ type ProjectFolderFixture = {
   }[];
 };
 
-const projectFolderFixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/project-folder.json', import.meta.url)), 'utf8')) as ProjectFolderFixture;
+const projectFolderFixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/project-folder.json', import.meta.url)), 'utf8')) as ProjectFolderFixture;
 
 test.each(projectFolderFixture.cases)('checkProjectFolder: $name', (entry) => {
   const root = mkdtempSync(join(tmpdir(), 'pf-'));
@@ -94,14 +94,14 @@ test.each(projectFolderFixture.cases)('checkProjectFolder: $name', (entry) => {
 });
 
 // The origin function: one table, `same-repository.json`, which the app's `sameRepository` runs too.
-const sameRepositoryTable = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/same-repository.json', import.meta.url)), 'utf8')) as { one: string[]; different: string[]; notAddresses: string[] };
+const sameRepositoryTable = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/same-repository.json', import.meta.url)), 'utf8')) as { one: string[]; different: string[]; notAddresses: string[] };
 
 test('another owner, another name and a host that is not GitHub are other repositories', () => {
   for (const other of sameRepositoryTable.different) for (const one of sameRepositoryTable.one) expect(sameRepository(other, one), `${other} ${one}`).toBe(false);
 });
 
 // The ssh remote function: one table, `ssh-alias.json`, which the app's `sshAliasedRemote` runs too, so the engine and the app read the same remotes as aliases.
-const sshAliasTable = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/ssh-alias.json', import.meta.url)), 'utf8')) as { aliased: { remote: string; host: string; path: string }[]; notAliased: string[] };
+const sshAliasTable = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/ssh-alias.json', import.meta.url)), 'utf8')) as { aliased: { remote: string; host: string; path: string }[]; notAliased: string[] };
 
 test('an ssh remote is read as its host and path, and the port only in the URL form', () => {
   expect(sshAliasTable.aliased.length).toBeGreaterThanOrEqual(6);

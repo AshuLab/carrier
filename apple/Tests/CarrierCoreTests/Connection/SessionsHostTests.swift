@@ -169,13 +169,15 @@ private func hello(protocol version: Int = 2) -> String {
 
 @Test func theAppSendsNoCloneRepoOrCreateProjectRequest() throws {
     // a plan replaced both (#668); a host keeps them only for apps older than this one
-    let sources = testPaths().sources
-    let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+    let paths = testPaths()
     var scanned = 0
-    for case let file as URL in files where file.pathExtension == "swift" {
-        scanned += 1
-        let text = try String(contentsOf: file, encoding: .utf8)
-        #expect(text.contains("\"cloneRepo\"") == false && text.contains("\"createProject\"") == false, "\(file.lastPathComponent) sends a request the plan replaced")
+    for sources in [paths.sources, paths.root.appendingPathComponent("macos/Sources")] {
+        let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+        for case let file as URL in files where file.pathExtension == "swift" {
+            scanned += 1
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(text.contains("\"cloneRepo\"") == false && text.contains("\"createProject\"") == false, "\(file.lastPathComponent) sends a request the plan replaced")
+        }
     }
     // a wrong path would scan nothing and pass
     #expect(scanned > 50)

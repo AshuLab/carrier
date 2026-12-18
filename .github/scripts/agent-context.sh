@@ -3,7 +3,7 @@
 # Over budget: cut what it says, or raise the number below in a change a person reviews. Run by CI (Agent context); run it by hand from anywhere in the clone.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-ROOT_LIMIT=8500
+ROOT_LIMIT=8700
 FOLDER_LIMIT=10000
 status=0
 while read -r file; do

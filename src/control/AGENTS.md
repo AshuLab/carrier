@@ -13,7 +13,7 @@ The fixed errors are `request.invalidJson`, `request.invalid`, `request.extraRou
 `ResumeRefused`, `RecoverRefused`, `DismissRefused` and `ReloadRefused` take their code first, so `pnpm typecheck` refuses one without it.
 The sessions service's `ChatRefused(code, words, params)` (`src/sessions/runner.ts`) is the same on `sessions.sock`: a code matches `textCode` (`<area>.<what>`) and a param is a string or a number, never a sentence or an object; the chat's `config` requests are in [the sessions service spec](../../docs/specs/sessions-host.md#refusals-and-config-requests-in-the-code).
 A reload refused for a config problem of a known kind answers `config.problem` with `path` and `problem` (`src/config/problems.ts`: `notARepo`, `stepRepeated`, `stepOwnRole`, `providerNotDeclared`), any other `config.invalid`.
-Every code is in `macos/Tests/Fixtures/text-codes.json` (`UPDATE_FIXTURES=1 pnpm test` rewrites it, `src/sessions/text-codes.test.ts` checks it against the sources).
+Every code is in `apple/Tests/Fixtures/text-codes.json` (`UPDATE_FIXTURES=1 pnpm test` rewrites it, `src/sessions/text-codes.test.ts` checks it against the sources).
 `terminal/cli/compose.ts` starts the server before the engine recovers its running epics: until the first check is armed the snapshot has no `nextCheckAt` (the app and the panel show it as starting), and a check asked meanwhile waits for that recovery.
 
 ## Adding a request to a socket
@@ -34,16 +34,16 @@ The same steps serve the engine's `control.sock` and the sessions service's `ses
    handler, refusal and invalid-field tables in `src/control/server.test.ts` (chat: `src/sessions/server.test.ts`);
    the hello lists in `src/control/server.test.ts`, `src/terminal/cli/control-client.test.ts` and `src/sessions/server.test.ts`;
    a stub in every fake `Controls`: `src/control/server.test.ts`, `epic-slices.test.ts`, `events.test.ts`, `sessions.test.ts`, `src/terminal/cli/control-client.test.ts` and the three in `src/terminal/cli/commands/status.test.ts` (chat: `controls()` in `src/sessions/server.test.ts`).
-6. Golden reply: `golden(...)` in `src/control/replies.test.ts`, written by `UPDATE_FIXTURES=1 pnpm test` to `macos/Tests/Fixtures/reply-<name>.json` (and `macos/DevFixtures/` when it passes `dev`).
+6. Golden reply: `golden(...)` in `src/control/replies.test.ts`, written by `UPDATE_FIXTURES=1 pnpm test` to `apple/Tests/Fixtures/reply-<name>.json` (and `macos/DevFixtures/` when it passes `dev`).
    The `chat-*.json` fixtures are written by hand.
    A chat request that writes a config file has a golden `chat-*.json`, or `engine-*.json` for `engine.json` (written by `src/sessions/engine-config-goldens.test.ts`), with its request and reply; `src/sessions/config-requests.test.ts` fails for one without a golden or one its schema refuses, `UPDATE_FIXTURES=1 pnpm test` rewrites `config-requests.json`, and `ContractTests` then fails until the app encodes it as its golden says.
-   A new capability changes `macos/Tests/Fixtures/capabilities.json` (`capabilities-contract.test.ts`); `ContractTests.swift` then fails until Swift has its case.
+   A new capability changes `apple/Tests/Fixtures/capabilities.json` (`capabilities-contract.test.ts`); `ContractTests.swift` then fails until Swift has its case.
 7. Swift, under `macos/`:
-   the case on `ControlClient.Capability` in `Sources/CarrierCore/Connection/ControlClient.swift`, shared by engine and chat (unknown names are dropped silently, so a missing case means the feature never shows);
-   the request in `Sources/CarrierCore/Connection/ControlRequests.swift` (engine) or `SessionsHost.swift` and `SocketSessionsHost.swift` (chat);
-   the reply type in `Sources/CarrierCore/Chat/Replies.swift` (chat replies live in `SessionsHostModels.swift`, `SessionsHostReplies.swift`, `UsageModels.swift` and the like);
-   both hard-coded lists in `Sources/CarrierCore/Fixtures/FixtureServer.swift` (`sessionsHello` and the engine's `names`) plus its handlers (`FixtureServer+Chat.swift`, `FixtureServer+ChatRequests.swift`), and `Tests/CarrierCoreTests/Fixtures/FixtureServerTests.swift`;
-   tests in `Tests/CarrierCoreTests/` (`ControlRequestsTests`, `SessionsHostTests`, `RepliesTests`, `ControlClientTests`).
+   the case on `ControlClient.Capability` in `apple/Sources/CarrierCore/Connection/ControlClient.swift`, shared by engine and chat (unknown names are dropped silently, so a missing case means the feature never shows);
+   the request in `apple/Sources/CarrierCore/Connection/ControlRequests.swift` (engine) or `SessionsHost.swift` and `SocketSessionsHost.swift` (chat);
+   the reply type in `apple/Sources/CarrierCore/Chat/Replies.swift` (chat replies live in `SessionsHostModels.swift`, `SessionsHostReplies.swift`, `UsageModels.swift` and the like);
+   both hard-coded lists in `apple/Sources/CarrierCore/Fixtures/FixtureServer.swift` (`sessionsHello` and the engine's `names`) plus its handlers (`FixtureServer+Chat.swift`, `FixtureServer+ChatRequests.swift`), and `apple/Tests/CarrierCoreTests/Fixtures/FixtureServerTests.swift`;
+   tests in `apple/Tests/CarrierCoreTests/` (`ControlRequestsTests`, `SessionsHostTests`, `RepliesTests`, `ControlClientTests`).
 8. Docs: the capability list above, the request's line in [configuration](../../docs/configuration.md#who-writes-each-file) and [cli](../../docs/cli.md#carrier-config) when it is a `config` request, the `--fixture` paragraph of `macos/README.md` when the fixture server answers it, the feature's spec and `CHANGELOG.md`.
 
 Rules:

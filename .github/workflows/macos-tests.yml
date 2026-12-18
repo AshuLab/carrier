@@ -1,7 +1,7 @@
 name: macOS tests
 
-# The app's unit tests and its structure rules (macos/scripts/check-structure.sh), on macOS.
-# A pull request into main that is not a draft runs it when the app, its notices or these workflows change; Markdown under macos/ (its AGENTS.md, COMPONENTS.md) is neither built nor tested, so it does not. It starts at once: macOS runners queue, so it does not wait for the Linux checks.
+# The unit tests of the Apple package (apple/), the app's unit tests and its structure rules (macos/scripts/check-structure.sh), on macOS.
+# A pull request into main that is not a draft runs it when the app, the Apple package, its notices or these workflows change; Markdown under macos/ and apple/ (their AGENTS.md, COMPONENTS.md) is neither built nor tested, so it does not. It starts at once: macOS runners queue, so it does not wait for the Linux checks.
 # A push to main runs it too, and it is the one that seeds the build cache the pull requests restore (a pull request cannot read the cache of another one).
 # Run by hand on a branch to try it, twice to see the cache work.
 # The bundle is macos-bundle.yml; the job is in _macos.yml, which release.yml calls too.
@@ -10,6 +10,8 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
+      - 'apple/**'
+      - '!apple/**/*.md'
       - 'macos/**'
       - '!macos/**/*.md'
       - 'THIRD-PARTY-NOTICES.md'
@@ -18,6 +20,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'apple/**'
+      - '!apple/**/*.md'
       - 'macos/**'
       - '!macos/**/*.md'
       - 'THIRD-PARTY-NOTICES.md'

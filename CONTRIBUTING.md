@@ -117,6 +117,7 @@ carrier/
 │   ├── preferences.json #   the app's preference keys, types, defaults and Settings page
 │   ├── copy/            #   the words: en.json, es.json (the Spanish translations), fixtures.json (the fixtures' texts)
 │   └── generate.ts      #   writes the generated Swift and TypeScript; `--check` fails when one differs
+├── apple/              # the Swift package the native apps share: CarrierCore (the core) and CarrierUI (the pieces), with their tests and the contract fixtures
 ├── macos/              # the native app: a client of the control socket (see its README)
 └── docs/
     ├── specs/          # the specs the features were built from
@@ -178,7 +179,7 @@ Files are not reformatted in bulk: they get it as they are edited.
 `main` is the only long-lived branch; there is no `develop` branch.
 Every change reaches `main` through a PR, and PRs merge with merge commits, never squash or rebase.
 A PR into `main` that is not a draft runs CI, one workflow per subject, each only when its paths change:
-Engine (types, unit tests, migrations, design (`pnpm design:check`), package smoke; not for a PR that only touches `macos/`), macOS tests (the app's unit tests and `check-structure.sh`), macOS bundle (only when the packaging changed; the release checks it again), Changelog and Agent context (a byte budget per `AGENTS.md`).
+Engine (types, unit tests, migrations, design (`pnpm design:check`), package smoke; not for a PR that only touches `macos/` or `apple/`, except the generated Swift and the string catalog), macOS tests (the unit tests of `apple/` and of the app, and `check-structure.sh`), macOS bundle (only when the packaging changed; the release checks it again), Changelog and Agent context (a byte budget per `AGENTS.md`).
 They start together: the macOS ones do not wait for the Linux ones.
 After a merge, Engine runs again on `main`, and so do the macOS tests when the app changed (that run also saves the build cache the PRs restore).
 The cache only works because `macos/scripts/stable-mtimes.sh` gives every file under `macos/` a modification time decided by its content: the build tool rebuilds a file whose mtime is not the one it recorded, and a checkout stamps all of them with its own time.

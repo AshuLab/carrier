@@ -9,7 +9,7 @@ expect() { [ "$2" = "$3" ] || fail "$1 is '$2', expected '$3'"; }
 # the copy catalog is compiled into one folder per language (the bundle nests Contents/Resources with Swift 6.4 and not with 6.3, hence find)
 expect_lprojs() {
   for lproj in en.lproj es.lproj; do
-    [ -n "$(find Carrier.app/Contents/Resources/Carrier_CarrierCore.bundle -type d -name "$lproj" | head -n 1)" ] || fail "$1: Carrier_CarrierCore.bundle has no $lproj"
+    [ -n "$(find Carrier.app/Contents/Resources/Apple_CarrierCore.bundle -type d -name "$lproj" | head -n 1)" ] || fail "$1: Apple_CarrierCore.bundle has no $lproj"
   done
 }
 

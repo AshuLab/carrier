@@ -25,7 +25,7 @@ A Carrier is usually working on this machine while you change this one: the inst
 - `chat` and `usage` leave a sessions service running in the background when the command ends, and `start` leaves an engine.
   Stop what you started, by its PID, before you finish.
 - Never run against `~/.carrier`: set `CARRIER_HOME` to a scratch folder first (the `dev-sandbox` skill, or [CONTRIBUTING.md](CONTRIBUTING.md#developing-against-a-throwaway-folder)).
-- Once your task is committed and pushed, delete your own worktree's `macos/.build` (and `macos/terminal/.build`), never another session's.
+- Once your task is committed and pushed, delete your own worktree's `macos/.build` (and `macos/terminal/.build`, `apple/.build`), never another session's.
 
 ## Layout
 
@@ -44,8 +44,9 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `doctor`: the checks, their remedies and the one detector of harnesses and accounts ([detail](src/doctor/AGENTS.md)).
 - `prompts`: what the agents are told ([detail](src/prompts/AGENTS.md)).
 - `orchestration` (the engine, behind the `GitHub` port), `execution` (the `AgentRunner`/`Workspaces` ports), `harnesses` (the runners), `integrations`, `storage`, `logging`: as their names say.
-- `macos`: the native app, a client of the socket; its code map is [`macos/AGENTS.md`](macos/AGENTS.md).
-- `macos/terminal`: Carrier's own terminal, a Swift package inside the app's folder with its own build and tests ([detail](macos/terminal/AGENTS.md)).
+- `apple`: the Swift package the apps share, `CarrierCore` and `CarrierUI`, and the contract fixtures ([detail](apple/AGENTS.md)).
+- `macos`: the native app, a client of the socket ([detail](macos/AGENTS.md)).
+- `macos/terminal`: Carrier's own terminal, a Swift package with its own build and tests ([detail](macos/terminal/AGENTS.md)).
 
 ## Conventions
 

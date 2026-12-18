@@ -10,7 +10,7 @@ This is only the procedure; it never repeats a rule from there.
 A build that only compiles proves nothing: open the app and look.
 
 1. **Read docs/ui.md first.** Reuse the pieces it names; do not draw a new one if one exists.
-2. **Data for the view**: the app's fixture mode reads the golden files in `macos/Tests/Fixtures` (copied into the app by `build-app.sh`). A reply the engine sends is written by a TypeScript test (`UPDATE_FIXTURES=1 pnpm test`); a `chat-*.json` file is written by hand. Add the long, missing and odd values the view must draw.
+2. **Data for the view**: the app's fixture mode reads the golden files in `apple/Tests/Fixtures` (copied into the app by `build-app.sh`). A reply the engine sends is written by a TypeScript test (`UPDATE_FIXTURES=1 pnpm test`); a `chat-*.json` file is written by hand. Add the long, missing and odd values the view must draw.
 3. **Build**: `(cd macos && ./build-app.sh)`. Needs Xcode selected, not only the Command Line Tools.
 4. **Look at it**: `(trap '' PIPE; exec macos/Carrier.app/Contents/MacOS/Carrier --fixture)` (the dev-sandbox skill says why), go to the view. Ask the person to look or to send a screenshot, naming the view and the state; never take a full-screen capture, it records everything else on their screen.
 5. **Check every state**: long values, missing, error, empty, and light and dark ([docs/ui.md](../../../docs/ui.md) says how each is drawn). A component the Components window draws ([ui](../../../docs/ui.md#the-components-window)) is looked at there too, in both schemes.

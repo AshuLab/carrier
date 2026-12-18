@@ -1,9 +1,9 @@
 name: Carrier macOS app
 
-# The app's unit tests and its structure rules (macos/scripts/check-structure.sh), and the terminal package's own tests (macos/terminal), on macOS, the scarce runner (it queues).
+# The unit tests of the Apple package (apple/: CarrierCore and CarrierUI), the app's unit tests and its structure rules (macos/scripts/check-structure.sh), and the terminal package's own tests (macos/terminal), on macOS, the scarce runner (it queues).
 # Reusable: macos-tests.yml (a pull request, a push to main, or by hand) and release.yml (the tests only: the release builds and checks the bundle itself) call it.
 # The bundle is macos-bundle.yml's.
-# The tests restore the debug build (`macos/.build`) a push to main saved, so a pull request compiles only what it changed. A push to main and a release start from nothing: what they test is never a cache's.
+# The tests restore the debug builds (`macos/.build` and `apple/.build`) a push to main saved, so a pull request compiles only what it changed. A push to main and a release start from nothing: what they test is never a cache's.
 # The restored build is only worth something if the files keep the mtimes it recorded, and a checkout stamps every file with its own time: macos/scripts/stable-mtimes.sh gives each file one decided by its content, in the run that saves the cache and in the ones that restore it.
 on:
   workflow_call:
@@ -29,7 +29,9 @@ jobs:
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: macos/.build
+          path: |
+            macos/.build
+            apple/.build
           key: swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.swift }}-${{ hashFiles('macos/Package.resolved') }}-${{ github.sha }}
           restore-keys: |
             swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.swift }}-${{ hashFiles('macos/Package.resolved') }}-
@@ -52,6 +54,13 @@ jobs:
       - name: Test
         working-directory: macos
         run: scripts/test-ci.sh
+      # The Apple package (apple/: CarrierCore and CarrierUI) has its own .build and tests, which the app's `swift test` does not run.
+      - name: Apple package, build
+        working-directory: apple
+        run: swift build --build-tests --build-system swiftbuild
+      - name: Apple package, tests
+        working-directory: apple
+        run: swift test --build-system swiftbuild
       - name: Structure
         working-directory: macos
         run: scripts/check-structure.sh
@@ -74,5 +83,7 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref_type == 'branch' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: macos/.build
+          path: |
+            macos/.build
+            apple/.build
           key: swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.swift }}-${{ hashFiles('macos/Package.resolved') }}-${{ github.sha }}

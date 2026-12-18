@@ -5,15 +5,14 @@ How to build, test and run it is in [README.md](README.md); what each area does 
 
 ## Packages and the tree
 
-A SwiftPM package for macOS 26+: `CarrierCore` (library), `CarrierUI` (library, the pieces), `Carrier` (AppKit shell), `CarrierCoreTests` and `CarrierTests` (Swift Testing).
+A SwiftPM package for macOS 26+: `Carrier` (AppKit shell) and `CarrierTests` (Swift Testing), on top of `CarrierCore` (library) and `CarrierUI` (library, the pieces), which live in the package [`../apple`](../apple/AGENTS.md) with `CarrierCoreTests` and `CarrierUITests`.
 A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md)); the areas are Lifecycle, Sessions, Chat, Epics, Fleet, Projects, Terminal, Dictation, Usage, KeepAwake, Updates and Settings.
 
-- `CarrierCore/<Area>/`: clients, rules, what a view shows, with no SwiftUI or AppKit; `Platform/` has the protocols for what only the machine does, `Connection/` the sockets, `Server/` the transports and the connection to a service of a server ([ADR 0069](../docs/adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md); nothing outside it opens a socket for a new request), and `Projects/` asks the host a project is on and never reads this Mac's disk ([ADR 0071](../docs/adr/server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md)), `Theme/`, `Copy/` and `Settings/` the generated tokens, words and preference keys (`pnpm design`), `Support/` and `Fixtures/` what is shared.
+- `apple/Sources/CarrierCore/<Area>/`: clients, rules, what a view shows, with no SwiftUI or AppKit; `Platform/` has the protocols for what only the machine does, `Connection/` the sockets, `Server/` the transports and the connection to a service of a server ([ADR 0069](../docs/adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md); nothing outside it opens a socket for a new request), and `Projects/` asks the host a project is on and never reads this Mac's disk ([ADR 0071](../docs/adr/server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md)), `Theme/`, `Copy/` and `Settings/` the generated tokens, words and preference keys (`pnpm design`), `Support/` and `Fixtures/` what is shared.
 - `Carrier/App/`: the composition root (`AppDelegate`, `MainMenu`, `PanelModel`, the window), where the controllers are built.
 - `Carrier/Features/<Area>/`: thin views and the models only they use.
 - `Carrier/Platform/`: the implementations of `CarrierCore/Platform/` and every framework import.
-- `CarrierUI/` (its own target, depends on `CarrierCore` only): the pieces of [ui](../docs/ui.md), which cannot name a type of `Carrier/Features/`, `Carrier/App/` or `Carrier/Platform/`: the compiler refuses it. A piece is `public` (its type, its initializer and what the app calls); the words it says come from `CarrierCore` through `Copy`, so it ships no resource bundle of its own.
-  Text size and accent reach every view through the environment, never a static: `.scaledFont(...)` for a size, `.tint` or `pieceTheme.accent` for the accent, set by `.themed()` at each window's root; `Font.scaled` and the static accent are gone.
+- `apple/Sources/CarrierUI/`: the pieces of [ui](../docs/ui.md); a piece cannot name a type of `Carrier/`, the compiler refuses it ([detail](../apple/AGENTS.md#carrierui)).
 - `terminal/`: Carrier's own terminal, a separate Swift package on libghostty-vt (not committed: `terminal/fetch-vt.sh` downloads it); only `Carrier/Platform` imports it. Its own `AGENTS.md`, build and CI steps: [detail](terminal/AGENTS.md); decision: [ADR 0064](../docs/adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md).
 
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.
@@ -31,7 +30,7 @@ While it shows, `WindowController` leaves the selection, the sidebar and the win
 
 The gated recognizer tests (`{Apple,FluidAudio,WhisperKit}RecognizerTests`) run only with `CARRIER_IT_DICTATION` naming a folder laid out as the app keeps its models ([layout](../docs/macos/dictation.md#speech-models)).
 The live shell test (`CarrierTerminalStoreTests`) spawns a real shell in a `CarrierTerminal` session offscreen, only with `CARRIER_IT_TERMINAL=1`.
-A test finds `Tests/Fixtures`, `Sources` and the repository root with `testPaths()` (`TestPaths.swift` of each test target), never by climbing from `#filePath`, so a file can move to any depth.
+A test finds the fixtures (`apple/Tests/Fixtures`, shared with the engine's tests), its package's `Sources` (and `apple/Sources`) and the repository root with `testPaths()` (`TestPaths.swift` of each test target), never by climbing from `#filePath`, so a file can move to any depth.
 A test that scans the sources reads every subfolder and fails when it scans fewer files than a minimum (`swiftFiles(under:minimum:)`), and finds a source file by its name, not its path.
 Every test deletes its temporary files, even on failure; once a task is committed and pushed, delete your own worktree's `.build`.
 

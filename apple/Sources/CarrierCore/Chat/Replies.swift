@@ -2,7 +2,7 @@ import Foundation
 
 // What the engine's `sessions`, `events`, `epic`, `files` and `fileDiff` requests answer in `data` (src/control/replies.ts), field for field.
 // Times are ms since epoch. Kinds, states and marks are strings so a value added later does not stop a reply from decoding;
-// a field the engine may send as null or leave out is optional. The engine's test writes macos/Tests/Fixtures/reply-*.json.
+// a field the engine may send as null or leave out is optional. The engine's test writes apple/Tests/Fixtures/reply-*.json.
 
 public struct SessionsReply: Codable, Equatable {
     public struct Session: Codable, Equatable {

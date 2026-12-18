@@ -26,6 +26,7 @@ dist/
 # macOS app
 /.build/
 macos/.build/
+apple/.build/
 macos/Carrier.app/
 macos/Carrier.dSYM/
 macos/release/

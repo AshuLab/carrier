@@ -118,7 +118,7 @@ test('a walk that reaches the limit of files answers with what it found and says
 
 // the app's fixture server answers from this file, so its shapes are those of real replies
 test('the golden replies of the app have the fields of real ones', async () => {
-  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-explorer.json', import.meta.url)), 'utf8')).search as Record<string, Record<string, unknown>>;
+  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-explorer.json', import.meta.url)), 'utf8')).search as Record<string, Record<string, unknown>>;
   file('src/a.ts');
   const real = await sessionSearch(realGit, folder, 'a');
   for (const [query, reply] of Object.entries(golden)) {

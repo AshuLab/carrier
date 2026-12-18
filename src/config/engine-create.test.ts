@@ -140,7 +140,7 @@ const cases: Case[] = [
   { name: 'a local account counts as an account', accounts: [claude, { name: 'ollama-claude', harness: 'claude', provider: 'ollama' }], bots: [], login: 'diego', expect: { authorProvider: 'claude', reviewerProvider: 'ollama-claude', leadProvider: 'claude', authorIdentity: 'gh', reviewerIdentity: 'gh', leadIdentity: 'gh' } },
   { name: 'one account and two bots, no login known', accounts: [codex], bots: ['a', 'b'], login: null, expect: { authorProvider: 'codex', reviewerProvider: 'codex', leadProvider: 'codex', authorIdentity: 'forge:a', reviewerIdentity: 'forge:b', leadIdentity: 'forge:a' } },
 ];
-const fixture = fileURLToPath(new URL('../../macos/Tests/Fixtures/fleet-defaults.json', import.meta.url));
+const fixture = fileURLToPath(new URL('../../apple/Tests/Fixtures/fleet-defaults.json', import.meta.url));
 
 test('the choices offered first follow the rule of carrier init, and are the table in fleet-defaults.json that the app asserts', () => {
   for (const { name, accounts, bots, expect: want } of cases) {

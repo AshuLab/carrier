@@ -161,6 +161,6 @@ test('a refusal without a code is printed with its words', async () => {
 });
 
 test('every code the table is keyed by is in the golden list of text codes', () => {
-  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../macos/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
+  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../apple/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
   expect(Object.keys(refusals).filter((code) => codes.includes(code) === false)).toEqual([]);
 });

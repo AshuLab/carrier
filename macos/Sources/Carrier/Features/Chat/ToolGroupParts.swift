@@ -14,52 +14,6 @@ func flip(_ key: String, in flipped: Binding<Set<String>>) {
 
 // MARK: parts
 
-/// How the steps open: the card grows from its line and the steps stay where they are, uncovered from the top as it grows (clipped at
-/// the bottom edge), instead of sliding in from above over the line.
-struct RevealLayout: Layout {
-    var progress: CGFloat
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let content = subviews.first else { return .zero }
-        let size = content.sizeThatFits(proposal)
-        return CGSize(width: size.width, height: size.height * progress)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let content = subviews.first else { return }
-        let size = content.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
-        content.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: size.height))
-    }
-}
-
-struct Reveal: ViewModifier {
-    let progress: CGFloat
-
-    func body(content: Content) -> some View {
-        // the steps fade ahead of the height (squared): folding, they are gone before the card closes over them, and opening, they come in
-        // once there is room for them, so a cut-off row is never seen
-        RevealLayout(progress: progress) { content }.clipped().opacity(progress * progress)
-    }
-}
-
-/// Only the height of `Reveal`, for what is drawn somewhere else while it leaves.
-struct Collapse: ViewModifier {
-    let progress: CGFloat
-
-    func body(content: Content) -> some View {
-        RevealLayout(progress: progress) { content }.clipped()
-    }
-}
-
-extension AnyTransition {
-    static var collapse: AnyTransition { .modifier(active: Collapse(progress: 0), identity: Collapse(progress: 1)) }
-    static var reveal: AnyTransition { .modifier(active: Reveal(progress: 0), identity: Reveal(progress: 1)) }
-}
-
 /// The lead of the line: what the agent is doing, or how the run ended.
 struct LeadView: View {
     let lead: ChatToolGroupView.Lead

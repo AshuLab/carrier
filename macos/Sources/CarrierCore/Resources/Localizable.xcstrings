@@ -45671,6 +45671,23 @@
         }
       }
     },
+    "pieceSample.changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambió"
+          }
+        }
+      }
+    },
     "pieceSample.detail": {
       "extractionState": "manual",
       "localizations": {
@@ -45722,6 +45739,40 @@
         }
       }
     },
+    "pieceSample.fail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fail"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fallar"
+          }
+        }
+      }
+    },
+    "pieceSample.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló"
+          }
+        }
+      }
+    },
     "pieceSample.fieldFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -45735,6 +45786,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este campo no puede estar vacío."
+          }
+        }
+      }
+    },
+    "pieceSample.finish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar"
           }
         }
       }
@@ -45892,6 +45960,40 @@
         }
       }
     },
+    "pieceSample.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next step"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente paso"
+          }
+        }
+      }
+    },
+    "pieceSample.restart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reiniciar"
+          }
+        }
+      }
+    },
     "pieceSample.row": {
       "extractionState": "manual",
       "localizations": {
@@ -46007,6 +46109,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Valor"
+          }
+        }
+      }
+    },
+    "pieceSample.wait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the person"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a la persona"
           }
         }
       }

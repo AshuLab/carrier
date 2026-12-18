@@ -33,7 +33,7 @@ public func chatFeed(
     let launching = Set(events.compactMap { $0.kind == "task" && $0.parentCallId == nil ? $0.callId : nil }).subtracting(nested)
     var subagents: [String: (row: Int, index: Int)] = [:]
     // the row of each call that reaches another session and has not ended, and its place in it for a delegation, which shares its row
-    var reaching: [String: (row: Int, index: Int)] = [:]
+    var reaching: [String: Int] = [:]
     // the calls that ask how the delegated agents stand, not ended yet
     var polls: Set<String> = []
     // thoughts no call came to take: a run of their own, where the piece that ends them begins
@@ -83,23 +83,15 @@ public func chatFeed(
             if let call = event.callId { polls.insert(call) }
         // one that failed is drawn, as any call: its words are not lost
         case "tool_end" where event.callId.map(polls.contains) == true && event.status != "err":
-            for child in ChildReport.all(in: event.output ?? []) { apply(child, at: event.at, to: &rows) }
+            for child in ChildReport.all(in: event.output ?? []) { apply(child, to: &rows) }
         case "tool_start" where SessionReach(start: event) != nil:
             release()
             let reach = SessionReach(start: event)!
-            var spot = (row: rows.count, index: 0)
-            // delegations made one after the other, with nothing drawn between them, are one card
-            if reach.action == .delegated, case .delegations(let row, var list)? = rows.last {
-                spot = (rows.count - 1, list.count)
-                list.append(reach)
-                rows[spot.row] = .delegations(id: row, list)
-            } else {
-                rows.append(reach.action == .delegated ? .delegations(id: id, [reach]) : .reach(id: id, reach))
-            }
-            if let call = event.callId { reaching[call] = spot }
+            rows.append(reach.isHandOver ? .handedOver(id: id, reach) : .reach(id: id, reach))
+            if let call = event.callId { reaching[call] = rows.count - 1 }
         case "tool_end" where event.callId.flatMap({ reaching[$0] }) != nil:
-            guard let call = event.callId, let spot = reaching.removeValue(forKey: call) else { continue }
-            change(&rows[spot.row], at: spot.index) { $0.finish(event) }
+            guard let call = event.callId, let row = reaching.removeValue(forKey: call) else { continue }
+            change(&rows[row]) { $0.finish(event) }
         case "tool_start":
             let call = ToolCall(start: event)
             going[call.id] = place(call, in: &rows, id: id, held: &held)
@@ -130,7 +122,7 @@ public func chatFeed(
                 rows[spot.row] = .tools(id: group, calls)
             }
             going = [:]
-            for spot in reaching.values { change(&rows[spot.row], at: spot.index) { $0.stop() } }
+            for row in reaching.values { change(&rows[row]) { $0.stop() } }
             reaching = [:]
             if event.outcome == "error" { markLastRunErred(in: &rows) }
             // a `/clear` the agent answered with nothing: the empty line of its turn is the divider of the clear, and the context starts again from none
@@ -182,25 +174,25 @@ public func chatFeed(
     return rows
 }
 
-/// Changes the reach of a row, or the delegation at `index` of a card.
-private func change(_ row: inout FeedRow, at index: Int, _ body: (inout SessionReach) -> Void) {
+/// Changes the reach of a row, or the hand-over it is.
+private func change(_ row: inout FeedRow, _ body: (inout SessionReach) -> Void) {
     switch row {
     case .reach(let id, var reach):
         body(&reach)
         row = .reach(id: id, reach)
-    case .delegations(let id, var list):
-        body(&list[index])
-        row = .delegations(id: id, list)
+    case .handedOver(let id, var reach):
+        body(&reach)
+        row = .handedOver(id: id, reach)
     default: break
     }
 }
 
-/// Gives a poll's answer to the delegation that started that child.
-// shortcut: a delegation before the place a long feed is cut (`FeedPiece.cut`) does not get the answer of a poll made after it, and shows only what the host says of the child; carry the reports across the cut if it shows.
-private func apply(_ child: ChildReport, at: Int, to rows: inout [FeedRow]) {
+/// Gives a poll's answer to the provider run that started that child.
+// shortcut: a run before the place a long feed is cut (`FeedPiece.cut`) does not get the answer of a poll made after it, and shows only what the host says of the child; carry the reports across the cut if it shows.
+private func apply(_ child: ChildReport, to rows: inout [FeedRow]) {
     for row in rows.indices.reversed() {
-        guard case .delegations(_, let list) = rows[row], let index = list.firstIndex(where: { $0.childId == child.childId }) else { continue }
-        change(&rows[row], at: index) { $0.apply(child, at: at) }
+        guard case .handedOver(_, let reach) = rows[row], reach.childId == child.childId else { continue }
+        change(&rows[row]) { $0.apply(child) }
         return
     }
 }

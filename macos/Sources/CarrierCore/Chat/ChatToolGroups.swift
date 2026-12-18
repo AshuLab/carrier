@@ -263,8 +263,8 @@ public func workInProgress(in rows: [FeedRow]) -> String? {
     for row in rows.reversed() {
         switch row {
         case .tools(let id, _): return id
-        // a delegation card says by itself that its agents work, and the run over it is done
-        case .user, .agent, .turnEnd, .error, .stopped, .delegations: return nil
+        // a hand-over card says by itself what was handed over, and the run over it is done
+        case .user, .agent, .turnEnd, .error, .stopped, .handedOver: return nil
         default: continue
         }
     }

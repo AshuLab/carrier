@@ -116,8 +116,8 @@ struct FeedRowView: View, Equatable {
             }
         case .reach(_, let reach):
             SessionReachRow(reach: reach, host: host, rowId: row.id)
-        case .delegations(_, let reaches):
-            DelegationCard(reaches: reaches, host: host, rowId: row.id)
+        case .handedOver(_, let reach):
+            DelegationCard(reach: reach, host: host, rowId: row.id)
         case .forked(_, let from, let turn, let filesRewound):
             ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
                               detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)

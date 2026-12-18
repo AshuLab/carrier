@@ -128,11 +128,15 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-What the agent then does with other sessions (`session_create`, `session_send`, `session_stop`, `session_list`, and a `session_read` alone in its run) is a line of the feed each (`SessionReachRow`): created, message sent, stopped, read, with the other session's current title, which opens it, and the task or the message under a chevron.
+What the agent then does with other sessions (`session_send`, `session_stop`, `session_list`, and a `session_read` alone in its run) is a line of the feed each (`SessionReachRow`): message sent, stopped, read, with the other session's current title, which opens it, and the task or the message under a chevron.
 Reading sessions is otherwise a step of the run's tool group: several reads, with thoughts or other calls between them, are one group whose summary counts the distinct sessions read ("3 sessions read"), with a row for each that names the session, opens it and unfolds to what was read or why it failed.
-What it hands to another account with `provider_run_start` is a card (`DelegationCard`): the tasks handed over one after the other are one card, one agent being its line alone and several a summary over a row each, open while any runs and folded once all ended.
-A row says whether its agent works, needs the person, is done, failed, hit a usage limit or was interrupted, and how long it took, and opens to its model, the task, what it waits to run and what it answered.
-`provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` are not drawn as calls (one that fails is): their answers update the card, and what the host's session list says of a child now wins over them (`Delegation.swift`; `DelegationTests`).
+What the agent hands over with `session_create` and `provider_run_start` is a card for each call (`DelegationCard`, `FeedRow.handedOver`), built from the tool group's pieces, and it never changes afterwards: no state mark, no timer, no live fill.
+Its 30 pt line says the kind ("New session" or "Run on"), the agent in a badge with its mark, provider and model ("Claude Code · Opus · high") only when the agent is not the chat's own (the call named another account, or a model or effort; never an account name, which reads as a person), the first line of the task, a link to the created session or the run and the chevron.
+Several calls are several cards, in the order they were made; there is no summary card.
+Opened it shows the task, "Runs on" with the account and what the call chose, where it works (a created session in a worktree of its own, a provider run in the folder of this chat) and its permissions, and what a poll said of a provider run: what it answered and what it waits for the person to approve, which stay in the card until the answer has a row of its own.
+A refused call is the same card with the refusal in red under the line (`SessionReach.problem`); opened it shows only the task and "Runs on", since nothing ran.
+The words are `SessionReach.kindWords`, `badge`, `runsOn`, `whereWords` and `permissionWords` (`Delegation.swift`, `DelegationTests`); the `--fixture` session "Hand-overs, one card each" (`AppFixture/chat-events-hand-overs.json`) has each state, and its cards open the sessions "Move the sync worker to the new queue..." and "Write the release notes".
+`provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` are not drawn as calls (one that fails is): their answers only bring a provider run's answer to its card.
 A transcript written before those names (`delegate_*`, `sessions`) keeps them, and the app draws those calls as plain tool calls, with no card and no line.
 A child's approvals cannot be answered from the app yet, and a child has no view of its own.
 A list of sessions is a card of those working or waiting for an approval now.
@@ -140,7 +144,7 @@ A message another session sent here says so over its bubble ("Sent from …"), a
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
 The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadRowView` (`ToolGroupSteps.swift`), with no tests.
-Under `--fixture` the session "Reaching other sessions" has every one of these lines, and a last turn that reads three sessions (one gone) in one tool group.
+Under `--fixture` the session "Reaching other sessions" has every one of these lines (the sessions it creates and the runs it starts draw as the cards above), and a last turn that reads three sessions (one gone) in one tool group.
 
 ### What is left in the box
 

@@ -26,19 +26,24 @@ public enum LockDelay: String, CaseIterable, Sendable {
 }
 
 /// When the iPhone app is locked: from the setting, when the app went to the background and now. `enabled` is the setting and whether the iPhone can ask at all (a phone with no passcode
-/// never locks, so nobody is shut out).
+/// never locks, so nobody is shut out). `hasServers` is whether the app keeps at least one server: with none there is nothing to protect, and the onboarding is the first thing a person sees.
 public struct LockRule: Equatable, Sendable {
     public var enabled: Bool
     public var delay: LockDelay
+    public var hasServers: Bool
 
-    public init(enabled: Bool, delay: LockDelay) {
+    public init(enabled: Bool, delay: LockDelay, hasServers: Bool) {
         self.enabled = enabled
         self.delay = delay
+        self.hasServers = hasServers
     }
+
+    /// Whether the lock is in force at all: the setting on and something to protect.
+    public var applies: Bool { enabled && hasServers }
 
     /// `leftAt` is nil at a cold launch, which is locked whenever the setting is on. A clock that went back (`now` before `leftAt`) cannot say how long the app was away, so it locks too.
     public func locks(leftAt: Date?, now: Date) -> Bool {
-        guard enabled else { return false }
+        guard applies else { return false }
         guard let leftAt else { return true }
         return now < leftAt || now.timeIntervalSince(leftAt) >= delay.seconds
     }

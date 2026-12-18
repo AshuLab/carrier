@@ -5,7 +5,7 @@ import Testing
 
 @Suite("The iPhone app's lock") struct AppLockTests {
     let t0 = Date(timeIntervalSince1970: 1_000_000)
-    func rule(_ delay: LockDelay = .oneMinute, enabled: Bool = true) -> LockRule { LockRule(enabled: enabled, delay: delay) }
+    func rule(_ delay: LockDelay = .oneMinute, enabled: Bool = true, hasServers: Bool = true) -> LockRule { LockRule(enabled: enabled, delay: delay, hasServers: hasServers) }
 
     @Test("a cold launch is locked while the setting is on, and not when it is off") func cold() {
         #expect(rule().locks(leftAt: nil, now: t0))
@@ -41,6 +41,35 @@ import Testing
         preferences.lockDelay = .fiveMinutes
         #expect(AppPreferences(defaults: defaults).lockRequired == false)
         #expect(AppPreferences(defaults: defaults).lockDelay == .fiveMinutes)
+    }
+
+    @Test("with no server there is nothing to protect: no cold launch and no return locks, however long it was away") func noServers() {
+        let none = rule(.immediately, hasServers: false)
+        #expect(none.applies == false)
+        #expect(none.locks(leftAt: nil, now: t0) == false)
+        #expect(none.locks(leftAt: t0, now: t0.addingTimeInterval(86400)) == false)
+        var gate = LockGate(rule: none, now: t0)
+        #expect(gate.locked == false)
+        gate.wentToBackground(at: t0)
+        gate.becameActive(rule: none, now: t0.addingTimeInterval(86400))
+        #expect(gate.locked == false)
+    }
+
+    @Test("a first server added while the app is open locks the next return past the delay, and removing the last one stops it") func firstServer() {
+        var gate = LockGate(rule: rule(hasServers: false), now: t0)
+        #expect(gate.locked == false)
+        gate.wentToBackground(at: t0.addingTimeInterval(10))
+        gate.becameActive(rule: rule(hasServers: true), now: t0.addingTimeInterval(30))
+        #expect(gate.locked == false)
+        gate.wentToBackground(at: t0.addingTimeInterval(40))
+        gate.becameActive(rule: rule(hasServers: true), now: t0.addingTimeInterval(101))
+        #expect(gate.locked)
+        let asked = gate.takeAsk()
+        #expect(asked)
+        gate.unlock()
+        gate.wentToBackground(at: t0.addingTimeInterval(200))
+        gate.becameActive(rule: rule(hasServers: false), now: t0.addingTimeInterval(9000))
+        #expect(gate.locked == false)
     }
 
     @Test("a return before the delay does not lock; after it, it locks and asks once") func gateReturn() {

@@ -35,14 +35,17 @@ import os
         armed = arguments.contains("--fixture") == false || arguments.contains("--fixture-lock")
         let canAsk = Self.deviceCanAsk()
         self.canAsk = canAsk
-        let rule = LockRule(enabled: armed && canAsk && preferences.lockRequired, delay: preferences.lockDelay)
-        gate = LockGate(rule: rule)
+        // the servers are read from the registry `PhoneServers` set up, which `CarrierApp` makes first
+        gate = LockGate(rule: LockRule(enabled: armed && canAsk && preferences.lockRequired, delay: preferences.lockDelay, hasServers: Self.keepsServer()))
     }
 
     private var rule: LockRule {
         canAsk = Self.deviceCanAsk()
-        return LockRule(enabled: armed && canAsk && preferences.lockRequired, delay: preferences.lockDelay)
+        return LockRule(enabled: armed && canAsk && preferences.lockRequired, delay: preferences.lockDelay, hasServers: Self.keepsServer())
     }
+
+    /// The iPhone has no This Mac, so any choice is a server the person added; read each time, a first server added or the last removed counts at once.
+    private static func keepsServer() -> Bool { ServerRegistry.shared.choices.isEmpty == false }
 
     private static func deviceCanAsk() -> Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
 
@@ -62,13 +65,13 @@ import os
 
     private func wentInactive() {
         active = false
-        privacyCover = rule.enabled
+        privacyCover = rule.applies
         refresh()
     }
 
     private func wentToBackground() {
         active = false
-        privacyCover = rule.enabled
+        privacyCover = rule.applies
         gate.wentToBackground(at: Date())
         refresh()
     }
@@ -78,8 +81,8 @@ import os
         privacyCover = false
         let rule = rule
         gate.becameActive(rule: rule, now: Date())
-        // the setting went away while locked (the passcode was removed): nobody is shut out
-        if gate.locked && rule.enabled == false { gate.unlock() }
+        // the setting went away while locked (the passcode was removed, or the last server): nobody is shut out
+        if gate.locked && rule.applies == false { gate.unlock() }
         refresh()
         askIfDue()
     }

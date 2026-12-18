@@ -38,6 +38,7 @@ struct FeedRowView: View, Equatable {
     private var copied: Bool { state.copied }
     private var overCopy: Bool { state.overCopy }
     private var overFork: Bool { state.overFork }
+    private var overReply: Bool { state.overReply }
 
     init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, host: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil, mention: RowMention? = nil) {
         (self.row, self.time, self.summary, self.pinned, self.agent, self.host, self.commands, self.offersWayOut, self.work, self.forkAt, self.mention) = (row, time, summary, pinned, agent, host, commands, offersWayOut, work, forkAt, mention)
@@ -54,14 +55,23 @@ struct FeedRowView: View, Equatable {
     /// Every row is one view, whatever it is: the kind is picked inside it, so the stack counts one view for each row of the feed.
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) { content }
+            .environment(\.feedRowId, row.id)
     }
 
     @ViewBuilder private var content: some View {
         switch row {
         case .user(_, let text):
             // the files that came with it are chips over the bubble, and the bubble is what the person wrote
-            let attached = splitAttachments(text)
+            let split = splitQuote(text)
+            let attached = splitAttachments(split.rest)
+            let parts = messageParts(attached.text)
+            // the quote is inside the first bubble of words; a message that starts with a pasted text or a block of code has it as a bubble of its own
+            let quoteInBubble = parts.first.map { if case .typed = $0 { true } else { false } } ?? false
             VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
+                if let quote = split.quote, quoteInBubble == false {
+                    QuoteInset(text: quote, jump: { actions.jump(to: quote, from: row.id) }).padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8).frame(maxWidth: 440, alignment: .leading)
+                        .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+                }
                 if let from = mention?.from {
                     Button { actions.open(from.sessionId) } label: {
                         Label(Copy.chatReferenceSentFrom(title: ReferenceCatalog.of(host).title(of: from.sessionId) ?? from.title), icon: .message).labelStyle(.titleAndIcon).scaledFont(12).lineLimit(1)
@@ -70,10 +80,13 @@ struct FeedRowView: View, Equatable {
                 }
                 if attached.paths.isEmpty == false { SentAttachments(paths: attached.paths, host: host).padding(.bottom, Tokens.Space.s3) }
                 // what was typed and the texts pasted into it, in the order they were written
-                ForEach(Array(messageParts(attached.text).enumerated()), id: \.offset) { _, part in
+                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                     switch part {
                     case .typed(let words):
-                        SentMessageText(text: words, commands: commands, host: host, references: mention?.references ?? [], openSession: { actions.open($0) })
+                        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                            if index == 0, let quote = split.quote { QuoteInset(text: quote, jump: { actions.jump(to: quote, from: row.id) }) }
+                            SentMessageText(text: words, commands: commands, host: host, references: mention?.references ?? [], openSession: { actions.open($0) })
+                        }
                             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
                             .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                     case .pasted(let pasted):
@@ -152,9 +165,10 @@ extension FeedRowView {
     fileprivate func footer(_ text: String, summary: TurnSummary?, asks: Bool, forkAt: Int? = nil) -> some View {
         // the copy button is AppKit's: the pointer over it can end the row's hover, so over the button it keeps the footer up itself, and the button
         // stays hit-testable (it is only ever reached from inside the row, where the footer is already up)
-        let shown = hovering || overCopy || overFork || pinned || copied
+        let shown = hovering || overCopy || overFork || overReply || pinned || copied
         return HStack(spacing: Tokens.Space.s14) {
             copyControl(text, asks: asks).opacity(shown ? 1 : 0)
+            if actions.model != nil { replyControl(text).opacity(shown ? 1 : 0) }
             if let forkAt { forkControl(forkAt).opacity(shown ? 1 : 0) }
             stamp(shown: shown)
             if let summary { summaryView(summary).opacity(shown ? 1 : 0) }
@@ -208,6 +222,14 @@ extension FeedRowView {
         .buttonStyle(.carrier(.bare)).fixedSize()
         .onHover { state.overCopy = $0 }
         .help(Copy.chatCopyMessage()).accessibilityLabel(Copy.chatCopyMessage())
+    }
+
+    /// Reply on the whole message: its start is the quote (a selection quotes just what is selected).
+    private func replyControl(_ text: String) -> some View {
+        Button { actions.reply(quoteExcerpt(ofMessage: plainForQuote(splitQuote(text).rest))) } label: { footerIcon(.reply, tint: .secondary) }
+            .buttonStyle(.carrier(.bare)).fixedSize()
+            .onHover { state.overReply = $0 }
+            .help(Copy.chatReplyToMessage()).accessibilityLabel(Copy.chatReplyToMessage())
     }
 
     private func forkControl(_ eventId: Int) -> some View {
@@ -291,15 +313,26 @@ struct FeedActions: Equatable {
     let model: ConversationModel?
     /// Opens another session of the list.
     var opens: (String) -> Void = { _ in }
+    /// Opens a new session of this one's project with the words quoted in it (Reply's ⋯).
+    var opensNew: (String) -> Void = { _ in }
 
     @MainActor var sessionId: String? { model?.sessionId }
     func open(_ id: String) { opens(id) }
     func continueTurn() { if let model { Task { await model.continueTurn() } } }
     func retry() { if let model { Task { await model.retry() } } }
+    /// The words become the quote the next message replies to, and with an agent they are handed to it.
+    @MainActor func reply(_ words: String, asking agent: ChatAgent? = nil) { model?.reply(to: words, asking: agent) }
+    /// A click on the quote of a reply: goes to the words it quotes and lights them up.
+    @MainActor func jump(to quote: String, from rowId: String) { model?.jumpToQuote(quote, from: rowId) }
+    @MainActor func agentsToAsk() -> [ChatAgent] { model?.agentsToAsk ?? [] }
+    @MainActor func newSession(quoting words: String) { opensNew(cutQuote(words)) }
     func fork(at eventId: Int) { if let model { Task { await model.fork(at: eventId) } } }
 
     static func == (a: Self, b: Self) -> Bool { a.model === b.model }
 }
+
+/// The id of the row being drawn, so a text inside it knows which row's state to read.
+private struct FeedRowIdKey: EnvironmentKey { static let defaultValue: String? = nil }
 
 private struct FeedActionsKey: EnvironmentKey { static let defaultValue = FeedActions(model: nil) }
 
@@ -326,6 +359,11 @@ extension EnvironmentValues {
     var workingFolder: String? {
         get { self[WorkingFolderKey.self] }
         set { self[WorkingFolderKey.self] = newValue }
+    }
+
+    var feedRowId: String? {
+        get { self[FeedRowIdKey.self] }
+        set { self[FeedRowIdKey.self] = newValue }
     }
 
     var feedActions: FeedActions {

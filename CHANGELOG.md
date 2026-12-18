@@ -10,6 +10,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The engine can be built as one executable with Bun 1.5.0 (AOT, `pnpm build:aot`) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
   It is experimental and opt in: the app, the formula and the npm package are unchanged, and the executable can be chosen as `carrier` in Settings.
+- Reply: a selection in the agent's text floats a pill with Reply, Copy and ⋯, and a message's footer has a Reply button beside Copy and Fork.
+  The quote is one line in the message box, goes at the start of the message as Markdown quote lines and is drawn inside the bubble.
+  ⋯ opens a new session in the same project with the words quoted and a tag of the session, or asks another agent about them.
+  A click on the quote in a sent message glides to where the words were said and points them out.
+  Sending a message takes the chat to its end, wherever you were reading.
+- An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
+- When a session an agent created ends its first task, the agent that created it gets one turn with the answer, and is never woken again by that session.
+  A creator closed for being idle is reopened for it.
+  One that is working or switching its agent gets it when it is idle, with every session that ended meanwhile in that one turn.
+  One waiting for that session with `session_wait` gets the answer there and no turn.
+  An archived one gets a notice.
+  A wake pending when the host stops is delivered when it starts again.
+- When a provider run ends, well or not, the chat that started it gets one turn with the answer, under the same rules as a created session: once, reopening a closed chat, waiting for a busy one, and no turn when it was waiting for that run with `provider_run_wait`.
+- The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session.
+  Both go when everything finished; the finished ones stay in the conversation.
+- The link of a hand-over card opens what it handed over.
+  A created session opens as any conversation.
+  A provider run opens with its whole transcript, no message box, "This run is read-only." and a ‹ Back to chat button that returns to the session that started it; an approval the run waits for is answered there.
+- What comes back from a session a chat created or a provider run it started is a row in the conversation, at the moment it happens: "Answered" or "Failed" when its first task ends, and "Needs you" each time it starts waiting for an approval (once for approvals that wait together).
+  The row shows the answer, the failure or what it asks, and a button, "Open session" or "View run", that opens it; two that answer in reverse order show in that order, and VoiceOver announces a new row.
+- The answer row says whether the chat has the answer: "Read in this chat" once its agent got it, from the wake or from a wait, and "This chat is waiting for it" while a wait still holds it.
+  When nobody told the agent (the chat was archived when the session ended, or the wake failed) the row offers "Read it in this chat", which sends the answer as a message of the person and starts a turn, and then reads "Sent to this chat".
 
 ### Changed
 

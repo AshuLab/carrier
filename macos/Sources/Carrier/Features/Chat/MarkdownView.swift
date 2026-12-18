@@ -70,7 +70,7 @@ private struct MarkdownBlocksView: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
             ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
                 switch segment {
-                case .text(let run): MarkdownText(text: style.paragraphs(run), openFile: opensFile)
+                case .text(let run): ReplyableText(text: style.paragraphs(run), openFile: opensFile)
                 case .block(let block): view(of: block, style: style)
                 }
             }

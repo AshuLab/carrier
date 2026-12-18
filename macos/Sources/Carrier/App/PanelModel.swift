@@ -208,6 +208,17 @@ import SwiftUI
         shell.selection = .newSession
     }
 
+    /// Reply's "Ask in a new session": the draft opens in the session's project, with a worktree cut from the session's branch when it works in one, the words quoted in its box and a tag
+    /// of the session in its text, so the new one can read the old one if it needs to (it reads no session that was not named, ADR 0089).
+    @MainActor func startNewSession(quoting words: String, from key: SessionKey) {
+        guard let row = hostRows[key.host]?.first(where: { $0.key == key }) else { return }
+        startNewSession(in: row.base, host: key.host, branch: row.branch)
+        newSession.quote = words
+        let reference = MessageReference.session(key.id, token: referenceToken(name: row.title, target: key.id, among: newSession.pickedReferences))
+        newSession.pickedReferences = newSession.pickedReferences.filter { $0.token != reference.token } + [reference]
+        if holdsChip(reference.token, in: newSession.text) == false { newSession.text = reference.token + " " + newSession.text }
+    }
+
     /// The person leaves a session: what it did up to now is seen.
     func leave(_ key: SessionKey) {
         seen.markSeen(key, in: hostRows[key.host] ?? [])

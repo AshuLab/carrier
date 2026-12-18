@@ -15,6 +15,11 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     public let createdAt: Int
     public let lastActiveAt: Int
     public let archived: Bool
+    /// What the person marked on the session, one set per server (ADR 0103): whether it is pinned, until when it is snoozed and when it was last seen, in milliseconds since the epoch.
+    /// Not pinned, not snoozed and never seen from a host that does not say.
+    public let pinned: Bool
+    public let snoozedUntil: Int?
+    public let seenAt: Int?
     /// Set for a session in a worktree: `base` is the repository's folder, which is where the session is grouped. The host says
     /// `{kind: "folder"}` for a session in the base folder itself, which is nil here.
     public let workspace: Workspace?
@@ -80,7 +85,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, pinned, snoozedUntil, seenAt, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -99,6 +104,9 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         createdAt = try values.decode(Int.self, forKey: .createdAt)
         lastActiveAt = try values.decode(Int.self, forKey: .lastActiveAt)
         archived = try values.decode(Bool.self, forKey: .archived)
+        pinned = try values.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+        snoozedUntil = try values.decodeIfPresent(Int.self, forKey: .snoozedUntil)
+        seenAt = try values.decodeIfPresent(Int.self, forKey: .seenAt)
         live = try values.decode(Bool.self, forKey: .live)
         // a value this app does not know is no preparation, as a host that leaves the field out
         preparation = (try? values.decodeIfPresent(Preparation.self, forKey: .preparation)) ?? nil

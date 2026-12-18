@@ -1140,6 +1140,28 @@ test('rename sets the title, also while working, refuses an empty one or an unkn
   expect(s.sessions.list({}).sessions[0]).toMatchObject({ title: 'Still fine' });
 });
 
+test('pin, snooze and seen are kept per session: the list and the events carry them, unset ones read as not pinned, not snoozed, never seen, an unknown session is refused, and a restart keeps them', async () => {
+  const s = setup();
+  const a = await openOne(s);
+  const marks = () => s.sessions.list({}).sessions[0];
+  expect(marks()).toMatchObject({ pinned: false, snoozedUntil: null, seenAt: null });
+  s.sessions.pin({ sessionId: a.id, pinned: true });
+  s.sessions.snooze({ sessionId: a.id, until: 9_000 });
+  s.sessions.seen({ sessionId: a.id, at: 5_000 });
+  expect(marks()).toMatchObject({ pinned: true, snoozedUntil: 9_000, seenAt: 5_000 });
+  expect(s.sessions.events({ sessionId: a.id, limit: 20 }).session).toMatchObject({ pinned: true, snoozedUntil: 9_000, seenAt: 5_000 });
+  s.sessions.snooze({ sessionId: a.id, until: null });
+  s.sessions.pin({ sessionId: a.id, pinned: false });
+  expect(marks()).toMatchObject({ pinned: false, snoozedUntil: null, seenAt: 5_000 });
+  const gone = '00000000-0000-4000-8000-000000000000';
+  for (const refused of [() => s.sessions.pin({ sessionId: gone, pinned: true }), () => s.sessions.snooze({ sessionId: gone, until: 1 }), () => s.sessions.seen({ sessionId: gone, at: 1 })]) expect(refused).toThrow(ChatRefused);
+  // the marks are columns of the row: a service opened again on the same database reads them back
+  s.sessions.pin({ sessionId: a.id, pinned: true });
+  s.sessions.snooze({ sessionId: a.id, until: 9_000 });
+  const again = setup().sessions; // another service on the same database file
+  expect(again.list({}).sessions[0]).toMatchObject({ id: a.id, pinned: true, snoozedUntil: 9_000, seenAt: 5_000 });
+});
+
 // Regenerate title (ADR 0038): the host writes a session's title from its first message and first reply with the chosen text generator.
 const titleSetup = () => {
   const generator = new FakeTextGenerator();
@@ -3797,6 +3819,17 @@ describe('live updates: what the service tells a connection that subscribed (ADR
     return heard.notices.splice(0);
   };
   const topics = (notices: ChangeNotice[]) => [...new Set(notices.map((notice) => notice.topic))].sort();
+
+  test('pinning, snoozing and marking a session seen are each a sessions notice, as archive is', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    const heard = listen(s);
+    for (const mark of [() => s.sessions.pin({ sessionId: one.id, pinned: true }), () => s.sessions.snooze({ sessionId: one.id, until: 9_000 }), () => s.sessions.seen({ sessionId: one.id, at: 5_000 })]) {
+      mark();
+      expect(topics(await flushed(s, heard))).toContain('sessions');
+    }
+    heard.subscription.close();
+  });
 
   test('the end of a turn is a files notice to a connection subscribed to that session\'s files, which does not keep the session from closing when idle', async () => {
     const s = setup();

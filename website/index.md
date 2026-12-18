@@ -19,7 +19,7 @@ features:
     linkText: Sessions
   - title: Ship epics without supervision
     details: Mark a GitHub epic as ready. An author agent builds it, a reviewer with another identity reviews it, and you test the result.
-    link: /fleet/what-is-fleet
+    link: /fleet/start/what-is-fleet
     linkText: Fleet
   - title: Use your other machines
     details: Add another Mac or a Linux box over Tailscale or with a token, and see the sessions of every host in one sidebar.
@@ -36,7 +36,7 @@ features:
 
 ![A finished epic in Fleet: its stages, the agent output of each review round and the merged slices](/app-overview.png)
 
-[How an epic goes](/fleet/how-an-epic-goes) · [Set up Fleet](/fleet/set-up)
+[How an epic goes](/fleet/how-it-works/how-an-epic-goes) · [Set up Fleet](/fleet/start/set-up)
 
 ## And the rest
 

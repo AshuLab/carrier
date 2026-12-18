@@ -3,8 +3,11 @@ import Foundation
 // What a chat handed to another session (docs/macos/chat.md): each `session_create` and `provider_run_start` is a card that never changes, and what `provider_run_wait`, `provider_run_list`,
 // `provider_run_stop` and `session_wait` answer is not a step of the agent's work and is not drawn: what came back is the answer row (`HandBack`).
 
+/// The tools that hold the agent until a session or run ends and give it the answer.
+let delegationWaits: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__session_wait"]
+
 /// The tools whose answers say how the delegated agents stand.
-let delegationPolls: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop", "mcp__carrier-sessions__session_wait"]
+let delegationPolls: Set<String> = delegationWaits.union(["mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop"])
 
 /// Where a handed-over agent stands, as the header lists it.
 public enum DelegationState: Equatable {

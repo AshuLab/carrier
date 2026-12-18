@@ -79,7 +79,8 @@ The four created sessions and four provider runs that may work at a time, and th
 A provider run that ends, well or not, wakes its parent the same way and under the same rules, once, and `provider_run_wait` takes the place of `session_wait` ([0101](../adr/sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md)).
 
 When there was no wake, because the creator was archived when the session ended or the wake failed, the answer row offers "Read it in this chat": a message of the person that starts a turn with the answer.
-Otherwise the row says "This chat is waiting for it" while a `session_wait` holds it and "Read in this chat" once the creator had it.
+Otherwise the row says "This chat is waiting for it" while a `session_wait` or `provider_run_wait` that holds it has not answered and "Read in this chat" once the creator had it, from the wake or from a wait; the notice the host leaves for an end says `waited` when a wait gave the answer, which is how the app tells a chat that read it from one nobody told.
+After the person sends it, the row reads "Sent to this chat".
 
 ### Permission of a created session
 

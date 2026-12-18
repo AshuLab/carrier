@@ -186,6 +186,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var refusedText: String?
     /// Why the last send, resume, stop or answer was refused, said under the box; nil when it worked.
     public internal(set) var refusal: Refusal?
+    /// The sessions and runs whose answer the row's button sent to this chat, which the host has not stored yet as a message of the person (`readAnswer`).
+    public internal(set) var answersAsked: Set<String> = []
     /// What the provider offers and the values it runs with, as the last `events` reply said: the pill follows this, never a request.
     public internal(set) var options: [ChatOption] = []
     /// Why the last change of an option was refused, said in the panel; nil when it worked.
@@ -396,5 +398,3 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         } while again
     }
 }
-
-extension ConversationModel: AttachmentBox {}

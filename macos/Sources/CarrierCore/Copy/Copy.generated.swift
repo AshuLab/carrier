@@ -3745,6 +3745,30 @@ public enum Copy {
         String(localized: "chatHandBackViewRun", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatHandBackWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackWaiting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHandBackRead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackRead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHandBackReadIt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackReadIt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHandBackSent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackSent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHandBackMessageAnswered(title: String, answer: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackMessageAnswered \(title) \(answer)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHandBackMessageFailed(title: String, answer: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackMessageFailed \(title) \(answer)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatDelegationNeedsYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDelegationNeedsYou", bundle: bundle ?? carrierResources, locale: locale)
     }

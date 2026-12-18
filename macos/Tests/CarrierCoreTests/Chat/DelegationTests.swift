@@ -34,6 +34,14 @@ private let two = [
     #expect(workInProgress(in: rows) == nil)
 }
 
+@Test func aSessionWaitIsNoLine() {
+    let rows = chatFeed([
+        start(1, "w", "session_wait", #"{"sessionIds":["s2"]}"#),
+        end(2, "w", [#"{"sessions":[{"id":"s2","state":"done","message":"Docs written."}]}"#]),
+    ])
+    #expect(rows.isEmpty)
+}
+
 @Test func aLongAnswerCutInItsMiddleIsStillRead() {
     let cut = [#"{"runs":[{"runId":"c1","account":"codex","state":"done","message":"The first"#, "…", #"and the last."}]}"#]
     let reports = ChildReport.all(in: cut)

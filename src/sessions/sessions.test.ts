@@ -3535,6 +3535,20 @@ test('a restore that is cancelled while the other open waits answers both, and C
   await refused;
 });
 
+test('session_wait counts a session whose worktree comes back as working', async () => {
+  const { s, one } = await cleaned([{ name: 'Install', command: 'pnpm install' }]);
+  s.db.update(schemaSessions).set({ reaches: [one.id] }).where(eq(schemaSessions.id, one.id)).run(); // it reaches itself: all this needs is a caller that reaches it
+  let release!: () => void;
+  s.shell.pending = new Promise<void>((resolve) => (release = resolve));
+  const resuming = s.sessions.resume({ sessionId: one.id });
+  await vi.waitFor(() => expect(s.shell.calls).toHaveLength(1));
+  const waiting = s.sessions.mcpView.waitSessions(one.id, [one.id], 1000);
+  await s.clock.advance(1000);
+  expect(await waiting).toEqual([{ id: one.id, state: 'working' }]);
+  release();
+  await resuming;
+});
+
 test('a projects.json that does not match is told once for a session, however many times its worktree is restored, and again after the file matched in between', async () => {
   const { s, one } = await cleaned([{ name: 'Install', command: 'pnpm install' }]);
   const invalid = () => writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: s.repo, origin: 'added', actions: [{ name: 'Install', command: ' ', when: 'newWorktree' }] }] }));
@@ -4244,6 +4258,80 @@ describe('reaching other sessions', () => {
     await s.sessions.send({ sessionId, text: 'more' });
     end(created);
     expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toHaveLength(1); // the first task only
+  });
+
+  test('session_wait answers working at its timeout, and done with the last message as soon as a created session ends its task', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs' });
+    const wait = (timeoutMs: number) => s.sessions.mcpView.waitSessions(me.id, [sessionId], timeoutMs);
+
+    const timedOut = wait(2000); // still being prepared counts as working
+    await s.clock.advance(2000);
+    expect(await timedOut).toEqual([{ id: sessionId, state: 'working' }]);
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    const created = s.claude.conversations.at(-1)!;
+
+    const ended = wait(45_000);
+    await s.clock.advance(10_000);
+    created.emit({ kind: 'assistant', text: 'Docs written.' });
+    end(created);
+    expect(await ended).toEqual([{ id: sessionId, state: 'done', message: 'Docs written.' }]);
+  });
+
+  test('session_wait answers needs_approval for a session that waits for one, and refuses a session the caller does not reach', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    const asking = (await s.sessions.mcpView.createSession(me.id, { task: 'Ask first' })).sessionId;
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    s.claude.conversations.at(-1)!.emit(approval);
+    expect(await s.sessions.mcpView.waitSessions(me.id, [asking], 45_000)).toEqual([{ id: asking, state: 'needs_approval' }]);
+
+    const stranger = await s.parent();
+    for (const id of [stranger.id, 'nope']) await expect(s.sessions.mcpView.waitSessions(me.id, [asking, id], 1000)).rejects.toThrow('There is no such session');
+    await expect(s.sessions.mcpView.waitSessions(stranger.id, [asking], 1000)).rejects.toThrow('There is no such session');
+  });
+
+  test('a wait that starts while a session is being prepared wakes by itself when the preparation fails, with no help from the clock', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    s.claude.refuseOpen = { nth: s.claude.opened.length + 1, with: 'not logged in' };
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const open = s.claude.open.bind(s.claude);
+    s.claude.open = async (args) => (await gate, open(args));
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Never starts' });
+
+    let settled = false;
+    const waiting = s.sessions.mcpView.waitSessions(me.id, [sessionId], 45_000).then((reports) => ((settled = true), reports));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(settled).toBe(false); // it is still preparing
+    release();
+    expect(await waiting).toEqual([{ id: sessionId, state: 'error' }]);
+  });
+
+  test.each([
+    ['a usage limit is an error', (c: FakeConversation) => (c.emit({ kind: 'error', text: 'limit', reason: 'usage_limit', resetText: 'later' }), c.emit({ kind: 'turn_end', outcome: 'error' })), { state: 'error' }],
+    ['a turn that never ended is interrupted', (c: FakeConversation) => c.emit({ kind: 'assistant', text: 'half' }), { state: 'interrupted' }],
+  ])('session_wait on a created session: %s', async (_name, finish, expected) => {
+    const s = delegation();
+    const me = await asked(s);
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs' });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    finish(s.claude.conversations.at(-1)!);
+    await s.sessions.close({ sessionId }); // an open turn is cut off by this; a finished one is unchanged
+    expect(await s.sessions.mcpView.waitSessions(me.id, [sessionId], 1000)).toEqual([{ id: sessionId, ...expected }]);
+  });
+
+  test('session_wait on a session the person named reports its last turn', async () => {
+    const s = delegation();
+    const other = await asked(s, 'main', 'Fix the bug');
+    other.conversation.emit({ kind: 'assistant', text: 'Fixed.' });
+    end(other.conversation);
+    const me = await s.parent();
+    await expect(s.sessions.mcpView.waitSessions(me.id, [other.id], 1000)).rejects.toThrow('There is no such session');
+    await s.sessions.send({ sessionId: me.id, text: 'like in @Fix the bug', ...named(other.id) });
+    expect(await s.sessions.mcpView.waitSessions(me.id, [other.id], 1000)).toEqual([{ id: other.id, state: 'done', message: 'Fixed.' }]);
   });
 
   /** A created session whose creator's own turn has ended, so the creator is idle. */

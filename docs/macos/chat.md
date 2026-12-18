@@ -132,7 +132,7 @@ What the agent then does with other sessions (`session_create`, `session_send`, 
 Reading sessions is otherwise a step of the run's tool group: several reads, with thoughts or other calls between them, are one group whose summary counts the distinct sessions read ("3 sessions read"), with a row for each that names the session, opens it and unfolds to what was read or why it failed.
 What it hands to another account with `provider_run_start` is a card (`DelegationCard`): the tasks handed over one after the other are one card, one agent being its line alone and several a summary over a row each, open while any runs and folded once all ended.
 A row says whether its agent works, needs the person, is done, failed, hit a usage limit or was interrupted, and how long it took, and opens to its model, the task, what it waits to run and what it answered.
-`provider_run_wait`, `provider_run_list` and `provider_run_stop` are not drawn as calls (one that fails is): their answers update the card, and what the host's session list says of a child now wins over them (`Delegation.swift`; `DelegationTests`).
+`provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` are not drawn as calls (one that fails is): their answers update the card, and what the host's session list says of a child now wins over them (`Delegation.swift`; `DelegationTests`).
 A transcript written before those names (`delegate_*`, `sessions`) keeps them, and the app draws those calls as plain tool calls, with no card and no line.
 A child's approvals cannot be answered from the app yet, and a child has no view of its own.
 A list of sessions is a card of those working or waiting for an approval now.

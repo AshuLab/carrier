@@ -1,10 +1,10 @@
 import Foundation
 
-// A task handed to another agent (docs/macos/chat.md): the conversation draws it as a card, and what `provider_run_wait`, `provider_run_list` and `provider_run_stop` answer is not a step of the
+// A task handed to another agent (docs/macos/chat.md): the conversation draws it as a card, and what `provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` answer is not a step of the
 // agent's work, it says how the card's agents stand.
 
 /// The tools whose answers say how the delegated agents stand.
-let delegationPolls: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop"]
+let delegationPolls: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop", "mcp__carrier-sessions__session_wait"]
 
 /// One child as a poll answered it.
 struct ChildReport: Equatable {

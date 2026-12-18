@@ -9,6 +9,8 @@ It declares macOS 26 and iOS 27 and has no dependencies; both targets build and 
 From `apple/`: `swift build --build-tests --build-system swiftbuild`, then `swift test --build-system swiftbuild`.
 `CarrierCore` for the iPhone, from `apple/`: `xcodebuild -scheme CarrierCore -destination 'generic/platform=iOS Simulator' build`, and `xcodebuild test -scheme CarrierCore -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3'` (that scheme is `.swiftpm/xcode/xcshareddata/xcschemes/CarrierCore.xcscheme`, which runs the tests serially).
 `CarrierUI` the same with `-scheme CarrierUI` (`.swiftpm/xcode/xcshareddata/xcschemes/CarrierUI.xcscheme`, serial too).
+Before a change touching `apple/` or `ios/` lands, run `apple/scripts/test-ios.sh` from anywhere in the clone: it builds and tests both schemes on the newest iOS 27 simulator and builds the iPhone app once `ios/` exists.
+There is no iOS workflow until GitHub has a runner with Xcode 27 (the `macos-26` runner tops out at Xcode 26.6 and the iOS 26.5 simulator, and the package declares iOS 27).
 What only the Mac can do (running a process, `NSImage`) is behind `#if os(macOS)`, and so is the test of it.
 The app's own tests, the structure rules and the dev build are run from `macos/` ([README](../macos/README.md)); `macos/scripts/check-structure.sh` reads the sources here too.
 

@@ -5139,6 +5139,51 @@ describe('reaching other sessions', () => {
     expect(created.folder).not.toBe(realpathSync(work));
   });
 
+  /** A creator in `work` and a registered project of its own, a repository or not. */
+  async function inProject({ repository, actions }: { repository: boolean; actions?: Act[] }) {
+    const git = new FakeGit();
+    const project = join(dir, 'project');
+    mkdirSync(project);
+    const real = realpathSync(project);
+    if (repository) {
+      mkdirSync(join(project, '.git'));
+      git.repos.set(real, { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'git@github.com:acme/project.git' });
+    }
+    withActions(real, actions);
+    const s = delegation({ git, projects: fakeProjects(git, new FakeClock()) });
+    const me = await asked(s, 'careful');
+    return { s, me, project: real, git, row: (id: string) => s.db.select().from(schemaSessions).where(eq(schemaSessions.id, id)).get()! };
+  }
+
+  test('a session created in a project that is a repository gets a worktree of its own from that project, at the level of any created session, and counts toward the four', async () => {
+    const { s, me, project, row } = await inProject({ repository: true });
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous', projectFolder: project });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    expect(row(sessionId)).toMatchObject({ workspaceKind: 'worktree', worktreeBase: project, createdBySessionId: me.id });
+    expect(row(sessionId).folder).not.toBe(project);
+    expect(row(sessionId).folder).not.toBe(realpathSync(work));
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto' }); // the person's default for that agent, over the creator's `default`
+    for (let n = 0; n < 3; n++) await s.sessions.mcpView.createSession(me.id, { task: `task ${n}`, projectFolder: project });
+    await expect(s.sessions.mcpView.createSession(me.id, { task: 'one more', projectFolder: project })).rejects.toMatchObject({ code: 'session.createdLimit' });
+    await expect(s.sessions.mcpView.createSession(sessionId, { task: 'x', projectFolder: project })).rejects.toMatchObject({ code: 'session.drive.notThePersons' }); // the created one's own turn is not the person's
+  });
+
+  test('a session created in a project that is not a repository shares its folder', async () => {
+    const { s, me, project, row } = await inProject({ repository: false });
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', projectFolder: project });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    expect(row(sessionId)).toMatchObject({ workspaceKind: 'folder', folder: project, worktreeBase: null });
+  });
+
+  test('the actions of the project run at the preparation of a session created in it', async () => {
+    const { s, me, project, row } = await inProject({ repository: true, actions: [{ name: 'Install', command: 'pnpm install' }] });
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', projectFolder: project });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    expect(actionStepsOf(s, sessionId)).toContain('action:Install:done');
+    expect(s.shell.calls.map((call) => [call.command, call.folder])).toEqual([['pnpm install', row(sessionId).folder]]);
+    expect(s.shell.calls[0]!.env).toMatchObject({ CARRIER_PROJECT: project });
+  });
+
   test('the summary of a created session says which session created it, and a parent\'s lists its provider runs with their task and how they ended', async () => {
     const s = delegation();
     const me = await asked(s);

@@ -841,3 +841,61 @@ test('project_list is a reading tool of the session, like session_list and accou
   expect(projectList.access).toBe(sessionList.access);
   expect(mcpTools).toContain(projectList);
 });
+
+// ---- session_create with a project ----
+
+test('session_create resolves project against projects.json at each call: a listed name or any entry\'s exact folder, and refuses what is no entry, a shared name and a folder that is gone', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'sc-')));
+  vi.stubEnv('CARRIER_HOME', root);
+  const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
+  const created: unknown[] = [];
+  const own = await startMcpServer({ registry, tools: [sessionCreate], sessions: { ...store, createSession: async (...args: unknown[]) => (created.push(args), { sessionId: 'new-1' }) } });
+  try {
+    const [app, other, twin, tucked, loose] = ['app', 'other', 'twin', 'tucked', 'loose'].map((name) => join(root, name)) as [string, string, string, string, string];
+    for (const folder of [app, other, twin, tucked, loose]) mkdirSync(folder);
+    const token = issue(['read', 'act']);
+    const ask = async (project: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_create', arguments: { task: 'do it', project } } }) })).json()) as any;
+    const refused = async (project: string) => (await ask(project)).result;
+
+    write([{ path: app, name: 'App', origin: 'added' }]);
+    expect((await ask('App')).result.isError).toBe(false);
+    expect((await ask(app)).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: app }], ['s1', { task: 'do it', projectFolder: app }]]);
+
+    // a project added a minute ago works, one removed is refused, and a folder that exists but is no entry never does
+    write([{ path: app, name: 'App', origin: 'added' }, { path: other, origin: 'created' }]);
+    expect((await ask('other')).result.isError).toBe(false); // the folder's name when the entry has none
+    created.length = 0;
+    write([{ path: other, origin: 'created' }]);
+    expect(await refused('App')).toEqual({ content: [{ type: 'text', text: 'There is no registered project named or located at "App"; list them with project_list' }], isError: true });
+    for (const project of [app, loose, 'nothing', `${other}/`, join(other, '..', 'app')]) expect((await refused(project)).isError, project).toBe(true);
+    expect(created).toEqual([]);
+
+    // two entries with one name: the answer carries both folders, and one of them resolves it
+    write([{ path: app, name: 'Same', origin: 'added' }, { path: twin, name: 'Same', origin: 'added' }]);
+    const ambiguous = await refused('Same');
+    expect(ambiguous.isError).toBe(true);
+    expect(ambiguous.content[0].text).toBe(`Several projects are named "Same"; repeat the call with the folder of one as project: ${app}, ${twin}`);
+    expect((await ask(twin)).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: twin }]]);
+
+    // a hidden one resolves by its exact folder and never by its name
+    created.length = 0;
+    write([{ path: tucked, name: 'Tucked', origin: 'added', hidden: true }]);
+    expect((await refused('Tucked')).isError).toBe(true);
+    expect((await ask(tucked)).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: tucked }]]);
+
+    // an entry whose folder is gone, and a file that does not match
+    created.length = 0;
+    write([{ path: join(root, 'gone'), name: 'Gone', origin: 'added' }]);
+    expect(await refused('Gone')).toEqual({ content: [{ type: 'text', text: `The folder of the project "Gone" is gone: ${join(root, 'gone')}` }], isError: true });
+    writeFileSync(join(root, 'projects.json'), '{ nope');
+    expect((await refused('Gone')).isError).toBe(true);
+    expect(created).toEqual([]);
+  } finally {
+    await own.close();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

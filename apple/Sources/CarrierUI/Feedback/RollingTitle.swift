@@ -1,4 +1,3 @@
-#if os(macOS) // macOS only: it shimmers, an animation that waits for its iOS port (#2024)
 import CarrierCore
 import SwiftUI
 
@@ -25,4 +24,3 @@ public struct RollingTitle: View {
         .accessibilityLabel(waiting ? Copy.pieceTitleWriting(title: text) : text)
     }
 }
-#endif

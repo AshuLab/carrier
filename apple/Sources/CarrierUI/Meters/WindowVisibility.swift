@@ -1,4 +1,4 @@
-#if os(macOS) // macOS only: an animation that waits for its iOS port (#2024)
+#if os(macOS) // macOS only: it watches an `NSWindow`
 import AppKit
 
 /// Tells a view when its window can be seen. The window is kept for the life of the app and ordering it out does not stop an animation, so a view

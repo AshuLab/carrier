@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: it drives the Mac's `NSView` hosts and `NSWindow` (`LoopHostIOSTests` is the iPhone's)
 import AppKit
 import CarrierCore
 @testable import CarrierUI

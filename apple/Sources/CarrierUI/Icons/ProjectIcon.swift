@@ -56,9 +56,7 @@ public struct ProjectIcon: View {
         // glass tinted with the colour while the row is active, clear glass (a quiet fill with Glass off) while it is not
         Avatar(size: AvatarSize(side), shape: .tile, fill: .glass(image == nil && active ? color : nil)) { _ in face }
             .animation(.easeOut(duration: 0.15), value: active)
-            #if os(macOS) // macOS only: `WorkingRing` is an animation that waits for its iOS port (#2024)
             .overlay { if working || finished { WorkingRing(finished: finished && working == false, background: background).transition(.opacity) } }
-            #endif
             .animation(.easeOut(duration: 0.3), value: finished)
     }
 

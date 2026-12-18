@@ -29,5 +29,32 @@ extension Image {
         cache[key] = template
         return template
     }
+
+    /// The same in the set and weight it is given, for a caller that draws the image itself (a layer gets no tint from the system): an SF Symbol comes at `pointSize`.
+    public static func image(_ icon: AppIcon, set: IconSet, weight: Double, bold: Bool, pointSize: CGFloat = 24) -> UIImage {
+        let weight = weight + (bold ? 0.75 : 0)
+        if let image = image(icon, set: set, weight: weight) { return image }
+        let configuration = UIImage.SymbolConfiguration(pointSize: pointSize * 0.9, weight: UIImage.SymbolWeight(strokeWeight: weight))
+        return UIImage(systemName: icon.systemSymbolName, withConfiguration: configuration)?.withRenderingMode(.alwaysTemplate) ?? UIImage()
+    }
+}
+
+extension UIImage {
+    /// A template image drawn in `color` and fitted in `size` without stretching it: a layer gets no tint from the system. The scale is 1, so `size` is pixels.
+    public func tinted(_ color: UIColor, size: CGSize = CGSize(width: 24, height: 24)) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let ratio = min(size.width / max(self.size.width, 1), size.height / max(self.size.height, 1))
+        let fit = CGSize(width: self.size.width * ratio, height: self.size.height * ratio)
+        let target = CGRect(x: (size.width - fit.width) / 2, y: (size.height - fit.height) / 2, width: fit.width, height: fit.height)
+        let source = withTintColor(color, renderingMode: .alwaysOriginal)
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in source.draw(in: target) }
+    }
+}
+
+extension UIImage.SymbolWeight {
+    public init(strokeWeight weight: Double) {
+        self = [UIImage.SymbolWeight.thin, .light, .regular, .medium, .semibold, .bold, .heavy][IconWeight.symbolStep(weight)]
+    }
 }
 #endif

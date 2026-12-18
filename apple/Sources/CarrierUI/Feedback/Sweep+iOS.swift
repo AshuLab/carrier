@@ -1,19 +1,19 @@
-#if os(macOS) // macOS only: an animation that waits for its iOS port (#2024)
-import AppKit
+#if os(iOS)
 import CarrierCore
 import QuartzCore
 import SwiftUI
+import UIKit
 
 /// A band of light that goes across what it covers, as one Core Animation animation: `span` of the width wide, its middle going from `from` to `to` of the width
 /// every `period` seconds. It takes the shape of what it is masked or clipped by. Still (a hidden window, Reduce Motion) it rests at `from`, outside the view,
 /// so a still sweep shows nothing.
 struct Sweep: View {
-    let tint: NSColor
+    let tint: UIColor
     let period: CFTimeInterval
     let span: CGFloat
     let from: CGFloat
     let to: CGFloat
-    // read here, in a body, so the view is made again when who looks changes: an update of an NSView does not track it
+    // read here, in a body, so the view is made again when who looks changes: an update of a UIView does not track it
     @Environment(Viewing.self) private var viewing: Viewing?
 
     var body: some View {
@@ -22,8 +22,8 @@ struct Sweep: View {
     }
 }
 
-private struct SweepLayer: NSViewRepresentable {
-    let tint: NSColor
+private struct SweepLayer: UIViewRepresentable {
+    let tint: UIColor
     let period: CFTimeInterval
     let span: CGFloat
     let from: CGFloat
@@ -31,13 +31,13 @@ private struct SweepLayer: NSViewRepresentable {
     let looking: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func makeNSView(context: Context) -> SweepView {
+    func makeUIView(context: Context) -> SweepView {
         let view = SweepView(tint: tint, period: period, span: span, from: from, to: to)
         update(view)
         return view
     }
 
-    func updateNSView(_ view: SweepView, context: Context) { update(view) }
+    func updateUIView(_ view: SweepView, context: Context) { update(view) }
 
     private func update(_ view: SweepView) {
         view.tint = tint
@@ -54,29 +54,28 @@ final class SweepView: LoopHostView {
     /// that goes on from the same point of the cycle.
     private var animatedWidth: CGFloat = 0
     private var origin: CFTimeInterval?
-    var tint: NSColor { didSet { if tint != oldValue { resolveColors() } } }
+    var tint: UIColor { didSet { if tint != oldValue { resolveColors() } } }
 
-    init(tint: NSColor, period: CFTimeInterval, span: CGFloat, from: CGFloat, to: CGFloat) {
+    init(tint: UIColor, period: CFTimeInterval, span: CGFloat, from: CGFloat, to: CGFloat) {
         (self.tint, self.period, self.span, self.from, self.to) = (tint, period, span, from, to)
         super.init(frame: .zero)
-        layer?.masksToBounds = true
+        layer.masksToBounds = true
         light.startPoint = CGPoint(x: 0, y: 0.5)
         light.endPoint = CGPoint(x: 1, y: 0.5)
         light.locations = [0, 0.5, 1]
-        layer?.addSublayer(light)
+        layer.addSublayer(light)
         resolveColors()
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func resolveColors() {
-        var resolved = tint.cgColor
-        effectiveAppearance.performAsCurrentDrawingAppearance { resolved = tint.cgColor }
+        let resolved = tint.resolvedColor(with: traitCollection).cgColor
         withoutLayerActions { light.colors = [resolved.copy(alpha: 0) as Any, resolved, resolved.copy(alpha: 0) as Any] }
     }
 
-    override func layout() {
-        super.layout()
+    override func layoutSubviews() {
+        super.layoutSubviews()
         withoutLayerActions {
             light.bounds = CGRect(x: 0, y: 0, width: bounds.width * span, height: bounds.height)
             light.position = CGPoint(x: bounds.width * from, y: bounds.midY)
@@ -92,7 +91,7 @@ final class SweepView: LoopHostView {
             origin = nil
             return light.removeAnimation(forKey: Self.key)
         }
-        // with no width there is nothing to cross: layout() starts it when the view has one
+        // with no width there is nothing to cross: layoutSubviews() starts it when the view has one
         if bounds.width > 0, light.animation(forKey: Self.key) == nil { start() }
     }
 

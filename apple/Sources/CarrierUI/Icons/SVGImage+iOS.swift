@@ -4,8 +4,8 @@ import Foundation
 import UIKit
 
 /// Draws the bundled SVGs of the icon sets and the provider marks, which `UIImage` cannot read.
-/// Only what those files use: `path` (M L H V C S Q A Z, absolute and relative), `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`,
-/// and the `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `fill-rule` and `fill-opacity` attributes, inherited from `svg` and `g`.
+/// Only what those files use, which `SVGSupport` lists (and `SVGSupportTests` checks every bundled file against): the shapes, the path commands and the presentation
+/// attributes, inherited from `svg` and `g`.
 /// Everything is drawn in black: the image is a template, which takes the color of its text. Anything else in a file (a gradient, a clip, a transform) is ignored.
 enum SVGImage {
     /// Pixels on the longer side of the bitmap: eight per point of the 24 point grid, sharp up to a 72 pt tile at 3x.
@@ -58,13 +58,18 @@ private struct SVGStyle {
     /// This style with the presentation attributes of an element on top.
     func applying(_ attributes: [String: String]) -> SVGStyle {
         var style = self
-        if let paint = attributes["fill"] { style.fill = paint != "none" }
-        if let paint = attributes["stroke"] { style.stroke = paint != "none" }
-        if let width = attributes["stroke-width"].flatMap(Double.init) { style.strokeWidth = CGFloat(width) }
-        if let cap = attributes["stroke-linecap"] { style.cap = cap == "round" ? .round : cap == "square" ? .square : .butt }
-        if let join = attributes["stroke-linejoin"] { style.join = join == "round" ? .round : join == "bevel" ? .bevel : .miter }
-        if let rule = attributes["fill-rule"] { style.evenOdd = rule == "evenodd" }
-        if let opacity = attributes["fill-opacity"].flatMap(Double.init) { style.fillOpacity = CGFloat(opacity) }
+        for (key, value) in attributes {
+            switch SVGSupport.Presentation(rawValue: key) {
+            case .fill: style.fill = value != "none"
+            case .stroke: style.stroke = value != "none"
+            case .strokeWidth: if let width = Double(value) { style.strokeWidth = CGFloat(width) }
+            case .strokeLinecap: style.cap = value == "round" ? .round : value == "square" ? .square : .butt
+            case .strokeLinejoin: style.join = value == "round" ? .round : value == "bevel" ? .bevel : .miter
+            case .fillRule: style.evenOdd = value == "evenodd"
+            case .fillOpacity: if let opacity = Double(value) { style.fillOpacity = CGFloat(opacity) }
+            case nil: continue
+            }
+        }
         return style
     }
 }
@@ -82,36 +87,40 @@ private final class SVGReader: NSObject, XMLParserDelegate {
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String]) {
         let style = styles[styles.count - 1].applying(attributes)
         styles.append(style)
-        func number(_ key: String) -> CGFloat { attributes[key].flatMap(Double.init).map { CGFloat($0) } ?? 0 }
+        guard let element = SVGSupport.Element(rawValue: name) else { return }
+        func number(_ key: String) -> CGFloat {
+            assert(SVGSupport.geometry[element]?.contains(key) == true, "\(key) of <\(name)> is not in SVGSupport")
+            return attributes[key].flatMap(Double.init).map { CGFloat($0) } ?? 0
+        }
         let path = CGMutablePath()
-        switch name {
-        case "svg":
+        switch element {
+        case .svg:
             let numbers = SVGScanner(attributes["viewBox"] ?? "").numbers()
             if numbers.count == 4 { box = CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3]) }
-        case "path":
+        case .path:
             SVGScanner(attributes["d"] ?? "").addPath(to: path)
-        case "circle":
+        case .circle:
             let r = number("r")
             path.addEllipse(in: CGRect(x: number("cx") - r, y: number("cy") - r, width: 2 * r, height: 2 * r))
-        case "ellipse":
+        case .ellipse:
             path.addEllipse(in: CGRect(x: number("cx") - number("rx"), y: number("cy") - number("ry"), width: 2 * number("rx"), height: 2 * number("ry")))
-        case "rect":
+        case .rect:
             let rect = CGRect(x: number("x"), y: number("y"), width: number("width"), height: number("height"))
             // a missing radius takes the other's, and neither is more than half the side
             let rx = min(attributes["rx"] == nil ? number("ry") : number("rx"), rect.width / 2)
             let ry = min(attributes["ry"] == nil ? number("rx") : number("ry"), rect.height / 2)
             if rx > 0 && ry > 0 { path.addRoundedRect(in: rect, cornerWidth: rx, cornerHeight: ry) } else { path.addRect(rect) }
-        case "line":
+        case .line:
             path.move(to: CGPoint(x: number("x1"), y: number("y1")))
             path.addLine(to: CGPoint(x: number("x2"), y: number("y2")))
-        case "polyline", "polygon":
+        case .polyline, .polygon:
             let numbers = SVGScanner(attributes["points"] ?? "").numbers()
             for index in stride(from: 0, to: numbers.count - 1, by: 2) {
                 let point = CGPoint(x: numbers[index], y: numbers[index + 1])
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
-            if name == "polygon" { path.closeSubpath() }
-        default:
+            if element == .polygon { path.closeSubpath() }
+        case .g:
             return
         }
         if path.isEmpty == false { shapes.append(Shape(path: path, style: style)) }
@@ -193,6 +202,7 @@ private struct SVGScanner {
                 command = bytes[index]
                 index += 1
             }
+            guard SVGSupport.pathCommands.contains(Character(Unicode.Scalar(command))) else { return }
             let relative = command >= 0x61
             let origin = relative ? current : .zero
             func absolute(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: origin.x + x, y: origin.y + y) }

@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: `HoverCard` tracks the pointer with AppKit
 import SwiftUI
 import Testing
 

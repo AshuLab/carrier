@@ -1,6 +1,6 @@
-#if os(macOS) // macOS only: an animation that waits for its iOS port (#2024)
-import AppKit
+#if os(iOS)
 import SwiftUI
+import UIKit
 
 /// A light that sweeps over the text it is on, in the primary colour over the secondary one the text has. The light is a layer that Core
 /// Animation moves (`Sweep`), masked by the text: nothing in the app ticks it. Still (a hidden window, Reduce Motion) it rests outside the text.

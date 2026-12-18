@@ -1,34 +1,33 @@
-#if os(macOS) // macOS only: an animation that waits for its iOS port (#2024)
-import AppKit
+#if os(iOS)
 import CarrierCore
 import QuartzCore
+import UIKit
 
-/// The AppKit side of a motion that loops: its layers are made once and the render server runs the animation, so nothing in the app ticks it. A SwiftUI
-/// `TimelineView` evaluates its body every frame and walks the attribute graph each time; this does neither. It runs by the rule of the rings: the window
-/// can be seen (and `Viewing` says someone looks) and Reduce Motion is off. Otherwise the layers show their still state.
-class LoopHostView: NSView {
+/// The UIKit side of a motion that loops, as `LoopHostView` is the AppKit one: its layers are made once and the render server runs the animation, so nothing in
+/// the app ticks it. It runs by the rule of the rings: the window can be seen (on screen, and the app not in the background; `SceneVisibility`) and `Viewing`
+/// says someone looks, and Reduce Motion is off. Otherwise the layers show their still state.
+class LoopHostView: UIView {
     private static let live = NSHashTable<LoopHostView>.weakObjects()
     /// The same cap as the rings': uncapped, the render server recomposes at the display's rate.
     fileprivate static let frameRate = CAFrameRateRange(minimum: 20, maximum: 20, preferred: 20)
-    private var watch: WindowVisibility?
+    private var watch: SceneVisibility?
 
     // Each one acts only on a change: SwiftUI sets them again on every update of the view that holds this one.
     var windowVisible = false { didSet { if windowVisible != oldValue { refresh() } } }
     var reduceMotion = false { didSet { if reduceMotion != oldValue { refresh() } } }
-    /// What `Viewing` says: the window may be on screen while the Mac sleeps.
+    /// What `Viewing` says.
     var looking = true { didSet { if looking != oldValue { refresh() } } }
     private(set) var running = false
 
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        // a glow, a light or a spark has nothing to touch
+        isUserInteractionEnabled = false
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LoopHostView, _) in view.resolveColors() }
         Self.live.add(self)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
-
-    /// A glow, a light or a spark has nothing to click.
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     /// Starts or stops the animations. Called again with the same value, so it must leave an animation already attached alone.
     func setRunning(_ on: Bool) {}
@@ -41,15 +40,10 @@ class LoopHostView: NSView {
         setRunning(running)
     }
 
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        watch = window.map { window in WindowVisibility(window) { [weak self] in self?.windowVisible = $0 } }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        watch = window.map { window in SceneVisibility(window) { [weak self] in self?.windowVisible = $0 } }
         if window == nil { windowVisible = false }
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        effectiveAppearance.performAsCurrentDrawingAppearance { resolveColors() }
     }
 
     /// For the self-test: the loops on screen and how many run.
@@ -77,5 +71,11 @@ extension CALayer {
         new.preferredFrameRateRange = LoopHostView.frameRate
         add(new, forKey: key)
     }
+}
+
+/// The names the Mac's pieces ask `NSColor` for, so a call is the same on both: the system's label colors.
+extension UIColor {
+    static var labelColor: UIColor { .label }
+    static var secondaryLabelColor: UIColor { .secondaryLabel }
 }
 #endif

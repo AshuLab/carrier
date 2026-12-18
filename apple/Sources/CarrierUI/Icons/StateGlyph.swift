@@ -1,4 +1,3 @@
-#if os(macOS) // macOS only: it draws `SpinningRing`, an animation that waits for its iOS port (#2024)
 import CarrierCore
 import SwiftUI
 
@@ -31,4 +30,3 @@ public struct StateGlyph: View {
         }
     }
 }
-#endif

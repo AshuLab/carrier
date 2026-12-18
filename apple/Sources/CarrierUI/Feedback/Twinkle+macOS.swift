@@ -1,4 +1,4 @@
-#if os(macOS) // macOS only: an animation that waits for its iOS port (#2024)
+#if os(macOS) // macOS only: the Mac's side of the animation, an `NSView` (the iPhone's is the `+iOS` file)
 import AppKit
 import CarrierCore
 import QuartzCore

@@ -68,7 +68,7 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     #expect(haiku.summary == "Haiku" && haiku.efforts.isEmpty && haiku.effort == nil)
 }
 
-@Test func carriersSessionCallsAreLinesOfTheirOwnThatNameTheSession() {
+@Test func carriersSessionCallsAreLinesOfTheirOwnThatNameTheSessionAndACreationIsACard() {
     let events = [
         ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-sessions__session_create", arg: "{\"task\":\"Write the \\\"docs\\\"\",\"account\":\"diego\"}"),
         ChatEvent(id: 2, at: 2, kind: "tool_end", callId: "a", output: ["{\"sessionId\":\"aaaa1\"}"], status: "ok"),
@@ -80,9 +80,10 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     ]
     let rows = chatFeed(events)
     let reaches = rows.compactMap { if case .reach(_, let reach) = $0 { reach } else { nil } }
-    #expect(reaches.map(\.action) == [.created, .sent])
-    #expect(reaches[0].sessionId == "aaaa1" && reaches[0].detail == "Write the \"docs\"" && reaches[0].agent == "diego" && reaches[0].status == .ok)
-    #expect(reaches[1].sessionId == "bbbb2" && reaches[1].detail == "add a te" && reaches[1].status == .stopped)
+    let created = rows.compactMap { if case .handedOver(_, let reach) = $0 { reach } else { nil } }
+    #expect(reaches.map(\.action) == [.sent] && created.map(\.action) == [.created])
+    #expect(created[0].sessionId == "aaaa1" && created[0].detail == "Write the \"docs\"" && created[0].agent == "diego" && created[0].status == .ok)
+    #expect(reaches[0].sessionId == "bbbb2" && reaches[0].detail == "add a te" && reaches[0].status == .stopped)
     #expect(rows.contains { if case .tools = $0 { true } else { false } })
 }
 

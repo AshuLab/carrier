@@ -47,11 +47,10 @@ struct SessionReachRow: View {
     private var words: String {
         switch reach.action {
         case .read: Copy.chatReachRead()
-        case .created: Copy.chatReachCreated()
         case .sent: Copy.chatReachSent()
         case .stopped: Copy.chatReachStopped()
         case .listed: Copy.chatReachListed()
-        case .delegated: Copy.chatReachDelegated()
+        case .created, .delegated: reach.kindWords()
         }
     }
 

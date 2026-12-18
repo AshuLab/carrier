@@ -116,7 +116,8 @@ Asking how the sessions are going shows a card with one row per session that is 
 10. A session reference shows the icon and the current title in the composer and the transcript, and opens the session when clicked.
 11. The agent reads a session the person referenced; one that was not referenced answers as one that does not exist.
 12. The agent lists the sessions with title, repository and state, and the app draws the answer as a card whose rows open them.
-13. The agent creates a session: in the sidebar, in its own worktree, on the creator's or the named agent, at the creator's level, at most four working.
+13. The agent creates a session: in the sidebar, in its own worktree, on the creator's or the named agent, at most four working.
+    Changed by [sessions-between-sessions](sessions-between-sessions.md#permission-of-a-created-session): it starts at the higher of the creator's level and the person's default.
 14. The agent writes to a reachable session: the turn runs at the lower level, the receiver says who sent it, and a busy one refuses.
 15. A session whose level was lowered has its own back when the person next writes to it.
 16. The agent stops a reachable session.

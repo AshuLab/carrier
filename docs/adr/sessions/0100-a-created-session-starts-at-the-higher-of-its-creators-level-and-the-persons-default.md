@@ -12,6 +12,7 @@ A session the person opens starts at their default permissions; one an agent ope
 ## Decision
 
 A session created through the sessions MCP starts at the higher of two levels: its creator's, and the default the person configured for new sessions of that agent.
+A default off the scale, such as Claude `bypassPermissions`, has no level to compare, so the creator's level is used, as for a provider run ([0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
 A provider run still runs at its parent's level ([0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)), and a message one session sends another still runs at the lower of the two ([0090](0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md)).
 
 ## Alternatives considered

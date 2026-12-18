@@ -84,6 +84,7 @@ Otherwise the row says "This chat is waiting for it" while a `session_wait` hold
 ### Permission of a created session
 
 A created session starts at the higher of its creator's permission level and the person's default for new sessions of that account ([0100](../adr/sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md)).
+A default off the scale, such as Claude `bypassPermissions`, has no level to compare, so the creator's level is used, as for a provider run.
 A provider run still runs at its parent's level ([0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)), and a message one session sends another still runs at the lower of the two ([0090](../adr/sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md)).
 
 ### What the app receives

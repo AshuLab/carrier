@@ -86,6 +86,9 @@ const controls = (): ChatControls => ({
   archive: async ({ archived }) => ({ archived }),
   delete: async () => ({}),
   rename: ({ title }) => ({ title }),
+  pin: () => ({}),
+  snooze: () => ({}),
+  seen: () => ({}),
   regenerateTitle: async ({ sessionId }) => {
     if (sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('title.noGenerator', 'Could not write a title: no text generator is chosen; choose one in Providers');
     return { title: 'A generated title' };
@@ -389,6 +392,33 @@ test('archive takes a session and a boolean, delete a session, both strict', asy
   expect(await c.ask(`{"id":2,"cmd":"archive","sessionId":"${uuid}"}`)).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
   expect(await c.ask(`{"id":3,"cmd":"delete","sessionId":"${uuid}"}`)).toEqual({ id: 3, ok: true, data: {} });
   expect(await c.ask(`{"id":4,"cmd":"delete","sessionId":"${uuid}","archived":true}`)).toEqual({ id: 4, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+});
+
+test('pin, snooze and seen take a session and one typed field each, strict, and their requests and a list carrying the marks are the golden file', async () => {
+  const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
+  const row = (id: string, marks: object) => ({ id, agent: 'claude', harness: 'claude', folder: '/Users/dev/carrier', workspace: { kind: 'folder' }, title: 'Add a retry', state: 'idle', createdAt: 1792000000000, lastActiveAt: 1792003600000, archived: false, live: false, children: [], providers: ['claude'], ...marks });
+  const list = { sessions: [row(uuid, { pinned: true, snoozedUntil: 1792090000000, seenAt: 1792003700000 }), row('8a2e4b6d-1c3f-4d57-8e9a-0b1c2d3e4f02', { pinned: false, snoozedUntil: null, seenAt: null })] };
+  await open({ list: () => list });
+  const c = await client();
+  const requests = [
+    { cmd: 'pin', sessionId: uuid, pinned: true },
+    { cmd: 'snooze', sessionId: uuid, until: 1792090000000 },
+    { cmd: 'snooze', sessionId: uuid, until: null },
+    { cmd: 'seen', sessionId: uuid, at: 1792003700000 },
+  ];
+  for (const request of requests) expect(await c.ask(JSON.stringify({ id: 1, ...request })), JSON.stringify(request)).toEqual({ id: 1, ok: true, data: {} });
+  for (const fields of ['"cmd":"pin","sessionId":"UUID"', '"cmd":"pin","sessionId":"UUID","pinned":"yes"', '"cmd":"pin","sessionId":"../x","pinned":true', '"cmd":"pin","sessionId":"UUID","pinned":true,"until":1',
+    '"cmd":"snooze","sessionId":"UUID"', '"cmd":"snooze","sessionId":"UUID","until":"soon"', '"cmd":"snooze","sessionId":"UUID","until":-1', '"cmd":"snooze","sessionId":"UUID","until":1.5',
+    '"cmd":"seen","sessionId":"UUID"', '"cmd":"seen","sessionId":"UUID","at":null', '"cmd":"seen","sessionId":"UUID","at":"now"', '"cmd":"seen","sessionId":"UUID","at":-1']) {
+    expect(await c.ask(`{"id":2,${fields.replace('UUID', uuid)}}`), fields).toEqual({ id: 2, ...invalid });
+  }
+  const { id, ...reply } = await c.ask('{"id":3,"cmd":"list"}');
+  // what the app decodes (apple/Tests/CarrierCoreTests/Connection/SessionMarksTests.swift); UPDATE_FIXTURES=1 rewrites it
+  const json = `${JSON.stringify({ requests, reply }, null, 2)}\n`;
+  const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-session-marks.json', import.meta.url));
+  if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
+  expect(json).toBe(readFileSync(file, 'utf8'));
+  expect(id).toBe(3);
 });
 
 test('fork takes a session and the id of an event, strict, and a refusal reaches the client with its code', async () => {

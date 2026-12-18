@@ -884,19 +884,27 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const outcome = finished ? `finished its ${task}` : `stopped without finishing its ${task}`;
     const what = run ? 'The provider run' : 'The session';
     const rest = { text: `${what} "${title}", ${run ? 'started' : 'created'} here, ${finished ? 'finished' : 'stopped without finishing'}.`, session: sessionId, title, answer: said };
-    const event: Extract<ChatEvent, { kind: 'wake' }> = finished
-      ? { kind: 'wake', code: run ? 'session.notice.runFinished' : 'session.notice.createdFinished', params: { title }, outcome: 'ok', ...rest }
-      : { kind: 'wake', code: run ? 'session.notice.runFailed' : 'session.notice.createdFailed', params: { title }, outcome: 'failed', ...rest };
+    // each code is written whole, which is how the golden list of codes finds it
+    const event: Extract<ChatEvent, { kind: 'wake' }> = run
+      ? finished
+        ? { kind: 'wake', code: 'session.notice.runFinished', params: { title }, outcome: 'ok', ...rest }
+        : { kind: 'wake', code: 'session.notice.runFailed', params: { title }, outcome: 'failed', ...rest }
+      : finished
+        ? { kind: 'wake', code: 'session.notice.createdFinished', params: { title }, outcome: 'ok', ...rest }
+        : { kind: 'wake', code: 'session.notice.createdFailed', params: { title }, outcome: 'failed', ...rest };
     if (row(creatorId).archived || (waitingOn.get(creatorId)?.get(sessionId) ?? 0) > 0) return void noticeOfEnd(creatorId, event);
     const text = `This message was written by the agent of the ${run ? 'provider run' : 'session'} "${title}" (id ${sessionId}), which you ${run ? 'started' : 'created'}, not typed by the person. That ${run ? 'run' : 'session'} ${outcome}${said === '' ? '.' : stopped === undefined ? `. Its answer:\n\n${said}` : `. ${said}`}`;
     db.update(sessions).set({ creatorWake: { at: (lastWakeAt = Math.max(clock.now(), lastWakeAt + 1)), text, event } }).where(eq(sessions.id, sessionId)).run();
     void wakeCreator(creatorId);
   };
-  /** The first task of a created session ends when it is idle after a turn with none of its own agent work running (ADR 0099): a turn that ended before its subagents did is not yet. */
+  /** The first task of a created session, or the one task of a provider run, ends when it is idle after a turn with none of its own agent work running (ADR 0099, 0101): a turn that ended before its subagents did is not yet. */
   const firstTaskEnded = (sessionId: string, live: Live) => {
     if (live.state !== 'idle' || live.turn !== undefined || live.tasks.size > 0 || live.background.some((task) => task.agentWork)) return;
     const last = db.select({ outcome: chatTurns.outcome }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).orderBy(desc(chatTurns.id)).limit(1).get();
-    if (last !== undefined) tellCreator(sessionId, last.outcome === 'ok', answerOf(sessionId));
+    if (last === undefined) return;
+    const ok = last.outcome === 'ok';
+    // a failed run says why it stopped, as a failed preparation does; a created session's own words are its answer
+    tellCreator(sessionId, ok, answerOf(sessionId), ok || row(sessionId).parentSessionId === null ? undefined : stopReason(sessionId));
   };
   /** Stops a preparation at a step: the session is idle, the plan stays and the event says why. */
   const failStep = (sessionId: string, step: Step, detail: Reason, action?: Pick<StepEvent, 'action' | 'when'>) => {
@@ -1876,8 +1884,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /** How a session's last turn (after its last user message or wake) ended, once it is not working. */
   function lastTurn(sessionId: string): { state: 'done' | 'error' | 'usage_limit' | 'interrupted'; message?: string } {
-    const since = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), inArray(chatEvents.kind, ['user', 'wake']))).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0;
-    const turn = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, since), inArray(chatEvents.kind, ['assistant', 'error', 'turn_end']))).orderBy(asc(chatEvents.id)).all();
+    const turn = lastTurnEvents(sessionId);
     const end = turn.find((event) => event.kind === 'turn_end');
     const error = turn.findLast((event) => event.kind === 'error');
     // a turn that never ended (closed, or its process died) and said no error was cut off
@@ -1886,6 +1893,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (error !== undefined || end?.data.outcome === 'error') return { state: 'error' };
     const text = turn.findLast((event) => event.kind === 'assistant')?.data.text;
     return { state: 'done', ...(typeof text === 'string' && text !== '' && { message: text.slice(0, CHILD_MESSAGE) }) };
+  }
+
+  /** The events of a session's last turn (after its last user message or wake). */
+  function lastTurnEvents(sessionId: string) {
+    const since = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), inArray(chatEvents.kind, ['user', 'wake']))).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0;
+    return db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, since), inArray(chatEvents.kind, ['assistant', 'error', 'turn_end']))).orderBy(asc(chatEvents.id)).all();
+  }
+
+  /** Why a turn that did not end well stopped, in a sentence: the agent's error, the usage limit, or a turn cut off. */
+  function stopReason(sessionId: string): string {
+    const error = lastTurnEvents(sessionId).findLast((event) => event.kind === 'error')?.data;
+    const text = typeof error?.text === 'string' ? error.text : undefined;
+    if (error?.reason === 'usage_limit') return `The usage limit was reached${typeof error.resetText === 'string' ? ` (${error.resetText})` : ''}`;
+    if (text !== undefined && text !== '') return text;
+    return lastTurn(sessionId).state === 'interrupted' ? 'The turn was interrupted' : 'The agent ended its turn with an error';
   }
 
   /** The children of `parentId`, oldest first, each as `childReport` says it stands, without what it waits for or answered. */
@@ -1907,7 +1929,17 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const waitChildren = (parentId: string, childIds: string[], timeoutMs: number) => {
     const waiting = waitUntilStopped(() => childIds.map((childId) => childReport(parentId, childId)), timeoutMs);
     watchWait(parentId, childIds, waiting); // a run that ends while this waits is answered here and wakes no turn (ADR 0101)
-    return waiting;
+    return waiting.then((reports) => (answered(parentId, reports.map(({ childId, state }): [string, string] => [childId, state])), reports));
+  };
+  /** An end a wait reports is delivered there: the wake it owed the caller before the wait began is taken off and left as a notice, so no turn tells the same end again (ADR 0099, 0101). */
+  const answered = (callerId: string, reported: Array<[string, string]>) => {
+    for (const [id, state] of reported) {
+      if (state === 'working' || state === 'needs_approval') continue;
+      const found = db.select({ wake: sessions.creatorWake, created: sessions.createdBySessionId, parent: sessions.parentSessionId }).from(sessions).where(eq(sessions.id, id)).get();
+      if (found?.wake == null || (found.created ?? found.parent) !== callerId) continue;
+      db.update(sessions).set({ creatorWake: null }).where(eq(sessions.id, id)).run();
+      noticeOfEnd(callerId, found.wake.event);
+    }
   };
 
   /** Answers the reports when none of them is working or the time is up, whichever comes first; rejects with what a report throws. */
@@ -2002,7 +2034,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const waitSessions = (callerId: string, targetIds: string[], timeoutMs: number) => {
     const waiting = waitUntilStopped(() => targetIds.map((targetId) => sessionReport(callerId, targetId)), timeoutMs);
     watchWait(callerId, targetIds, waiting); // an end that comes while this waits is answered here and wakes no turn
-    return waiting;
+    return waiting.then((reports) => (answered(callerId, reports.map(({ id, state }): [string, string] => [id, state])), reports));
   };
 
   const driveable = (harness: string, agent: string) => {
@@ -2977,7 +3009,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
     /** Delivers the wakes that were pending when the host stopped (ADR 0099), closed creators reopened: the host calls it once its MCP is up, or a reopened creator would get none. */
     wakePending() {
-      for (const { creator, parent } of db.select({ creator: sessions.createdBySessionId, parent: sessions.parentSessionId }).from(sessions).where(isNotNull(sessions.creatorWake)).all()) wakeCreatorSoon((creator ?? parent)!);
+      for (const { creator, parent } of db.selectDistinct({ creator: sessions.createdBySessionId, parent: sessions.parentSessionId }).from(sessions).where(isNotNull(sessions.creatorWake)).all()) wakeCreatorSoon((creator ?? parent)!);
     },
 
     /** Closes every live session: the host's stop. */

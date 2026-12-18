@@ -3256,6 +3256,16 @@ async function family() {
     } };
 }
 
+test('a parent archived right after its run ended is refused as busy: the wake turn runs', async () => {
+  const f = await family();
+  f.childConversation.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' }); // the parent is idle, so its wake starts at once
+  expect(f.parentConversation.sent).toHaveLength(1);
+  await expect(f.sessions.archive({ sessionId: f.parent.id, archived: true })).rejects.toMatchObject({ code: 'session.busy', params: { state: 'working', action: 'archive' } });
+  f.parentConversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  await f.sessions.archive({ sessionId: f.parent.id, archived: true });
+  expect(f.rowOf(f.parent.id)!.archived).toBe(true);
+});
+
 test('deleting a parent is refused while a child works, leaving the family and its worktree, then removes the worktree and deletes the children and the parent', async () => {
   const f = await family();
   f.childConversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
@@ -4503,6 +4513,20 @@ describe('reaching other sessions', () => {
     expect(stateOf(s, me.id)).toBe('working');
   });
 
+  test('a created session that ended while its creator was busy and is then reported by session_wait wakes no turn later', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful'); // its turn is still running
+    const made = await createdAlso(s, me.id, 'Write the docs');
+    made.conversation.emit({ kind: 'assistant', text: 'Docs done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).not.toBeNull();
+    expect(await s.sessions.mcpView.waitSessions(me.id, [made.sessionId], 45_000)).toEqual([{ id: made.sessionId, state: 'done', message: 'Docs done' }]);
+    expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).toBeNull();
+    end(me.conversation);
+    await Promise.resolve();
+    expect(me.conversation.sent).toHaveLength(1);
+    expect(wakesOf(s, me.id)).toEqual([]);
+  });
+
   test('a creator that is switching its agent gets the wake once the new agent is open', async () => {
     const s = delegation();
     const { me, conversation } = await created(s);
@@ -4698,13 +4722,24 @@ describe('reaching other sessions', () => {
     expect(wakesOf(s, me.id)).toHaveLength(1);
   });
 
-  test('a provider run that fails wakes its parent too, with the answer cut at 4000 characters', async () => {
+  test('a provider run that fails wakes its parent too, with the reason it stopped and not its words', async () => {
     const s = delegation();
     const { me, childId, conversation } = await started(s);
-    conversation.emit({ kind: 'assistant', text: 'x'.repeat(5000) }, { kind: 'turn_end', outcome: 'error' });
-    expect(me.conversation.sent[1]).toContain('That run stopped without finishing its task. Its answer:');
-    expect(me.conversation.sent[1]!.split('\n\n')[1]).toHaveLength(4000);
-    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFailed', session: childId, outcome: 'failed' })]);
+    conversation.emit({ kind: 'assistant', text: 'x'.repeat(5000) }, { kind: 'error', text: 'The Claude process ended' }, { kind: 'turn_end', outcome: 'error' });
+    expect(me.conversation.sent[1]).toContain('That run stopped without finishing its task. It stopped: The Claude process ended');
+    expect(me.conversation.sent[1]).not.toContain('xxx');
+    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFailed', session: childId, outcome: 'failed', answer: 'It stopped: The Claude process ended' })]);
+  });
+
+  test.each([
+    ['a usage limit', [{ kind: 'error' as const, text: 'limit', reason: 'usage_limit' as const, resetText: 'resets at 5pm' }, { kind: 'turn_end' as const, outcome: 'error' as const }], 'It stopped: The usage limit was reached (resets at 5pm)'],
+    ['an error with no words', [{ kind: 'turn_end' as const, outcome: 'error' as const }], 'It stopped: The agent ended its turn with an error'],
+    ['a turn cut off', [{ kind: 'turn_end' as const, outcome: 'interrupted' as const }], 'It stopped: The turn was interrupted'],
+  ])('a provider run that ends on %s says so in its wake', async (_name, events, answer) => {
+    const s = delegation();
+    const { me, conversation } = await started(s);
+    conversation.emit(...events);
+    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ outcome: 'failed', answer })]);
   });
 
   test('a parent closed for being idle is reopened for the end of its run, and a working one gets it with a created session\'s end in one turn', async () => {
@@ -4741,6 +4776,21 @@ describe('reaching other sessions', () => {
     expect(wakesOf(s, me.id)).toEqual([]);
     expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId })]);
     expect(told(childId)).toBe(1);
+  });
+
+  test('a run that ended while its parent was busy and is then reported by provider_run_wait wakes no turn later', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful'); // its turn is still running
+    const { childId } = await s.start(me.id, 'edit', 'Review it');
+    s.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).not.toBeNull();
+    expect(await s.sessions.mcpView.waitChildren(me.id, [childId], 45_000)).toEqual([expect.objectContaining({ childId, state: 'done', message: 'Looks fine' })]);
+    expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).toBeNull();
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId })]);
+    end(me.conversation);
+    await Promise.resolve();
+    expect(me.conversation.sent).toHaveLength(1);
+    expect(wakesOf(s, me.id)).toEqual([]);
   });
 
   test('a run its parent stops wakes nobody', async () => {

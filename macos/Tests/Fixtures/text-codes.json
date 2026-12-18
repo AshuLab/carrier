@@ -850,6 +850,16 @@
   "session.notice.conversationLost": {
     "params": {}
   },
+  "session.notice.createdFailed": {
+    "params": {
+      "title": "example"
+    }
+  },
+  "session.notice.createdFinished": {
+    "params": {
+      "title": "example"
+    }
+  },
   "session.notice.forkLeftOut": {
     "params": {
       "file": "example"
@@ -888,6 +898,16 @@
       "folder": "example",
       "reason": "example",
       "reasonCode": "example"
+    }
+  },
+  "session.notice.runFailed": {
+    "params": {
+      "title": "example"
+    }
+  },
+  "session.notice.runFinished": {
+    "params": {
+      "title": "example"
     }
   },
   "session.notice.startedFromFetched": {

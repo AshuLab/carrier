@@ -44,3 +44,15 @@ jobs:
           xcodebuild -showsdks
           xcrun simctl list runtimes
           xcrun simctl list devices available
+          /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -version
+          ls /Applications | head -50
+          xcodes version 2>&1 | head -2 || true
+      - name: Experiment, build with the deployment target lowered
+        working-directory: apple
+        run: |
+          xcodebuild -scheme CarrierCore -destination 'generic/platform=iOS Simulator' IPHONEOS_DEPLOYMENT_TARGET=26.0 build 2>&1 | tail -40
+          xcodebuild -scheme CarrierUI -destination 'generic/platform=iOS Simulator' IPHONEOS_DEPLOYMENT_TARGET=26.0 build 2>&1 | tail -40
+      - name: Experiment, as declared
+        working-directory: apple
+        run: |
+          xcodebuild -scheme CarrierCore -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -30

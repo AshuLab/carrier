@@ -21,4 +21,7 @@ An agent that ends its turn anyway leaves the answer unread, and the person has 
 ## Consequences
 
 A run ends when its task does, so there is no "first task" to tell apart: a run takes one task.
-A turn the person is about to start may find a woken turn running and be refused as busy, which 0033 wanted to avoid; the same holds for 0099.
+A turn the person is about to start may find a woken turn running and be refused as busy, which 0033 wanted to avoid; the same holds for 0099: archiving a parent right after its run ended can be refused as busy, because the wake turn is running.
+The wake turn is `byPerson: true`, as in 0099, so a run's answer (another account's agent, which may have read untrusted content) starts an unattended turn in the parent with the parent's full reach.
+That turn can start more runs and sessions, which wake it again: a chain nobody typed, bounded only by the four runs and the created-session limit working at once, not by how many follow one another.
+A wait (`provider_run_wait`, `session_wait`) that reports an end takes off the wake that end owed, so the parent is not told twice.

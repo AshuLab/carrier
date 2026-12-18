@@ -900,6 +900,16 @@
       "reasonCode": "example"
     }
   },
+  "session.notice.runFailed": {
+    "params": {
+      "title": "example"
+    }
+  },
+  "session.notice.runFinished": {
+    "params": {
+      "title": "example"
+    }
+  },
   "session.notice.startedFromFetched": {
     "params": {
       "reason": "example",

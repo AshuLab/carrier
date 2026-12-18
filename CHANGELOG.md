@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   One waiting for that session with `session_wait` gets the answer there and no turn.
   An archived one gets a notice.
   A wake pending when the host stops is delivered when it starts again.
+- When a provider run ends, well or not, the chat that started it gets one turn with the answer, under the same rules as a created session: once, reopening a closed chat, waiting for a busy one, and no turn when it was waiting for that run with `provider_run_wait`.
 - The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session. Both go when everything finished; the finished ones stay in the conversation.
 - The link of a hand-over card opens what it handed over: a created session opens as any conversation, and a provider run opens with its whole transcript, no message box, "This run is read-only." and a ‹ Back to chat button that returns to the session that started it; an approval the run waits for is answered there.
 - What comes back from a session a chat created or a provider run it started is a row in the conversation, at the moment it happens: "Answered" or "Failed" when its first task ends, and "Needs you" each time it starts waiting for an approval.

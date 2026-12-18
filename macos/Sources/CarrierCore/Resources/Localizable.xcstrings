@@ -91547,6 +91547,40 @@
         }
       }
     },
+    "text.session.notice.runFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider run \"%1$@\", started here, stopped without finishing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ejecución en otro proveedor \"%1$@\", iniciada desde acá, se detuvo sin terminar."
+          }
+        }
+      }
+    },
+    "text.session.notice.runFinished %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider run \"%1$@\", started here, finished."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ejecución en otro proveedor \"%1$@\", iniciada desde acá, terminó."
+          }
+        }
+      }
+    },
     "text.session.notice.startedFromFetched %@ %@": {
       "extractionState": "manual",
       "localizations": {

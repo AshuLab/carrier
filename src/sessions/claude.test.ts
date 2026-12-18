@@ -162,7 +162,7 @@ test('the approvals of a child offer Allow and Deny and none of the suggestions'
 
 test('provider_run_start is pre-approved like the other tools of the sessions MCP: no card, no input and no allowance for the session; only in plan, where the harness asks for every tool of a server, the adapter allows the sessions MCP\'s tools and nothing else', async () => {
   const tool = 'mcp__carrier-sessions__provider_run_start';
-  const input = { agent: 'codex', task: 'review the diff' };
+  const input = { account: 'codex', task: 'review the diff' };
   const asking = (toolName: string): Segment => ({ ...main[0]!, lines: [{ host: 'canUseTool', toolName, input, toolUseID: 'toolu_d', suggestions: [] } as Line, ...main[0]!.lines] });
   const run = async (toolName: string, permissionMode: string) => {
     const replayed = replay([asking(toolName)]);

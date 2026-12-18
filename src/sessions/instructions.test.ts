@@ -16,6 +16,11 @@ test('a session is told of the tools only when it has them, and a delegated one 
   expect(chatInstructions({ mcp: true })).toContain('`provider_run_wait`, never `sleep`');
 });
 
+test('the instructions name none of the old tools', () => {
+  const old = ['delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel', '`agents`', '`sessions`'];
+  for (const text of [chatInstructions({ mcp: true }), chatInstructions({ mcp: true, child: true })]) for (const name of old) expect(text).not.toContain(name);
+});
+
 test('a handoff goes after everything else', () => {
   expect(chatInstructions({ mcp: true, handoff: 'HANDOFF TEXT' }).endsWith('\n\nHANDOFF TEXT')).toBe(true);
 });

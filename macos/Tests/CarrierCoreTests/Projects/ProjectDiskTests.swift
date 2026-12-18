@@ -52,7 +52,7 @@ private func temporaryProjects(_ paths: [String]) throws -> (folder: String, fil
 @MainActor @Test func theListAsksForTheStaleOnesOnceAndThenPollsOnlyWhatTheHostIsMeasuringUntilItHasTheFigure() async throws {
     let base = NSTemporaryDirectory() + "carrier-disk-projects-\(UUID().uuidString)"
     defer { try? FileManager.default.removeItem(atPath: base) }
-    let (folder, file) = try temporaryProjects([base + "/app", base + "/notes"])
+    let (folder, _) = try temporaryProjects([base + "/app", base + "/notes"])
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let host = CloneHost(writing: folder)
     // a first answer says app is being measured and notes has a figure; later reads find app's

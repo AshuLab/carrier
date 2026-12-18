@@ -40,7 +40,7 @@ public struct HostSessions: Equatable {
 /// The sessions of every host, each row with its host (docs/adr/server/0077): built on the app's host connections, it keeps each host's last list, so a host that fails keeps its last good rows (marked
 /// stale) and never blanks another, and a host that is removed takes its rows with it. It starts nothing: the connections are started by the app.
 @MainActor @Observable public final class AllSessions {
-    public static let shared = AllSessions()
+    public static let shared = AllSessions(connections: .shared)
 
     private struct Held {
         var active: [SessionRow]
@@ -60,7 +60,7 @@ public struct HostSessions: Equatable {
     /// The hosts the listeners were last told have no list because they are a duplicate (`HostConnections.duplicates`).
     @ObservationIgnored private var told: Set<String> = []
 
-    public init(connections: HostConnections = .shared) {
+    public init(connections: HostConnections) {
         self.connections = connections
         follow()
     }

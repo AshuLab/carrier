@@ -214,7 +214,7 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     #expect(try await hosts.host(for: second.id.uuidString)?.list(archived: false).map(\.id) == ["two"])
     // a host the registry no longer lists still gets a client of its own address, never another host's
     registry.remove(first)
-    #expect(try await hosts.client(for: .remote(first)).address() != hosts.client(for: .remote(second)).address())
+    #expect(hosts.client(for: .remote(first)).address() != hosts.client(for: .remote(second)).address())
 }
 
 // Pace and back-off, per host.

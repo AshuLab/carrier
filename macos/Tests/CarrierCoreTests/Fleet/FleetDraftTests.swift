@@ -36,7 +36,7 @@ func facts(
         )
         let draft = FleetDraft.defaults(found)
         let got = [
-            draft.authorAccount, draft.reviewerAccount, draft.leadAccount, draft.idAuthor, draft.idReviewer, draft.idLead,
+            draft.authorAccount as Any, draft.reviewerAccount as Any, draft.leadAccount as Any, draft.idAuthor, draft.idReviewer, draft.idLead,
         ].map { String(describing: $0) }
         let want = [item.expect.authorProvider, item.expect.reviewerProvider, item.expect.leadProvider].map { "Optional(\"\($0)\")" }
             + [item.expect.authorIdentity, item.expect.reviewerIdentity, item.expect.leadIdentity].map { String(describing: identity($0)) }

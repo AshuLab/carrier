@@ -15,7 +15,7 @@ private func config(skills: String? = nil, author: String = "", reviewer: String
 }
 
 private func stages(_ json: String, _ slot: RoleSlot) throws -> [StageSkill] {
-    let page = try rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)
+    let page = rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)
     let row = try #require(page.rows.first { $0.slot == slot })
     return row.resolvedStages(bundle: english.bundle, locale: english.locale).map(\.skill)
 }
@@ -24,7 +24,7 @@ private func solve(_ names: String...) -> [StageSkill] { names.map { StageSkill(
 
 @Test func everyRoleThatIsInTheFileEditsItsSkillsAndTheLeadThatIsOffDoesNot() throws {
     func rows(_ json: String) throws -> [RoleRow] {
-        try rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale).rows
+        rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale).rows
     }
     let extra = #""x": {"type": "t", "name": "X", "profile": "a", "provider": "codex", "model": "m"}"#
     #expect(try rows(config(extras: extra)).map { $0.editsSkills } == [true, true, true, true])
@@ -40,7 +40,7 @@ private func solve(_ names: String...) -> [StageSkill] { names.map { StageSkill(
     let row = RoleRow(slot: .draft, name: nil, type: nil, what: "", fields: RoleFields(), identity: .unset, providerMissing: false, steps: [], off: false)
     #expect(row.resolvedStages(bundle: english.bundle, locale: english.locale).map(\.skill) == solve("code-review", "code-post"))
     let json = config(reviewer: #""skills": {"review": {"review": "my-review", "publish": null}}"#)
-    let page = try rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)
+    let page = rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)
     let resolved = try #require(page.rows.first { $0.slot == .reviewer }).resolvedStages(bundle: english.bundle, locale: english.locale)
     #expect(resolved.count == 2)
     #expect(resolved[0].note(icon: "codex", bundle: english.bundle, locale: english.locale) == "Runs as $my-review")

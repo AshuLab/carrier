@@ -49,7 +49,7 @@ extension ProjectDetailView {
             Task { await model.setStart(start, path: row.path) }
         }
         .task {
-            async let read: Void = model.readSessionsDefaults(host: host.server.id)
+            async let read: Void = model.readSessionsDefaults(host: host.server.id, into: .shared)
             await catalog.load()
             await read
         }

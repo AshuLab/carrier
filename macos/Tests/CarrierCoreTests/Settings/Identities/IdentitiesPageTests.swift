@@ -9,7 +9,7 @@ import Testing
 private let fixtureBots = forgeBots(agents: forgeRegistryAgents(fixtureForgeRegistry), bundle: english.bundle, locale: english.locale)
 
 private func page(_ config: String = fixtureConfig, bots: ForgeBots = fixtureBots, failure: String? = nil) throws -> IdentitiesPage {
-    try identitiesPage(config: settings(config), bots: bots, identityFailure: failure, bundle: english.bundle, locale: english.locale)
+    identitiesPage(config: settings(config), bots: bots, identityFailure: failure, bundle: english.bundle, locale: english.locale)
 }
 
 private func row(_ key: String, in page: IdentitiesPage) throws -> IdentityRow { try #require(page.rows.first { $0.id == key }) }
@@ -96,7 +96,7 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
 }
 
 @Test func theReadsAsGroupIsSaidInSpanish() throws {
-    let group = try identitiesPage(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#), bots: fixtureBots, bundle: spanish.bundle, locale: spanish.locale).readsAs
+    let group = identitiesPage(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#), bots: fixtureBots, bundle: spanish.bundle, locale: spanish.locale).readsAs
     #expect(group.title == "Fleet lee GitHub como" && group.rows[0].title == "Epics y etiquetas" && group.rows[0].detail == "Lee epics y pull requests y cambia sus etiquetas. Cámbiala solo si la cuenta del Autor no ve un repositorio")
     #expect(group.rows[0].problem == "“gone” no es una de tus identidades; se conserva hasta que elijas otra")
 }

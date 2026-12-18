@@ -29,7 +29,7 @@ private let full = #"""
 private let bots = ForgeBots(names: ["acme-author", "acme-reviewer", "acme-lead"], note: nil)
 
 private func page(_ json: String = full, providers: String? = nil, bots: ForgeBots = bots) throws -> RolesPage {
-    try rolesPage(config: settings(json), accounts: declaredAccounts(hostProviders(fileJSON: providers)), bots: bots, bundle: english.bundle, locale: english.locale)
+    rolesPage(config: settings(json), accounts: declaredAccounts(hostProviders(fileJSON: providers)), bots: bots, bundle: english.bundle, locale: english.locale)
 }
 
 private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #require(page.rows.first { $0.role == role }) }
@@ -162,7 +162,7 @@ private func withExtras(_ entries: String) -> String {
     defer { server.stop() }
     let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     let file = URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)
-    func shown() throws -> RolesPage { try rolesPage(config: try settings(contentsOf: file), accounts: defaultAccounts, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale) }
+    func shown() throws -> RolesPage { rolesPage(config: try settings(contentsOf: file), accounts: defaultAccounts, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale) }
 
     let saved = try await sender.send(.role(.author, [.model("gpt-5")]))
     #expect(saved.outcome == .nobody)

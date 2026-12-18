@@ -15,7 +15,7 @@ private func config(author: String = #"{"profile": "acme-author", "provider": "c
 private let bots = ForgeBots(names: ["acme-author", "acme-reviewer", "acme-lead"], note: nil)
 
 private func readiness(_ json: String, providers: String? = nil) throws -> RolesReadiness {
-    rolesReadiness(try rolesPage(config: settings(json), accounts: declaredAccounts(hostProviders(fileJSON: providers)), bots: bots, bundle: english.bundle, locale: english.locale), bundle: english.bundle, locale: english.locale)
+    rolesReadiness(rolesPage(config: settings(json), accounts: declaredAccounts(hostProviders(fileJSON: providers)), bots: bots, bundle: english.bundle, locale: english.locale), bundle: english.bundle, locale: english.locale)
 }
 
 @Test func aLeadReviewerThatIsOffIsSaidAndIsNotAProblem() throws {
@@ -29,7 +29,7 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
 }
 
 @Test func aLeadReviewerBeingTurnedOnIsShownAsOneThatIsOnWhileTheFileStillHasNone() throws {
-    let page = try rolesPage(config: settings(config(lead: nil)), accounts: defaultAccounts, bots: bots)
+    let page = rolesPage(config: settings(config(lead: nil)), accounts: defaultAccounts, bots: bots)
     let off = try #require(page.rows.first { $0.role == .leadReviewer })
     #expect(off.off && off.headline(bundle: english.bundle, locale: english.locale) == "Off" && off.drafting == false)
     var draft = LeadReviewerDraft()
@@ -50,11 +50,11 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
 }
 
 @Test func theHeadlineOfARoleIsItsModelEffortAndIdentity() throws {
-    let page = try rolesPage(config: settings(config(lead: nil)), accounts: defaultAccounts, bots: bots)
+    let page = rolesPage(config: settings(config(lead: nil)), accounts: defaultAccounts, bots: bots)
     #expect(page.rows.first { $0.role == .author }?.headline(bundle: english.bundle, locale: english.locale) == "sonnet · high · acme-author")
     #expect(page.rows.first { $0.role == .reviewer }?.headline(bundle: english.bundle, locale: english.locale) == "gpt-5 · acme-reviewer")
     #expect(page.rows.first { $0.role == .leadReviewer }?.headline(bundle: english.bundle, locale: english.locale) == "Off")
-    let empty = try rolesPage(config: settings(config(author: "{}")), accounts: defaultAccounts, bots: bots)
+    let empty = rolesPage(config: settings(config(author: "{}")), accounts: defaultAccounts, bots: bots)
     #expect(empty.rows.first { $0.role == .author }?.headline(bundle: english.bundle, locale: english.locale) == "Not set")
 }
 

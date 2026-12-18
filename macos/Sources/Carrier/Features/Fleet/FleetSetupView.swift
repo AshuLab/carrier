@@ -73,7 +73,7 @@ struct FleetSetupView: View {
         let nav = FleetNav(
             flow: flow, canContinue: step.canContinue(facts) && (flow.isLast == false || draft.canFinish(facts)), finishing: finishing, back: { move { $0.goBack() } }, next: { touched = true; move { $0.advance() } },
             finish: { finish(facts) })
-        let check = { Task { await model.refresh(projects: true) } }
+        let check = { _ = Task { await model.refresh(projects: true) } }
         switch step {
         case .who:
             FleetWhoStep(facts: facts, draft: editing, nav: nav, choose: { choose($0, facts) }, looking: model.looking) { check() }

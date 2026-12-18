@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
+#if os(macOS) // spawns /bin/sh or /usr/bin/script: the phone has no `Process`
 /// What `/bin/sh` makes of the quoted value when it is the one argument of `printf '%s'`.
 private func throughShell(_ value: String) throws -> String {
     let process = Process()
@@ -35,6 +36,7 @@ private func throughShell(_ value: String) throws -> String {
 func quotedValueComesBackUnchanged(value: String) throws {
     #expect(try throughShell(value) == value)
 }
+#endif
 
 @Test func quotesAreWrappedInSingleQuotes() {
     #expect(shellQuote("a b") == "'a b'")

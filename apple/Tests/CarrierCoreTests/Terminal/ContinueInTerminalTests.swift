@@ -92,6 +92,7 @@ func aSessionIdOutsideTheStrictPatternIsRejected(sessionId: String) throws {
 
 // MARK: the command and embedded launch
 
+#if os(macOS) // spawns /bin/sh or /usr/bin/script: the phone has no `Process`
 /// Runs a shell command inside a fresh PTY so interactive `-il` zsh shells never block on job control or inherit ambient dotfiles.
 private func runInPty(
     _ command: String,
@@ -171,6 +172,7 @@ func aHostileFolderNameStaysInert(name: String) throws {
     let found = FileManager.default.enumerator(atPath: scratch.base)?.allObjects.compactMap { $0 as? String }.filter { $0.hasSuffix("PWNED") }
     #expect(found?.isEmpty == true)
 }
+#endif
 
 // MARK: the shared script opener
 
@@ -209,6 +211,7 @@ private final class RecordingOpener: TerminalOpener {
 
 // MARK: the model
 
+#if os(macOS) // spawns /bin/sh or /usr/bin/script: the phone has no `Process`
 @Test func embeddedResumeLaunchExecutesFakeHarnessesAndFailsClosedWhenFolderDisappears() throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
@@ -265,3 +268,4 @@ private final class RecordingOpener: TerminalOpener {
     #expect(failed.output.contains("Continue in Terminal exited with status"))
     #expect(FileManager.default.fileExists(atPath: emptyHome + "/ran.txt") == false)
 }
+#endif

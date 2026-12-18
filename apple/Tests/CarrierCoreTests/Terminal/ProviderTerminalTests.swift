@@ -44,6 +44,7 @@ private func scratch() throws -> String {
     #expect(try FileManager.default.contentsOfDirectory(atPath: directory).isEmpty)
 }
 
+#if os(macOS) // spawns /bin/sh or /usr/bin/script: the phone has no `Process`
 /// Runs the script with `/bin/sh` and a fake CLI in a folder with spaces and a single quote: the CLI gets the folder whole, in its variable.
 @Test func aFolderWithSpacesAndAQuoteReachesTheCliWhole() throws {
     let directory = try scratch()
@@ -83,6 +84,7 @@ private func scratch() throws -> String {
     }
     #expect(FileManager.default.fileExists(atPath: directory + "/PWNED") == false)
 }
+#endif
 
 @Test func theFixtureOpenerSaysTheLineAndRemovesTheScript() throws {
     let directory = try scratch()

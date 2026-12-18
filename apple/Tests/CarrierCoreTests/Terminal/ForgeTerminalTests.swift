@@ -27,6 +27,7 @@ func aVerbOutsideTheListIsRefused(verb: String) {
     #expect(throws: ForgeCommandError.notInTheList) { try forgeCommand(verb) }
 }
 
+#if os(macOS) // spawns /bin/sh or /usr/bin/script: the phone has no `Process`
 @Test func theScriptRunsExactlyAgentForgeAdd() throws {
     let directory = try scratch()
     defer { try? FileManager.default.removeItem(atPath: directory) }
@@ -46,4 +47,5 @@ func aVerbOutsideTheListIsRefused(verb: String) {
     #expect(FileManager.default.fileExists(atPath: url.path) == false)
     #expect(try String(contentsOfFile: ran, encoding: .utf8).split(separator: "\n").map(String.init) == [bin + "/agent-forge", "add"])
 }
+#endif
 

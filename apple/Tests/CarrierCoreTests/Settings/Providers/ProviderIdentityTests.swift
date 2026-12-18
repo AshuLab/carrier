@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 import Testing
 @testable import CarrierCore
@@ -43,7 +42,7 @@ private let file = Data(#"""
 @Test func everyGlyphIsASymbolThisSystemHasAndALaterValueTheHostSaysIsRead() {
     // every glyph is a symbol this system has; only the letter has none
     #expect(AccountIcon.allCases.filter { $0.symbol == nil } == [.letter])
-    #expect(AccountIcon.allCases.compactMap(\.symbol).allSatisfy { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil })
+    #expect(AccountIcon.allCases.compactMap(\.symbol).allSatisfy { hasSymbol($0) })
     // a later value the host says is read, so a session drawn from it shows it
     #expect(ProviderIdentity(icon: "flame", color: "indigo", label: nil) == ProviderIdentity(icon: .flame, color: .indigo))
 }

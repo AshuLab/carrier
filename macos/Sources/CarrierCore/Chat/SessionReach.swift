@@ -8,7 +8,7 @@ public struct SessionReach: Equatable {
     public let action: Action
     /// The session reached, from the call or from its answer.
     public internal(set) var sessionId: String?
-    /// The agent a session was created on or a task delegated to, with what the call chose for it.
+    /// The account a session was created on or a task delegated to, with what the call chose for it.
     public let agent: String?
     public let model: String?
     public let effort: String?
@@ -41,13 +41,13 @@ public struct SessionReach: Equatable {
         case "session_create": action = .created
         case "session_send": action = .sent
         case "session_stop": action = .stopped
-        case "sessions": action = .listed
-        case "delegate_start": action = .delegated
+        case "session_list": action = .listed
+        case "provider_run_start": action = .delegated
         default: return nil
         }
         startedAt = event.at
         self.sessionId = sessionId
-        agent = jsonField("agent", in: arg)
+        agent = jsonField("account", in: arg)
         model = jsonField("model", in: arg)
         effort = jsonField("effort", in: arg)
         detail = jsonField("task", in: arg) ?? jsonField("message", in: arg)
@@ -61,7 +61,7 @@ public struct SessionReach: Equatable {
             return
         }
         if action == .created { sessionId = jsonField("sessionId", in: output) }
-        if action == .delegated { childId = jsonField("childId", in: output) }
+        if action == .delegated { childId = jsonField("runId", in: output) }
     }
 
     /// A lone `session_read`, which the conversation keeps as a line of its own: any other is a step of the run's group.

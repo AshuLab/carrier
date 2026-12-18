@@ -49,8 +49,8 @@
       "ago": 885000,
       "kind": "tool_start",
       "callId": "r2",
-      "tool": "mcp__carrier-sessions__delegate_start",
-      "arg": "{\"agent\": \"codex\", \"task\": \"Review the way the tables are drawn and say what you would change.\", \"model\": \"gpt-5.5\", \"effort\": \"high\"}"
+      "tool": "mcp__carrier-sessions__provider_run_start",
+      "arg": "{\"account\": \"codex\", \"task\": \"Review the way the tables are drawn and say what you would change.\", \"model\": \"gpt-5.5\", \"effort\": \"high\"}"
     },
     {
       "id": 5,
@@ -58,10 +58,10 @@
       "ago": 880000,
       "kind": "tool_end",
       "callId": "r2",
-      "tool": "mcp__carrier-sessions__delegate_start",
+      "tool": "mcp__carrier-sessions__provider_run_start",
       "status": "ok",
       "output": [
-        "{\"childId\": \"b4000000-0000-4000-8000-0000000000c1\"}"
+        "{\"runId\": \"b4000000-0000-4000-8000-0000000000c1\"}"
       ]
     },
     {
@@ -70,7 +70,7 @@
       "ago": 875000,
       "kind": "tool_start",
       "callId": "r3",
-      "tool": "mcp__carrier-sessions__sessions",
+      "tool": "mcp__carrier-sessions__session_list",
       "arg": "{}"
     },
     {
@@ -79,7 +79,7 @@
       "ago": 870000,
       "kind": "tool_end",
       "callId": "r3",
-      "tool": "mcp__carrier-sessions__sessions",
+      "tool": "mcp__carrier-sessions__session_list",
       "status": "ok",
       "output": [
         "{\"sessions\": []}"

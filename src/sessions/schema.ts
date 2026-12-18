@@ -40,7 +40,7 @@ export const sessions = sqliteTable(
     prChecks: text({ enum: ['passing', 'failing', 'pending'] }),
     prCheckedAt: integer(), // ms since epoch: when GitHub last said how it is; a merged or closed one is not asked again
     parentSessionId: text().references((): AnySQLiteColumn => sessions.id), // set for a child session, started by a delegation of that session
-    delegationRequestId: text(), // the `requestId` of the `delegate_start` that made this child, so a retry returns it; never in a summary
+    delegationRequestId: text(), // the `requestId` of the `provider_run_start` that made this child, so a retry returns it; never in a summary
     forkedFromSessionId: text(), // set for a fork: its source, which may be deleted since
     forkedAtEventId: integer(), // the source's `turn_end` event it was cut at
     forkPending: text({ mode: 'json' }).$type<{ nativeId: string | null; turnId: string }>(), // what to fork from at each open, until the fork has a conversation of its own

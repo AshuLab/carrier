@@ -1,7 +1,7 @@
 import { accessSync, constants, existsSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { basename, sep } from 'node:path';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
@@ -72,9 +72,9 @@ const MAX_RUNNING_CHILDREN = 4;
 const MAX_RUNNING_CREATED = 4;
 // ponytail: the 100 most recent; paging when someone has more that matter
 const LISTED_SESSIONS = 100;
-/** How much of a done child's last message `delegate_wait` answers. */
+/** How much of a done child's last message `provider_run_wait` answers. */
 const CHILD_MESSAGE = 4000;
-/** How many of the approvals a child waits for, and how much of each one's argument, `delegate_wait` says. */
+/** How many of the approvals a child waits for, and how much of each one's argument, `provider_run_wait` says. */
 const CHILD_APPROVALS = 4;
 const CHILD_APPROVAL_ARG = 500;
 /** `text` of at most `max` characters, ending in an ellipsis when it was cut, and never in the middle of a character. */
@@ -686,7 +686,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     db.update(sessions).set(set).where(eq(sessions.id, sessionId)).run();
     rowChanged(sessionId);
   };
-  /** What `delegate_wait` is waiting on: called whenever a session changes state. */
+  /** What `provider_run_wait` is waiting on: called whenever a session changes state. */
   const waiters = new Set<() => void>();
   const notifyWaiters = () => [...waiters].forEach((wake) => wake());
   /** What a session keeps of its conversation's id, once it has one: a fork with one of its own is not forked again. */
@@ -2107,6 +2107,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /** What the sessions MCP asks of the host. */
     mcpView: {
       exists,
+      host: hostname(),
       live: (sessionId: string) => lives.has(sessionId),
       snapshot: (sessionId: string) => {
         const { id, agent, harness, folder, options: stored } = row(sessionId);

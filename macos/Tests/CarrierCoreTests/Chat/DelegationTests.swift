@@ -13,18 +13,18 @@ private func end(_ id: Int, _ call: String, _ output: [String], status: String =
 private func delegations(_ rows: [FeedRow]) -> [[SessionReach]] { rows.compactMap { if case .delegations(_, let list) = $0 { list } else { nil } } }
 
 private let two = [
-    start(1, "a", "delegate_start", #"{"agent":"codex","task":"Write the tests","model":"gpt-5.5"}"#),
-    start(2, "b", "delegate_start", #"{"agent":"claude-teams","task":"Review the diff"}"#),
-    end(3, "a", [#"{"childId":"c1"}"#]),
-    end(4, "b", [#"{"childId":"c2"}"#]),
+    start(1, "a", "provider_run_start", #"{"account":"codex","task":"Write the tests","model":"gpt-5.5"}"#),
+    start(2, "b", "provider_run_start", #"{"account":"claude-teams","task":"Review the diff"}"#),
+    end(3, "a", [#"{"runId":"c1"}"#]),
+    end(4, "b", [#"{"runId":"c2"}"#]),
 ]
 
 @Test func delegationsInARowAreOneCardAndThePollsAreNotWorkOfTheirOwn() {
     let rows = chatFeed(two + [
-        start(5, "w", "delegate_wait", #"{"childIds":["c1","c2"]}"#),
-        end(6, "w", [#"{"children":[{"childId":"c1","agent":"codex","state":"needs_approval","waitingFor":[{"tool":"Bash","arg":"git fetch"}]},{"childId":"c2","agent":"claude-teams","state":"done","message":"Two findings."}]}"#]),
-        start(7, "l", "delegate_list", "{}"),
-        end(8, "l", [#"{"children":[{"childId":"c1","agent":"codex","state":"working"}]}"#]),
+        start(5, "w", "provider_run_wait", #"{"runIds":["c1","c2"]}"#),
+        end(6, "w", [#"{"runs":[{"runId":"c1","account":"codex","state":"needs_approval","waitingFor":[{"tool":"Bash","arg":"git fetch"}]},{"runId":"c2","account":"claude-teams","state":"done","message":"Two findings."}]}"#]),
+        start(7, "l", "provider_run_list", "{}"),
+        end(8, "l", [#"{"runs":[{"runId":"c1","account":"codex","state":"working"}]}"#]),
     ])
     #expect(rows.count == 1)
     let list = delegations(rows).first ?? []
@@ -35,16 +35,16 @@ private let two = [
 }
 
 @Test func aLongAnswerCutInItsMiddleIsStillRead() {
-    let cut = [#"{"children":[{"childId":"c1","agent":"codex","state":"done","message":"The first"#, "…", #"and the last."}]}"#]
+    let cut = [#"{"runs":[{"runId":"c1","account":"codex","state":"done","message":"The first"#, "…", #"and the last."}]}"#]
     let reports = ChildReport.all(in: cut)
     #expect(reports.map(\.childId) == ["c1"] && reports.first?.state == .done && reports.first?.message == "The first…and the last.")
 }
 
 @Test func aRefusedDelegationKeepsItsTaskAndAFailedPollIsDrawn() {
     let rows = chatFeed([
-        start(1, "a", "delegate_start", #"{"agent":"agy","task":"Draw it"}"#),
+        start(1, "a", "provider_run_start", #"{"account":"agy","task":"Draw it"}"#),
         end(2, "a", ["agy has no permission levels"], status: "err"),
-        start(3, "w", "delegate_wait", #"{"childIds":["nope"]}"#),
+        start(3, "w", "provider_run_wait", #"{"runIds":["nope"]}"#),
         end(4, "w", ["That is not a child of this session"], status: "err"),
     ])
     let refused = delegations(rows).first?.first
@@ -73,4 +73,19 @@ private let two = [
     #expect(delegationSummary(states, bundle: english.bundle, locale: english.locale) == "3 agents · 1 needs you · 1 failed")
     #expect(delegationSummary(states, bundle: spanish.bundle, locale: spanish.locale) == "3 agentes · 1 te necesita · 1 falló")
     #expect(delegationSummary([.done, .done], bundle: english.bundle, locale: english.locale) == "2 agents")
+}
+
+@Test func theCallsOfTheOldNamesAreDrawnAsPlainToolCallsAndTheListOfSessionsAsALine() {
+    // an old transcript keeps the names it was written with: no delegation card, no line of its own
+    let old = chatFeed([
+        start(1, "a", "delegate_start", #"{"agent":"codex","task":"Write the tests"}"#),
+        end(2, "a", [#"{"childId":"c1"}"#]),
+        start(3, "l", "sessions", "{}"),
+        end(4, "l", [#"{"sessions":[]}"#]),
+    ])
+    #expect(delegations(old).isEmpty)
+    #expect(old.allSatisfy { if case .tools = $0 { true } else { false } })
+    let current = chatFeed([start(1, "l", "session_list", "{}"), end(2, "l", [#"{"sessions":[]}"#])])
+    let actions: [SessionReach.Action] = current.compactMap { if case .reach(_, let reach) = $0 { reach.action } else { nil } }
+    #expect(actions == [.listed])
 }

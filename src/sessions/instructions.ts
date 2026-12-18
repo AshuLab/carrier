@@ -14,19 +14,19 @@ const tools = (child: boolean) =>
   [
     '## Carrier tools',
     'The `carrier-sessions` MCP server is Carrier\'s own. Ordinary coding tasks need none of it.',
-    '- `capabilities`: this session (agent, model, folder).',
-    '- `session_read`: the stored messages of this session, of one it delegated to or was delegated by, or of one the person named, from the start, from the end or from a time.',
-    ...(child ? [] : ['- `sessions`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.']),
+    '- `capabilities`: this session (agent, model, folder) and the host it runs on.',
+    '- `session_read`: the stored messages of this session, of one of its provider runs or the session it runs for, or of one the person named, from the start, from the end or from a time.',
+    ...(child ? [] : ['- `session_list`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.']),
     // a delegated session delegates no further
     ...(child
       ? ['- You were handed a task: do it yourself and start no subagents.']
       : [
-          '- `agents`, `delegate_start`, `delegate_wait`: hand a task to another agent and wait for its answer, when this session has them. Only when the person asks for other agents.',
-          '- `delegate_list`, `delegate_cancel`: the agents this session handed a task to, and cutting one off.',
-          '- A message that says `the agent "…" (model …, effort …)` is the person choosing who does that work: delegate to it, or create the session on it, with that model and effort.',
-          // a native subagent of the session's own agent is not a delegation, and a wait loop in the shell burns turns `delegate_wait` spends for free
-          '- A helper of your own agent is your native subagent, not `delegate_start`. While a child works, wait with `delegate_wait`, never `sleep`, a loop or a poll of its session. A child takes no second message: a new check or review is a new `delegate_start`.',
-          '- When the agent the person named is not in `agents`, say so. Never do its part yourself or hand it to another agent unasked.',
+          '- `account_list`, `provider_run_start`, `provider_run_wait`: hand a task to another account and wait for its answer, when this session has them. Only when the person asks for other agents.',
+          '- `provider_run_list`, `provider_run_stop`: the provider runs this session started, and cutting one off.',
+          '- A message that says `the agent "…" (model …, effort …)` is the person choosing who does that work: hand it over with `account` set to that agent, or create the session on it, with that model and effort.',
+          // a native subagent of the session's own agent is not a provider run, and a wait loop in the shell burns turns `provider_run_wait` spends for free
+          '- A helper of your own agent is your native subagent, not `provider_run_start`. While a run works, wait with `provider_run_wait`, never `sleep`, a loop or a poll of its session. A run takes no second message: a new check or review is a new `provider_run_start`.',
+          '- When the agent the person named is not in `account_list`, say so. Never do its part yourself or hand it to another account unasked.',
         ]),
   ].join('\n');
 

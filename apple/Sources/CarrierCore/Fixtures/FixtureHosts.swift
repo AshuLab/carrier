@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Network
+import Synchronization
 
 /// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json`, registered in the
 /// registry as remote hosts, so the window can be looked at with several hosts and no second Mac. `down` stops Mac Studio a few seconds after the launch, so its last rows stay on screen as a host that does not
@@ -36,6 +37,7 @@ public final class FixtureHosts: @unchecked Sendable {
     public private(set) var colors: [String: HostColor] = [:]
 
     private let servers: [FixtureHostServer]
+    private let extras = Mutex<[FixtureGate]>([])
 
     /// Starts each host's server and adds it to `registry`; throws when one cannot listen.
     public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
@@ -56,7 +58,18 @@ public final class FixtureHosts: @unchecked Sendable {
         if down, let studio = servers.first { DispatchQueue.global().asyncAfter(deadline: .now() + 8) { studio.stop() } }
     }
 
-    public func stop() { servers.forEach { $0.stop() } }
+    public func stop() {
+        servers.forEach { $0.stop() }
+        extras.withLock { $0.forEach { $0.stop() } }
+    }
+
+    /// A server that answers `GET /info` with a protocol the app does not speak and has nothing behind it, for the onboarding's "different version" state; it is not in the registry. Its address, `ws://127.0.0.1:<port>`.
+    public func serverOnProtocol(_ protocolVersion: Int, serverId: String) throws -> URL {
+        let gate = try FixtureGate(behind: 1, token: nil, protocolVersion: protocolVersion, serverId: serverId, version: "0.1.0")
+        extras.withLock { $0.append(gate) }
+        guard let url = URL(string: "ws://127.0.0.1:\(gate.port)") else { throw ControlError.badLine }
+        return url
+    }
 
     /// Mac Studio goes quiet at once (what `down` does after a while).
     public func stopFirst() { servers.first?.stop() }

@@ -1,7 +1,16 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It is a shell for now: one scrolling screen with a debug list of the servers (what each says of itself) over the `CarrierUI` pieces the phone draws (the theme, icons, marks, a fold card and the running animations), with no signing for a device, no TestFlight, no permissions and no tests (its build is the check; what is not a view is tested in `CarrierCoreTests`).
+It opens on the onboarding with no server and on the sessions screen (a placeholder until the list exists) with one, and has no signing for a device, no TestFlight and no tests of its own (its build and the Simulator are the check; what is not a view is tested in `CarrierCoreTests`).
+The only permission it asks for is the camera, when Scan code is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings).
+
+## Onboarding
+
+`Carrier/Onboarding/`: welcome, what is needed, the server, all set, with no Skip (`OnboardingView`).
+Tailscale is a reminder with Open Tailscale and no state: iOS cannot see another app's VPN, and the server step is where a server that does not answer says "Is Tailscale on?".
+The server step is `ServerStep` over `ServerEntryModel`, which calls `CarrierCore`'s `ServerEntry` (typed address or a server code's link plus an optional token: add, update the same server id, ask for a token, no answer, different version); reuse it as the Servers view's + step.
+Scan code (`ScannerScreen`, VisionKit's `DataScannerViewController`) asks for the camera then and never at launch; a refusal, or no scanner (the Simulator), leaves typing the address with a line that says so.
+A pasted `carrier://` link works in the address field.
 
 ## Servers
 
@@ -20,6 +29,13 @@ Screens read each connection's own state and `updates()` and never the transport
 - `build-box` does not answer (`"access": "down"`: nobody listens, the connection is refused).
 
 Launch it on a booted simulator you picked by UDID: `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture`.
+The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneServers.swift`, `FixtureScript`):
+
+- `--fixture-empty`: the fake servers run but none is added, so the app opens on the onboarding.
+  The server step lists each as a chip whose tap plays scanning its code (`Home server + token` is the code with the token, `lab (older)` a server on protocol 1 for the "different version" state, `build-box` the one that does not answer).
+- `--fixture-step <welcome|needs|server|done>` opens the onboarding on that step.
+- `--fixture-enter "<chip name>"` fills the server step as that scan would and tries it; `--fixture-token <token>` adds a token (`fixture-token` is the right one).
+- For example, `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture --fixture-empty --fixture-step server --fixture-enter "Home server"` shows the token asked.
 A host that plays the gateway is `FixtureGate` in front of the host's WebSocket; a new state of a fixture server goes in `FixtureHosts` and `hosts.json`, never in the app.
 
 ## Build and run
@@ -31,6 +47,6 @@ Shut down the device you booted when you finish, and delete `ios/.build` (gitign
 
 ## Tree
 
-- `Carrier/`: the app's sources, a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Sessions/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

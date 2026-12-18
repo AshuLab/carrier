@@ -26,16 +26,18 @@ struct ServerStep: View {
     @FocusState private var focus: Field?
     @Environment(\.openURL) private var openURL
 
-    private enum Field { case address, name, token }
+    private enum Anchor { case problem }
+    private enum Field: Hashable { case address, name, token }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: Tokens.Space.s20) {
                 OnboardingHeading(title: Copy.phoneServerTitle(), lead: Copy.phoneServerLead())
                 scanButton
                 if let problem = model.scanProblem { scanLine(problem) }
                 fields
-                if let problem = model.problem { problemView(problem).transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top))) }
+                if let problem = model.problem { problemView(problem).id(Anchor.problem).transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top))) }
                 if servers.fixtureMode, servers.script.chips.isEmpty == false { fixtureChips }
             }
             .padding(.horizontal, Tokens.Space.s24).padding(.top, Tokens.Space.s24).padding(.bottom, Tokens.Space.s16)
@@ -45,6 +47,18 @@ struct ServerStep: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: model.asksForToken) { _, asks in if asks { focus = .token } }
+        // what the last try found shows when it lands, even with the keyboard up; the token's own card is brought by focus
+        .onChange(of: model.outcomes) {
+            guard model.problem != nil, model.asksForToken == false else { return }
+            withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo(Anchor.problem, anchor: .bottom) }
+        }
+        // the scroll area ends above the step bar and the keyboard (the bar is a bottom inset), so centering the field puts it in sight; the pause lets the keyboard finish rising
+        .task(id: focus) {
+            guard let field = focus else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo(field, anchor: .center) }
+        }
+        }
     }
 
     private var scanButton: some View {
@@ -74,8 +88,8 @@ struct ServerStep: View {
                 Glyph(.link, size: 16).foregroundStyle(.tertiary)
                 TextField(Copy.phoneAddressPlaceholder(), text: $model.address)
                     .codeFont(15).focused($focus, equals: .address)
-                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.URL).submitLabel(.go)
-                    .onSubmit { Task { await model.add() } }
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.URL).submitLabel(.next)
+                    .onSubmit { focus = .name }
                     .onChange(of: model.address) { model.edited() }
                 PasteButton(payloadType: String.self) { strings in
                     guard let text = strings.first else { return }
@@ -84,12 +98,16 @@ struct ServerStep: View {
                 .labelStyle(.iconOnly).buttonBorderShape(.capsule).accessibilityLabel(Copy.phonePaste())
             }
             .modifier(FieldBox())
+            .id(Field.address)
             label(Copy.phoneNameLabel()).padding(.top, Tokens.Space.s10)
             HStack(spacing: Tokens.Space.s8) {
                 Glyph(.pencil, size: 16).foregroundStyle(.tertiary)
-                TextField(Copy.phoneNamePlaceholder(), text: $model.name).scaledFont(16).focused($focus, equals: .name).submitLabel(.done)
+                TextField(Copy.phoneNamePlaceholder(), text: $model.name).scaledFont(16).focused($focus, equals: .name)
+                    .submitLabel(model.asksForToken ? .next : .go)
+                    .onSubmit { if model.asksForToken { focus = .token } else { Task { await model.add() } } }
             }
             .modifier(FieldBox())
+            .id(Field.name)
             iconRow
         }
     }
@@ -121,9 +139,10 @@ struct ServerStep: View {
         case .needsToken(let wrong):
             OnboardingProblem(icon: .lock, title: Copy.phoneTokenTitle(), line: wrong ? Copy.phoneTokenWrong() : Copy.phoneTokenDetail()) {
                 SecureField(Copy.phoneTokenPlaceholder(), text: $model.token)
-                    .codeFont(15).focused($focus, equals: .token).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.password).submitLabel(.go)
+                    .codeFont(15).focused($focus, equals: .token).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go)
                     .onSubmit { Task { await model.add() } }
                     .modifier(FieldBox())
+                    .id(Field.token)
             }
         case .noAnswer:
             OnboardingProblem(icon: .cloudWarning, title: Copy.phoneNoAnswerTitle(), line: Copy.phoneNoAnswerDetail()) { EmptyView() }

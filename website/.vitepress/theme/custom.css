@@ -1,0 +1,29 @@
+/* Carrier's brand: the violet of the logo, in place of VitePress' indigo. */
+:root {
+  --vp-c-brand-1: #6d3fd1;
+  --vp-c-brand-2: #7c4fe0;
+  --vp-c-brand-3: #8b5cf6;
+  --vp-c-brand-soft: rgba(139, 92, 246, 0.14);
+}
+.dark {
+  --vp-c-brand-1: #b79cff;
+  --vp-c-brand-2: #a583fb;
+  --vp-c-brand-3: #8b5cf6;
+  --vp-c-brand-soft: rgba(167, 139, 250, 0.16);
+}
+:root {
+  --vp-button-brand-bg: var(--vp-c-brand-3);
+  --vp-button-brand-hover-bg: var(--vp-c-brand-2);
+  --vp-button-brand-active-bg: var(--vp-c-brand-1);
+  --vp-button-brand-text: #fff;
+}
+
+/* The Home: the headline is the title, with no name above it and no logo beside it. */
+.VPHome .VPHero .container .main { max-width: 760px; }
+.VPHome .VPHero .text { font-size: 44px; line-height: 1.15; }
+@media (min-width: 640px) { .VPHome .VPHero .text { font-size: 56px; } }
+.VPHome .VPHero .tagline { max-width: 640px; }
+.VPHome .vp-doc h2 { border-top: none; margin-top: 64px; }
+
+/* VitePress 2 alpha draws "Last updated:" and the date with no space between them (Vue drops the whitespace between the two elements). */
+.VPLastUpdated bdi { margin-inline-end: 0.3em; }

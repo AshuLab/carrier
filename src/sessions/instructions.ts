@@ -20,6 +20,7 @@ const tools = (child: boolean) =>
       ? []
       : [
           '- `session_list`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.',
+          '- `project_list`: the projects registered on this host, with their folders and tags.',
           '- `session_wait`: wait for the sessions you reach, usually ones you created, never with `sleep`, a loop or a poll of `session_read`.',
         ]),
     // a delegated session delegates no further

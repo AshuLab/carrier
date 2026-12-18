@@ -32,6 +32,10 @@ test('an agent is told to wait for sessions with session_wait and runs with prov
   expect(create.description).toContain('session_wait');
 });
 
+test('the instructions name project_list, the registered projects of the host', () => {
+  expect(chatInstructions({ mcp: true })).toContain('`project_list`: the projects registered on this host');
+});
+
 test('the instructions name none of the old tools', () => {
   const old = ['delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel', '`agents`', '`sessions`'];
   for (const text of [chatInstructions({ mcp: true }), chatInstructions({ mcp: true, child: true })]) for (const name of old) expect(text).not.toContain(name);

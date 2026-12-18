@@ -104,7 +104,9 @@ struct HandBackRow: View {
                 Button(action: read) { Text(back.readWords()) }
                     .buttonStyle(.carrier(.secondary, size: .small))
                     .disabled(actions.model?.busy == true)
+                    .tooltip(actions.model?.busy == true ? Copy.chatHandBackReadItBusy() : "")
                     .accessibilityLabel("\(back.readWords()), \(title)")
+                    .accessibilityHint(actions.model?.busy == true ? Copy.chatHandBackReadItBusy() : "")
             }
         } else if let words = back.readingWords() {
             note(words, icon: back.reading == .waiting ? nil : .check, color: back.reading == .waiting ? theme.accent : .secondary)

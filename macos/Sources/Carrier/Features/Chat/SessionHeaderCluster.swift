@@ -27,11 +27,30 @@ struct SessionHeaderCluster: View {
     }
 
     /// What the open chat handed to other sessions, with the host that lists them; nil when the open page is not a session or a subagent's view is over it.
-    /// `sessions` is the host's list of a host (what a test replaces).
-    @MainActor static func handedOver(_ shell: WindowShell, sessions: @MainActor (String) -> [SessionRecord] = { ReferenceCatalog.of($0).sessions }) -> (lists: HandedOverLists, host: String)? {
+    /// `sessions` is the host's list of a host (what a test replaces); without it the lists are made once for each read of the host's sessions, since the window asks at every redraw and making them walks the whole list.
+    @MainActor static func handedOver(_ shell: WindowShell, sessions: (@MainActor (String) -> [SessionRecord])? = nil) -> (lists: HandedOverLists, host: String)? {
         guard case .session(let key) = shell.selection, shell.subagents.isEmpty else { return nil }
-        return (HandedOverLists(of: key.id, in: sessions(key.host)), key.host)
+        if let sessions { return (HandedOverLists(of: key.id, in: sessions(key.host)), key.host) }
+        guard let read = HostConnections.shared.connection(for: key.host)?.sessions?.readAt else { return (HandedOverLists(of: key.id, in: []), key.host) }
+        let wanted = HandedKey(session: key.id, host: key.host, read: read)
+        return (handedLists(wanted) { HandedOverLists(of: key.id, in: ReferenceCatalog.of(key.host).sessions) }, key.host)
     }
+
+    /// The lists kept for `key`, or the ones `make` makes when the session, the host or the read of its sessions is not the one they were made for.
+    @MainActor static func handedLists(_ key: HandedKey, make: () -> HandedOverLists) -> HandedOverLists {
+        if let kept = handedKept, kept.key == key { return kept.lists }
+        let lists = make()
+        handedKept = (key, lists)
+        return lists
+    }
+
+    struct HandedKey: Equatable {
+        let session: String
+        let host: String
+        let read: Date
+    }
+    /// The last lists made, with the read of the host's sessions they were made from.
+    @MainActor private static var handedKept: (key: HandedKey, lists: HandedOverLists)?
 
     var body: some View {
         let list = shell.subagentsList

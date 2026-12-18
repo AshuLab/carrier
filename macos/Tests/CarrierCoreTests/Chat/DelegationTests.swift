@@ -177,7 +177,7 @@ private func backs(_ rows: [FeedRow]) -> [HandBack] { rows.compactMap { if case 
 
 @Test func theWakeAndTheNoticesOfAnEndAreNoLineOfTheirOwnBecauseTheRowSaysIt() {
     let wake = ChatEvent(id: 3, at: 3000, kind: "wake", text: "The session \"T\", created here, finished.", code: "session.notice.createdFinished")
-    let notices = ["session.notice.createdFinished", "session.notice.createdFailed", "session.notice.runFinished", "session.notice.runFailed"].enumerated().map { ChatEvent(id: 10 + $0.offset, at: 0, kind: "notice", text: "ended", code: $0.element) }
+    let notices = ["session.notice.createdFinished", "session.notice.createdFailed", "session.notice.runFinished", "session.notice.runFailed"].enumerated().map { ChatEvent(id: 10 + $0.offset, at: 0, kind: "notice", text: "ended", code: $0.element, session: "s1") }
     let other = ChatEvent(id: 20, at: 0, kind: "notice", text: "Stopped from the session \"X\".", code: "session.notice.stoppedBy")
     let rows = chatFeed([back(1, "s1", "ok", "Done"), wake] + notices + [other], bundle: english.bundle, locale: english.locale)
     #expect(rows.count == 2 && backs(rows).count == 1)
@@ -248,8 +248,12 @@ private func readings(_ events: [ChatEvent]) -> [HandBack.Reading?] { backs(chat
     let ended = [wait, back(2, "s1", "ok", "Done", title: "Docs"), endNotice(3, "s1", waited: true)]
     #expect(readings(ended) == [.waiting], "the wait still holds the other session")
     #expect(readings(ended + [end(4, "w", ["{}"])]) == [.read])
-    // a turn that ended with the wait open leaves it answered
-    #expect(readings(ended + [ChatEvent(id: 4, at: 4000, kind: "turn_end", outcome: "interrupted")]) == [.read])
+    // a turn that ended with the wait open cut it off: the answer was never given, and the host's wake is what reads it
+    let cut = ended + [ChatEvent(id: 4, at: 4000, kind: "turn_end", outcome: "interrupted")]
+    #expect(readings(cut) == [.pending])
+    #expect(readings(cut + [wake(5, "s1")]) == [.read])
+    // and when that wake cannot be delivered, the notice offers the answer
+    #expect(readings(cut + [endNotice(5, "s1")]) == [.unread])
     // no wait going (it answered before the notice): nothing to wait for
     #expect(readings([wait, end(2, "w", ["{}"]), back(3, "s1", "ok", "Done"), endNotice(4, "s1", waited: true)]) == [.read])
     // two sessions held by the same wait are read together
@@ -291,4 +295,13 @@ private func readings(_ events: [ChatEvent]) -> [HandBack.Reading?] { backs(chat
     #expect(list.map(\.reading) == [.read, .unread, .sent, .waiting])
     // what the fixture says the button sent is what the app sends
     #expect(list[2].message(bundle: english.bundle, locale: english.locale) == reply.events.first { $0.kind == "user" && $0.text?.contains("answered") == true }?.text)
+}
+
+@Test func anEndNoticeOfATranscriptWithNoAnswerRowIsDrawnAsItAlwaysWas() {
+    let old = [ChatEvent(id: 1, at: 1000, kind: "notice", text: "The session \"Docs\" finished.", code: "session.notice.createdFinished", session: "s1")]
+    let lines = chatFeed(old).filter { if case .notice = $0 { true } else if case .line = $0 { true } else { false } }
+    #expect(lines.count == 1)
+    // with its answer row the notice is that row's, and is no line of its own
+    let row = [back(1, "s1", "ok", "Done", title: "Docs"), endNotice(2, "s1")]
+    #expect(chatFeed(row).filter { if case .notice = $0 { true } else if case .line = $0 { true } else { false } }.isEmpty)
 }

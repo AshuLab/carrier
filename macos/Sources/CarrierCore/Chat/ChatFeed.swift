@@ -17,9 +17,11 @@ let streamingRowId = "streaming"
 /// Anything else the host may add is not drawn.
 /// `contextBefore` is the context the turns before these events ended with (`contextEnding` of the rows before), which a `/clear` here says it freed: the feed of a stretch
 /// cut where `FeedPiece.cut` says is the feed of the whole transcript (docs/research/where-the-feed-can-be-cut.md).
+/// `handedBack` are the sessions whose answer row an older stretch already drew: the notice of their end is that row's, and not a line of its own.
 public func chatFeed(
-    _ events: [ChatEvent], streaming: String = "", pending: Set<String> = [], working: Bool = true, contextBefore: Double? = nil, bundle: Bundle? = nil, locale: Locale = .current
+    _ events: [ChatEvent], streaming: String = "", pending: Set<String> = [], working: Bool = true, contextBefore: Double? = nil, handedBack: Set<String> = [], bundle: Bundle? = nil, locale: Locale = .current
 ) -> [FeedRow] {
+    var handedBack = handedBack
     var rows: [FeedRow] = []
     // where each call still going is: its row and its place in it
     var going: [String: (row: Int, call: Int)] = [:]
@@ -149,7 +151,8 @@ public func chatFeed(
             // said by the host (a resume that began a new conversation): a notice, never the banner of a failed turn; a change of agent is its own row
             release()
             // the end of a session or run started here, for a chat that could not be woken: its answer row says it, and whether a wait of this chat gave it the answer (`answerReadings`)
-            if HandBack.endNotices.contains(event.code ?? "") { continue }
+            // a transcript from before the answer rows has no row for it: its notice is drawn as it always was
+            if HandBack.endNotices.contains(event.code ?? ""), let session = event.session, handedBack.contains(session) { continue }
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
             else if let forked = forkedRow(id: id, event) { rows.append(forked) }
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
@@ -157,7 +160,10 @@ public func chatFeed(
             }
         case "handback":
             release()
-            if let back = HandBack(event) { rows.append(.handedBack(id: id, back)) }
+            if let back = HandBack(event) {
+                handedBack.insert(back.session)
+                rows.append(.handedBack(id: id, back))
+            }
         case "wake":
             // the end of a session this one created, which opened the turn that follows: its answer row says it
             release()

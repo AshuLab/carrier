@@ -176,3 +176,22 @@ private func listedRecord(_ id: String, _ state: String, created by: String? = n
     shell.selection = .newSession
     #expect(shows([try listedRecord("me", "idle", children: run)]) == false)
 }
+
+// The lists are kept for one read of the host's sessions: the same read answers from the cache, a newer one (the host's sessions changed) or another session makes them again.
+@MainActor @Test func theHandedOverListsAreKeptForOneReadAndMadeAgainWhenTheHostsSessionsChange() throws {
+    let run = #"[{"id": "r1", "agent": "codex", "harness": "codex", "state": "working", "level": 1, "needsPerson": false}]"#
+    let before = Date(timeIntervalSince1970: 100)
+    let key = SessionHeaderCluster.HandedKey(session: "me", host: "h", read: before)
+    var made = 0
+    func lists(_ key: SessionHeaderCluster.HandedKey, _ records: [SessionRecord]) -> HandedOverLists {
+        SessionHeaderCluster.handedLists(key) { made += 1; return HandedOverLists(of: key.session, in: records) }
+    }
+    let first = lists(key, [try listedRecord("me", "idle")])
+    #expect(first.runs.isVisible == false)
+    // the same read: the lists kept, whatever it is asked to make
+    #expect(lists(key, [try listedRecord("me", "idle", children: run)]) == first && made == 1)
+    // a later read of the host's sessions, or another session: fresh lists
+    let later = SessionHeaderCluster.HandedKey(session: "me", host: "h", read: before.addingTimeInterval(1))
+    #expect(lists(later, [try listedRecord("me", "idle", children: run)]).runs.isVisible && made == 2)
+    #expect(lists(SessionHeaderCluster.HandedKey(session: "other", host: "h", read: later.read), [try listedRecord("other", "idle")]).runs.isVisible == false && made == 3)
+}

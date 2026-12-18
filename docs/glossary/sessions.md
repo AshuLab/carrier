@@ -49,13 +49,20 @@ _Avoid_: summary, compaction, context transfer.
 **Subagent** - An agent the harness of the session's own provider runs inside an execution, with no session of its own and no card of its own: the app counts it in the Subagents segment of the window header and opens it from there. It is the provider's feature, and Carrier only shows it.
 _Avoid_: child session, delegate, provider run (those are sessions of another agent that Carrier starts).
 
-**Provider run** - One task that a session hands to an account through the sessions MCP's `provider_run_start`: a real session with its own agent and transcript, working in the parent's folder at the parent's permission level, on the parent's host, kept out of the list of sessions and listed in its parent's summary. It runs one task and takes no message from the person, who can open it read-only from a link in the parent and answer its approvals ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)). It ends with its parent. The code and the older decisions call it a child session, and the tools were `delegate_*`.
+**Provider run** - One task that a session hands to an account through the sessions MCP's `provider_run_start`: a real session with its own agent and transcript, working in the parent's folder at the parent's permission level, on the parent's host, kept out of the list of sessions and listed in its parent's summary.
+It runs one task and takes no message from the person, who can open it read-only from a link in the parent and answer its approvals ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)).
+It ends with its parent.
+The code and the older decisions call it a child session, and the tools were `delegate_*`.
 _Avoid_: child session (the name in code), subagent (that is the provider's own), delegate, sub-session, worker, thread.
 
-**Created session** - A user session that an agent starts with the sessions MCP's `session_create`: it has no parent, is in the list under its host like any other, runs on the account and model the creator picks, and the person can go on with it once it is idle. It starts at the higher of its creator's permission level and the person's default ([0100](../adr/sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md)). When its first task ends it wakes its creator once; after that it is only a session.
+**Created session** - A user session that an agent starts with the sessions MCP's `session_create`: it has no parent, is in the list under its host like any other, runs on the account and model the creator picks, and the person can go on with it once it is idle.
+It starts at the higher of its creator's permission level and the person's default ([0100](../adr/sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md)).
+When its first task ends it wakes its creator once.
+After that it is only a session.
 _Avoid_: child session, delegated session, sub-session.
 
-**Creator wake-up** - The one turn the sessions service opens in a session when a session it created ends its first task, or a provider run it started ends ([0101](../adr/sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md)), with that session's answer as input, framed as another agent's words and not the person's ([0099](../adr/sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md)). It reopens a creator closed for being idle, waits for one that is working, and is a turn like any other in what it may do.
+**Creator wake-up** - The one turn the sessions service opens in a session when a session it created ends its first task, or a provider run it started ends ([0101](../adr/sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md)), with that session's answer as input, framed as another agent's words and not the person's ([0099](../adr/sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md)).
+It reopens a creator closed for being idle, waits for one that is working, and is a turn like any other in what it may do.
 _Avoid_: notification, callback, ping (it starts a turn; the notice alone did not).
 
 **Delegation** - The person asking, in a session, for work to go to other agents, which the agent carries out with the sessions MCP's `provider_run_start`, in any mode and with no approval of its own ([0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).

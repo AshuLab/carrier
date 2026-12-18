@@ -3801,6 +3801,10 @@ public enum Copy {
         String(localized: "chatHandBackReadIt", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatHandBackReadItBusy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandBackReadItBusy", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatHandBackSent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatHandBackSent", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3819,10 +3823,6 @@ public enum Copy {
 
     public static func chatDelegationDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDelegationDone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatDelegationUsageLimit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatDelegationUsageLimit", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatDelegationInterrupted(bundle: Bundle? = nil, locale: Locale = .current) -> String {

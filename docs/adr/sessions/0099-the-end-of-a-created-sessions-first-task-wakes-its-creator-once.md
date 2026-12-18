@@ -20,6 +20,7 @@ A creator whose agent was closed for being idle is reopened for it, as a message
 A creator that is working, or switching its agent, gets the turn when it is idle; several sessions that ended meanwhile go into that one turn, in the order they ended.
 A creator that was waiting for that session with `session_wait` when it ended gets the answer there and no turn.
 The input says it was written by the agent of another session and not by the person, with the session's title and id, and the answer is cut at 4000 characters, as a provider run's is.
+The answer stands between `<answer>` and `</answer>` with a closing tag inside it escaped, so it cannot end early.
 The turn is a turn like any other: it may create sessions, write to them, stop them and start provider runs, within its level.
 
 ## Alternatives considered
@@ -38,5 +39,5 @@ The agent of an idle session closes after 10 minutes by default, so almost no lo
 
 A chain is possible: a woken turn may create a session whose end wakes it again; each link needs a new created session, and at most four work at a time.
 The answer is text another agent wrote, possibly after reading untrusted text, and it starts a turn nobody typed; the framing and the bound are the only guard, the same as for a message one session sends another.
-Each chat runner gains a way to start a turn that is not the person's: the provider records it as a message of the user, framed, and Carrier stores it as a wake and not as the person's message.
+No chat runner gains a method for it: the service sends the wake through the same `send` as a message of the person, as a framed text, the provider records it as a message of the user, and Carrier stores it as a wake and not as the person's message.
 The service keeps, per created session, whether its creator was told, and per creator, the wakes still to deliver.

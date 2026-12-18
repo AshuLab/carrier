@@ -53,14 +53,14 @@ const ageOf = (ms: number) => {
 
 const describeOption = (o: Option) => `${o.label} (${o.id}): ${o.current}\n    offers: ${o.values.map((v) => v.id).join(', ')}\n`;
 
+/** What came back from a session this chat created or a provider run it started, in a line (English, like the rest of this client: it has no copy of its own). */
+const handBackLine = ({ title, run, outcome }: Record<string, any>) =>
+  `${run ? 'Provider run' : 'Session'} "${title}" ${outcome === 'ok' ? 'answered' : outcome === 'failed' ? 'failed' : 'needs you'}`;
+
 /**
  * Opens a conversation, or resumes a session, and runs it in plain lines: one line in, the answer out as it streams. `/quit` leaves and the
  * session stays open until the host closes it for being idle. Ctrl+C (`sigint`) while a turn runs interrupts it and returns to the prompt; at the prompt it leaves.
  */
-/** What came back from a session this chat created or a provider run it started, in a line. */
-const handBackLine = ({ title, run, outcome }: Record<string, any>) =>
-  `${run ? 'Provider run' : 'Session'} "${title}" ${outcome === 'ok' ? 'answered' : outcome === 'failed' ? 'failed' : 'needs you'}`;
-
 async function converse(client: CarrierClient<Hello>, { start, input, pollMs, keepMs, sigint }: { start: { cmd: 'open'; agent?: string; folder: string } | { cmd: 'resume'; sessionId: string }; input: Readable; pollMs: number; keepMs: number; sigint: EventEmitter }) {
   const write = (text: string) => void process.stdout.write(text);
   let opened;

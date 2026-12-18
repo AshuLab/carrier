@@ -14553,6 +14553,38 @@ public enum Copy {
         String(localized: "serverGroupToken", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverGroupCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverCodeTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverCodeTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverCodeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverCodeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverCodeLoopback(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverCodeLoopback", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverCodeAccessibility(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverCodeAccessibility", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverCodeLinkTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverCodeLinkTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverCodeTokenTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverCodeTokenTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverCodeTokenDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverCodeTokenDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverShareRemoteLoginTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareRemoteLoginTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

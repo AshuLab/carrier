@@ -9,6 +9,8 @@ import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
 import { CliError } from '../cli-error.ts';
+import { serverToken } from '../../../connection/access/identity.ts';
+import { serverCode } from './server-code.ts';
 import { serverStatusLines, supervised } from './server-status.ts';
 import type { Flags } from '../args.ts';
 
@@ -122,7 +124,8 @@ export async function serverStop(folder: string): Promise<number> {
 }
 
 /**
- * `carrier server status [--json]`: whether it runs and where, and what a person needs to connect from another device: the token file, the server's id and what Tailscale says of this machine.
+ * `carrier server status [--json] [--with-token]`: whether it runs and where, and what a person needs to connect from another device: the token file, the server's id, what Tailscale says of this machine
+ * and the server code (a QR of a link). The token is in the code only with `--with-token`, and never in `--json`.
  * With `--json` it always exits 0 and the answer is the object; as text it exits 1 when the server is not running.
  */
 export async function serverStatus(folder: string, flags: Flags): Promise<number> {
@@ -143,9 +146,12 @@ export async function serverStatus(folder: string, flags: Flags): Promise<number
       tokenFile: serverTokenPathOf(folder),
       idFile: serverIdPathOf(folder),
       tailscale,
+      code: serverCode(state, tailscale),
     }));
     return 0;
   }
-  for (const line of serverStatusLines({ running: state, job, tokenFile: serverTokenPathOf(folder), logFile: serverLogPathOf(folder), tailscale, now: Date.now() })) said(line);
+  // read only when asked: the token is in the code on the person's word, and nowhere else
+  const token = flags['with-token'] === true && state !== undefined ? serverToken(serverTokenPathOf(folder)) : undefined;
+  for (const line of serverStatusLines({ running: state, job, tokenFile: serverTokenPathOf(folder), logFile: serverLogPathOf(folder), tailscale, now: Date.now(), token, color: process.stdout.isTTY === true })) said(line);
   return state === undefined ? 1 : 0;
 }

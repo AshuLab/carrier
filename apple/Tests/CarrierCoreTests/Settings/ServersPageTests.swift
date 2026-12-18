@@ -94,14 +94,14 @@ private struct RefusingTokens: TokenStore {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
     #expect(entries.map(\.anchor) == [
         "server", "server.status.server", "server.startup.serverStartOnOpen", "server.startup.startup-switch", "server.share.share-switch",
-        "server.tailscale.tailscale-state", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test",
+        "server.tailscale.tailscale-state", "server.code.code-qr", "server.code.code-link", "server.code.code-token", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test",
         "server.token.token-value", "server.programs", "server.programs.carrier", "server.programs.node", "server.programs.git", "server.programs.gh",
         "server.environment.path",
     ])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
     #expect(spanishEntries.map(\.title) == [
         "Servidor", "Servidor de Carrier", "Iniciar el servidor al abrir la app", "Mantener el servidor encendido",
-        "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Comando del túnel para el otro dispositivo", "Dirección para añadir", "Probar el túnel",
+        "Permitir que otros dispositivos se conecten", "Tailscale", "Añade este servidor en un iPhone", "Enlace", "Incluir el token", "Sesión remota", "Comando del túnel para el otro dispositivo", "Dirección para añadir", "Probar el túnel",
         "Token", "Programas", "carrier", "node", "git", "GitHub CLI", "PATH",
     ])
 }

@@ -63570,6 +63570,125 @@
         }
       }
     },
+    "serverCodeAccessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code of this server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR de este servidor"
+          }
+        }
+      }
+    },
+    "serverCodeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Carrier on the iPhone, tap Scan code, and point it at this one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Carrier en el iPhone, toca Escanear código y apunta a este."
+          }
+        }
+      }
+    },
+    "serverCodeLinkTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace"
+          }
+        }
+      }
+    },
+    "serverCodeLoopback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A phone cannot reach this server: it listens only on this Mac. Turn on Tailscale, then turn the connection off and on."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un teléfono no puede llegar a este servidor: solo escucha en este Mac. Activa Tailscale y luego apaga y enciende la conexión."
+          }
+        }
+      }
+    },
+    "serverCodeTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add this server on an iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade este servidor en un iPhone"
+          }
+        }
+      }
+    },
+    "serverCodeTokenDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a device that is not on your Tailscale account. Whoever scans the code can use this server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para un dispositivo que no está en tu cuenta de Tailscale. Quien escanee el código puede usar este servidor."
+          }
+        }
+      }
+    },
+    "serverCodeTokenTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include the token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incluir el token"
+          }
+        }
+      }
+    },
     "serverDetailRunning": {
       "extractionState": "manual",
       "localizations": {
@@ -63617,6 +63736,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proceso %1$@ · versión %2$@\nEscucha en %3$@\nId del servidor %4$@\nRegistro: %5$@"
+          }
+        }
+      }
+    },
+    "serverGroupCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código del servidor"
           }
         }
       }

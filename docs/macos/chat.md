@@ -128,8 +128,11 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-What the agent then does with other sessions (`session_send`, `session_stop`, `session_list`, and a `session_read` alone in its run) is a line of the feed each (`SessionReachRow`): message sent, stopped, read, with the other session's current title, which opens it, and the task or the message under a chevron.
-Reading sessions is otherwise a step of the run's tool group: several reads, with thoughts or other calls between them, are one group whose summary counts the distinct sessions read ("3 sessions read"), with a row for each that names the session, opens it and unfolds to what was read or why it failed.
+What the agent then does with other sessions (`session_read`, `session_send`, `session_stop` and `session_list`) is a step of the run's tool group, each a row of the same `CallRowView` as any call (`ToolGroupSteps.swift`): the verb ("Read", "Send to", "Stop", "List sessions"), the other session's current title as a link that opens it (a list names none), how many messages or sessions it brought or that it failed, and a chevron that opens what was read, the message sent, the sessions listed with their state, or the host's reason when it failed (with the message it tried to send under it), in the same code block as another call's output, folded by the Output length setting.
+A lone one is a group of one, and thoughts or other calls between them do not split the run.
+The live line says "Reading", "Sending to" or "Stopping" with the title ("a session" when the window does not know it) or "Listing sessions", under the chip `Session`.
+The folded summary counts them ("3 sessions read", "2 messages sent", "1 session stopped", "1 session list"; one session read or stopped twice counts once, and a message or a stop that failed is not counted, only in the red "N failed"), the group reads Explored while it only reads, lists and searches and Worked once it sends or stops, and a failed call counts in the group's red "N failed".
+With Tool output set to Hidden in Settings these calls are hidden too, like every other call of the group; the group has no other way to show them.
 What the agent hands over with `session_create` and `provider_run_start` is a card for each call (`DelegationCard`, `FeedRow.handedOver`), built from the tool group's pieces, and it never changes afterwards: no state mark, no timer, no live fill.
 Its 30 pt line says the kind ("New session" or "Run on"), the agent in a badge with its mark, provider and model ("Claude Code · Opus · high") only when the agent is not the chat's own (the call named another account, or a model or effort; never an account name, which reads as a person), the first line of the task, a link to the created session or the run and the chevron.
 Several calls are several cards, in the order they were made; there is no summary card.
@@ -155,11 +158,10 @@ Nothing the person does sends to a run: Try again and Continue are not offered, 
 The box draws nothing until the first reply says whether this is a run, so the message box never flashes before the note; a refusal of an approval's answer shows above the note.
 The run's `ConversationBox` has no notices, queued message or composer, and an archived run is still the read-only one, never the "Resume" notice.
 Tested in `ChatConversationTests` (`aProviderRunKnowsItsParentAndAnyOtherSessionHasNone`, `aProviderRunTakesNothingFromThePerson`) and `SessionRowsTests` (the header) and `FixtureServerTests`; under `--fixture` the session "Hand-overs, one card each" opens a created session ("Move the sync worker to the new queue...", with its box) and three runs: done ("Review the diff..."), waiting for an approval ("Apply the migration to a scratch database...") and done on another account ("Run the tests of the chat...").
-A list of sessions is a card of those working or waiting for an approval now.
 A message another session sent here says so over its bubble ("Sent from …").
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
-The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadRowView` (`ToolGroupSteps.swift`), with no tests.
+The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
 Under `--fixture` the session "Reaching other sessions" has every one of these lines (the sessions it creates and the runs it starts draw as the cards above), and a last turn that reads three sessions (one gone) in one tool group.
 
 ### What is left in the box

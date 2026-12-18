@@ -32,7 +32,7 @@ public func chatFeed(
     let nested = Set(events.compactMap { $0.kind == "task" && $0.parentCallId != nil ? $0.callId : nil })
     let launching = Set(events.compactMap { $0.kind == "task" && $0.parentCallId == nil ? $0.callId : nil }).subtracting(nested)
     var subagents: [String: (row: Int, index: Int)] = [:]
-    // the row of each call that reaches another session and has not ended, and its place in it for a delegation, which shares its row
+    // the row of each hand-over that has not ended
     var reaching: [String: Int] = [:]
     // the calls that ask how the delegated agents stand
     var polls: Set<String> = []
@@ -87,7 +87,7 @@ public func chatFeed(
         case "tool_start" where SessionReach(start: event) != nil:
             release()
             let reach = SessionReach(start: event)!
-            rows.append(reach.isHandOver ? .handedOver(id: id, reach) : .reach(id: id, reach))
+            rows.append(.handedOver(id: id, reach))
             if let call = event.callId { reaching[call] = rows.count - 1 }
         case "tool_end" where event.callId.flatMap({ reaching[$0] }) != nil:
             guard let call = event.callId, let row = reaching.removeValue(forKey: call) else { continue }
@@ -97,10 +97,10 @@ public func chatFeed(
             going[call.id] = place(call, in: &rows, id: id, held: &held)
         case "tool_end":
             if let call = event.callId, let spot = going.removeValue(forKey: call), case .tools(let group, var calls) = rows[spot.row] {
-                calls.calls[spot.call].finish(event)
+                calls.calls[spot.call].finish(event, bundle: bundle, locale: locale)
                 rows[spot.row] = .tools(id: group, calls)
             } else {
-                _ = place(ToolCall(orphanEnd: event), in: &rows, id: id, held: &held)
+                _ = place(ToolCall(orphanEnd: event, bundle: bundle, locale: locale), in: &rows, id: id, held: &held)
             }
         case "approval":
             if let approval = event.approvalId { asked[approval] = (rows.count, event) }
@@ -173,27 +173,16 @@ public func chatFeed(
             rows[index] = .tools(id: id, run)
         }
     }
-    // a run that is one read of a session and nothing else stays the line it always was; with other steps around it, the read is one of them
-    for index in rows.indices {
-        guard case .tools(let id, let run) = rows[index], run.thoughts.isEmpty, run.subagents.isEmpty, run.calls.count == 1, let reach = SessionReach(lone: run.calls[0]) else { continue }
-        rows[index] = .reach(id: id, reach)
-    }
     if streaming.isEmpty == false { rows.append(.agent(id: streamingRowId, text: streaming, inProgress: true)) }
     // whether this chat has each answer, as the events of this stretch say it: a feed made in pieces says the rest of it again with what the later pieces say (`makeFeed`)
     return applying(answerReadings(in: events).readings, to: rows)
 }
 
-/// Changes the reach of a row, or the hand-over it is.
+/// Changes the hand-over a row is.
 private func change(_ row: inout FeedRow, _ body: (inout SessionReach) -> Void) {
-    switch row {
-    case .reach(let id, var reach):
-        body(&reach)
-        row = .reach(id: id, reach)
-    case .handedOver(let id, var reach):
-        body(&reach)
-        row = .handedOver(id: id, reach)
-    default: break
-    }
+    guard case .handedOver(let id, var reach) = row else { return }
+    body(&reach)
+    row = .handedOver(id: id, reach)
 }
 
 /// The context the rows end with, as `chatFeed` keeps it: the last turn that said its context, what a `compact` left (a failed one changed nothing) or none after a `/clear`;

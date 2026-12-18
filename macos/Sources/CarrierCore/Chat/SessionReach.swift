@@ -1,9 +1,9 @@
 import Foundation
 
-/// A call of Carrier's own tools that reaches another session or agent. The conversation draws it as a line of its own that names it, and
-/// not as a step of the agent's work (docs/specs/sessions-an-agent-can-reach.md).
+/// A call of Carrier's own tools that hands a task to another session or agent: the conversation draws it as a card of its own, not as a step of the
+/// agent's work (docs/specs/sessions-an-agent-can-reach.md). The calls that only look at or act on a session are steps (`SessionCall`).
 public struct SessionReach: Equatable {
-    public enum Action: Equatable { case read, created, sent, stopped, listed, delegated }
+    public enum Action: Equatable { case created, delegated }
 
     public let action: Action
     /// The session reached, from the call or from its answer.
@@ -12,10 +12,8 @@ public struct SessionReach: Equatable {
     public let agent: String?
     public let model: String?
     public let effort: String?
-    /// The task, the message or what was read (the person's with a `>` before it); the host's reason when the call failed.
+    /// The task, or the host's reason when the call failed.
     public internal(set) var detail: String?
-    /// How many messages a read brought, when its answer came whole.
-    public internal(set) var messages: Int?
     /// The child a delegation started, which says whether it is still working.
     public internal(set) var childId: String?
     /// Why a hand-over was refused; its task stays in `detail`.
@@ -24,49 +22,31 @@ public struct SessionReach: Equatable {
 
     static let prefix = "mcp__carrier-sessions__"
 
-    /// Nil for any other call, and for a `session_read`, which is a step of the run's group (`ToolCall.sessionRead`).
+    /// Nil for any other call, and for the calls that are steps of the run's group (`SessionCall`).
     init?(start event: ChatEvent) {
         guard let tool = event.tool, tool.hasPrefix(Self.prefix) else { return nil }
         let arg = event.arg ?? ""
         // the host cuts a long argument, so the JSON may not close: each field is read by itself
-        let sessionId = jsonField("sessionId", in: arg)
         switch tool.dropFirst(Self.prefix.count) {
         case "session_create": action = .created
-        case "session_send": action = .sent
-        case "session_stop": action = .stopped
-        case "session_list": action = .listed
         case "provider_run_start": action = .delegated
         default: return nil
         }
-        self.sessionId = sessionId
         agent = jsonField("account", in: arg)
         model = jsonField("model", in: arg)
         effort = jsonField("effort", in: arg)
-        detail = jsonField("task", in: arg) ?? jsonField("message", in: arg)
+        detail = jsonField("task", in: arg)
     }
 
     mutating func finish(_ end: ChatEvent) {
         let output = (end.output ?? []).joined(separator: "\n")
         status = end.status == "err" ? .failed : .ok
         if status == .failed {
-            if isHandOver { problem = output } else { detail = output.isEmpty ? detail : output }
+            problem = output
             return
         }
         if action == .created { sessionId = jsonField("sessionId", in: output) }
         if action == .delegated { childId = jsonField("runId", in: output) }
-    }
-
-    /// A lone `session_read`, which the conversation keeps as a line of its own: any other is a step of the run's group.
-    init?(lone call: ToolCall) {
-        guard let sessionId = call.sessionRead else { return nil }
-        action = .read
-        self.sessionId = sessionId
-        agent = nil
-        model = nil
-        effort = nil
-        status = call.status
-        messages = call.sessionReadMessages
-        detail = call.sessionReadDetail
     }
 
     mutating func stop() { status = .stopped }
@@ -85,33 +65,4 @@ func jsonField(_ name: String, in json: String) -> String? {
     // a cut can leave half an escape at the end
     if escaped { raw.removeLast() }
     return (try? JSONDecoder().decode(String.self, from: Data("\"\(raw)\"".utf8))) ?? raw
-}
-
-/// The tool that reads a session.
-let sessionReadTool = SessionReach.prefix + "session_read"
-
-/// What a read of a session brought: the messages said in it, the person's with a `>` before them.
-struct SessionReading: Equatable {
-    let messages: Int
-    let text: String?
-
-    /// Nil unless the output is the answer of a read, with its events.
-    init?(output: [String]) {
-        guard let data = output.joined(separator: "\n").data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let events = reply["events"] as? [[String: Any]] else { return nil }
-        let said = events.filter { ["user", "assistant"].contains($0["kind"] as? String) }
-        let lines = said.compactMap { event in (event["text"] as? String).map { event["kind"] as? String == "user" ? "> \($0)" : $0 } }
-        messages = said.count
-        text = lines.isEmpty ? nil : lines.joined(separator: "\n\n")
-    }
-}
-
-extension ToolCall {
-    /// How many messages a read brought, when its answer came whole.
-    public var sessionReadMessages: Int? { reading?.messages }
-
-    /// What a read says it read, or the host's reason when it failed; nil while it goes on.
-    public var sessionReadDetail: String? {
-        if status == .failed { return output.isEmpty ? nil : output.joined(separator: "\n") }
-        return reading?.text
-    }
 }

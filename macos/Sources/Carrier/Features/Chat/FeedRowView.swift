@@ -114,8 +114,6 @@ struct FeedRowView: View, Equatable {
                     Button(Copy.chatReferenceOpen()) { actions.open(session) }.buttonStyle(.carrier(.link))
                 }
             }
-        case .reach(_, let reach):
-            SessionReachRow(reach: reach, host: host, rowId: row.id)
         case .handedOver(_, let reach):
             DelegationCard(reach: reach, host: host, rowId: row.id)
         case .handedBack(_, let back):

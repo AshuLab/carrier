@@ -116,8 +116,8 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     #expect(rows.contains { if case .tools(_, let run) = $0 { run.calls.first?.status == .failed } else { false } })
 }
 
-@Test func theCallsOfTheOldNamesAreDrawnAsPlainToolCallsAndTheListOfSessionsAsALine() {
-    // an old transcript keeps the names it was written with: no card, no line of its own
+@Test func theCallsOfTheOldNamesAreDrawnAsPlainToolCallsAndTheListOfSessionsAsAStep() throws {
+    // an old transcript keeps the names it was written with: no card
     let old = chatFeed([
         start(1, "a", "delegate_start", #"{"agent":"codex","task":"Write the tests"}"#),
         end(2, "a", [#"{"childId":"c1"}"#]),
@@ -127,8 +127,8 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     #expect(handOvers(old).isEmpty)
     #expect(old.allSatisfy { if case .tools = $0 { true } else { false } })
     let current = chatFeed([start(1, "l", "session_list", "{}"), end(2, "l", [#"{"sessions":[]}"#])])
-    let actions: [SessionReach.Action] = current.compactMap { if case .reach(_, let reach) = $0 { reach.action } else { nil } }
-    #expect(actions == [.listed])
+    guard case .tools(_, let group) = current[0] else { Issue.record("a list is a step of the run"); return }
+    #expect(current.count == 1 && group.calls[0].session?.action == .list)
 }
 
 @Test func theFixtureSessionOfHandOversDrawsOneCardForEachCall() throws {

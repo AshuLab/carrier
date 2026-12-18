@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { defineTool, type StoredEvent } from '../mcp.ts';
+import { wakeText } from '../handoff.ts';
 import { ChatRefused } from '../runner.ts';
 
 const LIST_TEXT = 1500;
@@ -15,7 +16,7 @@ const noItem = () => new ChatRefused('session.read.noItem', 'There is no such it
 /** What an event says in the history: a message as it was said (a command the person invoked is stored as the command), a tool call as one line with no output. */
 const textOf = (event: StoredEvent, status: Record<string, 'ok' | 'err'>) =>
   event.kind === 'tool_start' ? `${String(event.data.tool)}${typeof event.data.arg === 'string' && event.data.arg !== '' ? ` ${event.data.arg}` : ''} (${status[String(event.data.callId)] ?? 'running'})`
-  : event.kind === 'wake' ? [event.data.text, event.data.answer].filter((part) => typeof part === 'string' && part !== '').join('\n\n')
+  : event.kind === 'wake' ? wakeText(event.data)
   : String(event.data.text ?? '');
 
 /** A message another session sent is stored as the person's with who sent it (`from`): it reads as an agent's, with the sender, and never as something the person said. */

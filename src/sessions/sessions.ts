@@ -15,7 +15,7 @@ import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { SessionsDb } from './db.ts';
 import { checkFolder, checkProjectFolder } from './folder.ts';
-import { buildHandoff } from './handoff.ts';
+import { buildHandoff, wakeText } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { childOptions, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
@@ -801,7 +801,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    * Tells the creator how the first task of a session it created ended, once (ADR 0099): the mark on the created session's row keeps a retry, a failed preparation run again and the person's turns from telling again.
    * A creator that is idle with its agent open gets a turn with the answer; any other gets a notice in its transcript and no turn.
    */
-  const tellCreator = (sessionId: string, finished: boolean, answer: string) => {
+  const tellCreator = (sessionId: string, finished: boolean, answer: string, stopped?: string) => {
     const { createdBySessionId, title: named, creatorTold } = row(sessionId);
     if (createdBySessionId === null || creatorTold) return;
     db.update(sessions).set({ creatorTold: true }).where(eq(sessions.id, sessionId)).run();
@@ -811,11 +811,12 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const open = creator !== undefined && creator.state === 'idle' && creator.turn === undefined && row(createdBySessionId).archived === false && row(createdBySessionId).plan === null
       && [switching, deleting, restoring, starting, reopening, sending].every((busy) => busy.has(createdBySessionId) === false);
     if (open) {
-      const said = clean(answer, CHILD_MESSAGE);
+      // a preparation that failed has no answer: what the host says is why it stopped, never the agent's words
+      const said = clean(stopped === undefined ? answer : `It stopped: ${stopped}`, CHILD_MESSAGE);
       const outcome = finished ? 'finished its first task' : 'stopped without finishing its first task';
       try {
-        const text = `This message was written by the agent of the session "${title}" (id ${sessionId}), which you created, not typed by the person. That session ${outcome}${said === '' ? '.' : `. Its answer:\n\n${said}`}`;
-        deliver(createdBySessionId, creator, text, text, undefined, { byPerson: true, wake: { kind: 'wake', text: `The session "${title}", created here, ${finished ? 'finished' : 'stopped without finishing'}.`, session: sessionId, title, outcome: finished ? 'ok' : 'failed', answer: said } });
+        const text = `This message was written by the agent of the session "${title}" (id ${sessionId}), which you created, not typed by the person. That session ${outcome}${said === '' ? '.' : stopped === undefined ? `. Its answer:\n\n${said}` : `. ${said}`}`;
+        deliver(createdBySessionId, creator, text, text, undefined, { byPerson: true, wake: { kind: 'wake', text: `The session "${title}", created here, ${finished ? 'finished' : 'stopped without finishing'}.`, code: finished ? 'session.notice.createdFinished' : 'session.notice.createdFailed', params: { title }, session: sessionId, title, outcome: finished ? 'ok' : 'failed', answer: said } });
         return;
       } catch (error) {
         log.error('waking the creator of a session failed, so it is told in a notice', error, { sessionId });
@@ -835,7 +836,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const failStep = (sessionId: string, step: Step, detail: Reason, action?: Pick<StepEvent, 'action' | 'when'>) => {
     stepEvent(sessionId, step, 'failed', detail, action);
     updateRow(sessionId, { state: 'idle', lastActiveAt: clock.now() });
-    tellCreator(sessionId, false, detail.words);
+    tellCreator(sessionId, false, '', detail.words);
   };
   // A host that stopped mid-preparation left sessions whose last step is still running: it comes back failed as interrupted.
   for (const { id: sessionId } of db.select({ id: sessions.id }).from(sessions).where(isNotNull(sessions.plan)).all()) {
@@ -1135,7 +1136,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     };
     try {
       // a message another session sent is rolled back whole when the agent does not take it, the id it would have taken included, so no client ever holds it and a retry with its requestId sends it again
-      if (said.from === undefined) hand();
+      // the same for a wake: with no turn to follow, no wake stays stored, and the creator is told in a notice alone
+      if (said.from === undefined && wake === undefined) hand();
       else db.transaction(hand);
     } catch (error) {
       log.error('a message could not be sent to the agent', error);
@@ -1802,9 +1804,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return { ...report, ...lastTurn(childId) };
   }
 
-  /** How a session's last turn (after its last user message) ended, once it is not working. */
+  /** How a session's last turn (after its last user message or wake) ended, once it is not working. */
   function lastTurn(sessionId: string): { state: 'done' | 'error' | 'usage_limit' | 'interrupted'; message?: string } {
-    const since = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0;
+    const since = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), inArray(chatEvents.kind, ['user', 'wake']))).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0;
     const turn = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, since), inArray(chatEvents.kind, ['assistant', 'error', 'turn_end']))).orderBy(asc(chatEvents.id)).all();
     const end = turn.find((event) => event.kind === 'turn_end');
     const error = turn.findLast((event) => event.kind === 'error');
@@ -2056,7 +2058,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /** The handoff of a session: its messages stored before `before`, as the conversation after a switch opens with them (ADR 0032). Undefined when it holds no message. */
   const handoffOf = (sessionId: string, before = Number.MAX_SAFE_INTEGER) =>
-    buildHandoff(db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), lt(chatEvents.id, before), ofKinds(['user', 'assistant']))).orderBy(asc(chatEvents.id)).all().map(asMessage));
+    buildHandoff(db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), lt(chatEvents.id, before), ofKinds(['user', 'assistant', 'wake']))).orderBy(asc(chatEvents.id)).all().map(asMessage));
 
   /** What a conversation that a switch or a fork by handoff started is opened with again, at each open or resume of it: the handoff from before the notice of the latest of them. Undefined for a session with neither. */
   const instructionsOf = (sessionId: string) => {
@@ -2357,8 +2359,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
           })
           .returning()
           .get();
-        const said = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), lte(chatEvents.id, eventId), ofKinds(['user', 'assistant']))).orderBy(asc(chatEvents.id)).all();
-        for (const event of said) db.insert(chatEvents).values({ sessionId: id, at: event.at, kind: 'inherited', data: { role: asMessage(event).kind, text: event.data.text } }).run();
+        const said = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), lte(chatEvents.id, eventId), ofKinds(['user', 'assistant', 'wake']))).orderBy(asc(chatEvents.id)).all();
+        for (const event of said) db.insert(chatEvents).values({ sessionId: id, at: event.at, kind: 'inherited', data: event.kind === 'wake' ? { role: 'assistant', text: wakeText(event.data) } : { role: asMessage(event).kind, text: event.data.text } }).run();
         store(id, turn.snapshot === null
           ? { kind: 'notice', text: `${words} The files are not rewound: this fork works in the same folder, with the conversation alone.`, code: 'session.notice.forkedWithoutFiles', params: { title, turn: number } }
           : { kind: 'notice', text: words, code: 'session.notice.forked', params: { title, turn: number } });

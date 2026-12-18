@@ -96,7 +96,9 @@ test('the database has one identity, kept when it is opened again, different for
   cpSync(join(import.meta.dirname, 'migrations'), before, { recursive: true });
   const journalPath = join(before, 'meta', '_journal.json');
   const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
-  journal.entries = journal.entries.slice(0, journal.entries.findIndex((entry) => entry.tag.includes('square_ultimatum'))); // it and every later one: a migration applies only when it is newer than the last applied
+  const ultimatum = journal.entries.findIndex((entry) => entry.tag.includes('square_ultimatum'));
+  expect(ultimatum).toBeGreaterThan(-1);
+  journal.entries = journal.entries.slice(0, ultimatum); // it and every later one: a migration applies only when it is newer than the last applied
   writeFileSync(journalPath, JSON.stringify(journal));
   const old = new Database(join(dir, 'old.db'));
   migrate(drizzle(old), { migrationsFolder: before });

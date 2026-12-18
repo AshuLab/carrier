@@ -4089,6 +4089,16 @@ describe('forking a session', () => {
     expect(noticesIn(s, id)).toHaveLength(2);
   });
 
+  test('a fork inherits the wake of its source as the agent\'s message, with the text read by session_read', async () => {
+    const s = forking();
+    const { session } = await s.sessions.open({ agent: 'claude', folder: work });
+    await say(s, session.id, 'first', 'turn-a');
+    s.db.insert(chatEvents).values({ sessionId: session.id, at: 0, kind: 'wake', data: { text: 'The session "Docs", created here, finished.', code: 'session.notice.createdFinished', params: { title: 'Docs' }, session: 'other', title: 'Docs', outcome: 'ok', answer: 'It is written' } }).run();
+    const end = await say(s, session.id, 'second', 'turn-b');
+    const id = await fork(s, session.id, end);
+    expect(rows('chat_events').filter((row) => row.sessionId === id && row.kind === 'inherited').map((row) => JSON.parse(row.data))).toContainEqual({ role: 'assistant', text: 'The session "Docs", created here, finished.\n\nIt is written' });
+  });
+
   test('a fork with no conversation of its own yet is forked again at each open, and resumed by its own id once it has one', async () => {
     const s = forking();
     const source = await sourceOf(s);
@@ -4435,6 +4445,61 @@ describe('reaching other sessions', () => {
     closed.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
     expect(wakesOf(s, closed.me.id)).toEqual([]);
     expect(eventsOf(s, closed.me.id).filter((event) => event.kind === 'notice')).toHaveLength(1);
+  });
+
+  test('a woken turn that errors reads as an error, not as the done of the turn before it', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    await s.sessions.send({ sessionId, text: 'go on' }); // the person's turn, in which the first one creates a session of its own
+    await s.sessions.mcpView.createSession(sessionId, { task: 'A second task', agent: 'autonomous' });
+    const inner = s.claude.conversations.at(-1)!;
+    await vi.waitFor(() => expect(inner.sent).toHaveLength(1));
+    conversation.emit({ kind: 'assistant', text: 'Waiting' }, { kind: 'turn_end', outcome: 'ok' });
+    inner.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(wakesOf(s, sessionId)).toHaveLength(1);
+    conversation.emit({ kind: 'turn_end', outcome: 'error' });
+    expect(await s.sessions.mcpView.waitSessions(me.id, [sessionId], 1000)).toEqual([expect.objectContaining({ id: sessionId, state: 'error' })]);
+  });
+
+  test('a wake the agent does not take is not stored: the creator gets the notice alone', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    me.conversation.send = () => { throw new Error('the pipe is closed'); };
+    conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(wakesOf(s, me.id)).toEqual([]);
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
+    expect(stateOf(s, me.id)).toBe('idle');
+    expect(told(sessionId)).toBe(1);
+  });
+
+  test('a failed preparation says why it stopped, in words that are not the agent\'s answer', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful');
+    s.claude.refuseWith = 'not logged in';
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous' });
+    end(me.conversation);
+    await vi.waitFor(() => expect(wakesOf(s, me.id)).toHaveLength(1));
+    expect(me.conversation.sent[1]).toContain('stopped without finishing its first task. It stopped: ');
+    expect(me.conversation.sent[1]).not.toContain('Its answer');
+    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId, outcome: 'failed', answer: expect.stringMatching(/^It stopped: .*not logged in/) })]);
+  });
+
+  test('a host that starts again over the same database does not wake the creator a second time', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(wakesOf(s, me.id)).toHaveLength(1);
+    const again = delegation(); // its own runners over the same file
+    await again.sessions.resume({ sessionId: me.id });
+    await again.sessions.resume({ sessionId });
+    const [creator, made] = again.claude.conversations;
+    end(creator!);
+    await again.sessions.send({ sessionId, text: 'more' });
+    made!.emit({ kind: 'assistant', text: 'More' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(creator!.sent).toEqual([]);
+    expect(wakesOf(again, me.id)).toHaveLength(1);
+    expect(eventsOf(again, me.id).filter((event) => event.kind === 'notice')).toEqual([]);
   });
 
   test('in the woken turn the creator may create and write to sessions, stop them and start provider runs', async () => {

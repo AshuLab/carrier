@@ -1,3 +1,3 @@
-# The website is its own pnpm project, apart from the engine's.
-allowBuilds:
-  esbuild: false # its binary comes from an optional dependency; no install script is needed
+# The website is its own pnpm project, apart from the engine's: this file makes this folder the root of its install.
+packages:
+  - '.'

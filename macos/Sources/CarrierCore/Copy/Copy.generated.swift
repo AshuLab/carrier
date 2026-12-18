@@ -549,7 +549,7 @@ public enum Copy {
         }
     }
 
-    public enum PieceSample: Sendable { case action; case cancel; case detail; case title; case hint; case tag; case group; case row; case rowDetail; case footer; case add; case accessory; case saveFailed; case fieldFailed; case limit; case value; case show; case empty; case emptyDetail; case longTitle; case longDetail; case longFooter; case longAdd; case longError }
+    public enum PieceSample: Sendable { case action; case cancel; case detail; case title; case hint; case tag; case group; case row; case rowDetail; case footer; case add; case accessory; case saveFailed; case fieldFailed; case limit; case value; case show; case empty; case emptyDetail; case longTitle; case longDetail; case longFooter; case longAdd; case longError; case next; case wait; case finish; case fail; case restart; case changed; case failed }
     public static func pieceSample(which: PieceSample, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .action: return String(localized: "pieceSample.action", bundle: bundle ?? carrierResources, locale: locale)
@@ -576,6 +576,13 @@ public enum Copy {
         case .longFooter: return String(localized: "pieceSample.longFooter", bundle: bundle ?? carrierResources, locale: locale)
         case .longAdd: return String(localized: "pieceSample.longAdd", bundle: bundle ?? carrierResources, locale: locale)
         case .longError: return String(localized: "pieceSample.longError", bundle: bundle ?? carrierResources, locale: locale)
+        case .next: return String(localized: "pieceSample.next", bundle: bundle ?? carrierResources, locale: locale)
+        case .wait: return String(localized: "pieceSample.wait", bundle: bundle ?? carrierResources, locale: locale)
+        case .finish: return String(localized: "pieceSample.finish", bundle: bundle ?? carrierResources, locale: locale)
+        case .fail: return String(localized: "pieceSample.fail", bundle: bundle ?? carrierResources, locale: locale)
+        case .restart: return String(localized: "pieceSample.restart", bundle: bundle ?? carrierResources, locale: locale)
+        case .changed: return String(localized: "pieceSample.changed", bundle: bundle ?? carrierResources, locale: locale)
+        case .failed: return String(localized: "pieceSample.failed", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
 

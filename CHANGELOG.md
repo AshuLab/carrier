@@ -44,6 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   A creator that stops a session it created with `session_stop` is not woken for it.
   A `session_wait` cut off by the end of its turn leaves the answers it had not returned as wakes, and the answer row no longer says they were read in that chat.
 - What the sessions service refuses about a provider run says "provider run", in English and Spanish, and no longer "child session" or "children".
+- The avatars of a group (the kinds of step in a tool group) open on hover with a short spring, one after the other, and what sits beside them moves with them instead of jumping.
 
 ## [0.36.0] - 2026-12-17
 

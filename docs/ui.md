@@ -263,19 +263,19 @@ States: with actions (the words, a quiet capsule button for each action but the 
 Use for: what can be done to a selection, floated at the foot of what it is a selection of: the lines of a file (Copy, Attach to message). It sits on glass over the content and moves nothing. Not for: a notice (that is `AlertView`) or a word that says something was done (that is `Toast`).
 
 ### Twinkle
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: none
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle+macOS.swift` · Web: none
 Takes: nothing.
 States: working (the spark turns a little and dims, 2.4 s a turn); still (a hidden window, Reduce Motion).
 Use for: the spark of thinking at the head of a tool group's line. One Core Animation animation on a layer (`SparkGlyph`). Not for: a spinner (that is `SpinningRing`).
 
 ### SparkGlyph
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: part of `Twinkle`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle+macOS.swift` · Web: part of `Twinkle`
 Takes: `icon`, `size` (at the default text size: it follows the person's setting), `color`, `looking`.
 States: drawn with `Twinkle`.
 Use for: the glyph that turns a little and dims, as a layer drawn in `color`. Not for: an icon that does not move (that is `Glyph`).
 
 ### SparkView
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: part of `Twinkle`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle+macOS.swift` · Web: part of `Twinkle`
 Takes: `size`; `reduceMotion`, `looking`.
 States: drawn with `SparkGlyph`.
 Use for: the AppKit view that holds the spark's layer and stops it by the rings' rule. Not for: a view (that is `Twinkle`).
@@ -287,7 +287,7 @@ States: normal; long (two lines at most).
 Use for: a short word, on glass, that floats over the content for a moment to say that what the person asked for is done and nothing else on screen shows it (Attached to the message, Path copied). It takes no clicks. The owner puts it up and takes it down after about two seconds, and tells VoiceOver (`NSAccessibility.post(.announcementRequested)`), which does not read what appears. Not for: a problem (that is `AlertView`) or a choice (that is a notice with actions).
 
 ### GlowEdge
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: `<GlowEdge>`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge+macOS.swift` · Web: `<GlowEdge>`
 Takes: `color`, `waiting`, `moves`, `cornerRadius`.
 States: working (an arc goes round); waiting (the edge breathes); still (no motion).
 Use for: the glow on a card's edge while an agent works or waits. Both motions are Core Animation layers that the render server runs (`GlowEdgeView`: a conic gradient that turns inside a mask of the edge's stroke, or the stroke breathing), so nothing in the app ticks them; they stop by the rule of the rings (a hidden window, `Viewing`, Reduce Motion). Not for: a progress bar (that is `SegmentedProgress`).
@@ -305,13 +305,13 @@ States: normal; waiting (quiet, with a shimmer); the roll when the text changes 
 Use for: a session's title in the sidebar, which rolls when it changes. Not for: a title that never changes.
 
 ### Shimmer
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Shimmer.swift` · Web: `<Shimmer>` around a text
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Shimmer+macOS.swift` · Web: `<Shimmer>` around a text
 Takes: `active`.
 States: normal; working (a light sweeps over the text).
 Use for: a light over a text that is being written. The light is a layer that Core Animation moves (`Sweep`), masked by the text; still, it rests outside the text. Not for: a spinner.
 
 ### Sweep
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Sweep.swift` · Web: none
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Sweep+macOS.swift` · Web: none
 Takes: `tint`, `period`, `span`, `from`, `to` (the band's width and where its middle starts and ends, as parts of the width).
 States: sweeping; still (it rests at `from`, outside, so it shows nothing).
 Use for: a band of light that goes across what it is masked or clipped by (`Shimmer`, `SkeletonBar`), as one Core Animation animation of `SweepView`.
@@ -319,13 +319,13 @@ It reads `Viewing` in its body and passes it down, because an update of an `NSVi
 Not for: a light that follows live values (that is `DictationIndicator`, which draws it each frame).
 
 ### SweepView
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Sweep.swift` · Web: part of `Sweep`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Sweep+macOS.swift` · Web: part of `Sweep`
 Takes: the same as `Sweep`; `tint`, `reduceMotion`, `looking`.
 States: drawn with `Sweep`.
 Use for: the AppKit view that holds the light, keeps its place in the cycle when the width changes and stops by the rings' rule. Not for: a view (that is `Sweep`).
 
 ### GlowEdgeView
-Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: part of `<GlowEdge>`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge+macOS.swift` · Web: part of `<GlowEdge>`
 Takes: `tint`, `cornerRadius`, `waiting`; `reduceMotion`, `looking`.
 States: drawn with `GlowEdge`.
 Use for: the AppKit view that holds the arc and the breathing edge and stops them by the rings' rule. Not for: a view (that is `GlowEdge`).
@@ -601,25 +601,25 @@ States: some done; all done; more than 20 steps (it stays at 20 segments).
 Use for: a progress bar of separate steps. Not for: a quota (that is `QuotaBar`).
 
 ### SpinningRing
-Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: `<SpinningRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: `<SpinningRing>`
 Takes: `diameter`, `lineWidth`, `color`; `RingLayer` and `RingHostView` are the layer and the AppKit view it is drawn with.
 States: working (the arc turns, still under Reduce Motion or a hidden window); another colour.
 Use for: a ring that turns by one Core Animation animation, for something that runs. Not for: a bar that fills.
 
 ### RingLayer
-Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: part of `<SpinningRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: part of `<SpinningRing>`
 Takes: `diameter`, `lineWidth`, `color`, `animate` (`RingLayer.make`).
 States: drawn with `SpinningRing`.
 Use for: the Core Animation layer of a ring: a faint track and an arc that turns with one animation. Not for: a view (that is `SpinningRing`).
 
 ### RingHostView
-Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: part of `<SpinningRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: part of `<SpinningRing>`
 Takes: `diameter`, `lineWidth`, `color` or a `symbol`; `reduceMotion`.
 States: drawn with `SpinningRing` and `SpinningGlyph`.
 Use for: the AppKit view that holds a `RingLayer` and stops it while nobody can see the window or Reduce Motion is on. Not for: a view (that is `SpinningRing`).
 
 ### LoopHostView
-Kind: Meters · File: `apple/Sources/CarrierUI/Meters/LoopHostView.swift` · Web: none
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/LoopHostView+macOS.swift` · Web: none
 Takes: `windowVisible`, `reduceMotion`, `looking` (what `Viewing` says); a subclass says `setRunning` and `resolveColors`.
 States: running (the window can be seen, someone looks, Reduce Motion is off); still.
 Use for: the base of the AppKit views of a motion that loops (`GlowEdgeView`, `SweepView`, `SparkView`): the rule of the rings plus `Viewing`, the layers that take no clicks, and the loops that the self-test counts.
@@ -634,19 +634,19 @@ Use for: the one place that watches a window's occlusion and closing for a view 
 Not for: deciding whether to animate (that is `ringAnimates`).
 
 ### SpinningGlyph
-Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: `<SpinningGlyph>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: `<SpinningGlyph>`
 Takes: `symbol`, `diameter`.
 States: working.
 Use for: an icon that turns by the ring's rule. Not for: an icon that does not move (that is `Glyph`).
 
 ### WorkingRing
-Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WorkingRing.swift` · Web: `<WorkingRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WorkingRing+macOS.swift` · Web: `<WorkingRing>`
 Takes: `finished`, `background`, `size`, `radius` (a project icon's by default, a smaller one for a Small terminal row); `WorkingRingHostView` is the AppKit view it is drawn with.
 States: working; waiting (cyan); finished (green).
 Use for: the arc that goes round a project icon while an agent works. Not for: a ring on its own (that is `SpinningRing`).
 
 ### WorkingRingHostView
-Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WorkingRing.swift` · Web: part of `<WorkingRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WorkingRing+macOS.swift` · Web: part of `<WorkingRing>`
 Takes: `size`, `radius`; `reduceMotion`, `background`, `finished`.
 States: drawn with `WorkingRing`.
 Use for: the AppKit view that draws the arc round a project icon and stops it by the rings' rule. Not for: a view (that is `WorkingRing`).

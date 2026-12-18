@@ -534,7 +534,7 @@ test('account_list says an Antigravity account cannot be handed a run, and gives
   const { text } = await askAgents({ harness: 'claude', options: { permissionMode: 'default' } }, undefined, listed);
   expect(JSON.parse(text).accounts).toEqual([
     { name: 'claude-edit', harness: 'claude', found: true, runLevel: 1 },
-    { name: 'anti', harness: 'agy', found: true, notOffered: 'Sessions on Antigravity cannot delegate' },
+    { name: 'anti', harness: 'agy', found: true, notOffered: 'Sessions on Antigravity cannot start provider runs' },
   ]);
 });
 
@@ -604,10 +604,10 @@ test('provider_run_start is an actsAsSession tool: a token without act can neith
     expect((await delegate(token, { account: 'a', task: 'x'.repeat(64_000), requestId: 'r'.repeat(64) })).result.isError).toBe(false);
 
     // the words of a refusal reach the agent as they are
-    const refusing = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined, startChild: async () => { throw new ChatRefused('session.children.full', 'This session already has 4 children'); } } as any });
+    const refusing = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined, startChild: async () => { throw new ChatRefused('session.children.full', 'This session already has 4 provider runs'); } } as any });
     try {
       const refused = (await (await fetch(refusing.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'provider_run_start', arguments: { account: 'a', task: 'x' } } }) })).json()) as any;
-      expect(refused.result).toMatchObject({ isError: true, content: [{ text: 'This session already has 4 children' }] });
+      expect(refused.result).toMatchObject({ isError: true, content: [{ text: 'This session already has 4 provider runs' }] });
     } finally {
       await refusing.close();
     }
@@ -627,7 +627,7 @@ test('a delegation tool is listed and callable only while the session may delega
     const start = async () => (await ask('tools/call', { name: 'provider_run_start', arguments: { account: 'codex', task: 'review' } })).result;
 
     expect(await names()).toEqual(['provider_run_start', 'test_whoami']);
-    refusal = 'This session\'s options are off the permission scale, so a child cannot be given a level';
+    refusal = 'This session\'s options are off the permission scale, so a provider run cannot be given a level';
     expect(await names()).toEqual(['test_whoami']); // what reads stays
     expect(await start()).toMatchObject({ isError: true, content: [{ text: refusal }] });
     expect(started).toEqual([]);
@@ -728,7 +728,7 @@ test('the sessions MCP lists exactly the new names, and a call to an old name is
 });
 
 test('a session that may not delegate is not offered session_wait', async () => {
-  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => 'Sessions on gemini cannot delegate' } as any });
+  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => 'Sessions on gemini cannot start provider runs' } as any });
   try {
     const listed = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()) as any;
     expect(listed.result.tools.map((tool: { name: string }) => tool.name)).not.toContain('session_wait');

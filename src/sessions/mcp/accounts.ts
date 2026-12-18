@@ -11,7 +11,7 @@ export const accountList = defineTool({
   name: 'account_list',
   description:
     'Lists the accounts work can go to: each one\'s name, harness, whether it is found, and runLevel, the permission level (0 reads only, 1 changes and asks before each change, 2 edits without asking, 3 acts with no check, the auto mode of Claude only) it would run at as a provider run of this session. ' +
-    'When this session may not delegate (its options are off the permission scale, or its harness is too old), or an account runs on a harness with no permission levels (Antigravity), notOffered says why and there is no runLevel. ' +
+    'When this session may not start provider runs (its options are off the permission scale, or its harness is too old), or an account runs on a harness with no permission levels (Antigravity), notOffered says why and there is no runLevel. ' +
     'Pass models: true to also get each account\'s models and reasoning efforts; it starts each one briefly, so it is slower. host is optional and takes only this session\'s own host.',
   access: 'readsAsSession',
   input: z.strictObject({ models: z.boolean().optional(), host: hostInput }),
@@ -25,7 +25,7 @@ export const accountList = defineTool({
         sessions.agents().map(async ({ name, harness, found }) => {
           const level = callerLevel !== undefined && isScaleHarness(harness) ? childOptions(harness, sessions.agentOptions(name), callerLevel).level : undefined;
           const offered = models ? await listModels(sessions.offer, name, found) : {};
-          return { name, harness, found, ...(level !== undefined && { runLevel: level }), ...(notOffered !== undefined && { notOffered }), ...(notOffered === undefined && !isScaleHarness(harness) && { notOffered: `Sessions on ${harnessLabel(harness)} cannot delegate` }), ...offered };
+          return { name, harness, found, ...(level !== undefined && { runLevel: level }), ...(notOffered !== undefined && { notOffered }), ...(notOffered === undefined && !isScaleHarness(harness) && { notOffered: `Sessions on ${harnessLabel(harness)} cannot start provider runs` }), ...offered };
         }),
       ),
     };

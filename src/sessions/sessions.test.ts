@@ -2621,7 +2621,7 @@ test('a session on an Antigravity agent runs on the agy runner, its options prob
   const { session } = await s.sessions.open({ agent: 'anti', folder: work });
   expect(session).toMatchObject({ harness: 'agy' });
   expect(s.agy.opened.at(-1)!.probe).toBeUndefined();
-  expect(s.sessions.mcpView.delegationRefusal(session.id)).toBe('Sessions on Antigravity cannot delegate');
+  expect(s.sessions.mcpView.delegationRefusal(session.id)).toBe('Sessions on Antigravity cannot start provider runs');
   const parent = await s.parent();
   await expect(s.start(parent.id, 'anti')).rejects.toMatchObject({ code: 'session.delegation.targetOffScale' });
   expect(s.agy.opened).toHaveLength(2); // the probe and the session: the refusal spent nothing
@@ -2651,7 +2651,7 @@ test('a repeated requestId returns the same child whatever the other arguments a
   for (const task of ['two', 'three', 'four']) await s.start(parent.id, 'edit', task);
   expect(s.children()).toHaveLength(4);
   expect(await s.start(parent.id, 'edit', 'again', { requestId: 'r1' })).toEqual(first); // before the cap
-  await expect(s.start(parent.id, 'edit', 'five', { requestId: 'r2' })).rejects.toThrow(/already has 4 children/);
+  await expect(s.start(parent.id, 'edit', 'five', { requestId: 'r2' })).rejects.toThrow(/already has 4 provider runs/);
   expect(s.children()).toHaveLength(4);
   // the same request id under another parent is another request
   const other = await s.parent();
@@ -2755,13 +2755,13 @@ test('a parent is not archived or deleted while a child is still opening, and th
   const release = gatedOpen(s);
   const pending = s.start(parent.id, 'edit', 'x');
   await vi.waitFor(() => expect(s.children()).toHaveLength(1));
-  await expect(s.sessions.archive({ sessionId: parent.id, archived: true })).rejects.toThrow(/A child of this session is starting.*archive it/);
-  await expect(s.sessions.delete({ sessionId: parent.id })).rejects.toThrow(/A child of this session is starting.*delete it/);
+  await expect(s.sessions.archive({ sessionId: parent.id, archived: true })).rejects.toThrow(/A provider run of this session is starting.*archive it/);
+  await expect(s.sessions.delete({ sessionId: parent.id })).rejects.toThrow(/A provider run of this session is starting.*delete it/);
   release();
   const { childId } = await pending;
   expect(rows('sessions').find((found) => found.id === parent.id)!.archived).toBe(0);
   expect(s.sessions.mcpView.live(childId)).toBe(true);
-  await expect(s.sessions.archive({ sessionId: parent.id, archived: true })).rejects.toThrow(/A child of this session is working/); // once opened, the usual refusal
+  await expect(s.sessions.archive({ sessionId: parent.id, archived: true })).rejects.toThrow(/A provider run of this session is working/); // once opened, the usual refusal
 });
 
 test('each refusal of provider_run_start answers with words and leaves nothing behind', async () => {
@@ -2800,7 +2800,7 @@ test('a child cannot start children of its own', async () => {
   const s = delegation();
   const parent = await s.parent();
   const { childId } = await s.start(parent.id, 'edit');
-  await expect(s.start(childId, 'edit')).rejects.toThrow(/cannot start children/);
+  await expect(s.start(childId, 'edit')).rejects.toThrow(/cannot start provider runs/);
   expect(s.children()).toHaveLength(1);
 });
 
@@ -3274,7 +3274,7 @@ test('a parent archived right after its run ended is refused as busy: the wake t
 test('deleting a parent is refused while a child works, leaving the family and its worktree, then removes the worktree and deletes the children and the parent', async () => {
   const f = await family();
   f.childConversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
-  await expect(f.sessions.delete({ sessionId: f.parent.id })).rejects.toThrow(/A child of this session is waiting for an approval/);
+  await expect(f.sessions.delete({ sessionId: f.parent.id })).rejects.toThrow(/A provider run of this session is waiting for an approval/);
   expect(f.parentConversation.closed).toBe(false); // nothing was closed before the refusal
   expect(existsSync(f.workspace.path)).toBe(true);
   expect(f.rowOf(f.childId)).toBeDefined();
@@ -4293,7 +4293,7 @@ describe('reaching other sessions', () => {
     const me = await asked(s);
     const { childId } = await s.start(me.id, 'edit');
     await expect(s.sessions.mcpView.createSession(childId, { task: 'x' })).rejects.toMatchObject({ code: 'session.drive.child' });
-    expect(() => s.sessions.mcpView.listSessions(childId)).toThrow('A child session cannot list the other sessions');
+    expect(() => s.sessions.mcpView.listSessions(childId)).toThrow('A provider run cannot list the other sessions');
     await expect(s.sessions.mcpView.sendToSession(me.id, idle.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.unknown' });
     await expect(s.sessions.mcpView.stopSession(me.id, idle.id)).rejects.toMatchObject({ code: 'session.unknown' });
   });

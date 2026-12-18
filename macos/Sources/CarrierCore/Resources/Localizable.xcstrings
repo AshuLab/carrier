@@ -90373,13 +90373,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child session cannot start children of its own"
+            "value": "A provider run cannot start provider runs of its own"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión hija no puede iniciar hijas propias"
+            "value": "Una ejecución de proveedor no puede iniciar ejecuciones de proveedor propias"
           }
         }
       }
@@ -90390,13 +90390,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be archived"
+            "value": "This provider run belongs to its parent session and cannot be archived"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede archivar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede archivar"
           }
         }
       }
@@ -90407,13 +90407,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be deleted"
+            "value": "This provider run belongs to its parent session and cannot be deleted"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede eliminar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede eliminar"
           }
         }
       }
@@ -90424,13 +90424,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be forked"
+            "value": "This provider run belongs to its parent session and cannot be forked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede hacer un fork de ella"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede hacer un fork de ella"
           }
         }
       }
@@ -90441,13 +90441,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be changed"
+            "value": "This provider run belongs to its parent session and cannot be changed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede cambiar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede cambiar"
           }
         }
       }
@@ -90458,13 +90458,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be renamed"
+            "value": "This provider run belongs to its parent session and cannot be renamed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede renombrar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede renombrar"
           }
         }
       }
@@ -90475,13 +90475,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be restored"
+            "value": "This provider run belongs to its parent session and cannot be restored"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede restaurar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede restaurar"
           }
         }
       }
@@ -90492,13 +90492,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be resumed"
+            "value": "This provider run belongs to its parent session and cannot be resumed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede reanudar"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede reanudar"
           }
         }
       }
@@ -90509,13 +90509,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be retitled"
+            "value": "This provider run belongs to its parent session and cannot be retitled"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se le puede cambiar el título"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se le puede cambiar el título"
           }
         }
       }
@@ -90526,13 +90526,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be sent a message"
+            "value": "This provider run belongs to its parent session and cannot be sent a message"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se le puede enviar un mensaje"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se le puede enviar un mensaje"
           }
         }
       }
@@ -90543,13 +90543,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be given other options"
+            "value": "This provider run belongs to its parent session and cannot be given other options"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se le pueden dar otras opciones"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se le pueden dar otras opciones"
           }
         }
       }
@@ -90560,13 +90560,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session belongs to its parent session and cannot be switched to another agent"
+            "value": "This provider run belongs to its parent session and cannot be switched to another agent"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión pertenece a su sesión madre y no se puede cambiar a otro agente"
+            "value": "Esta ejecución de proveedor pertenece a su sesión madre y no se puede cambiar a otro agente"
           }
         }
       }
@@ -90577,13 +90577,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for an approval; interrupt or close it first, then %1$@ the session"
+            "value": "A provider run of this session is waiting for an approval; interrupt or close it first, then %1$@ the session"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está esperando una aprobación; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
+            "value": "Una ejecución de proveedor de esta sesión está esperando una aprobación; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
           }
         }
       }
@@ -90594,13 +90594,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is working; interrupt or close it first, then %1$@ the session"
+            "value": "A provider run of this session is working; interrupt or close it first, then %1$@ the session"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está trabajando; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
+            "value": "Una ejecución de proveedor de esta sesión está trabajando; interrúmpela o ciérrala primero y luego vuelve a intentarlo (%1$@)"
           }
         }
       }
@@ -90611,13 +90611,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is starting; try again in a moment, then archive it"
+            "value": "A provider run of this session is starting; try again in a moment, then archive it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está arrancando; inténtalo de nuevo en un momento y luego archívala"
+            "value": "Una ejecución de proveedor de esta sesión está arrancando; inténtalo de nuevo en un momento y luego archívala"
           }
         }
       }
@@ -90628,13 +90628,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is starting; try again in a moment, then delete it"
+            "value": "A provider run of this session is starting; try again in a moment, then delete it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está arrancando; inténtalo de nuevo en un momento y luego elimínala"
+            "value": "Una ejecución de proveedor de esta sesión está arrancando; inténtalo de nuevo en un momento y luego elimínala"
           }
         }
       }
@@ -90645,13 +90645,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is starting; try again in a moment"
+            "value": "A provider run of this session is starting; try again in a moment"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión está arrancando; inténtalo de nuevo en un momento"
+            "value": "Una ejecución de proveedor de esta sesión está arrancando; inténtalo de nuevo en un momento"
           }
         }
       }
@@ -90662,7 +90662,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for %#@count@; stop %#@count2@ first, then archive the session"
+            "value": "A provider run of this session is waiting for %#@count@; stop %#@count2@ first, then archive the session"
           },
           "substitutions": {
             "count": {
@@ -90710,7 +90710,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión espera %#@count@; detén %#@count2@ primero y luego archiva la sesión"
+            "value": "Una ejecución de proveedor de esta sesión espera %#@count@; detén %#@count2@ primero y luego archiva la sesión"
           },
           "substitutions": {
             "count": {
@@ -90763,7 +90763,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for %#@count@; stop %#@count2@ first, then delete the session"
+            "value": "A provider run of this session is waiting for %#@count@; stop %#@count2@ first, then delete the session"
           },
           "substitutions": {
             "count": {
@@ -90811,7 +90811,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión espera %#@count@; detén %#@count2@ primero y luego elimina la sesión"
+            "value": "Una ejecución de proveedor de esta sesión espera %#@count@; detén %#@count2@ primero y luego elimina la sesión"
           },
           "substitutions": {
             "count": {
@@ -90864,7 +90864,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child of this session is waiting for %#@count@; stop %#@count2@ first"
+            "value": "A provider run of this session is waiting for %#@count@; stop %#@count2@ first"
           },
           "substitutions": {
             "count": {
@@ -90912,7 +90912,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hija de esta sesión espera %#@count@; detén %#@count2@ primero"
+            "value": "Una ejecución de proveedor de esta sesión espera %#@count@; detén %#@count2@ primero"
           },
           "substitutions": {
             "count": {
@@ -90965,7 +90965,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session already has %1$lld children working or waiting for an approval; start another when one of them has finished"
+            "value": "This session already has %1$lld provider runs working or waiting for an approval; start another when one of them has finished"
           }
         },
         "es": {
@@ -90982,13 +90982,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg hija trabajando o esperando"
+                      "value": "%arg ejecución de proveedor trabajando o esperando"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg hijas trabajando o esperando"
+                      "value": "%arg ejecuciones de proveedor trabajando o esperando"
                     }
                   }
                 }
@@ -91055,13 +91055,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session's options are off the permission scale, so a child cannot be given a level"
+            "value": "This session's options are off the permission scale, so a provider run cannot be given a level"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las opciones de esta sesión están fuera de la escala de permisos, así que no se le puede dar un nivel a una hija"
+            "value": "Las opciones de esta sesión están fuera de la escala de permisos, así que no se le puede dar un nivel a una ejecución de proveedor"
           }
         }
       }
@@ -91072,13 +91072,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The session cannot delegate with those permissions"
+            "value": "This session cannot start a provider run with those permissions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sesión no puede delegar con esos permisos"
+            "value": "Esta sesión no puede iniciar una ejecución de proveedor con esos permisos"
           }
         }
       }
@@ -91089,13 +91089,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so a session cannot delegate to it"
+            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so a provider run cannot be started on it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que una sesión no puede delegarle"
+            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que no se puede iniciar en él una ejecución de proveedor"
           }
         }
       }
@@ -91140,13 +91140,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child session cannot create or drive sessions"
+            "value": "A provider run cannot create or drive sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión hija no puede crear ni manejar sesiones"
+            "value": "Una ejecución de proveedor no puede crear ni manejar sesiones"
           }
         }
       }
@@ -91361,13 +91361,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A child session cannot list the other sessions"
+            "value": "A provider run cannot list the other sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión hija no puede listar las otras sesiones"
+            "value": "Una ejecución de proveedor no puede listar las otras sesiones"
           }
         }
       }
@@ -91847,13 +91847,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The session that asked for this child no longer exists"
+            "value": "The session that asked for this provider run no longer exists"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sesión que pidió esta hija ya no existe"
+            "value": "La sesión que pidió esta ejecución de proveedor ya no existe"
           }
         }
       }

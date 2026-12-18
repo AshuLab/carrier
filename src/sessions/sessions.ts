@@ -273,7 +273,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const childActions = { switchAgent: 'switched to another agent', resume: 'resumed', send: 'sent a message', setOption: 'given other options', archive: 'archived', restore: 'restored', rename: 'renamed', retitle: 'retitled', delete: 'deleted', fork: 'forked' };
   /** Refuses, in words, a request that treats a child as a conversation of the person's: it belongs to its parent session (ADR 0033). An unknown session is refused as `row` does. */
   const refuseChild = (sessionId: string, action: keyof typeof childActions) => {
-    if (row(sessionId).parentSessionId !== null) throw new ChatRefused('session.child.owned', `This session belongs to its parent session and cannot be ${childActions[action]}`, { action });
+    if (row(sessionId).parentSessionId !== null) throw new ChatRefused('session.child.owned', `This provider run belongs to its parent session and cannot be ${childActions[action]}`, { action });
   };
   /** The options a session has now: its live conversation's, else the ones stored. */
   const optionsOf = (sessionId: string, stored: Record<string, string> | null) => {
@@ -1092,18 +1092,18 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     notSwitching(sessionId);
     if (row(sessionId).state === 'preparing' || restoring.has(sessionId)) throw new ChatRefused('session.preparing', `This session is being prepared; wait for it to finish, then ${verb} it`, { action: verb });
     const family = [sessionId, ...kidsOf(sessionId)];
-    if (family.some((id) => opening.has(id))) throw new ChatRefused('session.childStarting', `A child of this session is starting; try again in a moment, then ${verb} it`, { action: verb });
+    if (family.some((id) => opening.has(id))) throw new ChatRefused('session.childStarting', `A provider run of this session is starting; try again in a moment, then ${verb} it`, { action: verb });
     const refuseAgentWork = (id: string) => {
       const waiting = lives.get(id)?.background.filter((task) => task.agentWork).length ?? 0;
       if (waiting > 0) {
         const tasks = waiting === 1 ? ['a background task', 'it'] : ['background tasks', 'them'];
         if (id === sessionId) throw new ChatRefused('session.tasksRunning', `This session is waiting for ${tasks[0]}; stop ${tasks[1]} first, then ${verb} it`, { count: waiting, action: verb });
-        throw new ChatRefused('session.childTasksRunning', `A child of this session is waiting for ${tasks[0]}; stop ${tasks[1]} first, then ${verb} the session`, { count: waiting, action: verb });
+        throw new ChatRefused('session.childTasksRunning', `A provider run of this session is waiting for ${tasks[0]}; stop ${tasks[1]} first, then ${verb} the session`, { count: waiting, action: verb });
       }
     };
     const refuseBusy = (id: string) => {
       const state = lives.get(id)?.state;
-      if (state !== undefined && state !== 'idle') throw new ChatRefused(id === sessionId ? 'session.busy' : 'session.childBusy', `${id === sessionId ? 'This session' : 'A child of this session'} is ${state === 'working' ? 'working' : 'waiting for an approval'}; interrupt or close it first, then ${verb} ${id === sessionId ? 'it' : 'the session'}`, { state, action: verb });
+      if (state !== undefined && state !== 'idle') throw new ChatRefused(id === sessionId ? 'session.busy' : 'session.childBusy', `${id === sessionId ? 'This session' : 'A provider run of this session'} is ${state === 'working' ? 'working' : 'waiting for an approval'}; interrupt or close it first, then ${verb} ${id === sessionId ? 'it' : 'the session'}`, { state, action: verb });
     };
     for (const id of family) refuseAgentWork(id);
     for (const id of family) refuseBusy(id);
@@ -1807,7 +1807,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const delegationReasonOf = (sessionId: string): Reason | undefined => {
     if (!exists(sessionId)) return { code: 'session.gone', words: 'This session no longer exists' };
     const found = row(sessionId);
-    if (found.parentSessionId !== null) return { code: 'session.child.cannotDelegate', words: 'A child session cannot start children of its own' };
+    if (found.parentSessionId !== null) return { code: 'session.child.cannotDelegate', words: 'A provider run cannot start provider runs of its own' };
     const words = delegationRefusal(found.harness, optionsOf(sessionId, found.options), lives.get(sessionId)?.conversation.appServerVersion);
     return words === undefined ? undefined : { code: 'session.delegation.refused', words }; // levels.ts words it for the agent and carries no code or parameters yet
   };
@@ -1837,7 +1837,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (listAgents().find((candidate) => candidate.name === agent)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${agent}" is not found on this machine`, { agent });
     const launch = launchOf(chosen);
     // the child's level is its harness's own scale: said before anything is spent on starting or probing it
-    if (!isScaleHarness(launch.harness)) throw new ChatRefused('session.delegation.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(launch.harness)}, which has no permission levels, so a session cannot delegate to it`, { agent, harness: harnessLabel(launch.harness) });
+    if (!isScaleHarness(launch.harness)) throw new ChatRefused('session.delegation.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(launch.harness)}, which has no permission levels, so a provider run cannot be started on it`, { agent, harness: harnessLabel(launch.harness) });
     const folder = await folderOf(parent);
     if (model !== undefined) await checkModel(agent, model);
     if (effort !== undefined) await checkEffort(agent, effort);
@@ -1851,10 +1851,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const plan = delegationRefusalOf(parentId) === undefined ? childPlan(parentId, chosen, launch.harness) : undefined;
     if (plan === undefined) {
       const refused = delegationReasonOf(parentId);
-      throw refused === undefined ? new ChatRefused('session.delegation.offScale', 'This session\'s options are off the permission scale, so a child cannot be given a level') : refusedFor(refused);
+      throw refused === undefined ? new ChatRefused('session.delegation.offScale', 'This session\'s options are off the permission scale, so a provider run cannot be given a level') : refusedFor(refused);
     }
     const running = db.select({ n: count() }).from(sessions).where(and(eq(sessions.parentSessionId, parentId), inArray(sessions.state, ['working', 'waiting_approval']))).get()?.n ?? 0;
-    if (running >= MAX_RUNNING_CHILDREN) throw new ChatRefused('session.childrenLimit', `This session already has ${MAX_RUNNING_CHILDREN} children working or waiting for an approval; start another when one of them has finished`, { limit: MAX_RUNNING_CHILDREN });
+    if (running >= MAX_RUNNING_CHILDREN) throw new ChatRefused('session.childrenLimit', `This session already has ${MAX_RUNNING_CHILDREN} provider runs working or waiting for an approval; start another when one of them has finished`, { limit: MAX_RUNNING_CHILDREN });
     const options = { ...plan.options, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const now = clock.now();
     const childId = randomUUID();
@@ -1867,7 +1867,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       try {
         conversation = await openConversation(launch, { folder, options, child: true, mcp: issued.args });
         for (const [id, value] of Object.entries(options)) checkOption(conversation.options, id, value);
-        if (!exists(parentId) || deleting.has(parentId) || row(parentId).archived) throw new ChatRefused('session.parentGone', 'The session that asked for this child no longer exists');
+        if (!exists(parentId) || deleting.has(parentId) || row(parentId).archived) throw new ChatRefused('session.parentGone', 'The session that asked for this provider run no longer exists');
         deliver(childId, attach(childId, conversation, issued.invocationId), task, task);
       } catch (error) {
         if (lives.has(childId)) await close({ sessionId: childId }); // attached, and the task could not be sent
@@ -2015,7 +2015,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /** The person's other sessions as an agent sees them; a child sees none. */
   function listSessions(callerId: string) {
-    if (row(callerId).parentSessionId !== null) throw new ChatRefused('session.list.child', 'A child session cannot list the other sessions');
+    if (row(callerId).parentSessionId !== null) throw new ChatRefused('session.list.child', 'A provider run cannot list the other sessions');
     const reaches = new Set(reachesOf(callerId));
     return db.select().from(sessions).where(and(isNull(sessions.parentSessionId), eq(sessions.archived, false))).orderBy(desc(sessions.lastActiveAt)).limit(LISTED_SESSIONS + 1).all()
       .filter((found) => found.id !== callerId)
@@ -2026,7 +2026,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** The level of the session that asks to create, write or stop, refused where ADR 0090 does. */
   const actingLevel = (callerId: string): Level => {
     const caller = row(callerId);
-    if (caller.parentSessionId !== null) throw new ChatRefused('session.drive.child', 'A child session cannot create or drive sessions');
+    if (caller.parentSessionId !== null) throw new ChatRefused('session.drive.child', 'A provider run cannot create or drive sessions');
     if (lives.get(callerId)?.turn?.byPerson !== true) throw new ChatRefused('session.drive.notThePersons', 'Only a turn that a message of the person started can create, write to or stop a session');
     const level = isScaleHarness(caller.harness) ? levelOf(caller.harness, optionsOf(callerId, caller.options)) : undefined;
     if (level === undefined) throw new ChatRefused('session.drive.offScale', 'This session\'s options are off the permission scale, so it cannot create or drive sessions');

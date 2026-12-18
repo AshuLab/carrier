@@ -7,7 +7,7 @@
 
 `session_create` opens the new session in the folder of its creator (`caller.worktreeBase ?? caller.folder`), and the agent has no tool that lists the projects.
 A person who tells an agent "start a session in project X to do Y" gets nothing: the session is opened by hand, or the agent improvises with a shell.
-A session that belongs to no project, a scratch session ([0105](0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)), has no folder worth sharing with the sessions it creates, so for it the gap is a blocker and not a nuisance.
+A session that belongs to no project, a scratch session (a session with no project, planned), has no folder worth sharing with the sessions it creates, so for it the gap is a blocker and not a nuisance.
 Naming where another agent runs is also the strongest thing an agent can ask of the host: it decides which files that agent can touch and which project actions run when the session is prepared.
 
 ## Decision
@@ -19,7 +19,7 @@ A folder that exists but is not an entry is never accepted.
 A name that two entries share is refused with `project.ambiguous` and the folders in question, and the agent repeats the call with a folder.
 A project whose folder is gone is listed as such and refused on a create.
 A hidden project (hidden from the pickers) is not listed and still resolves by its exact folder, since it is a registered project and hiding it was a tidy-up, not a secret.
-With no `project` the call does what it does today, except for a scratch session, which creates another scratch session.
+With no `project` the call does what it does today.
 
 Everything else about a created session stays as [0089](0089-an-agent-reaches-another-session-only-when-the-person-named-it.md), [0090](0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) and [0100](0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md) have it: only a turn the person started may create, the level is the higher of the creator's and the person's default for that agent, at most four created sessions work at once, and there is no approval card ([0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
 In a repository the session gets its own worktree cut from the default branch, as today; elsewhere it shares the folder.
@@ -43,4 +43,4 @@ A project is its folder ([0041](../projects/0041-a-project-is-an-entry-of-projec
 An agent can start work in any registered project of the host, hidden ones included when it knows the folder, at a level it already has or the person's default.
 The reach of an agent grows from its own folder to the list of projects, which is the point and the cost.
 No client protocol changes: the tools reach the agent through the MCP, and `instructions.ts` has to name `project_list` or its test fails.
-`project.unknown` and `project.ambiguous` are refusals with codes and their English words ([0055](../design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)).
+`project.unknown`, `project.ambiguous` and `project.folderGone` are refusals with codes and their English words ([0055](../design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)).

@@ -8,7 +8,7 @@ Source: AshuLab/carrier#2054
 A person who tells an agent "start a session in project X and do Y" does not get it.
 `session_create` opens the new session in the folder of the session that asks (`createSession` takes `caller.worktreeBase ?? caller.folder`), and the agent has no tool that says which projects exist: the sessions MCP lists sessions, accounts, capabilities and provider runs, and no project.
 So the person opens the session by hand, or the agent improvises with a shell, which is exactly what the sessions between sessions work was meant to end.
-It hurts in ordinary use today, and it is a blocker for [scratch sessions](scratch-sessions.md), which have no project folder of their own to share.
+It hurts in ordinary use today, and it is a blocker for scratch sessions (planned, in their own epic), which have no project folder of their own to share.
 Diego asked for it on 2026-12-18 as a must for normal use, beyond the scratch case.
 
 ## Solution
@@ -43,7 +43,7 @@ The card the Mac chat draws for a created session says where it works ("In this 
 4. A shared name asks for the folder - done when two entries with one name return `project.ambiguous` with both folders, and the folder resolves it - seam: `mcp.test.ts`.
 5. A hidden project resolves by its exact folder and never by name - done when the folder of a hidden entry creates the session and its name returns `project.unknown` - seam: `mcp.test.ts`.
 6. Without `project` nothing changes - done when the existing `session_create` tests pass untouched - seam: the existing `mcp.test.ts` and `sessions.test.ts` cases.
-7. Permission is the one of any created session - done when a session created in a project starts at the level 0100 gives, counts toward the four at once, needs no approval and is refused for a turn the person did not start - seam: `sessions.test.ts` and `levels.test.ts`.
+7. Permission is the one of any created session - done when a session created in a project starts at the level 0100 gives, counts toward the four at once, needs no approval and is refused for a turn the person did not start - seam: `sessions.test.ts`.
 8. The project's actions run at the preparation - done when a project with an action runs it for a session created in it - seam: `sessions.test.ts` over the fake shell (`shell-effects.test.ts` pattern).
 9. The agent is told - done when the instructions name `project_list` and `project` and `session_create`'s description no longer says "in this repository" - seam: `instructions.test.ts`.
 10. The docs follow - done when the sessions-between-sessions spec, the glossary, the CHANGELOG and `docs/macos/chat.md` say it - no tests: prose.

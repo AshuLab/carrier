@@ -89868,7 +89868,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varios proyectos se llaman \"%1$@\"; repetí la llamada con la carpeta de uno como project: %2$@"
+            "value": "Varios proyectos se llaman \"%1$@\"; repite la llamada con la carpeta de uno como project: %2$@"
           }
         }
       }
@@ -90514,7 +90514,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay ningún proyecto registrado con el nombre o la carpeta \"%1$@\"; listalos con project_list"
+            "value": "No hay ningún proyecto registrado con el nombre o la carpeta \"%1$@\"; lístalos con project_list"
           }
         }
       }

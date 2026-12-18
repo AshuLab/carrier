@@ -40,7 +40,7 @@ test('the instructions say when to pass project, to find it with project_list, a
   const text = chatInstructions({ mcp: true });
   expect(text).toContain('`project` of `session_create` only when the person names a project');
   expect(text).toContain('find its name with `project_list`');
-  for (const code of ['project.unknown', 'project.ambiguous', 'project.folderGone']) expect(text).toContain(code);
+  for (const words of ['the project is not registered', 'two projects share its name', 'its folder is gone']) expect(text).toContain(words);
   expect(text).toContain('tell the person and do not work around it');
   expect(chatInstructions({ mcp: true, child: true })).not.toContain('`project`');
 });
@@ -48,7 +48,8 @@ test('the instructions say when to pass project, to find it with project_list, a
 test('session_create opens in the named project, or as before when none is named, and no longer says in this repository', () => {
   const create = mcpTools.find((tool) => tool.name === 'session_create')!;
   expect(create.description).not.toContain('in this repository');
-  expect(create.description).toContain('in the project project names, or in this session\'s repository when none is named');
+  expect(create.description).toContain('in the project project names or else in this session\'s repository');
+  expect(create.description).toContain('the folder itself when it is not');
 });
 
 test('the instructions name none of the old tools', () => {

@@ -27,7 +27,7 @@ export const sessionList = defineTool({
 export const sessionCreate = defineTool({
   name: 'session_create',
   description:
-    'Creates a new session the person sees in their list and can go on with, in a worktree of its own, in the project project names, or in this session\'s repository when none is named, with the task as its first message, and answers its id at once. ' +
+    'Creates a new session the person sees in their list and can go on with, in the project project names or else in this session\'s repository (a worktree of its own when that is a git repository, the folder itself when it is not), with the task as its first message, and answers its id at once. ' +
     'Only when the person asks for a new session; to hand a task to another account and wait for its answer, use provider_run_start. ' +
     'It runs on this session\'s account unless account names another (see account_list), and starts at the higher of this session\'s permission and the person\'s default for that account. Pass model and effort only when the person asked for them. host is optional and takes only this session\'s own host. ' +
     'When its first task ends, well or not, you are woken once with its answer, as a message from that session\'s agent; to wait for several sessions at once, use session_wait. At most four created sessions can be working at once.',
@@ -36,7 +36,7 @@ export const sessionCreate = defineTool({
   input: z.strictObject({ task: z.string().min(1).max(chatCaps.message), host: hostInput, account: name.optional(), model: name.optional(), effort: name.optional(), project: z.string().min(1).max(1000).optional().describe('The name of a project of project_list, or its exact folder. Without it the session is created in this session\'s repository.'), requestId }),
   handler: ({ host, account, project, ...args }, { sessionId, sessions }) => {
     ownHostOnly(host, sessions.host);
-    return sessions.createSession(sessionId, { ...args, ...(account !== undefined && { agent: account }), ...(project !== undefined && { projectFolder: resolveProject(project) }) });
+    return sessions.createSession(sessionId, { ...args, ...(account !== undefined && { agent: account }), ...(project !== undefined && { projectFolder: () => resolveProject(project) }) });
   },
 });
 

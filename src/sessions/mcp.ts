@@ -113,8 +113,8 @@ export type McpSessions = {
   startChild(parentId: string, args: { agent: string; task: string; model?: string; effort?: string; requestId?: string }): Promise<{ childId: string }>;
   /** The person's other sessions, and whether this one reaches each; refused to a child. */
   listSessions(sessionId: string): { id: string; title: string; repository: string; agent: string; state: string; reachable: boolean }[];
-  /** Creates a user session for the caller (ADR 0090), in `projectFolder` (a registered project's, already resolved) or else the caller's own folder; refuses with words. */
-  createSession(sessionId: string, args: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string; requestId?: string }): Promise<{ sessionId: string }>;
+  /** Creates a user session for the caller (ADR 0090), in `projectFolder` (a registered project's folder, or a function that resolves it and that the session calls once nothing else refuses the call) or else the caller's own folder; refuses with words. */
+  createSession(sessionId: string, args: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string }): Promise<{ sessionId: string }>;
   /** Sends a message to a session the caller reaches; refuses with words. */
   sendToSession(sessionId: string, targetId: string, args: { message: string; requestId?: string }): Promise<{ sent: true }>;
   /** Stops what a session the caller reaches is doing. */

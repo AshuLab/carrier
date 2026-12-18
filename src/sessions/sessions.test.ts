@@ -5163,6 +5163,7 @@ describe('reaching other sessions', () => {
     expect(row(sessionId).folder).not.toBe(project);
     expect(row(sessionId).folder).not.toBe(realpathSync(work));
     expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto' }); // the person's default for that agent, over the creator's `default`
+    expect(row(me.id).state).not.toBe('waiting_approval'); // no approval card for the call
     for (let n = 0; n < 3; n++) await s.sessions.mcpView.createSession(me.id, { task: `task ${n}`, projectFolder: project });
     await expect(s.sessions.mcpView.createSession(me.id, { task: 'one more', projectFolder: project })).rejects.toMatchObject({ code: 'session.createdLimit' });
     await expect(s.sessions.mcpView.createSession(sessionId, { task: 'x', projectFolder: project })).rejects.toMatchObject({ code: 'session.drive.notThePersons' }); // the created one's own turn is not the person's
@@ -5175,6 +5176,23 @@ describe('reaching other sessions', () => {
     const before = count();
     await expect(s.sessions.mcpView.createSession(idle.id, { task: 'x', projectFolder: project })).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
     expect(count()).toBe(before);
+  });
+
+  test('the project is resolved after the replay of a seen request and after the turn check, so a retry answers with the session it made and a turn that is not the person\'s is refused for that', async () => {
+    const { s, me, project } = await inProject({ repository: true });
+    const resolve = vi.fn(() => project);
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', projectFolder: resolve, requestId: 'req-1' });
+    expect(resolve).toHaveBeenCalledTimes(1);
+    // the project was removed meanwhile: the retry is answered from before and never asks the project again
+    const gone = vi.fn(() => { throw new ChatRefused('project.unknown', 'gone'); });
+    await expect(s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', projectFolder: gone, requestId: 'req-1' })).resolves.toEqual({ sessionId });
+    expect(gone).not.toHaveBeenCalled();
+    // a turn the person did not start learns nothing about the registered projects
+    const idle = await s.parent();
+    await expect(s.sessions.mcpView.createSession(idle.id, { task: 'x', projectFolder: gone })).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
+    expect(gone).not.toHaveBeenCalled();
+    // a project refused creates nothing
+    await expect(s.sessions.mcpView.createSession(me.id, { task: 'y', projectFolder: gone })).rejects.toMatchObject({ code: 'project.unknown' });
   });
 
   test('a session created in a project that is not a repository shares its folder', async () => {

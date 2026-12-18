@@ -799,7 +799,8 @@ test('project_list lists the entries of projects.json at each call, without the 
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'pl-')));
   vi.stubEnv('CARRIER_HOME', root);
   const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
-  const own = await startMcpServer({ registry, tools: [projectList], sessions: { host: 'box', exists: () => true, live: () => true } as any });
+  let delegationRefusal: string | undefined;
+  const own = await startMcpServer({ registry, tools: [projectList], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => delegationRefusal } as any });
   try {
     const repo = join(root, 'repo');
     const plain = join(root, 'plain');
@@ -830,6 +831,12 @@ test('project_list lists the entries of projects.json at each call, without the 
     writeFileSync(join(root, 'projects.json'), '{ nope');
     expect((await ask()).result.isError).toBe(true);
     expect((await ask({ host: 'elsewhere' })).result.isError).toBe(true);
+    // where session_create is not offered (a provider run, a mode that does not delegate) the list is neither listed nor answered
+    write([{ path: plain, name: 'Only', origin: 'added' }]);
+    delegationRefusal = 'A provider run cannot delegate';
+    expect((await ask()).result).toEqual({ content: [{ type: 'text', text: 'A provider run cannot delegate' }], isError: true });
+    const listed = await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) })).json() as any;
+    expect(listed.result.tools.map((tool: { name: string }) => tool.name)).not.toContain('project_list');
   } finally {
     await own.close();
     vi.unstubAllEnvs();
@@ -839,6 +846,7 @@ test('project_list lists the entries of projects.json at each call, without the 
 
 test('project_list is a reading tool of the session, like session_list and account_list', () => {
   expect(projectList.access).toBe(sessionList.access);
+  expect(projectList.delegation).toBe(true); // offered only where session_create is: a provider run is served neither
   expect(mcpTools).toContain(projectList);
 });
 
@@ -849,7 +857,7 @@ test('session_create resolves project against projects.json at each call: a list
   vi.stubEnv('CARRIER_HOME', root);
   const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
   const created: unknown[] = [];
-  const own = await startMcpServer({ registry, tools: [sessionCreate], sessions: { ...store, createSession: async (...args: unknown[]) => (created.push(args), { sessionId: 'new-1' }) } });
+  const own = await startMcpServer({ registry, tools: [sessionCreate], sessions: { ...store, createSession: async (id: string, args: { projectFolder?: string | (() => string) }) => (created.push([id, { ...args, ...(typeof args.projectFolder === 'function' && { projectFolder: args.projectFolder() }) }]), { sessionId: 'new-1' }) } });
   try {
     const [app, other, twin, tucked, loose] = ['app', 'other', 'twin', 'tucked', 'loose'].map((name) => join(root, name)) as [string, string, string, string, string];
     for (const folder of [app, other, twin, tucked, loose]) mkdirSync(folder);
@@ -868,7 +876,7 @@ test('session_create resolves project against projects.json at each call: a list
     created.length = 0;
     write([{ path: other, origin: 'created' }]);
     expect(await refused('App')).toEqual({ content: [{ type: 'text', text: 'There is no registered project named or located at "App"; list them with project_list' }], isError: true });
-    for (const project of [app, loose, 'nothing', `${other}/`, join(other, '..', 'app')]) expect((await refused(project)).isError, project).toBe(true);
+    for (const project of [app, loose, 'nothing', `${other}/`, join(other, '..', 'app')]) expect((await refused(project)).content[0].text, project).toBe(`There is no registered project named or located at "${project}"; list them with project_list`);
     expect(created).toEqual([]);
 
     // two entries with one name: the answer carries both folders, and one of them resolves it

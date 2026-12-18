@@ -21,7 +21,7 @@ const tools = (child: boolean) =>
       : [
           '- `session_list`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.',
           '- `project_list`: the projects registered on this host, with their folders and tags.',
-          '- Pass the `project` of `session_create` only when the person names a project ("start a session in project X"); without it the session opens in this session\'s repository. When you are not sure of its name, find its name with `project_list`. A refusal (`project.unknown`, `project.ambiguous`, `project.folderGone`) is the host\'s answer: tell the person and do not work around it, with another folder or a shell.',
+          '- Pass the `project` of `session_create` only when the person names a project ("start a session in project X"); without it the session opens in this session\'s repository. When you are not sure of its name, find its name with `project_list`. A refusal (the project is not registered, two projects share its name, or its folder is gone) is the host\'s answer: tell the person and do not work around it, with another folder or a shell.',
           '- `session_wait`: wait for the sessions you reach, usually ones you created, never with `sleep`, a loop or a poll of `session_read`.',
         ]),
     // a delegated session delegates no further

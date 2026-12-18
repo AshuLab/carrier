@@ -4951,5 +4951,20 @@
   "phoneServerHide": "Ocultar de Sesiones",
   "phoneServerShow": "Mostrar en Sesiones",
   "phoneServerHideNote": "Un servidor oculto sigue conectado. Sus sesiones quedan fuera de la lista.",
-  "phoneAppVersion": "Carrier {version} ({build}) · iOS {os}"
+  "phoneAppVersion": "Carrier {version} ({build}) · iOS {os}",
+  "phoneSecurityTitle": "Seguridad",
+  "phoneLockRequire": "Pedir Face ID",
+  "phoneLockAfter": "Después de",
+  "phoneLockAfterNote": "Con la app cerrada o en segundo plano más tiempo que ese, pide Face ID al volver.",
+  "phoneLockNoPasscode": "Este iPhone no tiene código, así que Carrier no puede bloquearse. Configura uno en Ajustes para usarlo.",
+  "phoneLockDelayImmediately": "De inmediato",
+  "phoneLockDelayOneMinute": "1 minuto",
+  "phoneLockDelayFiveMinutes": "5 minutos",
+  "phoneLockDelayFifteenMinutes": "15 minutos",
+  "phoneLockDelayOneHour": "1 hora",
+  "phoneLockTitle": "Carrier está bloqueado",
+  "phoneLockLine": "Tus servidores te dejan entrar sin token desde este iPhone.",
+  "phoneLockUnlock": "Desbloquear",
+  "phoneLockReasonOpen": "Abrir Carrier",
+  "phoneLockReasonTurnOff": "Desactivar el bloqueo"
 }

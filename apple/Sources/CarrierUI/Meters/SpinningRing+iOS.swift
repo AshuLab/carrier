@@ -61,7 +61,7 @@ fileprivate extension CALayer {
 public final class RingHostView: UIView {
     private static let live = NSHashTable<RingHostView>.weakObjects()
 
-    /// The layer that turns and the one that is centred: the ring's arc inside its ring.
+    /// The layer that turns and the one that is centred: the ring's arc inside its ring, or the glyph itself.
     private let spinner: CALayer, root: CALayer
     private let ring: RingLayer?
     private let tint: UIColor
@@ -76,6 +76,35 @@ public final class RingHostView: UIView {
         (root, spinner, tint) = (ring, ring.arc, color)
         super.init(frame: CGRect(x: 0, y: 0, width: diameter, height: diameter))
         setUp(diameter)
+    }
+
+    /// A white icon, `diameter` points square.
+    public init(symbol: AppIcon, diameter: CGFloat) {
+        let glyph = CALayer()
+        glyph.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+        glyph.contents = Self.whiteImage(symbol, diameter: diameter, set: IconSet.defaultSet, weight: IconWeight.defaultWeight)
+        glyph.contentsGravity = .resizeAspect
+        (ring, root, spinner, tint) = (nil, glyph, glyph, .white)
+        super.init(frame: CGRect(x: 0, y: 0, width: diameter, height: diameter))
+        setUp(diameter)
+    }
+
+    /// White because a layer gets no tint from the system, and at twice the size for retina.
+    private static func whiteImage(_ icon: AppIcon, diameter: CGFloat, set: IconSet, weight: Double) -> CGImage? {
+        MainActor.assumeIsolated {
+            IconImages.image(icon, set: set, weight: weight, bold: true, pointSize: 2 * diameter)
+                .tinted(.white, size: CGSize(width: 2 * diameter, height: 2 * diameter)).cgImage
+        }
+    }
+
+    private var glyphShown: String?
+
+    /// Draws the glyph again when the set or the weight changed since it was last drawn.
+    func setGlyph(_ icon: AppIcon, diameter: CGFloat, set: IconSet, weight: Double) {
+        let key = "\(icon.rawValue)/\(set.rawValue)/\(weight)"
+        guard ring == nil, glyphShown != key else { return }
+        glyphShown = key
+        root.contents = Self.whiteImage(icon, diameter: diameter, set: set, weight: weight)
     }
 
     private func setUp(_ diameter: CGFloat) {
@@ -145,6 +174,32 @@ public struct SpinningRing: UIViewRepresentable {
     }
 
     public func updateUIView(_ view: RingHostView, context: Context) { view.reduceMotion = reduceMotion }
+
+    public func sizeThatFits(_ proposal: ProposedViewSize, uiView: RingHostView, context: Context) -> CGSize? {
+        CGSize(width: diameter, height: diameter)
+    }
+}
+
+/// A glyph that turns by the ring's rule: the same animation, and the same window-visibility and Reduce Motion gating.
+public struct SpinningGlyph: UIViewRepresentable {
+    var symbol: AppIcon
+    var diameter: CGFloat
+
+    public init(symbol: AppIcon, diameter: CGFloat) { self.symbol = symbol; self.diameter = diameter }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pieceTheme) private var theme
+
+    public func makeUIView(context: Context) -> RingHostView {
+        let view = RingHostView(symbol: symbol, diameter: diameter)
+        view.reduceMotion = reduceMotion
+        return view
+    }
+
+    public func updateUIView(_ view: RingHostView, context: Context) {
+        view.reduceMotion = reduceMotion
+        // read here, so the glyph is drawn again in the set and weight the person moves to
+        view.setGlyph(symbol, diameter: diameter, set: theme.iconSet, weight: theme.iconWeight)
+    }
 
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: RingHostView, context: Context) -> CGSize? {
         CGSize(width: diameter, height: diameter)

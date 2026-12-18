@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -39,11 +38,10 @@ public struct GlassSearchField: View {
         .padding(.horizontal, Tokens.Space.s8)
         .frame(height: 28)
         .glassSurface(in: .capsule)
-        .overlay { if focused { Capsule().strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2) } }
+        .overlay { if focused { Capsule().strokeBorder(Color.systemFocusRing, lineWidth: 2) } }
         .contentShape(Capsule())
         .onTapGesture { focused = true }
         // a page that opens does not put the cursor in its search
         .defaultFocus($focused, false)
     }
 }
-#endif

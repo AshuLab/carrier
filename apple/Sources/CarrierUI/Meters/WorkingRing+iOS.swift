@@ -9,18 +9,15 @@ import UIKit
 /// and stopped under the rule of the rings (a hidden window, Reduce Motion): then the arc stays still, so a working session is told from
 /// an idle one without motion.
 public struct WorkingRing: UIViewRepresentable {
-    /// The project icon's side and corner, which `ProjectIcon` has on the Mac (it is not on the iPhone yet).
-    public static let iconSize: CGFloat = 32
-    public static let iconRadius = Tokens.Radius.tile
     /// The agent's turn ended: the arc turns green and goes once round, fast, from where it was.
     var finished = false
     /// The arc is cyan while the agent waits for something it started.
     var background = false
     /// The edge it goes round: a project icon's by default, a smaller one for the bare icon of a Small terminal row.
-    var size = WorkingRing.iconSize
-    var radius = WorkingRing.iconRadius
+    var size = ProjectIcon.size
+    var radius = ProjectIcon.radius
 
-    public init(finished: Bool = false, background: Bool = false, size: CGFloat = WorkingRing.iconSize, radius: CGFloat = WorkingRing.iconRadius) {
+    public init(finished: Bool = false, background: Bool = false, size: CGFloat = ProjectIcon.size, radius: CGFloat = ProjectIcon.radius) {
         self.finished = finished
         self.background = background
         self.size = size

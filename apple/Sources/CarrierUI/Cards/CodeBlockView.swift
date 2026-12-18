@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: it holds an `NSImage` and writes to `NSPasteboard`
 import CarrierCore
 import SwiftUI
 

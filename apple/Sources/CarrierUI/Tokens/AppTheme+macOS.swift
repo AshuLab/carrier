@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: the Mac's side of the theme, `NSColor` and `NSFont` (the iPhone's is the `+iOS` file)
 import AppKit
 import CarrierCore
 import SwiftUI
@@ -27,5 +27,8 @@ extension Color {
 
     /// The system's color of a window.
     static var systemWindow: Color { Color(nsColor: .windowBackgroundColor) }
+
+    /// The system's ring around the field that has the keyboard.
+    static var systemFocusRing: Color { Color(nsColor: .keyboardFocusIndicatorColor) }
 }
 #endif

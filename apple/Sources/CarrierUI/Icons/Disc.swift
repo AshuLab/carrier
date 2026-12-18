@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -23,4 +22,3 @@ public struct Disc: View {
         }
     }
 }
-#endif

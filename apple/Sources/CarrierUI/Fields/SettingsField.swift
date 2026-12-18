@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -41,4 +40,3 @@ extension View {
         modifier(SettingsFieldModifier(width: width, icon: icon, external: focused))
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -56,4 +55,3 @@ public struct NavigationRow<Trailing: View>: View {
         .buttonStyle(.plain)
     }
 }
-#endif

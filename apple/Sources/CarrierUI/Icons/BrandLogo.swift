@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: its mark is an `NSImage` the sidebar draws; the phone has no sidebar logo
 import CarrierCore
 import SwiftUI
 

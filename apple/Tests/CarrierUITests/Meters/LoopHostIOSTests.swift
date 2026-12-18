@@ -110,6 +110,7 @@ import UIKit
         Text("Working").modifier(Shimmer(active: true))
         SpinningRing()
         WorkingRing()
+        Twinkle()
         GlowEdge(color: .purple, waiting: false, moves: true).frame(width: 80, height: 40)
     }
     let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 800))
@@ -119,10 +120,13 @@ import UIKit
     host.view.layoutIfNeeded()
     try await Task.sleep(for: .milliseconds(200))
     let found = loops(in: host.view)
-    // the skeleton's tile and three lines, the shimmer, the glow, a ring and a working ring
-    #expect(found.count == 8)
+    // the skeleton's tile and three lines, the shimmer, the spark, the glow, a ring and a working ring
+    #expect(found.count == 9)
     let hosts = found.compactMap { $0 as? LoopHostView }
-    #expect(hosts.count == 6)
+    #expect(hosts.count == 7)
+    // the spark's glyph is drawn from the icons
+    let spark = try #require(hosts.compactMap { $0 as? SparkView }.first)
+    #expect(spark.layer.sublayers?.first?.contents != nil)
     #expect(hosts.allSatisfy { $0.running })
     window.isHidden = true
     #expect(hosts.allSatisfy { $0.running == false })

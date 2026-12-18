@@ -147,7 +147,7 @@ public struct CarrierButtonStyle: ButtonStyle {
         var body: some View {
             sized
                 .opacity(dimmed)
-                #if os(macOS)
+                #if os(macOS) // macOS only: `pointerStyle` is the Mac's pointer
                 .pointerStyle(style.variant == .link && enabled ? .link : nil)
                 #endif
                 .allowsHitTesting(style.loading == false)
@@ -217,12 +217,10 @@ public struct CarrierButtonStyle: ButtonStyle {
     }
 }
 
-#if os(macOS)
 /// The words of a button with the icon it may have.
 @MainActor @ViewBuilder public func buttonWords(_ title: String, icon: AppIcon?, size: CGFloat = 12) -> some View {
     if let icon { Label(title, icon: icon, size: size) } else { Text(title) }
 }
-#endif
 
 /// The icon before the words or after them, close to them. Its side of the button gets 2 pt less, since an icon carries air of its own.
 private struct SideLabelStyle: LabelStyle {

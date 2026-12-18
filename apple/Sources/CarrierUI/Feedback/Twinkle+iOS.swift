@@ -1,11 +1,69 @@
 #if os(iOS)
 import CarrierCore
 import QuartzCore
+import SwiftUI
 import UIKit
+
+/// The spark of thinking: it turns a little and dims, slowly, as one Core Animation animation (`SparkGlyph`).
+public struct Twinkle: View {
+    // read here, in a body, so the spark is told again when who looks changes: a UIView update does not track it
+    @Environment(Viewing.self) private var viewing: Viewing?
+
+    public init() {}
+
+    public var body: some View {
+        SparkGlyph(.sparkles, size: 11, color: UIColor(Color.thought), looking: viewing?.animates ?? true)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A glyph that turns and dims, slowly: a layer with the icon drawn in `color`, run by the render server and still under the rule of the rings. It is `size`
+/// points square at the default text size, and follows the person's setting like the glyphs around it.
+struct SparkGlyph: UIViewRepresentable {
+    let icon: AppIcon
+    let size: CGFloat
+    let color: UIColor
+    let looking: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.pieceTheme) private var theme
+    @Environment(\.textScale) private var textScale
+
+    init(_ icon: AppIcon, size: CGFloat, color: UIColor, looking: Bool) { self.icon = icon; self.size = size; self.color = color; self.looking = looking }
+
+    func makeUIView(context: Context) -> SparkView {
+        let view = SparkView(size: textScale.size(size))
+        update(view)
+        return view
+    }
+
+    func updateUIView(_ view: SparkView, context: Context) { update(view) }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: SparkView, context: Context) -> CGSize? {
+        let side = textScale.size(size)
+        return CGSize(width: side, height: side)
+    }
+
+    private func update(_ view: SparkView) {
+        view.size = textScale.size(size)
+        view.reduceMotion = reduceMotion
+        view.looking = looking
+        // read here, so the glyph is drawn again in the set, weight and appearance the person moves to
+        let key = "\(icon.rawValue)/\(theme.iconSet.rawValue)/\(theme.iconWeight)/\(colorScheme)/\(view.size)"
+        guard view.glyphKey != key else { return }
+        view.glyphKey = key
+        // at twice the size, for retina
+        let side = 2 * view.size
+        let resolved = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light))
+        let image = MainActor.assumeIsolated {
+            IconImages.image(icon, set: theme.iconSet, weight: theme.iconWeight, bold: false, pointSize: side).tinted(resolved, size: CGSize(width: side, height: side))
+        }
+        view.setImage(image.cgImage)
+    }
+}
 
 /// The UIKit side of the spark of thinking (`Twinkle`): a glyph that turns a little and dims, slowly, as Core Animation animations the render server runs, under the
 /// rule of the rings. The glyph is an image the caller draws in its colour (`setImage`), since a layer gets no tint from the system.
-/// shortcut: `Twinkle` and its `SparkGlyph` (which draw the image from the icons) stay macOS-only until the icons are on the iPhone; then they ask `setImage` for the glyph.
 final class SparkView: LoopHostView {
     private static let period: CFTimeInterval = 2.4
     private static let tilt = 18 * Double.pi / 180
@@ -13,6 +71,8 @@ final class SparkView: LoopHostView {
     /// corner where the loop starts again.
     private static let steps = 16
     private let glyph = CALayer()
+    /// What the glyph in the layer was drawn from, so `SparkGlyph` draws it again only when that changes.
+    var glyphKey: String?
     var size: CGFloat { didSet { if size != oldValue { setNeedsLayout() } } }
 
     init(size: CGFloat) {

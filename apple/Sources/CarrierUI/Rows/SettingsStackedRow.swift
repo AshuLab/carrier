@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -39,4 +38,3 @@ public struct SettingsStackedRow<Control: View>: View {
         .settingsAnchored(id)
     }
 }
-#endif

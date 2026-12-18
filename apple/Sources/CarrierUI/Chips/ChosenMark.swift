@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -12,4 +11,3 @@ public struct ChosenMark: View {
             .accessibilityElement(children: .ignore).accessibilityLabel(Copy.pieceChosen())
     }
 }
-#endif

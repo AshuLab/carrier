@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: an `NSView` tracks the middle button
 import AppKit
 import SwiftUI
 

@@ -92,7 +92,7 @@ private struct SidebarDivider: View {
         Color.clear
             .contentShape(Rectangle())
             .onGeometryChange(for: Double.self) { $0.frame(in: .named(splitSpace)).minX } action: { left = $0 }
-            #if os(macOS)
+            #if os(macOS) // macOS only: `pointerStyle` is the Mac's pointer
             .pointerStyle(shown ? .columnResize : nil)
             #endif
             .allowsHitTesting(shown)

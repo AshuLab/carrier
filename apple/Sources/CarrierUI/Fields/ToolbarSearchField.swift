@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -72,4 +71,3 @@ public struct ToolbarSearchField: View {
         onDismiss?()
     }
 }
-#endif

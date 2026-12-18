@@ -1,5 +1,3 @@
-#if os(macOS)
-import AppKit
 import CarrierCore
 import SwiftUI
 
@@ -122,7 +120,7 @@ struct AvatarFrame: InsettableShape {
 /// What the face of an avatar is when it is a picture, a mark or letters: the first it has.
 public struct AvatarFace: View {
     let initials: String
-    let image: NSImage?
+    let image: PlatformImage?
     let mark: AppIcon?
     let side: CGFloat
     /// The side of the whole avatar, for a photo that fills it.
@@ -135,14 +133,14 @@ public struct AvatarFace: View {
             } else {
                 Text(initials).scaledFont(side * (initials.count > 2 ? 0.6 : 0.655), weight: .semibold).tracking(initials.count > 2 ? 0 : 0.3).lineLimit(1)
             }
-            if let image { Image(nsImage: image).resizable().scaledToFill().frame(width: full, height: full) }
+            if let image { Image(platform: image).resizable().scaledToFill().frame(width: full, height: full) }
         }
     }
 }
 
 extension Avatar where Content == AvatarFace {
     /// A coloured avatar: the photo if there is one, else the mark, else the letters (white, on `color`).
-    public init(initials: String, color: Color, image: NSImage? = nil, mark: AppIcon? = nil, size: AvatarSize = .md, shape: AvatarShape = .tile, badge: AvatarBadge? = nil) {
+    public init(initials: String, color: Color, image: PlatformImage? = nil, mark: AppIcon? = nil, size: AvatarSize = .md, shape: AvatarShape = .tile, badge: AvatarBadge? = nil) {
         self.init(size: size, shape: shape, fill: .color(color), badge: badge) { side in AvatarFace(initials: initials, image: image, mark: mark, side: side, full: size.points) }
     }
 }
@@ -283,4 +281,3 @@ private struct CutForNext: ViewModifier {
         }
     }
 }
-#endif

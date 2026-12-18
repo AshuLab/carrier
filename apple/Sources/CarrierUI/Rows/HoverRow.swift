@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -54,4 +53,3 @@ public struct CheckRow: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
-#endif

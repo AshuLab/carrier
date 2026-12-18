@@ -1,4 +1,3 @@
-#if os(macOS)
 import SwiftUI
 
 /// The mark of an account, drawn from values: a symbol (the glyph the account was given), else its `initials` (the first letter, when the account was given
@@ -43,4 +42,3 @@ public struct AccountMark: View {
         }
     }
 }
-#endif

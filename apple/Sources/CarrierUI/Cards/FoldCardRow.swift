@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -148,4 +147,3 @@ extension FoldCardRow where Detail == EmptyView {
         self.init(kind, node: node, result: result, tone: tone, state: state, height: height, open: false, toggle: nil) { EmptyView() }
     }
 }
-#endif

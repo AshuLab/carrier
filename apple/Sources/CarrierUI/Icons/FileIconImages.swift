@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: the file explorer stays on the Mac
 import AppKit
 
 /// The image of a bundled file icon, read once. One with a `_light` twin beside it draws the twin on a light background.

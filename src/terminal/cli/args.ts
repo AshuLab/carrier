@@ -32,7 +32,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier server install [--listen <host:port|tailscale>]   start it when you log in and again if it crashes (a launchd job); "tailscale" waits for Tailscale and listens on its address
        carrier server uninstall            remove that job and end the server it started
        carrier server logs [-n <lines>] [-f]   the end of the server's log (50 lines), and with -f what it writes after
-       carrier server status [--json]      whether it runs and where, the token file and what Tailscale says of this machine
+       carrier server status [--json] [--with-token]   whether it runs and where, the token file, what Tailscale says of this machine and the server code (a QR a phone scans); --with-token puts the token in the code
        carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the sessions service if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
        carrier --version                 print the installed version
@@ -92,6 +92,7 @@ const options = {
   out: { type: 'string' },
   yes: { type: 'boolean' },
   json: { type: 'boolean' },
+  'with-token': { type: 'boolean' },
   list: { type: 'boolean' },
   stop: { type: 'boolean' },
   workspace: { type: 'string' },

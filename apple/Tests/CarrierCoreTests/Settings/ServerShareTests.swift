@@ -17,6 +17,16 @@ private func status(running isRunning: Bool, host: String = "100.101.102.103", t
     #expect(decodeServerShare(Data("nope".utf8)) == nil)
 }
 
+@Test func theServerCodeOfTheStatusIsDecodedAndAbsentOnLoopback() throws {
+    let link = "carrier://server?url=ws://mac-casa.tail1234.ts.net:47770&id=i"
+    let json = #"{"running":true,"listen":{"host":"100.101.102.103","port":47770},"serverId":"i","tokenFile":"/t","tailscale":{"installed":false},"code":{"address":"mac-casa.tail1234.ts.net:47770","link":"\#(link)"}}"#
+    let code = try #require(decodeServerShare(Data(json.utf8))?.code)
+    #expect(code == .init(address: "mac-casa.tail1234.ts.net:47770", link: link))
+    #expect(ServerCode(link: code.link) == ServerCode(url: "ws://" + code.address, id: "i"))
+    let loopback = try #require(decodeServerShare(Data(#"{"running":true,"listen":{"host":"127.0.0.1","port":47770},"tokenFile":"/t","tailscale":{"installed":false},"code":null}"#.utf8)))
+    #expect(loopback.code == nil)
+}
+
 @Test func theServerListensOnTailscaleWhenItRunsAndOnLoopbackOtherwise() {
     #expect(serverShareListen(running) == "100.101.102.103:47770")
     #expect(serverShareListen(.init(installed: true, state: "NeedsLogin", ips: ["100.1.1.1"], dnsName: nil)) == "127.0.0.1:47770")

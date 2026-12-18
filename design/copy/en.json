@@ -1279,6 +1279,7 @@
   "chatHandOverWhere": "Where it works",
   "chatHandOverPermissions": "Permissions",
   "chatHandOverWhereSession": "In this repository, in a worktree of its own",
+  "chatHandOverWhereProject": "In project {name}",
   "chatHandOverWhereRun": "In the folder of this chat, and it ends with this chat",
   "chatHandOverPermissionsSession": "This chat's level, or the default for new sessions if that is higher",
   "chatHandOverPermissionsRun": "This chat's level",

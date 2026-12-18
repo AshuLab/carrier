@@ -8284,6 +8284,23 @@
         }
       }
     },
+    "chatHandOverWhereProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In project %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el proyecto %1$@"
+          }
+        }
+      }
+    },
     "chatHandOverWhereRun": {
       "extractionState": "manual",
       "localizations": {

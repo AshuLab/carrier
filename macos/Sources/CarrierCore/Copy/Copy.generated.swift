@@ -4016,6 +4016,46 @@ public enum Copy {
         String(localized: "chatForkFromHere", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatReply(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReply", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyToMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyToMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyDiscard(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyDiscard", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyQuoted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyQuoted", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyGoToQuote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyGoToQuote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyMore(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyMore", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyNewSession", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyAskAgent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyAskAgent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReplyNoAgent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReplyNoAgent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatCopy", bundle: bundle ?? carrierResources, locale: locale)
     }

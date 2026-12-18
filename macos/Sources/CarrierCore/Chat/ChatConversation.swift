@@ -91,6 +91,15 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
     /// The chips a file explorer put in the box (`attach(chip:)`): the box draws the ones its text still holds as pills. Not kept with the draft, so a restored one is plain text.
     public internal(set) var lineChips: [String] = []
+    /// What the next message replies to (a selection or a message of the feed): a line in the box, sent as `> ` lines at the start of the message (`replyMessage`). Not kept with the draft.
+    public var quote: String?
+    /// Counts the sends the person asked for (Enter, the button): the view takes the feed to its end, wherever it was, so the message is seen going.
+    public internal(set) var submits = 0
+    /// Counts the clicks on a quote that found its source, and the row it is in: the view scrolls there.
+    public internal(set) var jumps = 0
+    public internal(set) var jumpRow: String?
+    /// The task that lights up the words of the last quote clicked: a newer click takes its place.
+    @ObservationIgnored var flashing: Task<Void, Never>?
     /// What the messages and notices name, by the id of their row.
     public internal(set) var mentions: [String: RowMention] = [:]
     /// The tags of the message sent last, which its row shows until the host's event brings them (the row of a switch's message is renamed meanwhile).

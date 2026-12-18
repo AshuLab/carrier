@@ -51,6 +51,8 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     @ObservationIgnored var start: NewSessionStart { defaults.start }
     @ObservationIgnored var workIn: WorkIn { defaults.workIn }
     public var text = ""
+    /// What the first message replies to (a selection of another session's conversation): a line in the box, sent as `> ` lines at the start of the message.
+    public var quote: String?
     /// What was picked from the `@` list, which the first message may name.
     public var pickedReferences: [MessageReference] = []
     /// The files dropped on the box: kept, with the text, until the message is sent (see `reopen`, which keeps them).

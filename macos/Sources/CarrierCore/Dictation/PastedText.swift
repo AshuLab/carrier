@@ -120,6 +120,9 @@ public func splitPastes(_ text: String) -> (text: String, pastes: [String]) {
 
 /// A message as a line or two says it (the queued one, a notice): what was typed, then a few words for each pasted text.
 public func messagePreview(_ text: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    // a reply starts with the lines of its quote: what the person wrote is what says what the message is
+    let replied = splitQuote(text)
+    if replied.quote != nil, replied.rest.isEmpty == false { return messagePreview(replied.rest, bundle: bundle, locale: locale) }
     let split = splitPastes(text)
     guard split.pastes.isEmpty == false else { return text }
     let notes = split.pastes.map { pasted -> String in

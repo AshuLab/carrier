@@ -233,7 +233,7 @@ public struct AvatarGroup<Data: RandomAccessCollection, ID: Hashable, Item: View
         // the avatars stay laid out as folded and each is moved apart by an offset of its own, which is what lets each spring a little after the one before it
         // (a hand of cards opening); the room the group takes, which what sits beside it follows, grows smoothly in the hover's own transaction, without the bounce
         let travel = overlap + Tokens.Space.s3
-        let count = shown.count + (layout.hidden > 0 ? 1 : 0)
+        let spread = CGFloat(shown.count + (layout.hidden > 0 ? 1 : 0) - 1) * travel
         let spring = Animation.spring(duration: 0.34, bounce: 0.3)
         HStack(spacing: -overlap) {
             ForEach(shown, id: id) { element in
@@ -252,7 +252,7 @@ public struct AvatarGroup<Data: RandomAccessCollection, ID: Hashable, Item: View
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
-        .padding(.trailing, open ? CGFloat(count - 1) * travel : 0)
+        .padding(.trailing, open ? spread : Tokens.Space.none)
         .contentShape(Rectangle())
         // in a transaction of its own, so whatever sits beside the group moves with it instead of jumping to its new place
         .onHover { inside in withAnimation(reduceMotion ? nil : .smooth(duration: 0.26)) { hovering = inside } }

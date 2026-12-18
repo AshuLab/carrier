@@ -1,0 +1,197 @@
+{
+  "hosts": [
+    {
+      "name": "Mac Studio",
+      "icon": "desktop",
+      "color": "purple",
+      "access": "open",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a1",
+      "offers": {
+        "agents": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ],
+        "accounts": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ]
+      },
+      "sessions": [
+        {
+          "id": "c3000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/api-core",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Index the large repos",
+          "nativeId": "p-0001",
+          "state": "working",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 240000,
+          "archived": false,
+          "live": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000002",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Route changes on Linux",
+          "nativeId": "p-0002",
+          "state": "waiting_approval",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 540000,
+          "archived": false,
+          "live": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000003",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/scheduler",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Memory benchmark",
+          "nativeId": "p-0003",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 18000000,
+          "archived": false,
+          "live": true,
+          "fixturePinned": true
+        }
+      ]
+    },
+    {
+      "name": "Work Mac",
+      "icon": "home",
+      "color": "teal",
+      "access": "open",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a2",
+      "offers": {
+        "agents": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ],
+        "accounts": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ]
+      },
+      "sessions": [
+        {
+          "id": "c3000000-0000-4000-8000-000000000004",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/web",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Fix the login redirect",
+          "nativeId": "p-0004",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 1500000,
+          "archived": false,
+          "live": true,
+          "fixtureUnread": true
+        }
+      ]
+    },
+    {
+      "name": "build-box",
+      "icon": "server",
+      "access": "down",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a3",
+      "sessions": []
+    },
+    {
+      "name": "Home server",
+      "icon": "cloud",
+      "access": "token",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a4",
+      "offers": {
+        "agents": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ],
+        "accounts": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ]
+      },
+      "sessions": [
+        {
+          "id": "c3000000-0000-4000-8000-000000000005",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/srv/home",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Rotate the backups",
+          "nativeId": "p-0005",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 3600000,
+          "archived": false,
+          "live": true
+        }
+      ]
+    }
+  ]
+}

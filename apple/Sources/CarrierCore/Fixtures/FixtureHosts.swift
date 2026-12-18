@@ -5,11 +5,18 @@ import Network
 /// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json`, registered in the
 /// registry as remote hosts, so the window can be looked at with several hosts and no second Mac. `down` stops Mac Studio a few seconds after the launch, so its last rows stay on screen as a host that does not
 /// answer keeps them; `reading` makes build-box say hello only after a while, so the window shows it being read first. This Mac's own extra sessions are `thisMac`, for `FixtureServer`.
+/// A host with an `access` in `hosts.json` (the iPhone's, which has no This Mac) plays `carrier server`'s gateway as well, in front of its WebSocket: `"open"` answers `GET /info` and lets anyone in, `"token"` answers 401 to whoever does not send
+/// `Authorization: Bearer <FixtureHosts.token>`, and `"down"` has nobody listening at all.
 public final class FixtureHosts: @unchecked Sendable {
+    /// The token the fixture host with `"access": "token"` accepts; a fixture's, never a secret.
+    public static let token = "fixture-token"
+    /// Where a host that is `"down"` would be: a loopback port nobody listens on, so the connection is refused at once.
+    private static let nobody = "ws://127.0.0.1:1"
+
     /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
     public struct Plan {
         public let thisMac: [[String: Any]]
-        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?)]
+        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?)]
 
         public init(fixtures: String) throws {
             let path = fixtures + "/hosts.json"
@@ -20,7 +27,7 @@ public final class FixtureHosts: @unchecked Sendable {
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
                 let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String)
             }
         }
     }
@@ -38,9 +45,14 @@ public final class FixtureHosts: @unchecked Sendable {
     public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
         var servers: [FixtureHostServer] = []
         for (index, host) in plan.hosts.enumerated() {
-            let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, name: host.name, serverId: host.serverId, helloDelay: reading && index == 1 ? 4 : 0)
-            servers.append(server)
-            let record = try registry.add(name: host.name, address: server.url, token: "", icon: host.icon)
+            var url = Self.nobody
+            if host.access != "down" {
+                let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, name: host.name, serverId: host.serverId, helloDelay: reading && index == 1 ? 4 : 0)
+                if let access = host.access { try server.placeGate(token: access == "token" ? Self.token : nil, serverId: host.serverId ?? "fixture-\(host.name)") }
+                servers.append(server)
+                url = server.url
+            }
+            let record = try registry.add(name: host.name, address: url, token: "", icon: host.icon, color: host.color, serverId: host.serverId)
             if let color = host.color { colors[record.id.uuidString] = color }
             for session in host.sessions {
                 guard let id = session["id"] as? String else { continue }
@@ -82,7 +94,9 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let name: String
     /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
     private let serverId: String?
-    var url: String { "ws://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
+    /// The gateway in front of it, when the host plays one (`FixtureHosts`' `access`): clients come to it and not to the listener.
+    private var gate: FixtureGate?
+    var url: String { "ws://127.0.0.1:\(gate?.port ?? listener.port?.rawValue ?? 0)" }
 
     init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, helloDelay: TimeInterval) throws {
         self.sessions = sessions
@@ -115,11 +129,16 @@ private final class FixtureHostServer: @unchecked Sendable {
         guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
     }
 
+    func placeGate(token: String?, serverId: String) throws {
+        gate = try FixtureGate(behind: listener.port?.rawValue ?? 0, token: token, serverId: serverId)
+    }
+
     func stop() {
         let open = lock.withLock { () -> [NWConnection] in
             stopped = true
             return connections
         }
+        gate?.stop()
         listener.cancel()
         open.forEach { $0.cancel() }
     }

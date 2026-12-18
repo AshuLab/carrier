@@ -7,10 +7,16 @@ public enum ControlError: Error, Equatable {
     case remote(Refusal)
 }
 
-/// The one protocol number this app speaks; a hello's is compared with it only through `protocolMatch`.
+/// The highest protocol this app speaks, and `lowestSupportedProtocol` the lowest; a hello's is compared with them only through `protocolMatch`.
+/// The Mac ships with its server and matches it exactly. The iPhone is its own build, so it states its own lowest: a server below it shows the "different version" state.
 public let supportedProtocol = 2
+#if os(iOS)
+public let lowestSupportedProtocol = 2
+#else
+public let lowestSupportedProtocol = supportedProtocol
+#endif
 
-public enum ProtocolMatch: Equatable {
+public enum ProtocolMatch: Equatable, Sendable {
     case match, carrierOlder, appOlder
 
     /// What to tell the person when the protocols differ: which side to update and with which command; nil when they match.
@@ -26,8 +32,8 @@ public enum ProtocolMatch: Equatable {
     }
 }
 
-public func protocolMatch(_ host: Int) -> ProtocolMatch {
-    host == supportedProtocol ? .match : host < supportedProtocol ? .carrierOlder : .appOlder
+public func protocolMatch(_ host: Int, lowest: Int = lowestSupportedProtocol, highest: Int = supportedProtocol) -> ProtocolMatch {
+    host < lowest ? .carrierOlder : host > highest ? .appOlder : .match
 }
 
 /// One connection to Carrier's control socket: newline-delimited JSON, blocking, so it belongs on its own thread.

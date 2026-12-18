@@ -60,6 +60,14 @@ import UIKit
         #expect(abs(try ink(packed) - b) * 100 < b)
     }
 
+    /// A number that does not fit a double, a NaN or half a path draw what they can and never crash (`1e999` is infinity, and an arc built on it is NaN).
+    @Test func malformed_paths_render_without_crashing() {
+        let box = #"<svg viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2">"#
+        for d in ["M0 0a1e999 1e999 0 0 1 5 5", "M0 0a1e200 1e200 0 0 1 5 5", "M0 0L1e999 1e999", "M0 0L NaN 5", "M0 0a5 5 0 0 1 NaN 5", "", "M", "a", "z", "M0 0 a"] {
+            _ = SVGImage.image(box + #"<path d=""# + d + #""/></svg>"#)
+        }
+    }
+
     @Test func the_provider_marks_draw_and_a_mark_off_its_box_is_found_off_centre() throws {
         for name in ["claude", "codex", "antigravity", "lmstudio", "ollama"] {
             let image = try #require(ProviderMark.image(name), Comment(rawValue: name))

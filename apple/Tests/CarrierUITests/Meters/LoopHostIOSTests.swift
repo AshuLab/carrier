@@ -100,6 +100,40 @@ import UIKit
     #expect(turning(view.layer) == false)
 }
 
+/// The scene's state is followed from its notifications: while `willEnterForeground` is delivered `activationState` still says `.background`, so reading it there froze every loop for good.
+@MainActor @Test func theSceneNotificationsMoveTheBackgroundFlag() {
+    #expect(SceneVisibility.inBackground(after: UIScene.didEnterBackgroundNotification, was: false))
+    #expect(SceneVisibility.inBackground(after: UIScene.willEnterForegroundNotification, was: true) == false)
+    #expect(SceneVisibility.inBackground(after: UIScene.didActivateNotification, was: true) == false)
+    #expect(SceneVisibility.inBackground(after: UIWindow.didBecomeHiddenNotification, was: true))
+    #expect(SceneVisibility.inBackground(after: UIWindow.didBecomeVisibleNotification, was: false) == false)
+}
+
+/// The test host has no scene for a bare window, so the scene's notifications are posted with no object (the watch listens to any scene then); with a real scene it is that scene.
+@MainActor @Test func aLoopStopsInTheBackgroundAndRunsAgainWhenTheSceneComesBack() throws {
+    let view = SweepView(tint: .white, period: 2, span: 0.5, from: -0.3, to: 1.3)
+    view.frame = CGRect(x: 0, y: 0, width: 100, height: 10)
+    let window = onScreen(view, width: 100, height: 10)
+    let scene = window.windowScene
+    let center = NotificationCenter.default
+    func post(_ name: Notification.Name) { center.post(name: name, object: scene) }
+    #expect(view.animating)
+    post(UIScene.didEnterBackgroundNotification)
+    #expect(view.animating == false)
+    #expect(view.light.animation(forKey: "sweep") == nil)
+    post(UIScene.willEnterForegroundNotification)
+    #expect(view.animating)
+    #expect(view.light.animation(forKey: "sweep") != nil)
+    post(UIScene.didEnterBackgroundNotification)
+    post(UIScene.didActivateNotification)
+    #expect(view.animating)
+    // a hidden window stays hidden when its scene wakes
+    window.isHidden = true
+    post(UIScene.willEnterForegroundNotification)
+    #expect(view.animating == false)
+    _ = window
+}
+
 /// The SwiftUI call, not only the view: a skeleton row, a shimmer and the rings in a hosted window each get a looping layer that runs, and it stops when the window goes.
 @MainActor @Test func theSwiftUIPiecesHostALoopThatRunsInTheWindow() async throws {
     func loops(in view: UIView) -> [UIView] {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A session an agent creates starts at the higher of the creating session's permission level and your default for the new session's account, so a session in plan mode no longer makes one that has to be raised by hand.
+
 ## [0.36.0] - 2026-12-17
 
 The preparation of a new session is a quiet group of the conversation's log instead of a large card, and it stays there, folded, after the agent answers.

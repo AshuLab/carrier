@@ -28,7 +28,7 @@ export const sessionCreate = defineTool({
   description:
     'Creates a new session the person sees in their list and can go on with, in this repository and its own worktree, with the task as its first message, and answers its id at once. ' +
     'Only when the person asks for a new session; to hand a task to another account and wait for its answer, use provider_run_start. ' +
-    'It runs on this session\'s account unless account names another (see account_list), never with more permission than this session. Pass model and effort only when the person asked for them. host is optional and takes only this session\'s own host. ' +
+    'It runs on this session\'s account unless account names another (see account_list), and starts at the higher of this session\'s permission and the person\'s default for that account. Pass model and effort only when the person asked for them. host is optional and takes only this session\'s own host. ' +
     'You are not told when it finishes: the person sees a notice here. At most four created sessions can be working at once.',
   access: 'actsAsSession',
   delegation: true,

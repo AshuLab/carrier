@@ -4224,7 +4224,7 @@ describe('reaching other sessions', () => {
     await expect(s.sessions.mcpView.stopSession(me.id, idle.id)).rejects.toMatchObject({ code: 'session.unknown' });
   });
 
-  test('a created session is a user session at its creator\'s level, runs the task as a message from it, cannot drive others from that turn, and says when it ends', async () => {
+  test('a created session is a user session, runs the task as a message from it, cannot drive others from that turn, and says when it ends', async () => {
     const s = delegation();
     const me = await asked(s, 'careful');
     const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous', requestId: 'r1' });
@@ -4232,7 +4232,7 @@ describe('reaching other sessions', () => {
     await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1)); // the second is the created one
     const created = s.claude.conversations.at(-1)!;
     expect(created.sent[0]).toContain(`(id ${me.id}), not typed by the person:\n\nWrite the docs`);
-    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'default' }); // not the agent's own `auto`
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto' }); // the person's default for that agent, over the creator's `default`
     expect(s.sessions.list({}).sessions.map((found) => found.id)).toContain(sessionId);
     expect(eventsOf(s, sessionId).find((event) => event.kind === 'user')).toMatchObject({ text: 'Write the docs', from: { sessionId: me.id, title: 'hello' } });
     expect(s.sessions.mcpView.related(me.id, sessionId)).toBe(true);
@@ -4243,6 +4243,26 @@ describe('reaching other sessions', () => {
     await s.sessions.send({ sessionId, text: 'more' });
     end(created);
     expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toHaveLength(1); // the first task only
+  });
+
+  test('a created session starts at the higher of its creator\'s level and the person\'s default for the agent', async () => {
+    const s = delegation();
+    // a creator in plan, a default of auto: auto
+    const planning = await asked(s, 'planner');
+    await s.sessions.mcpView.createSession(planning.id, { task: 'one', agent: 'autonomous', model: 'opus' });
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto', model: 'opus' });
+    // a creator in auto, a default of plan: auto, and the rest of the agent's options stay
+    const autonomous = await asked(s, 'autonomous');
+    await s.sessions.mcpView.createSession(autonomous.id, { task: 'two', agent: 'planner' });
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto' });
+    // equal or a higher default than the creator's: the default
+    const careful = await asked(s, 'careful');
+    await s.sessions.mcpView.createSession(careful.id, { task: 'three', agent: 'main' });
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'acceptEdits' });
+    // a creator on another harness is still capped by the target's scale
+    const codex = await asked(s, 'cx');
+    await s.sessions.mcpView.createSession(codex.id, { task: 'four', agent: 'cxread' });
+    expect(s.codex.opened.at(-1)!.options).toMatchObject({ sandbox: 'workspace-write', approvalPolicy: 'on-request' });
   });
 
   test('a session created from a repository gets a worktree of its own', async () => {

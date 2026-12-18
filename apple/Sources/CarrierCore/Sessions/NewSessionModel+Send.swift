@@ -25,7 +25,7 @@ extension NewSessionModel {
     /// conversation shows the steps; the message is kept in `takeFirstMessage` for it.
     public func send() async -> String? {
         guard canSend, let folder, let agent else { return nil }
-        let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let message = replyMessage(quote: quote, text: text.trimmingCharacters(in: .whitespacesAndNewlines), among: agentCommands)
         sending = true
         refusal = nil
         defer { sending = false }

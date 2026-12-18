@@ -49,6 +49,9 @@ struct ConversationBox: View {
         }
         .environment(\.alertSurface, .glass)
         .animation(.smooth(duration: 0.25), value: model.queued)
+        .animation(.smooth(duration: 0.25), value: model.quote)
+        // a reply puts the caret in the box, ready to write what goes with the quote
+        .onChange(of: model.quote) { _, quote in if quote != nil { boxFocused = true } }
         .animation(.smooth(duration: 0.25), value: model.asleep)
         .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
         // the window asks the box for its smallest size with no width at all, and a notice that wraps would answer with a word a line:
@@ -73,9 +76,9 @@ struct ConversationBox: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
         MessageBox(
-            text: $model.draft, attachments: $model.files, placeholder: Copy.chatComposerPlaceholder(), minLines: 2,
+            text: $model.draft, attachments: $model.files, placeholder: model.quote == nil ? Copy.chatComposerPlaceholder() : Copy.chatReplyPlaceholder(), minLines: 2,
             canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
-            focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
+            focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, quote: $model.quote, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
             history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
             // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
             uploads: model.uploads, host: model.key.host,

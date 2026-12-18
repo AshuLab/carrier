@@ -165,6 +165,37 @@ The spec has what an agent may and may not do: [sessions an agent can reach](../
 The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
 Under `--fixture` the session "Reaching other sessions" has every one of these lines (the sessions it creates and the runs it starts draw as the cards above), and a last turn that reads three sessions (one gone) in one tool group.
 
+### Replying to a part of the conversation
+
+Selecting words in the agent's text floats a pill where the pointer was let go (over the first line when it is one; below the last line of several, or over the first when the drag went up) (`ReplyableText`, `Carrier/Features/Chat/ReplyQuote.swift`): **Reply**, **Copy** and **⋯**.
+One pill at a time, over the last selection that ended; a click anywhere but on it, a key or Escape lets go of it (`ReplyPill`).
+The footer of a message has a Reply button beside Copy and Fork, which quotes the start of the whole message (600 characters at most; a selection goes whole, up to 4,000).
+Reply puts the words as one line inside the message box, above the chips and the text (`QuoteLine`, with a ✕), puts the caret in the box and changes its placeholder to "Write your reply…".
+The line is not kept with the draft.
+
+The message goes with the quote as Markdown blockquote lines at its start, a blank line, then what was written (`replyMessage`, `CarrierCore/Chat/QuotedReply.swift`); the agent reads it as the quote it is and the host knows nothing of it.
+The conversation reads the same lines back and draws the quote inside the first bubble of words, over them (`QuoteInset`); a message that starts with a pasted text or a block of code gives it a bubble of its own.
+A text that invokes a `/command` is sent as it is, with no quote: a command is read only at the start of a message.
+A message that comes back to the box (the queued one taken back, one the host refused) gets its quote back as the line over the box (`putBack`); the queued card and the walk with Up show the words and the lines as written.
+Attachments stay after the words, so the order is quote, words, files.
+Sending takes the feed to its end wherever the person was reading (`ConversationModel.submits`), so a reply written from an old message is seen going.
+
+A click on the quote of a sent reply goes to where its words were taken from and lights them up for a moment (`QuoteInset`, `ConversationModel.jumpToQuote`, `CarrierCore/Chat/QuoteSource.swift`).
+The message carries only the words, so the source is found by looking for them: in the rows before the reply, nearest first, comparing them as the eye reads them (Markdown marks, bullets and white space left out); a quote cut with an ellipsis is found by its start.
+The feed glides to the row (0.45 s, `ScrollState.glide`, `ScrollsToQuote`): the lazy stack knows a row's height only once it is drawn, so from far away (more than 8 rows) it first hops, without easing, to three rows short of the place, where the rows are drawn and measured, and glides the rest, then corrects without easing (it moves nothing when the place was right); with Reduce Motion it is the jump.
+Then the text that holds the words points them out with the system find indicator, the bubble Find draws (`MarkdownTextView.flash`, from the row's `FeedRowState.flash`).
+Sending a message glides the feed to its end the same way (`ScrollsToEnd`, `ConversationModel.submits`), at once when it is already there.
+When no row before holds them (the quote came from another session, or from messages not read yet) the click does nothing.
+A message the person typed that starts with `>` lines and has words after them is drawn as a quote too: it is the same Markdown.
+
+**⋯** has two ways to take the words elsewhere:
+
+- **Ask in a new session…** opens the draft of a new session in this one's project with a worktree cut from the session's branch when it works in one (the sidebar's "New session on <branch>"), the words as the line over its box and a tag of this session in its text (`PanelModel.startNewSession(quoting:from:)`), so the agent of the new session can read this one if it needs to ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+  Nothing is sent: the person writes the question and picks the agent and model in the draft.
+- **Ask another agent ▸** lists the host's agents that can take a delegation, other than the session's own (`ConversationModel.agentsToAsk`, Antigravity has no permission levels and is not listed).
+  It puts the words as the line over the box and the agent's tag first in the text, as if it had been picked from `@`; what is typed after the tag says what to do.
+  The message goes to the session's own agent, which may start a provider run for the tag, and the answer comes back to the chat as the rows of any provider run.
+
 ### What is left in the box
 
 What is in a session's box and not sent is still there when the person comes back to the session: the text (with the long pasted texts in it, and the `@` tags it names), the dropped files and the message held while a turn is open (`ConversationModel.draft`, `files` and `queued`, kept in `OptionsMemory` as `Unsent`, in memory only like the text; deleting the session forgets them, archiving it does not).

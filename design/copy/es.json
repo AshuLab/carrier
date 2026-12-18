@@ -1288,6 +1288,8 @@
   "chatHandBackSent": "Enviado a este chat",
   "chatHandBackMessageAnswered": "\"{title}\", una sesión o ejecución que este chat inició, respondió:\n\n{answer}",
   "chatHandBackMessageFailed": "\"{title}\", una sesión o ejecución que este chat inició, falló:\n\n{answer}",
+  "chatDelegationTitle": "Delegado",
+  "chatDelegationAgents": "{count, plural, one {# agente} other {# agentes}}",
   "chatDelegationNeedsYou": "Te necesita",
   "chatDelegationDone": "Listo",
   "chatDelegationInterrupted": "Interrumpido",

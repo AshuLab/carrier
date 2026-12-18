@@ -3824,6 +3824,14 @@ public enum Copy {
         String(localized: "chatHandBackMessageFailed \(title) \(answer)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDelegationTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationAgents(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationAgents \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatDelegationNeedsYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDelegationNeedsYou", bundle: bundle ?? carrierResources, locale: locale)
     }

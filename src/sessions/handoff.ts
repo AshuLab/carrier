@@ -7,6 +7,9 @@ export const HANDOFF_BUDGET = 16_000;
 
 type Item = { position: number; role: 'person' | 'agent'; text: string; cut: boolean };
 
+/** What a wake says as a message of the agent: the line the app draws and the answer of the session that ended (`session_read`, a handoff and a fork read it alike). */
+export const wakeText = (data: Record<string, unknown>) => [data.text, data.answer].filter((part) => typeof part === 'string' && part !== '').join('\n\n');
+
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
 
 /** The text of a handoff that shows `shown` (oldest first) out of `all`; what is not shown whole is named by its position. */
@@ -38,15 +41,17 @@ function cutToFit(item: Item, others: Item[], all: Item[], budget: number): Item
 }
 
 /**
- * The handoff of a session from its stored events, or undefined when it holds no message of the person or the agent.
+ * The handoff of a session from its stored events, or undefined when it holds no message of the person or the agent (a wake is the agent's).
  * The first message of the person is always in it, then the newest messages while the whole text, frame included, stays within `budget`
  * in UTF-8 bytes; the first message that does not fit is cut. A command the person invoked is stored as the command, and is shown as such.
  */
 export function buildHandoff(events: StoredEvent[], budget = HANDOFF_BUDGET): string | undefined {
   const all: Item[] = events.flatMap((event): Item[] =>
-    (event.kind === 'user' || event.kind === 'assistant') && typeof event.data.text === 'string'
-      ? [{ position: event.position, role: event.kind === 'user' ? 'person' : 'agent', text: event.data.text, cut: false }]
-      : [],
+    event.kind === 'wake'
+      ? [{ position: event.position, role: 'agent', text: wakeText(event.data), cut: false }]
+      : (event.kind === 'user' || event.kind === 'assistant') && typeof event.data.text === 'string'
+        ? [{ position: event.position, role: event.kind === 'user' ? 'person' : 'agent', text: event.data.text, cut: false }]
+        : [],
   );
   const first = all.find((item) => item.role === 'person') ?? all[0];
   if (first === undefined) return undefined;

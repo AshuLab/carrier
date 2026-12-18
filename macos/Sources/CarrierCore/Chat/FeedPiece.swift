@@ -29,7 +29,7 @@ struct FeedPiece {
         mentions = rowMentions(events)
         times = Dictionary(events.compactMap { event -> (String, Int)? in
             switch event.kind {
-            case "user", "assistant", "error", "compact", "notice": ("e\(event.id)", event.at)
+            case "user", "assistant", "error", "compact", "notice", "wake": ("e\(event.id)", event.at)
             // a stopped turn's cut is the second row of its `turn_end`
             case "turn_end": (event.outcome == "interrupted" ? "e\(event.id)-stopped" : "e\(event.id)", event.at)
             default: nil

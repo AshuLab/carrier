@@ -60,3 +60,9 @@ test('the default budget is 16,000 bytes of the whole text', () => {
   expect(text).toContain('[0] person:\nfirst');
   expect(text).toContain('[20] person:'); // the newest comes first in line for the budget
 });
+
+test('a wake is a message of the agent, with the line and the answer as session_read shows them', () => {
+  const wake: StoredEvent = { position: 1, kind: 'wake', data: { text: 'The session "Docs", created here, finished.', answer: 'It is written', session: 's', title: 'Docs', outcome: 'ok' } };
+  const text = buildHandoff([user(0, 'go'), wake])!;
+  expect(text).toContain('[1] agent:\nThe session "Docs", created here, finished.\n\nIt is written');
+});

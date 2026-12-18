@@ -134,6 +134,13 @@
       "when": 1797283662330,
       "tag": "0018_square_ultimatum",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797566592778,
+      "tag": "0019_creator_told",
+      "breakpoints": true
     }
   ]
 }

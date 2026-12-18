@@ -96,10 +96,32 @@ test('the database has one identity, kept when it is opened again, different for
   cpSync(join(import.meta.dirname, 'migrations'), before, { recursive: true });
   const journalPath = join(before, 'meta', '_journal.json');
   const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
-  journal.entries = journal.entries.filter((entry) => entry.tag.includes('square_ultimatum') === false);
+  const ultimatum = journal.entries.findIndex((entry) => entry.tag.includes('square_ultimatum'));
+  expect(ultimatum).toBeGreaterThan(-1);
+  journal.entries = journal.entries.slice(0, ultimatum); // it and every later one: a migration applies only when it is newer than the last applied
   writeFileSync(journalPath, JSON.stringify(journal));
   const old = new Database(join(dir, 'old.db'));
   migrate(drizzle(old), { migrationsFolder: before });
   old.close();
   expect(read(join(dir, 'old.db'))).toHaveLength(1);
+});
+
+test('the creator mark migration marks every session created before it as told, and leaves the others unmarked', () => {
+  const before = join(dir, 'migrations');
+  cpSync(join(import.meta.dirname, 'migrations'), before, { recursive: true });
+  const journalPath = join(before, 'meta', '_journal.json');
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
+  const markMigration = journal.entries.findIndex((entry) => entry.tag.endsWith('_creator_told'));
+  expect(markMigration).toBeGreaterThan(0);
+  journal.entries = journal.entries.slice(0, markMigration);
+  writeFileSync(journalPath, JSON.stringify(journal));
+  const file = join(dir, 'sessions.db');
+  const old = new Database(file);
+  migrate(drizzle(old), { migrationsFolder: before });
+  old.prepare("insert into sessions (id, agent, harness, folder, createdAt, lastActiveAt, createdBySessionId) values ('plain', 'claude', 'claude', '/w', 1, 2, null), ('made', 'claude', 'claude', '/w', 1, 2, 'plain')").run();
+  old.close();
+
+  const db = openSessionsDatabase(file);
+  expect(db.$client.prepare('select id, creatorTold from sessions order by id').all()).toEqual([{ id: 'made', creatorTold: 1 }, { id: 'plain', creatorTold: 0 }]);
+  db.$client.close();
 });

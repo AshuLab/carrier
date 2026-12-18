@@ -153,6 +153,10 @@ public func chatFeed(
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
                 rows.append(SessionNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
             }
+        case "wake":
+            // the end of a session this one created, which opened the turn that follows: a plain line until the answer rows draw it (docs/specs/sessions-between-sessions.md)
+            release()
+            if let text = event.shown(event.text, bundle: bundle, locale: locale) { rows.append(.line(id: id, text: text)) }
         default:
             continue
         }

@@ -57,14 +57,14 @@ public struct ToolGroup: Equatable {
         return steps
     }
 
-    /// Failed when the turn ended in an error, Thought when there are no calls, Explored when there are only reads and searches, Changed when there is a change, Worked otherwise;
+    /// Failed when the turn ended in an error, Thought when there are no calls, Explored when there are only reads (of files or sessions) and searches, Changed when there is a change, Worked otherwise;
     /// Working while a call is going.
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         if isWorking { return Copy.chatGroupWorking(bundle: bundle, locale: locale) }
         if erred { return Copy.chatFailed(bundle: bundle, locale: locale) }
         if calls.isEmpty { return subagents.isEmpty ? Copy.chatGroupThought(bundle: bundle, locale: locale) : Copy.chatGroupWorked(bundle: bundle, locale: locale) }
         if calls.contains(where: { $0.kind == .edit }) { return Copy.chatGroupChanged(bundle: bundle, locale: locale) }
-        return calls.allSatisfy({ $0.kind == .read || $0.kind == .search }) ? Copy.chatGroupExplored(bundle: bundle, locale: locale) : Copy.chatGroupWorked(bundle: bundle, locale: locale)
+        return calls.allSatisfy({ $0.kind == .read || $0.kind == .search || $0.stepKind == .session }) ? Copy.chatGroupExplored(bundle: bundle, locale: locale) : Copy.chatGroupWorked(bundle: bundle, locale: locale)
     }
 
     /// The non-zero counts of the run, in this order; files changed counts distinct paths.
@@ -74,6 +74,7 @@ public struct ToolGroup: Equatable {
             let count = switch kind {
             case .thought: thoughts.count
             case .edit: changed
+            case .session: Set(calls.compactMap(\.sessionRead)).count
             case .subagent: subagents.count
             default: calls.filter { $0.stepKind == kind }.count
             }
@@ -100,7 +101,7 @@ public struct ToolGroup: Equatable {
         case .search: return .search
         case .edit: return .edit
         case .shell: return .shell
-        case .mcp(let server, _): return .mcp(server: server)
+        case .mcp(let server, _): return call.sessionRead == nil ? .mcp(server: server) : .session
         case .other: return nil
         }
     }
@@ -128,8 +129,9 @@ public struct ToolGroup: Equatable {
     /// Whether the turn was stopped before a call ended.
     public var isStopped: Bool { calls.contains { $0.status == .stopped } }
     /// What the agent is doing now: the call that started last of those still going.
-    public func doing(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        runningSubagents > 0 ? Copy.chatGroupWaitingForThem(bundle: bundle, locale: locale) : calls.last { $0.status == .running }?.doing(bundle: bundle, locale: locale)
+    /// `sessionTitle` says the title of a session a read names, which the model of the window knows.
+    public func doing(sessionTitle: (String) -> String? = { _ in nil }, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        runningSubagents > 0 ? Copy.chatGroupWaitingForThem(bundle: bundle, locale: locale) : calls.last { $0.status == .running }.map { $0.doing(sessionTitle: $0.sessionRead.flatMap(sessionTitle), bundle: bundle, locale: locale) }
     }
 
     /// When the first step started, in milliseconds since the epoch.
@@ -144,7 +146,7 @@ public struct ToolGroup: Equatable {
 
 /// What a run counts apart, in the order its summary says it.
 public enum StepKind: Hashable, CaseIterable {
-    case thought, read, search, edit, shell, mcp, subagent, skill, web, image, other
+    case thought, read, search, edit, shell, session, mcp, subagent, skill, web, image, other
 
     public var icon: AppIcon {
         switch self {
@@ -153,6 +155,7 @@ public enum StepKind: Hashable, CaseIterable {
         case .search: ToolKind.search.icon
         case .edit: ToolKind.edit.icon
         case .shell: ToolKind.shell.icon
+        case .session: .message
         case .mcp: .plug
         case .subagent: .robot
         case .skill: .book
@@ -169,6 +172,7 @@ public enum StepKind: Hashable, CaseIterable {
         case .search: Copy.chatSummarySearches(count: count, bundle: bundle, locale: locale)
         case .edit: Copy.chatSummaryFilesChanged(count: count, bundle: bundle, locale: locale)
         case .shell: Copy.chatSummaryCommands(count: count, bundle: bundle, locale: locale)
+        case .session: Copy.chatSummarySessionsRead(count: count, bundle: bundle, locale: locale)
         case .mcp: Copy.chatSummaryMcpCalls(count: count, bundle: bundle, locale: locale)
         case .subagent: Copy.chatSummarySubagents(count: count, bundle: bundle, locale: locale)
         case .skill: Copy.chatSummarySkills(count: count, bundle: bundle, locale: locale)
@@ -193,7 +197,7 @@ extension ToolCall {
         case .search: return .search
         case .edit: return .edit
         case .shell: return .shell
-        case .mcp: return .mcp
+        case .mcp: return sessionRead == nil ? .mcp : .session
         case .other:
             switch tool {
             case "Skill": return .skill

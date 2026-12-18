@@ -173,6 +173,11 @@ public func chatFeed(
             rows[index] = .tools(id: id, run)
         }
     }
+    // a run that is one read of a session and nothing else stays the line it always was; with other steps around it, the read is one of them
+    for index in rows.indices {
+        guard case .tools(let id, let run) = rows[index], run.thoughts.isEmpty, run.subagents.isEmpty, run.calls.count == 1, let reach = SessionReach(lone: run.calls[0]) else { continue }
+        rows[index] = .reach(id: id, reach)
+    }
     if streaming.isEmpty == false { rows.append(.agent(id: streamingRowId, text: streaming, inProgress: true)) }
     return rows
 }

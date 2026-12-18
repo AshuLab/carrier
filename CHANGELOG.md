@@ -6,7 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
+### Added
+
+- An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
+- The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session. Both go when everything finished; the finished ones stay in the conversation.
 
 ## [0.36.0] - 2026-12-17
 

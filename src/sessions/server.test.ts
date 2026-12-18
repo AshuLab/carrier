@@ -200,7 +200,7 @@ let modelsRefusal: string | undefined;
 let cursors: Record<string, number>;
 let watchedChanges: string[][];
 let hub: ChangeHub;
-async function open({ stop = async () => {}, clients = noClients, send }: { stop?: () => Promise<void>; clients?: typeof noClients; send?: ChatControls['send'] } = {}) {
+async function open({ stop = async () => {}, clients = noClients, send, list }: { stop?: () => Promise<void>; clients?: typeof noClients; send?: ChatControls['send']; list?: ChatControls['list'] } = {}) {
   refuseBulkTitles = false;
   const ofThis = { cursors: {} as Record<string, number>, watched: [] as string[][] }; // a connection of the last test that closes late says so to its own hub
   [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
@@ -209,7 +209,7 @@ async function open({ stop = async () => {}, clients = noClients, send }: { stop
   engineConfigRevNow = 'e1';
   modelsRefusal = undefined;
   hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), watchFiles: () => undefined, offersRev: () => offersRevNow, projectsRev: () => projectsRevNow, engineConfigRev: () => engineConfigRevNow });
-  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: { ...controls(), ...(send !== undefined && { send }) }, changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
+  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: { ...controls(), ...(send !== undefined && { send }), ...(list !== undefined && { list }) }, changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
   closers.push(server.close);
 }
 
@@ -246,6 +246,13 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   expect(c.hello).not.toHaveProperty('capabilities');
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
+});
+
+test('the list says which session created each session and what each child of a session is, as its summary has them', async () => {
+  const children = [{ id: 'c1', agent: 'codex', harness: 'codex', state: 'idle', title: 'Review the plan', level: 1, needsPerson: false, lastOutcome: 'error' }];
+  await open({ list: () => ({ sessions: [{ id: 's1', createdBySessionId: 'me', children } as any, { id: 'me', createdBySessionId: null, children: [] } as any] }) });
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [{ id: 's1', createdBySessionId: 'me', children }, { id: 'me', createdBySessionId: null, children: [] }] } });
 });
 
 test.each([

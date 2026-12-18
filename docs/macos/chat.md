@@ -77,6 +77,15 @@ A refusal is said in the host's words under the message box, or under the notice
 The new session shows the preparation group at the top of its conversation (there is no first message to stand under) with the fork's own steps (the worktree, the files restored, the project's actions, the agent) and Try again like any preparation, with no message to send; its Cancel deletes the session and the window goes to a new one, as there is no draft to go back to.
 The first line of a fork is the host's notice that names the source and the turn, and says when the files are not rewound; a fork that went by handoff or left a file out says that too (how each is drawn is with the other notices, above).
 The messages the fork copied from its source are not drawn: the host does not send them.
+What a chat handed to other sessions is two more segments of that capsule, between Subagents and Processes: **Provider runs** (the child sessions it started, `parentSessionId`) and **Sessions** (the sessions it created, whose `createdBySessionId` is this chat's), each with a list under it (`BackgroundSegment` and `HandedOverListPopover`; what they say is `HandedOverLists`, in `CarrierCore/Chat/HandedOver.swift`, read from the host's list through `ReferenceCatalog` at each redraw, so the host's state is what shows).
+The host's summary of a session carries `createdBySessionId`, and the children it lists carry their `title` (the first line of the task) and `lastOutcome`; a host that leaves them out gives a run with no title (the list says "Untitled") and a session that nobody created.
+A segment is drawn like the Subagents one: the number running (working, or waiting for the person), and a check and the number finished (idle, or a session whose preparation failed; a failed one counted for the red dot), accent while any runs, with VoiceOver reading "Provider runs, 2 running, 1 finished" or "Sessions, ...".
+It is there only while one of that kind is working, preparing or waiting for the person, and goes when all finished or there are none (the finished ones live on in the conversation, not in the header); a segment that is there counts the finished beside the running.
+It is only over the conversation: a subagent's view, an epic or another page has neither, and neither turns the capsule's arc, which is for the chat's own subagents.
+The list has "Running · N" and "Finished · N" like the other lists; a row is the state's mark, the account's mark, the title or task and, for a run that waits, "Needs you", and for one that failed, "Failed", with a chevron, and a click opens that session in the window (`WindowShell.selection`).
+There is no Stop or Clear: the state is the host's.
+Tested in `BackgroundWorkTests` (the lists, their counts and what VoiceOver says), `SessionsHostTests` (the fields decode from `chat-list.json`) and `SubagentsButtonTests` (when the capsule shows for a chat, and the lists' height); under `--fixture` the session "Reaching other sessions" has four provider runs (working, needing the person, done, failed) and three created sessions.
+
 The background processes a view launched are a segment in the window header, the one after the Subagents segment in their capsule, and a list under it (`BackgroundSegment` and `ProcessesListPopover`; what they say is `ProcessesCard`, in `CarrierCore/Chat/ProcessesCard.swift`, tested through `ConversationModel.processesCard`; the conversation hands it to the window as `WindowShell.processes`).
 The running ones come from the tasks the host says are not agent work (`BackgroundTask.agentWork`) and the ended ones from the host's `process` events (one per ended process: its command, its `state` Completed, Failed or Stopped, how long it ran and when it ended; no exit code is read or shown).
 Like subagents, a view counts only the processes it launched: a task's `parentTaskId` (and a `process` event's) is the `taskId` of the subagent that launched it, absent for the main agent's, and one that names no subagent the events show is the main agent's (`ProcessesCard(scope:)`).
@@ -119,7 +128,8 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-What the agent then does with other sessions (`session_read`, `session_create`, `session_send`, `session_stop`, `session_list`) is a line of the feed each (`SessionReachRow`): read, created, message sent, stopped, with the other session's current title, which opens it, and the task or the message under a chevron.
+What the agent then does with other sessions (`session_create`, `session_send`, `session_stop`, `session_list`, and a `session_read` alone in its run) is a line of the feed each (`SessionReachRow`): created, message sent, stopped, read, with the other session's current title, which opens it, and the task or the message under a chevron.
+Reading sessions is otherwise a step of the run's tool group: several reads, with thoughts or other calls between them, are one group whose summary counts the distinct sessions read ("3 sessions read"), with a row for each that names the session, opens it and unfolds to what was read or why it failed.
 What it hands to another account with `provider_run_start` is a card (`DelegationCard`): the tasks handed over one after the other are one card, one agent being its line alone and several a summary over a row each, open while any runs and folded once all ended.
 A row says whether its agent works, needs the person, is done, failed, hit a usage limit or was interrupted, and how long it took, and opens to its model, the task, what it waits to run and what it answered.
 `provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` are not drawn as calls (one that fails is): their answers update the card, and what the host's session list says of a child now wins over them (`Delegation.swift`; `DelegationTests`).
@@ -129,8 +139,8 @@ A list of sessions is a card of those working or waiting for an approval now.
 A message another session sent here says so over its bubble ("Sent from …"), and the notice that a session created here finished has Open session.
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
-The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `SessionReachRow.swift`, with no tests.
-Under `--fixture` the session "Reaching other sessions" has every one of these lines.
+The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadRowView` (`ToolGroupSteps.swift`), with no tests.
+Under `--fixture` the session "Reaching other sessions" has every one of these lines, and a last turn that reads three sessions (one gone) in one tool group.
 
 ### What is left in the box
 

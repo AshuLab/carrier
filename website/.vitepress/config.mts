@@ -12,7 +12,7 @@ export default defineConfig({
     logo: '/carrier-logo.png',
     siteTitle: false,
     nav: [
-      { text: 'Docs', link: '/get-started/what-is-carrier', activeMatch: '^/(get-started|sessions|conversation|message-box|workspace|dictation|fleet|server|agents|your-mac|settings|reference)/' },
+      { text: 'Docs', link: '/get-started/what-is-carrier', activeMatch: '^/(get-started|sessions|conversation|message-box|files|terminal|projects|dictation|usage|fleet|server|agents|your-mac|settings|reference)/' },
       { text: 'Features', link: '/features' },
       { text: 'Changelog', link: 'https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md' },
     ],
@@ -20,13 +20,16 @@ export default defineConfig({
     sidebar: [
       {
         text: 'Get started',
-        collapsed: false,
+        collapsed: true,
         items: [
           { text: 'What is Carrier', link: '/get-started/what-is-carrier' },
           { text: 'Install', link: '/get-started/install' },
+          { text: 'Upgrade and uninstall', link: '/get-started/upgrade-and-uninstall' },
           { text: 'Connect your agents', link: '/get-started/connect-your-agents' },
           { text: 'First run', link: '/get-started/first-run' },
           { text: 'Your first session', link: '/get-started/first-session' },
+          { text: 'Tour of the window', link: '/get-started/tour' },
+          { text: 'Use Carrier from the terminal', link: '/get-started/from-the-terminal' },
         ],
       },
       {
@@ -35,8 +38,11 @@ export default defineConfig({
         items: [
           { text: 'Overview', link: '/sessions/' },
           { text: 'Start a session', link: '/sessions/start' },
+          { text: 'Where a session works', link: '/sessions/where-a-session-works' },
+          { text: 'Permission levels', link: '/sessions/permission-levels' },
           { text: 'Find your sessions', link: '/sessions/find-your-sessions' },
           { text: 'Pin, snooze and archive', link: '/sessions/pin-snooze-archive' },
+          { text: 'Sleep, archive and delete by the clock', link: '/sessions/session-clock' },
           { text: 'Delete a session', link: '/sessions/delete' },
           { text: 'Status of a session', link: '/sessions/status' },
           { text: 'Fork a session', link: '/sessions/fork' },
@@ -75,12 +81,37 @@ export default defineConfig({
         ],
       },
       {
-        text: 'Workspace',
+        text: 'Files',
         collapsed: true,
         items: [
-          { text: 'Files', link: '/workspace/files' },
-          { text: 'Terminal', link: '/workspace/terminal' },
-          { text: 'Projects', link: '/workspace/projects' },
+          { text: 'Browse a session\'s files', link: '/files/' },
+          { text: 'Changes and diffs', link: '/files/changes' },
+          { text: 'Find a file', link: '/files/find-a-file' },
+        ],
+      },
+      {
+        text: 'Terminal',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/terminal/' },
+          { text: 'Tabs and splits', link: '/terminal/tabs-and-splits' },
+          { text: 'Standalone terminals and groups', link: '/terminal/standalone-and-groups' },
+          { text: 'Templates', link: '/terminal/templates' },
+          { text: 'Terminal in a session', link: '/terminal/in-a-session' },
+          { text: 'Terminal settings', link: '/terminal/settings' },
+        ],
+      },
+      {
+        text: 'Projects',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/projects/' },
+          { text: 'Add or clone a project', link: '/projects/add-or-clone' },
+          { text: 'Create a new project', link: '/projects/new-project' },
+          { text: 'A project\'s page and defaults', link: '/projects/project-page' },
+          { text: 'Project actions', link: '/projects/actions' },
+          { text: 'Worktrees and branches', link: '/projects/worktrees-and-branches' },
+          { text: 'Projects folder', link: '/projects/projects-folder' },
         ],
       },
       {
@@ -90,6 +121,17 @@ export default defineConfig({
           { text: 'Dictate in Carrier', link: '/dictation/in-carrier' },
           { text: 'Dictate in any app', link: '/dictation/in-any-app' },
           { text: 'History, models and cleanup', link: '/dictation/history-models-cleanup' },
+        ],
+      },
+      {
+        text: 'Usage',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/usage/' },
+          { text: 'Live quotas', link: '/usage/live-quotas' },
+          { text: 'Consumption and cost', link: '/usage/consumption' },
+          { text: 'Price a model', link: '/usage/price-a-model' },
+          { text: 'Usage from the terminal', link: '/usage/from-the-terminal' },
         ],
       },
       {
@@ -104,6 +146,7 @@ export default defineConfig({
               { text: 'What you need', link: '/fleet/what-you-need' },
               { text: 'Prepare a repo', link: '/fleet/prepare-a-repo' },
               { text: 'Set up Fleet', link: '/fleet/set-up' },
+              { text: 'Check your setup', link: '/fleet/check-your-setup' },
               { text: 'Start, pause and stop Fleet', link: '/fleet/start-pause-stop' },
             ],
           },
@@ -138,6 +181,7 @@ export default defineConfig({
               { text: 'Watching repos', link: '/fleet/watching-repos' },
               { text: 'Limits and behavior', link: '/fleet/limits-and-behavior' },
               { text: 'Follow an epic', link: '/fleet/follow-an-epic' },
+              { text: 'The terminal panel', link: '/fleet/terminal-panel' },
               { text: 'Ready for test', link: '/fleet/ready-for-test' },
               { text: 'When an epic stops', link: '/fleet/when-an-epic-stops' },
             ],
@@ -170,7 +214,7 @@ export default defineConfig({
           { text: 'Several accounts of one tool', link: '/agents/several-accounts' },
           { text: 'Local models', link: '/agents/local-models' },
           { text: 'Session titles', link: '/agents/session-titles' },
-          { text: 'Usage and quotas', link: '/agents/usage-and-quotas' },
+          { text: 'Carrier\'s tools for your agents', link: '/agents/carriers-tools' },
         ],
       },
       {
@@ -182,6 +226,7 @@ export default defineConfig({
           { text: 'Keep awake', link: '/your-mac/keep-awake' },
           { text: 'Command palette', link: '/your-mac/command-palette' },
           { text: 'Updates', link: '/your-mac/updates' },
+          { text: 'Accessibility', link: '/your-mac/accessibility' },
         ],
       },
       {
@@ -189,10 +234,14 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: 'Overview', link: '/settings/' },
+          { text: 'General', link: '/settings/general' },
+          { text: 'Chat', link: '/settings/chat' },
+          { text: 'Sessions', link: '/settings/sessions' },
           { text: 'Appearance', link: '/settings/appearance' },
           { text: 'Sidebar', link: '/settings/sidebar' },
           { text: 'Keybindings', link: '/settings/keybindings' },
           { text: 'Permissions', link: '/settings/permissions' },
+          { text: 'About', link: '/settings/about' },
         ],
       },
       {
@@ -206,6 +255,7 @@ export default defineConfig({
           { text: 'Fleet labels', link: '/reference/labels' },
           { text: 'Troubleshooting', link: '/reference/troubleshooting' },
           { text: 'Security', link: '/reference/security' },
+          { text: 'Privacy and data', link: '/reference/privacy-and-data' },
           { text: 'Glossary', link: '/reference/glossary' },
         ],
       },

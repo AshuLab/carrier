@@ -40,10 +40,11 @@ features:
 
 ## And the rest
 
-- **[Files and terminal](/workspace/files).** A read-only explorer with each session's changes, and Carrier's own terminal with tabs and splits.
-- **[Projects](/workspace/projects).** Clone, create and clean up your repositories, and their worktrees and branches.
+- **[Files](/files/).** A read-only explorer with each session's changes, and a quick open for any file.
+- **[Terminal](/terminal/).** Carrier's own terminal, with tabs, splits and groups, and a drawer under every session.
+- **[Projects](/projects/).** Clone, create and clean up your repositories, and their worktrees and branches.
 - **[Dictation](/dictation/in-carrier).** Speak instead of typing, in Carrier or in any app.
-- **[Usage](/agents/usage-and-quotas).** Live quotas and history per account.
+- **[Usage](/usage/).** Live quotas and history per account.
 
 ## Install
 

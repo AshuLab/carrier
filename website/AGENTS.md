@@ -4,7 +4,7 @@ The public site of Carrier, made with [VitePress](https://vitepress.dev). It is 
 It is separate from `docs/`: that folder is how we develop (ADRs, specs, research, the solve flow) and is never published here.
 
 - One page is one `.md` file. A new page also goes in the `sidebar` of `.vitepress/config.mts`.
-- The sidebar has one group per area of the app: Get started, Sessions, The conversation, The message box, Workspace, Dictation, Fleet (with subgroups), Server and machines, Agents and accounts, Your Mac, Settings and Reference. A page goes in the group of the area where the person does the thing; the folder of a group is a short kebab-case name (`conversation/`, `server/`, `agents/`). `features.md` is the one-page tour, not a doc.
+- The sidebar has one group per area of the app: Get started, Sessions, The conversation, The message box, Files, Terminal, Projects, Dictation, Usage, Fleet (with subgroups), Server and machines, Agents and accounts, Your Mac, Settings and Reference. A page goes in the group of the area where the person does the thing; the folder of a group is a short kebab-case name (`conversation/`, `server/`, `agents/`). `features.md` is the one-page tour, not a doc.
 - A page answers one question and its title is the action ("Fork a session"). A group with a concept has an `index.md` Overview that explains it and links to the actions.
 - Commands and configuration keys live only in `reference/`; other pages link there, they do not copy.
 - A page not written yet starts with `> Draft. This page answers: ...`. `grep -rl "> Draft" . --exclude-dir=node_modules` lists what is left; remove the line when the page is written.

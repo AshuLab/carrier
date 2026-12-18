@@ -1,0 +1,49 @@
+#!/bin/bash
+# Builds the engine as one executable with Bun AOT (ADR 0104): the program, its dependencies, the migrations and this machine's native modules, and no Node.
+# Usage: scripts/build-engine-aot.sh --out <dir>
+# <dir> must not exist or must be empty. It ends up holding carrier (the executable), VERSION, LICENSE and THIRD-PARTY-NOTICES.md when the repo has one.
+# It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.
+# It needs `pnpm install --frozen-lockfile` done (the compile type-checks the program and reads the dependencies from node_modules) and the Bun of .bun-version on PATH.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+OUT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out)
+      [ $# -ge 2 ] || { echo "error: --out needs a value" >&2; exit 1; }
+      OUT="$2"; shift 2 ;;
+    *) echo "usage: $0 --out <dir>" >&2; exit 1 ;;
+  esac
+done
+[ -n "$OUT" ] || { echo "error: --out is required" >&2; exit 1; }
+if [ -e "$OUT" ]; then
+  [ -d "$OUT" ] || { echo "error: $OUT exists and is not a folder" >&2; exit 1; }
+  [ -z "$(ls -A "$OUT")" ] || { echo "error: $OUT is not empty" >&2; exit 1; }
+fi
+
+cd "$ROOT"
+command -v bun >/dev/null 2>&1 || { echo "error: bun is not on PATH (version $(cat .bun-version), https://bun.com/docs/installation)" >&2; exit 1; }
+WANT_BUN="$(cat .bun-version)"
+[ "$(bun --version)" = "$WANT_BUN" ] || { echo "error: bun $(bun --version) is on PATH, .bun-version says $WANT_BUN" >&2; exit 1; }
+[ -d node_modules ] || { echo "error: node_modules is missing: run pnpm install --frozen-lockfile first" >&2; exit 1; }
+VERSION="$(node -p "require('./package.json').version")"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: version '$VERSION' is not X.Y.Z" >&2; exit 1; }
+
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd -P)"
+# what this run puts in $OUT goes when it fails: $OUT was empty, so everything in it is ours
+done_ok=false
+cleanup() { [ "$done_ok" = true ] || find "$OUT" -mindepth 1 -delete 2>/dev/null || true; }
+trap cleanup EXIT
+
+# package.json is what `carrier --version` reads; the two migrations folders keep their relative paths inside the executable, which is where each database finds its own.
+# --no-script: a "compile" script in package.json would replace this command.
+bun compile --no-script src/terminal/cli/main.ts \
+  --asset package.json --asset src/storage/migrations --asset src/sessions/migrations \
+  --outfile "$OUT/carrier" >&2
+[ -x "$OUT/carrier" ] || { echo "error: bun compile left no executable in $OUT" >&2; exit 1; }
+cp LICENSE "$OUT/"
+[ ! -f THIRD-PARTY-NOTICES.md ] || cp THIRD-PARTY-NOTICES.md "$OUT/"
+printf '%s\n' "$VERSION" > "$OUT/VERSION"
+done_ok=true
+echo "engine $VERSION (Bun $WANT_BUN AOT) in $OUT ($(du -sh "$OUT" | cut -f1))" >&2

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `pnpm build:aot` builds the engine as one executable with Bun 1.5 (AOT) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
+  It is experimental and opt in: the app, the formula and the npm package are unchanged, and the executable can be chosen as `carrier` in Settings.
 - An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
 - When a session an agent created ends its first task, the agent that created it gets one turn with the answer, and is never woken again by that session.
   A creator closed for being idle is reopened for it.

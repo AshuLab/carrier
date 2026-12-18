@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { CliError } from './cli-error.ts';
 import { connectControl } from './control-client.ts';
+import { selfCommand } from './self-command.ts';
 
 const POLL_MS = 250;
 const GIVE_UP_MS = 15_000;
@@ -29,7 +30,8 @@ export async function startDetached({ label, args, socketPath, logPath }: { labe
   mkdirSync(dirname(logPath), { recursive: true });
   const logFd = openSync(logPath, 'w');
   let exited = false;
-  const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { detached: true, stdio: ['ignore', logFd, logFd] });
+  const [program, ...programArgs] = selfCommand(args);
+  const child = spawn(program!, programArgs, { detached: true, stdio: ['ignore', logFd, logFd] });
   closeSync(logFd);
   child.on('exit', () => (exited = true));
   child.unref();

@@ -310,8 +310,8 @@ test('newProject makes <projects>/local/<name> with git init and registers it wi
   const client = await connect();
   const reply = await client.request('newProject', { name: 'my-app' });
   expect(reply).toEqual({ folder: localProject('my-app') });
-  // the app's golden reply has the same shape (macos/Tests/Fixtures/chat-new-project.json)
-  const golden = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'macos', 'Tests', 'Fixtures', 'chat-new-project.json'), 'utf8'));
+  // the app's golden reply has the same shape (apple/Tests/Fixtures/chat-new-project.json)
+  const golden = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'apple', 'Tests', 'Fixtures', 'chat-new-project.json'), 'utf8'));
   expect(Object.keys(golden)).toEqual(Object.keys(reply as object));
   expect(git.calls).toEqual([{ folder: localProject('my-app'), args: ['init', '-b', 'main'], timeoutMs: undefined, env: undefined }]);
   expect(JSON.parse(readFileSync(projectsFile(), 'utf8')).projects).toEqual([{ path: localProject('my-app'), origin: 'created' }]);

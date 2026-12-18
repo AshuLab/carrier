@@ -42,7 +42,7 @@ async function golden(name: string, built: { cmd: string; [field: string]: unkno
     const json = `${JSON.stringify({ request: built, reply: { ok: true, data: await handlers[built.cmd]!(built) } }, null, 2)}\n`;
     // every request that writes `engine.json` tells the hub once (ADR 0097), and a read tells nothing
     expect(told, `${built.cmd} tells the hub`).toBe(['getEngineConfig', 'getEngineSetup', 'listForgeAgents', 'listWatchedRepos', 'listSkills'].includes(built.cmd) ? 0 : 1);
-    const golden = fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url));
+    const golden = fileURLToPath(new URL(`../../apple/Tests/Fixtures/${name}.json`, import.meta.url));
     if (process.env.UPDATE_FIXTURES === '1') writeFileSync(golden, json);
     expect(json).toBe(readFileSync(golden, 'utf8'));
   } finally {
@@ -70,13 +70,13 @@ test('the getEngineConfig request and reply equal engine-get-config.json: the co
 
 test('the listForgeAgents request and reply equal engine-list-forge-agents.json, and say nothing but the name, the label and the app id of each bot', async () => {
   await golden('engine-list-forge-agents', { cmd: 'listForgeAgents' });
-  const json = readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-list-forge-agents.json', import.meta.url)), 'utf8');
+  const json = readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/engine-list-forge-agents.json', import.meta.url)), 'utf8');
   expect(json).not.toMatch(/secret|shh|privateKey/);
 });
 
 test('the getEngineSetup request and reply equal engine-get-setup.json: the login and the bots, with no word of the registry beyond the name, the label and the app id', async () => {
   await golden('engine-get-setup', { cmd: 'getEngineSetup' }, null);
-  const json = readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-get-setup.json', import.meta.url)), 'utf8');
+  const json = readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/engine-get-setup.json', import.meta.url)), 'utf8');
   expect(json).not.toMatch(/secret|shh|privateKey/);
 });
 

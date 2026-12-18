@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { carrierHome, projectsPathOf } from './places.ts';
 
 // `projects.json` (ADR 0041): the person's projects, read by the app and the sessions service and written by both.
-// `macos/Sources/CarrierCore/ProjectsFile.swift` checks the same rules; `projects.test.ts` writes the fixture its contract test reads.
+// `apple/Sources/CarrierCore/ProjectsFile.swift` checks the same rules; `projects.test.ts` writes the fixture its contract test reads.
 
 const text = z.string().regex(/\S/, 'must not be blank');
 const nonEmpty = z.string().min(1, 'must not be empty');

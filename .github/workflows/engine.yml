@@ -1,7 +1,7 @@
 name: Engine
 
 # The TypeScript side (engine, sessions service, terminal CLI) on Linux: types, unit tests (the database's migrations are applied by them), migrations drift, design drift, package smoke.
-# A pull request into main that is not a draft runs it unless it only touches macos/; a generated file there (`*.generated.swift`, `Localizable.xcstrings`) counts, since `pnpm design:check` compares it.
+# A pull request into main that is not a draft runs it unless it only touches macos/, apple/ or ios/; a generated file under apple/ (`*.generated.swift`, `Localizable.xcstrings`) counts, since `pnpm design:check` compares it.
 # A push to main runs it always: two PRs that were green apart can still break main together.
 # The jobs are in _engine.yml, which release.yml calls too: what a release checks is what a pull request checked.
 on:
@@ -12,13 +12,15 @@ on:
     paths:
       - '**'
       - '!macos/**'
+      - '!apple/**'
+      - '!ios/**'
       # docs and Markdown are neither built nor tested; the README and the notices are packed, so they still run it
       - '!docs/**'
       - '!**/*.md'
       - 'README.md'
       - 'THIRD-PARTY-NOTICES.md'
-      - 'macos/**/*.generated.swift'
-      - 'macos/**/Localizable.xcstrings'
+      - 'apple/**/*.generated.swift'
+      - 'apple/**/Localizable.xcstrings'
   push:
     branches: [main]
 

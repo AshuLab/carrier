@@ -154,7 +154,7 @@ test('an Antigravity execution answers structured events: the fixture, parsed as
 
 test('the wire shape is the golden file: every field of every kind, and nothing else', async () => {
   seed();
-  const golden: EventsReply = JSON.parse(readFileSync(new URL('../../macos/Tests/Fixtures/reply-events.json', import.meta.url), 'utf8'));
+  const golden: EventsReply = JSON.parse(readFileSync(new URL('../../apple/Tests/Fixtures/reply-events.json', import.meta.url), 'utf8'));
   recordEvents(db, run, golden.events.map(({ id: _, ...rest }) => ({ ...rest, slice: 1, lane: 2 })), 0);
   const { data } = await events({});
   expect(data!.events).toEqual(golden.events.map((e, i) => ({ ...e, id: i + 1 })));

@@ -4,12 +4,12 @@ import { expect, test } from 'vitest';
 import { editBehaviorRequest, engineFileRequests, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { addAccountRequest, sessionsRequest, editAccountRequest, editSessionsSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from './server.ts';
 
-// The contract with the macOS app for every request that changes a config file (ADR 0053, ADR 0067): each request of the sessions socket has a golden in macos/Tests/Fixtures (`chat-*.json`,
+// The contract with the macOS app for every request that changes a config file (ADR 0053, ADR 0067): each request of the sessions socket has a golden in apple/Tests/Fixtures (`chat-*.json`,
 // `engine-*.json`, the ones that write `engine.json`), each golden's request is accepted by the schema, and the list of the requests is written to config-requests.json for `ContractTests`, which fails
 // until the app encodes each one as its golden says. The replies in the goldens are checked where they are written (`engine-config-goldens.test.ts`, `server.test.ts`).
 // UPDATE_FIXTURES=1 rewrites the list.
 
-const fixtures = fileURLToPath(new URL('../../macos/Tests/Fixtures/', import.meta.url));
+const fixtures = fileURLToPath(new URL('../../apple/Tests/Fixtures/', import.meta.url));
 
 const sessions = [editSessionsSettingsRequest, setAccountsRequest, addAccountRequest, editAccountRequest, removeAccountRequest, setTextGeneratorRequest, ...projectRequests, setWatchedReposRequest, watchProjectRequest, unwatchProjectRequest, editBehaviorRequest, ...engineFileRequests].map((schema) => schema.shape.cmd.value).sort();
 

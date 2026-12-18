@@ -2,15 +2,15 @@
 import Foundation
 import Testing
 
-/// A view takes its size from the type scale (`scaledFont`, `TypeScale.font`, `NSFont.scaled`, `NSFont.scaledMono`); only the file that holds those helpers builds a font from a number.
+/// A view takes its size from the type scale (`scaledFont`, `TypeScale.font`, `NSFont.scaled`, `NSFont.scaledMono`); only the files that hold those helpers (`ScaledFont.swift` and its platform sides) build a font from a number.
 @Suite struct NoHandSetFontSize {
-    private static let helpers = "ScaledFont.swift"
+    private static let helpers = "ScaledFont"
     private static let byHand = try! NSRegularExpression(pattern: #"\.system\(size:|SystemFont\(ofSize:|NSFont\(name:|\.custom\("#)
 
     // The files of the app (fewer than `minimum` fails), and the line of every font set by hand outside the helpers.
     static func offenders(in sources: URL, minimum: Int) throws -> [String] {
         var found: [String] = []
-        for file in try swiftFiles(under: sources, minimum: minimum).sorted(by: { $0.path < $1.path }) where file.lastPathComponent != helpers {
+        for file in try swiftFiles(under: sources, minimum: minimum).sorted(by: { $0.path < $1.path }) where file.lastPathComponent.hasPrefix(helpers) == false {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             for (index, line) in lines.enumerated() where byHand.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
                 found.append("\(file.lastPathComponent):\(index + 1): \(line.trimmingCharacters(in: .whitespaces))")
@@ -20,8 +20,8 @@ import Testing
     }
 
     @Test func noViewSetsAFontSizeByHand() throws {
-        let sources = testPaths().sources
-        let found = try Self.offenders(in: sources, minimum: 100)
+        let paths = testPaths()
+        let found = try [paths.sources, paths.appleSources].flatMap { try Self.offenders(in: $0, minimum: 100) }
         #expect(found.isEmpty, "Set by hand, take the size from the type scale (.scaledFont):\n\(found.joined(separator: "\n"))")
     }
 

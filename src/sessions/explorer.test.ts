@@ -222,7 +222,7 @@ test('a probable secret sends nothing until it is asked for, by the name asked o
 
 // the app's fixture server answers from this file, so its shapes are those of real replies
 test('the golden replies of the app have the fields of real ones', async () => {
-  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-explorer.json', import.meta.url)), 'utf8'));
+  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-explorer.json', import.meta.url)), 'utf8'));
   file('src/a');
   symlinkSync('src', join(folder, 'link'));
   const read = await sessionFolder(realGit, folder, '');

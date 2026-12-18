@@ -92,7 +92,7 @@ test('what differs from the folder before the first message is listed, committed
   const listed = await s.sessions.sessionChanges({ sessionId: id });
   expect(listed).toMatchObject({ total: 5, truncated: false });
   // the app's fixture server answers from this file, so its shape is that of a real reply
-  const golden = JSON.parse(readFileSync(new URL('../../macos/Tests/Fixtures/chat-explorer.json', import.meta.url), 'utf8')).changes;
+  const golden = JSON.parse(readFileSync(new URL('../../apple/Tests/Fixtures/chat-explorer.json', import.meta.url), 'utf8')).changes;
   expect(Object.keys(golden).sort()).toEqual(Object.keys(listed).sort());
   for (const change of golden.files) expect(Object.keys(change).sort()).toEqual(Object.keys(listed.files[0]!).sort());
   expect(await s.changes(id)).toEqual([

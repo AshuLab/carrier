@@ -54,7 +54,7 @@ const [name, source] = process.argv.slice(2);
 const set = sets[name];
 if (!set || !source) throw new Error(`usage: node scripts/update-file-icons.mjs <${Object.keys(sets).join("|")}> <unpacked package>`);
 const root = resolve(source);
-const target = join(import.meta.dirname, "../Sources/CarrierCore/Resources", set.folder);
+const target = join(import.meta.dirname, "../../apple/Sources/CarrierCore/Resources", set.folder);
 
 const theme = (path) => {
   const manifest = JSON.parse(readFileSync(join(root, path), "utf8"));

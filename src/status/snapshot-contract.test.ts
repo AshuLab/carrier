@@ -12,8 +12,8 @@ import { epics, type epicStates } from '../storage/schema.ts';
 import { buildSnapshot } from './snapshot.ts';
 import { defaultLabels } from '../orchestration/github.ts';
 
-// The contract with the macOS app: its tests decode this file (macos/Tests/CarrierCoreTests/SnapshotTests.swift).
-const fixture = fileURLToPath(new URL('../../macos/Tests/Fixtures/snapshot.json', import.meta.url));
+// The contract with the macOS app: its tests decode this file (apple/Tests/CarrierCoreTests/SnapshotTests.swift).
+const fixture = fileURLToPath(new URL('../../apple/Tests/Fixtures/snapshot.json', import.meta.url));
 
 let dir: string;
 let db: Db;
@@ -38,7 +38,7 @@ const agent = (harness: 'claude' | 'codex' | 'agy', model: string, provider?: 'o
 const config = { name: 'acme', agents: { author: agent('claude', 'claude-sonnet-5-5'), reviewer: agent('codex', 'gpt-5', 'ollama') } };
 
 // Every field of the snapshot has a value somewhere in this sample, so the app can be built against it.
-test('the snapshot JSON equals macos/Tests/Fixtures/snapshot.json (UPDATE_FIXTURES=1 rewrites it)', () => {
+test('the snapshot JSON equals apple/Tests/Fixtures/snapshot.json (UPDATE_FIXTURES=1 rewrites it)', () => {
   const inReview = add('acme/web', 12, 'running', { config: { ...config, agents: { ...config.agents, extraReviewers: [{ ...agent('agy', 'gemini-3'), key: 'seguridad-api', name: 'Seguridad API', type: 'security' }, { ...agent('claude', 'claude-haiku-5'), key: 'usabilidad', name: 'Usabilidad', type: 'ux' }] } } as never, reviewedSha: 'a1b2c3d', stage: 'review', round: 2, prNumber: 50, queuedAt: 500, startedAt: 1_000, stageStartedAt: 40_000, lastActivityAt: 90_000, lastError: 'the agent process ended with an error', workspace: '/work/acme/web-epic' });
   const inShip = add('acme/web', 13, 'running', { config, stage: 'ship', queuedAt: 600, startedAt: 7_000, stageStartedAt: 7_000, workspace: '/work/acme/web-13', retryAt: 100_030_000 });
   const waiting = add('acme/api', 4, 'needs_human', { config, stage: 'fix', round: 5, prNumber: 9, queuedAt: 700, startedAt: 2_000, stageStartedAt: 8_000, finishedAt: 60_000, needsHumanKind: 'review_limit', needsHumanReason: 'review limit', needsHumanCode: 'epic.stop.reviewLimit', needsHumanParams: { round: 5, cap: 5 } });

@@ -2,7 +2,7 @@
 
 ## Material Icon Theme
 
-The file icons in `Carrier.app` (`macos/Sources/CarrierCore/Resources/FileIcons`) are the file and folder icons of
+The file icons in `Carrier.app` (`apple/Sources/CarrierCore/Resources/FileIcons`) are the file and folder icons of
 [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme), copied unchanged from the
 npm package `material-icon-theme` 5.41.0, with its table of which file wears which. Copyright (c) 2025 Material Extensions, under the MIT licence:
 
@@ -18,11 +18,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ```
 
 The same text ships inside the app, next to the icons. The pinned release, its integrity hash and how to refresh
-them are in `macos/Sources/CarrierCore/Resources/FileIcons/SOURCE.txt`.
+them are in `apple/Sources/CarrierCore/Resources/FileIcons/SOURCE.txt`.
 
 ## Catppuccin Icons
 
-The other file icons `Carrier.app` offers (`macos/Sources/CarrierCore/Resources/CatppuccinIcons`) are the file and folder icons of
+The other file icons `Carrier.app` offers (`apple/Sources/CarrierCore/Resources/CatppuccinIcons`) are the file and folder icons of
 [Catppuccin Icons for VSCode](https://github.com/catppuccin/vscode-icons), Mocha and Latte flavours, copied unchanged
 from release 1.26.0, with its table of which file wears which, under the MIT licence:
 
@@ -52,11 +52,11 @@ SOFTWARE.
 ```
 
 The same text ships inside the app, next to the icons. The pinned release, its checksum and how to refresh them are in
-`macos/Sources/CarrierCore/Resources/CatppuccinIcons/SOURCE.txt`.
+`apple/Sources/CarrierCore/Resources/CatppuccinIcons/SOURCE.txt`.
 
 ## Symbols
 
-The third set of file and folder icons `Carrier.app` offers (`macos/Sources/CarrierCore/Resources/SymbolsIcons`) is
+The third set of file and folder icons `Carrier.app` offers (`apple/Sources/CarrierCore/Resources/SymbolsIcons`) is
 [Symbols](https://github.com/miguelsolorio/vscode-symbols), copied unchanged from the commit
 `a405d32cca082d838ad7739b6d0044dea9dbbb79`, with its table of which file wears which, under the MIT licence:
 
@@ -85,11 +85,11 @@ SOFTWARE.
 ```
 
 The same text ships inside the app, next to the icons. The pinned commit, its checksum and how to refresh them are in
-`macos/Sources/CarrierCore/Resources/SymbolsIcons/SOURCE.txt`.
+`apple/Sources/CarrierCore/Resources/SymbolsIcons/SOURCE.txt`.
 
 ## Charmed Icons
 
-The fourth set of file and folder icons `Carrier.app` offers (`macos/Sources/CarrierCore/Resources/CharmedIcons`) is
+The fourth set of file and folder icons `Carrier.app` offers (`apple/Sources/CarrierCore/Resources/CharmedIcons`) is
 [Charmed Icons](https://github.com/littensy/charmed-icons), its base and light flavours, copied unchanged from release
 0.10.0, with its table of which file wears which, under the MIT licence:
 
@@ -104,32 +104,32 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 ```
 
 The same text ships inside the app, next to the icons. The pinned release, its checksum and how to refresh them are in
-`macos/Sources/CarrierCore/Resources/CharmedIcons/SOURCE.txt`.
+`apple/Sources/CarrierCore/Resources/CharmedIcons/SOURCE.txt`.
 
 ## LobeHub Icons
 
-The provider marks in `Carrier.app` (`macos/Sources/CarrierCore/Resources/ProviderIcons`: Claude, Codex, Antigravity, LM Studio, Ollama) are
+The provider marks in `Carrier.app` (`apple/Sources/CarrierCore/Resources/ProviderIcons`: Claude, Codex, Antigravity, LM Studio, Ollama) are
 copied unchanged from the npm package `@lobehub/icons-static-svg` 1.98.0 of
 [LobeHub Icons](https://github.com/lobehub/lobe-icons). Copyright (c) 2023 LobeHub, under the MIT licence; the text
 ships inside the app, next to the icons. The licence covers the artwork files, not the marks, which are trademarks of
 Anthropic, OpenAI and Google. The pinned release and its integrity hash are in
-`macos/Sources/CarrierCore/Resources/ProviderIcons/SOURCE.txt`.
+`apple/Sources/CarrierCore/Resources/ProviderIcons/SOURCE.txt`.
 
 ## Tabler Icons
 
 One of the icon sets of the app's own interface in `Carrier.app` is a subset of [Tabler Icons](https://github.com/tabler/tabler-icons).
-It is in `macos/Sources/CarrierCore/Resources/TablerIcons` (the icons `AppIcon` names) and copied unchanged from the npm package `@tabler/icons` 3.34.1.
+It is in `apple/Sources/CarrierCore/Resources/TablerIcons` (the icons `AppIcon` names) and copied unchanged from the npm package `@tabler/icons` 3.34.1.
 Copyright (c) 2020-2024 Paweł Kuna, under the MIT licence; the text ships inside the app, next to the icons.
-The pinned release and its integrity hash are in `macos/Sources/CarrierCore/Resources/TablerIcons/SOURCE.txt`.
+The pinned release and its integrity hash are in `apple/Sources/CarrierCore/Resources/TablerIcons/SOURCE.txt`.
 
 ## Lucide
 
 The other bundled icon set of the app's own interface is a subset of [Lucide](https://github.com/lucide-icons/lucide).
-It is in `macos/Sources/CarrierCore/Resources/LucideIcons` (the icons `AppIcon` names) and copied unchanged from the npm package `lucide-static` 1.76.0.
+It is in `apple/Sources/CarrierCore/Resources/LucideIcons` (the icons `AppIcon` names) and copied unchanged from the npm package `lucide-static` 1.76.0.
 Copyright (c) 2026 Lucide Icons and Contributors, under the ISC licence.
 The icons derived from Feather are Copyright (c) 2013-present Cole Bemis, under the MIT licence.
 Both texts ship inside the app, next to the icons.
-The pinned release and its integrity hash are in `macos/Sources/CarrierCore/Resources/LucideIcons/SOURCE.txt`.
+The pinned release and its integrity hash are in `apple/Sources/CarrierCore/Resources/LucideIcons/SOURCE.txt`.
 
 ## Claude Agent SDK
 

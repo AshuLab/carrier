@@ -850,16 +850,6 @@
   "session.notice.conversationLost": {
     "params": {}
   },
-  "session.notice.createdFailed": {
-    "params": {
-      "title": "example"
-    }
-  },
-  "session.notice.createdFinished": {
-    "params": {
-      "title": "example"
-    }
-  },
   "session.notice.forkLeftOut": {
     "params": {
       "file": "example"

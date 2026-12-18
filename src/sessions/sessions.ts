@@ -802,7 +802,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const said = db.select({ data: chatEvents.data }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'assistant'), sql`json_extract(${chatEvents.data}, '$.parentCallId') IS NULL`)).orderBy(desc(chatEvents.id)).limit(1).get()?.data.text;
     return typeof said === 'string' ? said : '';
   };
-  /** Sessions whose creator has a `session_wait` pending that names them, by creator: the wait answers there and no turn is woken (ADR 0099). */
+  /** Sessions and provider runs whose creator or parent has a `session_wait` or `provider_run_wait` pending that names them, by creator: the wait answers there and no turn is woken (ADR 0099). */
   const waitingOn = new Map<string, Map<string, number>>();
   const watchWait = (creatorId: string, targetIds: string[], done: Promise<unknown>) => {
     const held = waitingOn.get(creatorId) ?? new Map<string, number>();
@@ -826,7 +826,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    */
   const wakeCreator = async (creatorId: string): Promise<void> => {
     if (waking.has(creatorId) || closed || !exists(creatorId)) return; // a microtask after the host closed finds no database
-    const owed = () => db.select({ id: sessions.id, wake: sessions.creatorWake }).from(sessions).where(and(eq(sessions.createdBySessionId, creatorId), isNotNull(sessions.creatorWake))).all()
+    const owed = () => db.select({ id: sessions.id, wake: sessions.creatorWake }).from(sessions).where(and(or(eq(sessions.createdBySessionId, creatorId), eq(sessions.parentSessionId, creatorId)), isNotNull(sessions.creatorWake))).all()
       .sort((a, b) => a.wake!.at - b.wake!.at);
     /** Takes the wakes off and leaves each as a notice. */
     const settle = (pending: ReturnType<typeof owed>) => {
@@ -867,26 +867,30 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** Runs `wakeCreator` once what is running now has finished its own step (a turn that ended still has its last words to say). */
   const wakeCreatorSoon = (creatorId: string) => void queueMicrotask(() => void wakeCreator(creatorId));
   /**
-   * Tells the creator how the first task of a session it created ended, once (ADR 0099): the mark on the created session's row keeps a retry, a failed preparation run again and the person's turns from telling again.
+   * Tells the creator how the first task of a session it created ended, or a parent how its provider run ended (ADR 0101), once (ADR 0099): the mark on the created session's row keeps a retry, a failed preparation run again and the person's turns from telling again.
    * The creator is woken with a turn that carries the answer (`wakeCreator`), except one that waits for this session with `session_wait`, which gets the answer there, and one that is gone, which gets none; an archived one gets a notice.
    */
   const tellCreator = (sessionId: string, finished: boolean, answer: string, stopped?: string) => {
-    const { createdBySessionId, title: named, creatorTold } = row(sessionId);
-    if (createdBySessionId === null || creatorTold) return;
+    const { createdBySessionId, parentSessionId, title: named, creatorTold } = row(sessionId);
+    const creatorId = createdBySessionId ?? parentSessionId; // a provider run is told to its parent like a created session to its creator (ADR 0101)
+    if (creatorId === null || creatorTold) return;
     db.update(sessions).set({ creatorTold: true }).where(eq(sessions.id, sessionId)).run();
-    if (!exists(createdBySessionId) || deleting.has(createdBySessionId)) return;
+    if (!exists(creatorId) || deleting.has(creatorId)) return;
+    const run = parentSessionId !== null;
     const title = named || 'Untitled';
     // a preparation that failed has no answer: what the host says is why it stopped, never the agent's words
     const said = clean(stopped === undefined ? answer : `It stopped: ${stopped}`, CHILD_MESSAGE);
-    const outcome = finished ? 'finished its first task' : 'stopped without finishing its first task';
-    const rest = { text: `The session "${title}", created here, ${finished ? 'finished' : 'stopped without finishing'}.`, session: sessionId, title, answer: said };
+    const task = run ? 'task' : 'first task';
+    const outcome = finished ? `finished its ${task}` : `stopped without finishing its ${task}`;
+    const what = run ? 'The provider run' : 'The session';
+    const rest = { text: `${what} "${title}", ${run ? 'started' : 'created'} here, ${finished ? 'finished' : 'stopped without finishing'}.`, session: sessionId, title, answer: said };
     const event: Extract<ChatEvent, { kind: 'wake' }> = finished
-      ? { kind: 'wake', code: 'session.notice.createdFinished', params: { title }, outcome: 'ok', ...rest }
-      : { kind: 'wake', code: 'session.notice.createdFailed', params: { title }, outcome: 'failed', ...rest };
-    if (row(createdBySessionId).archived || (waitingOn.get(createdBySessionId)?.get(sessionId) ?? 0) > 0) return void noticeOfEnd(createdBySessionId, event);
-    const text = `This message was written by the agent of the session "${title}" (id ${sessionId}), which you created, not typed by the person. That session ${outcome}${said === '' ? '.' : stopped === undefined ? `. Its answer:\n\n${said}` : `. ${said}`}`;
+      ? { kind: 'wake', code: run ? 'session.notice.runFinished' : 'session.notice.createdFinished', params: { title }, outcome: 'ok', ...rest }
+      : { kind: 'wake', code: run ? 'session.notice.runFailed' : 'session.notice.createdFailed', params: { title }, outcome: 'failed', ...rest };
+    if (row(creatorId).archived || (waitingOn.get(creatorId)?.get(sessionId) ?? 0) > 0) return void noticeOfEnd(creatorId, event);
+    const text = `This message was written by the agent of the ${run ? 'provider run' : 'session'} "${title}" (id ${sessionId}), which you ${run ? 'started' : 'created'}, not typed by the person. That ${run ? 'run' : 'session'} ${outcome}${said === '' ? '.' : stopped === undefined ? `. Its answer:\n\n${said}` : `. ${said}`}`;
     db.update(sessions).set({ creatorWake: { at: (lastWakeAt = Math.max(clock.now(), lastWakeAt + 1)), text, event } }).where(eq(sessions.id, sessionId)).run();
-    void wakeCreator(createdBySessionId);
+    void wakeCreator(creatorId);
   };
   /** The first task of a created session ends when it is idle after a turn with none of its own agent work running (ADR 0099): a turn that ended before its subagents did is not yet. */
   const firstTaskEnded = (sessionId: string, live: Live) => {
@@ -1900,7 +1904,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /** Answers when no child is working or the time is up, whichever comes first. */
-  const waitChildren = (parentId: string, childIds: string[], timeoutMs: number) => waitUntilStopped(() => childIds.map((childId) => childReport(parentId, childId)), timeoutMs);
+  const waitChildren = (parentId: string, childIds: string[], timeoutMs: number) => {
+    const waiting = waitUntilStopped(() => childIds.map((childId) => childReport(parentId, childId)), timeoutMs);
+    watchWait(parentId, childIds, waiting); // a run that ends while this waits is answered here and wakes no turn (ADR 0101)
+    return waiting;
+  };
 
   /** Answers the reports when none of them is working or the time is up, whichever comes first; rejects with what a report throws. */
   function waitUntilStopped<Report extends { state: string }>(reports: () => Report[], timeoutMs: number): Promise<Report[]> {
@@ -2969,7 +2977,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
     /** Delivers the wakes that were pending when the host stopped (ADR 0099), closed creators reopened: the host calls it once its MCP is up, or a reopened creator would get none. */
     wakePending() {
-      for (const { id } of db.selectDistinct({ id: sessions.createdBySessionId }).from(sessions).where(isNotNull(sessions.creatorWake)).all()) wakeCreatorSoon(id!);
+      for (const { creator, parent } of db.select({ creator: sessions.createdBySessionId, parent: sessions.parentSessionId }).from(sessions).where(isNotNull(sessions.creatorWake)).all()) wakeCreatorSoon((creator ?? parent)!);
     },
 
     /** Closes every live session: the host's stop. */

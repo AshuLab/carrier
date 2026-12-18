@@ -82,40 +82,42 @@ struct CallRowView: View {
     }
 }
 
-/// One read of a session, a step of the run like any call: what it did, the session's title as a link that opens it, how many messages it brought
-/// (or why it failed), and the chevron that opens what was read. Opened by default as the Tool output setting says, as a call is.
-struct SessionReadRowView: View {
+/// One call on another session (a read, a message, a stop or a list), a step of the run like any call: what it did, the session's title as a link that opens it,
+/// how many messages or sessions it brought (or why it failed), and the chevron that opens what was read, sent or listed. Opened by default as the Tool output setting says, as a call is.
+struct SessionCallRowView: View {
     let key: String
     let call: ToolCall
+    let session: SessionCall
     @Binding var flipped: Set<String>
     @Environment(\.workingHost) private var host
     @Environment(\.feedActions) private var actions
     @AppStorage(Preference.chatToolOutput) private var mode
     @AppStorage(Preference.chatOpensFailedCalls) private var opensFailed
 
-    private var title: String { call.sessionRead.flatMap { ReferenceCatalog.of(host).title(of: $0) } ?? Copy.chatReachGone() }
+    private var title: String? { session.id.map { ReferenceCatalog.of(host).title(of: $0) ?? Copy.chatReachGone() } }
 
-    private func openSession() { if let id = call.sessionRead { actions.open(id) } }
-
-    /// What the line says of the result: how many messages it brought, or that it failed or was stopped; nothing while it runs or when the answer did not say.
-    private func result(_ messages: Int?) -> String {
-        switch call.status {
-        case .ok: messages.map { Copy.chatReachMessages(count: $0) } ?? ""
-        case .running: ""
-        case .failed, .stopped: call.result()
+    private var verb: String {
+        switch session.action {
+        case .read: Copy.chatReachRead()
+        case .send: Copy.chatReachSent()
+        case .stop: Copy.chatReachStopped()
+        case .list: Copy.chatReachListed()
         }
     }
 
+    private func openSession() { if let id = session.id { actions.open(id) } }
+
     var body: some View {
         let open = call.opensByDefault(mode, opensFailed: opensFailed) != flipped.contains(key)
-        let messages = call.sessionReadMessages
-        let result = result(messages)
+        let result = call.sessionResult()
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             HStack(spacing: Tokens.Space.s10) {
                 node
-                Text(Copy.chatReachRead()).fontWeight(.medium)
-                Button(action: openSession) { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
-                    .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
+                Text(verb).fontWeight(.medium)
+                if let title {
+                    Button(action: openSession) { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
+                        .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
+                }
                 Spacer(minLength: Tokens.Space.s8)
                 if call.status == .failed || call.status == .stopped { StateMark(shape: call.status.shape, size: 11, weight: .semibold).foregroundStyle(.red) }
                 Text(result).foregroundStyle(call.status == .failed ? .red : .secondary).lineLimit(1)
@@ -129,7 +131,7 @@ struct SessionReadRowView: View {
             // one element like a call's row: it unfolds, and opening the session is its own named action
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(Copy.chatCallSpoken(label: Copy.chatReachRead(), subject: title, result: spoken(result)))
+            .accessibilityLabel(spoken(result))
             .accessibilityHint(open ? Copy.chatCallHintHide() : Copy.chatCallHintShow())
             .accessibilityAction { flip(key, in: $flipped) }
             .accessibilityAction(named: Text(Copy.chatReferenceOpen()), openSession)
@@ -137,14 +139,15 @@ struct SessionReadRowView: View {
         }
     }
 
-    /// The result as it is spoken: never empty, so the label does not end in a comma.
+    /// The row as it is spoken: its result is never empty, so the label does not end in a comma.
     private func spoken(_ result: String) -> String {
-        if result.isEmpty == false { return result }
-        return call.status == .running ? Copy.chatCallRunning() : Copy.chatResultDone()
+        let said = result.isEmpty ? (call.status == .running ? Copy.chatCallRunning() : Copy.chatResultDone()) : result
+        guard let title else { return "\(verb), \(said)" }
+        return Copy.chatCallSpoken(label: verb, subject: title, result: said)
     }
 
     @ViewBuilder private var detail: some View {
-        if let text = call.sessionReadDetail {
+        if let text = call.sessionDetail() {
             Text(text).scaledFont(12).foregroundStyle(call.status == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)).textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -152,7 +155,7 @@ struct SessionReadRowView: View {
         }
     }
 
-    /// The node on the rail: the session mark, a ring while it goes, red when it failed.
+    /// The node on the rail: the call's own mark, a ring while it goes, red when it failed.
     @ViewBuilder private var node: some View {
         ZStack {
             Circle().fill(call.status == .failed ? Color.red.opacity(0.18) : .stepNodeFill)

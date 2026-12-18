@@ -38,17 +38,18 @@ public struct ToolCall: Equatable, Identifiable {
     public internal(set) var diff: [DiffRow] = []
     public internal(set) var added = 0
     public internal(set) var removed = 0
-    /// The session a `session_read` names (read once, from the argument); nil for any other call and for a read of the session itself.
-    public let sessionRead: String?
-    /// What a finished read brought, read once from the output when the call ends.
+    /// What a call that looks at or acts on another session does (read once, from the argument); nil for any other call.
+    public let session: SessionCall?
+    /// What a finished read or list brought, read once from the output when the call ends.
     var reading: SessionReading?
+    var listing: SessionListing?
 
     init(start event: ChatEvent) {
         id = event.callId ?? "e\(event.id)"
         tool = event.tool ?? ""
         kind = ToolKind(tool: event.tool)
         arg = event.arg ?? ""
-        sessionRead = event.tool == sessionReadTool ? jsonField("sessionId", in: event.arg ?? "") : nil
+        session = SessionCall(tool: event.tool, arg: event.arg ?? "")
         status = .running
         startedAt = event.at
     }
@@ -65,7 +66,12 @@ public struct ToolCall: Equatable, Identifiable {
         while output.last?.isEmpty == true { output.removeLast() }
         status = end.status == "err" ? .failed : .ok
         if kind == .edit { readDiff() }
-        if sessionRead != nil, status == .ok { reading = SessionReading(output: output) }
+        guard status == .ok else { return }
+        switch session?.action {
+        case .read: reading = SessionReading(output: output)
+        case .list: listing = SessionListing(output: output)
+        case .send, .stop, nil: break
+        }
     }
 
     mutating func stop() { status = .stopped }
@@ -109,7 +115,7 @@ public struct ToolCall: Equatable, Identifiable {
 
     /// "Reading src/a.ts", for a call that is going on; an MCP call is its tool's name alone.
     func doing(sessionTitle: String? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        if sessionRead != nil { return sessionTitle.map { Copy.chatDoingSession(title: $0, bundle: bundle, locale: locale) } ?? Copy.chatDoingSessionUnknown(bundle: bundle, locale: locale) }
+        if let session { return doing(session, title: sessionTitle, bundle: bundle, locale: locale) }
         if case .mcp(_, let name) = kind { return name }
         if arg.isEmpty {
             let name = tool.isEmpty ? Copy.chatToolUnnamed(bundle: bundle, locale: locale) : tool
@@ -131,6 +137,19 @@ public struct ToolCall: Equatable, Identifiable {
         case .other, .mcp: .other
         }
         return Copy.chatDoingOn(kind: verb, arg: arg, tool: name, bundle: bundle, locale: locale)
+    }
+
+    /// "Reading Fix the sidebar", "Sending to a session": the title is the session's, when the window knows it.
+    private func doing(_ session: SessionCall, title: String?, bundle: Bundle?, locale: Locale) -> String {
+        switch (session.action, title) {
+        case (.read, let title?): Copy.chatDoingSession(title: title, bundle: bundle, locale: locale)
+        case (.read, nil): Copy.chatDoingSessionUnknown(bundle: bundle, locale: locale)
+        case (.send, let title?): Copy.chatDoingSessionSend(title: title, bundle: bundle, locale: locale)
+        case (.send, nil): Copy.chatDoingSessionSendUnknown(bundle: bundle, locale: locale)
+        case (.stop, let title?): Copy.chatDoingSessionStop(title: title, bundle: bundle, locale: locale)
+        case (.stop, nil): Copy.chatDoingSessionStopUnknown(bundle: bundle, locale: locale)
+        case (.list, _): Copy.chatDoingSessionList(bundle: bundle, locale: locale)
+        }
     }
 
     private mutating func readDiff() {
@@ -166,7 +185,7 @@ public struct ToolCall: Equatable, Identifiable {
 /// What the live line of a call group says the agent is waiting on, as the chip at its start.
 public enum KindChip: Equatable {
     case thinking, read, search, edit, shell
-    /// A read of another session.
+    /// A call on another session: a read, a message, a stop or a list.
     case session
     case mcp(server: String)
     case subagents(Int)
@@ -178,7 +197,8 @@ public enum KindChip: Equatable {
     public func label(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
         case .thinking: Copy.chatChipThinking(bundle: bundle, locale: locale)
-        case .read, .session: Copy.chatChipRead(bundle: bundle, locale: locale)
+        case .read: Copy.chatChipRead(bundle: bundle, locale: locale)
+        case .session: Copy.chatChipSession(bundle: bundle, locale: locale)
         case .search: Copy.chatChipSearch(bundle: bundle, locale: locale)
         case .edit: Copy.chatChipEdit(bundle: bundle, locale: locale)
         case .shell: Copy.chatChipShell(bundle: bundle, locale: locale)

@@ -206,8 +206,12 @@ struct ChatToolGroupView: View {
             ForEach(shown) { step in
                 switch step {
                 case .thought(let thought): ThoughtRowView(key: "\(id)/\(thought.id)", thought: thought, flipped: $flipped)
-                case .call(let call) where call.sessionRead != nil: SessionReadRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
-                case .call(let call): CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
+                case .call(let call):
+                    if let session = call.session {
+                        SessionCallRowView(key: "\(id)/\(call.id)", call: call, session: session, flipped: $flipped)
+                    } else {
+                        CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
+                    }
                 }
             }
         }

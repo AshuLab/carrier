@@ -82,7 +82,7 @@
       "tool": "mcp__carrier-sessions__session_list",
       "status": "ok",
       "output": [
-        "{\"sessions\": []}"
+        "{\"sessions\": [{\"id\": \"b4000000-0000-4000-8000-0000000000c2\", \"title\": \"Run the queue's tests against a copy of the staging database\", \"repository\": \"carrier\", \"agent\": \"claude\", \"state\": \"waiting_approval\", \"reachable\": true}, {\"id\": \"b4000000-0000-4000-8000-0000000000c1\", \"title\": \"Review the migration for locks that block writes\", \"repository\": \"carrier\", \"agent\": \"codex\", \"state\": \"working\", \"reachable\": true}, {\"id\": \"b4000000-0000-4000-8000-000000000008\", \"title\": \"Markdown\", \"repository\": \"carrier\", \"agent\": \"claude\", \"state\": \"idle\", \"reachable\": true}, {\"id\": \"b4000000-0000-4000-8000-00000000000a\", \"title\": null, \"repository\": \"carrier\", \"agent\": \"claude\", \"state\": \"idle\", \"reachable\": true}]}"
       ]
     },
     {

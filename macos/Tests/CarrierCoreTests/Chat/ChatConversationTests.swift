@@ -14,7 +14,6 @@ private func texts(_ rows: [FeedRow]) -> [String] {
     rows.map {
         switch $0 {
         case .user(_, let text): "user: \(text)"
-        case .reach(_, let reach): "reach: \(reach.action) \(reach.sessionId ?? "")"
         case .handedOver(_, let reach): "handed over: \(reach.action) \(reach.agent ?? "")"
         case .handedBack(_, let back): "handed back: \(back.outcome) \(back.session)"
         case .agent(_, let text, let inProgress): "agent\(inProgress ? "…" : ""): \(text.prefix(24))"
@@ -1569,6 +1568,7 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
         (.read, "Read", .files, .fileText),
         (.search, "Search", .files, .search),
         (.edit, "Edit", .files, .pencil),
+        (.session, "Session", .files, .message),
         (.shell, "Shell", .shell, .terminal),
         (.mcp(server: "linear"), "linear", .mcp, .plug),
         (.subagents(1), "1 subagent", .subagents, .robot),
@@ -2015,7 +2015,7 @@ func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
     model.state(ofRow: "e5").copied = true
     #expect(model.state(ofRow: "e5") === model.state(ofRow: "e5") && model.state(ofRow: "e5").copied)
     #expect(model.state(ofRow: "e6").copied == false)
-    // the fold of a cut's error or a reach row is kept there too: it is still open after the row leaves and comes back
+    // the fold of a cut's error or a hand-over card is kept there too: it is still open after the row leaves and comes back
     model.state(ofRow: "e5").opened = true
     #expect(model.state(ofRow: "e5").opened && model.state(ofRow: "e6").opened == false)
 }

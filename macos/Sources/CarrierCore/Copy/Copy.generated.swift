@@ -2851,6 +2851,18 @@ public enum Copy {
         String(localized: "chatSummarySessionsRead \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSummarySessionsSent(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummarySessionsSent \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSummarySessionsStopped(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummarySessionsStopped \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSummarySessionLists(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummarySessionLists \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSummarySearches(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSummarySearches \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2921,6 +2933,26 @@ public enum Copy {
         String(localized: "chatDoingSessionUnknown", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDoingSessionSend(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSessionSend \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingSessionSendUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSessionSendUnknown", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingSessionStop(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSessionStop \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingSessionStopUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSessionStopUnknown", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingSessionList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSessionList", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatResultFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatResultFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2947,6 +2979,10 @@ public enum Copy {
 
     public static func chatChipRead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatChipRead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatChipSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatChipSession", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatChipSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -3673,8 +3709,12 @@ public enum Copy {
         String(localized: "chatReachMessages \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatReachNoneWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatReachNoneWorking", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatReachSessions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachSessions \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachNoSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachNoSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReachWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -29,9 +29,6 @@ public enum DelegationState: Equatable {
 
 /// The card of a hand-over: the words of its line and of what it shows opened (`DelegationCard`).
 extension SessionReach {
-    /// A `session_create` or a `provider_run_start`: each is one card of its own.
-    public var isHandOver: Bool { action == .created || action == .delegated }
-
     /// "New session" or "Run on".
     public func kindWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         action == .created ? Copy.chatHandOverSession(bundle: bundle, locale: locale) : Copy.chatHandOverRun(bundle: bundle, locale: locale)

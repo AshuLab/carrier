@@ -2,10 +2,34 @@ import { existsSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
 import { expandHome } from '../../config/places.ts';
-import { readProjectsFile } from '../../config/projects.ts';
+import { readProjectsFile, type ProjectEntry } from '../../config/projects.ts';
 import { defineTool } from '../mcp.ts';
 import { refusal } from '../project-edits.ts';
+import { ChatRefused } from '../runner.ts';
 import { hostInput, ownHostOnly } from './host.ts';
+
+const folderOf = (entry: ProjectEntry) => expandHome(entry.path);
+const nameOf = (entry: ProjectEntry) => entry.name ?? basename(folderOf(entry));
+const folderPresent = (folder: string) => statSync(folder, { throwIfNoEntry: false })?.isDirectory() === true;
+
+/**
+ * The folder of the registered project `project` names (ADR 0104), read from `projects.json` now: an exact folder of any entry, hidden ones included, else a name of a listed one.
+ * Anything that is no entry is refused, a folder that exists on disk too; so is a name two entries share (the folders are in the answer) and an entry whose folder is gone.
+ */
+export function resolveProject(project: string): string {
+  const file = readProjectsFile();
+  if (file.ok === false) throw refusal(file.errors[0]!);
+  const byFolder = file.projects.filter((entry) => folderOf(entry) === project);
+  const found = byFolder.length > 0 ? byFolder : file.projects.filter((entry) => entry.hidden !== true && nameOf(entry) === project);
+  if (found.length === 0) throw new ChatRefused('project.unknown', `There is no registered project named or located at "${project}"; list them with project_list`, { project });
+  if (found.length > 1) {
+    const folders = found.map(folderOf);
+    throw new ChatRefused('project.ambiguous', `Several projects are named "${project}"; repeat the call with the folder of one as project: ${folders.join(', ')}`, { project, folders: folders.join(', ') });
+  }
+  const folder = folderOf(found[0]!);
+  if (folderPresent(folder) === false) throw new ChatRefused('project.folderGone', `The folder of the project "${project}" is gone: ${folder}`, { project, folder });
+  return folder;
+}
 
 /** The projects registered on this host, read from `projects.json` at each call (ADR 0104): what a project is named, where it is, its tags, whether it is a repository and whether its folder is still there. A hidden one is left out. */
 export const projectList = defineTool({
@@ -23,8 +47,8 @@ export const projectList = defineTool({
       projects: file.projects
         .filter((entry) => entry.hidden !== true)
         .map((entry) => {
-          const folder = expandHome(entry.path);
-          return { name: entry.name ?? basename(folder), folder, tags: entry.tags ?? [], repository: existsSync(join(folder, '.git')), folderPresent: statSync(folder, { throwIfNoEntry: false })?.isDirectory() === true };
+          const folder = folderOf(entry);
+          return { name: nameOf(entry), folder, tags: entry.tags ?? [], repository: existsSync(join(folder, '.git')), folderPresent: folderPresent(folder) };
         }),
     };
   },

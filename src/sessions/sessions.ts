@@ -2088,8 +2088,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return harness;
   };
 
-  /** Creates a user session for the caller: in its repository with a worktree of its own, on its agent or the one named, at the higher of its level and the person's default for that agent. */
-  async function createSession(callerId: string, { task, agent, model, effort, requestId }: { task: string; agent?: string; model?: string; effort?: string; requestId?: string }): Promise<{ sessionId: string }> {
+  /** Creates a user session for the caller: in its repository (or the registered project `projectFolder`) with a worktree of its own, on its agent or the one named, at the higher of its level and the person's default for that agent. */
+  async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string; requestId?: string }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
     if (seen !== undefined) return { sessionId: seen.id };
@@ -2102,7 +2102,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (listAgents().find((candidate) => candidate.name === name)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${name}" is not found on this machine`, { agent: name });
     if (model !== undefined) await checkModel(name, model);
     if (effort !== undefined) await checkEffort(name, effort);
-    const folder = caller.worktreeBase ?? caller.folder;
+    const folder = projectFolder ?? caller.worktreeBase ?? caller.folder;
     // its own worktree, cut from the default branch like one the person opens; a folder with no branch to cut from is shared
     const repository = inRepository(folder) ? await inspectFolder(git, folder) : undefined;
     const branch = repository?.defaultBranch ?? repository?.branch ?? undefined;

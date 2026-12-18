@@ -427,6 +427,12 @@
       "harness": "example"
     }
   },
+  "project.ambiguous": {
+    "params": {
+      "folders": "example",
+      "project": "example"
+    }
+  },
   "project.cancelled": {
     "params": {
       "step": "clone"
@@ -470,6 +476,12 @@
   },
   "project.fileNotWritten": {
     "params": {}
+  },
+  "project.folderGone": {
+    "params": {
+      "folder": "example",
+      "project": "example"
+    }
   },
   "project.folderIsLink": {
     "params": {
@@ -575,6 +587,11 @@
   "project.timedOut": {
     "params": {
       "step": "clone"
+    }
+  },
+  "project.unknown": {
+    "params": {
+      "project": "example"
     }
   },
   "providers.accountMissing": {

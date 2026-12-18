@@ -1,12 +1,14 @@
 # apple
 
 The Swift package the native apps share: `CarrierCore` (the core: clients, rules, what a view shows) and `CarrierUI` (the pieces).
-It declares macOS 26 and iOS 27 and has no dependencies; today it only builds for macOS.
+It declares macOS 26 and iOS 27 and has no dependencies; `CarrierCore` builds and tests for both, `CarrierUI` only for macOS yet.
 `macos/` reaches it with `.package(path: "../apple")`; where the layers and areas are told is [`macos/AGENTS.md`](../macos/AGENTS.md#packages-and-the-tree), how the pieces look is [ui](../docs/ui.md).
 
 ## Build and test
 
 From `apple/`: `swift build --build-tests --build-system swiftbuild`, then `swift test --build-system swiftbuild`.
+`CarrierCore` for the iPhone, from `apple/`: `xcodebuild -scheme CarrierCore -destination 'generic/platform=iOS Simulator' build`, and `xcodebuild test -scheme CarrierCore -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3'` (that scheme is `.swiftpm/xcode/xcshareddata/xcschemes/CarrierCore.xcscheme`, which runs the tests serially).
+What only the Mac can do (running a process, `NSImage`) is behind `#if os(macOS)`, and so is the test of it.
 The app's own tests, the structure rules and the dev build are run from `macos/` ([README](../macos/README.md)); `macos/scripts/check-structure.sh` reads the sources here too.
 
 ## Tree

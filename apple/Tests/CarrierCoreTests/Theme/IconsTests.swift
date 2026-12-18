@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import Foundation
 import Testing
 @testable import CarrierCore
@@ -8,7 +10,7 @@ func everyIconIsInEverySetWithItsFileOrItsSymbol(set: IconSet) throws {
     for icon in AppIcon.allCases {
         switch iconAsset(icon, in: set) {
         case .symbol(let name):
-            #expect(set == .sfSymbols && NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, Comment(rawValue: "\(icon) → \(name)"))
+            #expect(set == .sfSymbols && hasSymbol(name), Comment(rawValue: "\(icon) → \(name)"))
         case .svg(let folder, let name, let fill):
             let url = try #require(iconAsset(icon, in: set).url, Comment(rawValue: "\(set) \(icon): \(folder)/\(name)"))
             let svg = try String(contentsOf: url, encoding: .utf8)
@@ -71,6 +73,7 @@ func everyIconIsInEverySetWithItsFileOrItsSymbol(set: IconSet) throws {
     #expect(IconSet.stored(in: defaults) == IconSet.defaultSet && IconWeight.stored(in: defaults) == IconWeight.defaultWeight)
 }
 
+#if os(macOS) // `UIImage` does not read SVG data; `NSImage` is what the Mac app draws them with
 @Test func everyBundledSVGStillDecodesAtEveryWeightAfterItsRewrite() throws {
     for set in [IconSet.tabler, .lucide] {
         for icon in AppIcon.allCases {
@@ -83,6 +86,7 @@ func everyIconIsInEverySetWithItsFileOrItsSymbol(set: IconSet) throws {
         }
     }
 }
+#endif
 
 @Test func theWeightPicksTheFontWeightOfASymbolSevenWaysAndTheDefaultIsTheRegularOne() {
     #expect(IconWeight.symbolStep(IconWeight.range.lowerBound) == 0 && IconWeight.symbolStep(IconWeight.range.upperBound) == 6)

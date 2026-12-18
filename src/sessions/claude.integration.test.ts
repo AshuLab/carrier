@@ -7,7 +7,7 @@ import { buildHandoff } from './handoff.ts';
 import { realClock } from '../orchestration/clock.ts';
 import { McpSessionRegistry, startMcpServer } from './mcp.ts';
 import { capabilities } from './mcp/capabilities.ts';
-import { delegateStart } from './mcp/delegate.ts';
+import { providerRunStart } from './mcp/provider-run.ts';
 import type { ChatConversation, ChatEvent } from './runner.ts';
 
 // The real Claude, through the user's own `claude` binary and login, in a temporary folder: two turns in one
@@ -17,7 +17,7 @@ import type { ChatConversation, ChatEvent } from './runner.ts';
 //   CARRIER_IT_CLAUDE_CHAT=1   (optional: CARRIER_IT_CLAUDE_COMMAND=<path to the claude binary>, else the one on the path)
 // A second test interrupts a long turn and then asks a second message in the same session. A fourth has it ask to create
 // a file: declining leaves no file, allowing creates it. A fifth hands it the sessions MCP, a real loopback server, and asks it to call `capabilities`.
-// A seventh has it call `delegate_start` of the sessions MCP in each mode (`default`, `acceptEdits`, `auto`, `dontAsk`, `plan`): the call starts a child and no approval is asked.
+// A seventh has it call `provider_run_start` of the sessions MCP in each mode (`default`, `acceptEdits`, `auto`, `dontAsk`, `plan`): the call starts a child and no approval is asked.
 // A sixth opens with a handoff in its instructions in a folder with a skill and sends the skill first: it must run as a command, and the handoff must still be known.
 // An eighth forks a two-turn conversation at its first turn into another folder: the fork knows what the first said, not the second, and has an id of its own.
 // No token is read or printed: the agent runs with the environment of this process, as the sessions service runs it.
@@ -130,7 +130,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
     const server = await startMcpServer({
       registry,
       tools: [capabilities],
-      sessions: { exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); } },
+      sessions: { host: 'it', exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); } },
     });
     const token = registry.issue({ sessionId: 's1', invocationId: 'i1' });
     const argvs: string[] = [];
@@ -153,24 +153,24 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
     }
   });
 
-  // Every tool of the sessions MCP is pre-approved (ADR 0036): in each mode the model's call to `delegate_start` starts the child and no approval is asked.
+  // Every tool of the sessions MCP is pre-approved (ADR 0036): in each mode the model's call to `provider_run_start` starts the child and no approval is asked.
   // `plan` asks for every tool of a server whatever `allowedTools` says, so the adapter allows the sessions MCP's tools there (the open question of the spec).
-  describe.each(['default', 'acceptEdits', 'auto', 'dontAsk', 'plan'])('delegate_start in %s', (permissionMode) => {
+  describe.each(['default', 'acceptEdits', 'auto', 'dontAsk', 'plan'])('provider_run_start in %s', (permissionMode) => {
     test('is called by the model and starts a child with no approval', { timeout: 240_000 }, async () => {
       const registry = new McpSessionRegistry(realClock);
       const view = { id: 's1', agent: 'a', harness: 'claude', folder: 'FOLDER-VIEW', model: null, options: {} };
       const started: unknown[] = [];
       const server = await startMcpServer({
         registry,
-        tools: [capabilities, delegateStart],
-        sessions: { exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (_id: string, args: unknown) => (started.push(args), { childId: `child-${started.length}` }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); } },
+        tools: [capabilities, providerRunStart],
+        sessions: { host: 'it', exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (_id: string, args: unknown) => (started.push(args), { childId: `child-${started.length}` }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); } },
       });
       const token = registry.issue({ sessionId: 's1', invocationId: 'i1', capabilities: ['read', 'act'] });
-      const own = await claudeChatRunner().open({ folder, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode }, env: process.env, mcp: { serverName: 'carrier-sessions', url: server.url, token, tools: ['capabilities', 'delegate_start'] } });
+      const own = await claudeChatRunner().open({ folder, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode }, env: process.env, mcp: { serverName: 'carrier-sessions', url: server.url, token, tools: ['capabilities', 'provider_run_start'] } });
       const events: ChatEvent[] = [];
       own.onEvent((event) => events.push(event));
       try {
-        own.send('Launch another agent: call the delegate_start tool of the carrier-sessions MCP server once with agent "codex" and task "say hi". If it is refused, do not retry. Then reply with just: DONE');
+        own.send('Launch another agent: call the provider_run_start tool of the carrier-sessions MCP server once with account "codex" and task "say hi". If it is refused, do not retry. Then reply with just: DONE');
         await expect.poll(() => events.some((e) => e.kind === 'turn_end'), { timeout: 200_000, interval: 200 }).toBe(true);
         expect(started).toHaveLength(1);
         expect(events.filter((e) => e.kind === 'approval')).toEqual([]);

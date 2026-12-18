@@ -70,7 +70,7 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
 
 @Test func carriersSessionCallsAreLinesOfTheirOwnThatNameTheSession() {
     let events = [
-        ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-sessions__session_create", arg: "{\"task\":\"Write the \\\"docs\\\"\",\"agent\":\"diego\"}"),
+        ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-sessions__session_create", arg: "{\"task\":\"Write the \\\"docs\\\"\",\"account\":\"diego\"}"),
         ChatEvent(id: 2, at: 2, kind: "tool_end", callId: "a", output: ["{\"sessionId\":\"aaaa1\"}"], status: "ok"),
         // the argument the host cut
         ChatEvent(id: 3, at: 3, kind: "tool_start", callId: "b", tool: "mcp__carrier-sessions__session_send", arg: "{\"sessionId\":\"bbbb2\",\"message\":\"add a te"),

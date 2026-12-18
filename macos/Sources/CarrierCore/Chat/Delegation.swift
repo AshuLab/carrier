@@ -1,10 +1,10 @@
 import Foundation
 
-// A task handed to another agent (docs/macos/chat.md): the conversation draws it as a card, and what `delegate_wait`, `delegate_list` and `delegate_cancel` answer is not a step of the
+// A task handed to another agent (docs/macos/chat.md): the conversation draws it as a card, and what `provider_run_wait`, `provider_run_list` and `provider_run_stop` answer is not a step of the
 // agent's work, it says how the card's agents stand.
 
 /// The tools whose answers say how the delegated agents stand.
-let delegationPolls: Set<String> = ["mcp__carrier-sessions__delegate_wait", "mcp__carrier-sessions__delegate_list", "mcp__carrier-sessions__delegate_cancel"]
+let delegationPolls: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop"]
 
 /// One child as a poll answered it.
 struct ChildReport: Equatable {
@@ -19,9 +19,9 @@ struct ChildReport: Equatable {
 
     /// Each child is read by itself: the host cuts a long output in its middle, so the whole may not be JSON.
     static func all(in output: [String]) -> [ChildReport] {
-        output.joined(separator: "\n").replacingOccurrences(of: "\n…\n", with: "…").components(separatedBy: #"{"childId""#).dropFirst().compactMap { rest in
-            let child = #"{"childId""# + rest
-            guard let childId = jsonField("childId", in: child), let state = jsonField("state", in: child).flatMap(State.init) else { return nil }
+        output.joined(separator: "\n").replacingOccurrences(of: "\n…\n", with: "…").components(separatedBy: #"{"runId""#).dropFirst().compactMap { rest in
+            let child = #"{"runId""# + rest
+            guard let childId = jsonField("runId", in: child), let state = jsonField("state", in: child).flatMap(State.init) else { return nil }
             let asks = child.components(separatedBy: #"{"tool""#).dropFirst().compactMap { ask in jsonField("arg", in: ask) ?? jsonField("question", in: ask) }
             return ChildReport(childId: childId, state: state, message: jsonField("message", in: child), asks: asks)
         }

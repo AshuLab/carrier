@@ -814,6 +814,12 @@
   "session.gone": {
     "params": {}
   },
+  "session.host.notReachable": {
+    "params": {
+      "host": "example",
+      "own": "example"
+    }
+  },
   "session.list.child": {
     "params": {}
   },

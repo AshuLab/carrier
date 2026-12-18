@@ -8,7 +8,7 @@ public struct SessionReach: Equatable {
     public let action: Action
     /// The session reached, from the call or from its answer.
     public internal(set) var sessionId: String?
-    /// The agent a session was created on or a task delegated to, with what the call chose for it.
+    /// The account a session was created on or a task delegated to, with what the call chose for it.
     public let agent: String?
     public let model: String?
     public let effort: String?
@@ -29,28 +29,25 @@ public struct SessionReach: Equatable {
     public internal(set) var asks: [String] = []
     public internal(set) var status: CallStatus = .running
 
-    private static let prefix = "mcp__carrier-sessions__"
+    static let prefix = "mcp__carrier-sessions__"
 
-    /// Nil for any other call, and for a `session_read` that reads the session itself.
+    /// Nil for any other call, and for a `session_read`, which is a step of the run's group (`ToolCall.sessionRead`).
     init?(start event: ChatEvent) {
         guard let tool = event.tool, tool.hasPrefix(Self.prefix) else { return nil }
         let arg = event.arg ?? ""
         // the host cuts a long argument, so the JSON may not close: each field is read by itself
         let sessionId = jsonField("sessionId", in: arg)
         switch tool.dropFirst(Self.prefix.count) {
-        case "session_read":
-            guard sessionId != nil else { return nil }
-            action = .read
         case "session_create": action = .created
         case "session_send": action = .sent
         case "session_stop": action = .stopped
-        case "sessions": action = .listed
-        case "delegate_start": action = .delegated
+        case "session_list": action = .listed
+        case "provider_run_start": action = .delegated
         default: return nil
         }
         startedAt = event.at
         self.sessionId = sessionId
-        agent = jsonField("agent", in: arg)
+        agent = jsonField("account", in: arg)
         model = jsonField("model", in: arg)
         effort = jsonField("effort", in: arg)
         detail = jsonField("task", in: arg) ?? jsonField("message", in: arg)
@@ -64,13 +61,22 @@ public struct SessionReach: Equatable {
             return
         }
         if action == .created { sessionId = jsonField("sessionId", in: output) }
-        if action == .delegated { childId = jsonField("childId", in: output) }
-        if action == .read, let data = output.data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let events = reply["events"] as? [[String: Any]] {
-            let said = events.filter { ["user", "assistant"].contains($0["kind"] as? String) }
-            messages = said.count
-            let lines = said.compactMap { event in (event["text"] as? String).map { event["kind"] as? String == "user" ? "> \($0)" : $0 } }
-            if lines.isEmpty == false { detail = lines.joined(separator: "\n\n") }
-        }
+        if action == .delegated { childId = jsonField("runId", in: output) }
+    }
+
+    /// A lone `session_read`, which the conversation keeps as a line of its own: any other is a step of the run's group.
+    init?(lone call: ToolCall) {
+        guard let sessionId = call.sessionRead else { return nil }
+        action = .read
+        self.sessionId = sessionId
+        agent = nil
+        model = nil
+        effort = nil
+        startedAt = call.startedAt
+        endedAt = call.endedAt
+        status = call.status
+        messages = call.sessionReadMessages
+        detail = call.sessionReadDetail
     }
 
     mutating func stop() { status = .stopped }
@@ -97,4 +103,33 @@ func jsonField(_ name: String, in json: String) -> String? {
     // a cut can leave half an escape at the end
     if escaped { raw.removeLast() }
     return (try? JSONDecoder().decode(String.self, from: Data("\"\(raw)\"".utf8))) ?? raw
+}
+
+/// The tool that reads a session.
+let sessionReadTool = SessionReach.prefix + "session_read"
+
+/// What a read of a session brought: the messages said in it, the person's with a `>` before them.
+struct SessionReading: Equatable {
+    let messages: Int
+    let text: String?
+
+    /// Nil unless the output is the answer of a read, with its events.
+    init?(output: [String]) {
+        guard let data = output.joined(separator: "\n").data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let events = reply["events"] as? [[String: Any]] else { return nil }
+        let said = events.filter { ["user", "assistant"].contains($0["kind"] as? String) }
+        let lines = said.compactMap { event in (event["text"] as? String).map { event["kind"] as? String == "user" ? "> \($0)" : $0 } }
+        messages = said.count
+        text = lines.isEmpty ? nil : lines.joined(separator: "\n\n")
+    }
+}
+
+extension ToolCall {
+    /// How many messages a read brought, when its answer came whole.
+    public var sessionReadMessages: Int? { reading?.messages }
+
+    /// What a read says it read, or the host's reason when it failed; nil while it goes on.
+    public var sessionReadDetail: String? {
+        if status == .failed { return output.isEmpty ? nil : output.joined(separator: "\n") }
+        return reading?.text
+    }
 }

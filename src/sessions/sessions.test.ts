@@ -1,6 +1,6 @@
 import { chatInstructions } from './instructions.ts';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
@@ -2391,7 +2391,7 @@ test('closeAll tells a pass in flight to leave the sessions it has not reached a
 const ENDPOINT = 'http://127.0.0.1:4242/mcp';
 const withMcp = (down = false) => {
   const registry = new McpSessionRegistry(new FakeClock());
-  return { registry, extra: { mcp: { registry, url: () => (down ? undefined : ENDPOINT), tools: ['agents'] } } };
+  return { registry, extra: { mcp: { registry, url: () => (down ? undefined : ENDPOINT), tools: ['account_list'] } } };
 };
 const tokensLive = (registry: McpSessionRegistry) => (registry as any).records.size as number;
 const noticesOf = (s: ReturnType<typeof setup>, id: string) => (s.sessions.events({ sessionId: id, limit: 200 }).events as any[]).filter((e) => e.kind === 'notice').map((e) => e.text as string);
@@ -2400,7 +2400,7 @@ test('open hands the runner a fresh token for the session it is about to create,
   const { registry, extra } = withMcp();
   const s = await openOne(setup(undefined, extra));
   const { mcp } = s.claude.opened[0]!;
-  expect(mcp).toMatchObject({ serverName: 'carrier-sessions', url: ENDPOINT, tools: ['agents'] });
+  expect(mcp).toMatchObject({ serverName: 'carrier-sessions', url: ENDPOINT, tools: ['account_list'] });
   expect(registry.lookup(mcp!.token)).toMatchObject({ sessionId: s.id, capabilities: new Set(['read', 'act']) }); // no parent: it may act
   expect(noticesOf(s, s.id)).toEqual([]);
   await s.sessions.close({ sessionId: s.id });
@@ -2550,6 +2550,7 @@ test('capabilities answers the session, with no local path and without starting 
   const answer = await capabilities.handler({}, { sessionId: session.id, invocationId: 'i', sessions: s.sessions.mcpView });
   expect(answer).toEqual({
     session: { id: session.id, agent: 'claude', harness: 'claude', folder: realpathSync(work), model: 'sonnet', options: { model: 'sonnet', mode: 'default' } },
+    host: hostname(),
   });
   expect(JSON.stringify(answer)).not.toMatch(/secret|logins|\/opt/);
   expect(s.claude.opened).toHaveLength(asked);
@@ -2560,7 +2561,7 @@ test('capabilities answers the session, with no local path and without starting 
   expect(s.sessions.mcpView.exists('ghost')).toBe(false);
 });
 
-// Delegation: `delegate_start` through mcpView, which is what the MCP tool calls.
+// Delegation: `provider_run_start` through mcpView, which is what the MCP tool calls.
 // A fake conversation lists the options it was asked to open with, so a child's level reads from what it really runs at.
 const listing = (runner: FakeChatRunner) => (conversation: FakeConversation) => {
   const asked = runner.opened.at(-1)!.options ?? {};
@@ -2756,7 +2757,7 @@ test('a parent is not archived or deleted while a child is still opening, and th
   await expect(s.sessions.archive({ sessionId: parent.id, archived: true })).rejects.toThrow(/A child of this session is working/); // once opened, the usual refusal
 });
 
-test('each refusal of delegate_start answers with words and leaves nothing behind', async () => {
+test('each refusal of provider_run_start answers with words and leaves nothing behind', async () => {
   const s = delegation();
   const parent = await s.parent();
   const refused = async (agent: string, pattern: RegExp, more: { model?: string } = {}) => {
@@ -2772,7 +2773,7 @@ test('each refusal of delegate_start answers with words and leaves nothing behin
 
 });
 
-test('delegate_start refuses an agent that is not found on this machine and a probe that cannot list the models', async () => {
+test('provider_run_start refuses an agent that is not found on this machine and a probe that cannot list the models', async () => {
   let missing = false;
   const s = delegation({ binaryFound: (command) => !(missing && command === 'codex') });
   const parent = await s.parent();
@@ -2798,7 +2799,7 @@ test('a child cannot start children of its own', async () => {
 
 const approval = { kind: 'approval' as const, approvalId: 'a1', tool: 'Bash', choices: [{ id: 'allow', label: 'Allow', allow: true }, { id: 'deny', label: 'Deny', allow: false }] };
 
-test('delegate_start runs the child at the effort it names, and refuses one the agent does not list', async () => {
+test('provider_run_start runs the child at the effort it names, and refuses one the agent does not list', async () => {
   const s = delegation();
   const parent = await s.parent();
   await expect(s.start(parent.id, 'edit', 'x', { effort: 'extreme' })).rejects.toMatchObject({ code: 'agent.effortUnknown', message: '"extreme" is not a reasoning effort of the agent "edit"; it lists: low, high' });
@@ -3310,7 +3311,7 @@ test('the clock ages a parent and its children as one: a working child keeps a c
   expect(f.db.select().from(schemaSessions).all()).toEqual([]);
 });
 
-test('the delegation is offered in every mode on the scale, on a harness that is new enough, and each refusal says why in the words `agents` gives', async () => {
+test('the delegation is offered in every mode on the scale, on a harness that is new enough, and each refusal says why in the words `account_list` gives', async () => {
   const s = delegation();
   const offered = async (harness: 'claude' | 'codex', options: Record<string, string>, version: string | null = '0.122.0') => {
     const runner = harness === 'claude' ? s.claude : s.codex;

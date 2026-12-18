@@ -49,8 +49,8 @@
       "ago": 885000,
       "kind": "tool_start",
       "callId": "r2",
-      "tool": "mcp__carrier-sessions__delegate_start",
-      "arg": "{\"agent\": \"codex\", \"task\": \"Review the way the tables are drawn and say what you would change.\", \"model\": \"gpt-5.5\", \"effort\": \"high\"}"
+      "tool": "mcp__carrier-sessions__provider_run_start",
+      "arg": "{\"account\": \"codex\", \"task\": \"Review the way the tables are drawn and say what you would change.\", \"model\": \"gpt-5.5\", \"effort\": \"high\"}"
     },
     {
       "id": 5,
@@ -58,10 +58,10 @@
       "ago": 880000,
       "kind": "tool_end",
       "callId": "r2",
-      "tool": "mcp__carrier-sessions__delegate_start",
+      "tool": "mcp__carrier-sessions__provider_run_start",
       "status": "ok",
       "output": [
-        "{\"childId\": \"b4000000-0000-4000-8000-0000000000c1\"}"
+        "{\"runId\": \"b4000000-0000-4000-8000-0000000000c1\"}"
       ]
     },
     {
@@ -70,7 +70,7 @@
       "ago": 875000,
       "kind": "tool_start",
       "callId": "r3",
-      "tool": "mcp__carrier-sessions__sessions",
+      "tool": "mcp__carrier-sessions__session_list",
       "arg": "{}"
     },
     {
@@ -79,7 +79,7 @@
       "ago": 870000,
       "kind": "tool_end",
       "callId": "r3",
-      "tool": "mcp__carrier-sessions__sessions",
+      "tool": "mcp__carrier-sessions__session_list",
       "status": "ok",
       "output": [
         "{\"sessions\": []}"
@@ -238,6 +238,104 @@
       "id": 24,
       "at": 0,
       "ago": 785000,
+      "kind": "turn_end",
+      "outcome": "ok"
+    },
+    {
+      "id": 25,
+      "at": 0,
+      "ago": 775000,
+      "kind": "user",
+      "text": "Read what the other sessions said and compare them."
+    },
+    {
+      "id": 26,
+      "at": 0,
+      "ago": 770000,
+      "kind": "reasoning",
+      "text": "\nThree sessions to read: the two I know and the one the person named.\n"
+    },
+    {
+      "id": 27,
+      "at": 0,
+      "ago": 765000,
+      "kind": "tool_start",
+      "callId": "r8",
+      "tool": "mcp__carrier-sessions__session_read",
+      "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-000000000008\"}"
+    },
+    {
+      "id": 28,
+      "at": 0,
+      "ago": 760000,
+      "kind": "tool_start",
+      "callId": "r9",
+      "tool": "mcp__carrier-sessions__session_read",
+      "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\"}"
+    },
+    {
+      "id": 29,
+      "at": 0,
+      "ago": 755000,
+      "kind": "tool_end",
+      "callId": "r8",
+      "tool": "mcp__carrier-sessions__session_read",
+      "status": "ok",
+      "output": [
+        "{\"events\": [{\"kind\": \"user\", \"text\": \"Draw the tables of the answer.\"}, {\"kind\": \"assistant\", \"text\": \"They are drawn natively, with a row per line.\"}], \"nextPosition\": null}"
+      ]
+    },
+    {
+      "id": 30,
+      "at": 0,
+      "ago": 750000,
+      "kind": "tool_end",
+      "callId": "r9",
+      "tool": "mcp__carrier-sessions__session_read",
+      "status": "ok",
+      "output": [
+        "{\"events\": [{\"kind\": \"user\", \"text\": \"Move the sync worker to the new queue.\"}, {\"kind\": \"assistant\", \"text\": \"Done, with retries and a dead letter list.\"}, {\"kind\": \"user\", \"text\": \"Add a test for the retry.\"}, {\"kind\": \"assistant\", \"text\": \"Added.\"}], \"nextPosition\": null}"
+      ]
+    },
+    {
+      "id": 31,
+      "at": 0,
+      "ago": 745000,
+      "kind": "reasoning",
+      "text": "\nOne more, which may not exist any more.\n"
+    },
+    {
+      "id": 32,
+      "at": 0,
+      "ago": 740000,
+      "kind": "tool_start",
+      "callId": "r10",
+      "tool": "mcp__carrier-sessions__session_read",
+      "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-0000000000ff\"}"
+    },
+    {
+      "id": 33,
+      "at": 0,
+      "ago": 735000,
+      "kind": "tool_end",
+      "callId": "r10",
+      "tool": "mcp__carrier-sessions__session_read",
+      "status": "err",
+      "output": [
+        "That session does not exist"
+      ]
+    },
+    {
+      "id": 34,
+      "at": 0,
+      "ago": 730000,
+      "kind": "assistant",
+      "text": "Two answered, one is gone: the tables are drawn natively and the sync worker has its retries and a test."
+    },
+    {
+      "id": 35,
+      "at": 0,
+      "ago": 725000,
       "kind": "turn_end",
       "outcome": "ok"
     }

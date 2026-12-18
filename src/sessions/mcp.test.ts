@@ -795,7 +795,7 @@ test('host equal to the session\'s own host works on account_list, session_list 
 
 // ---- project_list ----
 
-test('project_list lists the entries of projects.json at each call, without the hidden ones, and is offered like the other reading tools', async () => {
+test('project_list lists the entries of projects.json at each call, without the hidden ones, and is offered only where session_create is', async () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'pl-')));
   vi.stubEnv('CARRIER_HOME', root);
   const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
@@ -805,6 +805,7 @@ test('project_list lists the entries of projects.json at each call, without the 
     const repo = join(root, 'repo');
     const plain = join(root, 'plain');
     mkdirSync(join(repo, '.git'), { recursive: true });
+    mkdirSync(join(repo, 'packages', 'web'), { recursive: true });
     mkdirSync(plain);
     const token = issue(['read']); // a reading token, no `act`
     const ask = async (args: unknown = {}) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'project_list', arguments: args } }) })).json()) as any;
@@ -813,6 +814,7 @@ test('project_list lists the entries of projects.json at each call, without the 
     expect(await answer()).toEqual({ projects: [] }); // no file, no projects
     write([
       { path: repo, name: 'Repo', origin: 'added', tags: ['work'] },
+      { path: join(repo, 'packages', 'web'), name: 'Web', origin: 'added', tags: [] },
       { path: plain, origin: 'created', tags: [] },
       { path: join(root, 'gone'), name: 'Gone', origin: 'added', tags: [] },
       { path: join(root, 'tucked'), name: 'Tucked', origin: 'added', hidden: true, tags: [] },
@@ -820,6 +822,7 @@ test('project_list lists the entries of projects.json at each call, without the 
     expect(await answer({ host: 'box' })).toEqual({
       projects: [
         { name: 'Repo', folder: repo, tags: ['work'], repository: true, folderPresent: true },
+        { name: 'Web', folder: join(repo, 'packages', 'web'), tags: [], repository: true, folderPresent: true }, // inside a repository, as createSession reads it
         { name: 'plain', folder: plain, tags: [], repository: false, folderPresent: true },
         { name: 'Gone', folder: join(root, 'gone'), tags: [], repository: false, folderPresent: false },
       ],
@@ -844,7 +847,7 @@ test('project_list lists the entries of projects.json at each call, without the 
   }
 });
 
-test('project_list is a reading tool of the session, like session_list and account_list', () => {
+test('project_list reads as the session, like session_list and account_list, but is offered only where session_create is', () => {
   expect(projectList.access).toBe(sessionList.access);
   expect(projectList.delegation).toBe(true); // offered only where session_create is: a provider run is served neither
   expect(mcpTools).toContain(projectList);
@@ -886,6 +889,13 @@ test('session_create resolves project against projects.json at each call: a list
     expect(ambiguous.content[0].text).toBe(`Several projects are named "Same"; repeat the call with the folder of one as project: ${app}, ${twin}`);
     expect((await ask(twin)).result.isError).toBe(false);
     expect(created).toEqual([['s1', { task: 'do it', projectFolder: twin }]]);
+
+    // two entries that spell one folder are one project, not an ambiguity
+    created.length = 0;
+    vi.stubEnv('HOME', root);
+    write([{ path: '~/app', name: 'Dup', origin: 'added' }, { path: app, name: 'Dup', origin: 'added' }]);
+    expect((await ask('Dup')).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: app }]]);
 
     // a hidden one resolves by its exact folder and never by its name
     created.length = 0;

@@ -13,6 +13,7 @@ Naming where another agent runs is also the strongest thing an agent can ask of 
 ## Decision
 
 We add `project_list`, a read-only tool of the sessions MCP that lists the entries of `projects.json` with their name, folder, tags, whether the folder is a repository and whether the folder is still there.
+It is offered only where `session_create` is: a provider run, or a mode that does not delegate, is served neither.
 We give `session_create` an optional `project`: the name or the folder of one of those entries.
 The host reads `projects.json` at each call and resolves `project` against it, and refuses anything that is not an entry with `project.unknown`.
 A folder that exists but is not an entry is never accepted.
@@ -42,5 +43,6 @@ A project is its folder ([0041](../projects/0041-a-project-is-an-entry-of-projec
 
 An agent can start work in any registered project of the host, hidden ones included when it knows the folder, at a level it already has or the person's default.
 The reach of an agent grows from its own folder to the list of projects, which is the point and the cost.
+A project's own `defaults` (access, where to work, base branch, agent) do not apply to a created session: it starts as 0100 says, at the higher of its creator's level and the person's global default for that agent, and in a worktree cut from the default branch.
 No client protocol changes: the tools reach the agent through the MCP, and `instructions.ts` has to name `project_list` or its test fails.
 `project.unknown`, `project.ambiguous` and `project.folderGone` are refusals with codes and their English words ([0055](../design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)).

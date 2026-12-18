@@ -1,11 +1,12 @@
-import { existsSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { statSync } from 'node:fs';
+import { basename } from 'node:path';
 import { z } from 'zod';
 import { expandHome } from '../../config/places.ts';
 import { readProjectsFile, type ProjectEntry } from '../../config/projects.ts';
 import { defineTool } from '../mcp.ts';
 import { refusal } from '../project-edits.ts';
 import { ChatRefused } from '../runner.ts';
+import { inRepository } from '../snapshot.ts';
 import { hostInput, ownHostOnly } from './host.ts';
 
 const folderOf = (entry: ProjectEntry) => expandHome(entry.path);
@@ -51,7 +52,7 @@ export const projectList = defineTool({
         .filter((entry) => entry.hidden !== true)
         .map((entry) => {
           const folder = folderOf(entry);
-          return { name: nameOf(entry), folder, tags: entry.tags ?? [], repository: existsSync(join(folder, '.git')), folderPresent: folderPresent(folder) };
+          return { name: nameOf(entry), folder, tags: entry.tags ?? [], repository: inRepository(folder), folderPresent: folderPresent(folder) };
         }),
     };
   },

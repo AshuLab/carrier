@@ -2088,13 +2088,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return harness;
   };
 
-  /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it) with a worktree of its own, on its agent or the one named, at the higher of its level and the person's default for that agent. */
+  /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it) with a worktree of its own when that is a repository with a branch to cut from (else the folder itself), on its agent or the one named, at the higher of its level and the person's default for that agent. */
   async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
     if (seen !== undefined) return { sessionId: seen.id };
     const level = actingLevel(callerId);
-    // a project is resolved after what could refuse the call for another reason or answer it from before: a retry of a seen request, a turn that is not the person's
+    // a project is resolved after a seen request is answered and the person's turn is checked: a retry never reads `projects.json` again, and a turn that is not the person's learns nothing of it
     const projectDir = typeof projectFolder === 'function' ? projectFolder() : projectFolder;
     const caller = row(callerId);
     const name = agent ?? caller.agent;

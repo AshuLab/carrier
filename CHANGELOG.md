@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
   A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.
+  The card of a created session says which project it works in.
 - Reply: a selection in the agent's text floats a pill with Reply, Copy and ⋯, and a message's footer has a Reply button beside Copy and Fork.
   The quote is one line in the message box, goes at the start of the message as Markdown quote lines and is drawn inside the bubble.
   ⋯ opens a new session in the same project with the words quoted and a tag of the session, or asks another agent about them.

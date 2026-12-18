@@ -18,6 +18,7 @@ The decision and its rejected alternatives are in [0104](../adr/sessions/0104-an
 
 A new read-only tool `project_list` returns the entries of `projects.json`: name, folder, tags, whether it is a repository and whether its folder is still there.
 A hidden project is not listed.
+The tool is offered only where `session_create` is: a provider run, or a mode that does not delegate, is served neither.
 
 `session_create` takes an optional `project`, a name or a folder.
 The host resolves it against `projects.json` at each call, so a project added a minute ago works and one removed does not.

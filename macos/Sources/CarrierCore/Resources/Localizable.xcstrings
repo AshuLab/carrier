@@ -7849,6 +7849,91 @@
         }
       }
     },
+    "chatHandBackMessageAnswered %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", a session or run that this chat started, answered:\n\n%2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", una sesión o ejecución que este chat inició, respondió:\n\n%2$@"
+          }
+        }
+      }
+    },
+    "chatHandBackMessageFailed %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", a session or run that this chat started, failed:\n\n%2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\", una sesión o ejecución que este chat inició, falló:\n\n%2$@"
+          }
+        }
+      }
+    },
+    "chatHandBackRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read in this chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leído en este chat"
+          }
+        }
+      }
+    },
+    "chatHandBackReadIt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read it in this chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leerlo en este chat"
+          }
+        }
+      }
+    },
+    "chatHandBackSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to this chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado a este chat"
+          }
+        }
+      }
+    },
     "chatHandBackViewRun": {
       "extractionState": "manual",
       "localizations": {
@@ -7862,6 +7947,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver ejecución"
+          }
+        }
+      }
+    },
+    "chatHandBackWaiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chat is waiting for it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este chat lo está esperando"
           }
         }
       }

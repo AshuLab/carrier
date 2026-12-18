@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The link of a hand-over card opens what it handed over: a created session opens as any conversation, and a provider run opens with its whole transcript, no message box, "This run is read-only." and a ‹ Back to chat button that returns to the session that started it; an approval the run waits for is answered there.
 - What comes back from a session a chat created or a provider run it started is a row in the conversation, at the moment it happens: "Answered" or "Failed" when its first task ends, and "Needs you" each time it starts waiting for an approval (once for approvals that wait together).
   The row shows the answer, the failure or what it asks, and a button, "Open session" or "View run", that opens it; two that answer in reverse order show in that order, and VoiceOver announces a new row.
+- The answer row says whether the chat has the answer: "Read in this chat" once its agent got it, from the wake or from a wait, and "This chat is waiting for it" while a wait still holds it.
+  When nobody told the agent (the chat was archived when the session ended, or the wake failed) the row offers "Read it in this chat", which sends the answer as a message of the person and starts a turn, and then reads "Sent to this chat".
 
 ### Changed
 

@@ -1,0 +1,287 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-00000000000e",
+  "events": [
+    {
+      "at": 1792400001000,
+      "kind": "user",
+      "text": "Hand off four jobs, tell me as each one answers and wait for the last.",
+      "id": 1
+    },
+    {
+      "at": 1792400002000,
+      "kind": "tool_start",
+      "callId": "a1",
+      "tool": "mcp__carrier-sessions__session_create",
+      "arg": "{\"task\": \"Move the sync worker to the new queue\"}",
+      "id": 2
+    },
+    {
+      "at": 1792400003000,
+      "kind": "tool_end",
+      "callId": "a1",
+      "tool": "mcp__carrier-sessions__session_create",
+      "status": "ok",
+      "output": [
+        "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\"}"
+      ],
+      "id": 3
+    },
+    {
+      "at": 1792400004000,
+      "kind": "tool_start",
+      "callId": "a2",
+      "tool": "mcp__carrier-sessions__session_create",
+      "arg": "{\"task\": \"Write the release notes\"}",
+      "id": 4
+    },
+    {
+      "at": 1792400005000,
+      "kind": "tool_end",
+      "callId": "a2",
+      "tool": "mcp__carrier-sessions__session_create",
+      "status": "ok",
+      "output": [
+        "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000b\"}"
+      ],
+      "id": 5
+    },
+    {
+      "at": 1792400006000,
+      "kind": "tool_start",
+      "callId": "a3",
+      "tool": "mcp__carrier-sessions__session_create",
+      "arg": "{\"task\": \"Review the diff and tell me the risks\"}",
+      "id": 6
+    },
+    {
+      "at": 1792400007000,
+      "kind": "tool_end",
+      "callId": "a3",
+      "tool": "mcp__carrier-sessions__session_create",
+      "status": "ok",
+      "output": [
+        "{\"sessionId\": \"b4000000-0000-4000-8000-000000000002\"}"
+      ],
+      "id": 7
+    },
+    {
+      "at": 1792400008000,
+      "kind": "tool_start",
+      "callId": "a4",
+      "tool": "mcp__carrier-sessions__session_create",
+      "arg": "{\"task\": \"Check that the markdown renders\"}",
+      "id": 8
+    },
+    {
+      "at": 1792400009000,
+      "kind": "tool_end",
+      "callId": "a4",
+      "tool": "mcp__carrier-sessions__session_create",
+      "status": "ok",
+      "output": [
+        "{\"sessionId\": \"b4000000-0000-4000-8000-000000000008\"}"
+      ],
+      "id": 9
+    },
+    {
+      "at": 1792400010000,
+      "kind": "assistant",
+      "text": "All four are working.",
+      "id": 10
+    },
+    {
+      "at": 1792400011000,
+      "kind": "turn_end",
+      "outcome": "ok",
+      "model": "claude-sonnet-5-5",
+      "id": 11
+    },
+    {
+      "at": 1792400012000,
+      "kind": "handback",
+      "session": "b4000000-0000-4000-8000-000000000002",
+      "title": "Just a conversation",
+      "run": false,
+      "outcome": "ok",
+      "answer": "The review found two minor risks: a `sleep` without a bound and an id that `session_wait` does not validate.",
+      "id": 12
+    },
+    {
+      "at": 1792400013000,
+      "kind": "wake",
+      "text": "The session \"Just a conversation\", created here, finished.",
+      "code": "session.notice.createdFinished",
+      "params": {
+        "title": "Just a conversation"
+      },
+      "session": "b4000000-0000-4000-8000-000000000002",
+      "title": "Just a conversation",
+      "outcome": "ok",
+      "answer": "The review found two minor risks: a `sleep` without a bound and an id that `session_wait` does not validate.",
+      "id": 13
+    },
+    {
+      "at": 1792400014000,
+      "kind": "assistant",
+      "text": "The review found two minor risks.",
+      "id": 14
+    },
+    {
+      "at": 1792400015000,
+      "kind": "turn_end",
+      "outcome": "ok",
+      "model": "claude-sonnet-5-5",
+      "id": 15
+    },
+    {
+      "at": 1792400016000,
+      "kind": "handback",
+      "session": "b4000000-0000-4000-8000-00000000000b",
+      "title": "Write the release notes",
+      "run": false,
+      "outcome": "failed",
+      "answer": "It stopped: that account is not signed in.",
+      "id": 16
+    },
+    {
+      "at": 1792400017000,
+      "kind": "notice",
+      "text": "The session \"Write the release notes\", created here, stopped without finishing.",
+      "code": "session.notice.createdFailed",
+      "params": {
+        "title": "Write the release notes"
+      },
+      "session": "b4000000-0000-4000-8000-00000000000b",
+      "id": 17
+    },
+    {
+      "at": 1792400018000,
+      "kind": "handback",
+      "session": "b4000000-0000-4000-8000-00000000000a",
+      "title": "Move the sync worker to the new queue",
+      "run": false,
+      "outcome": "ok",
+      "answer": "The worker now reads from `sync.v2` and the old queue is drained.\n\n- the tests pass\n- the rollback is one revert",
+      "id": 18
+    },
+    {
+      "at": 1792400019000,
+      "kind": "notice",
+      "text": "The session \"Move the sync worker to the new queue\", created here, finished.",
+      "code": "session.notice.createdFinished",
+      "params": {
+        "title": "Move the sync worker to the new queue"
+      },
+      "session": "b4000000-0000-4000-8000-00000000000a",
+      "id": 19
+    },
+    {
+      "at": 1792400020000,
+      "kind": "user",
+      "text": "\"Move the sync worker to the new queue\", a session or run that this chat started, answered:\n\nThe worker now reads from `sync.v2` and the old queue is drained.\n\n- the tests pass\n- the rollback is one revert",
+      "id": 20
+    },
+    {
+      "at": 1792400021000,
+      "kind": "assistant",
+      "text": "Noted: the worker is on `sync.v2`.",
+      "id": 21
+    },
+    {
+      "at": 1792400022000,
+      "kind": "turn_end",
+      "outcome": "ok",
+      "model": "claude-sonnet-5-5",
+      "id": 22
+    },
+    {
+      "at": 1792400023000,
+      "kind": "user",
+      "text": "Now wait for the markdown check.",
+      "id": 23
+    },
+    {
+      "at": 1792400024000,
+      "kind": "tool_start",
+      "callId": "a5",
+      "tool": "mcp__carrier-sessions__session_wait",
+      "arg": "{\"sessionIds\": [\"b4000000-0000-4000-8000-000000000008\"], \"timeoutSeconds\": 45}",
+      "id": 24
+    },
+    {
+      "at": 1792400025000,
+      "kind": "handback",
+      "session": "b4000000-0000-4000-8000-000000000008",
+      "title": "Markdown",
+      "run": false,
+      "outcome": "ok",
+      "answer": "The markdown fixture renders every block.",
+      "id": 25
+    },
+    {
+      "at": 1792400026000,
+      "kind": "notice",
+      "text": "The session \"Markdown\", created here, finished.",
+      "code": "session.notice.createdFinished",
+      "params": {
+        "title": "Markdown"
+      },
+      "session": "b4000000-0000-4000-8000-000000000008",
+      "waited": true,
+      "id": 26
+    }
+  ],
+  "cursor": 26,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  },
+  "options": [
+    {
+      "id": "model",
+      "label": "Model",
+      "values": [
+        {
+          "id": "sonnet",
+          "label": "Sonnet"
+        },
+        {
+          "id": "opus",
+          "label": "Opus"
+        }
+      ],
+      "current": "sonnet"
+    },
+    {
+      "id": "effort",
+      "label": "Effort",
+      "values": [
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        }
+      ],
+      "current": "high"
+    },
+    {
+      "id": "permissionMode",
+      "label": "Permissions",
+      "values": [
+        {
+          "id": "default",
+          "label": "Ask first"
+        },
+        {
+          "id": "acceptEdits",
+          "label": "Accept edits"
+        }
+      ],
+      "current": "default"
+    }
+  ]
+}

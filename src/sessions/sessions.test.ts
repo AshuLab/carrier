@@ -2,6 +2,7 @@ import { chatInstructions } from './instructions.ts';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -17,6 +18,10 @@ import { McpSessionRegistry } from './mcp.ts';
 import type { ChangeNotice } from './changes.ts';
 import { chmodSync } from 'node:fs';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
+
+/** The message the answer row's "Read it in this chat" sends in English, from the same copy the app is generated from: who answered, by title, and the answer. */
+const answerMessage = (title: string, answer: string) =>
+  (JSON.parse(readFileSync(fileURLToPath(new URL('../../design/copy/en.json', import.meta.url)), 'utf8')) as Record<string, string>).chatHandBackMessageAnswered!.replace('{title}', () => title).replace('{answer}', () => answer);
 
 let dir: string;
 let work: string;
@@ -4608,6 +4613,7 @@ describe('reaching other sessions', () => {
     expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).not.toBeNull();
     expect(await s.sessions.mcpView.waitSessions(me.id, [made.sessionId], 45_000)).toEqual([{ id: made.sessionId, state: 'done', message: 'Docs done' }]);
     expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).toBeNull();
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ session: made.sessionId, waited: true })]);
     end(me.conversation);
     await Promise.resolve();
     expect(me.conversation.sent).toHaveLength(1);
@@ -4641,7 +4647,7 @@ describe('reaching other sessions', () => {
     expect(await waited).toEqual([{ id: sessionId, state: 'done', message: 'The docs are written' }]);
     expect(me.conversation.sent).toHaveLength(1);
     expect(wakesOf(s, me.id)).toEqual([]);
-    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId, waited: true })]); // the wait gave it the answer: the row says "read"
     expect(backOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId, outcome: 'ok', answer: 'The docs are written' })]); // stored whatever the wait says
     expect(told(sessionId)).toBe(1);
     // a wait that already ended, by its timeout, does not stand in for the wake of the next end
@@ -4664,6 +4670,7 @@ describe('reaching other sessions', () => {
     await Promise.resolve();
     expect(wakesOf(s, archived.me.id)).toEqual([]);
     expect(noticesOf(s, archived.me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished' })]);
+    expect(noticesOf(s, archived.me.id)[0]).not.toHaveProperty('waited'); // nobody got the answer: the row offers it
     expect(backOf(s, archived.me.id)).toEqual([expect.objectContaining({ session: archived.sessionId, outcome: 'ok' })]);
     expect(s.claude.conversations.filter((conversation) => conversation.sent.some((sent) => sent.includes('which you created')))).toHaveLength(0);
 
@@ -4683,6 +4690,27 @@ describe('reaching other sessions', () => {
     going.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
     expect(eventsOf(s, going.me.id).filter((event) => ['handback', 'wake', 'notice'].includes(event.kind))).toEqual([]);
     await deleting;
+  });
+
+  test('the answer of a session that ended while its creator was archived is read by a message of the person, which opens a turn and wakes nobody', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    await s.sessions.archive({ sessionId: me.id, archived: true });
+    conversation.emit({ kind: 'assistant', text: 'The docs are written' }, { kind: 'turn_end', outcome: 'ok' });
+    await Promise.resolve();
+    expect(wakesOf(s, me.id)).toEqual([]);
+    await s.sessions.archive({ sessionId: me.id, archived: false });
+    await s.sessions.resume({ sessionId: me.id });
+    const reopened = s.claude.conversations.at(-1)!;
+    const sentBefore = reopened.sent.length;
+    const message = answerMessage('Docs', 'The docs are written'); // what the app's button sends (design/copy/en.json)
+    await s.sessions.send({ sessionId: me.id, text: message });
+    expect(reopened.sent.slice(sentBefore)).toEqual([message]);
+    expect(stateOf(s, me.id)).toBe('working');
+    // stored as the person's message, which the row reads as "sent"; no wake, and nothing owed
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'user').map((event) => event.text)).toContain(message);
+    expect(wakesOf(s, me.id)).toEqual([]);
+    expect(rows('sessions').find((row) => row.id === sessionId)!.creatorWake).toBeNull();
   });
 
   test('a wake pending when the host stops is delivered when it starts again, once', async () => {
@@ -4725,6 +4753,7 @@ describe('reaching other sessions', () => {
     s.claude.refuseWith = 'not logged in';
     conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
     await vi.waitFor(() => expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]));
+    expect(noticesOf(s, me.id)[0]).not.toHaveProperty('waited'); // nobody gave the creator the answer: the row offers it
     expect(wakesOf(s, me.id)).toEqual([]);
     expect(rows('sessions').find((row) => row.id === sessionId)!.creatorWake).toBeNull();
     expect(told(sessionId)).toBe(1);
@@ -4779,6 +4808,7 @@ describe('reaching other sessions', () => {
     conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
     expect(wakesOf(s, me.id)).toEqual([]);
     expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')[0]).not.toHaveProperty('waited'); // the delivery failed, so nobody has the answer
     expect(stateOf(s, me.id)).toBe('idle');
     expect(told(sessionId)).toBe(1);
   });
@@ -4873,7 +4903,7 @@ describe('reaching other sessions', () => {
     expect(await waited).toEqual([expect.objectContaining({ childId, state: 'done', message: 'Looks fine' })]);
     expect(me.conversation.sent).toHaveLength(1);
     expect(wakesOf(s, me.id)).toEqual([]);
-    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId })]);
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId, waited: true })]); // the wait gave it the answer: the row says "read"
     expect(told(childId)).toBe(1);
   });
 
@@ -4885,7 +4915,7 @@ describe('reaching other sessions', () => {
     expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).not.toBeNull();
     expect(await s.sessions.mcpView.waitChildren(me.id, [childId], 45_000)).toEqual([expect.objectContaining({ childId, state: 'done', message: 'Looks fine' })]);
     expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).toBeNull();
-    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId })]);
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId, waited: true })]);
     end(me.conversation);
     await Promise.resolve();
     expect(me.conversation.sent).toHaveLength(1);

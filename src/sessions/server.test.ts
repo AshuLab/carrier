@@ -1221,10 +1221,10 @@ describe('subscribe and the notices (ADR 0076)', () => {
     for (const refusal of fixture.refusals) expect(Object.keys(refusal).sort()).toEqual(['code', 'error', 'id', 'ok', 'params']);
   });
 
-  test('macos/Tests/Fixtures/chat-events-hand-backs.json is what the service stores: each handback is the bounded event of its fields, an answer is at most 4000 characters and a wake carries what it has', () => {
+  test('macos/Tests/Fixtures/chat-events-hand-backs.json is what the service stores: each handback is the bounded event of its fields, an answer is at most 4000 characters, a wake carries what it has and the notice of an end a wait answered says so', () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-events-hand-backs.json', import.meta.url)), 'utf8'));
     const backs = fixture.events.filter((event: { kind: string }) => event.kind === 'handback');
-    expect(backs.map((event: { outcome: string }) => event.outcome)).toEqual(['ok', 'needs_you', 'ok', 'failed']);
+    expect(backs.map((event: { outcome: string }) => event.outcome)).toEqual(['ok', 'needs_you', 'ok', 'failed', 'ok']);
     for (const { id, at, ...event } of backs) {
       expect(Number.isInteger(id) && Number.isInteger(at)).toBe(true);
       expect(boundEvent(event)).toEqual({ session: event.session, title: event.title, run: event.run, outcome: event.outcome, answer: event.answer });
@@ -1232,6 +1232,11 @@ describe('subscribe and the notices (ADR 0076)', () => {
     }
     const wake = fixture.events.find((event: { kind: string }) => event.kind === 'wake');
     expect(Object.keys(boundEvent(wake) as object).sort()).toEqual(['answer', 'code', 'outcome', 'params', 'session', 'text', 'title']);
+    const notice = fixture.events.find((event: { kind: string }) => event.kind === 'notice');
+    const { id: _id, at: _at, ...event } = notice;
+    const { kind: _kind, ...stored } = event;
+    expect(boundEvent(event)).toEqual(stored);
+    expect(stored.waited).toBe(true);
   });
 
   test('macos/Tests/Fixtures/chat-live-updates.json is what the service says: its requests are valid and its replies and notices have the shapes of the types', async () => {

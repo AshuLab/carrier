@@ -123,6 +123,8 @@ public struct ChatEvent: Codable, Equatable {
     public var title: String?
     public var run: Bool?
     public var answer: String?
+    /// Set on the `notice` of an end that a `session_wait` or `provider_run_wait` of this session answered: the agent had the answer there.
+    public var waited: Bool?
 
     public struct SentFrom: Codable, Equatable, Sendable {
         public let sessionId: String
@@ -163,7 +165,7 @@ public struct ChatEvent: Codable, Equatable {
         lastTool: String? = nil, tools: Int? = nil, tokens: Int? = nil, ms: Int? = nil, background: Bool? = nil, taskType: String? = nil, parentTaskId: String? = nil, switched: Switched? = nil, reason: String? = nil, resetsAt: Int? = nil, resetText: String? = nil,
         trigger: String? = nil, before: Double? = nil, after: Double? = nil, error: String? = nil,
         code: String? = nil, params: [String: TextParam]? = nil, summary: String? = nil, references: [MessageReference]? = nil, from: SentFrom? = nil, session: String? = nil,
-        title: String? = nil, run: Bool? = nil, answer: String? = nil
+        title: String? = nil, run: Bool? = nil, answer: String? = nil, waited: Bool? = nil
     ) {
         self.id = id
         self.at = at
@@ -214,5 +216,6 @@ public struct ChatEvent: Codable, Equatable {
         self.title = title
         self.run = run
         self.answer = answer
+        self.waited = waited
     }
 }

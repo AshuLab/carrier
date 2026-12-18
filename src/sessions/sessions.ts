@@ -817,7 +817,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     done.then(release, release);
   };
   /** The notice a creator that cannot be woken gets of how a session it created ended. */
-  const noticeOfEnd = (creatorId: string, { code, params, session, text }: Pick<Extract<ChatEvent, { kind: 'wake' }>, 'code' | 'params' | 'session' | 'text'>) => store(creatorId, { kind: 'notice', text, code, params, session });
+  const noticeOfEnd = (creatorId: string, { code, params, session, text }: Pick<Extract<ChatEvent, { kind: 'wake' }>, 'code' | 'params' | 'session' | 'text'>, waited = false) => store(creatorId, { kind: 'notice', text, code, params, session, ...(waited && { waited }) });
   const waking = new Set<string>();
   let lastWakeAt = 0; // wakes of one millisecond keep the order they ended in
   /**
@@ -896,8 +896,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       db.update(sessions).set({ creatorTold: true }).where(eq(sessions.id, sessionId)).run();
       if (!exists(creatorId) || deleting.has(creatorId)) return false;
       store(creatorId, { kind: 'handback', session: sessionId, title, run, outcome: finished ? 'ok' : 'failed', answer: said });
-      if (row(creatorId).archived || (waitingOn.get(creatorId)?.get(sessionId) ?? 0) > 0) {
-        noticeOfEnd(creatorId, event);
+      const waited = (waitingOn.get(creatorId)?.get(sessionId) ?? 0) > 0;
+      if (row(creatorId).archived || waited) {
+        noticeOfEnd(creatorId, event, waited);
         return false;
       }
       db.update(sessions).set({ creatorWake: { at: (lastWakeAt = Math.max(clock.now(), lastWakeAt + 1)), text, event } }).where(eq(sessions.id, sessionId)).run();
@@ -1956,7 +1957,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const found = db.select({ wake: sessions.creatorWake, created: sessions.createdBySessionId, parent: sessions.parentSessionId }).from(sessions).where(eq(sessions.id, id)).get();
       if (found?.wake == null || (found.created ?? found.parent) !== callerId) continue;
       db.update(sessions).set({ creatorWake: null }).where(eq(sessions.id, id)).run();
-      noticeOfEnd(callerId, found.wake.event);
+      noticeOfEnd(callerId, found.wake.event, true);
     }
   };
 

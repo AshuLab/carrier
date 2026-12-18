@@ -872,6 +872,57 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     #expect(host.sent == ["hello again", "hello"])
 }
 
+@Test @MainActor func theAnswerRowsButtonSendsTheAnswerAsAMessageOfThePersonAndAHostRefusalIsSaid() async {
+    let host = ScriptedHost()
+    host.live = false
+    host.events = [
+        ChatEvent(id: 1, at: 1, kind: "handback", outcome: "failed", session: "s2", title: "Docs", run: false, answer: "It stopped: not logged in"),
+        ChatEvent(id: 2, at: 2, kind: "notice", text: "ended", code: "session.notice.createdFailed", session: "s2"),
+    ]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    guard case .handedBack(_, let back)? = model.rows.first else { Issue.record("no answer row"); return }
+    #expect(back.reading == .unread)
+    host.refusing = .remote(.words("Claude is not logged in"))
+    await model.readAnswer(back)
+    // the host refused: the row goes back to the button
+    #expect(host.sent.isEmpty && model.refusal?.text == "Claude is not logged in" && model.answersAsked.isEmpty)
+    host.refusing = nil
+    await model.readAnswer(back)
+    #expect(host.sent == [back.message()] && model.refusal == nil && model.answersAsked == ["s2"])
+    // pressed again before the host stored it, nothing more is sent
+    await model.readAnswer(back)
+    #expect(host.sent.count == 1)
+    // the host stores it as a message of the person and the row says it was sent
+    host.events += [ChatEvent(id: 3, at: 3, kind: "user", text: back.message())]
+    await model.poll()
+    guard case .handedBack(_, let sent)? = model.rows.first else { Issue.record("no answer row"); return }
+    #expect(sent.reading == .sent)
+}
+
+@Test @MainActor func theAnswerRowsButtonSendsNothingWhileATurnIsOpenAndAnUnrelatedRefusalDoesNotTakeItBack() async {
+    let host = ScriptedHost()
+    host.events = [
+        ChatEvent(id: 1, at: 1, kind: "handback", outcome: "ok", session: "s2", title: "Docs", run: false, answer: "Done"),
+        ChatEvent(id: 2, at: 2, kind: "notice", text: "ended", code: "session.notice.createdFinished", session: "s2"),
+    ]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    guard case .handedBack(_, let back)? = model.rows.first else { Issue.record("no answer row"); return }
+    model.queued = "held for later"
+    model.busy = true
+    await model.readAnswer(back)
+    // the composer's held message is not replaced and the answer is not sent into the open turn
+    #expect(host.sent.isEmpty && model.queued == "held for later" && model.answersAsked.isEmpty)
+    model.busy = false
+    model.queued = nil
+    await model.readAnswer(back)
+    #expect(host.sent == [back.message()] && model.answersAsked == ["s2"])
+    // a refusal of something else, later, leaves the row as sent
+    model.refusal = .hostNotAnswering
+    #expect(model.answersAsked == ["s2"])
+}
+
 // MARK: the steps of a preparation
 
 private func step(_ id: Int, _ step: String, _ status: String, _ detail: String? = nil) -> ChatEvent {

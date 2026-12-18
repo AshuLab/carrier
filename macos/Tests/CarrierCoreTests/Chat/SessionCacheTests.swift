@@ -144,7 +144,7 @@ import Testing
             parentTaskId: "p", switched: ChatEvent.Switched(from: "f", to: "t", fromModel: "fm", toModel: "tm"), reason: "r", resetsAt: 1, resetText: "r", trigger: "t",
             before: 1, after: 1, error: "e", code: "c", params: params, summary: "s",
             references: [reference],
-            from: ChatEvent.SentFrom(sessionId: "s", title: "t"), session: "s", title: "t", run: true, answer: "a"
+            from: ChatEvent.SentFrom(sessionId: "s", title: "t"), session: "s", title: "t", run: true, answer: "a", waited: true
         )
         event.providerTurnId = "p"
         event.forkable = true
@@ -170,7 +170,7 @@ import Testing
                 "questions.options.description", "questions.options.label", "questions.options.preview", "questions.question", "reason", "references", "references.agent",
                 "references.effort", "references.kind", "references.model", "references.sessionId", "references.token", "resetText", "resetsAt", "run", "session", "state", "status",
                 "step", "summary", "switched", "switched.from", "switched.fromModel", "switched.to", "switched.toModel", "taskId", "taskType", "text", "tokens", "tool", "tools",
-                "title", "trigger", "usage", "when",
+                "title", "trigger", "usage", "waited", "when",
             ].sorted()
         ]
         #expect(byFormat[SessionCache.format] == keys, "the keys of ChatEvent changed: raise SessionCache.format and add this list under the new number")

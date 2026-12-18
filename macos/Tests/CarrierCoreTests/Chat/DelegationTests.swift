@@ -193,8 +193,102 @@ private func backs(_ rows: [FeedRow]) -> [HandBack] { rows.compactMap { if case 
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("chat-events-hand-backs.json")))
     let rows = chatFeed(reply.events)
     let list = backs(rows)
-    #expect(list.map(\.run) == [true, false, false, false] && list.map(\.outcome) == [.answered, .needsYou, .answered, .failed])
-    #expect(list.map(\.session) == ["b4000000-0000-4000-8000-0000000000d1", "b4000000-0000-4000-8000-00000000000b", "b4000000-0000-4000-8000-00000000000b", "b4000000-0000-4000-8000-00000000000a"])
-    // the wake that opened the last turn says nothing of its own: the row said it
+    #expect(list.map(\.run) == [true, false, false, false, true] && list.map(\.outcome) == [.answered, .needsYou, .answered, .failed, .answered])
+    #expect(list.map(\.session) == ["b4000000-0000-4000-8000-0000000000d1", "b4000000-0000-4000-8000-00000000000b", "b4000000-0000-4000-8000-00000000000b", "b4000000-0000-4000-8000-00000000000a", "b4000000-0000-4000-8000-0000000000d9"])
+    // the wakes that opened the turn say nothing of their own: the row said it, now with whether this chat has it (a wake and a wait each gave it)
     #expect(rows.contains { if case .line = $0 { true } else { false } } == false)
+    #expect(list.map(\.reading) == [.read, nil, .read, .read, .read])
+}
+
+// MARK: whether this chat has the answer
+
+private func wake(_ id: Int, _ session: String) -> ChatEvent {
+    ChatEvent(id: id, at: id * 1000, kind: "wake", text: "ended", code: "session.notice.createdFinished", session: session)
+}
+
+private func endNotice(_ id: Int, _ session: String, waited: Bool? = nil) -> ChatEvent {
+    ChatEvent(id: id, at: id * 1000, kind: "notice", text: "ended", code: "session.notice.createdFinished", session: session, waited: waited)
+}
+
+private func user(_ id: Int, _ text: String, from: ChatEvent.SentFrom? = nil) -> ChatEvent { ChatEvent(id: id, at: id * 1000, kind: "user", text: text, from: from) }
+
+private func readings(_ events: [ChatEvent]) -> [HandBack.Reading?] { backs(chatFeed(events)).map(\.reading) }
+
+@Test func anAnswerIsOwedUntilTheWakeComesAndThenItIsReadInThisChat() {
+    let first = back(1, "s1", "ok", "Done", title: "Docs")
+    #expect(readings([first]) == [.pending])
+    #expect(readings([first, wake(2, "s1")]) == [.read])
+    // a wake of another session is not this one's
+    #expect(readings([first, wake(2, "s2")]) == [.pending])
+    // an approval asks for the person: it has nothing to read
+    #expect(readings([back(1, "s1", "needs_you", "Bash git push")]) == [nil])
+}
+
+@Test func anAnswerNobodyToldTheAgentOfIsOfferedAndThenSentWhenAMessageOfThePersonCarriesIt() {
+    let ended = [back(1, "s1", "ok", "The docs are written", title: "Docs"), endNotice(2, "s1")]
+    #expect(readings(ended) == [.unread])
+    // what the button sends is what makes the row read "sent", in either language
+    for words in [english, spanish] {
+        let message = HandBack(ChatEvent(id: 1, at: 0, kind: "handback", outcome: "ok", session: "s1", title: "Docs", run: false, answer: "The docs are written"))!.message(bundle: words.bundle, locale: words.locale)
+        #expect(readings(ended + [user(3, message)]) == [.sent])
+    }
+    // other words of the person, a message another session sent and an answer that is not this one's leave it offered
+    #expect(readings(ended + [user(3, "go on")]) == [.unread])
+    // a short answer that a message of the person merely contains is not the button's message
+    let short = [back(1, "s1", "ok", "ok", title: "Docs"), endNotice(2, "s1")]
+    #expect(readings(short + [user(3, "ok go on")]) == [.unread])
+    #expect(readings(short + [user(3, "\"Docs\" answered: ok")]) == [.unread])
+    #expect(readings(ended + [user(3, "The docs are written", from: .init(sessionId: "x", title: "X"))]) == [.unread])
+    // a row with no answer has nothing to offer
+    #expect(readings([back(1, "s1", "ok", ""), endNotice(2, "s1")]) == [nil])
+}
+
+@Test func theAnswerAWaitGaveIsReadOnlyOnceTheWaitHasAnswered() {
+    let wait = start(1, "w", "session_wait", #"{"sessionIds":["s1","s2"]}"#)
+    let ended = [wait, back(2, "s1", "ok", "Done", title: "Docs"), endNotice(3, "s1", waited: true)]
+    #expect(readings(ended) == [.waiting], "the wait still holds the other session")
+    #expect(readings(ended + [end(4, "w", ["{}"])]) == [.read])
+    // a turn that ended with the wait open leaves it answered
+    #expect(readings(ended + [ChatEvent(id: 4, at: 4000, kind: "turn_end", outcome: "interrupted")]) == [.read])
+    // no wait going (it answered before the notice): nothing to wait for
+    #expect(readings([wait, end(2, "w", ["{}"]), back(3, "s1", "ok", "Done"), endNotice(4, "s1", waited: true)]) == [.read])
+    // two sessions held by the same wait are read together
+    let both = [wait, back(2, "s1", "ok", "A"), endNotice(3, "s1", waited: true), back(4, "s2", "failed", "B"), endNotice(5, "s2", waited: true), end(6, "w", ["{}"])]
+    #expect(readings(both) == [.read, .read])
+}
+
+@Test func onlyTheWaitsOfThisChatHoldAnAnswerAndAListOrAStopDoesNot() {
+    let ended = [back(2, "s1", "ok", "Done", title: "Docs"), endNotice(3, "s1", waited: true)]
+    // a provider run's wait gives the answer as a session's does
+    let wait = start(1, "w", "provider_run_wait", #"{"runIds":["s1","s2"]}"#)
+    #expect(readings([wait] + ended) == [.waiting])
+    #expect(readings([wait] + ended + [end(4, "w", ["{}"])]) == [.read])
+    // a list or a stop going at the time is no wait: nothing holds the answer
+    let list = [start(1, "l", "provider_run_list", "{}"), start(2, "x", "provider_run_stop", #"{"runId":"s9"}"#)]
+    #expect(readings(list + [back(3, "s1", "ok", "Done"), endNotice(4, "s1", waited: true)]) == [.read])
+}
+
+@Test func theWordsOfWhetherThisChatHasTheAnswerAreInBothLanguagesAndTheButtonSaysWhatItDoes() {
+    var back = HandBack(ChatEvent(id: 1, at: 0, kind: "handback", outcome: "ok", session: "s1", title: "Docs", run: false, answer: "Done"))!
+    func words(_ reading: HandBack.Reading?, _ bundle: Bundle?, _ locale: Locale) -> String? {
+        back.reading = reading
+        return back.readingWords(bundle: bundle, locale: locale)
+    }
+    let states: [HandBack.Reading?] = [.pending, .waiting, .read, .unread, .sent, nil]
+    #expect(states.map { words($0, english.bundle, english.locale) } == [nil, "This chat is waiting for it", "Read in this chat", nil, "Sent to this chat", nil])
+    #expect(states.map { words($0, spanish.bundle, spanish.locale) } == [nil, "Este chat lo está esperando", "Leído en este chat", nil, "Enviado a este chat", nil])
+    #expect(back.readWords(bundle: english.bundle, locale: english.locale) == "Read it in this chat")
+    #expect(back.readWords(bundle: spanish.bundle, locale: spanish.locale) == "Leerlo en este chat")
+    #expect(back.message(bundle: english.bundle, locale: english.locale) == "\"Docs\", a session or run that this chat started, answered:\n\nDone")
+    #expect(back.message(bundle: spanish.bundle, locale: spanish.locale) == "\"Docs\", una sesión o ejecución que este chat inició, respondió:\n\nDone")
+    let failed = HandBack(ChatEvent(id: 1, at: 0, kind: "handback", outcome: "failed", session: "s1", title: "", run: true, answer: "It stopped"))!
+    #expect(failed.message(bundle: english.bundle, locale: english.locale) == "\"Untitled\", a session or run that this chat started, failed:\n\nIt stopped")
+}
+
+@Test func theFixtureSessionOfAnswersHasEachWordOfWhetherThisChatHasIt() throws {
+    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(contentsOf: testPaths().root.appendingPathComponent("macos/AppFixture/chat-events-answers.json")))
+    let list = backs(chatFeed(reply.events))
+    #expect(list.map(\.reading) == [.read, .unread, .sent, .waiting])
+    // what the fixture says the button sent is what the app sends
+    #expect(list[2].message(bundle: english.bundle, locale: english.locale) == reply.events.first { $0.kind == "user" && $0.text?.contains("answered") == true }?.text)
 }

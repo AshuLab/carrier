@@ -34,7 +34,7 @@ public func chatFeed(
     var subagents: [String: (row: Int, index: Int)] = [:]
     // the row of each call that reaches another session and has not ended, and its place in it for a delegation, which shares its row
     var reaching: [String: Int] = [:]
-    // the calls that ask how the delegated agents stand, not ended yet
+    // the calls that ask how the delegated agents stand
     var polls: Set<String> = []
     // thoughts no call came to take: a run of their own, where the piece that ends them begins
     func release() {
@@ -148,7 +148,7 @@ public func chatFeed(
         case "notice":
             // said by the host (a resume that began a new conversation): a notice, never the banner of a failed turn; a change of agent is its own row
             release()
-            // the end of a session or run started here, for a chat that could not be woken: its answer row says it
+            // the end of a session or run started here, for a chat that could not be woken: its answer row says it, and whether a wait of this chat gave it the answer (`answerReadings`)
             if HandBack.endNotices.contains(event.code ?? "") { continue }
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
             else if let forked = forkedRow(id: id, event) { rows.append(forked) }
@@ -179,7 +179,8 @@ public func chatFeed(
         rows[index] = .reach(id: id, reach)
     }
     if streaming.isEmpty == false { rows.append(.agent(id: streamingRowId, text: streaming, inProgress: true)) }
-    return rows
+    // whether this chat has each answer, as the events of this stretch say it: a feed made in pieces says the rest of it again with what the later pieces say (`makeFeed`)
+    return applying(answerReadings(in: events).readings, to: rows)
 }
 
 /// Changes the reach of a row, or the hand-over it is.

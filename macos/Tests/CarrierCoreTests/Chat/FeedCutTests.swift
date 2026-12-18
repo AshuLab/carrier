@@ -10,7 +10,8 @@ import Testing
 /// The events a turn is made of: what the feed draws in order, and what a turn's end closes. A `notice`, a `step`, a `process` and a subagent's own events are not part of it.
 private let turnFlow: Set<String> = ["user", "assistant", "reasoning", "tool_start", "tool_end", "approval", "approval_answered", "compact", "error", "turn_end"]
 
-/// Whether the feed may be cut before `events[index]`, a message of the person: the turn before it has ended and no subagent is still running.
+/// Whether the feed may be cut before `events[index]`, a message of the person: the turn before it has ended and no subagent is still running. An answer row that waits for a later event
+/// (the wake owed, the answer offered with its button until a message of the person carries it) does not stop a cut: the joined rows are read again with what the later pieces say.
 private func mayCut(_ events: [ChatEvent], before index: Int) -> Bool {
     let before = Array(events[..<index])
     let closed = before.last { turnFlow.contains($0.kind) && $0.parentCallId == nil }.map { $0.kind == "turn_end" } ?? true
@@ -59,15 +60,20 @@ private func derived(_ events: [ChatEvent], working: Bool, pending: Set<String>,
     )
 }
 
-/// The same from pieces cut before the events at `cuts`, made apart and joined. `carrying: false` leaves the context behind at each cut.
-private func derived(_ events: [ChatEvent], cutAt cuts: [Int], working: Bool, pending: Set<String>, streaming: String, carrying: Bool = true) -> Derived {
+/// The same from pieces cut before the events at `cuts`, made apart and joined. `carrying: false` leaves the context behind at each cut, `rereading: false` the answer rows as their own piece said them.
+private func derived(_ events: [ChatEvent], cutAt cuts: [Int], working: Bool, pending: Set<String>, streaming: String, carrying: Bool = true, rereading: Bool = true) -> Derived {
     var context: Double?
+    var answers = AnswerState()
+    var readings: [String: HandBack.Reading?] = [:]
     var parts: [Derived] = []
     for (index, part) in zip([0] + cuts, cuts + [events.count]).map({ Array(events[$0..<$1]) }).enumerated() {
         var piece = derived(part, working: working, pending: pending, streaming: index == cuts.count ? streaming : "")
         let carried = carry(context, through: piece.rows)
         if carrying { piece.rows = carried.rows }
         context = carried.context
+        let said = answerReadings(in: part, from: answers)
+        answers = said.state
+        readings.merge(said.readings) { $1 }
         parts.append(piece)
     }
     var all = Derived(rows: [], forks: [:], mentions: [:], ended: [], running: [], subagents: [])
@@ -82,6 +88,7 @@ private func derived(_ events: [ChatEvent], cutAt cuts: [Int], working: Bool, pe
     var seen: Set<String> = []
     all.ended = parts.reversed().flatMap(\.ended).filter { seen.insert($0.id).inserted }
     all.subagents.sort { $0.id < $1.id }
+    if rereading { all.rows = applying(readings, to: all.rows) }
     return all
 }
 
@@ -192,8 +199,27 @@ private func messageInTheMiddleOfATurn() throws -> [ChatEvent] {
     ])
 }
 
-private func differs(_ events: [ChatEvent], at cut: Int, working: Bool) -> Bool {
-    derived(events, cutAt: [cut], working: working, pending: [], streaming: "") != derived(events, working: working, pending: [], streaming: "")
+/// What the answer row's button sends for the answer of "Two".
+private let buttonMessage = HandBack(ChatEvent(id: 9, at: 9000, kind: "handback", outcome: "failed", session: "s2", title: "Two", run: false, answer: "Broke"))!.message(bundle: english.bundle, locale: english.locale)
+
+/// Answers of sessions that ended: one whose wake comes after a message of the person, one left for the person to send until a message carries it.
+private func answersThatAreNotSettled() -> [ChatEvent] {
+    let model = "claude-sonnet-5-5"
+    return [
+        ChatEvent(id: 1, at: 1000, kind: "user", text: "go"), ChatEvent(id: 2, at: 2000, kind: "assistant", text: "started"), ChatEvent(id: 3, at: 3000, kind: "turn_end", outcome: "ok", model: model),
+        ChatEvent(id: 4, at: 4000, kind: "handback", outcome: "ok", session: "s1", title: "One", run: false, answer: "Done"),
+        ChatEvent(id: 5, at: 5000, kind: "user", text: "and?"), ChatEvent(id: 6, at: 6000, kind: "assistant", text: "it is coming"), ChatEvent(id: 7, at: 7000, kind: "turn_end", outcome: "ok", model: model),
+        ChatEvent(id: 8, at: 8000, kind: "wake", text: "ended", code: "session.notice.createdFinished", session: "s1"),
+        ChatEvent(id: 9, at: 9000, kind: "handback", outcome: "failed", session: "s2", title: "Two", run: false, answer: "Broke"),
+        ChatEvent(id: 10, at: 10000, kind: "notice", text: "ended", code: "session.notice.createdFailed", session: "s2"),
+        ChatEvent(id: 11, at: 11000, kind: "user", text: "next"), ChatEvent(id: 12, at: 12000, kind: "assistant", text: "ok"), ChatEvent(id: 13, at: 13000, kind: "turn_end", outcome: "ok", model: model),
+        ChatEvent(id: 14, at: 14000, kind: "user", text: buttonMessage), ChatEvent(id: 15, at: 15000, kind: "assistant", text: "seen"), ChatEvent(id: 16, at: 16000, kind: "turn_end", outcome: "ok", model: model),
+        ChatEvent(id: 17, at: 17000, kind: "user", text: "thanks"), ChatEvent(id: 18, at: 18000, kind: "assistant", text: "welcome"), ChatEvent(id: 19, at: 19000, kind: "turn_end", outcome: "ok", model: model),
+    ]
+}
+
+private func differs(_ events: [ChatEvent], at cut: Int, working: Bool, rereading: Bool = true) -> Bool {
+    derived(events, cutAt: [cut], working: working, pending: [], streaming: "", rereading: rereading) != derived(events, working: working, pending: [], streaming: "")
 }
 
 @Test func aCutWhileASubagentRunsDropsItsEndFromTheFeedOfTheNextPiece() throws {
@@ -229,6 +255,39 @@ private func differs(_ events: [ChatEvent], at cut: Int, working: Bool) -> Bool 
     #expect(differs(events, at: safe, working: true) == false)
 }
 
+@Test func aCutBeforeTheEventThatSettlesAnAnswerRowIsReadAgainWithWhatTheLaterPiecesSay() {
+    let events = answersThatAreNotSettled()
+    let cuts = messages(events)
+    // "and?" comes before the wake, "next" while the answer is offered and the message that carries it is the one that settles it: the rule cuts at all of them
+    #expect(cuts.allSatisfy { mayCut(events, before: $0) })
+    for cut in cuts {
+        #expect(derived(events, cutAt: [cut], working: true, pending: [], streaming: "") == derived(events, working: true, pending: [], streaming: ""), "event \(cut + 1)")
+    }
+    for set in cutSets(cuts) { #expect(derived(events, cutAt: set, working: true, pending: [], streaming: "") == derived(events, working: true, pending: [], streaming: ""), "cut \(set)") }
+    // each piece says its own row as it knows it: the first as owed and the second as offered, which the pieces after it correct
+    #expect(differs(events, at: cuts[0], working: true, rereading: false))
+    #expect(differs(events, at: cuts[2], working: true, rereading: false))
+    #expect(backs(chatFeed(events)).map(\.reading) == [.read, .sent])
+}
+
+@Test func anAnswerLeftUnreadDoesNotStopTheFeedFromSealingAndTheMessageThatCarriesItSettlesTheRowFarBelow() throws {
+    var events: [ChatEvent] = [
+        ChatEvent(id: 1, at: 1000, kind: "user", text: "go"), ChatEvent(id: 2, at: 2000, kind: "turn_end", outcome: "ok"),
+        ChatEvent(id: 3, at: 3000, kind: "handback", outcome: "ok", session: "s1", title: "Docs", run: false, answer: "Done"),
+        ChatEvent(id: 4, at: 4000, kind: "notice", text: "ended", code: "session.notice.createdFinished", session: "s1"),
+    ]
+    for turn in 0..<4 { events += [ChatEvent(id: 10 + turn * 3, at: 10_000 + turn, kind: "user", text: "more \(turn)"), ChatEvent(id: 11 + turn * 3, at: 10_001 + turn, kind: "assistant", text: "ok"), ChatEvent(id: 12 + turn * 3, at: 10_002 + turn, kind: "turn_end", outcome: "ok")] }
+    let stale = incremental(events, working: false, pendingOfTheLastTurn: false).last!
+    // sealed past the stale row, which is still offered
+    #expect(stale.made.sealedCount > 3 && backs(stale.made.rows).map(\.reading) == [.unread])
+    #expect(stale.made.rows == chatFeed(events, streaming: "in progr", working: false).map { row in if case .agent("streaming", _, true) = row { .agent(id: "streaming", text: "", inProgress: true) } else { row } })
+    // the message of the button, many turns later, makes it sent
+    let message = HandBack(events[2])!.message(bundle: english.bundle, locale: english.locale)
+    events += [ChatEvent(id: 40, at: 40_000, kind: "user", text: message), ChatEvent(id: 41, at: 40_001, kind: "turn_end", outcome: "ok")]
+    let sent = incremental(events, working: false, pendingOfTheLastTurn: false).last!
+    #expect(sent.made.sealedCount > 3 && backs(sent.made.rows).map(\.reading) == [.sent])
+}
+
 @Test func theContextCrossesAPieceThatSaysNone() throws {
     let events = try conversation([
         "\"kind\":\"user\",\"text\":\"one\"", "\"kind\":\"assistant\",\"text\":\"a\"",
@@ -243,6 +302,8 @@ private func differs(_ events: [ChatEvent], at cut: Int, working: Bool) -> Bool 
     #expect(derived(events, cutAt: cuts, working: false, pending: [], streaming: "", carrying: false) != whole)
     #expect(whole.rows.contains(.cleared(id: "e8", freed: 5000)))
 }
+
+private func backs(_ rows: [FeedRow]) -> [HandBack] { rows.compactMap { if case .handedBack(_, let back) = $0 { back } else { nil } } }
 
 // MARK: the feed the conversation makes
 
@@ -262,7 +323,7 @@ private func incremental(_ events: [ChatEvent], working: Bool, pendingOfTheLastT
 
 @Test func theFeedTheConversationMakesIsTheFeedOfTheWholeAtEveryEventOfEveryGolden() throws {
     var checked = 0
-    for (name, events) in try goldens() {
+    for (name, events) in try goldens() + [(name: "answers that are not settled", events: answersThatAreNotSettled())] {
         for working in [true, false] {
             for (prefix, made, pending) in incremental(events, working: working, pendingOfTheLastTurn: true) {
                 let whole = derived(prefix, working: working, pending: pending, streaming: "in progr")
@@ -282,7 +343,7 @@ private func incremental(_ events: [ChatEvent], working: Bool, pendingOfTheLastT
 
 @Test func theNewestCutIsTheNewestOneTheRuleAllows() throws {
     var all = try goldens().map(\.events)
-    all += [try subagentEndedByALaterTurn(), try subagentThatNeverEnded(), try messageInTheMiddleOfATurn()]
+    all += [try subagentEndedByALaterTurn(), try subagentThatNeverEnded(), try messageInTheMiddleOfATurn(), answersThatAreNotSettled()]
     for events in all {
         #expect(FeedPiece.cut(in: events, after: 0) == messages(events).last { mayCut(events, before: $0) })
     }

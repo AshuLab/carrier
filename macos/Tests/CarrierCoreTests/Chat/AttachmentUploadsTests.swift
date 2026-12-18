@@ -251,7 +251,7 @@ private actor Gate {
 }
 
 @MainActor @Test func whenTheHostChangesEachCopyIsTakenAwayAndTheFilesGoAgainToTheNewHostFromWhereTheyWereDropped() async throws {
-    var rig = try Rig()
+    let rig = try Rig()
     defer { try? FileManager.default.removeItem(at: rig.folder) }
     rig.host.script = { url, _ in HostAttachment(id: fixedId, path: "/mac/\(url.lastPathComponent)") }
     rig.other.script = { url, _ in HostAttachment(id: "4f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f51", path: "/studio/\(url.lastPathComponent)") }

@@ -2361,7 +2361,7 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     let walk = Task { await model.loadOlderMessages() }
     for _ in 0..<20 { await Task.yield() }
     open.finish()
-    await scroll.value
+    _ = await scroll.value
     #expect(await walk.value && model.sentMessages.first == "q151")
     // a host that does not answer reads nothing, and the walk is told so
     host.failing = ControlError.closed
@@ -2455,7 +2455,7 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     await model.poll()
     #expect(model.rows.first?.id == "e51")
     open.finish()
-    await scroll.value
+    _ = await scroll.value
     // the page of the old database is not put in front of the events of the new one
     #expect(model.rows.first?.id == "e51" && model.rows.count == 100)
 }

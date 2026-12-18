@@ -23,7 +23,7 @@ private func config(author: String = #"{"profile": "acme-author", "provider": "c
 private let bots = ForgeBots(names: ["acme-author", "acme-reviewer", "acme-lead"], note: nil)
 
 private func page(_ json: String, bots: ForgeBots = bots) throws -> RolesPage {
-    try rolesPage(config: settings(json), accounts: defaultAccounts, bots: bots, bundle: b, locale: l)
+    rolesPage(config: settings(json), accounts: defaultAccounts, bots: bots, bundle: b, locale: l)
 }
 
 private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness(try page(json), bundle: b, locale: l) }
@@ -62,7 +62,7 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     #expect(nothing.notes.first == "Autor: todavía no tiene identidad.")
     let gone = try readiness(config(reviewer: #"{"profile": "gone", "provider": "codex", "model": "gpt-5"}"#))
     #expect(gone.notes.first == "Revisor: la identidad “gone” no es una de tus identidades. Elige otra.")
-    let unknown = try rolesPage(config: settings(config()), accounts: declaredAccounts(hostProviders(fileJSON: #"{"providers": {"claude": {"harness": "claude"}}}"#)), bots: bots, bundle: b, locale: l)
+    let unknown = rolesPage(config: settings(config()), accounts: declaredAccounts(hostProviders(fileJSON: #"{"providers": {"claude": {"harness": "claude"}}}"#)), bots: bots, bundle: b, locale: l)
     #expect(rolesReadiness(unknown, bundle: b, locale: l).problems.map(\.text).contains("la cuenta “codex” no está en Proveedores."))
 }
 

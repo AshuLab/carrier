@@ -15,21 +15,21 @@ private func config(repoAgents: String? = nil, extra: String = "") -> EngineSett
     return settings(#"{"keep": 1, \#(global)\#(extra), "repos": [{"name": "a/b"\#(own)}, {"name": "c/d"}]}"#)
 }
 
-private func rows(_ json: EngineSettings, _ repo: String = "a/b") throws -> [AgentRole: RepoRoleRow] {
-    Dictionary(uniqueKeysWithValues: try repoRoles(config: json, repo: repo).rows.map { ($0.role, $0) })
+private func rows(_ json: EngineSettings, _ repo: String = "a/b") -> [AgentRole: RepoRoleRow] {
+    Dictionary(uniqueKeysWithValues: repoRoles(config: json, repo: repo).rows.map { ($0.role, $0) })
 }
 
 @Test func theLeadReviewerRowIsShownOnlyWhenTheGlobalConfigHasOne() throws {
-    #expect(try rows(config())[.leadReviewer] == nil)
+    #expect(rows(config())[.leadReviewer] == nil)
     // a repo cannot add one in this epic, so its own entry alone does not show the row
-    #expect(try rows(config(repoAgents: #"{"leadReviewer": {"model": "x"}}"#))[.leadReviewer] == nil)
+    #expect(rows(config(repoAgents: #"{"leadReviewer": {"model": "x"}}"#))[.leadReviewer] == nil)
     let lead = #", "agents": {"author": {"profile": "b-author", "provider": "claude", "model": "sonnet"}, "leadReviewer": {"profile": "b-other", "provider": "claude", "model": "opus"}}"#
     let with = settings(#"{"profiles": {"b-other": {"kind": "gh"}}\#(lead), "repos": [{"name": "a/b"}]}"#)
-    #expect(try rows(with)[.leadReviewer]?.value.text(bundle: english.bundle, locale: english.locale) == "b-other · claude · opus")
+    #expect(rows(with)[.leadReviewer]?.value.text(bundle: english.bundle, locale: english.locale) == "b-other · claude · opus")
 }
 
 @Test func anEmptyObjectHasNoRoleToShowBeyondNotSet() throws {
-    let found = try rows(settings("{}"))
+    let found = rows(settings("{}"))
     #expect(found[.author]?.value.text(bundle: english.bundle, locale: english.locale) == "Not set" && found[.leadReviewer] == nil)
 }
 
@@ -38,34 +38,34 @@ private func rows(_ json: EngineSettings, _ repo: String = "a/b") throws -> [Age
     let names = json.repoNames
     #expect(names.count == 3)
     for name in names {
-        #expect(try rows(json, name).keys.count == 3)
+        #expect(rows(json, name).keys.count == 3)
     }
-    #expect(try rows(json, "acme/api")[.reviewer]?.value.text(bundle: english.bundle, locale: english.locale) == "acme-reviewer · codex · gpt-5-mini · high")
-    #expect(try rows(json, "acme/web")[.reviewer]?.isOwn == false)
+    #expect(rows(json, "acme/api")[.reviewer]?.value.text(bundle: english.bundle, locale: english.locale) == "acme-reviewer · codex · gpt-5-mini · high")
+    #expect(rows(json, "acme/web")[.reviewer]?.isOwn == false)
 }
 
 @Test func theRolesPageOfARepoIsTheGlobalRolesWithTheReposOwnOverThem() throws {
     let bots = ForgeBots(names: [])
-    let global = try rolesPage(config: config(), accounts: defaultAccounts, bots: bots)
+    let global = rolesPage(config: config(), accounts: defaultAccounts, bots: bots)
     // a repo with nothing of its own reads as Roles does, the Lead reviewer that is off included
-    let plain = try repoRolesPage(config: config(), accounts: defaultAccounts, bots: bots, repo: "a/b")
+    let plain = repoRolesPage(config: config(), accounts: defaultAccounts, bots: bots, repo: "a/b")
     #expect(plain.rows.map(\.role) == [.author, .reviewer, .leadReviewer] && plain.rows == global.rows && plain.rows[2].off)
-    let own = try repoRolesPage(config: config(repoAgents: #"{"author": {"model": "opus", "persona": {"prompt": "Be brief"}}}"#), accounts: defaultAccounts, bots: bots, repo: "a/b")
+    let own = repoRolesPage(config: config(repoAgents: #"{"author": {"model": "opus", "persona": {"prompt": "Be brief"}}}"#), accounts: defaultAccounts, bots: bots, repo: "a/b")
     #expect(own.rows[0].fields == RoleFields(profile: "b-author", provider: "claude", model: "opus", effort: "high", persona: RolePersona(name: nil, prompt: "Be brief")))
     #expect(own.rows[1] == plain.rows[1])
     // another repo is not touched, and the global page is as it was
-    #expect(try repoRolesPage(config: config(repoAgents: #"{"author": {"model": "opus"}}"#), accounts: defaultAccounts, bots: bots, repo: "c/d").rows[0].fields.model == "sonnet")
-    #expect(try rolesPage(config: config(repoAgents: #"{"author": {"model": "opus"}}"#), accounts: defaultAccounts, bots: bots).rows[0].fields.model == "sonnet")
+    #expect(repoRolesPage(config: config(repoAgents: #"{"author": {"model": "opus"}}"#), accounts: defaultAccounts, bots: bots, repo: "c/d").rows[0].fields.model == "sonnet")
+    #expect(rolesPage(config: config(repoAgents: #"{"author": {"model": "opus"}}"#), accounts: defaultAccounts, bots: bots).rows[0].fields.model == "sonnet")
 }
 
 @Test func theLeadReviewerIsARoleOfTheRepoOnlyWhileTheGlobalConfigHasIt() throws {
     let bots = ForgeBots(names: [])
     // the global block of `config` has no lead reviewer
     let own = #"{"leadReviewer": {"model": "opus"}}"#
-    let off = try repoRolesPage(config: config(repoAgents: own), accounts: defaultAccounts, bots: bots, repo: "a/b")
+    let off = repoRolesPage(config: config(repoAgents: own), accounts: defaultAccounts, bots: bots, repo: "a/b")
     #expect(off.rows.map(\.role) == [.author, .reviewer, .leadReviewer] && off.rows[2].off)
     let lead = settings(#"{"profiles": {"p": {"kind": "gh"}}, "agents": {"author": {"profile": "p", "provider": "claude", "model": "m"}, "reviewer": {"profile": "p", "provider": "claude", "model": "m"}, "leadReviewer": {"profile": "p", "provider": "claude", "model": "m"}}, "repos": [{"name": "a/b", "agents": {"leadReviewer": {"model": "opus"}}}]}"#)
-    let page = try repoRolesPage(config: lead, accounts: defaultAccounts, bots: bots, repo: "a/b")
+    let page = repoRolesPage(config: lead, accounts: defaultAccounts, bots: bots, repo: "a/b")
     #expect(page.rows.map(\.role) == [.author, .reviewer, .leadReviewer] && page.rows[2].fields.model == "opus")
 }
 
@@ -78,14 +78,14 @@ private func withExtras(own: String?) -> EngineSettings {
 
 @Test func aReposOwnMapReplacesTheGlobalOneWholeAndKeepsItsOrder() throws {
     let own = #"{"rendimiento": {"type": "performance", "name": "Rendimiento", "profile": "a-reviewer", "provider": "ollama", "model": "qwen", "effort": "low"}}"#
-    #expect(try repoRoles(config: withExtras(own: own), repo: "a/b").extras == .ownList)
-    let reviewers = try repoExtraReviewers(config: withExtras(own: own), accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "a/b")
+    #expect(repoRoles(config: withExtras(own: own), repo: "a/b").extras == .ownList)
+    let reviewers = repoExtraReviewers(config: withExtras(own: own), accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "a/b")
     #expect(reviewers.count == 1 && reviewers[0].slot == .extra(key: "rendimiento") && reviewers[0].title() == "Rendimiento" && reviewers[0].type == "performance")
     #expect(reviewers[0].fields == RoleFields(profile: "a-reviewer", provider: "ollama", model: "qwen", effort: "low"))
     #expect(reviewers[0].identity == .gh && reviewers[0].headline(bundle: english.bundle, locale: english.locale) == "qwen · low · a-reviewer")
     // another repo keeps the global list
-    #expect(try repoExtraReviewers(config: withExtras(own: own), accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "c/d").count == 2)
-    #expect(try repoRoles(config: withExtras(own: own), repo: "c/d").extras == .sameAsEverywhere)
+    #expect(repoExtraReviewers(config: withExtras(own: own), accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "c/d").count == 2)
+    #expect(repoRoles(config: withExtras(own: own), repo: "c/d").extras == .sameAsEverywhere)
 }
 
 @Test func theStatesSayWhatTheyAreInEnglishAndSpanish() {

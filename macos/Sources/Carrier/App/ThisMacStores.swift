@@ -7,7 +7,7 @@ enum ThisMacStores {
     /// The Providers page's state: asked when the app opens too, to write `providers.json` the first time.
     @MainActor static let providers = ProvidersStore(host: HostConnections.shared.thisMac.client.launching(config: .app))
     /// The skills each role's account has, as its harness lists them: asked when Roles opens and when the person asks again.
-    @MainActor static let skillLists = SkillLists(fetch: SkillLists.hostFetch(host: settingsHost))
+    @MainActor static let skillLists = SkillLists(fetch: SkillLists.hostFetch(host: { await settingsHost() }))
     /// Keeps the stores below up to date for the life of the app (ADR 0097): started when the app opens, so a page draws what is held and asks nothing.
     @MainActor static let follower = ServerSettingsFollower(hostID: HostConnections.shared.thisMac.id, host: settingsHost(), config: .shared, forge: .shared, providers: providers)
     /// Everything the pages draw, asked now: for the button that starts the server from a page's notice, since the follower finds it again only at its own pace.

@@ -3535,6 +3535,23 @@ test('a restore that is cancelled while the other open waits answers both, and C
   await refused;
 });
 
+test('a creator whose worktree comes back takes the wake it was owed once its agent is open', async () => {
+  const { s, one } = await cleaned([{ name: 'Install', command: 'pnpm install' }]);
+  const made = await s.inWorktree('made');
+  const event = { kind: 'wake' as const, code: 'session.notice.createdFinished' as const, params: { title: 'made' }, outcome: 'ok' as const, text: 'The session "made", created here, finished.', session: made.id, title: 'made', answer: 'Done' };
+  s.db.update(schemaSessions).set({ createdBySessionId: one.id, creatorWake: { at: 1, text: 'It finished. Its answer:\n\nDone', event } }).where(eq(schemaSessions.id, made.id)).run();
+  let release!: () => void;
+  s.shell.pending = new Promise<void>((resolve) => (release = resolve));
+  const resuming = s.sessions.resume({ sessionId: one.id });
+  await vi.waitFor(() => expect(s.shell.calls).toHaveLength(1));
+  expect(s.claude.conversations.flatMap((conversation) => conversation.sent)).toEqual([]); // nothing is told into a folder that is half made
+  release();
+  await resuming;
+  await vi.waitFor(() => expect(s.sessions.events({ sessionId: one.id, limit: 100 }).events.filter((event: any) => event.kind === 'wake')).toHaveLength(1));
+  expect(s.claude.conversations.flatMap((conversation) => conversation.sent)).toEqual(['It finished. Its answer:\n\nDone']);
+  expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, made.id)).get()!.creatorWake).toBeNull();
+});
+
 test('session_wait counts a session whose worktree comes back as working', async () => {
   const { s, one } = await cleaned([{ name: 'Install', command: 'pnpm install' }]);
   s.db.update(schemaSessions).set({ reaches: [one.id] }).where(eq(schemaSessions.id, one.id)).run(); // it reaches itself: all this needs is a caller that reaches it
@@ -4264,10 +4281,11 @@ describe('reaching other sessions', () => {
     await expect(s.sessions.mcpView.createSession(sessionId, { task: 'x' })).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
 
     end(created);
-    expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
+    end(s.claude.conversations[0]!); // the creator's turn ends and the wake is delivered
+    await vi.waitFor(() => expect(eventsOf(s, me.id).filter((event) => event.kind === 'wake')).toEqual([expect.objectContaining({ session: sessionId })]));
     await s.sessions.send({ sessionId, text: 'more' });
     end(created);
-    expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toHaveLength(1); // the first task only
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'wake')).toHaveLength(1); // the first task only
   });
 
   test('session_wait answers working at its timeout, and done with the last message as soon as a created session ends its task', async () => {
@@ -4430,21 +4448,185 @@ describe('reaching other sessions', () => {
     expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toEqual([]);
   });
 
-  test('a creator that is not idle with its agent open gets the notice it got before, and is told once', async () => {
+  /** A second session the same creator made, with its conversation. */
+  async function createdAlso(s: ReturnType<typeof delegation>, creatorId: string, task: string) {
+    const opened = s.claude.conversations.length;
+    const { sessionId } = await s.sessions.mcpView.createSession(creatorId, { task, agent: 'autonomous' });
+    await vi.waitFor(() => expect(s.claude.conversations[opened]?.sent).toHaveLength(1));
+    return { sessionId, conversation: s.claude.conversations[opened]! };
+  }
+  const noticesOf = (s: ReturnType<typeof delegation>, id: string) => eventsOf(s, id).filter((event) => event.kind === 'notice');
+
+  test('a creator that is working gets the wake when it is idle, and the sessions that ended meanwhile arrive in one turn in the order they ended', async () => {
     const s = delegation();
     const me = await asked(s, 'careful'); // its turn is still running
-    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous' });
-    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
-    s.claude.conversations[1]!.emit({ kind: 'turn_end', outcome: 'ok' });
-    expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
+    const one = await createdAlso(s, me.id, 'First task');
+    const two = await createdAlso(s, me.id, 'Second task');
+    await s.clock.advance(5);
+    two.conversation.emit({ kind: 'assistant', text: 'Second done' }, { kind: 'turn_end', outcome: 'ok' });
+    await s.clock.advance(5);
+    one.conversation.emit({ kind: 'assistant', text: 'First done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(me.conversation.sent).toHaveLength(1);
     expect(wakesOf(s, me.id)).toEqual([]);
+    expect(noticesOf(s, me.id)).toEqual([]);
+    expect([told(one.sessionId), told(two.sessionId)]).toEqual([1, 1]);
+
+    end(me.conversation);
+    await vi.waitFor(() => expect(me.conversation.sent).toHaveLength(2)); // one turn for both
+    expect(me.conversation.sent[1]!.indexOf('Second done')).toBeGreaterThan(-1);
+    expect(me.conversation.sent[1]!.indexOf('Second done')).toBeLessThan(me.conversation.sent[1]!.indexOf('First done'));
+    expect(wakesOf(s, me.id).map((event) => event.session)).toEqual([two.sessionId, one.sessionId]);
+    expect(stateOf(s, me.id)).toBe('working');
+    // delivered once: nothing more when it is idle again
+    end(me.conversation);
+    await Promise.resolve();
+    expect(me.conversation.sent).toHaveLength(2);
+    expect(wakesOf(s, me.id)).toHaveLength(2);
+  });
+
+  test('a creator closed for being idle is reopened and gets the turn', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    await s.sessions.close({ sessionId: me.id });
+    const opened = s.claude.conversations.length;
+    conversation.emit({ kind: 'assistant', text: 'The docs are written' }, { kind: 'turn_end', outcome: 'ok' });
+    await vi.waitFor(() => expect(s.claude.conversations[opened]?.sent).toHaveLength(1));
+    expect(s.claude.conversations[opened]!.sent[0]).toContain(`(id ${sessionId})`);
+    expect(s.claude.conversations[opened]!.sent[0]).toContain('The docs are written');
+    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId })]);
+    expect(noticesOf(s, me.id)).toEqual([]);
+    expect(stateOf(s, me.id)).toBe('working');
+  });
+
+  test('a creator that is switching its agent gets the wake once the new agent is open', async () => {
+    const s = delegation();
+    const { me, conversation } = await created(s);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const open = s.codex.open.bind(s.codex);
+    s.codex.open = async (args) => (await gate, open(args));
+    const switched = s.sessions.switchAgent({ sessionId: me.id, agent: 'cx' });
+    conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(wakesOf(s, me.id)).toEqual([]);
+    release();
+    await switched;
+    await vi.waitFor(() => expect(s.codex.conversations.at(-1)!.sent).toHaveLength(1));
+    expect(s.codex.conversations.at(-1)!.sent[0]).toContain('Done');
+    expect(wakesOf(s, me.id)).toHaveLength(1);
+  });
+
+  test('a creator that waits for the session with session_wait gets the answer there and no turn', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    const waited = s.sessions.mcpView.waitSessions(me.id, [sessionId], 45_000);
+    conversation.emit({ kind: 'assistant', text: 'The docs are written' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(await waited).toEqual([{ id: sessionId, state: 'done', message: 'The docs are written' }]);
+    expect(me.conversation.sent).toHaveLength(1);
+    expect(wakesOf(s, me.id)).toEqual([]);
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
     expect(told(sessionId)).toBe(1);
-    // closed: no agent to wake
-    const closed = await created(s, 'Second');
-    await s.sessions.close({ sessionId: closed.me.id });
-    closed.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
-    expect(wakesOf(s, closed.me.id)).toEqual([]);
-    expect(eventsOf(s, closed.me.id).filter((event) => event.kind === 'notice')).toHaveLength(1);
+    // a wait that already ended, by its timeout, does not stand in for the wake of the next end
+    end(me.conversation);
+    await s.sessions.send({ sessionId: me.id, text: 'go on' }); // the person's turn, in which it creates the next one
+    const next = await createdAlso(s, me.id, 'Second task');
+    const timedOut = s.sessions.mcpView.waitSessions(me.id, [next.sessionId], 1000);
+    await s.clock.advance(1000);
+    await timedOut;
+    next.conversation.emit({ kind: 'assistant', text: 'Later' }, { kind: 'turn_end', outcome: 'ok' });
+    end(me.conversation);
+    await vi.waitFor(() => expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ session: next.sessionId })]));
+  });
+
+  test('an archived creator gets a notice and no turn, and a deleted one gets nothing', async () => {
+    const s = delegation();
+    const archived = await created(s);
+    await s.sessions.archive({ sessionId: archived.me.id, archived: true });
+    archived.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    await Promise.resolve();
+    expect(wakesOf(s, archived.me.id)).toEqual([]);
+    expect(noticesOf(s, archived.me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished' })]);
+    expect(s.claude.conversations.filter((conversation) => conversation.sent.some((sent) => sent.includes('which you created')))).toHaveLength(0);
+
+    const deleted = await created(s, 'Second');
+    await s.sessions.close({ sessionId: deleted.me.id });
+    await s.sessions.delete({ sessionId: deleted.me.id });
+    const before = s.claude.conversations.length;
+    deleted.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    await Promise.resolve();
+    expect(s.claude.conversations).toHaveLength(before);
+    expect(told(deleted.sessionId)).toBe(1);
+  });
+
+  test('a wake pending when the host stops is delivered when it starts again, once', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful'); // working: the wake waits
+    const one = await createdAlso(s, me.id, 'Write the docs');
+    one.conversation.emit({ kind: 'assistant', text: 'The docs are written' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(wakesOf(s, me.id)).toEqual([]);
+    expect(rows('sessions').find((row) => row.id === one.sessionId)!.creatorWake).not.toBeNull();
+
+    const again = delegation(); // its own runners over the same file
+    again.sessions.wakePending(); // the host does it once its MCP is up
+    await vi.waitFor(() => expect(again.claude.conversations[0]?.sent).toHaveLength(1));
+    expect(again.claude.conversations[0]!.sent[0]).toContain('The docs are written');
+    expect(wakesOf(again, me.id)).toEqual([expect.objectContaining({ session: one.sessionId })]);
+    expect(rows('sessions').find((row) => row.id === one.sessionId)!.creatorWake).toBeNull();
+    // idle again: nothing is delivered a second time
+    end(again.claude.conversations[0]!);
+    await Promise.resolve();
+    expect(again.claude.conversations[0]!.sent).toHaveLength(1);
+    expect(wakesOf(again, me.id)).toHaveLength(1);
+  });
+
+  test('a session_wait left open when its turn is stopped does not keep the answer from the creator: it is a wake', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    await s.sessions.send({ sessionId: me.id, text: 'wait for it' });
+    const waited = s.sessions.mcpView.waitSessions(me.id, [sessionId], 45_000);
+    end(me.conversation); // the person stops the turn that waits
+    conversation.emit({ kind: 'assistant', text: 'The docs are written' }, { kind: 'turn_end', outcome: 'ok' });
+    await vi.waitFor(() => expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId })]));
+    expect(noticesOf(s, me.id)).toEqual([]);
+    await waited;
+  });
+
+  test('a creator that cannot be reopened gets a notice and no wake stays stored', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    await s.sessions.close({ sessionId: me.id });
+    s.claude.refuseWith = 'not logged in';
+    conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
+    await vi.waitFor(() => expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]));
+    expect(wakesOf(s, me.id)).toEqual([]);
+    expect(rows('sessions').find((row) => row.id === sessionId)!.creatorWake).toBeNull();
+    expect(told(sessionId)).toBe(1);
+  });
+
+  /** A creator that was working when the host stopped, with the wake of a session it created still owed; the host is up again and has delivered nothing yet. */
+  async function owedAfterRestart() {
+    const s = delegation();
+    const me = await asked(s, 'careful');
+    const one = await createdAlso(s, me.id, 'Write the docs');
+    one.conversation.emit({ kind: 'assistant', text: 'The docs are written' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(rows('sessions').find((row) => row.id === one.sessionId)!.creatorWake).not.toBeNull();
+    return { again: delegation(), meId: me.id, sessionId: one.sessionId };
+  }
+
+  test('a creator the person reopens takes the wake it was owed, with no other trigger', async () => {
+    const { again, meId, sessionId } = await owedAfterRestart();
+    await again.sessions.resume({ sessionId: meId });
+    await vi.waitFor(() => expect(wakesOf(again, meId)).toEqual([expect.objectContaining({ session: sessionId })]));
+    expect(again.claude.conversations[0]!.sent[0]).toContain('The docs are written');
+    expect(rows('sessions').find((row) => row.id === sessionId)!.creatorWake).toBeNull();
+  });
+
+  test('a creator archived while a wake is owed gets it as a notice', async () => {
+    const { again, meId, sessionId } = await owedAfterRestart();
+    await again.sessions.archive({ sessionId: meId, archived: true });
+    await vi.waitFor(() => expect(noticesOf(again, meId)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]));
+    expect(wakesOf(again, meId)).toEqual([]);
+    expect(rows('sessions').find((row) => row.id === sessionId)!.creatorWake).toBeNull();
+    expect(again.claude.conversations).toHaveLength(0);
   });
 
   test('a woken turn that errors reads as an error, not as the done of the turn before it', async () => {

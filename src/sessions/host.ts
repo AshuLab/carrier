@@ -186,6 +186,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
   } catch (error) {
     log.error('the sessions MCP could not start; sessions open without it', error);
   }
+  sessions.wakePending(); // after the MCP, so a creator it reopens gets Carrier's tools
   try {
     const clients = {
       joined: () => void idle?.joined(),

@@ -151,6 +151,9 @@ private struct SVGScanner {
 
     private func isDigit(_ byte: UInt8) -> Bool { byte >= 0x30 && byte <= 0x39 }
 
+    /// A letter that may start a segment: `e` and `E` are exponents, not commands.
+    private func isCommandLetter(_ byte: UInt8) -> Bool { (byte | 0x20) >= 0x61 && (byte | 0x20) <= 0x7A && (byte | 0x20) != 0x65 }
+
     /// The next number: `-.5`, `1.5.5` (two numbers), `1e-3`; nil when the next thing is a command, the end or a number too big to be finite (`1e999`).
     private mutating func number() -> CGFloat? {
         skipSeparators()
@@ -198,7 +201,8 @@ private struct SVGScanner {
         while true {
             skipSeparators()
             guard index < bytes.count else { return }
-            if (bytes[index] | 0x20) >= 0x61 && (bytes[index] | 0x20) <= 0x7A && (bytes[index] | 0x20) != 0x65 || command == 0 {
+            let before = index
+            if isCommandLetter(bytes[index]) || command == 0 {
                 command = bytes[index]
                 index += 1
             }
@@ -250,12 +254,14 @@ private struct SVGScanner {
             case 0x7A:  // z
                 path.closeSubpath()
                 current = start
-                // a number after a `z` has no command to belong to
+                // only a command letter can follow a `z`: a number, a sign or any other byte has no command to belong to
                 skipSeparators()
-                if index < bytes.count, isDigit(bytes[index]) || bytes[index] == 0x2D || bytes[index] == 0x2E { return }
+                if index < bytes.count, isCommandLetter(bytes[index]) == false { return }
             default:
                 return
             }
+            // an iteration that read nothing would read nothing again, for ever
+            if index == before { return }
             previous = command
         }
     }

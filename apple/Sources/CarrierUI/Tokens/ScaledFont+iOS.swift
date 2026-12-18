@@ -13,9 +13,9 @@ extension MonospaceStyle {
 }
 
 extension MonospaceSettings {
-    /// The chosen font at `base` points (a size over the default 12), scaled by the person's text size.
+    /// The chosen font at `base` points (a size over the default 12), scaled by the person's text size and the phone's.
     public func font(_ base: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
-        let points = TextSize.shared.scale.size(base * size / Self.defaultSize)
+        let points = TextSize.shared.scale.dynamicSize(base * size / Self.defaultSize)
         let own = family == Self.systemFamily ? nil : UIFont(
             descriptor: UIFontDescriptor(fontAttributes: [.family: family, .traits: [UIFontDescriptor.TraitKey.weight: weight.rawValue]]),
             size: points
@@ -26,6 +26,15 @@ extension MonospaceSettings {
         // coding fonts such as Fira Code join through contextual alternates, not common ligatures
         if ligatures == false { features.append([.type: kContextualAlternatesType, .selector: kContextualAlternatesOffSelector]) }
         return UIFont(descriptor: font.fontDescriptor.addingAttributes([.featureSettings: features]), size: points)
+    }
+}
+
+extension TypeScale {
+    /// `size(base)` after the phone's own text size (Settings > Display > Text Size, its Dynamic Type) scaled `base`: the `.body` curve, whatever the point size, so one setting moves every token alike.
+    /// `category` is the phone's by default; a test passes one.
+    func dynamicSize(_ base: CGFloat, category: UIContentSizeCategory? = nil) -> CGFloat {
+        let traits = category.map { UITraitCollection(preferredContentSizeCategory: $0) }
+        return size(UIFontMetrics(forTextStyle: .body).scaledValue(for: base, compatibleWith: traits))
     }
 }
 
@@ -40,22 +49,25 @@ extension UIFont {
         mono ? .monospacedSystemFont(ofSize: points, weight: weight) : .systemFont(ofSize: points, weight: weight)
     }
 
-    /// The system font at `base` points scaled by the person's text size.
+    /// The system font at `base` points scaled by the person's text size and the phone's.
     public static func scaled(_ base: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
-        .systemFont(ofSize: TextSize.shared.scale.size(base), weight: weight)
+        .systemFont(ofSize: TextSize.shared.scale.dynamicSize(base), weight: weight)
     }
 
-    /// The monospaced system font at `base` points scaled by the person's text size.
+    /// The monospaced system font at `base` points scaled by the person's text size and the phone's.
     public static func scaledMono(_ base: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
-        .monospacedSystemFont(ofSize: TextSize.shared.scale.size(base), weight: weight)
+        .monospacedSystemFont(ofSize: TextSize.shared.scale.dynamicSize(base), weight: weight)
     }
 }
 
 private struct CodeFont: ViewModifier {
     let base: CGFloat
     let weight: UIFont.Weight
+    // read so that the view is drawn again when the phone's text size changes: `font(_:)` asks the system for it
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     func body(content: Content) -> some View {
+        let _ = dynamicType
         let mono = MonospaceStyle.shared.settings
         let font = mono.font(base, weight: weight)
         content.font(Font(font)).lineSpacing(mono.lineHeight.extraSpacing(forSize: font.pointSize))

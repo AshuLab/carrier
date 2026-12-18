@@ -6,7 +6,7 @@ It declares macOS 26 and iOS 27 and has no dependencies; both targets build and 
 
 ## Build and test
 
-From `apple/`: `swift build --build-tests --build-system swiftbuild`, then `swift test --build-system swiftbuild`.
+From `apple/`: `swift build --build-tests --build-system swiftbuild`, then `swift test --build-system swiftbuild` (CI runs the tests as `scripts/test-ci.sh`, the same with a watchdog that samples and kills a hung run).
 `CarrierCore` for the iPhone, from `apple/`: `xcodebuild -scheme CarrierCore -destination 'generic/platform=iOS Simulator' build`, and `xcodebuild test -scheme CarrierCore -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3'` (that scheme is `.swiftpm/xcode/xcshareddata/xcschemes/CarrierCore.xcscheme`, which runs the tests serially).
 `CarrierUI` the same with `-scheme CarrierUI` (`.swiftpm/xcode/xcshareddata/xcschemes/CarrierUI.xcscheme`, serial too).
 Before a change touching `apple/` or `ios/` lands, run `apple/scripts/test-ios.sh` from anywhere in the clone: it builds and tests both schemes on the newest iOS 27 simulator and builds the iPhone app once `ios/` exists.

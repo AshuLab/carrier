@@ -12,8 +12,6 @@ struct HandBackRow: View {
     let arrives: Bool
     @Environment(\.feedActions) private var actions
     @State private var local = FeedRowState()
-    /// The button was pressed and the host has not stored the message yet: the row already says it was sent, and goes back to the button if the host refuses.
-    @State private var asked = false
     @Environment(\.pieceTheme) private var theme
 
     private var open: Bool { actions.model?.state(ofRow: rowId).choice ?? local.choice ?? true }
@@ -54,7 +52,7 @@ struct HandBackRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(back.spoken())
-            .accessibilityValue(open ? Copy.chatReachOpened() : Copy.chatReachFolded())
+            .accessibilityValue([open ? Copy.chatReachOpened() : Copy.chatReachFolded(), back.readingWords()].compactMap { $0 }.joined(separator: ", "))
             .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
             IconButton(icon: .arrowUpRight, name: "\(back.openWords()), \(title)", size: .mini) { actions.open(back.session) }
         }
@@ -75,25 +73,37 @@ struct HandBackRow: View {
                     }
                 }
             }
-            HStack(spacing: Tokens.Space.s8) {
-                Button { actions.open(back.session) } label: { Label(back.openWords(), icon: .arrowUpRight) }
-                    .buttonStyle(.carrier(.secondary, size: .small))
-                Spacer(minLength: Tokens.Space.s8)
-                reading
+            // side by side, or one under the other when the window or the text size leave no room for both
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Tokens.Space.s8) {
+                    openButton
+                    Spacer(minLength: Tokens.Space.s8)
+                    reading
+                }
+                VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+                    openButton
+                    reading
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s10)
     }
 
+    private var openButton: some View {
+        Button { actions.open(back.session) } label: { Label(back.openWords(), icon: .arrowUpRight) }
+            .buttonStyle(.carrier(.secondary, size: .small))
+    }
+
     /// Whether this chat has the answer: words, or the button when nobody told the agent and the chat can take a message.
     @ViewBuilder private var reading: some View {
-        if asked, back.reading == .unread {
+        if actions.model?.answersAsked.contains(back.session) == true, back.reading == .unread {
             note(Copy.chatHandBackSent(), icon: .check, color: .secondary)
         } else if back.reading == .unread {
             if actions.model?.takesMessages == true, actions.model?.archived != true {
                 Button(action: read) { Text(back.readWords()) }
                     .buttonStyle(.carrier(.secondary, size: .small))
+                    .disabled(actions.model?.busy == true)
                     .accessibilityLabel("\(back.readWords()), \(title)")
             }
         } else if let words = back.readingWords() {
@@ -112,10 +122,6 @@ struct HandBackRow: View {
 
     private func read() {
         guard let model = actions.model else { return }
-        asked = true
-        Task {
-            await model.readAnswer(back)
-            if model.refusal != nil { asked = false }
-        }
+        Task { await model.readAnswer(back) }
     }
 }

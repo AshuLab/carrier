@@ -178,7 +178,7 @@
     {
       "at": 1792400020000,
       "kind": "user",
-      "text": "\"Move the sync worker to the new queue\" answered:\n\nThe worker now reads from `sync.v2` and the old queue is drained.\n\n- the tests pass\n- the rollback is one revert",
+      "text": "\"Move the sync worker to the new queue\", a session or run that this chat started, answered:\n\nThe worker now reads from `sync.v2` and the old queue is drained.\n\n- the tests pass\n- the rollback is one revert",
       "id": 20
     },
     {

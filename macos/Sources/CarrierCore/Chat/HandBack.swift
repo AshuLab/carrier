@@ -62,7 +62,7 @@ public struct HandBack: Equatable {
     /// What the button says and does for an answer nobody has read: "Read it in this chat".
     public func readWords(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.chatHandBackReadIt(bundle: bundle, locale: locale) }
 
-    /// The message of the person the button sends: who answered, how, and the answer. The feed knows it is sent when a message of the person carries the answer (`carries`).
+    /// The message of the person the button sends: which session or run this chat started answered or failed, by its title, and the answer. The one place it is made: the button sends it and the feed knows it is sent when a message of the person is it (`carries`).
     public func message(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         let name = title.isEmpty ? Copy.chatReferenceUntitled(bundle: bundle, locale: locale) : title
         return outcome == .failed
@@ -70,8 +70,12 @@ public struct HandBack: Equatable {
             : Copy.chatHandBackMessageAnswered(title: name, answer: answer, bundle: bundle, locale: locale)
     }
 
-    /// Whether a message of the person carries this answer, which is what sending it with the button does.
+    /// The languages the button's message may have been sent in, whatever the language is now.
+    private static var sentIn: [(bundle: Bundle, locale: Locale)] { ["en", "es"].map { (Copy.bundle($0), Locale(identifier: $0)) } }
+
+    /// Whether a message of the person is the one the button sends, in either language: a message that only holds the answer (a short "ok" in another) is not.
     func carries(_ message: ChatEvent) -> Bool {
-        message.kind == "user" && message.parentCallId == nil && message.from == nil && answer.isEmpty == false && message.text?.contains(answer) == true
+        guard message.kind == "user", message.parentCallId == nil, message.from == nil, answer.isEmpty == false, let text = message.text?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
+        return Self.sentIn.contains { self.message(bundle: $0.bundle, locale: $0.locale).trimmingCharacters(in: .whitespacesAndNewlines) == text }
     }
 }

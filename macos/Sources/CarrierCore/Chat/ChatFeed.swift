@@ -34,26 +34,8 @@ public func chatFeed(
     var subagents: [String: (row: Int, index: Int)] = [:]
     // the row of each call that reaches another session and has not ended, and its place in it for a delegation, which shares its row
     var reaching: [String: Int] = [:]
-    // the calls that ask how the delegated agents stand, and those of them not ended yet
+    // the calls that ask how the delegated agents stand
     var polls: Set<String> = []
-    var livePolls: Set<String> = []
-    // the rows of what came back that this chat has not got yet, by session: owed a wake or held by a wait (`answering`) or offered with its button (`unread`); `holding` are the waits a row waits for
-    var answering: [String: Int] = [:]
-    var holding: [Int: Set<String>] = [:]
-    var unread: [String: Int] = [:]
-    func reading(_ row: Int, _ now: HandBack.Reading?) {
-        guard case .handedBack(let id, var back) = rows[row] else { return }
-        back.reading = now
-        rows[row] = .handedBack(id: id, back)
-    }
-    // a wait of this chat answered (all of them when the turn ended): the answers it held are read
-    func answered(by call: String?) {
-        for (row, calls) in holding {
-            let rest = call.map { calls.subtracting([$0]) } ?? []
-            holding[row] = rest.isEmpty ? nil : rest
-            if rest.isEmpty { reading(row, .read) }
-        }
-    }
     // thoughts no call came to take: a run of their own, where the piece that ends them begins
     func release() {
         guard let first = held.first else { return }
@@ -70,7 +52,6 @@ public func chatFeed(
             continue
         }
         let id = "e\(event.id)"
-        if event.kind == "tool_end", let call = event.callId, livePolls.remove(call) != nil { answered(by: call) }
         switch event.kind {
         case "task":
             guard let call = event.callId, launching.contains(call) else { continue }
@@ -93,16 +74,13 @@ public func chatFeed(
             }
         case "user":
             release()
-            for (session, row) in unread {
-                if case .handedBack(_, let back) = rows[row], back.carries(event) { reading(row, .sent); unread[session] = nil }
-            }
             turnStart = event.at
             rows.append(.user(id: id, text: event.text ?? ""))
         case "assistant":
             release()
             rows.append(.agent(id: id, text: event.text ?? "", inProgress: false))
         case "tool_start" where event.tool.map(delegationPolls.contains) == true:
-            if let call = event.callId { polls.insert(call); livePolls.insert(call) }
+            if let call = event.callId { polls.insert(call) }
         // one that failed is drawn, as any call: its words are not lost
         case "tool_end" where event.callId.map(polls.contains) == true && event.status != "err":
             continue
@@ -138,8 +116,6 @@ public func chatFeed(
             rows[question.row] = decided(question.event, choice: event.choiceId, answers: event.answers, id: rows[question.row].id, bundle: bundle, locale: locale)
         case "turn_end":
             release()
-            livePolls = []
-            answered(by: nil)
             for spot in going.values {
                 guard case .tools(let group, var calls) = rows[spot.row] else { continue }
                 calls.calls[spot.call].stop()
@@ -172,19 +148,8 @@ public func chatFeed(
         case "notice":
             // said by the host (a resume that began a new conversation): a notice, never the banner of a failed turn; a change of agent is its own row
             release()
-            // the end of a session or run started here, for a chat that could not be woken: its answer row says it, and whether a wait of this chat gave it the answer
-            if HandBack.endNotices.contains(event.code ?? "") {
-                guard let session = event.session, let row = answering.removeValue(forKey: session), case .handedBack(_, let back) = rows[row] else { continue }
-                if event.waited == true {
-                    if livePolls.isEmpty { reading(row, .read) } else { holding[row] = livePolls; reading(row, .waiting) }
-                } else if back.answer.isEmpty {
-                    reading(row, nil)
-                } else {
-                    unread[session] = row
-                    reading(row, .unread)
-                }
-                continue
-            }
+            // the end of a session or run started here, for a chat that could not be woken: its answer row says it, and whether a wait of this chat gave it the answer (`answerReadings`)
+            if HandBack.endNotices.contains(event.code ?? "") { continue }
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
             else if let forked = forkedRow(id: id, event) { rows.append(forked) }
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
@@ -192,14 +157,10 @@ public func chatFeed(
             }
         case "handback":
             release()
-            if let back = HandBack(event) {
-                rows.append(.handedBack(id: id, back))
-                if back.reading != nil { answering[back.session] = rows.count - 1 }
-            }
+            if let back = HandBack(event) { rows.append(.handedBack(id: id, back)) }
         case "wake":
             // the end of a session this one created, which opened the turn that follows: its answer row says it
             release()
-            if let session = event.session, let row = answering.removeValue(forKey: session) { reading(row, .read) }
         default:
             continue
         }
@@ -218,7 +179,8 @@ public func chatFeed(
         rows[index] = .reach(id: id, reach)
     }
     if streaming.isEmpty == false { rows.append(.agent(id: streamingRowId, text: streaming, inProgress: true)) }
-    return rows
+    // whether this chat has each answer, as the events of this stretch say it: a feed made in pieces says the rest of it again with what the later pieces say (`makeFeed`)
+    return applying(answerReadings(in: events).readings, to: rows)
 }
 
 /// Changes the reach of a row, or the hand-over it is.

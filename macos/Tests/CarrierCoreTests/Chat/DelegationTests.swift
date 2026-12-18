@@ -234,6 +234,10 @@ private func readings(_ events: [ChatEvent]) -> [HandBack.Reading?] { backs(chat
     }
     // other words of the person, a message another session sent and an answer that is not this one's leave it offered
     #expect(readings(ended + [user(3, "go on")]) == [.unread])
+    // a short answer that a message of the person merely contains is not the button's message
+    let short = [back(1, "s1", "ok", "ok", title: "Docs"), endNotice(2, "s1")]
+    #expect(readings(short + [user(3, "ok go on")]) == [.unread])
+    #expect(readings(short + [user(3, "\"Docs\" answered: ok")]) == [.unread])
     #expect(readings(ended + [user(3, "The docs are written", from: .init(sessionId: "x", title: "X"))]) == [.unread])
     // a row with no answer has nothing to offer
     #expect(readings([back(1, "s1", "ok", ""), endNotice(2, "s1")]) == [nil])
@@ -253,6 +257,17 @@ private func readings(_ events: [ChatEvent]) -> [HandBack.Reading?] { backs(chat
     #expect(readings(both) == [.read, .read])
 }
 
+@Test func onlyTheWaitsOfThisChatHoldAnAnswerAndAListOrAStopDoesNot() {
+    let ended = [back(2, "s1", "ok", "Done", title: "Docs"), endNotice(3, "s1", waited: true)]
+    // a provider run's wait gives the answer as a session's does
+    let wait = start(1, "w", "provider_run_wait", #"{"runIds":["s1","s2"]}"#)
+    #expect(readings([wait] + ended) == [.waiting])
+    #expect(readings([wait] + ended + [end(4, "w", ["{}"])]) == [.read])
+    // a list or a stop going at the time is no wait: nothing holds the answer
+    let list = [start(1, "l", "provider_run_list", "{}"), start(2, "x", "provider_run_stop", #"{"runId":"s9"}"#)]
+    #expect(readings(list + [back(3, "s1", "ok", "Done"), endNotice(4, "s1", waited: true)]) == [.read])
+}
+
 @Test func theWordsOfWhetherThisChatHasTheAnswerAreInBothLanguagesAndTheButtonSaysWhatItDoes() {
     var back = HandBack(ChatEvent(id: 1, at: 0, kind: "handback", outcome: "ok", session: "s1", title: "Docs", run: false, answer: "Done"))!
     func words(_ reading: HandBack.Reading?, _ bundle: Bundle?, _ locale: Locale) -> String? {
@@ -264,10 +279,10 @@ private func readings(_ events: [ChatEvent]) -> [HandBack.Reading?] { backs(chat
     #expect(states.map { words($0, spanish.bundle, spanish.locale) } == [nil, "Este chat lo está esperando", "Leído en este chat", nil, "Enviado a este chat", nil])
     #expect(back.readWords(bundle: english.bundle, locale: english.locale) == "Read it in this chat")
     #expect(back.readWords(bundle: spanish.bundle, locale: spanish.locale) == "Leerlo en este chat")
-    #expect(back.message(bundle: english.bundle, locale: english.locale) == "\"Docs\" answered:\n\nDone")
-    #expect(back.message(bundle: spanish.bundle, locale: spanish.locale) == "\"Docs\" respondió:\n\nDone")
+    #expect(back.message(bundle: english.bundle, locale: english.locale) == "\"Docs\", a session or run that this chat started, answered:\n\nDone")
+    #expect(back.message(bundle: spanish.bundle, locale: spanish.locale) == "\"Docs\", una sesión o ejecución que este chat inició, respondió:\n\nDone")
     let failed = HandBack(ChatEvent(id: 1, at: 0, kind: "handback", outcome: "failed", session: "s1", title: "", run: true, answer: "It stopped"))!
-    #expect(failed.message(bundle: english.bundle, locale: english.locale) == "\"Untitled\" failed:\n\nIt stopped")
+    #expect(failed.message(bundle: english.bundle, locale: english.locale) == "\"Untitled\", a session or run that this chat started, failed:\n\nIt stopped")
 }
 
 @Test func theFixtureSessionOfAnswersHasEachWordOfWhetherThisChatHasIt() throws {

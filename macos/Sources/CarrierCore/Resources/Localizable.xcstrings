@@ -7855,13 +7855,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%1$@\" answered:\n\n%2$@"
+            "value": "\"%1$@\", a session or run that this chat started, answered:\n\n%2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%1$@\" respondió:\n\n%2$@"
+            "value": "\"%1$@\", una sesión o ejecución que este chat inició, respondió:\n\n%2$@"
           }
         }
       }
@@ -7872,13 +7872,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%1$@\" failed:\n\n%2$@"
+            "value": "\"%1$@\", a session or run that this chat started, failed:\n\n%2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%1$@\" falló:\n\n%2$@"
+            "value": "\"%1$@\", una sesión o ejecución que este chat inició, falló:\n\n%2$@"
           }
         }
       }

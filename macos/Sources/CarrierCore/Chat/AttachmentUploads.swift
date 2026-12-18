@@ -132,3 +132,5 @@ import Foundation
         Task { try? await target.discardAttachment(copy.id) }
     }
 }
+
+extension ConversationModel: AttachmentBox {}

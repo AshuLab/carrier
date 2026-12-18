@@ -11,7 +11,6 @@ Written on 2026-12-14, from the code of `ChatFeed.swift` at that date.
   A feed may be cut before a message of the person (a top-level `user` event, not the first event) when the turn before it has ended and no subagent is still running.
   The turn has ended when the last event of the turn before the cut is a `turn_end`: the turn is its `user`, `assistant`, `reasoning`, `tool_start`, `tool_end`, `approval`, `approval_answered`, `compact`, `error` and `turn_end` events, and not a `notice`, a `step`, a `process`, a `task` or anything made inside a subagent (`parentCallId`).
   No subagent runs when `runningTasks` of the events before the cut is empty.
-  No answer row of the events before the cut waits for an event after it: the `wake` of an ended session still owed, or its answer offered with "Read it in this chat" until a message of the person carries it (`HandBack.Reading`); a row of those in the first piece would say "owed" or "offered" where the whole says "read" or "sent".
   With nothing before the cut but notices and steps, the cut is allowed.
 - **What a cut carries.**
   One value: the context the last turn ended with, which a `/clear` says it freed (`FeedRow.cleared(freed:)`).
@@ -66,11 +65,19 @@ Each is a case of the test, cut at the message the rule forbids.
 
 ## What has to cross the cut
 
+Two values cross: the context, below, and the answer rows that still wait for an event (`AnswerState`).
+
+The answer rows (`HandBack.Reading`): a row says whether this chat has the answer from the events after it, a `wake` owed, the `notice` of the end with or without `waited`, a wait that answers, or a message of the person that is the button's message.
+Those events can come after a cut, so a piece cannot say its own rows.
+The rule does not wait for them (a transcript with one answer left unread would never be sealed again): `answerReadings` runs over the events of each piece, starting from the open answers the piece before ended with, and says the reading of each row the events touch, by the id of its row; `makeFeed` reads the rows of the joined pieces again with it, in one pass over the rows.
+What crosses is the sessions still owed, the ones held by a wait and the ones offered, and a wait never crosses: the turn before a cut has ended, which answers them all.
+`FeedCutTests` holds it: on every cut, the joined rows read again are those of the whole, and left as each piece said them they are not.
+
 The context the last turn ended with, as `lastContext` keeps it in `chatFeed`: set by a `turn_end` that says its context, set to what a `compact` left (a failed one changed nothing), and emptied by a `/clear`.
 It is read off the rows of the piece, not off the events: the last `.turnEnd` row with a context, or a `.compacted` row with no error, or a `.cleared` row.
 A piece that says none (a turn with no context) passes the value on unchanged, which `theContextCrossesAPieceThatSaysNone` checks with three pieces.
 
-Nothing else crosses.
+Nothing else crosses besides these two.
 A piece does not need the rows of the piece before it, nor its ids: the id of a row is `e<event id>`, made from the event alone.
 
 ## What the slice that applies it has to decide

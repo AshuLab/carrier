@@ -8,7 +8,7 @@ Source: AshuLab/carrier#2017
 The iPhone app ([its brief](iphone-app.md)) is to share the Mac app's core and pieces ([0102](../adr/design/0102-the-iphone-app-is-a-native-front-end-that-shares-the-core-and-the-pieces-with-the-macos-app.md)), and today it cannot.
 `CarrierCore` and `CarrierUI` live in `macos/`, in one package that declares only macOS and whose app target brings Sparkle, WhisperKit, Mermaid and the terminal; `CarrierUI` takes its colors and fonts through AppKit (`AppTheme`, `PieceTheme`, `ScaledFont`) and has a few `NSView` pieces, and two files of `CarrierCore` run processes.
 Until that changes, no iOS target can even be built, and every piece written meanwhile for the Mac may reach for AppKit again.
-We will know it is fixed when `CarrierCore` and `CarrierUI` live in their own package built for macOS and iOS, the Mac app builds, tests and behaves as before on top of it, an empty iPhone app builds against it and opens in the simulator, and CI builds both, so nothing that breaks the iOS build can land.
+We will know it is fixed when `CarrierCore` and `CarrierUI` live in their own package built for macOS and iOS, the Mac app builds, tests and behaves as before on top of it, an empty iPhone app builds against it and opens in the simulator, and one local command checks iOS, so a change that breaks the iOS build is caught before it lands.
 
 ## Solution
 
@@ -30,8 +30,8 @@ Each of the 23 files that import AppKit then goes behind `#if os(macOS)` or gets
 A twin is written only for a piece the iPhone's first version draws: the theme, the buttons, the cards (FoldCard and FoldCardRow already draw with SwiftUI alone), the meters, the feedback and the animations that run while a session works.
 The terminal's pieces, the dictation's and the window's stay macOS-only.
 
-**An empty iPhone app, and CI building both.** `ios/` is an Xcode project with synchronized folders, iOS 27, that depends on `apple/` and opens one screen drawn with a `CarrierUI` piece and the theme, proving both reach the phone.
-CI keeps the Mac build and tests as today and adds a job on a macOS runner that builds `apple/` for the iOS simulator, runs its tests on it, and builds `ios/`, triggered by changes under `apple/`, `ios/` or the workflow.
+**An empty iPhone app, and iOS checked locally.** `ios/` is an Xcode project with synchronized folders, iOS 27, that depends on `apple/` and opens one screen drawn with a `CarrierUI` piece and the theme, proving both reach the phone.
+CI keeps the Mac build and tests as today; iOS is checked by `apple/scripts/test-ios.sh`, which builds `apple/` for the iOS simulator, runs its tests on it and builds `ios/`, because GitHub's macOS runners have no Xcode 27 yet.
 
 ## Scope
 
@@ -40,7 +40,7 @@ CI keeps the Mac build and tests as today and adds a job on a macOS runner that 
 3. The theme gives colors and fonts on iOS - done when the token tests (today under `CarrierTests/UI/Tokens`, moved to `CarrierUITests` in story 1) pass on the iOS simulator as they do on the Mac - seam: those tests, which read the theme the way a piece does.
 4. `CarrierUI` builds for iOS with the pieces the iPhone's first version draws - done when `xcodebuild` builds the `CarrierUI` scheme for the iOS simulator and the Mac suites still pass - no tests: no new behavior; the build is the check, and the Mac's suites guard the Mac.
 5. An empty iPhone app opens - done when `ios/` builds against `apple/` and, in the simulator, shows one screen drawn with a `CarrierUI` piece in the theme's colors, with a screenshot in the pull request - no tests: an empty shell, its build is the check.
-6. CI stops a change that breaks either platform - done when a pull request touching `apple/` runs the Mac job and the iOS job, one touching only `ios/` runs the iOS job, and a commit that breaks the iOS build fails the check (shown once, then reverted) - no tests: the workflow is the check.
+6. iOS is checked by one local command until GitHub has a runner with Xcode 27 - done when `apple/scripts/test-ios.sh` builds `CarrierCore` and `CarrierUI` for the iOS simulator, runs `CarrierCoreTests` and `CarrierUITests` on it, builds `ios/` when it exists, and fails on a change that breaks the iOS build (shown once locally, then reverted); the Mac's CI is unchanged - no tests: the script is the check.
 
 ## Decisions
 
@@ -50,8 +50,7 @@ CI keeps the Mac build and tests as today and adds a job on a macOS runner that 
 - SwiftUI for everything that is not the chat's feed or an always-running animation, until a measurement says otherwise (the same rule).
 - The move is the first ticket and touches nothing but paths; every other ticket edits files it moves, so they all wait on it.
 - `ios/` is an Xcode project, not a package: an app needs a bundle, an Info.plist and later signing; synchronized folders keep its project file from changing with every new Swift file.
-- The iOS CI job is separate from the Mac one, so a Mac-only change does not pay for the simulator.
-- The CI workflows run on pull requests to main only, and slice pull requests target the epic branch, so the iOS job proves itself through `workflow_dispatch` on its slice's branch, and then on the integration pull request.
+- No iOS workflow for now: the `macos-26` runner tops out at Xcode 26.6 and the iOS 26.5 simulator, so it cannot build a package that declares iOS 27; iOS is checked locally with `apple/scripts/test-ios.sh` until GitHub has a runner with Xcode 27, and the workflow joins then.
 
 **Lost:**
 
@@ -60,7 +59,8 @@ CI keeps the Mac build and tests as today and adds a job on a macOS runner that 
 - *Porting every `NS*` piece to UIKit now* - pieces the iPhone's first version does not draw would be written twice for nothing; they stay macOS-only until a screen needs them.
 - *A TestFlight build in this epic* - signing, the privacy manifest and the permissions belong with the app that has something to show; here the simulator is enough.
 - *Moving every `CarrierTests/UI` test* - some reach the `Carrier` target too; they stay in `macos/` rather than be split by hand.
-- *Running the iOS job on every Mac change* - it would double the cost of each Mac pull request for code the iPhone does not build.
+- *An iOS workflow that lowers the package to the runner's iOS 26.5* - it would test something other than what ships, and its networking tests time out on the runner.
+- *Lowering the package and the app to iOS 26* - GitHub could build and test it, but the iPhone app is decided on iOS 27 and its newer Liquid Glass.
 
 ## Out of scope
 

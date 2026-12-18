@@ -6,6 +6,7 @@ extension ConversationModel {
     /// the one that was held); with only subagents running in the background the host takes it at once. With `.interrupt` the turn is stopped as well: the host answers the stop once the turn has ended, and the
     /// poll that sees the session idle delivers the held message.
     public func submit(whileWorking: WhileWorking = .queue) async {
+        guard takesMessages else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else { return }
         if busy {

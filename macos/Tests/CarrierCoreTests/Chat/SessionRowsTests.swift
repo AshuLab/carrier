@@ -357,6 +357,15 @@ private func worktreeSession() throws -> SessionRecord {
     #expect(row.branchFrom == "main")
 }
 
+@Test func theTitleBarOfAProviderRunSaysItsTaskAndTheSessionThatStartedIt() throws {
+    let parent = try #require(sessionRows([try session("p", title: "Ship the fix")], bundle: english.bundle, locale: english.locale).first)
+    let key = SessionKey(thisMac: "p")
+    let named = runHeader(OpenRun(title: "Review the diff", parent: key), parent: parent, bundle: english.bundle, locale: english.locale)
+    #expect(named.title == "Review the diff" && named.subtitle == "Ship the fix")
+    let bare = runHeader(OpenRun(title: nil, parent: key), parent: nil, bundle: english.bundle, locale: english.locale)
+    #expect(bare.title == "Run" && bare.subtitle == "Run")
+}
+
 @Test func aSessionWithoutATitleIsANewSessionInTheTitleBar() throws {
     #expect(conversationTitle(sessionRows([try session("n", title: nil)])[0], bundle: english.bundle, locale: english.locale) == "New session")
 }

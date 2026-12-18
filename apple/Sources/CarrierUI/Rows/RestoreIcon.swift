@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -86,4 +85,3 @@ public struct RestoreButton: View {
 private struct RestoreIconStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.5 : 1) }
 }
-#endif

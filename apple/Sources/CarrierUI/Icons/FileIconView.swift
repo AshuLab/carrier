@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: the file explorer stays on the Mac
 import CarrierCore
 import SwiftUI
 

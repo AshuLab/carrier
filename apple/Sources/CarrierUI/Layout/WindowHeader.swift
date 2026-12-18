@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: it sits in the window's title bar, which drags the window (`windowDragArea`)
 import CarrierCore
 import SwiftUI
 

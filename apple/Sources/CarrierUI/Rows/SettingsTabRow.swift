@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -107,4 +106,3 @@ public struct SettingsTabRow<Control: View>: View {
         }
     }
 }
-#endif

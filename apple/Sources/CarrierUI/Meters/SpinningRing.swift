@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: an animation that waits for its iOS port (#2024)
 import AppKit
 import CarrierCore
 import QuartzCore

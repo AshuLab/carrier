@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -28,4 +27,3 @@ public struct HostPill: View {
         .fixedSize()
     }
 }
-#endif

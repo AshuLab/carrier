@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -45,4 +44,3 @@ public struct FloatingActionBar: View {
         .accessibilityLabel(name)
     }
 }
-#endif

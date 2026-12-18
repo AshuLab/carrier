@@ -1,5 +1,3 @@
-#if os(macOS)
-import AppKit
 import CarrierCore
 import SwiftUI
 
@@ -10,7 +8,7 @@ public struct ProjectIcon: View {
     let initials: String
     let color: Color
     var mark: AppIcon? = nil
-    var image: NSImage? = nil
+    var image: PlatformImage? = nil
     var working = false
     /// The ring is the cyan of a session that waits for something it started, not the violet of one that works.
     var background = false
@@ -23,7 +21,7 @@ public struct ProjectIcon: View {
         initials: String,
         color: Color,
         mark: AppIcon? = nil,
-        image: NSImage? = nil,
+        image: PlatformImage? = nil,
         working: Bool = false,
         background: Bool = false,
         finished: Bool = false,
@@ -58,14 +56,16 @@ public struct ProjectIcon: View {
         // glass tinted with the colour while the row is active, clear glass (a quiet fill with Glass off) while it is not
         Avatar(size: AvatarSize(side), shape: .tile, fill: .glass(image == nil && active ? color : nil)) { _ in face }
             .animation(.easeOut(duration: 0.15), value: active)
+            #if os(macOS) // macOS only: `WorkingRing` is an animation that waits for its iOS port (#2024)
             .overlay { if working || finished { WorkingRing(finished: finished && working == false, background: background).transition(.opacity) } }
+            #endif
             .animation(.easeOut(duration: 0.3), value: finished)
     }
 
     /// The picture, or the mark, or the letters; neutral until the row is active.
     @ViewBuilder private var face: some View {
         if let image {
-            Image(nsImage: image).resizable().scaledToFill().frame(width: side, height: side).saturation(active ? 1 : 0).opacity(active ? 1 : 0.72)
+            Image(platform: image).resizable().scaledToFill().frame(width: side, height: side).saturation(active ? 1 : 0).opacity(active ? 1 : 0.72)
         } else if let mark {
             Glyph(mark, size: 15 * scale, bold: true).foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
         } else {
@@ -74,4 +74,3 @@ public struct ProjectIcon: View {
         }
     }
 }
-#endif

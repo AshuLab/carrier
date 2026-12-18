@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: it drags the window (`NSView`)
 import AppKit
 import CarrierCore
 import SwiftUI

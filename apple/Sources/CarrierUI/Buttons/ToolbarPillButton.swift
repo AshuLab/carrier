@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -58,4 +57,3 @@ public struct ToolbarPillButton: View {
         .buttonStyle(.carrier(.ghost, size: .regular))
     }
 }
-#endif

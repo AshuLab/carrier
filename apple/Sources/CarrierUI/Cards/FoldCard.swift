@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: it draws `Shimmer`, `GlowEdge`, `Twinkle` and `SpinningRing`, animations that wait for their iOS port (#2024)
 import CarrierCore
 import SwiftUI
 

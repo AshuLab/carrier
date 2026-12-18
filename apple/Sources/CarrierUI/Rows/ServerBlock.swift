@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: its tile draws `BrandLogo`, whose mark is an `NSImage`
 import CarrierCore
 import SwiftUI
 

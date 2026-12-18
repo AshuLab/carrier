@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: it draws `FileIconView`, the file explorer's, which stays on the Mac
 import CarrierCore
 import SwiftUI
 

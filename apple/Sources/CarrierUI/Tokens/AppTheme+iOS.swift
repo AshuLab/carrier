@@ -30,5 +30,8 @@ extension Color {
 
     /// The system's color of a window.
     static var systemWindow: Color { Color(uiColor: .systemBackground) }
+
+    /// The system's ring around the field that has the keyboard: the phone has none of its own, so the tint.
+    static var systemFocusRing: Color { Color.accentColor }
 }
 #endif

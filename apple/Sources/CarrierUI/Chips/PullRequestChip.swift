@@ -1,4 +1,3 @@
-#if os(macOS)
 import CarrierCore
 import SwiftUI
 
@@ -27,4 +26,3 @@ public struct PullRequestChip: View {
         .scaledFont(12).foregroundStyle(.secondary).lineLimit(1).fixedSize()
     }
 }
-#endif

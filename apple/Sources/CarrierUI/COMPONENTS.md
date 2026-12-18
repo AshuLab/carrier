@@ -10,7 +10,8 @@ A new component gets a page there (`ComponentPage`, in `Carrier/Features/Compone
 What a component shares across platforms (a future iOS app among them) is plain Swift: its tokens as values (colors, sizes, durations, never `NSColor`), and what it shows decided in `CarrierCore`.
 The chat's feed and the animations that run all the time may draw natively, AppKit on macOS and UIKit on iOS, each in a file of its own behind `#if os(...)`.
 Everything else is SwiftUI until a measurement (the xctrace bench) shows it is too slow.
-A piece that has no iOS side yet is `#if os(macOS)` (`apple/AGENTS.md` lists which), and so is whatever uses it.
+A piece that has no iOS side yet is `#if os(macOS)` with a `// macOS only:` comment that says why (`apple/AGENTS.md` lists which), and so is whatever uses it.
+An icon is drawn with `Image(platform:)`, and only how the image is loaded differs: `NSImage` reads the bundled SVGs on the Mac, `SVGImage` draws them on the iPhone.
 
 | Component | Use it for | Not for |
 |---|---|---|

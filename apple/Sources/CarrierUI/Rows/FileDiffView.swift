@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) // macOS only: it draws its text with AppKit
 import AppKit
 import CarrierCore
 import SwiftUI

@@ -17,7 +17,8 @@ test('a session is told of the tools only when it has them, and a delegated one 
 });
 
 test('the instructions say what a wake is, and a delegated session is not told of it', () => {
-  expect(chatInstructions({ mcp: true })).toContain('A wake is a message that says it was written by the agent of a session you created, not typed by the person');
+  expect(chatInstructions({ mcp: true })).toContain('A wake is a message that says it was written by the agent of a session you created or of a provider run you started, not typed by the person');
+  expect(chatInstructions({ mcp: true })).toContain('once for each provider run, unless you waited for it with `session_wait` or `provider_run_wait`');
   expect(chatInstructions({ mcp: true, child: true })).not.toContain('A wake');
 });
 

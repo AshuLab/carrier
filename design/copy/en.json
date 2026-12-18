@@ -525,6 +525,8 @@
   "text.session.notice.mcpNotStarted": "Carrier's own tools are not available in this session: the host could not start them.",
   "text.session.notice.mcpNotUsed": "The agent could not use Carrier's own tools ({problem}), so it works without them.",
   "text.session.notice.projectNotAdded": "{folder} was not added to your projects: {reason}.",
+  "text.session.notice.runFailed": "The provider run \"{title}\", started here, stopped without finishing.",
+  "text.session.notice.runFinished": "The provider run \"{title}\", started here, finished.",
   "text.session.notice.startedFromFetched": "{reason}, so this worktree started from the copy of {remote} the last fetch left.",
   "text.session.notice.startedFromLocal": "{reason}, so this worktree started from the local branch {branch}{behind, plural, =0 {} one {, which is # commit behind {remote}} other {, which is # commits behind {remote}}}.",
   "text.session.notice.stoppedBy": "Stopped from the session \"{title}\".",

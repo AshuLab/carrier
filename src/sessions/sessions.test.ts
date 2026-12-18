@@ -2626,6 +2626,7 @@ test('the turns of a child record its own harness, agent and conversation, not i
   const s = delegation();
   const parent = await s.parent();
   const { childId } = await s.start(parent.id, 'cx');
+  s.db.update(schemaSessions).set({ creatorTold: true }).where(eq(schemaSessions.id, childId)).run(); // this test is about the turns, not the wake
   s.codex.conversations[0]!.emit({ kind: 'turn_end', outcome: 'ok', model: 'gpt-5' });
   s.sessions.send({ sessionId: parent.id, text: 'hello' });
   s.claude.conversations[0]!.emit({ kind: 'turn_end', outcome: 'ok' });
@@ -3248,8 +3249,22 @@ async function family() {
   const childConversation = s.claude.conversations.at(-1)!;
   const rowOf = (id: string) => s.db.select().from(schemaSessions).where(eq(schemaSessions.id, id)).get();
   const count = (id: string) => ({ events: s.db.select().from(chatEvents).where(eq(chatEvents.sessionId, id)).all().length, turns: s.db.select().from(chatTurns).where(eq(chatTurns.sessionId, id)).all().length });
-  return { ...s, git, parent, workspace, parentConversation, childId, childConversation, rowOf, count, finish: () => childConversation.emit({ kind: 'turn_end', outcome: 'ok' }) };
+  return { ...s, git, parent, workspace, parentConversation, childId, childConversation, rowOf, count, // these tests are about the family, not the wake: the parent is not told of the end
+    finish: () => {
+      s.db.update(schemaSessions).set({ creatorTold: true }).where(eq(schemaSessions.id, childId)).run();
+      childConversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    } };
 }
+
+test('a parent archived right after its run ended is refused as busy: the wake turn runs', async () => {
+  const f = await family();
+  f.childConversation.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' }); // the parent is idle, so its wake starts at once
+  expect(f.parentConversation.sent).toHaveLength(1);
+  await expect(f.sessions.archive({ sessionId: f.parent.id, archived: true })).rejects.toMatchObject({ code: 'session.busy', params: { state: 'working', action: 'archive' } });
+  f.parentConversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  await f.sessions.archive({ sessionId: f.parent.id, archived: true });
+  expect(f.rowOf(f.parent.id)!.archived).toBe(true);
+});
 
 test('deleting a parent is refused while a child works, leaving the family and its worktree, then removes the worktree and deletes the children and the parent', async () => {
   const f = await family();
@@ -4498,6 +4513,20 @@ describe('reaching other sessions', () => {
     expect(stateOf(s, me.id)).toBe('working');
   });
 
+  test('a created session that ended while its creator was busy and is then reported by session_wait wakes no turn later', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful'); // its turn is still running
+    const made = await createdAlso(s, me.id, 'Write the docs');
+    made.conversation.emit({ kind: 'assistant', text: 'Docs done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).not.toBeNull();
+    expect(await s.sessions.mcpView.waitSessions(me.id, [made.sessionId], 45_000)).toEqual([{ id: made.sessionId, state: 'done', message: 'Docs done' }]);
+    expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).toBeNull();
+    end(me.conversation);
+    await Promise.resolve();
+    expect(me.conversation.sent).toHaveLength(1);
+    expect(wakesOf(s, me.id)).toEqual([]);
+  });
+
   test('a creator that is switching its agent gets the wake once the new agent is open', async () => {
     const s = delegation();
     const { me, conversation } = await created(s);
@@ -4665,6 +4694,128 @@ describe('reaching other sessions', () => {
     expect(me.conversation.sent[1]).toContain('stopped without finishing its first task. It stopped: ');
     expect(me.conversation.sent[1]).not.toContain('Its answer');
     expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId, outcome: 'failed', answer: expect.stringMatching(/^It stopped: .*not logged in/) })]);
+  });
+
+  /** A provider run whose parent's own turn has ended, so the parent is idle. */
+  async function started(s: ReturnType<typeof delegation>, task = 'Review it') {
+    const me = await asked(s, 'careful');
+    const opened = s.claude.conversations.length;
+    const { childId } = await s.start(me.id, 'edit', task);
+    end(me.conversation);
+    return { me, childId, conversation: s.claude.conversations[opened]! };
+  }
+
+  test('the end of a provider run opens one turn in its idle parent, framed as that agent\'s words and stored as a wake', async () => {
+    const s = delegation();
+    const { me, childId, conversation } = await started(s);
+    conversation.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(me.conversation.sent).toHaveLength(2);
+    expect(me.conversation.sent[1]).toBe(`This message was written by the agent of the provider run "Review it" (id ${childId}), which you started, not typed by the person. That run finished its task. Its answer:\n\nLooks fine`);
+    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId, title: 'Review it', outcome: 'ok', answer: 'Looks fine' })]);
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'user').map((event) => event.text)).toEqual(['hello']);
+    expect(told(childId)).toBe(1);
+    // the run takes no other turn, and a second end of the same run wakes nobody
+    conversation.emit({ kind: 'assistant', text: 'Again' }, { kind: 'turn_end', outcome: 'ok' });
+    end(me.conversation);
+    await Promise.resolve();
+    expect(me.conversation.sent).toHaveLength(2);
+    expect(wakesOf(s, me.id)).toHaveLength(1);
+  });
+
+  test('a provider run that fails wakes its parent too, with the reason it stopped and not its words', async () => {
+    const s = delegation();
+    const { me, childId, conversation } = await started(s);
+    conversation.emit({ kind: 'assistant', text: 'x'.repeat(5000) }, { kind: 'error', text: 'The Claude process ended' }, { kind: 'turn_end', outcome: 'error' });
+    expect(me.conversation.sent[1]).toContain('That run stopped without finishing its task. It stopped: The Claude process ended');
+    expect(me.conversation.sent[1]).not.toContain('xxx');
+    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFailed', session: childId, outcome: 'failed', answer: 'It stopped: The Claude process ended' })]);
+  });
+
+  test.each([
+    ['a usage limit', [{ kind: 'error' as const, text: 'limit', reason: 'usage_limit' as const, resetText: 'resets at 5pm' }, { kind: 'turn_end' as const, outcome: 'error' as const }], 'It stopped: The usage limit was reached (resets at 5pm)'],
+    ['an error with no words', [{ kind: 'turn_end' as const, outcome: 'error' as const }], 'It stopped: The agent ended its turn with an error'],
+    ['a turn cut off', [{ kind: 'turn_end' as const, outcome: 'interrupted' as const }], 'It stopped: The turn was interrupted'],
+  ])('a provider run that ends on %s says so in its wake', async (_name, events, answer) => {
+    const s = delegation();
+    const { me, conversation } = await started(s);
+    conversation.emit(...events);
+    expect(wakesOf(s, me.id)).toEqual([expect.objectContaining({ outcome: 'failed', answer })]);
+  });
+
+  test('a parent closed for being idle is reopened for the end of its run, and a working one gets it with a created session\'s end in one turn', async () => {
+    const s = delegation();
+    const closed = await started(s);
+    await s.sessions.close({ sessionId: closed.me.id });
+    const opened = s.claude.conversations.length;
+    closed.conversation.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' });
+    await vi.waitFor(() => expect(s.claude.conversations[opened]?.sent).toHaveLength(1));
+    expect(s.claude.conversations[opened]!.sent[0]).toContain('Looks fine');
+    expect(wakesOf(s, closed.me.id)).toEqual([expect.objectContaining({ session: closed.childId })]);
+
+    const me = await asked(s, 'careful'); // its turn is still running
+    const run = await s.start(me.id, 'edit', 'Review it too');
+    const runConversation = s.claude.conversations.at(-1)!;
+    const made = await createdAlso(s, me.id, 'Write the docs');
+    runConversation.emit({ kind: 'assistant', text: 'Run done' }, { kind: 'turn_end', outcome: 'ok' });
+    made.conversation.emit({ kind: 'assistant', text: 'Docs done' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(me.conversation.sent).toHaveLength(1);
+    end(me.conversation);
+    await vi.waitFor(() => expect(me.conversation.sent).toHaveLength(2));
+    expect(me.conversation.sent[1]).toContain('Run done');
+    expect(me.conversation.sent[1]).toContain('Docs done');
+    expect(wakesOf(s, me.id).map((event) => event.session)).toEqual([run.childId, made.sessionId]);
+  });
+
+  test('a parent that waits for the run with provider_run_wait gets the answer there and no turn', async () => {
+    const s = delegation();
+    const { me, childId, conversation } = await started(s);
+    const waited = s.sessions.mcpView.waitChildren(me.id, [childId], 45_000);
+    conversation.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(await waited).toEqual([expect.objectContaining({ childId, state: 'done', message: 'Looks fine' })]);
+    expect(me.conversation.sent).toHaveLength(1);
+    expect(wakesOf(s, me.id)).toEqual([]);
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId })]);
+    expect(told(childId)).toBe(1);
+  });
+
+  test('a run that ended while its parent was busy and is then reported by provider_run_wait wakes no turn later', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful'); // its turn is still running
+    const { childId } = await s.start(me.id, 'edit', 'Review it');
+    s.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).not.toBeNull();
+    expect(await s.sessions.mcpView.waitChildren(me.id, [childId], 45_000)).toEqual([expect.objectContaining({ childId, state: 'done', message: 'Looks fine' })]);
+    expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).toBeNull();
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.runFinished', session: childId })]);
+    end(me.conversation);
+    await Promise.resolve();
+    expect(me.conversation.sent).toHaveLength(1);
+    expect(wakesOf(s, me.id)).toEqual([]);
+  });
+
+  test('a run its parent stops wakes nobody', async () => {
+    const s = delegation();
+    const stopped = await started(s, 'Second');
+    await s.sessions.mcpView.cancelChild(stopped.me.id, stopped.childId);
+    await Promise.resolve();
+    expect(wakesOf(s, stopped.me.id)).toEqual([]);
+    expect(stopped.me.conversation.sent).toHaveLength(1);
+  });
+
+  test('a wake owed for a provider run when the host stops is delivered when it starts again, once', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful'); // working: the wake waits
+    const { childId } = await s.start(me.id, 'edit', 'Review it');
+    s.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'Looks fine' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).not.toBeNull();
+    const again = delegation();
+    again.sessions.wakePending();
+    await vi.waitFor(() => expect(again.claude.conversations[0]?.sent).toHaveLength(1));
+    expect(again.claude.conversations[0]!.sent[0]).toContain('Looks fine');
+    expect(rows('sessions').find((row) => row.id === childId)!.creatorWake).toBeNull();
+    end(again.claude.conversations[0]!);
+    await Promise.resolve();
+    expect(again.claude.conversations[0]!.sent).toHaveLength(1);
   });
 
   test('a host that starts again over the same database does not wake the creator a second time', async () => {

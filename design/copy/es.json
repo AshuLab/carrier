@@ -525,6 +525,8 @@
   "text.session.notice.mcpNotStarted": "Las herramientas propias de Carrier no están disponibles en esta sesión: el host no pudo iniciarlas.",
   "text.session.notice.mcpNotUsed": "El agente no pudo usar las herramientas propias de Carrier ({problem}), así que trabaja sin ellas.",
   "text.session.notice.projectNotAdded": "{folder} no se añadió a tus proyectos: {reason}.",
+  "text.session.notice.runFailed": "La ejecución en otro proveedor \"{title}\", iniciada desde acá, se detuvo sin terminar.",
+  "text.session.notice.runFinished": "La ejecución en otro proveedor \"{title}\", iniciada desde acá, terminó.",
   "text.session.notice.startedFromFetched": "{reason}, así que este worktree partió de la copia de {remote} que dejó la última descarga.",
   "text.session.notice.startedFromLocal": "{reason}, así que este worktree partió de la rama local {branch}{behind, plural, =0 {} one {, que va # commit por detrás de {remote}} other {, que va # commits por detrás de {remote}}}.",
   "text.session.notice.stoppedBy": "Frenada desde la sesión \"{title}\".",

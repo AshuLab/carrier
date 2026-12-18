@@ -62,7 +62,7 @@ private struct HandedOverLine: View {
         switch item.state {
         case .working: .ring
         case .needsYou: .waiting
-        case .done, .ended: .done
+        case .done: .done
         case .failed, .usageLimit: .failed
         case .interrupted: .stopped
         }

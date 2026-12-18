@@ -47,11 +47,11 @@ struct SessionReachRow: View {
     private var words: String {
         switch reach.action {
         case .read: Copy.chatReachRead()
-        case .created: Copy.chatReachCreated()
         case .sent: Copy.chatReachSent()
         case .stopped: Copy.chatReachStopped()
         case .listed: Copy.chatReachListed()
-        case .delegated: Copy.chatReachDelegated()
+        // a hand-over is a `DelegationCard`, never this row
+        case .created, .delegated: ""
         }
     }
 

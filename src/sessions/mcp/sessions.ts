@@ -29,7 +29,7 @@ export const sessionCreate = defineTool({
     'Creates a new session the person sees in their list and can go on with, in this repository and its own worktree, with the task as its first message, and answers its id at once. ' +
     'Only when the person asks for a new session; to hand a task to another account and wait for its answer, use provider_run_start. ' +
     'It runs on this session\'s account unless account names another (see account_list), and starts at the higher of this session\'s permission and the person\'s default for that account. Pass model and effort only when the person asked for them. host is optional and takes only this session\'s own host. ' +
-    'Wait for it with session_wait. At most four created sessions can be working at once.',
+    'When its first task ends, well or not, you are woken once with its answer, as a message from that session\'s agent; to wait for several sessions at once, use session_wait. At most four created sessions can be working at once.',
   access: 'actsAsSession',
   delegation: true,
   input: z.strictObject({ task: z.string().min(1).max(chatCaps.message), host: hostInput, account: name.optional(), model: name.optional(), effort: name.optional(), requestId }),

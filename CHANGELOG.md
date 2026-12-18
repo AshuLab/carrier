@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
+- When a session an agent created ends its first task, the agent that created it gets one turn with the answer if it is idle, instead of only a notice, and is never woken again by that session.
 - The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session. Both go when everything finished; the finished ones stay in the conversation.
 - The link of a hand-over card opens what it handed over: a created session opens as any conversation, and a provider run opens with its whole transcript, no message box, "This run is read-only." and a ‹ Back to chat button that returns to the session that started it; an approval the run waits for is answered there.
 

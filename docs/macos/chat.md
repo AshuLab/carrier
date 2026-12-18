@@ -145,6 +145,7 @@ The run's `ConversationBox` has no notices, queued message or composer, and an a
 Tested in `ChatConversationTests` (`aProviderRunKnowsItsParentAndAnyOtherSessionHasNone`) and `FixtureServerTests`; under `--fixture` the session "Hand-overs, one card each" opens a created session ("Move the sync worker to the new queue...", with its box) and three runs: done ("Review the diff..."), waiting for an approval ("Apply the migration to a scratch database...") and done on another account ("Run the tests of the chat...").
 A list of sessions is a card of those working or waiting for an approval now.
 A message another session sent here says so over its bubble ("Sent from …"), and the notice that a session created here finished has Open session.
+When that session ended while this chat was idle, its end is a wake instead: the turn it opened here starts with a plain line that says so, until the answer rows draw it (`ChatFeed.swift`; `ChatConversationTests`).
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
 The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadRowView` (`ToolGroupSteps.swift`), with no tests.

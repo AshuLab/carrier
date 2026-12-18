@@ -1425,6 +1425,17 @@ private func eventsRequest() async throws -> String {
     #expect(pendingApprovals(answered).isEmpty && visibleFeed(answered, mode: .expanded).count == 1)
 }
 
+@Test func aWakeIsAPlainLineBetweenTheTurnItOpensAndTheOneBefore() {
+    let wake = ChatEvent(id: 2, at: 0, kind: "wake", text: "The session \"Docs\", created here, finished.")
+    let rows = chatFeed([ChatEvent(id: 1, at: 0, kind: "user", text: "go"), wake, ChatEvent(id: 3, at: 0, kind: "assistant", text: "Thanks")], bundle: english.bundle, locale: english.locale)
+    #expect(texts(visibleFeed(rows, mode: .expanded)) == ["user: go", "line: The session \"Docs\", created here, finished.", "agent: Thanks"])
+}
+
+@Test func aWakeIsSaidInThePersonsLanguageFromItsCode() throws {
+    let wake = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":2,"at":0,"kind":"wake","text":"words","code":"session.notice.createdFinished","params":{"title":"Docs"}}"#.utf8))
+    #expect(texts(visibleFeed(chatFeed([wake], bundle: spanish.bundle, locale: spanish.locale), mode: .expanded)) == ["line: La sesión \"Docs\", creada desde acá, terminó."])
+}
+
 @Test func theFractionOfAClonesProgressComesFromGitsPercentage() {
     #expect(progressFraction("Receiving objects:  63% (1234/1960)") == 0.63)
     #expect(progressFraction("Resolving deltas: 100% (10/10), done.") == 1)

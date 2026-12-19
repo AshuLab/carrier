@@ -9,10 +9,13 @@ final class FixtureGate: @unchecked Sendable {
     private let lock = NSLock()
     private var open: [NWConnection] = []
     private var stopped = false
+    private var infoReads = 0
     private let behind: NWEndpoint.Port
     private let token: String?
     private let info: Data
     var port: UInt16 { listener.port?.rawValue ?? 0 }
+    /// How many `GET /info` were answered: the tests of a screen that must not look at it.
+    var infoAsked: Int { lock.withLock { infoReads } }
 
     /// `protocolVersion`, `serverId` and `version` are what `/info` answers; `behind` is the port of the fixture host's own WebSocket.
     init(behind: UInt16, token: String?, protocolVersion: Int = 2, serverId: String, version: String = "fixture") throws {
@@ -62,7 +65,10 @@ final class FixtureGate: @unchecked Sendable {
             return line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
         }.first
         if let token, authorization != "Bearer \(token)" { return finish(connection, status: "401 Unauthorized") }
-        if lines.first?.hasPrefix("GET /info ") == true { return finish(connection, status: "200 OK", body: info) }
+        if lines.first?.hasPrefix("GET /info ") == true {
+            lock.withLock { infoReads += 1 }
+            return finish(connection, status: "200 OK", body: info)
+        }
         pipe(connection, head: head)
     }
 

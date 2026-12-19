@@ -73,3 +73,26 @@ public enum EmptyState: CaseIterable {
         Copy.emptyNoResultsFor(query: query, bundle: bundle, locale: locale)
     }
 }
+
+/// What the iPhone's Sessions list is about before it lists anything: the state that takes the place of the rows or goes over them.
+public enum SessionsPlace: Equatable, Sendable {
+    /// No server has answered yet: the list is being read.
+    case reading
+    /// Every server was hidden from Sessions: nothing is listed and the way back is the Servers view.
+    case everyServerHidden
+    /// Every server that is shown fails the same way, it does not answer: the person is asked about Tailscale, and what each last said stays below.
+    case noServerAnswers
+    /// Some server answers and there is no session on any: the empty list.
+    case noSessions
+    case sessions
+}
+
+/// Which `SessionsPlace` the list is in. `shown` is how many sessions it would list. A server that wants a token or speaks another protocol is not "not answering": its own header or line says what to do, so it never makes `noServerAnswers`.
+public func sessionsPlace(hosts: [HostLabel], reading: Bool, shown: Int) -> SessionsPlace {
+    let visible = hosts.filter { $0.hidden == false }
+    if hosts.isEmpty == false, visible.isEmpty { return .everyServerHidden }
+    if reading { return .reading }
+    if visible.isEmpty == false, visible.allSatisfy({ $0.notAnswering && $0.problem == nil }) { return .noServerAnswers }
+    if shown == 0, visible.contains(where: { $0.status == .connected }) { return .noSessions }
+    return .sessions
+}

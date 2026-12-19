@@ -159,7 +159,7 @@ struct ServerStep: View {
                 OnboardingProblem(icon: .warning, title: Copy.phoneVersionServerTitle(), line: info.map { Copy.phoneVersionServerDetail(version: $0.version, theirs: String($0.protocolVersion), lowest: String(lowestSupportedProtocol)) } ?? Copy.phoneVersionServerTooOld()) {
                     VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                         Text(Copy.phoneVersionServerCommand()).scaledFont(13).foregroundStyle(.secondary)
-                        CommandChip(command: "brew upgrade carrier && carrier server install")
+                        CommandChip(command: ServerUpdate.command)
                     }
                 }
             } else {

@@ -97,7 +97,7 @@ private struct NeedsStep: View {
                 OnboardingHeading(title: Copy.phoneNeedsTitle(), lead: Copy.phoneNeedsLead())
                 VStack(spacing: Tokens.Space.s12) {
                     row(icon: .world, title: Copy.phoneNeedsTailscaleTitle(), detail: Copy.phoneNeedsTailscaleDetail()) {
-                        Button { openTailscale() } label: {
+                        Button { Tailscale.open(orElse: openURL) } label: {
                             Label { Text(Copy.phoneOpenTailscale()) } icon: { Glyph(.externalLink, size: 13) }.scaledFont(14, weight: .semibold)
                         }
                         .buttonStyle(.glass).controlSize(.regular).padding(.top, Tokens.Space.s4)
@@ -127,14 +127,6 @@ private struct NeedsStep: View {
         .padding(Tokens.Space.s14)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.06)))
         .accessibilityElement(children: .contain)
-    }
-
-    /// The Tailscale app when it is installed, else its page in the App Store.
-    private func openTailscale() {
-        guard let app = URL(string: "tailscale://"), let store = URL(string: "https://apps.apple.com/app/tailscale/id1470499037") else { return }
-        UIApplication.shared.open(app) { opened in
-            if opened == false { openURL(store) }
-        }
     }
 }
 

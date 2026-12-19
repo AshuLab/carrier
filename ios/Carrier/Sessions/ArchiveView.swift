@@ -7,6 +7,8 @@ struct ArchiveView: View {
     let list: SessionsList
     let showsHosts: Bool
     let showServers: () -> Void
+    /// Opens a session's chat on the Sessions stack, as the main list does.
+    let open: (SessionKey) -> Void
     @State private var query = ""
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
@@ -22,7 +24,11 @@ struct ArchiveView: View {
                 ForEach(page.groups, id: \.title) { group in
                     Section {
                         ForEach(group.rows, id: \.key) { row in
-                            SessionRowView(row: row, showsWorkspace: true, host: showsHosts ? list.hosts.first { $0.id == row.host } : nil, now: context.date, note: page.notes[row.key])
+                            Button { open(row.key) } label: {
+                                SessionRowView(row: row, showsWorkspace: true, host: showsHosts ? list.hosts.first { $0.id == row.host } : nil, now: context.date, note: page.notes[row.key])
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
                                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                     Button { list.restore(row) } label: { Label(Copy.sessionRestore(), systemImage: "arrow.uturn.backward") }.tint(.accentColor)
                                 }

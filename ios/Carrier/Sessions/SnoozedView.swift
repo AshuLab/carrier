@@ -7,6 +7,8 @@ struct SnoozedView: View {
     let list: SessionsList
     let showsHosts: Bool
     let showServers: () -> Void
+    /// Opens a session's chat on the Sessions stack, as the main list does.
+    let open: (SessionKey) -> Void
     @State private var query = ""
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
@@ -24,7 +26,11 @@ struct SnoozedView: View {
                 ForEach(groups, id: \.title) { group in
                     Section {
                         ForEach(group.rows, id: \.key) { row in
-                            SessionRowView(row: row, showsWorkspace: true, host: showsHosts ? list.hosts.first { $0.id == row.host } : nil, now: context.date)
+                            Button { open(row.key) } label: {
+                                SessionRowView(row: row, showsWorkspace: true, host: showsHosts ? list.hosts.first { $0.id == row.host } : nil, now: context.date)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button { list.snooze(row.key, until: nil) } label: { Label(Copy.sessionUnsnooze(), systemImage: "bell") }.tint(.purple)
                                 }

@@ -20,8 +20,12 @@ A server hidden in the Servers view (`ServerRecord.hidden`) is left out of that 
 `SessionsList` holds what the Mac sidebar's rules give (By host with two or more servers, Pinned on top, the filter and the sort, the search with the archived, Snoozed and Archive) and the actions on the session's own server (pin, snooze, mark as unread, archive, restore, rename, delete), each optimistic and put back with a message when the server refuses.
 Its changes come from the servers' change notices (`AllSessions.updates()`), never a poll; the one timer is the minute that redraws the ages (`TickingTimeline`) and a one-shot wake for the next snooze.
 Swipes: leading pins, trailing archives (full swipe) and snoozes (a dialog of `snoozeOffers`); the long press is `SessionMenuView`, the Mac's `sessionMenu` without the terminal items.
-A row of the main list opens the session (`ChatScreen`, below; the rows of the Snoozed and Archive views open nothing yet); the rows are solid and Liquid Glass stays on the bars, the search and the sheet's controls.
+Every session row (the main list, Snoozed, Archive and the search results) opens the session the same way (`ChatScreen`, below); the rows are solid and Liquid Glass stays on the bars, the search and the sheet's controls.
 New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
+The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
+no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Servers, the way back).
+No server at all is the onboarding's, not a state of this list.
+A server that wants a token or speaks another protocol is never "not answering": its header (`HostHeaderView`, with an action in its menu) or, where the list has no header, `HostProblemRow` says "Needs a token" or "Server needs an update" and opens its page.
 
 ## Chat
 
@@ -60,9 +64,13 @@ The WebSocket does not survive the background: the app calls `HostConnections.fo
 Screens read each connection's own state and `updates()` and never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
 
 The Servers view (`Servers/`, `ServersView`) lists every connection with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name, address, version or what is wrong, a swipe that removes after a confirmation, the + (`AddServerView`: `ServerStep` with `heading: false` as a full view) and the app's version at the end.
-The state is `CarrierCore`'s `ServerStanding` (the connection's reach, a look at `/info` for a protocol the app does not speak, `HostConnection.answeredAt` for "Not answering · 2 min ago").
+The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
 A server opens `ServerPage`: name, icon and color (`ServerIconColorPicker`, kept as they are tapped), address, how it gets in (a token kept in the Keychain, or "Your device"), Carrier's version and protocol read from `/info` when the page opens, Reconnect, Hide from Sessions and Remove server (its token goes with it).
 Hide from Sessions is `ServerRecord.hidden`, kept in `servers.json` on the device: the server stays connected and listed here, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
+A server that wants a token (401, for example a rotated one) shows `TokenCard` first on its page: the field and Connect, through `ServerEntry.give(token:to:)`, which keeps the token in the Keychain only when the server accepts it and reads the connection again.
+A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to beyond its hello.
+`ServiceConnection.open` refuses a hello whose protocol `protocolMatch` rejects before anything is asked, so the connection's reach is `HostReach.differentVersion` (`HostConnection.versionCheck`) with no `/info` look and no extra round trip when the app comes back.
+The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Servers view, a server's page) and fills in the versions.
 The Security group (`SecurityGroup`: Require Face ID and After, with a line under) goes between the servers and the version; turning Require Face ID off asks for Face ID first.
 
 ## Lock
@@ -93,6 +101,7 @@ The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneSe
 - `--fixture-empty`: the fake servers run but none is added, so the app opens on the onboarding.
   The server step lists each as a chip whose tap plays scanning its code (`Home server + token` is the code with the token, `lab (older)` a server on protocol 1 for the "different version" state, `build-box` the one that does not answer).
 - `--fixture-many <n>` gives each answering server n more generated sessions (12 projects, every state, agents, worktrees, pins, snoozes, archived), to scroll a long list; `--fixture-host-down` stops the first server 8 seconds in, so its rows stay, dimmed; `--fixture-hidden <name>` hides that server from Sessions, as its page's "Hide from Sessions" does.
+- `--fixture-no-sessions` gives every server no sessions (the empty list), `--fixture-all-down` stops every server 8 seconds in (Home server is given its token first), so no server answers and the last rows stay, and `--fixture-hidden all` (or a comma-separated list of names) hides them.
 - `--fixture-step <welcome|needs|server|done>` opens the onboarding on that step.
 - `--fixture-older` adds `lab`, a server on protocol 1, so the Servers view shows "needs an update"; `--fixture-open <servers|server|icon|add|remove>` (with `--fixture-server <name>` for which server) opens the Servers view on that screen, with no tapping.
 - `--fixture-enter "<chip name>"` fills the server step as that scan would and tries it; `--fixture-token <token>` adds a token (`fixture-token` is the right one).

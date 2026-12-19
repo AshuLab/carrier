@@ -8,6 +8,8 @@
       "settings": {
         "archiveAfterDays": 15,
         "deleteAfterDays": 60,
+        "scratchArchiveAfterDays": 3,
+        "scratchDeleteAfterDays": 7,
         "worktreeStart": "remote",
         "idleCloseMinutes": 10,
         "newSession": {

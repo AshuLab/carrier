@@ -32,6 +32,8 @@ const newSessionRead = z
 
 /** Days of no activity before the session lifecycle acts (ADR 0019): a whole number, or `"never"` to turn that step off. */
 const days = z.union([z.int().positive(), z.literal('never')]);
+/** What a scratch session's two ages are when `sessions.json` says none (ADR 0105). */
+export const scratchAges = { archive: 3, delete: 7 };
 
 // The sessions service's own configuration level (ADR 0034): `<folder>/sessions.json`, every key optional, strict like the engine's config.
 const sessionsConfigSchema = z.strictObject({
@@ -43,6 +45,9 @@ const sessionsConfigSchema = z.strictObject({
   archiveAfterDays: days.default(15),
   /** An archived session left alone this long is deleted by the same pass, unless its worktree holds unsaved work; it must be greater than `archiveAfterDays` when both are numbers. */
   deleteAfterDays: days.default(30),
+  /** The same two steps for a scratch session (ADR 0105), which goes in days: 3 and 7, the same rule between them. */
+  scratchArchiveAfterDays: days.default(scratchAges.archive),
+  scratchDeleteAfterDays: days.default(scratchAges.delete),
   /** Which copy of a branch a new worktree is cut from when the plan does not say (ADR 0037). */
   worktreeStart: z.enum(['remote', 'local']).default('remote'),
   /** Minutes an idle session that no request names stays open before its agent is closed; it wakes with the next message. */
@@ -51,15 +56,22 @@ const sessionsConfigSchema = z.strictObject({
   worktreeCleanup: z.strictObject({ afterPrMerged: z.boolean().default(true), afterInactiveDays: days.default(14) }).default({ afterPrMerged: true, afterInactiveDays: 14 }),
   /** What a session opens with when its client names none of it: the agent (an agent of this host), its model and reasoning, the access options and where it works. Each is the provider's own (or the base folder) when it is left out or wrong. */
   newSession: newSessionRead.optional(),
-}).refine((c) => typeof c.archiveAfterDays !== 'number' || typeof c.deleteAfterDays !== 'number' || c.deleteAfterDays > c.archiveAfterDays, {
-  path: ['deleteAfterDays'],
-  when: (payload) => payload.issues.length === 0, // a value already refused is not also reported against the other
-  error: 'must be greater than archiveAfterDays',
-});
+})
+  // each pair has the rule: delete after archive, when both are numbers
+  .refine((c) => typeof c.archiveAfterDays !== 'number' || typeof c.deleteAfterDays !== 'number' || c.deleteAfterDays > c.archiveAfterDays, {
+    path: ['deleteAfterDays'],
+    when: (payload) => payload.issues.length === 0, // a value already refused is not also reported against the other
+    error: 'must be greater than archiveAfterDays',
+  })
+  .refine((c) => typeof c.scratchArchiveAfterDays !== 'number' || typeof c.scratchDeleteAfterDays !== 'number' || c.scratchDeleteAfterDays > c.scratchArchiveAfterDays, {
+    path: ['scratchDeleteAfterDays'],
+    when: (payload) => payload.issues.length === 0,
+    error: 'must be greater than scratchArchiveAfterDays',
+  });
 
 /** The sessions service's settings once the defaults are in. */
 /** `agents` is undefined when `sessions.json` lists none: the agents are then the accounts of `providers.json` (see `chatAgentsOf`). */
-export type SessionsSettings = { agents: ChatAgent[] | undefined; projectsFolder: string; githubCallTimeoutSeconds: number; logLevel: LogLevel; archiveAfterDays: number | 'never'; deleteAfterDays: number | 'never'; worktreeStart: 'remote' | 'local'; idleCloseMinutes: 10 | 30 | 60; worktreeCleanup: WorktreeCleanup; newSession: NewSessionDefaults };
+export type SessionsSettings = { agents: ChatAgent[] | undefined; projectsFolder: string; githubCallTimeoutSeconds: number; logLevel: LogLevel; archiveAfterDays: number | 'never'; deleteAfterDays: number | 'never'; scratchArchiveAfterDays: number | 'never'; scratchDeleteAfterDays: number | 'never'; worktreeStart: 'remote' | 'local'; idleCloseMinutes: 10 | 30 | 60; worktreeCleanup: WorktreeCleanup; newSession: NewSessionDefaults };
 /** What a new session opens with; an empty `agent`, `model` or `effort` is the provider's own, and `access` has the options of the access the person set. */
 export type NewSessionDefaults = { agent: string; model: string; effort: string; access: Record<string, string>; workIn: (typeof newSessionWorkIn)[number] };
 export type WorktreeCleanup = { afterPrMerged: boolean; afterInactiveDays: number | 'never' };
@@ -70,9 +82,9 @@ export type SessionsConfigResult = { ok: true; settings: SessionsSettings } | { 
 export function loadSessionsConfig(user: unknown, folder = carrierHome()): SessionsConfigResult {
   const parsed = sessionsConfigSchema.safeParse(user);
   if (parsed.success === false) return { ok: false, errors: parsed.error.issues.map((issue) => ({ path: issue.path.join('.') || '(root)', message: issue.message })) };
-  const { agents, projectsFolder = projectsFolderOf(folder), githubCallTimeoutSeconds = 30, logLevel = LogLevel.INFO, archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, worktreeCleanup, newSession = {} } = parsed.data;
+  const { agents, projectsFolder = projectsFolderOf(folder), githubCallTimeoutSeconds = 30, logLevel = LogLevel.INFO, archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, worktreeCleanup, newSession = {} } = parsed.data;
   const { agent = '', model = '', effort = '', access = {}, workIn = 'baseFolder' } = newSession;
-  return { ok: true, settings: { agents: agents && Object.entries(agents).map(([name, agent]) => ({ name, ...agent })), projectsFolder, githubCallTimeoutSeconds, logLevel, archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, worktreeCleanup, newSession: { agent, model, effort, access, workIn } } };
+  return { ok: true, settings: { agents: agents && Object.entries(agents).map(([name, agent]) => ({ name, ...agent })), projectsFolder, githubCallTimeoutSeconds, logLevel, archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, worktreeCleanup, newSession: { agent, model, effort, access, workIn } } };
 }
 
 /** `sessions.json` read and validated; a file that is not there is the defaults, one that cannot be read or does not match is an error naming the key. */
@@ -96,17 +108,17 @@ export const sessionsConfigProblem = (folder: string, errors: SessionsConfigErro
 export function getSessionsSettings(folder = carrierHome()) {
   const read = readSessionsConfig(folder);
   if (read.ok === false) throw new ChatRefused('config.problem', sessionsConfigProblem(folder, read.errors), { path: read.errors[0]!.path, problem: 'invalid' });
-  const { archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, newSession } = read.settings;
-  return { settings: { archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, newSession } };
+  const { archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession } = read.settings;
+  return { settings: { archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession } };
 }
 
 /**
  * Changes keys of `sessions.json` (ADR 0053): reads the raw file again now (a file that is not there is `{}`), sets each key of `changes` (null removes it, every other key stays as the person wrote it),
  * validates the whole result with the file's strict schema and writes it through a temporary file and a rename. Answers the saved part: the keys of `changes` as the file now has them.
- * The keys are the two ages of the session clock, `worktreeStart`, `idleCloseMinutes`, `newSession` (the whole object, replaced) and `projectsFolder` (`setProjectsFolder` changes it through the same function).
+ * The keys are the two ages of the session clock and the two of a scratch session's, `worktreeStart`, `idleCloseMinutes`, `newSession` (the whole object, replaced) and `projectsFolder` (`setProjectsFolder` changes it through the same function).
  * A file that is not a JSON object, or a result the schema refuses (a wrong `newSession` field too, which a read would only ignore), is a `ChatRefused` (`config.problem`: the key path and the kind, the schema's issue code, as parameters) and the file is left as it was.
  */
-export function editSessionsSettings(changes: Partial<Record<'archiveAfterDays' | 'deleteAfterDays' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession' | 'projectsFolder', unknown>>, folder = carrierHome()): { saved: Record<string, unknown> } {
+export function editSessionsSettings(changes: Partial<Record<'archiveAfterDays' | 'deleteAfterDays' | 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession' | 'projectsFolder', unknown>>, folder = carrierHome()): { saved: Record<string, unknown> } {
   const file = sessionsConfigPathOf(folder);
   let current: unknown = {};
   try {

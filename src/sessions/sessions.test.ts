@@ -2398,10 +2398,18 @@ describe('a scratch session', () => {
     expect(existsSync(folderOf(byClock))).toBe(false);
     expect(sessionIds(s)).toEqual([kept]);
     expect(existsSync(join(folderOf(kept), '.env'))).toBe(true); // a live session's folder is not touched
-    // a plan that is sent and cancelled while it prepares leaves no folder
-    s.claude.setup = (conversation) => void (conversation.reply = () => {});
+    // a plan that is sent and cancelled while it prepares: its folder is made first, with a file in it, and goes with the cancel
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const open = s.claude.open.bind(s.claude);
+    s.claude.open = async (args) => (await gate, open(args));
     const sending = await s.sessions.openPlan({ plan: scratchPlan() });
-    await s.sessions.cancelPreparation({ sessionId: sending.session.id });
+    await vi.waitFor(() => expect(stepsOf(s, sending.session.id).at(-1)).toBe('agent:running')); // held at the agent: the folder is already there
+    expect(existsSync(folderOf(sending.session.id))).toBe(true);
+    writeFileSync(join(folderOf(sending.session.id), 'half-done.txt'), 'x');
+    const cancelling = s.sessions.cancelPreparation({ sessionId: sending.session.id });
+    release();
+    await cancelling;
     expect(existsSync(folderOf(sending.session.id))).toBe(false);
     expect(sessionIds(s)).toEqual([kept]);
   });

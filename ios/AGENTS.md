@@ -1,7 +1,7 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It opens on the onboarding with no server and on the sessions screen with one, whose server icon opens the Servers view, and has no tests of its own (its build and the Simulator are the check; what is not a view is tested in `CarrierCoreTests`).
+It opens on the onboarding with no server and on the sessions screen with one, whose server icon opens the Servers view, and has one test target, the chat feed's UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
 The only permission it asks for at use is the camera, when Scan code is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings), never at launch.
 Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`), asked the first time the lock asks (see Lock).
 
@@ -36,12 +36,13 @@ The feed is `ChatFeed` (`Chat/ChatFeed.swift`), which turns the model's rows int
 It is a `UICollectionView` with its own `FeedLayout`, each row a SwiftUI view hosted in a cell (`FeedRows.swift`: `FeedItemView` picks the kind), and not a SwiftUI `ScrollView`, because only the layout can say, row by row, what a row measured above the screen does to the offset.
 The layout keeps the height of each row once it is measured and an estimate until then, moves the offset by the difference when a row above the screen is measured, and the controller keeps the first row on screen where it is when older rows go in on top.
 Opening places the first rows and goes to the end before the first frame (three passes of layout and "stick", since the rows at the end are measured as they are drawn).
-The feed follows the end only while the person is at it (`following`): a row growing, the keyboard, the box growing and an approval arriving all go through the collection's layout and keep the end in view then; a message the person sends brings them to the end wherever they were.
+The feed follows the end only while the person is at it (`following`; a drag, a tap on the status bar and VoiceOver's three-finger scroll are the person's and let go of it, and an animated scroll the person asked for, the pill's or those two, is not cut to a jump by the layout while it runs): a row growing, the keyboard, the box growing and an approval arriving all go through the collection's layout and keep the end in view then; a message the person sends brings them to the end wherever they were.
 Scrolled up, the "N new" pill (`newRowCount`: answers and outcomes after the last row seen at the end) takes them back.
 The message being written is its own view (`StreamingAnswer`), which reads `StreamedMessage`, so an update of it evaluates that view and no other row.
 A run of steps, a hand over and a hand back are one plain line each here; drawing the steps is a later slice.
 The markdown of an answer is `CarrierUI`'s `PhoneMarkdownView` (`Feed/`, iOS only): text in TextKit 2 text views, so a drag selects across paragraphs, and tables, details, quotes, alerts, formulas and code as pieces of their own.
-Each message is one VoiceOver element: who wrote it, then its plain text, with Copy as an action.
+Each message is one VoiceOver element: who wrote it, then its plain text, with Copy as an action and each link of an answer as one too (`messageLinks`).
+What a row costs to show is kept low in four ways: the estimates are kept by row, width and content (`FeedController.estimates`); a row the layout measured is not measured again when its cell is made (`FeedCell.known`); the text views of the answers wait in a pool and a few more are made between frames (`ChipTextViewPool`, warmed by the collection's prefetch, which also reads the answers about to come in, off the main thread); and rows that go in above the person are placed in the layout's own pass (`FeedLayout.keeping`), before any cell is made for them.
 `FeedMeter` records, in fixture mode only, the time to show the end of a session and the frames of a scripted scroll (a display link), to the log (`FEED ...`) and to `feed-meter.txt` in the app's temporary folder.
 `ChatFooter` is everything under the feed: the notices (archived with Resume, folder gone, asleep, a failure, a refusal with Try again), the held message (`QueuedMessageView`: a message written while a turn is open waits above the box with "Sends when the turn ends", editable and removable, and `ConversationModel` sends it when the turn ends), and `ChatComposer`.
 Only `ChatComposer` reads the draft (the `AgentChip` is its own view), so typing redraws nothing else.
@@ -58,10 +59,20 @@ The Sessions row of a parent whose run waits says nothing of it, as the Mac's ro
 Opening a session calls `SessionsList.open` and leaving it `SessionsList.leave`, which is `seenToSend`'s `viewing` and `leaving`: the open session is never unread and leaving it sends `seen`.
 Fixture mode: `--fixture-session <title>` opens that session (`--fixture-run <title>` goes on into its provider run of that title, as the tap on its card does; `--fixture-folder <snoozed|archive>` pushes that folder first, so the chat opens over it), `--fixture-say <words>` sends a message after `--fixture-say-delay <ms>` (500), `--fixture-agent-sheet` opens the agent sheet, `--fixture-answer <choice label>` answers the approval the session waits for after `--fixture-answer-delay <ms>` (1500; a question gets its first option for each question).
 Feed fixtures: `--fixture-feed-scroll <points a second>` takes the open session's feed from its end to its start (reading older rows on the way) and back by itself and logs the frames, `--fixture-feed-up <points>` leaves it that far above the end, `--fixture-focus` gives the message box the keyboard and `--fixture-draft <words>` (`\n` for a line break) writes into it, so the keyboard and the growing box can be watched with no tapping.
+Sessions for the UI tests: "Feed tour" (`fixtureTour: rich`: attached files, a pasted text, a quote, code, a link at the start of an answer, a fork and a stopped turn), "Stopped turn" and "Failed turn" (`fixtureTour`: they end on the cut that offers Continue and Try again) and "Approval in a long conversation" (`fixtureLong` with `fixtureApproval` and `fixtureApprovalAfter`: the approval arrives that many seconds after the session is read).
 The sessions "Long conversation" (`fixtureLong`: how many events, 2,000), "Streamed answer" (`fixtureStream`: the milliseconds between the steps of a long answer written live) and "Streamed in a long conversation" (both) are in `hosts.json` for them.
 For example, `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture --fixture-session "Long conversation" --fixture-feed-scroll 3000`, then read `FEED` in the log.
 In `hosts.json` a session's `fixtureTurn` (seconds a `working` session stays working after its first read, 3 by default), `preparation` (`running` or `failed`) and `fixtureDeleteAfter` (seconds until the host deletes it) and `fixtureApproval` (`permission`, `question`, `plan` or `subagent`, a provider run, which also needs a `parentSessionId`: it is left out of the list and its parent's `children` say it needs the person until it is answered; the session waits for the answer, `FixtureApprovals`, and goes on when `answer` gets it) play these states; the host side is `FixtureHosts+Chat.swift` (`FixtureChats`), which answers `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation` and pushes the change notice to a `subscribe` that lists the session.
 `CARRIER_SESSION_CACHE=<folder>` turns the session cache on in fixture mode (off by default there).
+
+## UI tests
+
+`CarrierUITests/FeedTests.swift` launches the app in fixture mode (about 2 minutes for all) and taps the feed: the pill to the end, the status bar to the top, a scrolled-up feed that stays while an answer streams, Copy by long press and under an answer, a link, a text selection, Continue, Try again, an approval arriving in a long conversation and a waiting run's card.
+It finds what it taps by its label as VoiceOver does; the one identifier is the feed's own (`feed`).
+It has its own shared scheme, `CarrierUITests`, so `xcodebuild -scheme Carrier` and `apple/scripts/test-ios.sh` (which builds the first scheme of the project) neither build nor run it.
+Run it on your own simulator, by UDID (never one other people look at), from the repository root:
+`xcodebuild test -project ios/Carrier.xcodeproj -scheme CarrierUITests -configuration Release -destination 'platform=iOS Simulator,id=<udid>' -derivedDataPath <folder> CODE_SIGNING_ALLOWED=NO`, and `-only-testing:CarrierUITests/FeedTests/testTryAgainOnAFailedTurn` for one.
+Tests that open a link leave the app for Safari and come back; the Simulator needs no network for that.
 
 ## New session
 
@@ -157,5 +168,6 @@ The release workflow does not build the iPhone app.
 
 - `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Lock/`, `Sessions/`, `Chat/`, `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Servers view's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
+- `CarrierUITests/` (a synchronized folder too) and `Carrier.xcodeproj/xcshareddata/xcschemes/CarrierUITests.xcscheme`: the UI tests and their scheme.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).
 Inside the chat's feed every surface is solid: the feed sets `.environment(\.solidSurfaces, true)`, and `glassSurface` is then flat in every piece of `CarrierUI` in it.

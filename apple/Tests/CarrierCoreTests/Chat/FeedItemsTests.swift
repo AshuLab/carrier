@@ -89,3 +89,20 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
 @Test func plainTextDropsTheInlineMarksAndKeepsTheLines() {
     #expect(plainText(of: "a **bold** [link](https://example.com) and `code`\nnext") == "a bold link and code\nnext")
 }
+
+@Test func messageLinksAreTheWrittenOnesOnceEachAndNotThoseOfCodeBlocks() {
+    let text = "See [the docs](https://example.com/a) and `code`.\n\n- item [again](https://example.com/a) and [two](https://example.com/b)\n\n```\n[code](https://c.dev)\n```\n\n> [quoted](https://q.dev)"
+    #expect(messageLinks(in: text).map(\.title) == ["the docs", "two", "quoted"])
+    #expect(messageLinks(in: "no links").isEmpty)
+}
+
+@Test func theRowSeenAtTheEndIsNotTheAnswerBeingWritten() {
+    let done = FeedItem(id: "a", content: .row(.agent(id: "a", text: "done", inProgress: false)))
+    let writing = FeedItem(id: streamingRowId, content: .row(.agent(id: streamingRowId, text: "so far", inProgress: true)))
+    let working = FeedItem(id: "working", content: .working)
+    #expect(lastSeenRow(in: [done, writing]) == "a")
+    #expect(lastSeenRow(in: [done, working]) == "a")
+    // the answer that ends is new to the person who was reading above it
+    let ended = FeedItem(id: "b", content: .row(.agent(id: "b", text: "so far", inProgress: false)))
+    #expect(newRowCount(in: [done, ended], after: lastSeenRow(in: [done, writing])) == 1)
+}

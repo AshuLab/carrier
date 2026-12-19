@@ -227,8 +227,11 @@ private struct AgentMessage: View {
     let time: Int?
     let summary: TurnSummary?
     let who: String
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
+        // one element cannot open the links in its words: each is an action of it
+        let links = voiceOver ? messageLinks(in: text) : []
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             PhoneMarkdownView(text: text, key: id)
             MessageFooter(text: text, time: time, summary: summary)
@@ -239,6 +242,11 @@ private struct AgentMessage: View {
         .accessibilityLabel(who)
         .accessibilityValue(plainText(of: text))
         .accessibilityAction(named: Copy.chatCopyMessage()) { UIPasteboard.general.string = text }
+        .accessibilityActions {
+            ForEach(links, id: \.url) { link in
+                Button(Copy.phoneChatOpenLink(title: link.title)) { UIApplication.shared.open(link.url) }
+            }
+        }
     }
 }
 

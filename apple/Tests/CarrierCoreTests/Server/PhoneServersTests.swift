@@ -135,7 +135,7 @@ private func file() -> StateFile<ServersState> { StateFile(fileURL: URL(fileURLW
     func reach(_ name: String) -> HostReach? { hosts.connections.first { $0.name == name }?.reach }
     #expect(await until { reach("Mac Studio")?.answers == true && reach("Work Mac")?.answers == true && reach("build-box") == .unreachable && reach("Home server") == .refused })
     let studio = try #require(hosts.connections.first { $0.name == "Mac Studio" })
-    #expect(await until { studio.serverId == "5e1f0000-0000-4000-8000-0000000000a1" && studio.sessions?.active.count == 17 })
+    #expect(await until { studio.serverId == "5e1f0000-0000-4000-8000-0000000000a1" && studio.sessions?.active.count == 21 })
     // the token the fixture asks for opens it
     guard case .remote(let home)? = registry.choices.last else { throw ControlError.badLine }
     try registry.update(home, name: home.name, address: home.url.absoluteString, token: FixtureHosts.token, icon: home.icon)

@@ -3,7 +3,7 @@ import Foundation
 // What a fixture host (FixtureHosts) answers for a session's conversation, so the phone's chat frame can be walked with no server: `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation`. In memory and small: the
 // point is to see a turn open and end, a message held and sent, a preparation that runs, fails and is tried again, and a session another device deletes.
 // A session of `hosts.json` says what its chat does with the fields of its entry: `state` `working` is a turn that ends after `fixtureTurn` seconds (3 by default) from the first read of it; `preparation` `running` or `failed` is a session being prepared, the failed one
-// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`, a provider run: it is not in the list but in its parent's `children`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it; `fixtureLong` is how many events a long idle conversation has (`FixtureConversation.long`) and `fixtureStream` the milliseconds between the steps of a long answer written live (`FixtureConversation.streamed`).
+// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`, a provider run: it is not in the list but in its parent's `children`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it; `fixtureLong` is how many events a long idle conversation has (`FixtureConversation.long`; with `fixtureApproval` the approval arrives `fixtureApprovalAfter` seconds after it is read), `fixtureTour` (`rich`, `stopped` or `failed`) a short conversation for the UI tests (`FixtureConversation.tour`) and `fixtureStream` the milliseconds between the steps of a long answer written live (`FixtureConversation.streamed`).
 
 final class FixtureChats: @unchecked Sendable {
     private struct Chat {
@@ -74,12 +74,16 @@ final class FixtureChats: @unchecked Sendable {
                 // a long conversation, whose last turn is the session's title
                 chat.events = FixtureConversation.long(events: max(long, 1), now: Self.now())
             }
+            if let tour = listed["fixtureTour"] as? String { chat.events = FixtureConversation.tour(tour, now: Self.now()) }
             if let step = (listed["fixtureStream"] as? NSNumber)?.intValue {
                 // an answer written live, after the history there is
                 chat.turn = true
                 chat.stream = ""
                 stream(of: id, every: max(step, 10))
-            } else if long != nil {
+            } else if long != nil, let kind = listed["fixtureApproval"] as? String {
+                // idle, and a moment after it is read the agent asks (`fixtureApprovalAfter` seconds, 2 by default): the approval of a long conversation arrives while it is open
+                askLater(of: id, kind, after: Self.seconds(listed["fixtureApprovalAfter"]) ?? 2)
+            } else if long != nil || listed["fixtureTour"] != nil {
                 // idle
             } else if let kind = listed["fixtureApproval"] as? String {
                 chat.turn = true
@@ -101,6 +105,25 @@ final class FixtureChats: @unchecked Sendable {
             }
         }
         return chat
+    }
+
+    /// The agent asks `seconds` from now: its words, then the approval of `kind`, and the session waits for the answer.
+    private func askLater(of id: String, _ kind: String, after seconds: Double) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [self] in
+            let asked = lock.withLock { () -> Bool in
+                guard var held = chats[id], held.turn == false else { return false }
+                held.events.append(Self.event(held.events, ["kind": "assistant", "text": "I need your answer before I go on."]))
+                held.events.append(Self.event(held.events, FixtureApprovals.event(kind)))
+                held.turn = true
+                held.pending = FixtureApprovals.id
+                chats[id] = held
+                return true
+            }
+            if asked {
+                update(id, ["state": "waiting_approval", "lastActiveAt": Self.now()])
+                told(id)
+            }
+        }
     }
 
     /// The answer of a session of `fixtureStream` is written a few characters each `step` ms, and when it is whole it is the agent's message and the turn ends.

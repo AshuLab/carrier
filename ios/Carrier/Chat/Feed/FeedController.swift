@@ -6,7 +6,7 @@ import UIKit
 
 /// The feed's list: one column of rows in a collection view with `FeedLayout`, each row a SwiftUI view in its cell. It is UIKit because the rest is the person's: the row they are reading stays where it is when older ones go in on top or a row
 /// above them is measured, the end is in view when it opens and follows what is written while they are at it, and none of that takes a pass of layout the person can see.
-@MainActor final class FeedController: UIViewController, UICollectionViewDataSource, UICollectionViewDelegate {
+@MainActor final class FeedController: UIViewController, UICollectionViewDataSource, UICollectionViewDataSourcePrefetching, UICollectionViewDelegate {
     /// What the feed tells the screen about where the person is.
     struct Report {
         /// The last row, when the person is at the end of the feed.
@@ -26,6 +26,18 @@ import UIKit
     private(set) var following = true
     private var placed = false
     private var lastReportedAtEnd: Bool?
+    /// What the rows' heights were measured with: a text size or a size of the phone's that changes makes them all guesses again.
+    private struct Sizing: Equatable {
+        var category: UIContentSizeCategory
+        var scale: TypeScale
+    }
+    private var sizing = Sizing(category: .large, scale: TypeScale())
+    /// An animated scroll is running (the pill's, the status bar's, VoiceOver's): the layout does not cut it to a jump. `assisted` is one the person's own gesture asked for, which decides `following` as a drag does.
+    private var animatingUntil: CFTimeInterval = 0
+    private var assisted = false
+    private var isAnimating: Bool { CACurrentMediaTime() < animatingUntil }
+    /// What `estimate` made of each row, kept while the row, its width and its content are the same.
+    private var estimates: [String: (width: CGFloat, item: FeedItem, height: CGFloat)] = [:]
     var report = Report()
     /// The view of a row, given the row.
     var content: (FeedItem) -> AnyView = { _ in AnyView(EmptyView()) }
@@ -43,7 +55,9 @@ import UIKit
     override func loadView() {
         collection.dataSource = self
         collection.delegate = self
+        collection.prefetchDataSource = self
         collection.backgroundColor = .clear
+        collection.accessibilityIdentifier = "feed"
         collection.contentInsetAdjustmentBehavior = .always
         collection.keyboardDismissMode = .interactive
         collection.alwaysBounceVertical = true
@@ -51,17 +65,24 @@ import UIKit
         collection.isPrefetchingEnabled = true
         collection.selfSizingInvalidation = .enabledIncludingConstraints
         collection.afterLayout = { [unowned self] in stickIfFollowing() }
+        collection.assistiveScroll = { [unowned self] in animationBegins(byPerson: true) }
         view = collection
     }
 
     private let registration = UICollectionView.CellRegistration<FeedCell, FeedCellContent> { cell, _, row in
         cell.backgroundConfiguration = .clear()
         cell.contentConfiguration = UIHostingConfiguration { row.view }.margins(.all, 0)
+        cell.known = row.known.map { (height: $0, until: CACurrentMediaTime() + 0.2) }
+        cell.grows = row.grows
+        cell.measured = nil
     }
 
-    /// What a cell is made of: the view of its row.
+    /// What a cell is made of: the view of its row, and its height when the layout has measured it.
     struct FeedCellContent {
         let view: AnyView
+        let known: CGFloat?
+        /// The row grows by itself (the message being written): what was measured is not taken to hold.
+        let grows: Bool
     }
 
     // MARK: rows
@@ -104,6 +125,10 @@ import UIKit
             return
         }
         guard ids != order || new.contains(where: { items[$0.id] != $0 }) else { return }
+        if estimates.count > ids.count * 2 {
+            let live = Set(ids)
+            estimates = estimates.filter { live.contains($0.key) }
+        }
         let began = signposts.beginInterval("feed apply", id: signposts.makeSignpostID())
         let started = CACurrentMediaTime()
         defer { signposts.endInterval("feed apply", began, "\(ids.count) rows") }
@@ -120,6 +145,9 @@ import UIKit
                 order = ids
                 items = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
                 layout.set(ids: ids)
+                // a row that says something else is measured again
+                for (id, _) in changed { layout.forget(id) }
+                if following == false { layout.keeping = anchor }
                 collection.deleteItems(at: removals)
                 collection.insertItems(at: insertions)
             }
@@ -127,11 +155,8 @@ import UIKit
             let moved = changed.compactMap { id, _ in ids.firstIndex(of: id).map { IndexPath(item: $0, section: 0) } }.filter { insertions.contains($0) == false }
             if moved.isEmpty == false { collection.reconfigureItems(at: moved) }
             collection.layoutIfNeeded()
-            if following {
-                stickIfFollowing()
-            } else if let anchor, let top = layout.offset(of: anchor.id) {
-                collection.contentOffset.y = top - anchor.distance
-            }
+            layout.keeping = nil
+            if following { stickIfFollowing() }
             collection.layoutIfNeeded()
             if following == false, let anchor { meter.kept(anchor, added: insertions.count, in: self, took: CACurrentMediaTime() - started) }
         }
@@ -159,16 +184,29 @@ import UIKit
 
     /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed.
     private func stickIfFollowing() {
-        guard following, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false else { return }
+        guard following, isAnimating == false, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false else { return }
         collection.contentOffset.y = endOffset
     }
 
     /// The pill: the end, eased.
     func scrollToEnd(animated: Bool) {
         following = true
-        collection.setContentOffset(CGPoint(x: 0, y: endOffset), animated: animated && UIAccessibility.isReduceMotionEnabled == false)
-        if animated == false || UIAccessibility.isReduceMotionEnabled { stickIfFollowing() }
+        let eased = animated && UIAccessibility.isReduceMotionEnabled == false
+        if eased { animationBegins(byPerson: false) }
+        collection.setContentOffset(CGPoint(x: 0, y: endOffset), animated: eased)
+        if eased == false { stickIfFollowing() }
         reportEnd()
+    }
+
+    private func animationBegins(byPerson: Bool) {
+        animatingUntil = CACurrentMediaTime() + 1.5
+        assisted = byPerson
+    }
+
+    private func animationEnds() {
+        animatingUntil = 0
+        assisted = false
+        if following { stickIfFollowing() }
     }
 
     private func reportEnd() {
@@ -181,15 +219,23 @@ import UIKit
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard placed else { return }
-        if scrollView.isDragging || scrollView.isDecelerating { following = isAtEnd }
+        if scrollView.isDragging || scrollView.isDecelerating || (isAnimating && assisted) { following = isAtEnd }
         reportEnd()
         meter.scrolled()
         if collection.contentOffset.y < collection.bounds.height { report.nearTop?() }
     }
 
-    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
-        if following { stickIfFollowing() }
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { animationEnds() }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { animationEnds() }
+
+    /// A tap on the status bar: it is the person's, so the feed lets go of the end as a drag would; the older rows are read on the way, as any scroll near the top asks.
+    func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+        animationBegins(byPerson: true)
+        return true
     }
+
+    func scrollViewDidScrollToTop(_ scrollView: UIScrollView) { animationEnds() }
 
     // MARK: cells
 
@@ -200,7 +246,24 @@ import UIKit
         defer { signposts.endInterval("feed cell", began) }
         let item = items[order[indexPath.item]] ?? FeedItem(id: order[indexPath.item], content: .working)
         meter.cell()
-        return collectionView.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: FeedCellContent(view: content(item)))
+        let sizing = Sizing(category: collectionView.traitCollection.preferredContentSizeCategory, scale: TextSize.shared.scale)
+        if sizing != self.sizing {
+            self.sizing = sizing
+            layout.resetHeights()
+        }
+        // the message being written grows by itself: it is always measured
+        var grows = false
+        if case .row(.agent(_, _, true)) = item.content { grows = true }
+        return collectionView.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: FeedCellContent(view: content(item), known: grows ? nil : layout.height(of: item.id), grows: grows))
+    }
+
+    /// The answers about to come in are read and measured before they are drawn.
+    func collectionView(_ collectionView: UICollectionView, prefetchItemsAt indexPaths: [IndexPath]) {
+        let texts = indexPaths.compactMap { path -> String? in
+            guard path.item < order.count, case .row(.agent(_, let text, false))? = items[order[path.item]]?.content else { return nil }
+            return text
+        }
+        if texts.isEmpty == false { PhoneMarkdownView.prefetch(texts, width: collectionView.bounds.width - 2 * Tokens.Space.s16, dark: collectionView.traitCollection.userInterfaceStyle == .dark) }
     }
 
     /// Fixture mode's `--fixture-feed-up <points>`: the feed is left that far above its end, as a person reading above it is.
@@ -242,6 +305,13 @@ import UIKit
     /// A guess at how tall a row is before it is drawn: its lines at the width, by how many characters a line holds. Close enough that measuring it moves little.
     private func estimate(_ id: String, width: CGFloat) -> CGFloat {
         guard let item = items[id] else { return 60 }
+        if let known = estimates[id], known.width == width, known.item == item { return known.height }
+        let height = guess(item, width: width)
+        estimates[id] = (width, item, height)
+        return height
+    }
+
+    private func guess(_ item: FeedItem, width: CGFloat) -> CGFloat {
         let perLine = max(20, (width - Tokens.Space.s32) / 8)
         func lines(_ text: String) -> CGFloat { CGFloat(text.split(separator: "\n", omittingEmptySubsequences: false).reduce(0) { $0 + max(1, Int(ceil(Double($1.count) / Double(perLine)))) }) }
         switch item.content {
@@ -257,11 +327,40 @@ import UIKit
 
 /// A cell as wide as the layout says and as tall as its row needs: the default asks the content for the width it would like, which for text is one long line.
 final class FeedCell: UICollectionViewCell {
+    /// The height the layout measured for the row, for the first time the collection asks the cell how tall it is after it was made: the answer is what the layout already has, so the row's view is not laid out to find it again.
+    /// Whatever asks later (the row's content changed size) is measured; so is a question that comes after `until`, which is not the first.
+    var known: (height: CGFloat, until: CFTimeInterval)?
+    /// What the cell measured, for the question that follows at once when the layout takes it (the collection asks again to confirm): it is answered with the same.
+    var measured: (height: CGFloat, at: CFTimeInterval)?
+    var grows = false
+    /// How many times the cell was asked how tall it is, and how many of those it answered with what the layout had, for the numbers.
+    nonisolated(unsafe) static var fitted = 0
+    nonisolated(unsafe) static var skipped = 0
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        known = nil
+        measured = nil
+    }
+
     override func preferredLayoutAttributesFitting(_ attributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
+        if let known, CACurrentMediaTime() < known.until, abs(known.height - attributes.size.height) < 0.5 {
+            self.known = nil
+            FeedCell.skipped += 1
+            return attributes
+        }
+        known = nil
+        if grows == false, let measured, CACurrentMediaTime() - measured.at < 0.2, abs(measured.height - attributes.size.height) < 0.5 {
+            self.measured = nil
+            FeedCell.skipped += 1
+            return attributes
+        }
+        FeedCell.fitted += 1
         let size = contentView.systemLayoutSizeFitting(
             CGSize(width: attributes.size.width, height: UIView.layoutFittingCompressedSize.height), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
         let fitted = attributes.copy() as! UICollectionViewLayoutAttributes
         fitted.size = CGSize(width: attributes.size.width, height: size.height)
+        measured = (size.height, CACurrentMediaTime())
         return fitted
     }
 }
@@ -269,6 +368,13 @@ final class FeedCell: UICollectionViewCell {
 /// The collection that says when it laid itself out, so the feed can keep the end in view after each pass.
 final class FeedCollectionView: UICollectionView {
     var afterLayout: (() -> Void)?
+    /// VoiceOver's three-finger scroll was asked: it moves with an animation of its own, as a drag does, and it is the person's.
+    var assistiveScroll: (() -> Void)?
+
+    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        assistiveScroll?()
+        return super.accessibilityScroll(direction)
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()

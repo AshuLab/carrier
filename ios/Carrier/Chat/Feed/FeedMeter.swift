@@ -56,6 +56,8 @@ import UIKit
         self.step = step
         self.finished = finished
         frames = []
+        FeedCell.fitted = 0
+        FeedCell.skipped = 0
         cells = 0
         scrolls = 0
         last = 0
@@ -89,7 +91,7 @@ import UIKit
         let hitches = frames.filter { $0 > nominal * 1.5 }
         let lost = hitches.reduce(0) { $0 + ($1 - nominal) }
         Self.write(String(
-            format: "%@ frames=%d median=%.1fms p95=%.1fms p99=%.1fms max=%.1fms hitches=%d lost=%.0fms cells=%d scrolls=%d", label, frames.count, nominal, at(0.95), at(0.99), sorted.last ?? 0, hitches.count, lost, cells, scrolls))
+            format: "%@ frames=%d median=%.1fms p95=%.1fms p99=%.1fms max=%.1fms hitches=%d lost=%.0fms cells=%d scrolls=%d fitted=%d skipped=%d", label, frames.count, nominal, at(0.95), at(0.99), sorted.last ?? 0, hitches.count, lost, cells, scrolls, FeedCell.fitted, FeedCell.skipped))
     }
 }
 

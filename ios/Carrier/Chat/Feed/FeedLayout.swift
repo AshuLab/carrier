@@ -19,6 +19,9 @@ final class FeedLayout: UICollectionViewLayout {
     private var total: CGFloat = 0
     private var width: CGFloat = 0
     private var cached: [String: UICollectionViewLayoutAttributes] = [:]
+    /// The row the next pass of layout keeps where it is: its top stays `distance` under the top of what the person sees. Rows go in above it, and the offset is moved in the pass itself, before any cell is made for it:
+    /// made after, the cells of the rows that came in would be drawn at the old offset and thrown away.
+    var keeping: (id: String, distance: CGFloat)?
 
     init(gap: CGFloat, top: CGFloat, bottom: CGFloat) {
         (self.gap, self.top, self.bottom) = (gap, top, bottom)
@@ -62,6 +65,11 @@ final class FeedLayout: UICollectionViewLayout {
         }
         total = ids.isEmpty ? top + bottom : y - gap + bottom
         cached = [:]
+        if let keep = keeping, let view = collectionView, let index = ids.firstIndex(of: keep.id) {
+            keeping = nil
+            let target = tops[index] - keep.distance - view.adjustedContentInset.top
+            if abs(view.contentOffset.y - target) > 0.5 { view.contentOffset.y = target }
+        }
     }
 
     override var collectionViewContentSize: CGSize { CGSize(width: width, height: total) }
@@ -122,6 +130,12 @@ final class FeedLayout: UICollectionViewLayout {
         if tops[index] < view.contentOffset.y + view.adjustedContentInset.top { context.contentOffsetAdjustment.y += delta }
         measured?(id, delta)
         return context
+    }
+
+    /// Every height is asked again: the text got another size.
+    func resetHeights() {
+        heights = [:]
+        invalidateLayout()
     }
 
     /// Whether the row's height is a measure and not a guess.

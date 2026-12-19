@@ -34,3 +34,22 @@ private func rows(_ count: Int) throws -> [FeedRow] {
     #expect(has { if case .tools = $0 { true } else { false } })
     #expect(has { if case .agent = $0 { true } else { false } })
 }
+
+private func tourRows(_ kind: String) throws -> [FeedRow] {
+    let data = try JSONSerialization.data(withJSONObject: FixtureConversation.tour(kind, now: 1_800_000_000_000))
+    return chatFeed(try JSONDecoder().decode([ChatEvent].self, from: data), working: false)
+}
+
+@Test func theTourHoldsWhatThePersonWritesAndTheCutsTheUITestsTap() throws {
+    let rich = try tourRows("rich")
+    #expect(rich.contains { if case .forked(_, "Fix the login redirect", 3, true) = $0 { true } else { false } })
+    #expect(rich.contains { if case .stopped = $0 { true } else { false } })
+    let users = rich.compactMap { row -> String? in if case .user(_, let text) = row { text } else { nil } }
+    #expect(splitAttachments(users[0]).paths.count == 2)
+    #expect(messageParts(users[1]).contains { if case .pasted = $0 { true } else { false } })
+    #expect(splitQuote(users[2]).quote != nil)
+    #expect(openOutcome(rich) == nil)
+    // the last row of each of the others is the cut that offers the way out
+    #expect(openOutcome(try tourRows("stopped")) != nil)
+    #expect(openOutcome(try tourRows("failed")) != nil)
+}

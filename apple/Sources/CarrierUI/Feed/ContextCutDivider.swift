@@ -7,6 +7,10 @@ import SwiftUI
 public struct ContextCutDivider: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.textScale) private var textScale
+    /// The mark and the line of the title grow with the phone's text size, as the words do.
+    @ScaledMetric(relativeTo: .body) private var markSide: CGFloat = 12
+    @ScaledMetric(relativeTo: .body) private var titleLine: CGFloat = 15
     let glyph: AppIcon
     let title: String
     /// What the capsule says beside its title, each after a thin bar.
@@ -109,7 +113,7 @@ public struct ContextCutDivider: View {
         Text(title).scaledFont(12, weight: .semibold).foregroundStyle(tint == .red ? Color.red : Color.primary)
     }
 
-    private var mark: some View { Glyph(glyph, size: 12).foregroundStyle(tint ?? theme.accent).accessibilityHidden(true) }
+    private var mark: some View { Glyph(glyph, size: markSide).foregroundStyle(tint ?? theme.accent).accessibilityHidden(true) }
 
     /// The title and its notes on one line; on the phone, when they do not fit, the notes go under the title instead of being cut.
     @ViewBuilder private var words: some View {
@@ -125,7 +129,8 @@ public struct ContextCutDivider: View {
         ViewThatFits(in: .horizontal) {
             line
             HStack(alignment: .top, spacing: Tokens.Space.s10) {
-                mark
+                // centered on the title's line, not on the whole of them
+                mark.frame(height: textScale.size(titleLine))
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     titleText
                     ForEach(notes, id: \.self) { note in
@@ -139,7 +144,7 @@ public struct ContextCutDivider: View {
         #endif
     }
 
-    private var bar: some View { Rectangle().fill(Color.primary.opacity(0.2)).frame(width: 1, height: 12).accessibilityHidden(true) }
+    private var bar: some View { Rectangle().fill(Color.primary.opacity(0.2)).frame(width: 1, height: markSide).accessibilityHidden(true) }
 
     private func quiet(_ text: String) -> some View {
         Text(text).scaledFont(11.5).foregroundStyle(.secondary).multilineTextAlignment(.center)

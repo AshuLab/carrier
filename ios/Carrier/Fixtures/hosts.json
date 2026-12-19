@@ -326,6 +326,76 @@
           "parentSessionId": "c3000000-0000-4000-8000-000000000006"
         },
         {
+          "id": "c3000000-0000-4000-8000-0000000000f4",
+          "title": "Feed tour",
+          "state": "idle",
+          "fixtureTour": "rich",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f5",
+          "title": "Stopped turn",
+          "state": "idle",
+          "fixtureTour": "stopped",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f6",
+          "title": "Failed turn",
+          "state": "idle",
+          "fixtureTour": "failed",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f7",
+          "title": "Approval in a long conversation",
+          "state": "idle",
+          "fixtureLong": 300,
+          "fixtureApproval": "permission",
+          "fixtureApprovalAfter": 2,
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
           "id": "c3000000-0000-4000-8000-0000000000f1",
           "title": "Long conversation",
           "state": "idle",

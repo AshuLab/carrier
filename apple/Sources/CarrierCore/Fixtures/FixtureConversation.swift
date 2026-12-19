@@ -61,6 +61,46 @@ enum FixtureConversation {
         return Array(events.prefix(count))
     }
 
+    /// A short conversation the phone's UI tests walk (`fixtureTour` of a `hosts.json` session): `rich` has every kind of message the person writes (attached files, a pasted text, a quote and code), an answer that starts with a link,
+    /// a fork and a turn that was stopped; `stopped` and `failed` end on that cut, which offers Continue and Try again. Nothing is random.
+    static func tour(_ kind: String, now: Int) -> [[String: Any]] {
+        var events: [[String: Any]] = []
+        func add(_ fields: [String: Any]) {
+            var event = fields
+            event["id"] = events.count + 1
+            event["at"] = now - (40 - events.count) * 60_000
+            events.append(event)
+        }
+        func end(_ outcome: String = "ok") {
+            add(["kind": "turn_end", "outcome": outcome, "model": "claude-sonnet-5-5", "usage": ["input_tokens": 1_800, "output_tokens": 300, "context_tokens": 20_000, "context_window": 200_000]])
+        }
+        switch kind {
+        case "stopped":
+            add(["kind": "user", "text": "Rename the feed's layout and tell me what moved."])
+            add(["kind": "assistant", "text": "Starting with the first file."])
+            end("interrupted")
+        case "failed":
+            add(["kind": "user", "text": "Check the spec against the code."])
+            add(["kind": "error", "text": "The provider answered 529: overloaded. Try again in a moment."])
+            end("error")
+        default:
+            add(["kind": "user", "text": "Read the files I attached and tell me what is out of date.\n\nAttached files:\n- /Users/dev/carrier/README.md\n- /Users/dev/carrier/docs/specs/iphone-app.md"])
+            add(["kind": "assistant", "text": "[Open the spec](https://example.com/spec) first. The rest of this message is plain words that a person can select and copy."])
+            end()
+            add(["kind": "user", "text": "Here is the log:\n\n```pasted\n" + (1...24).map { "line \($0) of the log: the feed measured a row and moved the offset" }.joined(separator: "\n") + "\n```\n\nWhy does it fail?"])
+            add(["kind": "assistant", "text": "It fails when a row above the screen is measured after the offset was set."])
+            end()
+            add(["kind": "notice", "text": "Forked from \"Fix the login redirect\" at turn 3.", "code": "session.notice.forked", "params": ["title": "Fix the login redirect", "turn": 3]])
+            add(["kind": "user", "text": "> The row keeps its place while older ones go in on top.\n\nShow me the function.\n\n```swift\nfunc keep() -> Bool { true }\n```"])
+            add(["kind": "assistant", "text": "Starting with the first file."])
+            end("interrupted")
+            add(["kind": "user", "text": "Go on."])
+            add(["kind": "assistant", "text": "The last answer of the tour: nothing else is open."])
+            end()
+        }
+        return events
+    }
+
     /// What the person writes in turn `turn`: short, long, with a quote, with code.
     private static func user(_ turn: Int) -> String {
         switch turn % 7 {

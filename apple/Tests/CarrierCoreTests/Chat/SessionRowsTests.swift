@@ -197,7 +197,9 @@ private let fixtures = testPaths().fixtures.path
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let rows = sessionRows(try await host.list(archived: false) + (try await host.list(archived: true)), bundle: english.bundle, locale: english.locale)
-    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["agent-forge", "carrier", "dev/web", "work/web"])
+    // the scratch session of the list is the Scratch group, first, and its row says Scratch where the others say their project
+    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["Scratch", "agent-forge", "carrier", "dev/web", "work/web"])
+    #expect(rows.filter(\.scratch).map(\.workspace) == ["Scratch"])
     #expect(archivedCount(rows) == 2)
 }
 
@@ -309,9 +311,9 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
 private func row(
     _ id: String, _ title: String = "t", workspace: String = "web", agent: String = "claude", state: SessionState = .idle, ago: TimeInterval = 60,
-    archived: Bool = false, kept: Bool = false, deleteAt: Date? = nil
+    archived: Bool = false, kept: Bool = false, deleteAt: Date? = nil, scratch: Bool = false
 ) -> SessionRow {
-    SessionRow(id: id, title: title, workspace: workspace, agent: agent, state: state, updatedAt: now.addingTimeInterval(-ago), archived: archived, kept: kept, deleteAt: deleteAt)
+    SessionRow(id: id, title: title, workspace: workspace, agent: agent, state: state, updatedAt: now.addingTimeInterval(-ago), archived: archived, kept: kept, deleteAt: deleteAt, scratch: scratch)
 }
 
 private let sample = [
@@ -523,7 +525,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     let working = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     try await host.archive(idle, true)
     #expect(try await host.list(archived: true).count == 3)
-    #expect(try await host.list(archived: false).count == 22)
+    #expect(try await host.list(archived: false).count == 23)
     try await host.archive(idle, false)
     #expect(try await host.list(archived: true).count == 2)
     await #expect(throws: ControlError.remote(.words("This session is working; interrupt or close it first, then archive it"))) { try await host.archive(working, true) }
@@ -591,9 +593,38 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     let host = FakeHost()
     host.worktrees["b"] = worktree(dirty: 0, unpushed: 5)
     let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    let asked = await actions.confirmClear([key("a"), key("b"), key("c")])
+    let asked = await actions.confirmClear([row("a"), row("b"), row("c")])
     #expect(asked == .ask(clearSessionsQuestion(count: 3, previews: [preview("a", nil), preview("b", worktree(dirty: 0, unpushed: 5)), preview("c", nil)], bundle: english.bundle, locale: english.locale)))
     #expect(host.previewed == [["a", "b", "c"]])
+}
+
+// Story 6 of docs/specs/scratch-sessions.md: archiving and deleting a scratch session, by the person or by Clear, ask nothing.
+
+@MainActor @Test func deletingAScratchSessionNeverAsksEvenWithTheQuestionOnAndProcessesRunning() async {
+    let host = FakeHost()
+    let preferences = freshPreferences()
+    let actions = SessionActions(hosts: { _ in host }, preferences: preferences, log: { _ in })
+    preferences.confirmDelete = true
+    var scratch = row("a", "Review", workspace: "Scratch", scratch: true)
+    #expect(await actions.confirmDelete(scratch) == .proceed)
+    scratch.background = [BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)]
+    #expect(await actions.confirmDelete(scratch) == .proceed)
+    #expect(host.previewed.isEmpty)
+    // the words of the archive's question hold for a project's session only
+    #expect(processesStopped(scratch).isEmpty && archiveStopsQuestion(scratch) == nil)
+    var project = scratch
+    project.scratch = false
+    #expect(archiveStopsQuestion(project) != nil)
+}
+
+@MainActor @Test func clearAsksOnlyAboutTheSessionsThatAreNotScratchAndNothingWhenAllAre() async {
+    let host = FakeHost()
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
+    #expect(await actions.confirmClear([row("s", scratch: true), row("t", scratch: true)]) == .proceed)
+    #expect(host.previewed.isEmpty)
+    let asked = await actions.confirmClear([row("s", scratch: true), row("p")])
+    #expect(asked == .ask(clearSessionsQuestion(count: 2, previews: [preview("p", nil)], bundle: english.bundle, locale: english.locale)))
+    #expect(host.previewed == [["p"]])
 }
 
 @MainActor @Test func aPreviewThatFailsIsToldInWordsAndLoggedUnlessTheHostRefusedIt() async {
@@ -604,7 +635,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     #expect(await actions.confirmDelete(row("a", "t")) == .refused("There is no such session"))
     #expect(logged.isEmpty)
     host.previewError = ControlError.closed
-    #expect(await actions.confirmClear([key("a")]) == .refused("The sessions service is not answering"))
+    #expect(await actions.confirmClear([row("a")]) == .refused("The sessions service is not answering"))
     #expect(logged.count == 1 && logged[0].contains("would discard"))
 }
 
@@ -657,3 +688,49 @@ private func clockSession(_ extra: String) throws -> SessionRecord {
     #expect(archivePage(activeSample, now: now, bundle: english.bundle, locale: english.locale).notes.isEmpty)
 }
 
+
+// Archive tells a scratch session apart (story 10 of docs/specs/scratch-sessions.md): archived records as the host lists them, through `sessionRows`.
+
+private func archivedRecord(_ id: String, folder: String, scratch: Bool, extra: String = "", lastActiveAt: Int = 1_799_000_000_000) throws -> SessionRecord {
+    let json = """
+        {"id":"\(id)","agent":"claude","harness":"claude","folder":"\(folder)","title":"t\(id)","state":"idle","createdAt":1,"lastActiveAt":\(lastActiveAt),"archived":true,"live":false\(scratch ? ",\"scratch\":true" : "")\(extra)}
+        """
+    return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
+}
+
+private func deleteAt(days: Double) -> String { ",\"kept\":false,\"deleteAt\":\(Int((now.timeIntervalSince1970 + days * 86400) * 1000))" }
+
+@Test func anArchivedScratchRecordIsTaggedScratchCarriesWhenItIsDeletedAndNeverThatItIsKeptForUnsavedWork() throws {
+    let rows = sessionRows([
+        try archivedRecord("in", folder: "/w/scratch/a3000000-0000-4000-8000-000000000001", scratch: true, extra: deleteAt(days: 2)),
+        try archivedRecord("soon", folder: "/w/scratch/a3000000-0000-4000-8000-000000000002", scratch: true, extra: deleteAt(days: -0.1)),
+        // a host that said both: the scratch flag wins, since its files are what goes
+        try archivedRecord("kept", folder: "/w/scratch/a3000000-0000-4000-8000-000000000003", scratch: true, extra: ",\"kept\":true,\"deleteAt\":null"),
+        try archivedRecord("keptDated", folder: "/w/scratch/a3000000-0000-4000-8000-000000000004", scratch: true, extra: ",\"kept\":true" + String(deleteAt(days: 2).dropFirst(13))),
+        try archivedRecord("project", folder: "/w/api", scratch: false, extra: ",\"kept\":true,\"deleteAt\":null"),
+    ], bundle: english.bundle, locale: english.locale)
+    let page = archivePage(rows, now: now, bundle: english.bundle, locale: english.locale)
+    // the page's tag is the row's workspace (`RowTag`): Scratch for the scratch rows, the folder's name for the project's
+    #expect(rows.map(\.workspace) == ["Scratch", "Scratch", "Scratch", "Scratch", "api"])
+    #expect(page.notes == [
+        key("in"): "Deletes in 2 days", key("soon"): "Deletes soon", key("keptDated"): "Deletes in 2 days", key("project"): "Kept because its worktree has unsaved work",
+    ])
+    #expect(page.notes[key("kept")] == nil)
+}
+
+@Test func theArchiveGroupsAScratchRecordByTheFlagAndNotByTheTitleOfAProjectCalledScratch() throws {
+    let rows = sessionRows([
+        try archivedRecord("s", folder: "/w/scratch/a3000000-0000-4000-8000-000000000001", scratch: true, lastActiveAt: 1_798_000_000_000),
+        try archivedRecord("p", folder: "/w/Scratch", scratch: false, lastActiveAt: 1_799_000_000_000),
+        try archivedRecord("a", folder: "/w/api", scratch: false, lastActiveAt: 1_798_500_000_000),
+    ], bundle: english.bundle, locale: english.locale)
+    let byProject = archivePage(rows, by: .project, now: now, bundle: english.bundle, locale: english.locale).groups
+    #expect(byProject.map(\.scratch) == [true, false, false] && byProject.map { $0.rows.map(\.id) } == [["s"], ["a"], ["p"]])
+    // by date archived the rows mix, the groups are the age buckets
+    #expect(archivePage(rows, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Last 30 days"])
+    // `archivedGroups` of the shared list: by workspace the same two groups, by age one bucket with the three rows
+    let byWorkspace = archivedGroups(rows, by: .workspace, bundle: english.bundle, locale: english.locale)
+    #expect(byWorkspace.map(\.scratch) == [true, false, false] && byWorkspace.map { $0.rows.map(\.id) } == [["s"], ["a"], ["p"]])
+    let byAge = archivedGroups(rows, by: .age, now: now, bundle: english.bundle, locale: english.locale)
+    #expect(byAge.allSatisfy { $0.scratch == false } && byAge.flatMap(\.rows).count == 3)
+}

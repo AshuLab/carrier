@@ -96,10 +96,10 @@ public enum SessionRemovalKind: Sendable {
     }
 
     /// Asks the host what deleting the session would discard and builds its question; the deletion must not go ahead without it,
-    /// unless the person switched the question off.
+    /// unless the person switched the question off. A scratch session is never asked about: its folder goes with it and nothing is worth keeping (story 6 of docs/specs/scratch-sessions.md).
     public func confirmDelete(_ row: SessionRow) async -> Confirmation {
         // a delete that stops processes says so even when the person switched the question off
-        guard preferences.confirmDelete || processesStopped(row).isEmpty == false else { return .proceed }
+        guard row.scratch == false, preferences.confirmDelete || processesStopped(row).isEmpty == false else { return .proceed }
         switch await preview("delete \(row.id)", [row.key]) {
         case .success(let previews): return .ask(deleteSessionQuestion(row, worktree: previews.first { $0.sessionId == row.id }?.worktree))
         case .failure(let refusal): return .refused(refusal.words)
@@ -107,16 +107,19 @@ public enum SessionRemovalKind: Sendable {
     }
 
     /// The same for Clear sessions: one request for each host, so a commit two worktrees of a host share counts once. A host that refuses refuses the whole question.
-    public func confirmClear(_ keys: [SessionKey]) async -> Confirmation {
+    /// The scratch sessions are not asked about (and not previewed): with nothing else to clear it goes ahead without a question.
+    public func confirmClear(_ rows: [SessionRow]) async -> Confirmation {
+        let keys = rows.filter { $0.scratch == false }.map(\.key)
+        guard keys.isEmpty == false || rows.isEmpty else { return .proceed }
         var previews: [SessionDeletePreview] = []
         let byHost = Dictionary(grouping: keys, by: \.host)
         for host in byHost.keys.sorted() {
-            switch await preview("clear \(keys.count) sessions", byHost[host] ?? []) {
+            switch await preview("clear \(rows.count) sessions", byHost[host] ?? []) {
             case .success(let read): previews += read
             case .failure(let refusal): return .refused(refusal.words)
             }
         }
-        return .ask(clearSessionsQuestion(count: keys.count, previews: previews))
+        return .ask(clearSessionsQuestion(count: rows.count, previews: previews))
     }
 
     /// Deletes each session; one the host refuses does not stop the rest, and a host that stops answering stops the ones that belong to it.

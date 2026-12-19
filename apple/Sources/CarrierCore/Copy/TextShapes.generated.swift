@@ -259,6 +259,7 @@ session.step.couldNotBeDone|step|clone=|fetch=|project=|worktree=|checkout=|rest
 session.step.interrupted||=
 session.step.messageNotDelivered||=
 session.step.projectNotMade||=
+session.step.scratchFolderNotMade||=
 session.step.worktreeNotBack||=
 session.switchAgent.archived||=
 session.switchAgent.archivedMeanwhile||=

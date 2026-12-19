@@ -1,5 +1,5 @@
 import { chatInstructions } from './instructions.ts';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +14,10 @@ import { ChatRefused, textCode } from './runner.ts';
 import { chatCaps } from './transcript.ts';
 import { chatEvents, chatTurns, sessions as schemaSessions } from './schema.ts';
 import { capabilities } from './mcp/capabilities.ts';
-import { McpSessionRegistry } from './mcp.ts';
+import { McpSessionRegistry, startMcpServer } from './mcp.ts';
+import { mcpTools } from './mcp/tools.ts';
 import type { ChangeNotice } from './changes.ts';
+import { contentRevision, offersDigest } from './offers.ts';
 import { chmodSync } from 'node:fs';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
 
@@ -359,6 +361,17 @@ test('offers answers the agents and the accounts with the name and look each has
   expect(claude.opened).toEqual([]);
   writeProviders({ claude: { harness: 'claude', colour: 'red' } });
   expect(() => sessions.offers()).toThrow(/providers\.claude/);
+});
+
+test('offers says the host has scratch sessions, and that is part of the revision, so a client that kept the answer of a host before it asks again', () => {
+  writeProviders({ claude: { harness: 'claude' } });
+  const { sessions } = setup();
+  const reply = sessions.offers();
+  expect(reply.scratch).toBe(true);
+  // `scratch` is part of what the revision digests: the same inputs without it digest to another revision, and the host's own is the one with it
+  const content = { chosen: [{ name: 'claude', account: 'claude' }, { name: 'codex', account: 'codex' }], accounts: { claude: { harness: 'claude' } }, agents: reply.agents, found: { claude: true } };
+  expect(offersDigest(content)).not.toBe(contentRevision(content));
+  expect(reply.rev).toBe(offersDigest(content));
 });
 
 test('the revision of a providers.json that does not match is its own and the fix changes it; the hub that asks for it never throws', () => {
@@ -2145,6 +2158,383 @@ test('a retry after the project was made does not make it twice', async () => {
   expect(git.calls.filter((call) => call.args[0] === 'init')).toHaveLength(1);
   expect(s.claude.opened.at(-1)).toMatchObject({ folder: join(projectsDir(), 'my-app') });
   expect(stepsOf(s, id).filter((step) => step.startsWith('project'))).toEqual(['project:running', 'project:done']);
+});
+
+// A plan for a scratch session (ADR 0105): the host makes a folder of its own when the first message is sent, and it is never a project.
+const scratchPlan = (extra: object = {}) => planFor({ workspace: { kind: 'scratch' as const }, ...extra });
+const scratchDir = () => join(dir, 'home', 'sessions', 'scratch');
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+describe('a scratch session', () => {
+  test('is given an empty folder with no git under sessions/scratch when the first message is sent, works there with no branch and no worktree, and the next one gets another', async () => {
+    const git = new FakeGit();
+    const s = { ...setup(undefined, { git }), git };
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const folder = join(scratchDir(), session.id);
+    expect(session.id).toMatch(UUID_V4);
+    expect(stepsOf(s, session.id)).toEqual(['agent:running', 'agent:done', 'message:running']); // no clone, project, worktree or checkout
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
+    expect(readdirSync(folder)).toEqual([]); // empty, and so no .git
+    expect(s.claude.opened[0]).toMatchObject({ folder });
+    expect(rows('sessions')[0]).toMatchObject({ id: session.id, folder, scratch: 1, workspaceKind: 'folder', worktreeBranch: null, worktreePath: null });
+    expect(s.git.calls.filter((call) => call.args[0] === 'init' || call.args[0] === 'worktree' || call.args[0] === 'checkout')).toEqual([]);
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ id: session.id, folder, scratch: true, workspace: { kind: 'folder' } });
+
+    const other = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, other.session.id).at(-1)).toBe('message:running'));
+    expect(other.session.id).not.toBe(session.id);
+    expect(readdirSync(scratchDir()).sort()).toEqual([session.id, other.session.id].sort());
+    expect(s.claude.opened[1]).toMatchObject({ folder: join(scratchDir(), other.session.id) });
+  });
+
+  test('leaves nothing on disk for a plan that is never sent or that the host refuses, and makes its folder when a message is sent', async () => {
+    const s = setup();
+    expect(existsSync(scratchDir())).toBe(false); // opening the page to start one is no request: the host hears of a plan only when it is sent
+    await expect(s.sessions.openPlan({ plan: scratchPlan({ agent: 'nobody' }) })).rejects.toThrow('no chat agent named "nobody"');
+    await expect(s.sessions.openPlan({ plan: scratchPlan({ text: 'x'.repeat(chatCaps.message + 1) }) })).rejects.toThrow('the most a message can have');
+    expect(existsSync(scratchDir())).toBe(false);
+    expect(rows('sessions')).toEqual([]);
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
+  });
+
+  test('is never a project: projects.json stays as it was, and the preparation says nothing about a project it did not add', async () => {
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    const before = JSON.stringify({ projects: [{ path: work, origin: 'added' }] });
+    writeFileSync(join(dir, projectsFile), before);
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    expect(readFileSync(join(dir, projectsFile), 'utf8')).toBe(before);
+    expect((s.sessions.events({ sessionId: session.id, limit: 50 }).events as any[]).filter((e) => e.kind === 'notice')).toEqual([]);
+
+    const fresh = setup();
+    rmSync(join(dir, projectsFile));
+    const second = await fresh.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(fresh, second.session.id).at(-1)).toBe('message:running'));
+    expect(existsSync(join(dir, projectsFile))).toBe(false);
+  });
+
+  test('a retry after a failed agent goes on in the same folder and makes no second one', async () => {
+    const s = setup();
+    s.claude.refuseWith = 'claude is not logged in';
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(s.sessions.list({}).sessions[0]).toMatchObject({ state: 'idle', preparation: 'failed' }));
+    s.claude.refuseWith = undefined;
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
+    expect(s.claude.opened.at(-1)).toMatchObject({ folder: join(scratchDir(), session.id) });
+  });
+
+  test('a folder that cannot be made fails the preparation in words, before any agent starts, and a retry makes it once it can', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mkdirSync(join(dir, 'home', 'sessions'), { recursive: true });
+    writeFileSync(scratchDir(), 'in the way'); // a file where the folder of scratch sessions must be
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id)).toEqual(['project:failed:The scratch folder could not be made']));
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ state: 'idle', preparation: 'failed', live: false });
+    expect(s.claude.opened).toEqual([]);
+    rmSync(scratchDir());
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
+  });
+
+  test('shows the working, waiting and subagent states like any session', async () => {
+    const s = setup();
+    s.claude.setup = (conversation) => void (conversation.reply = () => {});
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const conversation = s.claude.conversations[0]!;
+    expect(stateOf(s, session.id)).toBe('preparing');
+    conversation.emit({ kind: 'assistant', text: 'On it.' });
+    expect(stateOf(s, session.id)).toBe('working');
+    conversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', arg: 'ls', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
+    expect(stateOf(s, session.id)).toBe('waiting_approval');
+    s.sessions.answer({ sessionId: session.id, approvalId: 'a1', choiceId: 'allow' });
+    expect(stateOf(s, session.id)).toBe('working');
+    conversation.emit(task('slow', 'started'), { kind: 'turn_end', outcome: 'ok' });
+    expect(stateOf(s, session.id)).toBe('working'); // a subagent is still running
+    conversation.emit(task('slow', 'completed'), { kind: 'turn_start' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(stateOf(s, session.id)).toBe('idle');
+  });
+
+  test('takes the permission levels the plan chose, keeps them for the next open, and is opened with the sessions MCP and every one of its real tools, which the adapter pre-approves by name', async () => {
+    const registry = new McpSessionRegistry(new FakeClock());
+    const extra = { mcp: { registry, url: () => ENDPOINT, tools: mcpTools.map((tool) => tool.name) } };
+    const s = setup({ agents: { claude: { account: 'claude', model: 'haiku' } } }, extra);
+    s.claude.setup = (conversation) => {
+      offering(['model', ['haiku'], 'haiku'], ['mode', ['default', 'plan'], 'default'])(conversation);
+      conversation.reply = () => conversation.emit({ kind: 'assistant', text: 'ok' }, { kind: 'turn_end', outcome: 'ok' });
+    };
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ options: { mode: 'plan' } }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:done'));
+    expect(s.claude.opened[0]).toMatchObject({ options: { model: 'haiku', mode: 'plan' }, mcp: { serverName: 'carrier-sessions', url: ENDPOINT, tools: mcpTools.map((tool) => tool.name) } });
+    expect(s.claude.opened[0]!.mcp!.tools).toContain('session_create'); // a tool of the real list, not a fixture's
+    expect(registry.lookup(s.claude.opened[0]!.mcp!.token)).toMatchObject({ sessionId: session.id, capabilities: new Set(['read', 'act']) }); // no parent: it may act, as any session
+    expect(s.sessions.mcpView.snapshot(session.id)).toMatchObject({ id: session.id, folder: join(scratchDir(), session.id) }); // what `capabilities` tells it
+    expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, session.id)).get()!.options).toEqual({ model: 'haiku', mode: 'plan' });
+    await s.sessions.close({ sessionId: session.id });
+    await s.sessions.resume({ sessionId: session.id });
+    expect(s.claude.opened[1]).toMatchObject({ folder: realpathSync(join(scratchDir(), session.id)), options: { mode: 'plan' } }); // a wake reads the folder through checkFolder
+  });
+
+  test('is served by the real sessions MCP: its token lists every tool, and `capabilities` says the scratch folder', async () => {
+    const registry = new McpSessionRegistry(new FakeClock());
+    let url = ENDPOINT;
+    const s = setup(undefined, { mcp: { registry, url: () => url, tools: mcpTools.map((tool) => tool.name) } });
+    const server = await startMcpServer({ registry, sessions: s.sessions.mcpView, tools: mcpTools });
+    url = server.url;
+    try {
+      const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+      await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+      const rpc = async (method: string, params?: unknown) =>
+        ((await (await fetch(server.url, { method: 'POST', headers: { authorization: `Bearer ${s.claude.opened[0]!.mcp!.token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any).result;
+      expect((await rpc('tools/list')).tools.map((tool: { name: string }) => tool.name)).toEqual(mcpTools.map((tool) => tool.name));
+      const said = JSON.parse((await rpc('tools/call', { name: 'capabilities' })).content[0].text);
+      expect(said.session).toMatchObject({ id: session.id, folder: join(scratchDir(), session.id) });
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('is listed with the fields of the fixture row of a scratch session, so the contract fixture cannot drift from what the host says', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const real = s.sessions.list({}).sessions[0] as unknown as Record<string, unknown>;
+    const fixture = (JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-list.json', import.meta.url)), 'utf8')).sessions as Record<string, unknown>[]).find((row) => row.scratch === true)!;
+    expect(fixture).toBeDefined();
+    const fixtureOnly = ['lastActiveAgo', 'createdAgo']; // the fixture server turns these into times
+    const named = Object.keys(fixture).filter((key) => fixtureOnly.includes(key) === false);
+    expect(named.filter((key) => key in real === false)).toEqual([]); // every field of the fixture row is one the host says
+    for (const key of named) expect(typeof fixture[key], key).toBe(typeof real[key]);
+    for (const key of ['agent', 'harness', 'workspace', 'scratch', 'archived', 'live', 'state']) expect(fixture[key], key).toEqual(real[key]);
+    expect(real.scratch).toBe(true);
+    expect(String(fixture.folder)).toMatch(/\/sessions\/scratch\/[^/]+$/);
+    expect(String(real.folder)).toMatch(/\/sessions\/scratch\/[^/]+$/);
+    // and a row of any other session says it is not one
+    const plain = await s.sessions.open({ agent: 'claude', folder: work });
+    expect(s.sessions.list({}).sessions.find((row) => row.id === plain.session.id)).toMatchObject({ scratch: false });
+  });
+
+  test('goes on its own clock: the scratch ages archive and delete it and only it, and the other sessions keep theirs', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const plain = (await s.sessions.open({ agent: 'claude', folder: work })).session;
+    await s.sessions.close({ sessionId: plain.id });
+    const common = { archiveAfterDays: 15, deleteAfterDays: 30 };
+    s.clock.time = 3 * DAY;
+    await s.sessions.applyClock({ ...common, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 });
+    expect(archivedIds(s)).toEqual([session.id]); // the plain one is only 3 days old of 15
+    s.clock.time = 7 * DAY;
+    await s.sessions.applyClock({ ...common, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 });
+    expect(sessionIds(s)).toEqual([plain.id]);
+    // a session that is not scratch is not touched by the scratch ages even when they are the shorter ones
+    s.clock.time = 14 * DAY;
+    await s.sessions.applyClock({ ...common, scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 2 });
+    expect(archivedIds(s)).toEqual([]);
+    s.clock.time = 15 * DAY;
+    await s.sessions.applyClock(common);
+    expect(archivedIds(s)).toEqual([plain.id]);
+  });
+
+  test('has the defaults, 3 and 7 days, when the settings name none, and never is each key\'s own: scratch archiving off deletes no scratch session, whatever the common ones say', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    s.clock.time = 3 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 'never', deleteAfterDays: 'never' });
+    expect(archivedIds(s)).toEqual([session.id]);
+    s.clock.time = 1000 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 'never', scratchDeleteAfterDays: 7 });
+    expect(sessionIds(s)).toEqual([session.id]);
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 'never' });
+    expect(sessionIds(s)).toEqual([session.id]);
+    await s.sessions.applyClock({ archiveAfterDays: 'never', deleteAfterDays: 'never' });
+    expect(sessionIds(s)).toEqual([]); // the common keys at never do not hold a scratch session back
+  });
+
+  test('says in its row when the clock deletes it by the scratch keys, read now from the host\'s settings', async () => {
+    let live: LiveSettings = { archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 };
+    const s = setup(undefined, { ages: () => live });
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const plain = (await s.sessions.open({ agent: 'claude', folder: work })).session;
+    await s.sessions.close({ sessionId: plain.id });
+    await s.sessions.archive({ sessionId: session.id, archived: true });
+    await s.sessions.archive({ sessionId: plain.id, archived: true });
+    const deleteAt = () => Object.fromEntries(s.sessions.list({ archived: true }).sessions.map((row) => [row.id, row.deleteAt]));
+    expect(deleteAt()).toEqual({ [session.id]: 7 * DAY, [plain.id]: 30 * DAY });
+    live = { ...live, scratchDeleteAfterDays: 9 }; // a settings request changes it with no restart
+    expect(deleteAt()).toEqual({ [session.id]: 9 * DAY, [plain.id]: 30 * DAY });
+    live = { ...live, scratchDeleteAfterDays: 'never' };
+    expect(deleteAt()).toEqual({ [session.id]: null, [plain.id]: 30 * DAY });
+  });
+
+  test('is deleted with its folder and every file in it, unsaved work too, by the person, by the clock and by a cancelled preparation, and a delete asks nothing', async () => {
+    const s = setup();
+    const folderOf = (id: string) => join(scratchDir(), id);
+    const made = async () => {
+      const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+      await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+      mkdirSync(join(folderOf(session.id), 'notes', 'deep'), { recursive: true });
+      writeFileSync(join(folderOf(session.id), 'notes', 'deep', 'draft.md'), 'not saved anywhere else');
+      writeFileSync(join(folderOf(session.id), '.env'), 'SECRET=1');
+      return session.id;
+    };
+    const byPerson = await made();
+    const byClock = await made();
+    const kept = await made();
+    expect(await s.sessions.deletePreview({ sessionIds: [byPerson] })).toEqual({ sessions: [{ sessionId: byPerson, worktree: null }] }); // nothing to ask
+    await s.sessions.close({ sessionId: byPerson });
+    await s.sessions.archive({ sessionId: byPerson, archived: true });
+    await s.sessions.delete({ sessionId: byPerson });
+    expect(existsSync(folderOf(byPerson))).toBe(false);
+    expect(readdirSync(scratchDir()).sort()).toEqual([byClock, kept].sort());
+    await s.sessions.close({ sessionId: byClock });
+    s.clock.time = 7 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 }); // archives it, and the live one stays
+    s.clock.time = 10 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 });
+    expect(existsSync(folderOf(byClock))).toBe(false);
+    expect(sessionIds(s)).toEqual([kept]);
+    expect(existsSync(join(folderOf(kept), '.env'))).toBe(true); // a live session's folder is not touched
+    // a plan that is sent and cancelled while it prepares: its folder is made first, with a file in it, and goes with the cancel
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const open = s.claude.open.bind(s.claude);
+    s.claude.open = async (args) => (await gate, open(args));
+    const sending = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, sending.session.id).at(-1)).toBe('agent:running')); // held at the agent: the folder is already there
+    expect(existsSync(folderOf(sending.session.id))).toBe(true);
+    writeFileSync(join(folderOf(sending.session.id), 'half-done.txt'), 'x');
+    const cancelling = s.sessions.cancelPreparation({ sessionId: sending.session.id });
+    release();
+    await cancelling;
+    expect(existsSync(folderOf(sending.session.id))).toBe(false);
+    expect(sessionIds(s)).toEqual([kept]);
+  });
+
+  test('never removes a folder it did not make: a scratch row that points outside sessions/scratch keeps its folder when it is deleted', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const elsewhere = join(dir, 'elsewhere');
+    mkdirSync(elsewhere);
+    writeFileSync(join(elsewhere, 'mine.txt'), 'x');
+    s.db.update(schemaSessions).set({ folder: elsewhere }).where(eq(schemaSessions.id, session.id)).run();
+    await s.sessions.delete({ sessionId: session.id });
+    expect(existsSync(join(elsewhere, 'mine.txt'))).toBe(true);
+  });
+
+  test('removes only `sessions/scratch/<its own id>`: a row that points at another scratch folder leaves that folder', async () => {
+    const s = setup();
+    const first = (await s.sessions.openPlan({ plan: scratchPlan() })).session;
+    const second = (await s.sessions.openPlan({ plan: scratchPlan() })).session;
+    await vi.waitFor(() => expect(stepsOf(s, second.id).at(-1)).toBe('message:running'));
+    await vi.waitFor(() => expect(stepsOf(s, first.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: first.id });
+    s.db.update(schemaSessions).set({ folder: join(scratchDir(), second.id) }).where(eq(schemaSessions.id, first.id)).run();
+    await s.sessions.delete({ sessionId: first.id });
+    expect(existsSync(join(scratchDir(), second.id))).toBe(true);
+  });
+
+  test('is never forked, so no second session works in its folder: no turn is marked forkable and a fork is refused', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    s.claude.conversations[0]!.emit({ kind: 'assistant', text: 'Done.' }, { kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' });
+    const ends = () => (s.sessions.events({ sessionId: session.id, limit: 50 }).events as any[]).filter((e) => e.kind === 'turn_end');
+    await vi.waitFor(() => expect(ends()).toHaveLength(1));
+    await new Promise((resolve) => setImmediate(resolve)); // the snapshot is tried and finds nothing to keep
+    expect(ends()[0]).not.toHaveProperty('forkable');
+    await expect(s.sessions.fork({ sessionId: session.id, eventId: ends()[0].id })).rejects.toMatchObject({ code: 'session.fork.notForkable' });
+    expect(sessionIds(s)).toEqual([session.id]);
+  });
+
+  test('its folder is given to no other session: a plan that works in sessions/scratch, or in a path that resolves there, is refused', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const refused = (folder: string) => expect(s.sessions.openPlan({ plan: planFor({ workspace: { kind: 'folder', folder } }) })).rejects.toMatchObject({ code: 'folder.insideCarrier', params: { folder: 'sessions/scratch' } });
+    await refused(join(scratchDir(), session.id));
+    await refused(join(scratchDir(), 'elsewhere', '..', session.id));
+    await refused(scratchDir());
+    expect(sessionIds(s)).toEqual([session.id]);
+  });
+
+  test('its folder is given to no second session by the plain `open` request either', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await expect(s.sessions.open({ folder: join(scratchDir(), session.id) })).rejects.toMatchObject({ code: 'folder.insideCarrier', params: { folder: 'sessions/scratch' } });
+    expect(sessionIds(s)).toEqual([session.id]);
+  });
+
+  test('a pass keeps the folder of a row by its name, whichever way the row spells the path, and still removes an orphan; a stray plain file is left as it is', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    s.db.update(schemaSessions).set({ folder: join(dir, 'elsewhere', 'home', 'sessions', 'scratch', session.id) }).where(eq(schemaSessions.id, session.id)).run();
+    writeFileSync(join(scratchDir(), 'stray.txt'), 'x');
+    mkdirSync(join(scratchDir(), 'orphan'));
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30 });
+    expect(existsSync(join(scratchDir(), session.id))).toBe(true);
+    expect(existsSync(join(scratchDir(), 'orphan'))).toBe(false);
+    expect(existsSync(join(scratchDir(), 'stray.txt'))).toBe(true);
+  });
+
+  test('a pass removes a folder in sessions/scratch that no session points at, keeps the ones a row points at, unlinks a stray link without following it and goes on past one it cannot remove', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const orphan = join(scratchDir(), 'orphan');
+    mkdirSync(join(orphan, 'deep'), { recursive: true });
+    writeFileSync(join(orphan, 'deep', 'left.txt'), 'x');
+    const target = join(dir, 'link-target');
+    mkdirSync(target);
+    writeFileSync(join(target, 'mine.txt'), 'x');
+    const link = join(scratchDir(), 'link');
+    symlinkSync(target, link);
+    const stuck = join(scratchDir(), 'stuck');
+    mkdirSync(join(stuck, 'locked'), { recursive: true });
+    writeFileSync(join(stuck, 'locked', 'file.txt'), 'x');
+    chmodSync(join(stuck, 'locked'), 0o500); // a read-only folder: the file in it cannot be unlinked
+    try {
+      await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30 });
+      expect(existsSync(orphan)).toBe(false);
+      expect(() => lstatSync(link)).toThrow(); // gone
+      expect(existsSync(join(target, 'mine.txt'))).toBe(true); // what it pointed at is untouched
+      expect(existsSync(join(scratchDir(), session.id))).toBe(true);
+      expect(existsSync(join(stuck, 'locked', 'file.txt'))).toBe(true);
+      expect(errors).toHaveBeenCalled();
+      expect(sessionIds(s)).toEqual([session.id]);
+    } finally {
+      chmodSync(join(stuck, 'locked'), 0o700);
+    }
+  });
+
+  test('gets its title from the text generator after its first reply', async () => {
+    const generator = new FakeTextGenerator();
+    generator.answer = 'Reviewing a patch';
+    const s = setup(undefined, { textGenerator: generator });
+    s.claude.setup = (conversation) => void (conversation.reply = () => conversation.emit({ kind: 'assistant', text: 'Looks fine.' }, { kind: 'turn_end', outcome: 'ok' }));
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ text: 'review this patch' }) });
+    await vi.waitFor(() => expect(storedTitle(s, session.id)).toEqual({ title: 'Reviewing a patch', titleSource: 'generated' }));
+  });
 });
 
 // A plan for a repository: the `clone` step (or `fetch`) comes first, then the rest as for a folder.
@@ -5137,6 +5527,79 @@ describe('reaching other sessions', () => {
     const created = s.db.select().from(schemaSessions).where(eq(schemaSessions.id, sessionId)).get()!;
     expect(created).toMatchObject({ workspaceKind: 'worktree', createdBySessionId: me.id });
     expect(created.folder).not.toBe(realpathSync(work));
+  });
+
+  /** A creator that is a scratch session (ADR 0105), with its first message sent so its turn is the person's. */
+  async function fromScratch({ git = new FakeGit() } = {}) {
+    const s = delegation({ git, projects: fakeProjects(git, new FakeClock()) });
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ agent: 'careful' }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    return { s, me: session, row: (id: string) => s.db.select().from(schemaSessions).where(eq(schemaSessions.id, id)).get()!, folderOf: (id: string) => join(scratchDir(), id) };
+  }
+
+  test('a session created from a scratch session, with no project, is another scratch session with a folder of its own, and never a project', async () => {
+    const before = JSON.stringify({ projects: [{ path: work, origin: 'added' }] });
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    writeFileSync(join(dir, projectsFile), before);
+    const { s, me, row, folderOf } = await fromScratch();
+    const first = (await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous' })).sessionId;
+    const second = (await s.sessions.mcpView.createSession(me.id, { task: 'Write the tests' })).sessionId;
+    await vi.waitFor(() => expect(s.claude.opened).toHaveLength(3));
+    for (const id of [first, second]) {
+      expect(row(id)).toMatchObject({ scratch: true, folder: folderOf(id), workspaceKind: 'folder', worktreeBranch: null, worktreePath: null, worktreeBase: null, createdBySessionId: me.id });
+      expect(readdirSync(folderOf(id))).toEqual([]);
+      expect(s.sessions.list({}).sessions.find((found) => found.id === id)).toMatchObject({ scratch: true, folder: folderOf(id) });
+    }
+    expect(readdirSync(scratchDir()).sort()).toEqual([me.id, first, second].sort()); // its own folder each, not the creator's
+    // each starts at the higher of its creator's level (`default`) and the person's default for its agent: `auto` for the one that names autonomous, `default` for the one that names none
+    const openedFor = (id: string) => s.claude.opened.find((opened) => realpathSync(opened.folder) === realpathSync(folderOf(id)))!;
+    expect(openedFor(first).options).toMatchObject({ permissionMode: 'auto' });
+    expect(openedFor(second).options).toMatchObject({ permissionMode: 'default' });
+    expect(s.sessions.mcpView.related(me.id, first)).toBe(true);
+    expect(readFileSync(join(dir, projectsFile), 'utf8')).toBe(before);
+  });
+
+  test('a session created from a scratch session in a named project is in that project and is not scratch', async () => {
+    const git = new FakeGit();
+    const project = join(dir, 'project');
+    mkdirSync(join(project, '.git'), { recursive: true });
+    const real = realpathSync(project);
+    git.repos.set(real, { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'git@github.com:acme/project.git' });
+    const { s, me, row } = await fromScratch({ git });
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', projectFolder: () => real });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    expect(row(sessionId)).toMatchObject({ scratch: false, workspaceKind: 'worktree', worktreeBase: real, createdBySessionId: me.id });
+    expect(row(sessionId).folder).not.toContain(scratchDir());
+    expect(readdirSync(scratchDir())).toEqual([me.id]); // no scratch folder for it
+    expect(s.sessions.list({}).sessions.find((found) => found.id === sessionId)).toMatchObject({ scratch: false });
+  });
+
+  test('session_create through the real sessions MCP from a scratch session makes a scratch session with no project and one in the project with it', async () => {
+    const root = realpathSync(dir);
+    const project = join(root, 'project');
+    mkdirSync(project);
+    mkdirSync(join(root, 'home'), { recursive: true });
+    writeFileSync(join(root, projectsFile), JSON.stringify({ projects: [{ path: project, name: 'App', origin: 'added' }] }));
+    const registry = new McpSessionRegistry(new FakeClock());
+    let url = ENDPOINT;
+    const s = delegation({ mcp: { registry, url: () => url, tools: mcpTools.map((tool) => tool.name) } });
+    const server = await startMcpServer({ registry, sessions: s.sessions.mcpView, tools: mcpTools });
+    url = server.url;
+    try {
+      const { session } = await s.sessions.openPlan({ plan: scratchPlan({ agent: 'careful' }) });
+      await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+      const call = async (args: object) => ((await (await fetch(server.url, { method: 'POST', headers: { authorization: `Bearer ${s.claude.opened[0]!.mcp!.token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_create', arguments: { task: 'do it', ...args } } }) })).json()) as any).result;
+      const plain = JSON.parse((await call({})).content[0].text).sessionId as string;
+      const named = JSON.parse((await call({ project: 'App' })).content[0].text).sessionId as string;
+      await vi.waitFor(() => expect(s.claude.opened).toHaveLength(3)); // both are prepared
+      const rowOf = (id: string) => s.sessions.list({}).sessions.find((found) => found.id === id)!;
+      expect(rowOf(plain)).toMatchObject({ scratch: true, folder: join(scratchDir(), plain) });
+      expect(readdirSync(join(scratchDir(), plain))).toEqual([]);
+      expect(rowOf(named)).toMatchObject({ scratch: false, folder: realpathSync(project) });
+      expect(readdirSync(scratchDir()).sort()).toEqual([session.id, plain].sort()); // no scratch folder for the one in the project
+    } finally {
+      await server.close();
+    }
   });
 
   /** A creator in `work` and a registered project of its own, a repository or not. */

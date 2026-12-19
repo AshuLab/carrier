@@ -79,6 +79,8 @@ test('each real host says its own accounts for the same agent name, and changing
     { name: 'claude', harness: 'claude', found: expect.any(Boolean), label: 'Lap', icon: 'house', color: 'green' },
     { name: 'codex', harness: 'codex', found: expect.any(Boolean) },
   ]);
+  // each host says it has scratch sessions (ADR 0105)
+  expect([first.a.scratch, first.b.scratch]).toEqual([true, true]);
   expect(first.a.rev).toMatch(/^[0-9a-f]{16}$/);
   expect(first.a.rev).not.toBe(first.b.rev);
   expect(first.a.agents.find((agent: any) => agent.name === 'claude')).toMatchObject({ account: 'claude' });

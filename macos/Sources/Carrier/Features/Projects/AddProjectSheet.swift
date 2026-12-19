@@ -60,7 +60,7 @@ struct AddProjectSheet: View {
         var known = github
         known.defaultParent = defaultParent
         let projects = projectsWithUnpushed(projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions, home: model.home), figures: model.disk, home: model.home), folders: model.unpushed, home: model.home)
-        let own = projectSheetState(mode: mode, query: query, projects: projects, github: known, home: model.home)
+        let own = projectSheetState(mode: mode, query: query, projects: projects, github: known, home: model.home, offersScratch: newSession?.offersScratch ?? false)
         return showAll ? own.appending(otherSections) : own
     }
 
@@ -252,6 +252,9 @@ struct AddProjectSheet: View {
             openProject(project.path)
         case .cloneRepo(let repo, let parent):
             clone(repo, into: parent)
+        case .scratch:
+            // listed only in New session, where a choice fills the plan above
+            break
         }
     }
 

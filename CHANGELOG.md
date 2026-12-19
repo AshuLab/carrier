@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The engine can be built as one executable with Bun 1.5.0 (AOT, `pnpm build:aot`) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
   It is experimental and opt in: the app, the formula and the npm package are unchanged, and the executable can be chosen as `carrier` in Settings.
+- Scratch sessions: a session that works in a new empty folder of its own, which is no project.
+  Start one from New session by choosing Scratch, from the pencil in the sidebar's Sessions row or the Sessions page's header, from the + of the Scratch group, or with ⌥⌘N, the File menu, the Dock menu and the menu bar item (⌘N still starts a session in a project).
+  They show only for a host that has scratch sessions, Settings › Sessions included.
+  Reply's ⋯ in a scratch session asks in a new scratch session.
+  A scratch session has a dashed tile with a pencil in the sidebar, the Sessions page and the Archive.
+  It is archived and deleted on its own clock, a few days after you stop, and is never kept for unsaved work.
+  Archiving or deleting one never asks, one by one or with Clear sessions.
+  Settings › Sessions has its two ages, Archive after and Delete after, in a Scratch sessions group (3 and 7 days).
 - An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
   A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.
   The card of a created session says which project it works in.

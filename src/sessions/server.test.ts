@@ -49,7 +49,7 @@ const harness = () => createSkills({ home: userHome(), folder: home(), now: () =
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
-  offers: () => ({ rev: offersRevNow, agents: [], accounts: [] }),
+  offers: () => ({ rev: offersRevNow, scratch: true, agents: [], accounts: [] }),
   harnessModels: async ({ harness }) => {
     if (harness === 'agy' && modelsRefusal) throw new ChatRefused(modelsRefusal, 'The models of agy could not be listed', { harness });
     return { harness, models: [{ id: 'fam-low', label: 'Fam (Low)' }] };
@@ -723,6 +723,8 @@ const edit = async (changes: object) => {
 
 test.each([
   [{ deleteAfterDays: 10 }, 'deleteAfterDays', 'custom'],
+  [{ scratchDeleteAfterDays: 3 }, 'scratchDeleteAfterDays', 'custom'],
+  [{ scratchArchiveAfterDays: 0 }, 'scratchArchiveAfterDays', 'too_small'],
   [{ newSession: { workIn: 'elsewhere' } }, 'newSession.workIn', 'invalid_value'],
 ])('editSessionsSettings refuses %o with the key path and kind, and leaves the file as it was', async (changes, path, problem) => {
   const text = '{ "agents": {},\n  "archiveAfterDays": 20 }\n';
@@ -737,6 +739,16 @@ test.each([['"text"', 'notAnObject'], ['{ not json', 'notJson']])('editSessionsS
   seed(text);
   expect(await edit({ archiveAfterDays: 7 })).toMatchObject({ ok: false, code: 'config.problem', params: { path: '(file)', problem } });
   expect(readFileSync(settingsFile(), 'utf8')).toBe(text);
+});
+
+test('editSessionsSettings changes the scratch keys and getSessionsSettings says them, defaults in', async () => {
+  seed('{ "agents": {} }');
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: true, data: { settings: { scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, archiveAfterDays: 15, deleteAfterDays: 30 } } });
+  expect(await c.ask('{"id":2,"cmd":"editSessionsSettings","changes":{"scratchArchiveAfterDays":1,"scratchDeleteAfterDays":"never"}}')).toMatchObject({ ok: true, data: { saved: { scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never' } } });
+  expect(JSON.parse(readFileSync(settingsFile(), 'utf8'))).toEqual({ agents: {}, scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never' });
+  expect(await c.ask('{"id":3,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: true, data: { settings: { scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never', archiveAfterDays: 15 } } }); // read at once, no restart
 });
 
 test('editSessionsSettings takes only the settings it lists, and its request and reply are the golden files', async () => {
@@ -1150,7 +1162,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
-    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', agents: [], accounts: [] } });
+    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, agents: [], accounts: [] } });
     expect(await c.ask('{"id":2,"cmd":"subscribe","offers":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
     offersRevNow = 'r2';
     hub.offersChanged();
@@ -1198,8 +1210,9 @@ describe('subscribe and the notices (ADR 0076)', () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
     expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
     expect(sessionsRequest.safeParse(fixture.subscribe).success).toBe(true);
-    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'rev']);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'rev', 'scratch']);
     expect(typeof fixture.reply.data.rev).toBe('string');
+    expect(fixture.reply.data.scratch).toBe(true);
     for (const agent of fixture.reply.data.agents) expect(Object.keys(agent).every((key) => ['name', 'harness', 'account', 'model', 'found'].includes(key))).toBe(true);
     for (const account of fixture.reply.data.accounts) expect(Object.keys(account).every((key) => ['name', 'harness', 'found', 'displayName', 'label', 'icon', 'color'].includes(key))).toBe(true);
     expect(Object.keys(fixture.notice).sort()).toEqual(['event', 'rev', 'topic']);

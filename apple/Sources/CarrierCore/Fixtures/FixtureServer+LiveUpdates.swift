@@ -189,6 +189,7 @@ extension FixtureServer {
     }
 
     /// What `offers` answers: the golden agents (each running on the account of its own name) and the accounts of the home's `providers.json`, with a digest of both as the revision.
+    /// This host has scratch sessions, as `chat-offers.json` says, and the plan of that kind opens one (`openPlan`).
     func offersReply() -> [String: Any] {
         let agents = (try? JSONSerialization.jsonObject(with: chatAgents)) as? [[String: Any]] ?? []
         let file = fileObject(CarrierPlaces(folder: home).providers)
@@ -198,9 +199,9 @@ extension FixtureServer {
             for key in ["displayName", "label", "icon", "color"] { account[key] = declared[name]?[key] }
             return account
         }
-        let body = (try? JSONSerialization.data(withJSONObject: ["agents": agents, "accounts": accounts], options: .sortedKeys)) ?? Data()
+        let body = (try? JSONSerialization.data(withJSONObject: ["scratch": true, "agents": agents, "accounts": accounts], options: .sortedKeys)) ?? Data()
         let rev = SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()
-        return ["rev": rev, "agents": agents.map { $0.merging(["account": $0["name"] ?? ""]) { own, _ in own } }, "accounts": accounts]
+        return ["rev": rev, "scratch": true, "agents": agents.map { $0.merging(["account": $0["name"] ?? ""]) { own, _ in own } }, "accounts": accounts]
     }
 
     /// Says a line that is not a notice of the service's kind, or one it does not know, to every connection that subscribed to anything.

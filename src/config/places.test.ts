@@ -28,6 +28,7 @@ test('every place of the sessions service is under <folder>/sessions/, the socke
     socket: '/h/sessions/state/sessions.sock',
     logs: '/h/sessions/logs',
     worktrees: '/h/sessions/worktrees',
+    scratch: '/h/sessions/scratch',
     pending: '/h/sessions/pending',
     data: '/h/sessions/data',
     icons: '/h/sessions/project-icons',

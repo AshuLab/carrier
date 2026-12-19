@@ -69,6 +69,9 @@ What the person sees: [new session](../docs/macos/new-session.md).
 The logic is `NewSessionModel` (`choose(_:)`, `choose(repo:)`, `choose(folder:)`, `choose(newProject:)`, `watch`), which the shared `AddProjectSheet.swift` drives in `ProjectSheetMode.newSession` (`NewSessionTests`); `AppDelegate`'s wiring is untested.
 The worktree choice is `CarrierCore/Projects/WorktreeChoice.swift` (pure values over the `workspace` reply; `WorktreeChoiceTests`, golden files).
 
+Scratch (ADR 0105) is entered through `NewSessionModel+Scratch.swift` and `PanelModel.scratchStart`, made where a page is made.
+The Scratch group's + is `SessionsRows.scratchAdd`; its Settings group shows only when `HostConnections.thisMacOffersScratch`.
+
 ## Conversation
 
 What the person sees: [sessions](../docs/macos/chat.md#conversation).

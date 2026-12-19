@@ -73,6 +73,8 @@ export type SessionsPlaces = {
   logs: string;
   /** Session worktrees: `<owner>/<repo>/<name>`. */
   worktrees: string;
+  /** The folders of scratch sessions, one a session (ADR 0105): `<uuid>`. Never a project. */
+  scratch: string;
   /** The app's copies of dropped files not sent yet: `<id>/<name>`, swept after a day. */
   pending: string;
   /** What belongs to one session and goes with it: `<session>/attachments/<id>/<name>`. */
@@ -84,5 +86,5 @@ export type SessionsPlaces = {
 export function sessionsPlacesOf(folder = carrierHome()): SessionsPlaces {
   const dir = join(folder, 'sessions');
   const state = join(dir, 'state');
-  return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), pending: join(dir, 'pending'), data: join(dir, 'data'), icons: join(dir, 'project-icons') };
+  return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), scratch: join(dir, 'scratch'), pending: join(dir, 'pending'), data: join(dir, 'data'), icons: join(dir, 'project-icons') };
 }

@@ -76,6 +76,9 @@ import Observation
     /// What the host `id` says it offers (its chat agents and accounts), nil while it has not said or when the host is gone: what a session of that host is drawn from (docs/adr/server/0079).
     public func offers(of id: String) -> HostOffers? { connection(for: id)?.offers }
 
+    /// Whether This Mac's host says it has scratch sessions (docs/adr/sessions/0105): what Settings › Sessions shows the Scratch group for, since an older host's `sessions.json` refuses its keys.
+    public var thisMacOffersScratch: Bool { offers(of: thisMac.id)?.scratch ?? false }
+
     /// The client of the host `id`, bound to that host: what a session action, a chat or a New session is given for its host.
     public func host(for id: String) -> SessionsClient? { connection(for: id)?.client }
 

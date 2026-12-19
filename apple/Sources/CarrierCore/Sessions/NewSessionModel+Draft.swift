@@ -20,6 +20,7 @@ extension NewSessionModel {
         pickAvailableAgent()
         if let plan = restoring {
             restoring = nil
+            startsScratch = false
             await apply(plan)
         } else if let path = startFolder {
             startFolder = nil
@@ -29,6 +30,9 @@ extension NewSessionModel {
             guard startFolderHost == hostId else { return }
             await choose(folder: path)
             if let branch { await cutWorktree(from: branch) }
+        } else if startsScratch {
+            startsScratch = false
+            chooseScratch()
         }
     }
 
@@ -40,6 +44,7 @@ extension NewSessionModel {
     /// The same for "New session on <branch>" of a session's menu: the draft opens with the folder chosen and a new worktree cut from that branch.
     public func start(in path: String, host: String, branch: String?) {
         startFolder = path
+        startsScratch = false
         startBranchName = branch
         hostRequest = host
         startFolderHost = host
@@ -69,6 +74,7 @@ extension NewSessionModel {
         case .folder(let path): await choose(folder: path)
         case .repo(let name): await choose(repo: name)
         case .newProject(let name): choose(newProject: name)
+        case .scratch: keepScratch()
         }
         // the plan's text goes first and what was already written stays under it, as `editQueued` does; the files stay with their text
         // a quote the message started with is the line over the box again, not raw `> ` lines in it

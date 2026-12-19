@@ -18,6 +18,7 @@ func sessionsSettingsRead(_ json: String) -> SessionsSettingsRead {
     let data = try JSONSerialization.data(withJSONObject: try #require(reply["data"]))
     let read = try JSONDecoder().decode(SessionsSettingsRead.self, from: data)
     #expect(read.ages == SessionAges(archive: .days(15), delete: .days(60)) && read.idleClose == .tenMinutes)
+    #expect(read.scratchAges == .scratchDefaults)
     #expect(read.defaults == SessionsDefaults(start: NewSessionStart(agent: "claude", model: "opus", effort: "high", access: ["permissionMode": "plan"]), workIn: .newWorktree, worktreeStart: .remote))
 }
 

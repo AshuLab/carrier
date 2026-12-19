@@ -1684,6 +1684,14 @@ public enum Copy {
         String(localized: "sessionBaseFolder", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionScratch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionScratch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionScratchFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionScratchFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sessionDiffSpoken(added: Int, removed: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionDiffSpoken \(added) \(removed)", bundle: bundle ?? carrierResources, locale: locale)
     }

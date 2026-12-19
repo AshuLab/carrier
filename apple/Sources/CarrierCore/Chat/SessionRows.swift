@@ -9,7 +9,9 @@ import Foundation
 /// `host` is the host that listed them (`ServerChoice.id`): each row carries it.
 public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice.thisMacID, bundle: Bundle? = nil, locale: Locale = .current) -> [SessionRow] {
     func base(_ session: SessionRecord) -> String { session.workspace?.base ?? session.folder }
-    let titles = groupTitles(Set(sessions.map(base)), projects: [])
+    // a scratch session is no project: its folder names no group
+    let titles = groupTitles(Set(sessions.filter { $0.scratch == false }.map(base)), projects: [])
+    let scratchTitle = Copy.sessionScratch(bundle: bundle, locale: locale)
     return sessions.map { session in
         let state: SessionState = switch (session.live, session.state) {
         // the host prepares it in the background: it shows at once, working, whether or not its agent has started
@@ -19,7 +21,7 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
         case (true, .waitingApproval): .waiting
         }
         var row = SessionRow(
-            id: session.id, host: host, title: session.title ?? Copy.chatSessionUntitled(bundle: bundle, locale: locale), workspace: titles[base(session)] ?? "", agent: session.agent, state: state,
+            id: session.id, host: host, title: session.title ?? Copy.chatSessionUntitled(bundle: bundle, locale: locale), workspace: session.scratch ? scratchTitle : titles[base(session)] ?? "", agent: session.agent, state: state,
             updatedAt: Date(timeIntervalSince1970: Double(session.lastActiveAt) / 1000), archived: session.archived,
             branch: session.workspace?.branch, branchFrom: session.workspace?.from, folder: session.folder, base: base(session), providers: session.providers, titled: session.title != nil,
             kept: session.kept, deleteAt: session.deleteAt.map { Date(timeIntervalSince1970: Double($0) / 1000) },
@@ -27,7 +29,7 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
             asleep: session.live == false && session.state != .preparing,
             diff: session.diff, pullRequest: session.pullRequest, background: session.background,
             failure: state == .idle ? (session.preparation == .failed ? .preparation : session.lastOutcome == .error ? .turn : nil) : nil,
-            childrenWaiting: session.children.filter(\.needsPerson).count
+            childrenWaiting: session.children.filter(\.needsPerson).count, scratch: session.scratch
         )
         row.unprepared = session.preparation != nil
         return row
@@ -74,8 +76,9 @@ func groupTitles(_ bases: Set<String>, projects: [ProjectRow]) -> [String: Strin
 /// `rows` with the title of each group taken from the projects of the host the row is on (`projects` gives them by host id): a project's name replaces its folder's.
 public func retitled(_ rows: [SessionRow], projects: (String) -> [ProjectRow]) -> [SessionRow] {
     var titles: [String: [String: String]] = [:]
-    for host in Set(rows.map(\.host)) { titles[host] = groupTitles(Set(rows.filter { $0.host == host }.map(\.base)), projects: projects(host)) }
+    for host in Set(rows.map(\.host)) { titles[host] = groupTitles(Set(rows.filter { $0.host == host && $0.scratch == false }.map(\.base)), projects: projects(host)) }
     return rows.map { row in
+        guard row.scratch == false else { return row }
         var row = row
         row.workspace = titles[row.host]?[row.base] ?? row.workspace
         return row

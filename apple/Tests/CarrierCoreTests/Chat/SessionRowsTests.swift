@@ -197,8 +197,9 @@ private let fixtures = testPaths().fixtures.path
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let rows = sessionRows(try await host.list(archived: false) + (try await host.list(archived: true)), bundle: english.bundle, locale: english.locale)
-    // the scratch session of the list is grouped by its folder until the list groups it by its flag
-    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["a3000000-0000-4000-8000-000000000001", "agent-forge", "carrier", "dev/web", "work/web"])
+    // the scratch session of the list is the Scratch group, first, and its row says Scratch where the others say their project
+    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["Scratch", "agent-forge", "carrier", "dev/web", "work/web"])
+    #expect(rows.filter(\.scratch).map(\.workspace) == ["Scratch"])
     #expect(archivedCount(rows) == 2)
 }
 
@@ -658,3 +659,39 @@ private func clockSession(_ extra: String) throws -> SessionRecord {
     #expect(archivePage(activeSample, now: now, bundle: english.bundle, locale: english.locale).notes.isEmpty)
 }
 
+
+// Archive tells a scratch session apart (story 10 of docs/specs/scratch-sessions.md).
+
+private func archivedScratch(_ id: String, workspace: String = "Scratch", scratch: Bool = true, ago: TimeInterval = 86400, kept: Bool = false, deleteAt: Date? = nil) -> SessionRow {
+    SessionRow(id: id, title: "t\(id)", workspace: workspace, agent: "claude", state: .idle, updatedAt: now.addingTimeInterval(-ago), archived: true, kept: kept, deleteAt: deleteAt, scratch: scratch)
+}
+
+@Test func aScratchRowOnTheArchiveCarriesWhenItIsDeletedAndNeverThatItIsKeptForUnsavedWork() {
+    let day: TimeInterval = 86400
+    // a host that said both: the scratch flag wins, since its files are what goes
+    let page = archivePage([
+        archivedScratch("in", deleteAt: now.addingTimeInterval(2 * day)), archivedScratch("soon", deleteAt: now.addingTimeInterval(-3600)),
+        archivedScratch("kept", kept: true), archivedScratch("keptDated", kept: true, deleteAt: now.addingTimeInterval(2 * day)),
+    ], now: now, bundle: english.bundle, locale: english.locale)
+    #expect(page.notes == [key("in"): "Deletes in 2 days", key("soon"): "Deletes soon", key("keptDated"): "Deletes in 2 days"])
+    #expect(archiveNote(archivedScratch("kept", kept: true), now: now, bundle: english.bundle, locale: english.locale) == nil)
+    // a project's row keeps its note
+    #expect(archiveNote(row("p", kept: true), now: now, bundle: english.bundle, locale: english.locale) == "Kept because its worktree has unsaved work")
+}
+
+@Test func theArchiveTagsAScratchRowScratchAndGroupsItByTheFlagAndNotByTheTitle() {
+    let rows = [
+        archivedScratch("s", ago: 2 * 86400), archivedScratch("p", workspace: "Scratch", scratch: false, ago: 86400), archivedScratch("a", workspace: "api", scratch: false, ago: 3 * 86400),
+    ]
+    #expect(rows[0].workspace == "Scratch")
+    let byProject = archivePage(rows, by: .project, now: now, bundle: english.bundle, locale: english.locale).groups
+    #expect(byProject.map(\.title) == ["Scratch", "api", "Scratch"] && byProject.map(\.scratch) == [true, false, false])
+    #expect(byProject.map { $0.rows.map(\.id) } == [["s"], ["a"], ["p"]])
+    // by date archived the rows mix, the groups are the age buckets
+    #expect(archivePage(rows, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Last 30 days"])
+    // `archivedGroups` of the shared list: by workspace the same two groups, by age one bucket with the three rows
+    let byWorkspace = archivedGroups(rows, by: .workspace, bundle: english.bundle, locale: english.locale)
+    #expect(byWorkspace.map(\.scratch) == [true, false, false] && byWorkspace.map { $0.rows.map(\.id) } == [["s"], ["a"], ["p"]])
+    let byAge = archivedGroups(rows, by: .age, now: now, bundle: english.bundle, locale: english.locale)
+    #expect(byAge.allSatisfy { $0.scratch == false } && byAge.flatMap(\.rows).count == 3)
+}

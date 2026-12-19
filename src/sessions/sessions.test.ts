@@ -17,6 +17,7 @@ import { capabilities } from './mcp/capabilities.ts';
 import { McpSessionRegistry, startMcpServer } from './mcp.ts';
 import { mcpTools } from './mcp/tools.ts';
 import type { ChangeNotice } from './changes.ts';
+import { contentRevision, offersDigest } from './offers.ts';
 import { chmodSync } from 'node:fs';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
 
@@ -367,9 +368,10 @@ test('offers says the host has scratch sessions, and that is part of the revisio
   const { sessions } = setup();
   const reply = sessions.offers();
   expect(reply.scratch).toBe(true);
-  // the answer of a host before the field (this file's digest then was c065c5e15d3506e8) is not this one, so a client that kept it asks again
-  expect(reply.rev).toMatch(/^[0-9a-f]{16}$/);
-  expect(reply.rev).not.toBe('c065c5e15d3506e8');
+  // `scratch` is part of what the revision digests: the same inputs without it digest to another revision, and the host's own is the one with it
+  const content = { chosen: [{ name: 'claude', account: 'claude' }, { name: 'codex', account: 'codex' }], accounts: { claude: { harness: 'claude' } }, agents: reply.agents, found: { claude: true } };
+  expect(offersDigest(content)).not.toBe(contentRevision(content));
+  expect(reply.rev).toBe(offersDigest(content));
 });
 
 test('the revision of a providers.json that does not match is its own and the fix changes it; the hub that asks for it never throws', () => {

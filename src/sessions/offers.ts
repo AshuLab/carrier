@@ -51,3 +51,14 @@ function canonical(value: unknown): string {
 export function contentRevision(content: unknown): string {
   return createHash('sha256').update(canonical(content)).digest('hex').slice(0, 16);
 }
+
+/** What decides the offers, which `offersDigest` digests. */
+export type OffersDigestContent = { chosen: unknown; accounts: unknown; agents: unknown; found: Record<string, boolean> };
+
+/**
+ * The revision of the offers of a host that has scratch sessions: `scratch` is part of what it digests, so a host that gains them with an update says another revision
+ * and a client that kept the offers it said before asks again ([ADR 0105](../../docs/adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)).
+ */
+export function offersDigest(content: OffersDigestContent): string {
+  return contentRevision({ scratch: true, ...content });
+}

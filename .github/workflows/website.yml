@@ -1,6 +1,7 @@
 name: Website
 
 # The public site in website/ (VitePress): built on every PR that touches it, published to GitHub Pages from main.
+# A release changes the version in package.json, which the site shows, so it publishes again.
 # One-time setup: Settings > Pages > Source: GitHub Actions.
 on:
   pull_request:
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'website/**'
+      - 'package.json'
       - '.github/workflows/website.yml'
   workflow_dispatch:
 

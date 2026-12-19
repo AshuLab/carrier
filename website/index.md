@@ -31,6 +31,11 @@ features:
     linkText: Carrier for iPhone
 ---
 
+<script setup>
+import { useData } from 'vitepress'
+const { theme } = useData()
+</script>
+
 ## Fleet, in four steps
 
 1. **Mark it.** Add the label `solve:epic:ready` to an epic in a repository Carrier watches.
@@ -56,7 +61,7 @@ features:
 brew install --cask ashulab/tap/carrier
 ```
 
-Or download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest).
+Or download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest), now **{{ theme.appVersion }}** ([what changed](https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md)).
 It needs a Mac on macOS 26 or later, [Node.js](https://nodejs.org) 22 or newer, and at least one agent installed and logged in: `claude`, `codex` or `agy`.
 More in [Install](/get-started/install).
 

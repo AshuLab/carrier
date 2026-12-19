@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
+
+// The version of the app is the one of the repository's package.json, so a release changes the site with no edit here.
+const version: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
 
 // SITE_BASE is '/carrier/' when it is served from GitHub Pages under the repo's name, '/' otherwise.
 export default defineConfig({
@@ -11,10 +15,12 @@ export default defineConfig({
   themeConfig: {
     logo: '/carrier-logo.png',
     siteTitle: false,
+    appVersion: version,
     nav: [
       { text: 'Docs', link: '/get-started/what-is-carrier', activeMatch: '^/(get-started|sessions|conversation|message-box|files|terminal|projects|dictation|usage|fleet|server|iphone|agents|your-mac|settings|reference)/' },
       { text: 'Features', link: '/features' },
       { text: 'Changelog', link: 'https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md' },
+      { text: `v${version}`, link: `https://github.com/AshuLab/carrier/releases/tag/v${version}` },
     ],
     // One group per area of the app. A new page is a file plus a line here.
     sidebar: [

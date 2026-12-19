@@ -238,7 +238,7 @@ struct SessionHomeRow: View {
                         Text(branch).font(textScale.font(11, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                     }
                 } else {
-                    Label(Copy.sessionBaseFolder(), icon: .folder).labelStyle(.titleAndIcon).lineLimit(1)
+                    Label(row.place.folderWords() ?? "", icon: .folder).labelStyle(.titleAndIcon).lineLimit(1)
                 }
                 if row.turns > 0 { Text("·"); Text(Copy.sessionTurns(count: row.turns)) }
                 if let model = TurnSummary(model: row.model).shortModel { Text("·"); Text(model) }

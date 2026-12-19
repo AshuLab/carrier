@@ -320,6 +320,26 @@ private func hello(protocol version: Int = 2) -> String {
     #expect(plan == SessionPlan(agent: "claude", workspace: .newProject("my-app"), text: "hi"))
 }
 
+// docs/adr/sessions/0105: a scratch plan goes on the wire as the `scratch` kind with nothing else of a plan changed, and a cancelled one is read back
+@Test func aScratchPlanGoesOnTheWireAsTheScratchKindAndNothingElseChanges() throws {
+    let scratch = SessionPlan(agent: "claude", workspace: .scratch, options: ["model": "haiku"], text: "hi")
+    #expect(scratch.wire == #"{"workspace":{"kind":"scratch"},"agent":"claude","text":"hi","options":{"model":"haiku"}}"#)
+    #expect(scratch.folder == nil)
+    let project = SessionPlan(agent: "claude", folder: "/w/api", options: ["model": "haiku"], text: "hi")
+    #expect(project.wire == #"{"workspace":{"kind":"folder","folder":"\/w\/api"},"agent":"claude","text":"hi","options":{"model":"haiku"}}"#)
+}
+
+@Test func aCancelledScratchPlanIsReadBackAsScratch() async throws {
+    let server = TestServer { connection in
+        connection.send(hello())
+        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
+        connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"scratch\"},\"agent\":\"claude\",\"text\":\"hi\"}}}\n")
+    }
+    defer { server.stop() }
+    let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    #expect(plan == SessionPlan(agent: "claude", workspace: .scratch, text: "hi"))
+}
+
 @Test func aCancelledPlanWithAWorkspaceThisAppDoesNotKnowIsNotRead() async throws {
     let server = TestServer { connection in
         connection.send(hello())

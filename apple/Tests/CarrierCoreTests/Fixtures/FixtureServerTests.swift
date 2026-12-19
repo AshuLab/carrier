@@ -868,6 +868,25 @@ private struct ScratchEngine {
     #expect(offers.hasFoundAccount(ofHarness: "agy"))
 }
 
+// docs/adr/sessions/0105: the fixture host says it has scratch sessions and a plan of that kind opens one, in a folder of its own, flagged and listed, so `--fixture` shows the flow
+@Test func theFixtureHostOffersScratchAndOpensAScratchPlanInAFolderOfItsOwn() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    #expect(try await host.offers().scratch)
+    let first = try await host.open(plan: SessionPlan(agent: "claude", workspace: .scratch, text: "look into this"))
+    let second = try await host.open(plan: SessionPlan(agent: "claude", workspace: .scratch, text: "and this"))
+    let rows = try await host.list(archived: false)
+    let made = try #require(rows.first { $0.id == first })
+    #expect(made.scratch && made.folder.hasPrefix("/Users/dev/.carrier/sessions/scratch/"))
+    // a second one has another folder, and a plan of a folder is no scratch session
+    #expect(try #require(rows.first { $0.id == second }).folder != made.folder)
+    let project = try await host.open(plan: SessionPlan(agent: "claude", folder: "/w/api", text: "hi"))
+    #expect(try await host.list(archived: false).first { $0.id == project }?.scratch == false)
+    // its conversation shows the message that was sent
+    #expect(try await host.events(first, after: 0, limit: 50).events.contains { $0.kind == "user" && $0.text == "look into this" })
+}
+
 @Test func theFixtureHostSaysWhetherATurnIsOpenAndOneSessionRunsASubagentWithNoTurn() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }

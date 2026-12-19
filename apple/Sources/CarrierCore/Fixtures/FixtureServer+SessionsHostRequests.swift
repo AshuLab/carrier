@@ -87,10 +87,13 @@ extension FixtureServer {
     /// text already sent and every step done at once.
     func openPlan(_ id: Int, _ plan: [String: Any]) -> Data {
         let place = plan["workspace"] as? [String: Any]
+        // a scratch plan is a folder of its own the host makes under its Carrier folder, as `sessions/scratch/<uuid>`, and the row carries `scratch`
+        let scratch = place?["kind"] as? String == "scratch"
         // a repository is cloned by the host under its projects folder, which the fixture only names
-        let folder = place?["folder"] as? String ?? (place?["repo"] as? String).map { "/Users/dev/projects/\($0)" }
+        let folder = scratch ? "/Users/dev/.carrier/sessions/scratch/\(UUID().uuidString.lowercased())" : place?["folder"] as? String ?? (place?["repo"] as? String).map { "/Users/dev/projects/\($0)" }
         guard let folder, let text = plan["text"] as? String else { return Self.refused(id, "request.invalid", "invalid request") }
         var request: [String: Any] = ["agent": plan["agent"] as Any, "folder": folder]
+        if scratch { request["scratch"] = true }
         if var from = plan["branch"] as? String {
             // as the host does: a remote start of a branch the repository lists as `origin/<name>` is cut from that ref
             let listed = (chatWorkspaces[folder]?["branches"] as? [[String: Any]])?.compactMap { $0["name"] as? String } ?? []
@@ -180,6 +183,7 @@ extension FixtureServer {
             "id": UUID().uuidString.lowercased(), "agent": agent, "harness": chosen["harness"] as? String ?? agent, "folder": folder, "workspace": ["kind": "folder"],
             "state": "idle", "createdAt": Int(Date().timeIntervalSince1970 * 1000), "lastActiveAt": Int(Date().timeIntervalSince1970 * 1000), "archived": false, "live": true,
         ]
+        if request["scratch"] as? Bool == true { session["scratch"] = true }
         if let worktree = request["worktree"] as? [String: Any] {
             guard let info = chatWorkspaces[folder], info["git"] as? Bool == true, info["bare"] as? Bool != true else { return Self.refused(id, "worktree.notGit", "Worktrees need a git repository") }
             let from = worktree["from"] as? String ?? ""

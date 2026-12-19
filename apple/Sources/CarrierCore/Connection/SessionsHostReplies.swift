@@ -31,6 +31,7 @@ struct CancelledReply: Decodable {
                 case ("folder", let folder?, _, _): place = .folder(folder)
                 case ("repo", _, let repo?, _): place = .repo(repo)
                 case ("project", _, _, let name?): place = .newProject(name)
+                case ("scratch", _, _, _): place = .scratch
                 default: throw ControlError.badLine
                 }
                 let cut = worktree.flatMap { wanted in branch.map { WorktreeRequest(from: $0, name: wanted.name, startFrom: wanted.startFrom.flatMap(WorktreeStart.init(rawValue:))) } }

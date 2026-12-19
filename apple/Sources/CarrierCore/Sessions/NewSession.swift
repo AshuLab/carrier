@@ -30,8 +30,10 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     @ObservationIgnored let bundle: Bundle?
     @ObservationIgnored let locale: Locale
     var listed: [ChatAgent] = []
-    /// The chosen workspace's path, nil until one is chosen.
+    /// The chosen workspace's path, nil until one is chosen (and for Scratch, which has no path until the host makes it).
     public internal(set) var folder: String?
+    /// Scratch is the chosen workspace: a new empty folder the host makes when the message is sent, never a project (`NewSessionModel+Scratch.swift`).
+    public internal(set) var scratch = false
     public var agent: String?
     /// What the chosen agent offers (models, reasoning, access), as the host listed it before any session; empty while it is being asked,
     /// when the host cannot say, or when it failed: the selects then say what they will hold.

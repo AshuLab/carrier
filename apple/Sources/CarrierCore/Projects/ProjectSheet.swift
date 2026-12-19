@@ -63,11 +63,21 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         case existingProject(ProjectRow)
         /// A GitHub repository to clone: `owner/name`, and the parent folder chosen for this clone only (nil: the projects folder, which the host knows).
         case cloneRepo(repo: String, parent: String?)
+        /// Scratch (docs/adr/sessions/0105), a new empty folder that is no project: New session's chooser lists it first, for a host that offers it.
+        case scratch
 
         /// Whether the result is a GitHub repository (its detail is a description, not a path).
         public var isRepository: Bool {
             if case .cloneRepo = self { return true }
             return false
+        }
+
+        /// Whether the result's detail is a path, which is drawn in monospace and cut in the middle; a repository's and Scratch's are words.
+        public var detailIsPath: Bool {
+            switch self {
+            case .addPath, .existingProject: true
+            case .cloneRepo, .scratch: false
+            }
         }
     }
 
@@ -122,6 +132,7 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         case .addPath(let path): path
         case .existingProject(let row): row.path
         case .cloneRepo(let repo, _): repo
+        case .scratch: ""
         }
     }
 }

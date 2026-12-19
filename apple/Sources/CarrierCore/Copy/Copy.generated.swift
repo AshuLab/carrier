@@ -6438,6 +6438,10 @@ public enum Copy {
         String(localized: "newSessionProjectNote \(folder)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func newSessionScratchNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "newSessionScratchNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func newSessionStepDownload(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionStepDownload", bundle: bundle ?? carrierResources, locale: locale)
     }

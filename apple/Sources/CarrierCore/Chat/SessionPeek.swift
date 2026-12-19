@@ -37,7 +37,7 @@ public struct SessionPeek: Equatable {
 }
 
 public func sessionPeek(_ row: SessionRow, now: Date, bundle: Bundle? = nil, locale: Locale = .current) -> SessionPeek {
-    let place = row.branch == nil ? Copy.sessionBaseFolder(bundle: bundle, locale: locale) : Copy.chatPeekWorktreeOf(workspace: row.workspace, bundle: bundle, locale: locale)
+    let place = row.place.folderWords(bundle: bundle, locale: locale) ?? Copy.chatPeekWorktreeOf(workspace: row.workspace, bundle: bundle, locale: locale)
     var facts = [SessionPeek.Fact(label: Copy.chatPeekWhere(bundle: bundle, locale: locale), value: place)]
     if let branch = row.branch {
         let cut = row.branchFrom.flatMap { $0.isEmpty ? nil : Copy.chatPeekCutFrom(branch: $0, bundle: bundle, locale: locale) }

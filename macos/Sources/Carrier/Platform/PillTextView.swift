@@ -6,7 +6,8 @@ import SwiftUI
 /// The text view: it shows the placeholder, pastes and copies plain text, and counts positions the way the plain text does, where a pill
 /// is the `/name` it stands for and a card of a pasted text is its block.
 final class PillTextView: NSTextView {
-    var placeholder = ""
+    /// A changed placeholder is drawn at once: nothing else repaints the box when only the words over it change (a workspace was chosen).
+    var placeholder = "" { didSet { if placeholder != oldValue { needsDisplay = true } } }
 
     /// Whether the edits of the box may now touch the fences of a block: the box's own writing of them (the language picked, a block opened or taken away).
     var allowsFenceEdits = false

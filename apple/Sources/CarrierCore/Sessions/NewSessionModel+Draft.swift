@@ -69,6 +69,7 @@ extension NewSessionModel {
         case .folder(let path): await choose(folder: path)
         case .repo(let name): await choose(repo: name)
         case .newProject(let name): choose(newProject: name)
+        case .scratch: keepScratch()
         }
         // the plan's text goes first and what was already written stays under it, as `editQueued` does; the files stay with their text
         // a quote the message started with is the line over the box again, not raw `> ` lines in it

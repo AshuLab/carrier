@@ -14,6 +14,8 @@ Such a session is disposable, and what it leaves is disposable too.
 
 A scratch session is a user session with a `scratch` flag on its row, a new additive column; its workspace stays a plain folder, so everything that reads a folder reads it unchanged.
 The host makes its folder empty when the first message is sent, in the preparation like for any session ([0018](0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)), `<Carrier folder>/sessions/scratch/<uuid v4>`, with no git, and never gives it to a second session.
+So a scratch session is never forked (a fork would work in its folder and lose it with the source), and a plan that names a folder under `sessions/scratch` is refused.
+A pass of the clock removes a folder there that no session points at, which a failed delete or a crash leaves.
 The way in opens the New session page with its workspace set to Scratch and makes nothing on the machine, so a page left unsent leaves no folder.
 The preparation does not register that folder as a project, and `checkProjectFolder` refuses `sessions/scratch` as well, so the rule holds in two places.
 The folder goes with the session when it is deleted, by the person or by the clock, as a worktree's does ([0014](../projects/0014-a-session-worktree-lives-in-carriers-home-and-dies-with-its-session.md)), and it is deleted with whatever it holds: neither the person's delete nor the clock spares unsaved work, which [0019](0019-sessions-age-by-the-clock-and-an-automatic-delete-never-removes-unsaved-work.md) does for a worktree.
@@ -47,6 +49,6 @@ The person did not want it, and what is worth keeping belongs in a project from 
 
 Deleting or aging out a scratch session deletes its files with no question, so the files of one are never the only copy of something that matters.
 A scratch folder is a folder and not a sandbox: an agent in it can leave it, as in any session.
-A host older than this one has no scratch sessions, so a client shows the way in only for a host that says it has them (the hello, as `usage` is).
+A host older than this one has no scratch sessions, so a client shows the way in only for a host that says it has them (its `offers`, [0079](../server/0079-a-host-says-its-own-models-and-accounts.md)).
 The disk a scratch folder holds is bounded by the delete age.
 The Mac and the iPhone show it the same, from the server's row and the rules of the shared package; the iPhone offers it as the first project of each server that says it has scratch sessions.

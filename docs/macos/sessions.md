@@ -51,7 +51,10 @@ As it lands the Archive's row takes the hit: a dip of 3 pt with a spring back, a
 A refusal of the host before the row is let go keeps the row where it was.
 Settings' preview draws the row without the buttons.
 Settings > Sidebar's preview shows three rows (idle, Done, Needs you); Reset of that page also clears the remembered width (`Preference.sidebarWidth`), which the window reads at launch.
-A "Base folder" session says it with a folder mark, as a worktree's branch has its own. A scratch session says "Scratch folder" with the same mark, in the sidebar row, the Sessions page row, the Archive row and the hover card's Where fact alike: they all read `SessionRow.place`, which branches on the row's `scratch` flag (`SessionPlace.folderWords`), so none of them says "Base folder" for it. Its `workspace` reads "Scratch" and, by workspace, its rows are a "Scratch" group first after Pinned (told apart from a project called Scratch by the row's `scratch` flag, `SessionGroup.scratch`, not by the title); by age and by state they mix with the rest. On the Archive page it is tagged "Scratch" and never "Kept because its worktree has unsaved work".
+A "Base folder" session says it with a folder mark, as a worktree's branch has its own.
+A scratch session says "Scratch folder" with the same mark, in the sidebar row, the Sessions page row, the Archive row and the hover card's Where fact alike: they all read `SessionRow.place`, which branches on the row's `scratch` flag (`SessionPlace.folderWords`), so none of them says "Base folder" for it.
+Its `workspace` reads "Scratch" and, by workspace, its rows are a "Scratch" group first after Pinned (told apart from a project called Scratch by the row's `scratch` flag, `SessionGroup.scratch`, not by the title); by age and by state they mix with the rest.
+On the Archive page it is tagged "Scratch" and never "Kept because its worktree has unsaved work".
 
 ### Ways into a scratch session
 

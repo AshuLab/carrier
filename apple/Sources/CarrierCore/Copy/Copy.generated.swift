@@ -19003,6 +19003,74 @@ public enum Copy {
         String(localized: "phoneRefusalOk", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneNewSessionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionRecent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNoProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNoProjects", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNoMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNoMatch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNoServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNoServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionChipWorktree(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionChipWorktree \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionWriteTitle(project: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionWriteTitle \(project)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionWriteLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionWriteLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionBranchTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionBranchTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNameLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNameLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionStartsFrom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionStartsFrom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionSending(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionSending", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMessagePlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMessagePlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMessageStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMessageStop", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAgentModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAgentModel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAgentChip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAgentChip", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneNothingSnoozedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNothingSnoozedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

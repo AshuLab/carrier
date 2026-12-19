@@ -1,0 +1,123 @@
+import Foundation
+import Testing
+
+@testable import CarrierCore
+
+// The phone's new session end to end, on the fixture servers of the iPhone app (`ios/Carrier/Fixtures/hosts.json`) read through the same connections the app holds: the project picker across servers, the draft of a project on its own
+// server, what sending makes, and that the new session reaches the list by the server's change notice.
+
+private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier/Fixtures").path
+
+private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
+    for _ in 0..<6000 {
+        if await done() { return true }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return false
+}
+
+private final class Readers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var links: [ServiceAddress: SessionsLink] = [:]
+    func link(for address: ServiceAddress) -> SessionsLink {
+        lock.withLock {
+            if let known = links[address] { return known }
+            let made = SessionsLink(address: address, pace: { 0.02 }, looking: { true }, safety: { _ in 20 }, log: { _ in })
+            links[address] = made
+            return made
+        }
+    }
+}
+
+@MainActor private final class Rig {
+    let fixtureHosts: FixtureHosts
+    let hosts: HostConnections
+    let picker: NewSessionPicker
+    private let scratch = NSTemporaryDirectory() + "carrier-new-session-phone-\(UUID().uuidString)"
+
+    init() throws {
+        let registry = ServerRegistry(file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
+        fixtureHosts = try FixtureHosts(plan: FixtureHosts.Plan(fixtures: phoneFixtures), registry: registry, down: false, reading: false)
+        let readers = Readers()
+        hosts = HostConnections(registry: registry, links: { readers.link(for: $0) })
+        picker = NewSessionPicker(connections: hosts, log: { _ in }, bundle: english.bundle, locale: english.locale)
+        hosts.start()
+    }
+
+    func stop() {
+        picker.stop()
+        hosts.stop()
+        fixtureHosts.stop()
+        try? FileManager.default.removeItem(atPath: scratch)
+    }
+
+    func project(_ name: String, on server: String) throws -> PickerProject {
+        try #require(picker.sections.first { $0.name == server }?.projects.first { $0.row.name == name })
+    }
+}
+
+@MainActor @Test func theProjectsOfEveryServerThatAnswersAreListedByServerAndThoseThatDoNotAreNotPickable() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let sections = rig.picker.sections
+    #expect(sections.map(\.name) == ["Mac Studio", "Work Mac", "build-box", "Home server"])
+    #expect(sections[0].projects.map(\.row.name).sorted() == ["api-core", "carrier", "scheduler", "storefront", "web"])
+    #expect(sections[1].projects.map(\.row.name).sorted() == ["billing", "docs", "web"])
+    // the one that does not answer and the one that asks for a token are listed by their state, with nothing to pick
+    #expect(sections[2...].allSatisfy { $0.answers == false && $0.projects.isEmpty })
+    // the search goes across servers; the sessions of the fixture say which project a session worked in last
+    rig.picker.query = "web"
+    #expect(rig.picker.sections.flatMap(\.projects).map(\.hostName).sorted() == ["Mac Studio", "Work Mac"])
+    rig.picker.query = ""
+    #expect(recentProjects(rig.picker.sections).isEmpty == false)
+}
+
+@MainActor @Test func aDraftStartsOnTheServerOfItsProjectWithTheBranchAndTheAgentTheMacDecidesAndSendingMakesTheSessionThereAndTheListSeesIt() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let draft = try #require(rig.picker.draft(for: carrier))
+    await draft.load()
+    await draft.loadOptions()
+    #expect(draft.hostId == carrier.host && draft.folder == "/Users/dev/carrier" && draft.agent == "claude")
+    // the folder is a repository on main with uncommitted files: the base folder, the chip says its branch, and the agent chip its model and reasoning
+    #expect(draft.worktree == false && draft.branchChip == BranchChip(title: "main", worktree: false) && draft.warning != nil)
+    #expect(draft.agentChip == ["Opus 5.5", "High"])
+    // a worktree from the branch asked for, and a model with its own reasoning levels
+    await draft.useWorktree(true)
+    #expect(draft.branchChip?.title == "Worktree · origin/main")
+    draft.choose(option: "model", value: "haiku")
+    #expect(draft.agentChip == ["Haiku 5.5"])
+    // nothing exists on the server until the message is sent
+    let connection = try #require(rig.hosts.connection(for: carrier.host))
+    let before = connection.sessions?.active.count ?? 0
+    #expect(draft.canSend == false)
+    draft.text = "Check why the feed jumps"
+    #expect(draft.canSend)
+    let id = try #require(await draft.send())
+    // the server tells the change and the list holds the session, working, in a worktree of the project
+    #expect(await until { connection.sessions?.active.contains { $0.id == id } == true })
+    #expect((connection.sessions?.active.count ?? 0) == before + 1)
+    let made = try #require(connection.sessions?.active.first { $0.id == id })
+    #expect(made.agent == "claude" && made.folder.contains("worktrees/carrier/"))
+    #expect(draft.text == "" && draft.refusal == nil)
+}
+
+@MainActor @Test func aServerThatRefusesTheSessionIsSaidInItsWordsAndTheDraftKeepsTheMessage() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let billing = try rig.project("billing", on: "Work Mac")
+    let draft = try #require(rig.picker.draft(for: billing))
+    await draft.load()
+    await draft.loadOptions()
+    draft.text = "Fix the invoice rounding"
+    #expect(await draft.send() == nil)
+    #expect(draft.refusal?.shown(bundle: english.bundle, locale: english.locale).contains("cannot be read") == true)
+    #expect(draft.text == "Fix the invoice rounding" && draft.sending == false)
+}

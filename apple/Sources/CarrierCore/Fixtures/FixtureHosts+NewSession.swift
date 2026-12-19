@@ -1,0 +1,101 @@
+import Foundation
+
+// What a fixture host (FixtureHosts) answers for a new session, from its entry of `hosts.json`: `projects` (each a project entry with its `path`, `name` and `repo`, and `isGit`; one with `refuseOpen` refuses
+// the session with those words), and `workspaces` (what the host says a folder is, by path; one that is not there is a folder that is not a git repository). The agents are the entry's `offers`. In memory and small:
+// the point is to walk the phone's flow with no server, not to be one.
+
+enum FixtureNewSession {
+    private static let names = ["brave-marine-aiur", "keen-ghost-char", "swift-zealot-tarsonis"]
+
+    static func line(_ id: Int, _ data: Any) -> String {
+        let body = (try? JSONSerialization.data(withJSONObject: ["id": id, "ok": true, "data": data] as [String: Any], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) }
+        return body ?? #"{"id":\#(id),"ok":false,"error":"internal error","code":"request.internal","params":{}}"#
+    }
+
+    static func refused(_ id: Int, _ code: String, _ words: String) -> String {
+        let body = (try? JSONSerialization.data(withJSONObject: ["id": id, "ok": false, "error": words, "code": code, "params": [String: String]()] as [String: Any], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) }
+        return body ?? #"{"id":\#(id),"ok":false,"error":"internal error","code":"request.internal","params":{}}"#
+    }
+
+    /// The offer of an agent: the models it lists (each with the reasoning levels it takes), the reasoning, and what it may do without asking, from the careful to the free.
+    static func offer(_ agent: String) -> [String: Any] {
+        func values(_ pairs: [(String, String)]) -> [[String: Any]] { pairs.map { ["id": $0.0, "label": $0.1] } }
+        guard agent.hasPrefix("codex") else {
+            let models: [[String: Any]] = [
+                ["id": "opus", "label": "Opus 5.5", "detail": "Most capable", "efforts": ["low", "medium", "high", "max"], "defaultEffort": "high"],
+                ["id": "sonnet", "label": "Sonnet 5.5", "detail": "Fast", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
+                ["id": "haiku", "label": "Haiku 5.5", "efforts": [String]()],
+            ]
+            return ["options": [
+                ["id": "model", "label": "Model", "values": models, "current": "opus"],
+                ["id": "effort", "label": "Effort", "values": values([("low", "low"), ("medium", "medium"), ("high", "high"), ("max", "max")]), "current": "high"],
+                ["id": "permissionMode", "label": "Permissions", "values": values([("default", "Ask"), ("acceptEdits", "Accept edits"), ("plan", "Plan"), ("dontAsk", "Don't ask")]), "current": "default"],
+            ] as [[String: Any]], "commands": [Any]()]
+        }
+        let models: [[String: Any]] = [
+            ["id": "gpt-5.5", "label": "GPT-5.5", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
+            ["id": "gpt-5.5-mini", "label": "GPT-5.5 mini", "efforts": [String]()],
+        ]
+        return ["options": [
+            ["id": "model", "label": "Model", "values": models, "current": "gpt-5.5"],
+            ["id": "effort", "label": "Effort", "values": values([("low", "low"), ("medium", "medium"), ("high", "high")]), "current": "medium"],
+            ["id": "approvalPolicy", "label": "Approvals", "values": values([("untrusted", "Untrusted"), ("on-request", "On request"), ("never", "Never")]), "current": "untrusted"],
+            ["id": "sandbox", "label": "Sandbox", "values": values([("read-only", "Read only"), ("workspace-write", "Workspace write"), ("danger-full-access", "Full access")]), "current": "workspace-write"],
+        ] as [[String: Any]], "commands": [Any]()]
+    }
+
+    /// The reply to a read of a new session's draft; `suggested` is how many names were asked for before.
+    static func reply(_ command: String, id: Int, request: [String: Any], book: [String: Any], agents: [[String: Any]], suggested: Int) -> String {
+        let workspaces = book["workspaces"] as? [String: [String: Any]] ?? [:]
+        switch command {
+        case "agents":
+            return line(id, agents)
+        case "agentOptions":
+            return line(id, offer(request["agent"] as? String ?? ""))
+        case "listProjects":
+            let projects = (book["projects"] as? [[String: Any]] ?? []).map { project -> [String: Any] in
+                var listed = project
+                listed["refuseOpen"] = nil
+                listed["origin"] = project["origin"] ?? "cloned"
+                listed["status"] = "ok"
+                listed["isGit"] = project["isGit"] ?? true
+                listed["repo"] = project["repo"] ?? NSNull()
+                return listed
+            }
+            return line(id, ["rev": "fixture-\(projects.count)", "projects": projects])
+        case "workspace", "fetch":
+            guard let folder = request["folder"] as? String else { return refused(id, "request.invalid", "invalid request") }
+            // `fetchedAgo` is how long before now the host fetched, so "Fetched 3 minutes ago" stays true whenever the fixture runs
+            var known = workspaces[folder]
+            if let ago = known?["fetchedAgo"] as? Int { known?["fetchedAgo"] = nil; known?["fetchedAt"] = Int(Date().timeIntervalSince1970 * 1000) - ago }
+            return line(id, known ?? ["folder": folder, "git": false, "bare": false, "linkedWorktree": false, "repo": NSNull(), "branch": NSNull(), "defaultBranch": NSNull(), "dirty": 0, "branches": [Any](), "fetchedAt": NSNull()])
+        case "suggestName":
+            return line(id, ["name": names[suggested % names.count]])
+        default:
+            let name = request["name"] as? String ?? ""
+            return line(id, name.isEmpty ? ["valid": false, "free": false, "reason": "The name is empty"] : ["valid": true, "free": true])
+        }
+    }
+
+    /// The session a plan opens, started and working with its first message; refused as the host does for an agent it does not list or cannot run, and for a project that says it cannot be opened.
+    static func session(for plan: [String: Any], book: [String: Any], agents: [[String: Any]], id requested: Int) -> (session: [String: Any]?, refusal: String) {
+        let place = plan["workspace"] as? [String: Any]
+        guard let folder = place?["folder"] as? String, let agent = plan["agent"] as? String, let text = plan["text"] as? String else { return (nil, refused(requested, "request.invalid", "invalid request")) }
+        guard let chosen = agents.first(where: { $0["name"] as? String == agent }) else { return (nil, refused(requested, "agent.unknown", "There is no chat agent named \"\(agent)\"")) }
+        guard chosen["found"] as? Bool == true else { return (nil, refused(requested, "agent.notFound", "The agent \"\(agent)\" is not found on this machine")) }
+        if let why = (book["projects"] as? [[String: Any]])?.first(where: { $0["path"] as? String == folder })?["refuseOpen"] as? String { return (nil, refused(requested, "folder.unreadable", why)) }
+        let now = Int(Date().timeIntervalSince1970 * 1000)
+        var session: [String: Any] = [
+            "id": UUID().uuidString.lowercased(), "agent": agent, "harness": chosen["harness"] as? String ?? agent, "folder": folder, "workspace": ["kind": "folder"],
+            "title": String(text.prefix(48)), "nativeId": "n-\(now)", "state": "working", "createdAt": now, "lastActiveAt": now, "archived": false, "live": true,
+        ]
+        // a worktree is cut from the plan's `branch`, and `worktree` carries its name
+        if let worktree = plan["worktree"] as? [String: Any], let from = plan["branch"] as? String {
+            let name = worktree["name"] as? String ?? names[0]
+            let path = "/Users/dev/.carrier/worktrees/\((folder as NSString).lastPathComponent)/\(name)"
+            session["folder"] = path
+            session["workspace"] = ["kind": "worktree", "base": folder, "branch": "carrier/\(name)", "from": from, "path": path]
+        }
+        return (session, "")
+    }
+}

@@ -40,6 +40,15 @@ private func data(_ value: Any?) throws -> Data { try JSONSerialization.data(wit
     #expect(silent.hasFoundAccount(ofHarness: "agy") == false)
 }
 
+@Test func theGoldenReplyOfOffersSaysTheHostHasScratchSessionsAndAnOlderHostsOffersReadAsNone() throws {
+    let offers = try JSONDecoder().decode(OffersReply.self, from: try data((try golden()["reply"] as? [String: Any])?["data"])).offers
+    #expect(offers.scratch)
+    // a host before scratch sessions leaves the field out, which is none; so does a host that says it false
+    let older = try JSONDecoder().decode(OffersReply.self, from: Data(#"{"rev":"r","agents":[],"accounts":[]}"#.utf8)).offers
+    #expect(older.scratch == false && HostOffers(rev: "r").scratch == false)
+    #expect(try JSONDecoder().decode(OffersReply.self, from: Data(#"{"rev":"r","scratch":false,"agents":[],"accounts":[]}"#.utf8)).offers.scratch == false)
+}
+
 private func harnessGolden() throws -> [String: Any] {
     let url = testPaths().fixtures.appendingPathComponent("chat-harness-models.json")
     return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])

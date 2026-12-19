@@ -49,7 +49,7 @@ import { createChangeHub } from './changes.ts';
 import { watchFolder } from './file-watch.ts';
 import { projectsRev } from './projects-rev.ts';
 import { engineConfigRev } from './engine-config-rev.ts';
-import { accountsOffered, contentRevision, type OffersReply } from './offers.ts';
+import { accountsOffered, contentRevision, type OffersReply, offersDigest } from './offers.ts';
 import { MODELS_LIMIT_MS, ModelsRunFailed, parseAgyModels, runModels, type HarnessModelsHarness, type HarnessModelsReply } from './harness-models.ts';
 import { resolveAgentBinary } from './group.ts';
 import { createSessionData } from './session-data.ts';
@@ -1786,14 +1786,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    */
   const offers = (): OffersReply => {
     const accounts = readAccounts();
-    return { rev: digestOf(accounts), agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
+    return { rev: digestOf(accounts), scratch: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
   };
 
   /** Whether an account's binary is there: its own `command`, else its harness's on the PATH. */
   const accountFound = ({ command, harness }: Providers[string]) => binaryFound(command ?? harness);
 
-  /** What decides the offers, digested: the agents the host chose, the accounts whole and whether each binary is found. */
-  const digestOf = (providers: Providers) => contentRevision({ chosen: listed(), accounts: providers, agents: listAgents(providers), found: Object.fromEntries(Object.entries(providers).map(([name, account]) => [name, accountFound(account)])) });
+  /** What decides the offers, digested: the agents the host chose, the accounts whole, whether each binary is found and that the host has scratch sessions. */
+  const digestOf = (providers: Providers) => offersDigest({ chosen: listed(), accounts: providers, agents: listAgents(providers), found: Object.fromEntries(Object.entries(providers).map(([name, account]) => [name, accountFound(account)])) });
 
   /** The revision `offers` answers, and one for a wrong `providers.json` (why it is wrong), so fixing the file changes it. Never throws: the change hub asks it after a write. */
   const offersRev = (): string => {

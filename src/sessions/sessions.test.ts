@@ -17,6 +17,7 @@ import { capabilities } from './mcp/capabilities.ts';
 import { McpSessionRegistry, startMcpServer } from './mcp.ts';
 import { mcpTools } from './mcp/tools.ts';
 import type { ChangeNotice } from './changes.ts';
+import { contentRevision, offersDigest } from './offers.ts';
 import { chmodSync } from 'node:fs';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
 
@@ -360,6 +361,17 @@ test('offers answers the agents and the accounts with the name and look each has
   expect(claude.opened).toEqual([]);
   writeProviders({ claude: { harness: 'claude', colour: 'red' } });
   expect(() => sessions.offers()).toThrow(/providers\.claude/);
+});
+
+test('offers says the host has scratch sessions, and that is part of the revision, so a client that kept the answer of a host before it asks again', () => {
+  writeProviders({ claude: { harness: 'claude' } });
+  const { sessions } = setup();
+  const reply = sessions.offers();
+  expect(reply.scratch).toBe(true);
+  // `scratch` is part of what the revision digests: the same inputs without it digest to another revision, and the host's own is the one with it
+  const content = { chosen: [{ name: 'claude', account: 'claude' }, { name: 'codex', account: 'codex' }], accounts: { claude: { harness: 'claude' } }, agents: reply.agents, found: { claude: true } };
+  expect(offersDigest(content)).not.toBe(contentRevision(content));
+  expect(reply.rev).toBe(offersDigest(content));
 });
 
 test('the revision of a providers.json that does not match is its own and the fix changes it; the hub that asks for it never throws', () => {

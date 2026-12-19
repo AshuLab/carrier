@@ -1,9 +1,8 @@
-#if os(macOS) // macOS only: it holds an `NSImage` and writes to `NSPasteboard`
 import CarrierCore
 import SwiftUI
 
 /// A fenced block of an agent's message: the language by name (or the file it is from) over the code, coloured by what each piece is. A diff
-/// tints its added and removed lines, a shell session greys its prompts, and Copy, which shows when the pointer is over the block, takes
+/// tints its added and removed lines, a shell session greys its prompts, and Copy, which shows when the pointer is over the block on the Mac and always on the iPhone, takes
 /// what can be pasted. Numbers show from five lines, a block of more than 25 folds under Show more lines, and long lines scroll sideways
 /// or wrap, as the monospace settings say. The language, the pieces of the code, the lines of a diff, the words Copy takes and the settings are
 /// values the area gives (`CodeBlockView(language:file:code:)`); the piece draws them. A block with a `diagram` shows its image in
@@ -28,7 +27,7 @@ public struct CodeBlockView: View {
 
     /// What a diagram block shows beside its code: a drawn image (with an action to open it large) or why there is none.
     public enum Diagram {
-        case image(NSImage, expand: () -> Void)
+        case image(PlatformImage, expand: () -> Void)
         case failed(String)
     }
 
@@ -140,13 +139,13 @@ public struct CodeBlockView: View {
     }
 
     /// The drawing at its own size, or smaller to fit; a click shows it large.
-    private func picture(_ image: NSImage, expand: @escaping () -> Void) -> some View {
-        Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+    private func picture(_ image: PlatformImage, expand: @escaping () -> Void) -> some View {
+        Image(platform: image).resizable().aspectRatio(contentMode: .fit)
             .frame(maxWidth: image.size.width, maxHeight: min(image.size.height, Self.drawingHeight))
             .frame(maxWidth: .infinity).padding(Tokens.Space.s14)
             .contentShape(Rectangle())
             .onTapGesture(perform: expand)
-            .accessibilityLabel(image.accessibilityDescription ?? name)
+            .accessibilityLabel(image.accessibleName ?? name)
     }
 
     @ViewBuilder private var content: some View {
@@ -239,7 +238,7 @@ public struct CodeBlockView: View {
     private var foldButton: some View {
         Button { withAnimation(.smooth(duration: 0.2)) { expanded.toggle() } } label: {
             Text(expanded ? Copy.pieceFoldShowLess() : Copy.pieceFoldShowMore(count: lines.count - foldAfter))
-                .scaledFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s8).contentShape(Rectangle())
+                .scaledFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s8).fingerTall().contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .background(Color.primary.opacity(0.04))
@@ -307,24 +306,31 @@ private enum CodeColors {
     }
 }
 
-/// The block's copy button: an icon that shows with the pointer over the block, and a green check for a moment once it copied.
+/// The block's copy button: an icon that shows with the pointer over the block (always on the iPhone, where there is no pointer and the target is 44 pt),
+/// and a green check for a moment once it copied.
 private struct CodeCopyButton: View {
     let text: String
     let visible: Bool
     @State private var copied = false
 
     var body: some View {
-        IconButton(icon: copied ? .check : .copy, name: Copy.pieceCopyCode()) {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
+        let copy = {
+            copyToPasteboard(text)
             copied = true
             Task {
                 try? await Task.sleep(for: .seconds(1.5))
                 copied = false
             }
         }
-        .foregroundStyle(copied ? Color.green : Color.primary)
-        .opacity(visible || copied ? 1 : 0)
+        #if os(iOS) // iOS only: no hover to show it, and a finger needs 44 pt
+        Button(action: copy) { Glyph(copied ? .check : .copy, size: 14).frame(width: 44, height: 44).contentShape(Rectangle()) }
+            .buttonStyle(.carrier(.bare))
+            .foregroundStyle(copied ? Color.green : Color.primary)
+            .accessibilityLabel(Copy.pieceCopyCode())
+        #else
+        IconButton(icon: copied ? .check : .copy, name: Copy.pieceCopyCode(), action: copy)
+            .foregroundStyle(copied ? Color.green : Color.primary)
+            .opacity(visible || copied ? 1 : 0)
+        #endif
     }
 }
-#endif

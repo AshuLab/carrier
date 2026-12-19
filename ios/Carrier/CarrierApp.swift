@@ -5,11 +5,17 @@ import SwiftUI
 @main
 struct CarrierApp: App {
     @State private var servers = PhoneServers()
+    @State private var lock = AppLock()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
+            // the content is not drawn while locked, and the cover window (`LockWindow`) is above it and any sheet
             Root(servers: servers).themed()
+                .opacity(lock.locked ? 0 : 1)
+                .accessibilityHidden(lock.locked)
+                .background(LockInstaller(lock: lock))
+                .environment(lock)
         }
         // the WebSocket does not survive the background: the hosts are let go on leaving and read again, at once, on coming back
         .onChange(of: phase, initial: true) { servers.connections.foreground(phase != .background) }

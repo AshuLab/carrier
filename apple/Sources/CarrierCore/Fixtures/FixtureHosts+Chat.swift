@@ -1,0 +1,236 @@
+import Foundation
+
+// What a fixture host (FixtureHosts) answers for a session's conversation, so the phone's chat frame can be walked with no server: `events`, `send`, `interrupt`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation`. In memory and small: the
+// point is to see a turn open and end, a message held and sent, a preparation that runs, fails and is tried again, and a session another device deletes.
+// A session of `hosts.json` says what its chat does with the fields of its entry: `state` `working` is a turn that ends after `fixtureTurn` seconds (3 by default) from the first read of it; `preparation` `running` or `failed` is a session being prepared, the failed one
+// at its worktree step; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it.
+
+final class FixtureChats: @unchecked Sendable {
+    private struct Chat {
+        var events: [[String: Any]]
+        var preparation: String?
+        var turn: Bool
+        var progress: String?
+        var options: [String: String] = [:]
+    }
+
+    private let lock = NSLock()
+    private var chats: [String: Chat] = [:]
+    /// The session's entry in the host's list, as it is now.
+    private let session: (String) -> [String: Any]?
+    /// Changes fields of the session's entry (a `nil` value takes the field away) and tells whoever follows the list.
+    private let update: (String, [String: Any?]) -> Void
+    /// Takes the session out of the list and tells whoever follows it.
+    private let delete: (String) -> Void
+    /// Tells the connections that follow the session (`subscribe` with its id) that it changed, with the id of its last event.
+    private let announce: (String, Int) -> Void
+
+    init(session: @escaping (String) -> [String: Any]?, update: @escaping (String, [String: Any?]) -> Void, delete: @escaping (String) -> Void, announce: @escaping (String, Int) -> Void) {
+        self.session = session
+        self.update = update
+        self.delete = delete
+        self.announce = announce
+    }
+
+    /// The id of the last event of a session's conversation, 0 for one with none yet: what a subscriber is answered with.
+    func cursor(of id: String) -> Int { lock.withLock { chats[id]?.events.last?["id"] as? Int ?? 0 } }
+
+    private func told(_ id: String) { announce(id, cursor(of: id)) }
+
+    /// A number of seconds from the entry of `hosts.json`, whether it was written as a whole number or not.
+    private static func seconds(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }
+
+    private static func now() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
+
+    private static func event(_ events: [[String: Any]], _ fields: [String: Any]) -> [String: Any] {
+        var made = fields
+        made["id"] = (events.last?["id"] as? Int ?? 0) + 1
+        made["at"] = now()
+        return made
+    }
+
+    /// The conversation of a session as its entry sets it up, made the first time it is read.
+    private func chat(of id: String, _ listed: [String: Any]) -> Chat {
+        let title = listed["title"] as? String ?? "Session"
+        var chat = Chat(events: [], preparation: listed["preparation"] as? String, turn: false)
+        switch chat.preparation {
+        case "failed":
+            chat.events = [
+                Self.event([], ["kind": "step", "step": "fetch", "status": "done"]),
+            ]
+            chat.events.append(Self.event(chat.events, ["kind": "step", "step": "worktree", "status": "failed", "detail": "The \(title.lowercased().replacingOccurrences(of: " ", with: "-")) branch already exists in another worktree. Pick another name or delete that worktree."]))
+        case "running":
+            chat.events = [Self.event([], ["kind": "step", "step": "fetch", "status": "done"])]
+            chat.events.append(Self.event(chat.events, ["kind": "step", "step": "worktree", "status": "running"]))
+            chat.progress = "Receiving objects:  63% (1234/1960)"
+        default:
+            chat.events = [Self.event([], ["kind": "user", "text": title])]
+            if listed["state"] as? String == "working" {
+                chat.turn = true
+                chat.events.append(Self.event(chat.events, ["kind": "assistant", "text": "I am reading the code first."]))
+                endTurn(of: id, after: Self.seconds(listed["fixtureTurn"]) ?? 3)
+            } else {
+                chat.events.append(Self.event(chat.events, ["kind": "assistant", "text": "Done. Nothing else is open."]))
+            }
+        }
+        if let after = Self.seconds(listed["fixtureDeleteAfter"]) {
+            DispatchQueue.global().asyncAfter(deadline: .now() + after) { [self] in
+                delete(id)
+                told(id)
+            }
+        }
+        return chat
+    }
+
+    /// The turn closes `seconds` from now: the agent answers and the session is idle.
+    private func endTurn(of id: String, after seconds: Double, reply: String = "Done. This is the answer of the fixture.") {
+        DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [self] in
+            let ended = lock.withLock { () -> Bool in
+                guard var held = chats[id], held.turn else { return false }
+                held.events.append(Self.event(held.events, ["kind": "assistant", "text": reply]))
+                held.turn = false
+                chats[id] = held
+                return true
+            }
+            if ended {
+                update(id, ["state": "idle", "lastActiveAt": Self.now()])
+                told(id)
+            }
+        }
+    }
+
+    /// The reply to a request of a conversation; nil for any other request.
+    func reply(_ command: String, id requested: Int, request: [String: Any]) -> String? {
+        guard ["events", "send", "interrupt", "setOption", "switchAgent", "retryPreparation", "cancelPreparation"].contains(command) else { return nil }
+        guard let id = request["sessionId"] as? String, let listed = session(id) else { return FixtureNewSession.refused(requested, "session.unknown", "There is no such session") }
+        switch command {
+        case "events": return events(requested, id, listed, request)
+        case "send": return send(requested, id, listed, request["text"] as? String ?? "")
+        case "interrupt":
+            let was = lock.withLock { () -> Bool in
+                guard var held = chats[id], held.turn else { return false }
+                held.turn = false
+                chats[id] = held
+                return true
+            }
+            if was {
+                update(id, ["state": "idle", "lastActiveAt": Self.now()])
+                told(id)
+            }
+            return FixtureNewSession.line(requested, [String: Any]())
+        case "setOption": return setOption(requested, id, listed, request)
+        case "switchAgent": return switchAgent(requested, id, listed, request["agent"] as? String ?? "")
+        case "retryPreparation": return retry(requested, id)
+        default: return cancel(requested, id, listed)
+        }
+    }
+
+    private func events(_ requested: Int, _ id: String, _ listed: [String: Any], _ request: [String: Any]) -> String {
+        let after = request["after"] as? Int ?? 0
+        let limit = min(max(request["limit"] as? Int ?? 200, 1), 200)
+        let held = lock.withLock { () -> Chat in
+            if let held = chats[id] { return held }
+            let made = chat(of: id, listed)
+            chats[id] = made
+            return made
+        }
+        let eventId = { (event: [String: Any]) in event["id"] as? Int ?? 0 }
+        let page: [[String: Any]]
+        if let before = request["before"] {
+            page = Array(held.events.filter { eventId($0) < (before as? Int ?? Int.max) }.suffix(limit))
+        } else {
+            page = Array(held.events.filter { eventId($0) > after }.prefix(limit))
+        }
+        let agent = listed["agent"] as? String ?? "claude"
+        var options = FixtureNewSession.offer(agent)["options"] as? [[String: Any]] ?? []
+        for at in options.indices { if let value = held.options[options[at]["id"] as? String ?? ""] { options[at]["current"] = value } }
+        var summary: [String: Any] = ["state": listed["state"] as? String ?? "idle", "turn": held.turn || held.preparation != nil, "agent": agent, "live": listed["live"] as? Bool ?? true, "archived": listed["archived"] as? Bool ?? false, "title": listed["title"] as? String ?? ""]
+        if let folder = listed["folder"] as? String { summary["folder"] = folder }
+        if let preparation = held.preparation { summary["preparation"] = preparation }
+        var reply: [String: Any] = [
+            "events": page, "cursor": page.last.map(eventId) ?? after, "more": false, "dbId": "fixture-db", "streaming": ["id": 0, "from": 0, "text": ""] as [String: Any],
+            "approvals": [Any](), "options": options, "commands": [Any](), "session": summary,
+        ]
+        if let progress = held.progress, held.preparation == "running" { reply["progress"] = progress }
+        return FixtureNewSession.line(requested, reply)
+    }
+
+    private func send(_ requested: Int, _ id: String, _ listed: [String: Any], _ text: String) -> String {
+        let sent = lock.withLock { () -> Bool in
+            guard var held = chats[id], held.turn == false, held.preparation == nil else { return false }
+            held.events.append(Self.event(held.events, ["kind": "user", "text": text]))
+            held.turn = true
+            chats[id] = held
+            return true
+        }
+        guard sent else { return FixtureNewSession.refused(requested, "session.busy", "The agent is still answering") }
+        update(id, ["state": "working", "lastActiveAt": Self.now()])
+        told(id)
+        endTurn(of: id, after: Self.seconds(listed["fixtureTurn"]) ?? 3)
+        return FixtureNewSession.line(requested, [String: Any]())
+    }
+
+    private func setOption(_ requested: Int, _ id: String, _ listed: [String: Any], _ request: [String: Any]) -> String {
+        let options = FixtureNewSession.offer(listed["agent"] as? String ?? "claude")["options"] as? [[String: Any]] ?? []
+        guard let option = request["option"] as? String, let value = request["value"] as? String, let offered = options.first(where: { $0["id"] as? String == option }) else {
+            return FixtureNewSession.refused(requested, "session.option.unknown", "This agent has no such option")
+        }
+        guard (offered["values"] as? [[String: Any]] ?? []).contains(where: { $0["id"] as? String == value }) else {
+            return FixtureNewSession.refused(requested, "session.option.valueUnknown", "The agent does not offer that value for \(option)")
+        }
+        lock.withLock { chats[id]?.options[option] = value }
+        return FixtureNewSession.line(requested, [String: Any]())
+    }
+
+    private func switchAgent(_ requested: Int, _ id: String, _ listed: [String: Any], _ agent: String) -> String {
+        let state = listed["state"] as? String ?? "idle"
+        guard state == "idle" else { return FixtureNewSession.refused(requested, "session.switchAgent.busy", "This session is working; interrupt it or wait, then switch its agent") }
+        let harness = agent.hasPrefix("codex") ? "codex" : "claude"
+        lock.withLock {
+            guard var held = chats[id] else { return }
+            held.options = [:]
+            chats[id] = held
+        }
+        update(id, ["agent": agent, "harness": harness])
+        return FixtureNewSession.line(requested, ["session": ["id": id, "agent": agent, "harness": harness, "state": "idle"], "options": [Any]()] as [String: Any])
+    }
+
+    /// Try again: the failed step runs again, and two seconds on the preparation ends and the agent starts on the first message.
+    private func retry(_ requested: Int, _ id: String) -> String {
+        let started = lock.withLock { () -> Bool in
+            guard var held = chats[id], held.preparation == "failed" else { return false }
+            held.preparation = "running"
+            held.events.append(Self.event(held.events, ["kind": "step", "step": "worktree", "status": "running"]))
+            chats[id] = held
+            return true
+        }
+        guard started else { return FixtureNewSession.refused(requested, "session.retry.notFailed", "This session is not in a failed preparation, so there is nothing to try again") }
+        update(id, ["preparation": "running"])
+        told(id)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [self] in
+            lock.withLock {
+                guard var held = chats[id] else { return }
+                for step in ["worktree", "agent"] { held.events.append(Self.event(held.events, ["kind": "step", "step": step, "status": "done"])) }
+                held.events.append(Self.event(held.events, ["kind": "user", "text": session(id)?["title"] as? String ?? "Session"]))
+                held.preparation = nil
+                held.turn = true
+                chats[id] = held
+            }
+            update(id, ["preparation": nil, "state": "working", "lastActiveAt": Self.now()])
+            told(id)
+            endTurn(of: id, after: 3)
+        }
+        return FixtureNewSession.line(requested, [String: Any]())
+    }
+
+    /// Cancel: the session is deleted and the plan it was started with comes back, for the draft.
+    private func cancel(_ requested: Int, _ id: String, _ listed: [String: Any]) -> String {
+        guard lock.withLock({ chats[id]?.preparation }) != nil else { return FixtureNewSession.refused(requested, "session.cancel.notPreparing", "This session is not being prepared, so there is nothing to cancel") }
+        lock.withLock { chats[id] = nil }
+        delete(id)
+        let plan: [String: Any] = [
+            "workspace": ["kind": "folder", "folder": listed["folder"] as? String ?? "/"] as [String: Any], "agent": listed["agent"] as? String ?? "claude", "text": listed["title"] as? String ?? "", "options": [String: String](),
+        ]
+        return FixtureNewSession.line(requested, ["plan": plan])
+    }
+}

@@ -16,6 +16,8 @@ struct SessionsScreen: View {
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
     @State private var newSession = false
+    /// What the stack shows over the list: the folders and the chat of a session.
+    @State private var path = NavigationPath()
 
     init(servers: PhoneServers) {
         self.servers = servers
@@ -23,6 +25,13 @@ struct SessionsScreen: View {
     }
 
     enum Folder: Hashable { case snoozed, archive }
+
+    /// Fixture mode's `--fixture-session <title>`: opens that session's chat once the list has it.
+    private func openFixtureSession() async {
+        guard servers.fixtureMode, let title = servers.script.session else { return }
+        for _ in 0..<100 where list.rows.contains(where: { $0.title == title }) == false && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        if let row = list.rows.first(where: { $0.title == title }) { path.append(row.key) }
+    }
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
@@ -32,8 +41,9 @@ struct SessionsScreen: View {
     }
 
     var body: some View {
-        NavigationStack { screen }
+        NavigationStack(path: $path) { screen }
             .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
+            .task { await openFixtureSession() }
             .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
             .sheet(isPresented: $showServers) { ServersView(servers: servers, opening: serverToOpen).themed() }
     }
@@ -64,6 +74,7 @@ struct SessionsScreen: View {
                     .accessibilityLabel(Copy.phoneNewSessionTitle())
             }
         }
+        .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list) }
         .navigationDestination(for: Folder.self) { folder in
             switch folder {
             case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, showServers: { openServers() })
@@ -155,10 +166,14 @@ struct SessionsScreen: View {
         }
     }
 
-    /// The rows of a group, each with its swipes and its menu. A row opens nothing yet: the chat comes later.
+    /// The rows of a group, each opening its session and with its swipes and its menu.
     private func rows(_ rows: [SessionRow], showsWorkspace: Bool, showsHost: Bool, now: Date, note: ((SessionRow) -> String?)? = nil) -> some View {
         ForEach(rows, id: \.key) { row in
-            SessionRowView(row: row, showsWorkspace: showsWorkspace, host: showsHost ? list.hosts.first { $0.id == row.host } : nil, now: now, note: note?(row))
+            Button { path.append(row.key) } label: {
+                SessionRowView(row: row, showsWorkspace: showsWorkspace, host: showsHost ? list.hosts.first { $0.id == row.host } : nil, now: now, note: note?(row))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     Button { list.pin(row.key, row.pinned == false) } label: {
                         Label(row.pinned ? Copy.sessionUnpin() : Copy.sessionPin(), systemImage: row.pinned ? "pin.slash" : "pin")

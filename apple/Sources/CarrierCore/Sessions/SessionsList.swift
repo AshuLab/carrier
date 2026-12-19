@@ -30,6 +30,8 @@ public struct SessionQuestion: Identifiable {
     public private(set) var archivedCount = 0
     /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
     public private(set) var reading = true
+    /// The servers whose list was read: a session of one of them that its list does not have any more is gone.
+    private var readHosts: Set<String> = []
     /// The servers the person hid from the list (`ServerRecord.hidden`, the Servers view's "Hide from Sessions"), by server id; their sessions are left out.
     public var hidden: Set<String> { Set(hosts.filter(\.hidden).map(\.id)) }
     /// What the person has folded: kept on the device, by server id.
@@ -53,6 +55,8 @@ public struct SessionQuestion: Identifiable {
     @ObservationIgnored private var workOrder = WorkingOrder()
     /// The time last asked of the server as seen, for each session (ms): a `seen` is asked once, and a server that refuses it is not asked again.
     @ObservationIgnored private var seenSent: [SessionKey: Int] = [:]
+    /// The session open on screen (`open`): read as it moves, so it is seen once its turn ended and never reads unread meanwhile.
+    @ObservationIgnored private var viewing: SessionKey?
     @ObservationIgnored private var owedSeen: [(key: SessionKey, at: Date)] = []
     @ObservationIgnored private var seenDrain: Task<Void, Never>?
     @ObservationIgnored private var wake: Task<Void, Never>?
@@ -240,11 +244,30 @@ public struct SessionQuestion: Identifiable {
         Task { [actions] in _ = await actions.snooze(key, until: nil) }
     }
 
+    /// Whether another device deleted the session: its server's list was read and does not have it. A server that has not answered, or that is hidden from the list, says nothing of it.
+    public func isGone(_ key: SessionKey) -> Bool {
+        readHosts.contains(key.host) && hidden.contains(key.host) == false && rows.contains { $0.key == key } == false
+    }
+
+    /// The person opens a session: it is seen as it moves from now on, and a row that read unread stops at once.
+    public func open(_ key: SessionKey) {
+        viewing = key
+        refresh()
+    }
+
+    /// The person leaves the session: what it did up to now is seen. Only the session that is open leaves, so a screen that closes after another opened does not undo it.
+    public func leave(_ key: SessionKey) {
+        guard viewing == key else { return }
+        viewing = nil
+        sendOwedSeen(hostRows.values.flatMap { $0 }, leaving: key)
+        refresh()
+    }
+
     /// The `seen` the servers are owed (`seenToSend`): not the person's doing, so a refusal is not told.
-    private func sendOwedSeen(_ rows: [SessionRow]) {
+    private func sendOwedSeen(_ rows: [SessionRow], leaving: SessionKey? = nil) {
         let present = Set(rows.map(\.key))
         if seenSent.keys.contains(where: { present.contains($0) == false }) { seenSent = seenSent.filter { present.contains($0.key) } }
-        for (key, at) in seenToSend(rows, viewing: nil, sent: seenSent) {
+        for (key, at) in seenToSend(rows, viewing: viewing, leaving: leaving, sent: seenSent) {
             seenSent[key] = at.epochMilliseconds
             show(.seen(at), on: key, redraw: false)
             owedSeen.append((key, at))
@@ -276,6 +299,7 @@ public struct SessionQuestion: Identifiable {
         let listed = hosts.flatMap { hostRows[$0.id] ?? [] }
         var rows = listed
         workOrder.apply(to: &rows)
+        if let viewing, let at = rows.firstIndex(where: { $0.key == viewing }) { rows[at].unread = false }
         // a session the person just archived is drawn archived before the server's list says so
         actions.settle(listed)
         let leaving = actions.archiving
@@ -289,6 +313,7 @@ public struct SessionQuestion: Identifiable {
             if leaving.contains(key) { rows[index].archived = true }
         }
         sendOwedSeen(rows)
+        if readHosts != Set(hostRows.keys) { readHosts = Set(hostRows.keys) }
         scheduleWake(holding.values.min())
         let visible = rows.filter { hidden.contains($0.host) == false }
         self.rows = visible

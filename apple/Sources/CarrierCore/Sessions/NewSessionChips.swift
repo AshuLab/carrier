@@ -52,3 +52,18 @@ public func agentTabs(_ agents: [AgentChoice], offers: HostOffers? = nil, bundle
             note: agent.note(bundle: bundle, locale: locale))
     }
 }
+
+extension ConversationModel {
+    /// The agent chip of an open session, worded as the new session's: the model (the agent's own name until it lists one), the reasoning and the access when it is freer than the careful value.
+    /// An agent only picked, which the next message switches to, is the one it names.
+    public func agentChip(bundle: Bundle? = nil, locale: Locale = .current) -> [String] {
+        let menu = composerMenu(shownOptions, bundle: bundle, locale: locale)
+        return [menu.pillModel ?? pendingAgent ?? agent, menu.pillReasoning, menu.accessFlag].compactMap { $0 }.filter { $0.isEmpty == false }
+    }
+
+    /// The tabs of the agent sheet: the agents the session could switch to, else its own alone (a host that lists none, or the first answer not yet read).
+    public func agentTabs(offers: HostOffers? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> [AgentTab] {
+        let choices = switchTargets.isEmpty ? (agent.isEmpty ? [] : [AgentChoice(name: agent, harness: offers?.harness(of: agent) ?? agent, available: true)]) : switchTargets
+        return CarrierCore.agentTabs(choices, offers: offers, bundle: bundle, locale: locale)
+    }
+}

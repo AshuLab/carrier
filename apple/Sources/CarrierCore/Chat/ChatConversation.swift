@@ -46,8 +46,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored var rowStates: [String: FeedRowState] = [:]
     /// Whether there is something to draw: the cache's events, else the host's first answer; until then the view is loading, not empty.
     public internal(set) var loaded = false
-    /// Whether the host has answered once; `loaded` can come before, from the cache.
-    @ObservationIgnored var answered = false
+    /// Whether the host has answered once; `loaded` can come before, from the cache. A view that shows the cache's state says it is catching up until this holds.
+    public internal(set) var answered = false
+    /// The host says the session does not exist: it was deleted from another device. The conversation stops reading it, and what it holds stays as the last state.
+    public internal(set) var gone = false
     /// Whether the session has events older than the first one held (the cache's, or the host's): scrolling up reads them (`loadOlder`).
     public internal(set) var hasOlder = false
     /// The session's file in the cache and the database it belongs to; nil with no cache folder, or before the cache has anything of it.
@@ -325,6 +327,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         repeat {
             await poll()
             await follow()
+            if gone { return }
         } while await rest()
     }
 

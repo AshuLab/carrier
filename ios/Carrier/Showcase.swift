@@ -7,6 +7,7 @@ struct Showcase: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
     @State private var open = true
+    @State private var opened: Set<String> = []
 
     var body: some View {
         ScrollView {
@@ -28,10 +29,27 @@ struct Showcase: View {
                         Text("working ring").scaledFont(12).foregroundStyle(.secondary)
                     }
                 }
-                section("Card") {
-                    FoldCard(label: "Tool calls", open: open, toggle: { open.toggle() }, status: .done, summary: "2 steps", title: "Read the files") {
-                        FoldCardRow(.call(label: "Read", subject: "CarrierApp.swift"), node: .icon(.file)) {}
-                        FoldCardRow(.thought("Checking the pieces"), node: .thought) {}
+                section("Cards") {
+                    VStack(spacing: Tokens.Space.s8) {
+                        FoldCard(label: "Tool calls", open: open, toggle: { open.toggle() }, status: .done, summary: "2 steps", title: "Read the files") {
+                            FoldCardRow(.call(label: "Read", subject: "CarrierApp.swift"), node: .icon(.file), result: "37 lines") {}
+                            FoldCardRow(.thought("Checking the pieces"), node: .thought) {}
+                        }
+                        card("worked", title: "Worked", summary: "8 steps", time: .fixed(ms: 17_000)) {
+                            FoldCardRow(.thought("The line has to be as tall as a finger, and the words must not move when the group opens."), node: .thought)
+                            FoldCardRow(.call(label: "Bash", subject: "pnpm test --filter carrier"), node: .icon(.terminal), result: "done")
+                            FoldCardRow(.call(label: "Read", subject: "src/login.ts"), node: .icon(.file), result: "failed", failed: true)
+                        }
+                        .foldAccessory {
+                            AvatarGroup([AppIcon.sparkles, .terminal, .file], id: \.self, max: 4, size: AvatarSize(LogMetrics.node), shape: .circle, label: "Kinds of step", fill: .soft(.primary, opacity: 0.14)) { icon in
+                                Avatar(size: AvatarSize(LogMetrics.node), shape: .circle, fill: .soft(.primary, opacity: 0.14)) { _ in Glyph(icon, size: LogMetrics.nodeGlyph, bold: true) }
+                            }
+                        }
+                        card("failed", title: "Worked", summary: "18 steps", alert: "1 failed", time: .fixed(ms: 125_000)) {
+                            FoldCardRow(.call(label: "Bash", subject: "pnpm build"), node: .icon(.terminal), result: "failed", failed: true)
+                        }
+                        FoldCard(label: "Working", open: false, toggle: {}, status: .running, summary: "· step 14", time: .fixed(ms: 12_000), live: FoldLive(), title: "Running pnpm test") { EmptyView() }
+                        FoldCard(label: "Needs you", open: false, toggle: {}, status: .thinking, summary: "· step 3", live: FoldLive(waiting: true), title: "Waiting for your answer") { EmptyView() }
                     }
                 }
                 section("Animations") {
@@ -51,6 +69,10 @@ struct Showcase: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .themedWindowBackground()
+    }
+
+    private func card<Content: View>(_ key: String, title: String, summary: String, alert: String? = nil, time: FoldTime, @ViewBuilder content: () -> Content) -> FoldCard<Content> {
+        FoldCard(label: title, open: opened.contains(key), toggle: { if opened.insert(key).inserted == false { opened.remove(key) } }, summary: summary, alert: alert, time: time, title: title, content: content)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

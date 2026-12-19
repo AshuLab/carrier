@@ -24,54 +24,39 @@ struct DelegationCard: View {
 
     var body: some View {
         let badge = badge
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            line(badge)
-            if let problem = reach.problem, problem.isEmpty == false {
-                Text(problem).scaledFont(12).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s8)
-            }
-            if open { detail }
-        }
-        .padding(.horizontal, Tokens.Space.s10)
-        .workCard()
-    }
-
-    private func toggle() { flipCard { (actions.model?.state(ofRow: rowId) ?? local).choice = !open } }
-
-    // MARK: the line
-
-    private func line(_ badge: (account: String, words: String)?) -> some View {
-        HStack(spacing: Tokens.Space.s10) {
-            Button(action: toggle) {
-                HStack(spacing: Tokens.Space.s10) {
-                    Glyph(reach.action == .created ? .messages : .cpu, size: 12).foregroundStyle(.secondary).frame(width: 16, height: 16)
-                    Text(reach.kindWords()).scaledFont(12.5, weight: .semibold).fixedSize()
-                    if let badge {
-                        Badge {
-                            HStack(spacing: Tokens.Space.s4) {
-                                AccountMark(account: badge.account, host: host, size: 11)
-                                Text(badge.words).lineLimit(1)
-                            }
-                        }
-                        .fixedSize()
+        var card = FoldCard(
+            label: [reach.kindWords(), reach.firstLine, badge?.words, reach.problem == nil ? reach.whereWords() : nil].compactMap { $0 }.joined(separator: ", "),
+            open: open, toggle: toggle,
+            status: .mark(reach.action == .created ? .messages : .cpu, .quiet), summary: reach.firstLine,
+            title: reach.kindWords()
+        ) { detail }
+        if let badge {
+            card = card.foldAccessory {
+                Badge {
+                    HStack(spacing: Tokens.Space.s4) {
+                        AccountMark(account: badge.account, host: host, size: 11)
+                        Text(badge.words).lineLimit(1)
                     }
-                    Text(reach.firstLine).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: Tokens.Space.s8)
-                    CardChevron(open: open, width: 16)
                 }
-                .contentShape(Rectangle())
+                .fixedSize()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel([reach.kindWords(), reach.firstLine, badge?.words, reach.whereWords()].compactMap { $0 }.joined(separator: ", "))
-            .accessibilityValue(open ? Copy.chatReachOpened() : Copy.chatReachFolded())
-            .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
-            if let id = reach.action == .created ? reach.sessionId : reach.childId {
+        }
+        // a refused call says so under the line, folded or not
+        if let problem = reach.problem, problem.isEmpty == false {
+            card = card.foldFooter {
+                Text(problem).scaledFont(12).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, Tokens.Space.s28)
+            }
+        }
+        if let id = reach.action == .created ? reach.sessionId : reach.childId {
+            card = card.foldAction {
                 IconButton(icon: .arrowUpRight, name: reach.action == .created ? Copy.chatCreatedSessionOpensHint() : Copy.chatProviderRunOpensHint(), size: .mini) { actions.open(id) }
             }
         }
-        .scaledFont(12, weight: .medium)
-        .frame(height: 30)
+        return card
     }
+
+    private func toggle() { flipCard { (actions.model?.state(ofRow: rowId) ?? local).choice = !open } }
 
     // MARK: what is under it
 
@@ -89,7 +74,7 @@ struct DelegationCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s10)
+        .padding(.leading, Tokens.Space.s28)
     }
 
     @ViewBuilder private func section(_ title: String, _ words: String) -> some View {

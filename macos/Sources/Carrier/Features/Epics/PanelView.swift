@@ -211,7 +211,7 @@ struct PanelView: View {
                         } else if shell.selection == .newSession {
                             NewSessionView(model: model.newSession, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
                         } else if case .session(let key) = shell.selection {
-                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run, forked: { shell.selection = .session($0) }) { plan in
+                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run, forked: { shell.selection = .session($0) }, newSession: { model.startNewSession(quoting: $1, from: $0) }) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(key)

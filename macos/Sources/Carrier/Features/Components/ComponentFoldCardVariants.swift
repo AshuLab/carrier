@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The fold card's page: the cases of the feed that draw it, each made of the same card and rows, and the three that move (a run, a preparation, a delegation).
+/// The fold card's page: each card of the feed that draws it, made of the same card and rows, and the ones that move (a run, a preparation).
 struct ComponentFoldCardVariants: View {
     var body: some View {
         ComponentSection("1 · a tool group — folded and open, with its kinds of step as the accessory") {
@@ -47,31 +47,49 @@ struct ComponentFoldCardVariants: View {
             }
         }
         ComponentSection("2 · a run that goes — folded: the glow, the words that roll, the timers and the end all happen on its one line") {
-            ComponentSample("live:, titleKey:, time: .running(since:, turnSince:) — press the buttons to take it through a run", width: componentColumn * 2 + Tokens.Space.s20) {
+            ComponentSample("live:, titleKey:, time: .live — press the buttons to take it through a run", width: componentColumn * 2 + Tokens.Space.s20) {
                 LiveRun().padding(Tokens.Space.s10)
             }
         }
-        ComponentSection("3 · the preparation of a session — foldTrailing (Cancel) and foldFooter (the notice, Try again)") {
+        ComponentSection("3 · the preparation of a session — foldAction (Cancel) and foldFooter (the notice, Try again)") {
             ComponentSample("open and not foldable while it goes; it folds once it is done", width: componentColumn * 2 + Tokens.Space.s20) {
                 Preparation().padding(Tokens.Space.s10)
             }
         }
-        ComponentSection("4 · a delegation — a row of its own for each agent, with its own state") {
-            ComponentSample("one agent: the line itself, opening to the task") {
+        ComponentSection("4 · what the agent handed over (DelegationCard) — a kind mark, a badge for another agent, the first line, the arrow that opens it") {
+            ComponentSample("status: .mark(icon, .quiet), foldAccessory { Badge }, foldAction { IconButton }") {
                 Folding { open, toggle in
-                    FoldCard(label: Copy.chatDelegationTitle(), open: open, toggle: toggle, status: .done, summary: sample(.detail), time: .fixed(ms: 64_000), title: Copy.chatDelegationTitle()) {
-                        Text(sample(.longDetail)).scaledFont(12).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s6)
+                    FoldCard(label: Copy.chatHandOverSession(), open: open, toggle: toggle, status: .mark(.messages, .quiet), summary: sample(.row), title: Copy.chatHandOverSession()) {
+                        VStack(alignment: .leading, spacing: Tokens.Space.s4) {
+                            Text(Copy.chatDelegationTask()).sectionLabel()
+                            Text(sample(.longDetail)).scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            Text(Copy.chatHandOverWhere()).sectionLabel().padding(.top, Tokens.Space.s4)
+                            Text(Copy.chatHandOverWhereSession()).scaledFont(12).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s28)
                     }
-                    .foldAccessory { Badge(sample(.tag)) }
+                    .foldAccessory { Badge(sample(.tag)).fixedSize() }
+                    .foldAction { IconButton(icon: .arrowUpRight, name: sample(.show), size: .mini) {} }
                 }
                 .padding(Tokens.Space.s10)
             }
-            ComponentSample("several: pick what the agents are doing", width: componentColumn * 2 + Tokens.Space.s20) {
-                Delegation().padding(Tokens.Space.s10)
+            ComponentSample("a refused call: foldFooter says so under the line, folded or not") {
+                Folding { open, toggle in
+                    FoldCard(label: Copy.chatHandOverRun(), open: open, toggle: toggle, status: .mark(.cpu, .quiet), summary: sample(.row), title: Copy.chatHandOverRun()) {
+                        Text(Copy.chatHandOverRunsOn()).sectionLabel().frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s28)
+                    }
+                    .foldFooter { Text(sample(.saveFailed)).scaledFont(12).foregroundStyle(.red).padding(.leading, Tokens.Space.s28) }
+                }
+                .padding(Tokens.Space.s10)
             }
         }
-        ComponentSection("5 · a result") {
-            ComponentSample("status: .mark(icon, tone) — the card's own mark, and its evidence") {
+        ComponentSection("5 · what came back (HandBackRow) — open until it is folded; the state's mark is the lead") {
+            ComponentSample("status: .done") { handBack(.done, Copy.chatHandBackAnswered()) }
+            ComponentSample("status: .failed") { handBack(.failed, sample(.failed)) }
+            ComponentSample("status: .waiting") { handBack(.waiting, Copy.chatDelegationNeedsYou()) }
+        }
+        ComponentSection("6 · a session's result — a mark of the card's own, the verdict as the summary or, when it is bad, as the alert") {
+            ComponentSample("status: .mark(.checkCircle, .good), summary: \"· verdict\"") {
                 Folding { open, toggle in
                     FoldCard(label: sample(.title), open: open, toggle: toggle, status: .mark(.checkCircle, .good), summary: "· \(sample(.value))", title: sample(.title)) {
                         Text(sample(.longDetail)).codeFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s6).padding(.bottom, Tokens.Space.s4)
@@ -79,30 +97,58 @@ struct ComponentFoldCardVariants: View {
                 }
                 .padding(Tokens.Space.s10)
             }
-            ComponentSample("a warning mark") {
-                FoldCard(label: sample(.title), open: false, foldable: false, toggle: {}, status: .mark(.warning, .warning), title: sample(.title)) { EmptyView() }
-                    .padding(Tokens.Space.s10)
+            ComponentSample("status: .mark(.warning, .warning), alert, foldFooter for the reason") {
+                Folding { open, toggle in
+                    FoldCard(label: sample(.title), open: open, toggle: toggle, status: .mark(.warning, .warning), alert: sample(.value), title: sample(.title)) {
+                        Text(sample(.longDetail)).codeFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s6)
+                    }
+                    .foldFooter {
+                        Text(sample(.longError)).scaledFont(12).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
+                            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.orange.opacity(0.14)))
+                    }
+                }
+                .padding(Tokens.Space.s10)
             }
         }
-        ComponentSection("6 · the rows (FoldCardRow) — a call, a thought, a step and a task") {
+        ComponentSection("7 · the rows (FoldCardRow) — a call, a thought and a step") {
             ComponentSample("call: label, subject, result — and the same failed") {
                 VStack(spacing: Tokens.Space.none) {
                     FoldCardRow(.call(label: "Bash", subject: "pnpm test --filter carrier"), node: .icon(StepKind.shell.icon), result: "done")
                     FoldCardRow(.call(label: "Read", subject: "/Users/vemec/…/src/sessions/instructions.ts"), node: .icon(StepKind.read.icon), result: "37 lines")
                     FoldCardRow(.call(label: "Skill", subject: "solve:ship"), node: .icon(StepKind.skill.icon), result: "Launching skill: solve:ship")
-                    FoldCardRow(.call(label: "Bash", subject: "python3 - <<'EOF'"), node: .failed, result: "failed", state: .failed)
+                    FoldCardRow(.call(label: "Bash", subject: "python3 - <<'EOF'"), node: .icon(StepKind.shell.icon), result: "failed", failed: true)
                 }
                 .padding(Tokens.Space.s10)
             }
-            ComponentSample("thought (two lines, all of it when opened) and step") {
+            ComponentSample("call on a session: foldRowSubject { link }, and one that goes") {
+                VStack(spacing: Tokens.Space.none) {
+                    FoldCardRow(.call(label: "Read", subject: ""), node: .icon(StepKind.read.icon), result: "3 messages")
+                        .foldRowSubject { Button {} label: { Text(sample(.row)).fontWeight(.semibold).lineLimit(1) }.buttonStyle(.carrier(.link)).frame(maxWidth: .infinity, alignment: .leading) }
+                    FoldCardRow(.call(label: "Bash", subject: "pnpm build"), node: .running)
+                }
+                .padding(Tokens.Space.s10)
+            }
+            ComponentSample("thought (two lines, all when opened) and step") {
                 VStack(spacing: Tokens.Space.none) {
                     Folding { open, toggle in FoldCardRow(.thought(sample(.longDetail) + " " + sample(.longDetail)), node: .thought, open: open, toggle: toggle) { EmptyView() } }
                     FoldCardRow(.step(sample(.row)), node: .icon(.gitBranch))
-                    FoldCardRow(.step(sample(.row)), node: .running, state: .live)
+                    FoldCardRow(.step(sample(.row)), node: .running)
+                    FoldCardRow(.step(sample(.row)), node: .failed, failed: true)
                 }
                 .padding(Tokens.Space.s10)
             }
         }
+    }
+
+    private func handBack(_ status: FoldStatus, _ words: String) -> some View {
+        Folding(open: true) { open, toggle in
+            FoldCard(label: words, open: open, toggle: toggle, status: status, summary: sample(.row), title: words) {
+                Text(sample(.longDetail)).scaledFont(12).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s28)
+            }
+            .foldAction { IconButton(icon: .arrowUpRight, name: sample(.show), size: .mini) {} }
+        }
+        .padding(Tokens.Space.s10)
     }
 
     private func kinds(_ kinds: [StepKind]) -> some View {
@@ -192,7 +238,7 @@ private struct LiveRun: View {
                 label: running ? (step.words ?? Copy.chatToolThinking()) : Copy.chatGroupWorked(), open: open, toggle: { open.toggle() },
                 status: phase == .failed ? .failed : running ? (callSince == nil ? .thinking : .running) : .none,
                 summary: running ? Copy.chatToolStep(count: count) : Copy.chatSummarySteps(count: count - 13),
-                time: running ? .running(since: callSince, turnSince: turnSince, slowAfterMs: slowCallMs) : .fixed(ms: (endedAt ?? nowMs()) - turnSince),
+                time: running ? .live { now in timer(now) } : .fixed(ms: (endedAt ?? nowMs()) - turnSince),
                 live: running ? FoldLive(waiting: phase == .waiting) : nil,
                 titleKey: titleKey,
                 titleView: { title },
@@ -228,6 +274,14 @@ private struct LiveRun: View {
                 if let words = step.words { Text(words).scaledFont(12.5, weight: .semibold).foregroundStyle(.secondary).lineLimit(1).modifier(Shimmer(active: true)) }
             }
         }
+    }
+
+    /// What the line reads: the call's own time beside the turn's while that is longer, amber when the call is slow.
+    private func timer(_ now: Int) -> LiveTimer {
+        let turn = max(0, now - turnSince)
+        guard let callSince else { return LiveTimer(primaryMs: turn, turnMs: nil, slow: false) }
+        let own = max(0, now - callSince)
+        return LiveTimer(primaryMs: own, turnMs: turn > own ? turn : nil, slow: own > slowCallMs)
     }
 
     private func advance() {
@@ -273,11 +327,11 @@ private struct Preparation: View {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
                 ForEach(Array(Self.steps.prefix(shown).enumerated()), id: \.offset) { index, words in
                     let last = index == shown - 1
-                    FoldCardRow(.step(words), node: last && phase == .going ? .running : last && phase == .failed ? .failed : .icon(.gitBranch), state: last && phase == .failed ? .failed : .normal)
+                    FoldCardRow(.step(words), node: last && phase == .going ? .running : last && phase == .failed ? .failed : .icon(.gitBranch), failed: last && phase == .failed)
                 }
             }
         }
-        .foldTrailing { if phase == .going { Button(Copy.epicsCancel()) { phase = .failed }.buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary) } }
+        .foldAction { if phase == .going { Button(Copy.epicsCancel()) { phase = .failed }.buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary) } }
         .foldFooter {
             if phase == .failed {
                 VStack(alignment: .leading, spacing: Tokens.Space.s6) {
@@ -287,44 +341,6 @@ private struct Preparation: View {
                 .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
         }
-    }
-}
-
-/// A delegation to several agents: the line sums them up, and a row says where each is.
-private struct Delegation: View {
-    enum Agent: String, CaseIterable { case working, needsYou, done, failed }
-    private static let scenarios: [(name: String, states: [Agent])] = [
-        ("All working", [.working, .working, .working]), ("One needs you", [.working, .needsYou, .working]),
-        ("One done", [.done, .working, .working]), ("One failed", [.done, .failed, .working]), ("All done", [.done, .done, .done])]
-
-    @State private var scenario = 1
-    @State private var open = true
-
-    private var states: [Agent] { Self.scenarios[scenario].states }
-    private var running: Bool { states.contains(.working) || states.contains(.needsYou) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-            Picker("", selection: $scenario) { ForEach(Self.scenarios.indices, id: \.self) { Text(Self.scenarios[$0].name).tag($0) } }
-                .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 420)
-            FoldCard(
-                label: Copy.chatDelegationTitle(), open: open, toggle: { open.toggle() },
-                status: states.contains(.needsYou) ? .waiting : states.contains(.working) ? .running : states.contains(.failed) ? .failed : .done,
-                summary: Copy.chatDelegationAgents(count: states.count), time: .fixed(ms: 130_000), title: Copy.chatDelegationTitle()
-            ) {
-                VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                    SettingsDivider().padding(.horizontal, -Tokens.Space.s10)
-                    ForEach(Array(states.enumerated()), id: \.offset) { index, state in row(state, index) }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func row(_ state: Agent, _ index: Int) -> some View {
-        let node: FoldNode = state == .working ? .running : state == .failed ? .failed : .icon(.checkCircle)
-        FoldCardRow(.task(sample(.rowDetail)), node: node, result: state == .failed ? "Failed" : "1m 04s", tone: state == .failed ? .bad : .quiet, state: state == .working ? .live : state == .done && running ? .dimmed : state == .failed ? .failed : .normal, height: 30)
-            .foldRowAccessory { Badge(["claude-opus", "codex", "gemini"][index]) }
-            .foldRowTrailing { if state == .needsYou { Badge(Copy.chatDelegationNeedsYou(), tone: .warning).fixedSize() } }
     }
 }
 #endif

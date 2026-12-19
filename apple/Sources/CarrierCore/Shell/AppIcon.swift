@@ -115,6 +115,7 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case radioOn
     case record
     case refresh
+    case reply
     case robot
     case rotate
     case sealCheck

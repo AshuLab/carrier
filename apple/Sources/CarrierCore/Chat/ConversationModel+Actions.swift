@@ -7,8 +7,21 @@ extension ConversationModel {
     /// poll that sees the session idle delivers the held message.
     public func submit(whileWorking: WhileWorking = .queue) async {
         guard takesMessages else { return }
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else { return }
+        // the project's folder was deleted: nothing is sent, and the quote and the text stay in the box as they are
+        if quote != nil, folderGone {
+            refusal = .folderGone
+            return
+        }
+        // the feed goes to its end, wherever the person was reading (a reply is often written from an old message)
+        submits += 1
+        // a reply carries its quote at the start of the message; the line in the box is done with
+        if quote != nil {
+            text = replyMessage(quote: quote, text: text, among: shownCommands)
+            draft = text
+            quote = nil
+        }
         if busy {
             queued = text
             draft = ""
@@ -242,7 +255,7 @@ extension ConversationModel {
     public func editQueued() {
         guard let held = queued else { return }
         queued = nil
-        draft = draft.isEmpty ? held : held + "\n" + draft
+        putBack(held)
     }
 
     /// Send now on the queued message: stops the turn, and the poll that sees the agent idle delivers it.
@@ -305,6 +318,53 @@ extension ConversationModel {
             } catch {
                 _ = report(error, "stop the subagent")
             }
+        }
+    }
+}
+
+extension ConversationModel {
+    /// Reply on `words` (a selection, or the start of a message): they become the line over the box. With an agent, its tag goes first in the text, so the message hands the words to that agent
+    /// (the session's own agent runs it as a provider run, ADR 0089/0099) and what is typed after the tag says what to do with them.
+    public func reply(to words: String, asking agent: ChatAgent? = nil) {
+        quote = cutQuote(words)
+        guard let agent else { return }
+        let reference = MessageReference.agent(agent.name, token: referenceToken(name: agent.name, target: agent.name, among: picked))
+        picked = picked.filter { $0.token != reference.token } + [reference]
+        if holdsChip(reference.token, in: draft) == false { draft = reference.token + " " + draft }
+        Task { await ReferenceCatalog.of(key.host).loadOffer(agent.name) }
+    }
+
+    /// A click on the quote of a reply: finds the row it was taken from before `rowId`, takes the view there and lights the quoted words up for a moment. Nothing happens when no row before holds them.
+    public func jumpToQuote(_ quote: String, from rowId: String) {
+        guard let source = quoteSource(of: quote, before: rowId, in: rows) else { return }
+        let state = state(ofRow: source)
+        let flash = QuoteFlash(quote: quote)
+        jumpRow = source
+        jumps += 1
+        flashing?.cancel()
+        flashing = Task {
+            // the words are pointed out once the feed has gone there (its glide takes about 0.6 s)
+            try? await Task.sleep(for: .milliseconds(650))
+            state.flash = flash
+            try? await Task.sleep(for: .seconds(3))
+            // a later click on the same row has its own flash: this one is only cleared if it is still the one
+            if state.flash == flash { state.flash = nil }
+        }
+    }
+
+    /// The agents Reply offers to ask: those of the session's host that can take a delegation, other than the one the session runs.
+    public var agentsToAsk: [ChatAgent] { agentChoices(ReferenceCatalog.of(key.host).agents, query: "").filter { $0.name != agent } }
+
+    /// A message that comes back to the box (the queued one taken back to be edited, one the host refused): its quote is the line over the box again and the text is what is typed.
+    /// What is typed already stays under it.
+    func putBack(_ message: String) {
+        let split = splitQuote(message)
+        // a quote already in the box stays; the one that comes back is then left as the message was, its lines in the text
+        if quote == nil, let words = split.quote, split.rest.isEmpty == false {
+            quote = words
+            draft = draft.isEmpty ? split.rest : split.rest + "\n" + draft
+        } else {
+            draft = draft.isEmpty ? message : message + "\n" + draft
         }
     }
 }

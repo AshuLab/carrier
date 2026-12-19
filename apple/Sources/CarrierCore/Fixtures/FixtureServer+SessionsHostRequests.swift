@@ -36,6 +36,7 @@ extension FixtureServer {
         for (key, value) in known { newSession[key] = value }
         return Self.answer(id, ["settings": [
             "archiveAfterDays": age("archiveAfterDays", 15), "deleteAfterDays": age("deleteAfterDays", 30),
+            "scratchArchiveAfterDays": age("scratchArchiveAfterDays", 3), "scratchDeleteAfterDays": age("scratchDeleteAfterDays", 7),
             "worktreeStart": ["remote", "local"].contains(file["worktreeStart"] as? String ?? "") ? file["worktreeStart"]! : "remote",
             "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession,
         ]])
@@ -63,8 +64,10 @@ extension FixtureServer {
             return (days, true)
         }
         let (archive, delete) = (age("archiveAfterDays"), age("deleteAfterDays"))
-        guard archive.valid else { return refusal("archiveAfterDays", "too_small", "Too small: expected number to be >0") }
-        guard delete.valid else { return refusal("deleteAfterDays", "too_small", "Too small: expected number to be >0") }
+        let (scratchArchive, scratchDelete) = (age("scratchArchiveAfterDays"), age("scratchDeleteAfterDays"))
+        for (key, value) in [("archiveAfterDays", archive), ("deleteAfterDays", delete), ("scratchArchiveAfterDays", scratchArchive), ("scratchDeleteAfterDays", scratchDelete)] where value.valid == false {
+            return refusal(key, "too_small", "Too small: expected number to be >0")
+        }
         // an edit of `newSession` is checked field by field, as the host does, though a read only ignores a wrong one
         if let new = changes["newSession"] as? [String: Any], let wrong = Self.newSessionFields(new).wrong.first {
             return refusal("newSession" + (["agent", "model", "effort", "access", "workIn"].contains(wrong) ? ".\(wrong)" : ""), "invalid_value", "Invalid value")
@@ -72,6 +75,7 @@ extension FixtureServer {
         if let start = file["worktreeStart"], ["remote", "local"].contains(start as? String ?? "") == false { return refusal("worktreeStart", "invalid_value", "Invalid option: expected one of \"remote\"|\"local\"") }
         if let idle = file["idleCloseMinutes"], [10, 30, 60].contains(idle as? Int ?? 0) == false { return refusal("idleCloseMinutes", "invalid_union", "must be 10, 30 or 60 (minutes)") }
         if let archive = archive.days, let delete = delete.days, delete <= archive { return refusal("deleteAfterDays", "custom", "must be greater than archiveAfterDays") }
+        if let archive = scratchArchive.days, let delete = scratchDelete.days, delete <= archive { return refusal("scratchDeleteAfterDays", "custom", "must be greater than scratchArchiveAfterDays") }
         guard let data = try? JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]), (try? data.write(to: url, options: .atomic)) != nil else {
             return Self.refused(id, "request.internal", "internal error")
         }

@@ -2,12 +2,14 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Sessions tab: what a new session starts with and where it opens, when an idle one sleeps, and the two ages of the session clock (each a number of days or Never), whose footer says in dates what they do to a session left alone from today. All of it is `sessions.json` of This Mac's server (ADR 0080):
+/// The Sessions tab: what a new session starts with and where it opens, when an idle one sleeps, and the two ages of the session clock and the two of a scratch session (each a number of days or Never), whose footers say in dates what they do to a session left alone from today. All of it is `sessions.json` of This Mac's server (ADR 0080):
 /// read through the host (`getSessionsSettings`) and changed as it is made through `editSessionsSettings` (over the sessions service's socket, or `carrier config` when the host does not answer), which writes the file; the host reads it each pass, so nothing is restarted.
 /// Reset writes the defaults.
 struct SessionsTabView: View {
     @State private var saved = SessionAges()
     @State private var draft = SessionAges()
+    @State private var scratchSaved = SessionAges.scratchDefaults
+    @State private var scratchDraft = SessionAges.scratchDefaults
     /// `worktreeStart` of sessions.json, as the file says
     @State private var start = defaultWorktreeStart
     /// `newSession` of sessions.json, as the file says: what a new session opens with and where it works
@@ -29,7 +31,7 @@ struct SessionsTabView: View {
     @State private var unreadable = false
     private let catalog = ModelCatalog.thisMac
 
-    private enum Group { case newSessions, idle, ages }
+    private enum Group { case newSessions, idle, ages, scratchAges }
 
     /// What a new session opens with and where it works: the two changes the person makes in this group, written together.
     private struct NewSessionChoice: Equatable {
@@ -41,9 +43,13 @@ struct SessionsTabView: View {
 
     private var startAccessScales: [OptionScale] { accessScalesOfStart(catalog: catalog, agent: newSession.start.agent, access: newSession.start.access) }
 
-    private var unparsableFields: Set<SessionAgeField> { Set(unparsable.map { $0 == "archive" ? .archive : .delete }) }
+    private var unparsableFields: Set<SessionAgeField> { Set(unparsable.compactMap { ["archive": .archive, "delete": .delete][$0] }) }
+
+    private var scratchUnparsableFields: Set<SessionAgeField> { Set(unparsable.compactMap { ["scratch-archive": .archive, "scratch-delete": .delete][$0] }) }
 
     private var problems: [SessionAgeField: String] { sessionAgeProblems(draft, unparsable: unparsableFields) }
+
+    private var scratchProblems: [SessionAgeField: String] { sessionAgeProblems(scratchDraft, unparsable: scratchUnparsableFields) }
 
     var body: some View {
         SettingsPageBody(reset: reset) {
@@ -102,9 +108,15 @@ struct SessionsTabView: View {
                 row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsDeleteAfterDetail(), .delete, off: deleteAgeOffReason(draft), age: $draft.delete, fallback: defaultDeleteAfterDays)
             }
             .problem(failed(.ages))
+            SettingsGroup(id: "scratch-sessions", title: Copy.sessionsSettingsScratch(), footer: scratchFooter) {
+                row(id: "archive-after", Copy.sessionsSettingsArchiveAfter(), Copy.sessionsSettingsScratchArchiveAfterDetail(), .archive, off: nil, first: true, age: $scratchDraft.archive, fallback: defaultScratchArchiveAfterDays, scratch: true)
+                row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsScratchDeleteAfterDetail(), .delete, off: deleteAgeOffReason(scratchDraft), age: $scratchDraft.delete, fallback: defaultScratchDeleteAfterDays, scratch: true)
+            }
+            .problem(failed(.scratchAges))
         }
         .task { await load() }
         .onChange(of: draft) { save() }
+        .onChange(of: scratchDraft) { saveScratch() }
         .onChange(of: start) { saveStart() }
         .onChange(of: idle) { saveIdle() }
         .onChange(of: newSession) { saveNewSession() }
@@ -118,12 +130,18 @@ struct SessionsTabView: View {
         return [line, kept].compactMap { $0 }.joined(separator: " ")
     }
 
+    /// The same in dates for a scratch session, then what deleting one takes.
+    private var scratchFooter: String {
+        let line = unreadable ? nil : sessionAgesLine(scratchDraft, today: Date(), unparsable: scratchUnparsableFields)
+        return [line, Copy.sessionsSettingsScratchFooter()].compactMap { $0 }.joined(separator: " ")
+    }
+
     private func failed(_ group: Group) -> String? { failure?.group == group ? failure?.words : nil }
 
-    private func row(id: String, _ title: String, _ detail: String, _ field: SessionAgeField, off: String?, first: Bool = false, age: Binding<SessionAge>, fallback: Int) -> some View {
-        let key = field == .archive ? "archive" : "delete"
+    private func row(id: String, _ title: String, _ detail: String, _ field: SessionAgeField, off: String?, first: Bool = false, age: Binding<SessionAge>, fallback: Int, scratch: Bool = false) -> some View {
+        let key = (scratch ? "scratch-" : "") + (field == .archive ? "archive" : "delete")
         let days = Binding(get: { if case .days(let days) = age.wrappedValue { days } else { fallback } }, set: { age.wrappedValue = .days($0) })
-        return SettingsTabRow(id: id, title: title, detail: off ?? detail, first: first, problem: off == nil ? problems[field] : nil) {
+        return SettingsTabRow(id: id, title: title, detail: off ?? detail, first: first, problem: off == nil ? (scratch ? scratchProblems : problems)[field] : nil) {
             HStack(spacing: Tokens.Space.s10) {
                 if age.wrappedValue != .never {
                     NumberField(key: key, value: days, unparsable: $unparsable, parse: { Int($0) }, format: { String($0) }, step: { $0 + $1 >= 1 ? $0 + $1 : nil })
@@ -146,6 +164,7 @@ struct SessionsTabView: View {
         if unreadable == false {
             unparsable = []
             draft = SessionAges()
+            scratchDraft = SessionAges.scratchDefaults
             start = defaultWorktreeStart
             idle = defaultIdleClose
             newSession = NewSessionChoice()
@@ -158,6 +177,8 @@ struct SessionsTabView: View {
             let read = try await host.sessionsSettings()
             saved = read.ages
             draft = saved
+            scratchSaved = read.scratchAges
+            scratchDraft = scratchSaved
             start = read.defaults.worktreeStart
             idle = read.idleClose
             newSession = NewSessionChoice(start: read.defaults.start, workIn: read.defaults.workIn)
@@ -176,6 +197,12 @@ struct SessionsTabView: View {
         guard draft != saved, problems.isEmpty else { return }
         saved = draft
         send(.ages(draft), from: .ages)
+    }
+
+    private func saveScratch() {
+        guard scratchDraft != scratchSaved, scratchProblems.isEmpty else { return }
+        scratchSaved = scratchDraft
+        send(.scratchAges(scratchDraft), from: .scratchAges)
     }
 
     private func saveStart() {

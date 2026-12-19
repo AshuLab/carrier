@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   They show only for a host that has scratch sessions.
   A scratch session has a dashed tile with a pencil in the sidebar, the Sessions page and the Archive.
   It is archived and deleted on its own clock, a few days after you stop, and is never kept for unsaved work.
+  Settings › Sessions has its two ages, Archive after and Delete after, in a Scratch sessions group (3 and 7 days).
 - An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
   A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.
   The card of a created session says which project it works in.

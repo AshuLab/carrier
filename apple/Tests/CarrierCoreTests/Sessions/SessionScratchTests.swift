@@ -50,7 +50,12 @@ private func mixed() throws -> [SessionRow] {
 
 @Test func byWorkspaceScratchIsAGroupOfItsOwnFirstAfterPinnedAndAProjectCalledScratchIsAnother() throws {
     let rows = try mixed()
-    let groups = sessionGroups(rows, pinned: [SessionKey(thisMac: "zed")], bundle: english.bundle, locale: english.locale)
+    let pinned = rows.map { row in
+        var row = row
+        row.pinned = row.id == "zed"
+        return row
+    }
+    let groups = sessionGroups(pinned, bundle: english.bundle, locale: english.locale)
     #expect(groups.map(\.title) == ["Pinned", "Scratch", "api", "Scratch"])
     #expect(groups.map(\.scratch) == [false, true, false, false])
     // the flag decides, not the title: the scratch rows are in the first, the project's session in the last, and each group is newest first

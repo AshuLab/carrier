@@ -617,8 +617,6 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.sidebarSessionSort, "sidebar.sessionSort", SessionSort(rawValue: "workspace")!, .sidebar),
     row(Preference.sidebarArchiveSort, "sidebar.archiveSort", ArchiveSort(rawValue: "dateArchived")!, .sidebar),
     row(Preference.sidebarArchiveListSort, "sidebar.archiveListSort", SessionSort(rawValue: "age")!, .sidebar),
-    row(Preference.sidebarPinned, "sidebar.pinned", "", nil),
-    row(Preference.sidebarSnoozed, "sidebar.snoozed", "", nil),
     row(Preference.sidebarFoldedHosts, "sidebar.foldedHosts", "", nil),
     row(Preference.sidebarHiddenHosts, "sidebar.hiddenHosts", "", nil),
     row(Preference.sidebarHostColors, "sidebar.hostColors", "", nil),
@@ -632,7 +630,6 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.sidebarOpen, "sidebar.open", "sessions", nil),
     optionalRow(Preference.sidebarSlotsTotal, "sidebar.slotsTotal", nil, sample: 3),
     row(Preference.sidebarWidth, "sidebar.width", 360, .sidebar),
-    mapRow(Preference.sessionsSeen, "sessions.seen", nil),
     optionalRow(Preference.inspectorTab, "inspector.tab", nil, sample: InspectorTab(rawValue: "review")!),
 ]
 

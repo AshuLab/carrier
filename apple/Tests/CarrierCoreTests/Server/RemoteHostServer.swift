@@ -38,13 +38,16 @@ final class RemoteHostServer: @unchecked Sendable {
     private var usageQuotas = "[]"
     /// The id of its server that `hostInfo` says; nil is a host that never ran `carrier server`.
     private var serverId: String?
+    /// The protocol its hello says to each connection that opens from now on.
+    private var speaks: Int
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     var url: String { "ws://127.0.0.1:\(port)" }
 
     /// `subscribe` is answered (what each connection subscribed to is kept) and `notifySessions` pushes; `events` answers a session with nothing yet. Any other request is answered with an empty reply, and `deletePreview` with no previews;
     /// `requests` says what was asked of the session ids. `offers` is answered with what `setOffers` was given, its revision a digest of it; `subscribe` with `offers` is kept and `notifyOffers` pushes.
-    init(_ answer: RemoteHostAnswer, sessions: [String] = []) throws {
+    init(_ answer: RemoteHostAnswer, sessions: [String] = [], protocolVersion: Int = 3) throws {
         activeIds = sessions
+        speaks = protocolVersion
         let parameters: NWParameters
         switch answer {
         case .serving:
@@ -62,7 +65,7 @@ final class RemoteHostServer: @unchecked Sendable {
             connection.start(queue: queue)
             switch answer {
             case .serving(let version):
-                say(connection, #"{"event":"hello","protocol":2,"version":"\#(version)"}"#)
+                say(connection, #"{"event":"hello","protocol":\#(lock.withLock { speaks }),"version":"\#(version)"}"#)
                 receive(connection)
             case .status(let code):
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
@@ -76,6 +79,9 @@ final class RemoteHostServer: @unchecked Sendable {
         listener.start(queue: queue)
         guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
     }
+
+    /// The protocol the hello says from the next connection on: a server that was updated.
+    func set(protocolVersion: Int) { lock.withLock { speaks = protocolVersion } }
 
     func set(sessions: [String]) {
         lock.withLock { activeIds = sessions }
@@ -135,6 +141,8 @@ final class RemoteHostServer: @unchecked Sendable {
     /// The session ids `command` was asked of.
     func ids(of command: String) -> [String] { lock.withLock { received.filter { $0.cmd == command }.flatMap(\.ids) } }
     func asks(_ command: String) -> Int { lock.withLock { asked[command, default: 0] } }
+    /// How many connections it accepted.
+    var accepted: Int { lock.withLock { connections.count } }
     /// How many connections have asked something: every request, `hostInfo` that says the server's id included, counts.
     var connectionsAsking: Int { lock.withLock { askers.count } }
 

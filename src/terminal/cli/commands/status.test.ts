@@ -79,7 +79,7 @@ test('against an engine whose hello does not list sessions, no sessions request 
   const requests: string[] = [];
   const server: Server = createServer((socket) => {
     socket.setEncoding('utf8');
-    socket.write(`${JSON.stringify({ event: 'hello', protocol: 2, pid: 1, startedAt: 1, version: '0.0.1', capabilities: [] })}\n`);
+    socket.write(`${JSON.stringify({ event: 'hello', protocol: 3, pid: 1, startedAt: 1, version: '0.0.1', capabilities: [] })}\n`);
     socket.on('data', (chunk: string) => {
       for (const line of chunk.split('\n').filter(Boolean)) {
         const { id, cmd } = JSON.parse(line);

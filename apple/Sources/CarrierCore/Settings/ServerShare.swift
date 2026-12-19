@@ -33,6 +33,14 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
         public init(installed: Bool, loaded: Bool = false) { (self.installed, self.loaded) = (installed, loaded) }
     }
 
+    /// The server code (`ServerCode`): the address a phone reaches, and the link without the token. Nil while the server does not run or listens only on this Mac, which no phone reaches.
+    public struct Code: Decodable, Equatable, Sendable {
+        public let address: String
+        public let link: String
+
+        public init(address: String, link: String) { (self.address, self.link) = (address, link) }
+    }
+
     public let running: Bool
     public let listen: Listen?
     public let pid: Int?
@@ -43,16 +51,17 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
     public let startup: Startup?
     public let tokenFile: String
     public let tailscale: Tailscale
+    public let code: Code?
 
     public init(
-        running: Bool, listen: Listen?, pid: Int? = nil, startedAt: Double? = nil, serverId: String? = nil, version: String? = nil, startup: Startup? = nil, tokenFile: String, tailscale: Tailscale
+        running: Bool, listen: Listen?, pid: Int? = nil, startedAt: Double? = nil, serverId: String? = nil, version: String? = nil, startup: Startup? = nil, tokenFile: String, tailscale: Tailscale, code: Code? = nil
     ) {
-        (self.running, self.listen, self.pid, self.startedAt, self.serverId, self.version, self.startup, self.tokenFile, self.tailscale) = (running, listen, pid, startedAt, serverId, version, startup, tokenFile, tailscale)
+        (self.running, self.listen, self.pid, self.startedAt, self.serverId, self.version, self.startup, self.tokenFile, self.tailscale, self.code) = (running, listen, pid, startedAt, serverId, version, startup, tokenFile, tailscale, code)
     }
 
     /// The same, with the login job as given.
     public func with(startup: Startup) -> ServerShareStatus {
-        ServerShareStatus(running: running, listen: listen, pid: pid, startedAt: startedAt, serverId: serverId, version: version, startup: startup, tokenFile: tokenFile, tailscale: tailscale)
+        ServerShareStatus(running: running, listen: listen, pid: pid, startedAt: startedAt, serverId: serverId, version: version, startup: startup, tokenFile: tokenFile, tailscale: tailscale, code: code)
     }
 }
 

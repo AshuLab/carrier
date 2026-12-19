@@ -2900,6 +2900,27 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return {};
     },
 
+    /** Sets or clears the pinned mark (ADR 0103): the person's, so it is fine while the session works. */
+    pin({ sessionId, pinned }: { sessionId: string; pinned: boolean }) {
+      row(sessionId);
+      updateRow(sessionId, { pinned });
+      return {};
+    },
+
+    /** Snoozes the session until a time in ms, or clears the snooze with `null`; the clock that wakes it is the client's reading of this time. */
+    snooze({ sessionId, until }: { sessionId: string; until: number | null }) {
+      row(sessionId);
+      updateRow(sessionId, { snoozedUntil: until });
+      return {};
+    },
+
+    /** Marks the session seen at a time in ms; 0 marks it unread. What was seen never goes back otherwise: a client that read an older list does not undo what another one saw. */
+    seen({ sessionId, at }: { sessionId: string; at: number }) {
+      const { seenAt } = row(sessionId);
+      updateRow(sessionId, { seenAt: at === 0 ? 0 : Math.max(seenAt ?? 0, at) });
+      return {};
+    },
+
     /** Sets the title (first line, cut like an automatic one); fine while the session works. The first message only names an untitled session, so it never replaces this. */
     rename({ sessionId, title }: { sessionId: string; title: string }) {
       refuseChild(sessionId, 'rename');

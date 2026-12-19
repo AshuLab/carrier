@@ -1,3 +1,5 @@
+import { qrLines, serverCode } from './server-code.ts';
+
 /** What `carrier server status` says in words, from what it found. Pure: the command reads the world and this writes the page. */
 export type ServerFacts = {
   running: { pid: number; host: string; port: number; startedAt: number; serverId: string; version: string } | undefined;
@@ -7,6 +9,10 @@ export type ServerFacts = {
   logFile: string;
   tailscale: { installed: false } | { installed: true; state: string; ips: string[]; dnsName: string | null };
   now: number;
+  /** The token, only when the person asked for it in the code (`--with-token`). */
+  token?: string;
+  /** Whether the terminal draws colors: the QR is black on white then, whatever its theme. */
+  color?: boolean;
 };
 
 /** "3h 12m", "12m 5s", "40s": the two biggest units. */
@@ -46,5 +52,14 @@ export function serverStatusLines(facts: ServerFacts): string[] {
   row('Token', facts.tokenFile);
   row('Tailscale', tailscaleLine(facts.tailscale));
   row('Log', `${facts.logFile} (carrier server logs)`);
+  const code = serverCode(running, facts.tailscale, facts.token);
+  if (code === null) {
+    row('Code', 'none: it listens only on this machine, so a phone cannot reach it (`carrier server install --listen tailscale` makes it reachable)');
+    return lines;
+  }
+  lines.push('', 'Server code: scan it with Carrier on your iPhone to add this server.', ...qrLines(code.link, facts.color === true), '', code.link);
+  lines.push(facts.token === undefined
+    ? 'It has no token: a device that is not on your Tailscale account is asked for it. `carrier server status --with-token` puts it in the code.'
+    : 'It has the token: whoever sees this code can use this server.');
   return lines;
 }

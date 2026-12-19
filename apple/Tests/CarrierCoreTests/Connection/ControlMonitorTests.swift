@@ -9,7 +9,7 @@ private func fixture() throws -> Data {
     return try JSONSerialization.data(withJSONObject: json)
 }
 
-private func hello(protocol version: Int = 2) -> String { "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n" }
+private func hello(protocol version: Int = 3) -> String { "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n" }
 
 /// Runs a monitor to its end and returns what it reported and the intervals it waited. `wait` never sleeps: it records
 /// the interval and says stop once `waits` of them have gone by.
@@ -33,7 +33,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 @Test func aHigherProtocolSaysTheAppIsOlderAndSendsNothing() {
     var asked = false
     let server = TestServer { connection in
-        connection.send(hello(protocol: 3))
+        connection.send(hello(protocol: 4))
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
@@ -173,7 +173,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 @Test func whatAnIncompatibleEngineMakesTheMonitorAutoreleaseIsFreedBeforeTheNextRetry() {
     let box = FreedBox()
     var freedAtEachWait: [Int] = []
-    let server = TestServer { connection in connection.send(hello(protocol: 3)) }
+    let server = TestServer { connection in connection.send(hello(protocol: 4)) }
     defer { server.stop() }
     ControlMonitor(
         socketPath: { server.path }, pollInterval: 1, retryInterval: 3,

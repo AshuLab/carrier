@@ -5,7 +5,7 @@ import Foundation
 
 /// The rows for the sessions the host listed. The row's `workspace` is the title of its group: the last component of the base
 /// folder (`workspace.base` for a session in a worktree, the folder otherwise), with the parent folder added when two different
-/// base folders would have the same title. A session that is not live is idle, whatever the host last said.
+/// base folders would have the same title. A session that is not live is idle, whatever the host last said. The marks the person set (pinned, snoozed, seen) come with the record (ADR 0103).
 /// `host` is the host that listed them (`ServerChoice.id`): each row carries it.
 public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice.thisMacID, bundle: Bundle? = nil, locale: Locale = .current) -> [SessionRow] {
     func base(_ session: SessionRecord) -> String { session.workspace?.base ?? session.folder }
@@ -20,13 +20,14 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
         case (true, .working): .working
         case (true, .waitingApproval): .waiting
         }
+        let updatedAt = Date(ms: session.lastActiveAt), seenAt = session.seenAt.map(Date.init(ms:))
         var row = SessionRow(
             id: session.id, host: host, title: session.title ?? Copy.chatSessionUntitled(bundle: bundle, locale: locale), workspace: session.scratch ? scratchTitle : titles[base(session)] ?? "", agent: session.agent, state: state,
-            updatedAt: Date(timeIntervalSince1970: Double(session.lastActiveAt) / 1000), archived: session.archived,
+            updatedAt: updatedAt, archived: session.archived, snoozedUntil: session.snoozedUntil.map(Date.init(ms:)), pinned: session.pinned, seenAt: seenAt,
             branch: session.workspace?.branch, branchFrom: session.workspace?.from, folder: session.folder, base: base(session), providers: session.providers, titled: session.title != nil,
             kept: session.kept, deleteAt: session.deleteAt.map { Date(timeIntervalSince1970: Double($0) / 1000) },
             lastMessage: session.lastMessage, turns: session.turns, model: session.model, reportsActivity: session.reportsActivity,
-            asleep: session.live == false && session.state != .preparing,
+            asleep: session.live == false && session.state != .preparing, unread: isUnread(state: state, updatedAt: updatedAt, seenAt: seenAt),
             diff: session.diff, pullRequest: session.pullRequest, background: session.background,
             failure: state == .idle ? (session.preparation == .failed ? .preparation : session.lastOutcome == .error ? .turn : nil) : nil,
             childrenWaiting: session.children.filter(\.needsPerson).count, scratch: session.scratch

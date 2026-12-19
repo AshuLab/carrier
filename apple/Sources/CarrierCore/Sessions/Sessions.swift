@@ -56,9 +56,13 @@ public struct SessionRow: Equatable {
     public var state: SessionState
     public var updatedAt: Date
     public var archived: Bool
-    /// When the person asked for it back: while it is in the future the lists leave the session out and the Snoozed section has it. The app
-    /// sets it (`SnoozeStore`), the host does not know.
+    /// When the person asked for it back: while it is in the future the lists leave the session out and the Snoozed section has it. The server keeps it
+    /// (ADR 0103); the app shows it only while it holds (`activeSnoozes`).
     public var snoozedUntil: Date?
+    /// Whether the person pinned it, as the session's server says.
+    public var pinned: Bool
+    /// When the person last saw it, as the session's server says; nil before anything was marked, which reads as seen (`isUnread`).
+    public var seenAt: Date?
     /// The branch of a session in a worktree, nil for one in a plain folder.
     public var branch: String?
     /// For a worktree, the branch it was cut from.
@@ -84,7 +88,7 @@ public struct SessionRow: Equatable {
     public var reportsActivity: Bool
     /// Whether the host closed the session's agent: it is idle and wakes when a message is sent.
     public var asleep: Bool
-    /// Whether it answered and the person has not opened it since; the app sets it (`SessionSeen`), the host does not know.
+    /// Whether it answered and the person has not opened it since: set from `seenAt` (`isUnread`).
     public var unread: Bool
     /// The lines it changed, nil when none or when the host has not read them (yet, or at all).
     public var diff: SessionDiff?
@@ -158,7 +162,7 @@ public struct SessionRow: Equatable {
     }
 
     public init(
-        id: String, host: String = ServerChoice.thisMacID, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
+        id: String, host: String = ServerChoice.thisMacID, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, pinned: Bool = false, seenAt: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
         folder: String = "", base: String? = nil, providers: [String] = [], titled: Bool = true, kept: Bool = false, deleteAt: Date? = nil,
         lastMessage: String? = nil, turns: Int = 0, model: String? = nil, reportsActivity: Bool = false, asleep: Bool = false, unread: Bool = false,
         diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil,
@@ -172,7 +176,7 @@ public struct SessionRow: Equatable {
         self.state = state
         self.updatedAt = updatedAt
         self.archived = archived
-        self.snoozedUntil = snoozedUntil
+        (self.snoozedUntil, self.pinned, self.seenAt) = (snoozedUntil, pinned, seenAt)
         self.branch = branch
         self.branchFrom = branchFrom
         self.folder = folder
@@ -268,12 +272,12 @@ public enum SessionSort: String, CaseIterable { case host, workspace, age, statu
 /// non-empty `query` keeps the groups of that order, filtered to the rows whose title, workspace or agent contain it ignoring case.
 /// The `pinned` rows leave their groups for a "Pinned" one first. By workspace the scratch rows are a "Scratch" group of their own, first after Pinned (`workspaceGroups`).
 public func sessionGroups(
-    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", pinned: Set<SessionKey> = [], hosts: [HostLabel] = [], now: Date = Date(), calendar: Calendar = .current,
+    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", hosts: [HostLabel] = [], now: Date = Date(), calendar: Calendar = .current,
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> [SessionGroup] {
     let active = matching(rows.filter(\.listed), query, hosts: hosts)
-    let pins = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), active.filter { pinned.contains($0.key) })
-    let listed = active.filter { pinned.contains($0.key) == false }
+    let pins = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), active.filter(\.pinned))
+    let listed = active.filter { $0.pinned == false }
     return (pins.map { [$0] } ?? []) + ordered(listed, by: sort, hosts: hosts, now: now, calendar: calendar, bundle: bundle, locale: locale)
 }
 

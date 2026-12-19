@@ -1,4 +1,7 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
+import { qrLines, serverCode, serverCodeAddress, serverCodeLink } from './server-code.ts';
 import { duration, serverStatusLines, supervised, type ServerFacts } from './server-status.ts';
 
 const T0 = Date.UTC(2026, 11, 5, 15, 4);
@@ -60,4 +63,76 @@ test('Tailscale is said in words for each state', () => {
   expect(words({ installed: false })).toContain('not installed (another device needs the token');
   expect(words({ installed: true, state: 'NeedsLogin', ips: [], dnsName: null })).toContain('signed out: open Tailscale');
   expect(words({ installed: true, state: 'Stopped', ips: [], dnsName: null })).toContain('stopped: open Tailscale');
+});
+
+const running = { host: '100.108.58.59', port: 47770, serverId: '0b9f2c1e-1d2a-4c3b-9a8e-123456789abc' };
+const tailscale: ServerFacts['tailscale'] = { installed: true, state: 'Running', ips: ['100.108.58.59'], dnsName: 'mac.tail1.ts.net' };
+const token = 'ab'.repeat(32);
+
+test('the code gives the address a phone reaches: the tailnet name when the server listens on Tailscale, none on loopback', () => {
+  expect(serverCodeAddress(running, tailscale)).toBe('mac.tail1.ts.net:47770');
+  expect(serverCodeAddress(running, { ...tailscale, dnsName: null })).toBe('100.108.58.59:47770');
+  expect(serverCodeAddress(running, { installed: false })).toBe('100.108.58.59:47770');
+  expect(serverCodeAddress(running, { ...tailscale, state: 'Stopped' })).toBe('100.108.58.59:47770');
+  expect(serverCodeAddress({ host: '127.0.0.1', port: 47770 }, tailscale)).toBeNull();
+  expect(serverCodeAddress({ host: '::1', port: 47770 }, tailscale)).toBeNull();
+  expect(serverCode(undefined, tailscale)).toBeNull();
+});
+
+test('the link percent-encodes its values and carries the token only when given', () => {
+  expect(serverCodeLink('mac.tail1.ts.net:47770', running.serverId)).toBe(`carrier://server?url=ws://mac.tail1.ts.net:47770&id=${running.serverId}`);
+  expect(serverCodeLink('mac.tail1.ts.net:47770', running.serverId, token)).toBe(`carrier://server?url=ws://mac.tail1.ts.net:47770&id=${running.serverId}&token=${token}`);
+  expect(serverCodeLink('a&b#c', 'x y=z', 't+/%')).toBe('carrier://server?url=ws://a%26b%23c&id=x%20y%3Dz&token=t%2B/%25');
+});
+
+test('the QR is half blocks of one width, black on white in color and light blocks without it', () => {
+  const link = serverCodeLink('mac.tail1.ts.net:47770', running.serverId);
+  const plain = qrLines(link, false);
+  expect(plain.length).toBeGreaterThan(10);
+  expect(new Set(plain.map((line) => line.length)).size).toBe(1);
+  expect(plain.every((line) => /^[ ▀▄█]+$/.test(line))).toBe(true);
+  expect(plain[0]).toMatch(/^█+$/); // the quiet zone is light, and light is lit
+  const colored = qrLines(link, true);
+  expect(colored).toHaveLength(plain.length);
+  expect(colored.every((line) => line.startsWith('\x1b[30;107m') && line.endsWith('\x1b[0m'))).toBe(true);
+  expect(colored[0]).toBe(`\x1b[30;107m${' '.repeat(plain[0]!.length)}\x1b[0m`); // and dark is drawn
+});
+
+test('status prints the code without the token, with it only on --with-token, and says why when no phone reaches the server', () => {
+  const without = serverStatusLines(base).join('\n');
+  expect(without).toContain('Server code: scan it with Carrier on your iPhone');
+  expect(without).toContain(`carrier://server?url=ws://mac.tail1.ts.net:47770&id=abc\n`);
+  expect(without).not.toContain('token=');
+  expect(without).toContain('--with-token');
+  expect(without).toMatch(/[▀▄█]/);
+  const withToken = serverStatusLines({ ...base, token }).join('\n');
+  expect(withToken).toContain(`&id=abc&token=${token}`);
+  expect(withToken).toContain('whoever sees this code can use this server');
+  const loopback = serverStatusLines({ ...base, running: { ...base.running!, host: '127.0.0.1' }, token }).join('\n');
+  expect(loopback).toContain('a phone cannot reach it');
+  expect(loopback).not.toMatch(/[▀▄█]/);
+  expect(loopback).not.toContain(token);
+  expect(serverStatusLines({ ...base, running: undefined }).join('\n')).not.toContain('Server code');
+});
+
+test('the link is the contract fixture that CarrierCoreTests parses', () => {
+  // UPDATE_FIXTURES=1 rewrites it (apple/Tests/CarrierCoreTests/Connection/ServerCodeTests.swift)
+  const cases = [
+    { name: 'tailnet name, no token', address: 'mac.tail1.ts.net:47770', id: running.serverId, token: null },
+    { name: 'tailnet name, with token', address: 'mac.tail1.ts.net:47770', id: running.serverId, token },
+    { name: 'address only', address: '100.108.58.59:47770', id: running.serverId, token: null },
+    { name: 'characters that need percent-encoding', address: 'a&b#c:1', id: 'x y=z', token: "t+/%!*'()~" },
+  ].map((one) => ({ ...one, link: serverCodeLink(one.address, one.id, one.token ?? undefined) }));
+  const refused = [
+    { name: 'another scheme', link: 'http://server?url=ws://mac:47770&id=abc' },
+    { name: 'another host', link: 'carrier://session?url=ws://mac:47770&id=abc' },
+    { name: 'no url', link: 'carrier://server?id=abc' },
+    { name: 'no id', link: 'carrier://server?url=ws://mac:47770' },
+    { name: 'an url that is not a WebSocket', link: 'carrier://server?url=http://mac:47770&id=abc' },
+    { name: 'not a link', link: 'mac.tail1.ts.net:47770' },
+  ];
+  const json = `${JSON.stringify({ cases, refused }, null, 2)}\n`;
+  const file = fileURLToPath(new URL('../../../../apple/Tests/Fixtures/server-code.json', import.meta.url));
+  if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
+  expect(json).toBe(readFileSync(file, 'utf8'));
 });

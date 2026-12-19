@@ -122,6 +122,8 @@ func clockTime(_ ms: Int, time: TimeFormat) -> String {
 extension Date {
     /// The date of the engine's time, ms since the epoch.
     public init(ms: Int) { self.init(timeIntervalSince1970: Double(ms) / 1000) }
+    /// The engine's time of the date, ms since the epoch.
+    public var epochMilliseconds: Int { Int((timeIntervalSince1970 * 1000).rounded()) }
 }
 
 /// How long ago an event was, "2m 05s ago", or the time of the event when Time format is clock. `ms` is the engine's time.

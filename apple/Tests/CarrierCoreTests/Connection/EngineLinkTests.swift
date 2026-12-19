@@ -29,7 +29,7 @@ private final class ScriptEngine: @unchecked Sendable {
     private(set) var server: TestServer!
 
     init(path: String? = nil) {
-        let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"epic\",\"files\"]}\n"
+        let hello = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"epic\",\"files\"]}\n"
         server = TestServer(path: path) { [self] connection in
             let number = locked { () -> Int in
                 connected += 1

@@ -22,7 +22,7 @@ const refusal = (words: string, code?: string) => Object.assign(new Error(words)
 const code = (error: Error) => (error as Error & { code?: string }).code;
 
 // A stand-in for a running Carrier: says hello with `capabilities`, records each request and answers `reply(request)`; an Error refuses it.
-async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined, protocol = 2) {
+async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined, protocol = 3) {
   folder = mkdtempSync(join(tmpdir(), 'rc-')); // short: a socket path holds 103 bytes
   folders.push(folder);
   mkdirSync(join(folder, 'engine', 'state'), { recursive: true });

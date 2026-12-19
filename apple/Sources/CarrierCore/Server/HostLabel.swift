@@ -15,9 +15,14 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
     public var status: HostStatus
     /// When the rows it holds were read; nil while none was.
     public var answeredAt: Date?
+    /// The person hid this server from the sessions' list (`ServerRecord.hidden`); its connection stays.
+    public var hidden: Bool
+    /// Why the server does not answer when the person can do something about it: it wants a token, or its protocol is not one the app speaks (`ServerStanding.needsToken`, `.needsUpdate`); nil otherwise.
+    /// Only the iPhone's lists say it (`phoneStatusText`): the Mac's keep "not answering".
+    public var problem: ServerStanding?
 
-    public init(id: String, name: String, icon: HostIcon = .carrier, status: HostStatus = .connected, answeredAt: Date? = nil) {
-        (self.id, self.name, self.icon, self.status, self.answeredAt) = (id, name, icon, status, answeredAt)
+    public init(id: String, name: String, icon: HostIcon = .carrier, status: HostStatus = .connected, answeredAt: Date? = nil, hidden: Bool = false, problem: ServerStanding? = nil) {
+        (self.id, self.name, self.icon, self.status, self.answeredAt, self.hidden, self.problem) = (id, name, icon, status, answeredAt, hidden, problem)
     }
 
     /// This Mac, where the person is: its rows carry no pill.
@@ -38,6 +43,11 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
                 Copy.hostNotAnswering(bundle: bundle, locale: locale)
             }
         }
+    }
+
+    /// What a header says beside the name on the iPhone: the problem the person can fix ("Needs a token", "Server needs an update") before the status.
+    public func phoneStatusText(now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        problem?.words(now: now, bundle: bundle, locale: locale) ?? statusText(now: now, bundle: bundle, locale: locale)
     }
 
     /// What the strip says while the sections by host are not there to say it: "Mac Studio is not answering · last rows 2 minutes ago".
@@ -64,7 +74,7 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
         switch reach {
         case .connected: return .connected
         case .reading: return .reading
-        case .unreachable, .refused, .sessionsDown: return .notAnswering
+        case .unreachable, .refused, .sessionsDown, .differentVersion: return .notAnswering
         }
     }
 }

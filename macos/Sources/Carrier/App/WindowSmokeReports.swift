@@ -155,7 +155,7 @@ extension WindowController {
         // the sidebar's list as it is built: the hosts, the order and each host's section
         let store = SidebarStore(), hosts = model.sessions.hosts
         let sort = store.effectiveSessionSort(hostCount: hosts.count)
-        let layout = sidebarSessions(model.sessions.rows, hosts: hosts, by: sort, pinned: store.pinned, folded: store.foldedHosts, hidden: store.hiddenHosts)
+        let layout = sidebarSessions(model.sessions.rows, hosts: hosts, by: sort, folded: store.foldedHosts, hidden: store.hiddenHosts)
         let sections = layout.hosts.map { "\($0.host.name) [\($0.host.status)] \($0.rows.count) sessions\($0.folded ? " folded" : ", \($0.groups.map(\.title))")\($0.attention ? ", needs you dot" : "")" }
         lines.append("sidebar hosts: \(hosts.count), by \(sort.rawValue), pinned \(layout.pinned?.rows.count ?? 0), hidden \(layout.hidden.count), strips \(layout.notAnswering.map(\.name)), sections \(sections)")
         let home = sessionsPage(model.sessions.rows, by: sort, hosts: hosts)

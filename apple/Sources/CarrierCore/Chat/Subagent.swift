@@ -77,6 +77,8 @@ public struct Subagent: Equatable, Identifiable {
     public internal(set) var step: SubagentStep?
     /// The calls its own events show, by kind.
     public internal(set) var calls = SubagentCalls()
+    /// Its own calls and thoughts, in the order they happened, each call completed by its end: the iPhone opens a subagent to them (the Mac opens it in a view of its own).
+    public internal(set) var inside = ToolGroup(calls: [])
     /// How many calls it made: the larger of what its own events show and what the provider reported.
     public var steps: Int { max(calls.total, reported) }
     /// Milliseconds since the epoch.
@@ -109,6 +111,7 @@ public struct Subagent: Equatable, Identifiable {
         case "completed", "failed", "stopped":
             status = event.state == "completed" ? .completed : event.state == "failed" ? .failed : .stopped
             endedAt = event.at
+            stopCalls()
             reportedMs = event.ms
             if status == .stopped {
                 report = nil
@@ -123,6 +126,12 @@ public struct Subagent: Equatable, Identifiable {
     mutating func stop(at time: Int) {
         status = .stopped
         endedAt = max(startedAt, time)
+        stopCalls()
+    }
+
+    /// A call of its own that never ended, in a subagent that has: it was stopped, not going on.
+    private mutating func stopCalls() {
+        for index in inside.calls.indices where inside.calls[index].status == .running { inside.calls[index].stop() }
     }
 
     /// An event made inside the subagent: a call it starts, a thought or its text is what it is doing now.
@@ -132,7 +141,14 @@ public struct Subagent: Equatable, Identifiable {
             let call = ToolCall(start: event)
             calls.add(call.kind)
             step = .call(call)
-        case "reasoning": step = .thinking
+            inside.calls.append(call)
+        case "tool_end":
+            if let id = event.callId, let at = inside.calls.firstIndex(where: { $0.id == id }) { inside.calls[at].finish(event) }
+        case "reasoning":
+            step = .thinking
+            if let text = event.text?.trimmingCharacters(in: .whitespacesAndNewlines), text.isEmpty == false {
+                inside.thoughts.append(Thought(id: "e\(event.id)", text: text, at: event.at, before: inside.calls.count))
+            }
         case "assistant": step = .answering
         default: break
         }

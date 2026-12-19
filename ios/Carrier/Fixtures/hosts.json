@@ -1,0 +1,975 @@
+{
+  "hosts": [
+    {
+      "name": "Mac Studio",
+      "icon": "desktop",
+      "color": "purple",
+      "access": "open",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a1",
+      "offers": {
+        "agents": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ],
+        "accounts": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ]
+      },
+      "sessions": [
+        {
+          "id": "c3000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/api-core",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Index the large repos",
+          "nativeId": "p-0001",
+          "state": "working",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 240000,
+          "archived": false,
+          "live": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000002",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Route changes on Linux",
+          "nativeId": "p-0002",
+          "state": "waiting_approval",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 540000,
+          "archived": false,
+          "live": true,
+          "pinned": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000003",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/scheduler",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Memory benchmark",
+          "nativeId": "p-0003",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 18000000,
+          "archived": false,
+          "live": true,
+          "pinned": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000006",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "worktree",
+            "base": "/Users/dev/carrier",
+            "branch": "fold-card",
+            "from": "main"
+          },
+          "title": "FoldCard unification",
+          "nativeId": "p-0006",
+          "state": "working",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 120000,
+          "archived": false,
+          "live": true,
+          "fixtureTurn": 3600
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000007",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Release 0.36.0",
+          "nativeId": "p-0007",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 1800000,
+          "archived": false,
+          "live": true,
+          "seenAgo": 86400000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000008",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/web",
+          "workspace": {
+            "kind": "worktree",
+            "base": "/Users/dev/web",
+            "branch": "feat/auth",
+            "from": "main"
+          },
+          "title": "Migrate auth to tokens",
+          "nativeId": "p-0008",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 7200000,
+          "archived": false,
+          "live": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000009",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/scheduler",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Retry policy for the queue",
+          "nativeId": "p-0009",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 21600000,
+          "archived": false,
+          "live": true,
+          "snoozedIn": 10800000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000010",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/api-core",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Pagination cursor bug",
+          "nativeId": "p-0010",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 93600000,
+          "archived": false,
+          "live": true,
+          "seenAgo": 0
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000011",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/web",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Old auth cleanup",
+          "nativeId": "p-0011",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 1296000000,
+          "archived": true,
+          "live": false
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000012",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Pricing copy pass",
+          "nativeId": "p-0012",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 2592000000,
+          "archived": true,
+          "live": false
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000031",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Check why the feed jumps",
+          "nativeId": "p-0031",
+          "state": "preparing",
+          "createdAgo": 600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "preparation": "failed"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000032",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Prepare the release notes",
+          "nativeId": "p-0032",
+          "state": "preparing",
+          "createdAgo": 600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "preparation": "running"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000033",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Spike: a second look at pagination",
+          "nativeId": "p-0033",
+          "state": "idle",
+          "createdAgo": 600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureDeleteAfter": 5
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000041",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Run the integration tests",
+          "nativeId": "p-0041",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 131000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "permission"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000042",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Decide the chevron of the cards",
+          "nativeId": "p-0042",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 132000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "question"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000043",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Plan the FoldCard migration",
+          "nativeId": "p-0043",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 133000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "plan"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000044",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Check the auth migration (a run)",
+          "nativeId": "p-0044",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 134000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "subagent",
+          "parentSessionId": "c3000000-0000-4000-8000-000000000006"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f4",
+          "title": "Feed tour",
+          "state": "idle",
+          "fixtureTour": "rich",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f5",
+          "title": "Stopped turn",
+          "state": "idle",
+          "fixtureTour": "stopped",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f6",
+          "title": "Failed turn",
+          "state": "idle",
+          "fixtureTour": "failed",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f7",
+          "title": "Approval in a long conversation",
+          "state": "idle",
+          "fixtureLong": 300,
+          "fixtureApproval": "permission",
+          "fixtureApprovalAfter": 2,
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f1",
+          "title": "Long conversation",
+          "state": "idle",
+          "fixtureLong": 2000,
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f2",
+          "title": "Streamed answer",
+          "state": "working",
+          "fixtureStream": 120,
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f3",
+          "title": "Streamed in a long conversation",
+          "state": "working",
+          "fixtureLong": 2000,
+          "fixtureStream": 120,
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000fa",
+          "title": "Agent work",
+          "state": "idle",
+          "fixtureWork": "runs",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000fb",
+          "title": "Agent work: 200 steps",
+          "state": "idle",
+          "fixtureWork": "many",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000fc",
+          "title": "Agent work live",
+          "state": "working",
+          "fixtureWork": "live",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000fd",
+          "title": "Step detail",
+          "state": "idle",
+          "fixtureWork": "detail",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f8",
+          "title": "Step detail running",
+          "state": "working",
+          "fixtureWork": "detaillive",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        }
+      ],
+      "projects": [
+        {
+          "path": "/Users/dev/carrier",
+          "origin": "cloned",
+          "name": "carrier",
+          "repo": "AshuLab/carrier",
+          "isGit": true
+        },
+        {
+          "path": "/Users/dev/api-core",
+          "origin": "cloned",
+          "name": "api-core",
+          "repo": "AshuLab/api-core",
+          "isGit": true
+        },
+        {
+          "path": "/Users/dev/web",
+          "origin": "cloned",
+          "name": "web",
+          "repo": "AshuLab/web",
+          "isGit": true
+        },
+        {
+          "path": "/Users/dev/scheduler",
+          "origin": "added",
+          "name": "scheduler",
+          "isGit": true
+        },
+        {
+          "path": "/Users/dev/storefront",
+          "origin": "added",
+          "name": "storefront",
+          "isGit": false
+        }
+      ],
+      "workspaces": {
+        "/Users/dev/carrier": {
+          "folder": "/Users/dev/carrier",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": {
+            "owner": "AshuLab",
+            "name": "carrier"
+          },
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 3,
+          "branches": [
+            {
+              "name": "main",
+              "remote": false,
+              "ahead": 0,
+              "behind": 2
+            },
+            {
+              "name": "release/0.36.0",
+              "remote": false,
+              "ahead": 2,
+              "behind": 0
+            },
+            {
+              "name": "feed-jump",
+              "remote": false,
+              "ahead": 0,
+              "behind": 0
+            },
+            {
+              "name": "origin/main",
+              "remote": true
+            },
+            {
+              "name": "origin/fold-card",
+              "remote": true
+            },
+            {
+              "name": "origin/release/0.36.0",
+              "remote": true
+            }
+          ],
+          "fetchedAgo": 180000
+        },
+        "/Users/dev/api-core": {
+          "folder": "/Users/dev/api-core",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": {
+            "owner": "AshuLab",
+            "name": "api-core"
+          },
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 0,
+          "branches": [
+            {
+              "name": "main",
+              "remote": false,
+              "ahead": 0,
+              "behind": 0
+            },
+            {
+              "name": "origin/main",
+              "remote": true
+            }
+          ],
+          "fetchedAgo": 7200000
+        },
+        "/Users/dev/web": {
+          "folder": "/Users/dev/web",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": {
+            "owner": "AshuLab",
+            "name": "web"
+          },
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 0,
+          "branches": [
+            {
+              "name": "main",
+              "remote": false,
+              "ahead": 0,
+              "behind": 0
+            },
+            {
+              "name": "origin/main",
+              "remote": true
+            },
+            {
+              "name": "origin/release/2",
+              "remote": true
+            }
+          ],
+          "fetchedAgo": 180000
+        },
+        "/Users/dev/scheduler": {
+          "folder": "/Users/dev/scheduler",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": null,
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 1,
+          "branches": [
+            {
+              "name": "main",
+              "remote": false
+            }
+          ],
+          "fetchedAgo": 180000
+        }
+      }
+    },
+    {
+      "name": "Work Mac",
+      "icon": "home",
+      "color": "teal",
+      "access": "open",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a2",
+      "offers": {
+        "agents": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ],
+        "accounts": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ]
+      },
+      "sessions": [
+        {
+          "id": "c3000000-0000-4000-8000-000000000004",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/web",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Fix the login redirect",
+          "nativeId": "p-0004",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 1500000,
+          "archived": false,
+          "live": true,
+          "seenAgo": 86400000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000013",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/web",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "OAuth callback page",
+          "nativeId": "p-0013",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 10800000,
+          "archived": false,
+          "live": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000014",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/docs",
+          "workspace": {
+            "kind": "worktree",
+            "base": "/Users/dev/docs",
+            "branch": "docs/server",
+            "from": "main"
+          },
+          "title": "Docs for the server",
+          "nativeId": "p-0014",
+          "state": "working",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000,
+          "archived": false,
+          "live": true
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000015",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/web",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Spike: TextKit 2 feed",
+          "nativeId": "p-0015",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 172800000,
+          "archived": false,
+          "live": true,
+          "snoozedIn": 90000000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000016",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/docs",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Changelog wording",
+          "nativeId": "p-0016",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 864000000,
+          "archived": true,
+          "live": false
+        }
+      ],
+      "projects": [
+        {
+          "path": "/Users/dev/docs",
+          "origin": "cloned",
+          "name": "docs",
+          "repo": "AshuLab/docs",
+          "isGit": true
+        },
+        {
+          "path": "/Users/dev/web",
+          "origin": "cloned",
+          "name": "web",
+          "repo": "AshuLab/web",
+          "isGit": true
+        },
+        {
+          "path": "/Users/dev/billing",
+          "origin": "cloned",
+          "name": "billing",
+          "repo": "AshuLab/billing",
+          "isGit": true,
+          "refuseOpen": "That folder cannot be read"
+        }
+      ],
+      "workspaces": {
+        "/Users/dev/docs": {
+          "folder": "/Users/dev/docs",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": {
+            "owner": "AshuLab",
+            "name": "docs"
+          },
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 0,
+          "branches": [
+            {
+              "name": "main",
+              "remote": false,
+              "ahead": 0,
+              "behind": 0
+            },
+            {
+              "name": "origin/main",
+              "remote": true
+            }
+          ],
+          "fetchedAgo": 180000
+        },
+        "/Users/dev/web": {
+          "folder": "/Users/dev/web",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": {
+            "owner": "AshuLab",
+            "name": "web"
+          },
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 0,
+          "branches": [
+            {
+              "name": "main",
+              "remote": false,
+              "ahead": 0,
+              "behind": 0
+            },
+            {
+              "name": "origin/main",
+              "remote": true
+            }
+          ],
+          "fetchedAgo": 180000
+        },
+        "/Users/dev/billing": {
+          "folder": "/Users/dev/billing",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": {
+            "owner": "AshuLab",
+            "name": "billing"
+          },
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 0,
+          "branches": [
+            {
+              "name": "main",
+              "remote": false,
+              "ahead": 0,
+              "behind": 0
+            },
+            {
+              "name": "origin/main",
+              "remote": true
+            }
+          ],
+          "fetchedAgo": 180000
+        }
+      }
+    },
+    {
+      "name": "build-box",
+      "icon": "server",
+      "access": "down",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a3",
+      "sessions": []
+    },
+    {
+      "name": "Home server",
+      "icon": "cloud",
+      "access": "token",
+      "serverId": "5e1f0000-0000-4000-8000-0000000000a4",
+      "offers": {
+        "agents": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ],
+        "accounts": [
+          {
+            "name": "claude",
+            "harness": "claude",
+            "found": true
+          },
+          {
+            "name": "codex",
+            "harness": "codex",
+            "found": true
+          }
+        ]
+      },
+      "sessions": [
+        {
+          "id": "c3000000-0000-4000-8000-000000000005",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/srv/home",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Rotate the backups",
+          "nativeId": "p-0005",
+          "state": "idle",
+          "createdAgo": 86400000,
+          "lastActiveAgo": 3600000,
+          "archived": false,
+          "live": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "requests": [
+    {
+      "cmd": "pin",
+      "sessionId": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50",
+      "pinned": true
+    },
+    {
+      "cmd": "snooze",
+      "sessionId": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50",
+      "until": 1792090000000
+    },
+    {
+      "cmd": "snooze",
+      "sessionId": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50",
+      "until": null
+    },
+    {
+      "cmd": "seen",
+      "sessionId": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50",
+      "at": 1792003700000
+    }
+  ],
+  "reply": {
+    "ok": true,
+    "data": {
+      "sessions": [
+        {
+          "id": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Add a retry",
+          "state": "idle",
+          "createdAt": 1792000000000,
+          "lastActiveAt": 1792003600000,
+          "archived": false,
+          "live": false,
+          "children": [],
+          "providers": [
+            "claude"
+          ],
+          "pinned": true,
+          "snoozedUntil": 1792090000000,
+          "seenAt": 1792003700000
+        },
+        {
+          "id": "8a2e4b6d-1c3f-4d57-8e9a-0b1c2d3e4f02",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Add a retry",
+          "state": "idle",
+          "createdAt": 1792000000000,
+          "lastActiveAt": 1792003600000,
+          "archived": false,
+          "live": false,
+          "children": [],
+          "providers": [
+            "claude"
+          ],
+          "pinned": false,
+          "snoozedUntil": null,
+          "seenAt": null
+        }
+      ]
+    }
+  }
+}

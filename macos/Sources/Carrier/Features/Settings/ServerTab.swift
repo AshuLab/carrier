@@ -36,6 +36,7 @@ struct ServerTabView: View {
                 ServerStartupGroup()
                 ServerShareGroup()
                 ServerTailscaleGroup()
+                ServerCodeGroup()
                 ServerSSHGroup()
                 ServerTokenGroup()
                 SettingsGroup(id: "programs", title: "") {

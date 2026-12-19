@@ -9,9 +9,6 @@ private func defaults() -> (UserDefaults, () -> Void) {
 }
 
 private let casa = UUID().uuidString
-private func row(_ id: String, host: String = ServerChoice.thisMacID, state: SessionState = .idle, at seconds: Double = 100) -> SessionRow {
-    SessionRow(id: id, host: host, title: id, workspace: "w", agent: "a", state: state, updatedAt: Date(timeIntervalSince1970: seconds))
-}
 
 // MARK: the key
 
@@ -20,63 +17,8 @@ private func row(_ id: String, host: String = ServerChoice.thisMacID, state: Ses
         #expect(SessionKey(stored: key.stored) == key)
     }
     #expect(SessionKey(host: casa, id: "x").stored == "\(casa)/x" && SessionKey(thisMac: "x").stored == "this-mac/x")
-    #expect(SessionKey(stored: "s1") == SessionKey(thisMac: "s1") && SessionKey.isLegacy("s1") && SessionKey.isLegacy("this-mac/s1") == false)
+    #expect(SessionKey(stored: "s1") == SessionKey(thisMac: "s1"))
     #expect(SessionKey(stored: "") == nil && SessionKey(stored: "/x") == nil && SessionKey(stored: "h/") == nil)
-}
-
-// MARK: what is seen
-
-@Test func whatWasSeenOfASessionIsForgottenOnlyForTheHostsWhoseListWasReadInFull() {
-    var seen = SessionSeen()
-    var rows = [row("a"), row("b", host: casa)]
-    _ = seen.apply(to: &rows, viewing: nil)
-    // each host lists nothing now: a host that did not answer (not in `pruning`) loses no mark
-    var none: [SessionRow] = []
-    #expect(seen.apply(to: &none, viewing: nil, pruning: []) == false)
-    // the session comes back, later: both were remembered, so neither is a new one that counts as seen
-    rows = [row("a", state: .idle, at: 300), row("b", host: casa, at: 300)]
-    _ = seen.apply(to: &rows, viewing: nil)
-    #expect(rows.map(\.unread) == [true, true])
-    // This Mac's list was read in full and lacks `a`: its mark goes, the other host's stays
-    var rest = [row("b", host: casa, at: 300)]
-    #expect(seen.apply(to: &rest, viewing: nil, pruning: [ServerChoice.thisMacID]))
-    var again = [row("a", at: 300), row("b", host: casa, at: 300)]
-    _ = seen.apply(to: &again, viewing: nil)
-    #expect(again.map(\.unread) == [false, true], "`a` is a new session again, `b` was never forgotten")
-}
-
-@Test func marksStoredBeforeSessionsHadAHostAreThisMacsAndAreWrittenInTheNewForm() {
-    let (suite, cleanup) = defaults()
-    defer { cleanup() }
-    suite.set(["old": 100.0, "this-mac/new": 200.0, "\(casa)/r": 300.0], forKey: Preference.sessionsSeen.name)
-    var read = SessionSeen.stored(in: suite)
-    var rows = [row("old", at: 150), row("new", at: 250), row("r", host: casa, at: 350)]
-    _ = read.apply(to: &rows, viewing: nil)
-    #expect(rows.map(\.unread) == [true, true, true], "each had been seen before its last activity, under its own key")
-    SessionKey.upgradeStoredKeys(in: suite)
-    let stored = suite.dictionary(forKey: Preference.sessionsSeen.name) as? [String: Double]
-    #expect(stored == ["this-mac/old": 100, "this-mac/new": 200, "\(casa)/r": 300])
-    #expect(SessionSeen.stored(in: suite) == SessionSeen.stored(in: suite))
-}
-
-// MARK: what is pinned and snoozed
-
-@Test func pinsAndSnoozesStoredBeforeSessionsHadAHostAreRewrittenAsThisMacsAndTheRestIsLeftAlone() {
-    let (suite, cleanup) = defaults()
-    defer { cleanup() }
-    suite.set("a,\(casa)/b", forKey: Preference.sidebarPinned.name)
-    suite.set("x=100,\(casa)/y=200", forKey: Preference.sidebarSnoozed.name)
-    let store = SidebarStore(defaults: suite)
-    #expect(store.pinned == [SessionKey(thisMac: "a"), SessionKey(host: casa, id: "b")])
-    #expect(store.snoozed == [SessionKey(thisMac: "x"): Date(timeIntervalSince1970: 100), SessionKey(host: casa, id: "y"): Date(timeIntervalSince1970: 200)])
-    SessionKey.upgradeStoredKeys(in: suite)
-    #expect(suite.string(forKey: Preference.sidebarPinned.name) == "\(casa)/b,this-mac/a" || suite.string(forKey: Preference.sidebarPinned.name) == "this-mac/a,\(casa)/b")
-    #expect(suite.string(forKey: Preference.sidebarSnoozed.name)?.contains("this-mac/x=100") == true && suite.string(forKey: Preference.sidebarSnoozed.name)?.contains("\(casa)/y=200") == true)
-    // nothing legacy, nothing written: an untouched default stays untouched
-    let (fresh, freshCleanup) = defaults()
-    defer { freshCleanup() }
-    SessionKey.upgradeStoredKeys(in: fresh)
-    #expect(fresh.object(forKey: Preference.sidebarPinned.name) == nil && fresh.object(forKey: Preference.sessionsSeen.name) == nil)
 }
 
 // MARK: terminals

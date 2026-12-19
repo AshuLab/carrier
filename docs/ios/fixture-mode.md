@@ -1,0 +1,23 @@
+# The iPhone app's fixture mode
+
+`--fixture` starts the app on fake servers and keeps nothing: no Keychain, no file, no network.
+`Carrier/Fixtures/hosts.json` (bundled with the app) lists them, each a WebSocket on loopback played by `CarrierCore`'s `FixtureHosts`, with the sessions the file gives it:
+
+- `Mac Studio` and `Work Mac` answer (`"access": "open"`: `GET /info` and the sessions, no token, like an own device on Tailscale).
+- `Home server` asks for a token (`"access": "token"`: 401 until `Authorization: Bearer fixture-token`, `FixtureHosts.token`).
+- `build-box` does not answer (`"access": "down"`: nobody listens, the connection is refused).
+
+The fixture servers also answer archive, rename and delete (a working session refuses the first and the last: "Stop the session first"), keep pins, snoozes and seen marks, and push the change notice.
+
+Launch it on a booted simulator you picked by UDID: `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture`.
+The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneServers.swift`, `FixtureScript`):
+
+- `--fixture-empty`: the fake servers run but none is added, so the app opens on the onboarding.
+  The server step lists each as a chip whose tap plays scanning its code (`Home server + token` is the code with the token, `lab (older)` a server on protocol 1 for the "different version" state, `build-box` the one that does not answer).
+- `--fixture-many <n>` gives each answering server n more generated sessions (12 projects, every state, agents, worktrees, pins, snoozes, archived), to scroll a long list; `--fixture-host-down` stops the first server 8 seconds in, so its rows stay, dimmed; `--fixture-hidden <name>` hides that server from Sessions, as its page's "Hide from Sessions" does.
+- `--fixture-no-sessions` gives every server no sessions (the empty list), `--fixture-all-down` stops every server 8 seconds in (Home server is given its token first), so no server answers and the last rows stay, and `--fixture-hidden all` (or a comma-separated list of names) hides them.
+- `--fixture-step <welcome|needs|server|done>` opens the onboarding on that step.
+- `--fixture-older` adds `lab`, a server on protocol 1, so the Servers view shows "needs an update"; `--fixture-open <servers|server|icon|add|remove>` (with `--fixture-server <name>` for which server) opens the Servers view on that screen, with no tapping.
+- `--fixture-enter "<chip name>"` fills the server step as that scan would and tries it; `--fixture-token <token>` adds a token (`fixture-token` is the right one).
+- For example, `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture --fixture-empty --fixture-step server --fixture-enter "Home server"` shows the token asked.
+A host that plays the gateway is `FixtureGate` in front of the host's WebSocket; a new state of a fixture server goes in `FixtureHosts` and `hosts.json`, never in the app.

@@ -19,7 +19,6 @@ import CarrierCore
     var locale = Locale.current
     /// What the groups are fed from, the app's own state; a test puts its own.
     var terminals: () -> [StandaloneTerminalSummary] = { CarrierTerminalStore.shared.displayedTerminals() }
-    var seen: () -> SessionSeen = { SessionSeen.stored() }
     var entries: () -> [DictationEntry] = { DictationController.shared.records.entries }
     var preferences: () -> AppPreferences = { AppPreferences() }
     /// Whether a host has scratch sessions, which the menu's New scratch session needs.
@@ -44,12 +43,9 @@ import CarrierCore
     // MARK: sessions
 
     private func sessionItems() -> [NSMenuItem] {
-        // what the window would call unread, worked out here from what the person has seen, without writing it back
+        // the rows carry what the servers say is unread; a snoozed session is not listed here either, as it is not in the sidebar
         var rows = sessions
-        var seen = self.seen()
-        _ = seen.apply(to: &rows, viewing: nil)
-        // a snoozed session is not listed here either, as it is not in the sidebar
-        let snoozed = activeSnoozes(SidebarStore().snoozed, rows: rows, now: Date())
+        let snoozed = activeSnoozes(rows, now: Date())
         for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].key] }
         // what a host that does not answer last said is no news, and a muted host says nothing: its rows are listed below but not counted
         let waiting = sessionsNeedingYou(rows, hosts: hosts, mutedStored: preferences().mutedHostIds).count

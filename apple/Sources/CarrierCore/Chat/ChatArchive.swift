@@ -177,9 +177,9 @@ func pendingWork(_ row: SessionRow) -> PendingWork? {
 private func agentWorkCount(_ row: SessionRow) -> Int { row.background.filter(\.agentWork).count }
 
 /// The background processes an archive or a delete of the session would stop, in the order the host lists them; none for a session with no
-/// process, and none for one the host refuses anyway (it stops nothing then).
+/// process, none for one the host refuses anyway (it stops nothing then) and none for a scratch session, which is archived and deleted without asking.
 public func processesStopped(_ row: SessionRow) -> [BackgroundTask] {
-    archiveBlock(row) == nil ? row.processes : []
+    archiveBlock(row) == nil && row.scratch == false ? row.processes : []
 }
 
 /// What an archive or a delete says it stops: up to three names, then "+n more", as the hover card does ("pnpm dev, tsc +2 more").

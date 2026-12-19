@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Reply's ⋯ in a scratch session asks in a new scratch session.
   A scratch session has a dashed tile with a pencil in the sidebar, the Sessions page and the Archive.
   It is archived and deleted on its own clock, a few days after you stop, and is never kept for unsaved work.
+  Archiving or deleting one never asks, one by one or with Clear sessions.
   Settings › Sessions has its two ages, Archive after and Delete after, in a Scratch sessions group (3 and 7 days).
 - An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
   A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.

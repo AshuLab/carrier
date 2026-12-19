@@ -116,7 +116,7 @@ private final class Readers: @unchecked Sendable {
     #expect(await actions.delete(pair.a) == words)
     #expect(await actions.regenerateTitle(pair.a) == words)
     #expect(await actions.regeneratedTitle(pair.a).refusal == words)
-    let question = await actions.confirmClear([pair.a])
+    let question = await actions.confirmClear([SessionRow(id: pair.a.id, host: pair.a.host, title: "t", workspace: "w", agent: "claude", state: .idle, updatedAt: Date())])
     #expect(question == .refused(words))
     let cleared = await actions.clear([pair.a], bundle: english.bundle, locale: english.locale)
     #expect(cleared?.hasSuffix(words) == true)

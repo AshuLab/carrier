@@ -311,9 +311,9 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
 private func row(
     _ id: String, _ title: String = "t", workspace: String = "web", agent: String = "claude", state: SessionState = .idle, ago: TimeInterval = 60,
-    archived: Bool = false, kept: Bool = false, deleteAt: Date? = nil
+    archived: Bool = false, kept: Bool = false, deleteAt: Date? = nil, scratch: Bool = false
 ) -> SessionRow {
-    SessionRow(id: id, title: title, workspace: workspace, agent: agent, state: state, updatedAt: now.addingTimeInterval(-ago), archived: archived, kept: kept, deleteAt: deleteAt)
+    SessionRow(id: id, title: title, workspace: workspace, agent: agent, state: state, updatedAt: now.addingTimeInterval(-ago), archived: archived, kept: kept, deleteAt: deleteAt, scratch: scratch)
 }
 
 private let sample = [
@@ -593,9 +593,38 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     let host = FakeHost()
     host.worktrees["b"] = worktree(dirty: 0, unpushed: 5)
     let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    let asked = await actions.confirmClear([key("a"), key("b"), key("c")])
+    let asked = await actions.confirmClear([row("a"), row("b"), row("c")])
     #expect(asked == .ask(clearSessionsQuestion(count: 3, previews: [preview("a", nil), preview("b", worktree(dirty: 0, unpushed: 5)), preview("c", nil)], bundle: english.bundle, locale: english.locale)))
     #expect(host.previewed == [["a", "b", "c"]])
+}
+
+// Story 6 of docs/specs/scratch-sessions.md: archiving and deleting a scratch session, by the person or by Clear, ask nothing.
+
+@MainActor @Test func deletingAScratchSessionNeverAsksEvenWithTheQuestionOnAndProcessesRunning() async {
+    let host = FakeHost()
+    let preferences = freshPreferences()
+    let actions = SessionActions(hosts: { _ in host }, preferences: preferences, log: { _ in })
+    preferences.confirmDelete = true
+    var scratch = row("a", "Review", workspace: "Scratch", scratch: true)
+    #expect(await actions.confirmDelete(scratch) == .proceed)
+    scratch.background = [BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)]
+    #expect(await actions.confirmDelete(scratch) == .proceed)
+    #expect(host.previewed.isEmpty)
+    // the words of the archive's question hold for a project's session only
+    #expect(processesStopped(scratch).isEmpty && archiveStopsQuestion(scratch) == nil)
+    var project = scratch
+    project.scratch = false
+    #expect(archiveStopsQuestion(project) != nil)
+}
+
+@MainActor @Test func clearAsksOnlyAboutTheSessionsThatAreNotScratchAndNothingWhenAllAre() async {
+    let host = FakeHost()
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
+    #expect(await actions.confirmClear([row("s", scratch: true), row("t", scratch: true)]) == .proceed)
+    #expect(host.previewed.isEmpty)
+    let asked = await actions.confirmClear([row("s", scratch: true), row("p")])
+    #expect(asked == .ask(clearSessionsQuestion(count: 2, previews: [preview("p", nil)], bundle: english.bundle, locale: english.locale)))
+    #expect(host.previewed == [["p"]])
 }
 
 @MainActor @Test func aPreviewThatFailsIsToldInWordsAndLoggedUnlessTheHostRefusedIt() async {
@@ -606,7 +635,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     #expect(await actions.confirmDelete(row("a", "t")) == .refused("There is no such session"))
     #expect(logged.isEmpty)
     host.previewError = ControlError.closed
-    #expect(await actions.confirmClear([key("a")]) == .refused("The sessions service is not answering"))
+    #expect(await actions.confirmClear([row("a")]) == .refused("The sessions service is not answering"))
     #expect(logged.count == 1 && logged[0].contains("would discard"))
 }
 

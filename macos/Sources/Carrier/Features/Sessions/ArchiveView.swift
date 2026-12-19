@@ -25,7 +25,7 @@ struct ArchiveView: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                        ForEach(page.groups, id: \.title) { group in
+                        ForEach(page.groups) { group in
                             if searched == false { groupHeader(group) }
                             ForEach(group.rows, id: \.key) { row in
                                 ArchiveRow(row: row, note: page.notes[row.key], open: { select(row.key) }, resume: { resume(row) }, delete: { delete(row) })
@@ -49,9 +49,10 @@ struct ArchiveView: View {
 
     /// Deletes every archived session, not only the ones a search shows: the question names how many.
     private func clear() {
-        let ids = rows.filter(\.archived).map(\.key)
+        let archived = rows.filter(\.archived)
+        let ids = archived.map(\.key)
         Task {
-            switch await actions.confirmClear(ids) {
+            switch await actions.confirmClear(archived) {
             case .refused(let refusal): tell(refusal)
             case .ask(let question):
                 guard ask(question) else { return }

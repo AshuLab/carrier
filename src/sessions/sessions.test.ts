@@ -14,7 +14,8 @@ import { ChatRefused, textCode } from './runner.ts';
 import { chatCaps } from './transcript.ts';
 import { chatEvents, chatTurns, sessions as schemaSessions } from './schema.ts';
 import { capabilities } from './mcp/capabilities.ts';
-import { McpSessionRegistry } from './mcp.ts';
+import { McpSessionRegistry, startMcpServer } from './mcp.ts';
+import { mcpTools } from './mcp/tools.ts';
 import type { ChangeNotice } from './changes.ts';
 import { chmodSync } from 'node:fs';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
@@ -2156,7 +2157,6 @@ describe('a scratch session', () => {
   test('is given an empty folder with no git under sessions/scratch when the first message is sent, works there with no branch and no worktree, and the next one gets another', async () => {
     const git = new FakeGit();
     const s = { ...setup(undefined, { git }), git };
-    expect(existsSync(scratchDir())).toBe(false); // a plan that is never sent leaves nothing: it is no session, and nothing was made
     const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
     await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
     const folder = join(scratchDir(), session.id);
@@ -2174,6 +2174,18 @@ describe('a scratch session', () => {
     expect(other.session.id).not.toBe(session.id);
     expect(readdirSync(scratchDir()).sort()).toEqual([session.id, other.session.id].sort());
     expect(s.claude.opened[1]).toMatchObject({ folder: join(scratchDir(), other.session.id) });
+  });
+
+  test('leaves nothing on disk for a plan that is never sent or that the host refuses, and makes its folder when a message is sent', async () => {
+    const s = setup();
+    expect(existsSync(scratchDir())).toBe(false); // opening the page to start one is no request: the host hears of a plan only when it is sent
+    await expect(s.sessions.openPlan({ plan: scratchPlan({ agent: 'nobody' }) })).rejects.toThrow('no chat agent named "nobody"');
+    await expect(s.sessions.openPlan({ plan: scratchPlan({ text: 'x'.repeat(chatCaps.message + 1) }) })).rejects.toThrow('the most a message can have');
+    expect(existsSync(scratchDir())).toBe(false);
+    expect(rows('sessions')).toEqual([]);
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
   });
 
   test('is never a project: projects.json stays as it was, and the preparation says nothing about a project it did not add', async () => {
@@ -2240,8 +2252,9 @@ describe('a scratch session', () => {
     expect(stateOf(s, session.id)).toBe('idle');
   });
 
-  test('takes the permission levels the plan chose, keeps them for the next open, and the sessions MCP with its tools pre-approved', async () => {
-    const { registry, extra } = withMcp();
+  test('takes the permission levels the plan chose, keeps them for the next open, and is opened with the sessions MCP and every one of its real tools, which the adapter pre-approves by name', async () => {
+    const registry = new McpSessionRegistry(new FakeClock());
+    const extra = { mcp: { registry, url: () => ENDPOINT, tools: mcpTools.map((tool) => tool.name) } };
     const s = setup({ agents: { claude: { account: 'claude', model: 'haiku' } } }, extra);
     s.claude.setup = (conversation) => {
       offering(['model', ['haiku'], 'haiku'], ['mode', ['default', 'plan'], 'default'])(conversation);
@@ -2249,13 +2262,54 @@ describe('a scratch session', () => {
     };
     const { session } = await s.sessions.openPlan({ plan: scratchPlan({ options: { mode: 'plan' } }) });
     await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:done'));
-    expect(s.claude.opened[0]).toMatchObject({ options: { model: 'haiku', mode: 'plan' }, mcp: { serverName: 'carrier-sessions', tools: ['account_list'] } });
+    expect(s.claude.opened[0]).toMatchObject({ options: { model: 'haiku', mode: 'plan' }, mcp: { serverName: 'carrier-sessions', url: ENDPOINT, tools: mcpTools.map((tool) => tool.name) } });
+    expect(s.claude.opened[0]!.mcp!.tools).toContain('session_create'); // a tool of the real list, not a fixture's
     expect(registry.lookup(s.claude.opened[0]!.mcp!.token)).toMatchObject({ sessionId: session.id, capabilities: new Set(['read', 'act']) }); // no parent: it may act, as any session
     expect(s.sessions.mcpView.snapshot(session.id)).toMatchObject({ id: session.id, folder: join(scratchDir(), session.id) }); // what `capabilities` tells it
     expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, session.id)).get()!.options).toEqual({ model: 'haiku', mode: 'plan' });
     await s.sessions.close({ sessionId: session.id });
     await s.sessions.resume({ sessionId: session.id });
     expect(s.claude.opened[1]).toMatchObject({ folder: realpathSync(join(scratchDir(), session.id)), options: { mode: 'plan' } }); // a wake reads the folder through checkFolder
+  });
+
+  test('is served by the real sessions MCP: its token lists every tool, and `capabilities` says the scratch folder', async () => {
+    const registry = new McpSessionRegistry(new FakeClock());
+    let url = ENDPOINT;
+    const s = setup(undefined, { mcp: { registry, url: () => url, tools: mcpTools.map((tool) => tool.name) } });
+    const server = await startMcpServer({ registry, sessions: s.sessions.mcpView, tools: mcpTools });
+    url = server.url;
+    try {
+      const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+      await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+      const rpc = async (method: string, params?: unknown) =>
+        ((await (await fetch(server.url, { method: 'POST', headers: { authorization: `Bearer ${s.claude.opened[0]!.mcp!.token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any).result;
+      expect((await rpc('tools/list')).tools.map((tool: { name: string }) => tool.name)).toEqual(mcpTools.map((tool) => tool.name));
+      const said = JSON.parse((await rpc('tools/call', { name: 'capabilities' })).content[0].text);
+      expect(said.session).toMatchObject({ id: session.id, folder: join(scratchDir(), session.id) });
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('is listed with the fields of the fixture row of a scratch session, so the contract fixture cannot drift from what the host says', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const real = s.sessions.list({}).sessions[0] as unknown as Record<string, unknown>;
+    const fixture = (JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-list.json', import.meta.url)), 'utf8')).sessions as Record<string, unknown>[]).find((row) => row.scratch === true)!;
+    expect(fixture).toBeDefined();
+    const fixtureOnly = ['lastActiveAgo', 'createdAgo']; // the fixture server turns these into times
+    const named = Object.keys(fixture).filter((key) => fixtureOnly.includes(key) === false);
+    expect(named.filter((key) => key in real === false)).toEqual([]); // every field of the fixture row is one the host says
+    for (const key of named) expect(typeof fixture[key], key).toBe(typeof real[key]);
+    for (const key of ['agent', 'harness', 'workspace', 'scratch', 'archived', 'live', 'state']) expect(fixture[key], key).toEqual(real[key]);
+    expect(real.scratch).toBe(true);
+    expect(String(fixture.folder)).toMatch(/\/sessions\/scratch\/[^/]+$/);
+    expect(String(real.folder)).toMatch(/\/sessions\/scratch\/[^/]+$/);
+    // and a row of any other session says it is not one
+    const plain = await s.sessions.open({ agent: 'claude', folder: work });
+    expect(s.sessions.list({}).sessions.find((row) => row.id === plain.session.id)).toMatchObject({ scratch: false });
   });
 
   test('gets its title from the text generator after its first reply', async () => {

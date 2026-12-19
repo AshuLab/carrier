@@ -9,7 +9,7 @@
 # The engine goes inside the app, in Contents/Resources/engine, built by ../scripts/build-engine.sh for the app's architecture and with no Node.js (the person's own, 22 or newer, runs it).
 # A release build always has it; a dev build only with CARRIER_EMBED_ENGINE=1, so the build of every day stays fast (and finds `carrier` as before: Homebrew's, or the one chosen in Settings).
 # CARRIER_ENGINE_DIR=<folder> bundles a folder build-engine.sh already made instead of building one (check-app.sh and the release build many bundles from one engine).
-# CARRIER_ENGINE_AOT=1 bundles the engine as one executable (../scripts/build-engine-aot.sh, ADR 0105) instead of that folder: Resources/engine/carrier, which runs with no Node.js at all.
+# CARRIER_ENGINE_AOT=1 bundles the engine as one executable (../scripts/build-engine-aot.sh, ADR 0106) instead of that folder: Resources/engine/carrier, which runs with no Node.js at all.
 #   It embeds the engine like CARRIER_EMBED_ENGINE=1, and CARRIER_ENGINE_DIR then names a folder build-engine-aot.sh made. The executable is built for the machine's architecture (CARRIER_BUN covers Intel under Rosetta), and this refuses one of another architecture than CARRIER_ARCH.
 set -euo pipefail
 cd "$(dirname "$0")"

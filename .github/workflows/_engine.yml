@@ -5,7 +5,7 @@ name: Carrier Engine
 on:
   workflow_call:
     inputs:
-      # the release checks the executable of each server tarball in its own job (ADR 0106), on the runner it was built on
+      # the release checks the executable of each server tarball in its own job (ADR 0107), on the runner it was built on
       aot:
         type: boolean
         default: true
@@ -90,7 +90,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: .github/scripts/package-smoke.sh
 
-  # The engine as one executable (Bun AOT, ADR 0105) must still do what the Node one does: scripts/check-engine-aot.sh builds it and runs its lifecycle on a PATH with no Node.
+  # The engine as one executable (Bun AOT, ADR 0106) must still do what the Node one does: scripts/check-engine-aot.sh builds it and runs its lifecycle on a PATH with no Node.
   # AOT does not cross-compile, so it is built and run on each platform it is meant for.
   aot:
     name: AOT executable (${{ matrix.os }})

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the engine as a folder that runs with a Node >=22 and nothing else: the app's .dmg carries it inside Carrier.app (the headless server is the AOT executable of build-engine-aot.sh, ADR 0106).
+# Builds the engine as a folder that runs with a Node >=22 and nothing else: the app's .dmg carries it inside Carrier.app (the headless server is the AOT executable of build-engine-aot.sh, ADR 0107).
 # Usage: scripts/build-engine.sh --platform darwin|linux --arch arm64|x64 --out <dir>
 # <dir> must not exist or must be empty. It ends up holding package.json, LICENSE, VERSION, dist/ (with the migrations), node_modules/ and THIRD-PARTY-NOTICES.md when the repo has one; the entry is dist/terminal/cli/main.js.
 # CARRIER_REUSE_DIST=1 skips `pnpm build` and copies the dist that is already there (the release builds one engine per platform and architecture from one compile).

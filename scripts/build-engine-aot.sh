@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the engine as one executable with Bun AOT (ADR 0105): the program, its dependencies, the migrations and this machine's native modules, and no Node.
+# Builds the engine as one executable with Bun AOT (ADR 0106): the program, its dependencies, the migrations and this machine's native modules, and no Node.
 # Usage: scripts/build-engine-aot.sh --out <dir>
 # <dir> must not exist or must be empty. It ends up holding carrier (the executable), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.

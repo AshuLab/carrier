@@ -1,11 +1,11 @@
-# 0106 - The headless server ships as the AOT executable, built on a runner of each platform
+# 0107 - The headless server ships as the AOT executable, built on a runner of each platform
 
-- Status: accepted; amends [0105](0105-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) (the release no longer stays on Node for the server) and, for the server tarball, [0086](../app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md)
+- Status: accepted; amends [0106](0106-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) (the release no longer stays on Node for the server) and, for the server tarball, [0086](../app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md)
 - Date: 2026-12-19
 
 ## Context
 
-[0105](0105-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) made the executable an opt-in build and left the release alone, because switching the release means the app's bundle, its signing and notarization, and the onboarding that asks for Node.
+[0106](0106-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) made the executable an opt-in build and left the release alone, because switching the release means the app's bundle, its signing and notarization, and the onboarding that asks for Node.
 
 The headless server is the one artifact of the release that has none of that.
 It is a tarball a person downloads and runs from a terminal, it has no signing step of its own, and no front-end asks it for Node.

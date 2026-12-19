@@ -38,5 +38,5 @@ export function addProjects(folder: string, repos: string[]) {
 /** The repos `validEngineFile` watches. */
 export const validEngineRepos = validEngineFile.repos.map((repo) => repo.name);
 
-/** `bun test` runs these tests too (ADR 0105); a few assume Node: a `HOME` changed after start, the process name `ps` shows, a stub script that needs `node` on the PATH. They are skipped under Bun. */
+/** `bun test` runs these tests too (ADR 0106); a few assume Node: a `HOME` changed after start, the process name `ps` shows, a stub script that needs `node` on the PATH. They are skipped under Bun. */
 export const underBun = 'bun' in process.versions;

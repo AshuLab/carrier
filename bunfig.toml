@@ -1,0 +1,3 @@
+# `bun test` ignores vitest.config.ts: several tests start real processes and take longer than its 5 s
+[test]
+timeout = 30000

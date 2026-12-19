@@ -100,7 +100,38 @@ extension WindowController {
         } else {
             lines.append("new session scratch: not offered by \(draft.hostId)")
         }
+        // the ways in (the sidebar's row, the page's header, the group's +, ⌥⌘N and the menus): which host each is shown for, and that starting one opens the draft in Scratch
+        let ways = HostConnections.shared.shown.map { "\($0.id) \(draft.canStartScratch(on: $0.id) ? "yes" : "no")" }
+        draft.clearWorkspace()
+        model.shell.selection = .sessions
+        model.startScratchSession()
+        await draft.load()
+        lines.append("new session scratch entry: offered by [\(ways.joined(separator: ", "))], started on \(draft.hostId), selection \(model.shell.selection == .newSession ? "new session" : "elsewhere"), scratch \(draft.inScratch), shortcut \(ShortcutTable().combo(for: .newScratch)?.text ?? "none"), buttons and menus \(model.scratchStart.available ? "shown" : "not shown")")
+        draft.clearWorkspace()
+        lines.append(scratchMenusReport())
         return lines.joined(separator: "\n")
+    }
+
+    /// For `--smoke-window`: the menus that start a scratch session as they are when opened: the File menu's item (its title, key and whether it is hidden), the Dock menu and the menu bar item's menu.
+    @MainActor private func scratchMenusReport() -> String {
+        var parts: [String] = []
+        if let file = NSApp.mainMenu?.items.first(where: { $0.title == Copy.menuItem(which: .file) })?.submenu {
+            file.delegate?.menuNeedsUpdate?(file)
+            if let item = file.item(withTag: AppDelegate.scratchItemTag) {
+                let key = ShortcutTable().combo(for: .newScratch).map { _ in (item.keyEquivalentModifierMask.contains(.option) ? "⌥" : "") + (item.keyEquivalentModifierMask.contains(.command) ? "⌘" : "") + item.keyEquivalent.uppercased() }
+                parts.append("File \"\(item.title)\" \(key ?? "no key") \(item.isHidden ? "hidden" : "shown")")
+            } else {
+                parts.append("File: no item")
+            }
+        }
+        parts.append("Dock \((NSApp.delegate as? AppDelegate)?.dockMenu().items.map(\.title) ?? [])")
+        let status = NSMenu()
+        let anchor = NSMenuItem(title: "anchor", action: nil, keyEquivalent: "")
+        anchor.tag = StatusMenuGroups.anchorTag
+        status.addItem(anchor)
+        StatusMenuGroups.shared.rebuild(status)
+        parts.append("menu bar \(status.items.map(\.title).filter { $0.contains("session") })")
+        return "new session scratch menus: " + parts.joined(separator: ", ")
     }
 
     /// For `--smoke-window`: what the open window looks like, one line each: the minimum content size, where the two columns, the divider and the sidebar's button are

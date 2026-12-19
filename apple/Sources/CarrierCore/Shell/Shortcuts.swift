@@ -62,7 +62,7 @@ public enum ShortcutGroup: String, CaseIterable {
 
 /// An action that has a shortcut; the raw value is its id.
 public enum ShortcutCommand: String, CaseIterable {
-    case sessions, terminal, carrier, archive, back, forward, palette, quickOpen, newSession, search, nextSession, previousSession, archiveSession
+    case sessions, terminal, carrier, archive, back, forward, palette, quickOpen, newSession, newScratch, search, nextSession, previousSession, archiveSession
     case focusBox, stopAgent, latestMessage, foldTools, copyAnswer
     case startOrStop, pauseOrResume, checkNow
 
@@ -77,6 +77,7 @@ public enum ShortcutCommand: String, CaseIterable {
         case .palette: Copy.shortcutPalette(bundle: bundle, locale: locale)
         case .quickOpen: Copy.shortcutQuickOpen(bundle: bundle, locale: locale)
         case .newSession: Copy.shortcutNewSession(bundle: bundle, locale: locale)
+        case .newScratch: Copy.shortcutNewScratch(bundle: bundle, locale: locale)
         case .search: Copy.shortcutSearch(bundle: bundle, locale: locale)
         case .nextSession: Copy.shortcutNextSession(bundle: bundle, locale: locale)
         case .previousSession: Copy.shortcutPreviousSession(bundle: bundle, locale: locale)
@@ -95,7 +96,7 @@ public enum ShortcutCommand: String, CaseIterable {
     public var group: ShortcutGroup {
         switch self {
         case .sessions, .terminal, .carrier, .archive, .back, .forward, .palette, .quickOpen: .goTo
-        case .newSession, .search, .nextSession, .previousSession, .archiveSession: .sessions
+        case .newSession, .newScratch, .search, .nextSession, .previousSession, .archiveSession: .sessions
         case .focusBox, .stopAgent, .latestMessage, .foldTools, .copyAnswer: .conversation
         case .startOrStop, .pauseOrResume, .checkNow: .carrier
         }
@@ -113,6 +114,7 @@ public enum ShortcutCommand: String, CaseIterable {
         case .palette: .palette
         case .quickOpen: .quickOpen
         case .newSession: .select(.newSession)
+        case .newScratch: .newScratch
         case .search: .search
         case .nextSession: .nextSession
         case .previousSession: .previousSession
@@ -134,6 +136,7 @@ public enum ShortcutCommand: String, CaseIterable {
         case .carrier: KeyCombo(key: "4", modifiers: .command)
         case .archive: KeyCombo(key: "5", modifiers: .command)
         case .newSession: KeyCombo(key: "n", modifiers: .command)
+        case .newScratch: KeyCombo(key: "n", modifiers: [.command, .option])
         case .search: KeyCombo(key: "f", modifiers: .command)
         case .back: KeyCombo(key: "[", modifiers: .command)
         case .forward: KeyCombo(key: "]", modifiers: .command)

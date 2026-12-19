@@ -13,7 +13,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 @MainActor @Suite struct MainMenuShortcutsTests {
     private static let items: [(menu: String, title: String, command: ShortcutCommand)] = [
         ("View", "Sessions", .sessions), ("View", "Terminal", .terminal), ("View", "Carrier", .carrier),
-        ("File", "New Session", .newSession), ("Edit", "Find…", .search), ("View", "Archive", .archive),
+        ("File", "New Session", .newSession), ("File", "New Scratch Session", .newScratch), ("Edit", "Find…", .search), ("View", "Archive", .archive),
         ("View", "Back", .back), ("View", "Forward", .forward), ("View", "Command Palette", .palette), ("View", "Quick Open…", .quickOpen),
         ("File", "Next Session", .nextSession), ("File", "Previous Session", .previousSession), ("File", "Archive Session", .archiveSession),
         ("Conversation", "Focus the Message Box", .focusBox), ("Conversation", "Stop the Agent", .stopAgent),

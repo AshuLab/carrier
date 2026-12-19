@@ -16,6 +16,7 @@ import { sessionRead } from './mcp/read.ts';
 import { delegationRefusal } from './levels.ts';
 import { defineTool, McpSessionRegistry, startMcpServer, type McpServer, type McpSessions, type StoredEvent } from './mcp.ts';
 import { ChatRefused } from './runner.ts';
+import { underBun } from '../config/testing.ts';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -855,7 +856,7 @@ test('project_list reads as the session, like session_list and account_list, but
 
 // ---- session_create with a project ----
 
-test('session_create resolves project against projects.json at each call: a listed name or any entry\'s exact folder, and refuses what is no entry, a shared name and a folder that is gone', async () => {
+test.skipIf(underBun)('session_create resolves project against projects.json at each call: a listed name or any entry\'s exact folder, and refuses what is no entry, a shared name and a folder that is gone', async () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'sc-')));
   vi.stubEnv('CARRIER_HOME', root);
   const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));

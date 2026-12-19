@@ -7,6 +7,7 @@ import { realDeps } from '../deps.ts';
 import { asFiles, fakeDeps, fakeMachine, providersWritten, quietUi, useTempDir } from '../testing.ts';
 import { runInit } from '../wizard.ts';
 import { normalizeOptionName } from './options.ts';
+import { underBun } from '../../../config/testing.ts';
 
 const dir = useTempDir();
 const home = join(dir, 'home');
@@ -142,7 +143,7 @@ test('one flag declares one option; the section then offers more and the other r
   expect(load(written, out).agents).toMatchObject({ author: { provider: 'claude', model: 'm1' }, reviewer: { provider: 'codex', model: 'gpt-test' } });
 });
 
-test('the real search finds ~/.claude, ~/.claude-* and ~/.codex as folders, and nothing else', () => {
+test.skipIf(underBun)('the real search finds ~/.claude, ~/.claude-* and ~/.codex as folders, and nothing else', () => {
   const fakeHome = join(dir, 'search');
   for (const name of ['.claude', '.claude-work', '.claudeish', '.codex', '.codex-old']) mkdirSync(join(fakeHome, name), { recursive: true });
   writeFileSync(join(fakeHome, '.claude.json'), '{}');

@@ -52,17 +52,19 @@ The compile cache of Node did not change the cost of a short command.
 - `--version`, `--help`, `schema` and `status` print the same bytes with the same exit code as under Node.
 - The sessions service answers `list`, `agents`, `hostInfo`, `listProjects`, `providers` and `offers` identically (process ids and paths aside), with no error under load.
 - The engine polled the stand-in `gh` the same 9 times in 60 s and logged no error or warning.
-- The vitest suite, run by `bun test` over the same files: 2,966 pass, 106 skip and 7 fail, with `--aot` and without it.
+- The vitest suite, run by `bun test` over the same files: 2,966 pass, 106 skip and 7 fail, with `--aot` and without it (the first run, before the fixes below).
   Node's own run passes all 2,910 of its 173 files; the two counts (3,079 and 2,910) were not reconciled, and Bun also picks up the `*.integration.test.ts` files.
 - Stopping a command that ignores `SIGTERM` takes the same 3 s grace (3007 ms compiled, 3010 ms under Node) and leaves nothing behind.
 
-The seven failures are the same with and without AOT, so AOT adds none over Bun:
+The seven failures were the same with and without AOT, so AOT adds none over Bun. None is a product behaviour:
 
-- A test that uses fake timers, which Bun does not implement the same way.
+- Tests that start real processes took longer than the 5 s of `bun test`, which does not read `vitest.config.ts`; `bunfig.toml` sets 30 s as the vitest config does.
+- Tests that write `HOME` while they run: `os.homedir()` in Bun reads `HOME` once, when the process starts.
+  A real process gets its `HOME` at start.
 - Two tests that start the CLI with stubs written as `#!/usr/bin/env node` on a `PATH` that, under `bun test`, has no `node`.
-- One that reads the process name from `ps`: `process.title` does not change what `ps` shows for a Bun executable, which shows the file's name.
-- Three that write `HOME` while the test runs: `os.homedir()` in Bun reads `HOME` once, when the process starts.
-  A real process gets its `HOME` at start, so this is a test's habit, not a product behaviour.
+- Two that read the process name from `ps`: `process.title` does not change what `ps` shows for a Bun executable, which shows the file's name.
+
+The tests that assume Node skip themselves under Bun (`underBun` in `src/config/testing.ts`), so `bun test` passes: 2,979 pass, 113 skip, 0 fail.
 
 ## What building it needed
 

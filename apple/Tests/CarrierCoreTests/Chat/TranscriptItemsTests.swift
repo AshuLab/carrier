@@ -29,9 +29,6 @@ private func card(_ item: TranscriptItem) -> ToolCall? {
     #expect(["shell", "exec_command"].map { ToolKind(tool: $0).icon } == [.terminal, .terminal])
     #expect(ToolKind(tool: nil).icon == .tool)
     #expect(["read_file", "view_file", "grep_search", "find_by_name", "edit_file", "write_to_file", "run_command"].map { ToolKind(tool: $0) } == [.read, .read, .search, .search, .edit, .edit, .shell])
-    #expect(ToolStatus.ok.icon == .checkCircleFilled)
-    #expect(ToolStatus.error.icon == .closeCircleFilled)
-    #expect(ToolStatus.pending.icon == nil)
 
     let cards = transcriptItems([start(1, "a", "Bash"), end(2, "a", "Bash", status: "err"), start(3, "b", "Read"), end(4, "b", "Read"), start(5, "c", "Edit")]).compactMap(card)
     #expect(cards.map(\.status) == [.failed, .ok, .running])

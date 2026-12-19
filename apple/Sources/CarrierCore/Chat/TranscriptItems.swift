@@ -4,21 +4,6 @@ import Foundation
 // (docs/specs/macos-app-redesign.md, story 20). A tool call arrives as a `tool_start` and a `tool_end` joined by `callId`, and becomes
 // the chat's `ToolCall`: `flowItems` then groups the calls into the chat's `ToolGroup`, so the epic and a session draw them with the same views.
 
-public enum ToolStatus: Equatable {
-    case ok, error
-    /// Started and not ended yet.
-    case pending
-
-    /// The status mark; nil for pending, which is a spinner.
-    public var icon: AppIcon? {
-        switch self {
-        case .ok: .checkCircleFilled
-        case .error: .closeCircleFilled
-        case .pending: nil
-        }
-    }
-}
-
 public enum ToolKind: Hashable {
     case read, search, edit, shell, other
     /// A call to a tool of an MCP server, named `mcp__<server>__<tool>`.

@@ -5512,40 +5512,6 @@
         }
       }
     },
-    "chatCallHintHide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hides the detail"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oculta el detalle"
-          }
-        }
-      }
-    },
-    "chatCallHintShow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the detail"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra el detalle"
-          }
-        }
-      }
-    },
     "chatCallNoOutput": {
       "extractionState": "manual",
       "localizations": {
@@ -6666,67 +6632,6 @@
         }
       }
     },
-    "chatDelegationAgents %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg agent"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg agents"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg agente"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg agentes"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "chatDelegationAsks": {
       "extractionState": "manual",
       "localizations": {
@@ -6808,23 +6713,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Encargo"
-          }
-        }
-      }
-    },
-    "chatDelegationTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delegated"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delegado"
           }
         }
       }
@@ -13931,40 +13819,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar los pasos anteriores"
-          }
-        }
-      }
-    },
-    "chatToolHintHide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hides its steps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oculta sus pasos"
-          }
-        }
-      }
-    },
-    "chatToolHintShow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows its steps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra sus pasos"
           }
         }
       }
@@ -39122,40 +38976,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CI correcta"
-          }
-        }
-      }
-    },
-    "logResultClosed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "closed"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cerrado"
-          }
-        }
-      }
-    },
-    "logResultOpen": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "open"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "abierto"
           }
         }
       }
@@ -67138,40 +66958,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muestra estas sesiones"
-          }
-        }
-      }
-    },
-    "sessionHintEvidenceHide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hides the evidence"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oculta la evidencia"
-          }
-        }
-      }
-    },
-    "sessionHintEvidenceShow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the evidence"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra la evidencia"
           }
         }
       }

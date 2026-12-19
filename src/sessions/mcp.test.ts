@@ -1,11 +1,15 @@
 import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { connect } from 'node:net';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { FakeClock } from '../orchestration/fake.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { accountList } from './mcp/accounts.ts';
 import { providerRunList, providerRunStart, providerRunStop, providerRunWait } from './mcp/provider-run.ts';
+import { projectList } from './mcp/projects.ts';
 import { sessionCreate, sessionList, sessionWait } from './mcp/sessions.ts';
 import { mcpTools } from './mcp/tools.ts';
 import { sessionRead } from './mcp/read.ts';
@@ -718,7 +722,7 @@ test('the sessions MCP lists exactly the new names, and a call to an old name is
   const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => undefined } as any });
   try {
     const rpcOf = async (method: string, params?: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
-    expect((await rpcOf('tools/list')).result.tools.map((tool: { name: string }) => tool.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'session_create', 'session_send', 'session_stop', 'session_wait']);
+    expect((await rpcOf('tools/list')).result.tools.map((tool: { name: string }) => tool.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait']);
     for (const old of ['agents', 'sessions', 'delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel']) {
       expect((await rpcOf('tools/call', { name: old, arguments: {} })).error).toEqual({ code: -32602, message: `Unknown tool ${old}` });
     }
@@ -786,5 +790,130 @@ test('host equal to the session\'s own host works on account_list, session_list 
     expect((await ask('session_create', { task: 'x', agent: 'codex' })).result.isError).toBe(true);
   } finally {
     await own.close();
+  }
+});
+
+// ---- project_list ----
+
+test('project_list lists the entries of projects.json at each call, without the hidden ones, and is offered only where session_create is', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pl-')));
+  vi.stubEnv('CARRIER_HOME', root);
+  const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
+  let delegationRefusal: string | undefined;
+  const own = await startMcpServer({ registry, tools: [projectList], sessions: { host: 'box', exists: () => true, live: () => true, delegationRefusal: () => delegationRefusal } as any });
+  try {
+    const repo = join(root, 'repo');
+    const plain = join(root, 'plain');
+    mkdirSync(join(repo, '.git'), { recursive: true });
+    mkdirSync(join(repo, 'packages', 'web'), { recursive: true });
+    mkdirSync(plain);
+    const token = issue(['read']); // a reading token, no `act`
+    const ask = async (args: unknown = {}) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'project_list', arguments: args } }) })).json()) as any;
+    const answer = async (args?: unknown) => JSON.parse((await ask(args)).result.content[0].text);
+
+    expect(await answer()).toEqual({ projects: [] }); // no file, no projects
+    write([
+      { path: repo, name: 'Repo', origin: 'added', tags: ['work'] },
+      { path: join(repo, 'packages', 'web'), name: 'Web', origin: 'added', tags: [] },
+      { path: plain, origin: 'created', tags: [] },
+      { path: join(root, 'gone'), name: 'Gone', origin: 'added', tags: [] },
+      { path: join(root, 'tucked'), name: 'Tucked', origin: 'added', hidden: true, tags: [] },
+    ]);
+    expect(await answer({ host: 'box' })).toEqual({
+      projects: [
+        { name: 'Repo', folder: repo, tags: ['work'], repository: true, folderPresent: true },
+        { name: 'Web', folder: join(repo, 'packages', 'web'), tags: [], repository: true, folderPresent: true }, // inside a repository, as createSession reads it
+        { name: 'plain', folder: plain, tags: [], repository: false, folderPresent: true },
+        { name: 'Gone', folder: join(root, 'gone'), tags: [], repository: false, folderPresent: false },
+      ],
+    });
+    // added and removed after the host started: the next answer has it
+    write([{ path: plain, name: 'Only', origin: 'added' }]);
+    expect((await answer()).projects.map((p: { name: string }) => p.name)).toEqual(['Only']);
+    // a file that does not match is refused with words, and another host is not reachable
+    writeFileSync(join(root, 'projects.json'), '{ nope');
+    expect((await ask()).result.isError).toBe(true);
+    expect((await ask({ host: 'elsewhere' })).result.isError).toBe(true);
+    // where session_create is not offered (a provider run, a mode that does not delegate) the list is neither listed nor answered
+    write([{ path: plain, name: 'Only', origin: 'added' }]);
+    delegationRefusal = 'A provider run cannot delegate';
+    expect((await ask()).result).toEqual({ content: [{ type: 'text', text: 'A provider run cannot delegate' }], isError: true });
+    const listed = await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) })).json() as any;
+    expect(listed.result.tools.map((tool: { name: string }) => tool.name)).not.toContain('project_list');
+  } finally {
+    await own.close();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('project_list reads as the session, like session_list and account_list, but is offered only where session_create is', () => {
+  expect(projectList.access).toBe(sessionList.access);
+  expect(projectList.delegation).toBe(true); // offered only where session_create is: a provider run is served neither
+  expect(mcpTools).toContain(projectList);
+});
+
+// ---- session_create with a project ----
+
+test('session_create resolves project against projects.json at each call: a listed name or any entry\'s exact folder, and refuses what is no entry, a shared name and a folder that is gone', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'sc-')));
+  vi.stubEnv('CARRIER_HOME', root);
+  const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
+  const created: unknown[] = [];
+  const own = await startMcpServer({ registry, tools: [sessionCreate], sessions: { ...store, createSession: async (id: string, args: { projectFolder?: string | (() => string) }) => (created.push([id, { ...args, ...(typeof args.projectFolder === 'function' && { projectFolder: args.projectFolder() }) }]), { sessionId: 'new-1' }) } });
+  try {
+    const [app, other, twin, tucked, loose] = ['app', 'other', 'twin', 'tucked', 'loose'].map((name) => join(root, name)) as [string, string, string, string, string];
+    for (const folder of [app, other, twin, tucked, loose]) mkdirSync(folder);
+    const token = issue(['read', 'act']);
+    const ask = async (project: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_create', arguments: { task: 'do it', project } } }) })).json()) as any;
+    const refused = async (project: string) => (await ask(project)).result;
+
+    write([{ path: app, name: 'App', origin: 'added' }]);
+    expect((await ask('App')).result.isError).toBe(false);
+    expect((await ask(app)).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: app }], ['s1', { task: 'do it', projectFolder: app }]]);
+
+    // a project added a minute ago works, one removed is refused, and a folder that exists but is no entry never does
+    write([{ path: app, name: 'App', origin: 'added' }, { path: other, origin: 'created' }]);
+    expect((await ask('other')).result.isError).toBe(false); // the folder's name when the entry has none
+    created.length = 0;
+    write([{ path: other, origin: 'created' }]);
+    expect(await refused('App')).toEqual({ content: [{ type: 'text', text: 'There is no registered project named or located at "App"; list them with project_list' }], isError: true });
+    for (const project of [app, loose, 'nothing', `${other}/`, join(other, '..', 'app')]) expect((await refused(project)).content[0].text, project).toBe(`There is no registered project named or located at "${project}"; list them with project_list`);
+    expect(created).toEqual([]);
+
+    // two entries with one name: the answer carries both folders, and one of them resolves it
+    write([{ path: app, name: 'Same', origin: 'added' }, { path: twin, name: 'Same', origin: 'added' }]);
+    const ambiguous = await refused('Same');
+    expect(ambiguous.isError).toBe(true);
+    expect(ambiguous.content[0].text).toBe(`Several projects are named "Same"; repeat the call with the folder of one as project: ${app}, ${twin}`);
+    expect((await ask(twin)).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: twin }]]);
+
+    // two entries that spell one folder are one project, not an ambiguity
+    created.length = 0;
+    vi.stubEnv('HOME', root);
+    write([{ path: '~/app', name: 'Dup', origin: 'added' }, { path: app, name: 'Dup', origin: 'added' }]);
+    expect((await ask('Dup')).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: app }]]);
+
+    // a hidden one resolves by its exact folder and never by its name
+    created.length = 0;
+    write([{ path: tucked, name: 'Tucked', origin: 'added', hidden: true }]);
+    expect((await refused('Tucked')).isError).toBe(true);
+    expect((await ask(tucked)).result.isError).toBe(false);
+    expect(created).toEqual([['s1', { task: 'do it', projectFolder: tucked }]]);
+
+    // an entry whose folder is gone, and a file that does not match
+    created.length = 0;
+    write([{ path: join(root, 'gone'), name: 'Gone', origin: 'added' }]);
+    expect(await refused('Gone')).toEqual({ content: [{ type: 'text', text: `The folder of the project "Gone" is gone: ${join(root, 'gone')}` }], isError: true });
+    writeFileSync(join(root, 'projects.json'), '{ nope');
+    expect((await refused('Gone')).isError).toBe(true);
+    expect(created).toEqual([]);
+  } finally {
+    await own.close();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
   }
 });

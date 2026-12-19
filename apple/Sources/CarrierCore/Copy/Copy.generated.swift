@@ -3776,6 +3776,10 @@ public enum Copy {
         String(localized: "chatHandOverWhereSession", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatHandOverWhereProject(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandOverWhereProject \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatHandOverWhereRun(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatHandOverWhereRun", bundle: bundle ?? carrierResources, locale: locale)
     }

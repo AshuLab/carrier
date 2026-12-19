@@ -32,9 +32,10 @@ The names change at once; nothing keeps the old ones working, and the ADRs and s
 | `account_list` | `agents` | The accounts work can go to, with their models and efforts | `host`? |
 | `session_list` | `sessions` | The other sessions: title, repository, host, state, whether this one can reach it | `host`? |
 | `session_read` | `session_read` | Reads a session | `sessionId` |
-| `session_create` | `session_create` | Creates an independent session | `task`, `host`?, `account`?, `model`?, `effort`?, `requestId`? |
+| `session_create` | `session_create` | Creates an independent session | `task`, `host`?, `account`?, `model`?, `effort`?, `project`?, `requestId`? |
 | `session_send` | `session_send` | Writes to a session | `sessionId`, `message`, `requestId`? |
 | `session_stop` | `session_stop` | Stops a session | `sessionId` |
+| `project_list` | (new) | The projects registered on this host, for `session_create`'s `project` ([spec](agent-names-the-project-of-a-created-session.md)) | `host`? |
 | `session_wait` | (new) | Waits until none of the sessions is working | `sessionIds` (1 to 4), `timeoutMs` (1000 to 45000)? |
 | `provider_run_start` | `delegate_start` | Hands one task to an account, tied to this session | `task`, `account`, `model`?, `effort`?, `requestId`? |
 | `provider_run_wait` | `delegate_wait` | Waits until none of the runs is working | `runIds` (1 to 4), `timeoutMs` (1000 to 45000)? |

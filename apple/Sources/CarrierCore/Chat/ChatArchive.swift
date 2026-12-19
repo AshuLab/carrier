@@ -17,17 +17,17 @@ public struct ArchivePage: Equatable {
     public var canClear: Bool
 }
 
-/// The line under an archived row: why a kept session is still there, else when the clock deletes it ("Deletes in 12 days", counted up
-/// to whole days from `now`, "Deletes soon" when it is due); nil when the host gave no date.
+/// The line under an archived row: why a kept session is still there (never a scratch session: its files are what goes), else when the clock deletes it
+/// ("Deletes in 12 days", counted up to whole days from `now`, "Deletes soon" when it is due); nil when the host gave no date.
 public func archiveNote(_ row: SessionRow, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    if row.kept { return Copy.archiveNoteKept(bundle: bundle, locale: locale) }
+    if row.kept, row.scratch == false { return Copy.archiveNoteKept(bundle: bundle, locale: locale) }
     guard let deleteAt = row.deleteAt else { return nil }
     let days = Int((deleteAt.timeIntervalSince(now) / 86400).rounded(.up))
     return days <= 0 ? Copy.archiveNoteDeletesSoon(bundle: bundle, locale: locale) : Copy.archiveNoteDeletesIn(days: days, bundle: bundle, locale: locale)
 }
 
 /// The archived rows only. By date archived: Last 30 days and Older (counted back from `now`); by project: one group per workspace
-/// ordered by name ignoring case; newest first inside a group. A non-empty `query` matches the title, the workspace and the agent
+/// ordered by name ignoring case, the scratch sessions in a group of their own first; newest first inside a group. A non-empty `query` matches the title, the workspace and the agent
 /// ignoring case and lists the matches, newest first, in one group. `notes` is `archiveNote` of each archived row. The subtitle is "5 sessions" ("2 results" while searching) and
 /// says nothing when nothing is archived; the page is "Nothing archived" then, "No sessions match" when a search finds none.
 public func archivePage(
@@ -50,8 +50,7 @@ public func archivePage(
                 group(Copy.sessionGroupOlder(bundle: bundle, locale: locale), archived.filter { $0.updatedAt < cutoff }),
             ].compactMap { $0 }
         case .project:
-            groups = Dictionary(grouping: archived, by: \.workspace).compactMap { group($0.key, $0.value) }
-                .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            groups = workspaceGroups(archived, by: newest, bundle: bundle, locale: locale)
         }
     }
     let shown = groups.reduce(0) { $0 + $1.rows.count }
@@ -121,7 +120,7 @@ public func archivedSessionNotice(bundle: Bundle? = nil, locale: Locale = .curre
 }
 
 public enum SessionMenuAction: Equatable {
-    case stop, sleep, pin, unpin, rename, regenerateTitle, openInTerminal(path: String), filterWorkspace(String), archive, restore, delete
+    case stop, sleep, pin, unpin, rename, regenerateTitle, openInTerminal(path: String), filterWorkspace(String), filterScratch, archive, restore, delete
     /// Put it off until a time, and bring a snoozed one back now.
     case snooze(until: Date), unsnooze
     case markUnread, markRead
@@ -178,9 +177,9 @@ func pendingWork(_ row: SessionRow) -> PendingWork? {
 private func agentWorkCount(_ row: SessionRow) -> Int { row.background.filter(\.agentWork).count }
 
 /// The background processes an archive or a delete of the session would stop, in the order the host lists them; none for a session with no
-/// process, and none for one the host refuses anyway (it stops nothing then).
+/// process, none for one the host refuses anyway (it stops nothing then) and none for a scratch session, which is archived and deleted without asking.
 public func processesStopped(_ row: SessionRow) -> [BackgroundTask] {
-    archiveBlock(row) == nil ? row.processes : []
+    archiveBlock(row) == nil && row.scratch == false ? row.processes : []
 }
 
 /// What an archive or a delete says it stops: up to three names, then "+n more", as the hover card does ("pnpm dev, tsc +2 more").
@@ -278,7 +277,8 @@ public func sessionMenu(
         control.append(SessionMenuItem(Copy.sessionMenuSleep(bundle: bundle, locale: locale), "moon.zzz", .sleep))
     }
     var open: [SessionMenuItem] = []
-    if context.startsSessions, row.archived == false {
+    // a scratch row's folder is no project and the host refuses a session in it (0105), so it is not offered one
+    if context.startsSessions, row.archived == false, row.scratch == false {
         open.append(SessionMenuItem(newSessionTitle(row, bundle: bundle, locale: locale), row.branch == nil ? "plus" : "arrow.triangle.branch", .newSession(base: row.base, branch: row.branch)))
     }
     if context.projectKnown { open.append(SessionMenuItem(Copy.sessionMenuProjectSettings(bundle: bundle, locale: locale), "gearshape", .openProject(base: row.base))) }
@@ -288,7 +288,7 @@ public func sessionMenu(
     }
     open.append(SessionMenuItem(Copy.sessionMenuCopy(bundle: bundle, locale: locale), "doc.on.doc", nil, children: copies))
     if canFilter {
-        open.append(SessionMenuItem(Copy.sessionMenuFilterBy(workspace: row.workspace, bundle: bundle, locale: locale), "line.3.horizontal.decrease", .filterWorkspace(row.workspace)))
+        open.append(SessionMenuItem(Copy.sessionMenuFilterBy(workspace: row.workspace, bundle: bundle, locale: locale), "line.3.horizontal.decrease", row.scratch ? .filterScratch : .filterWorkspace(row.workspace)))
     }
     let end = [
         row.archived

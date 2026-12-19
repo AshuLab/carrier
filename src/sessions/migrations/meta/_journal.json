@@ -152,8 +152,15 @@
     {
       "idx": 21,
       "version": "6",
-      "when": 1797629097515,
-      "tag": "0021_nosy_harpoon",
+      "when": 1797677935116,
+      "tag": "0021_scratch_flag",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797701594998,
+      "tag": "0022_wooden_slapstick",
       "breakpoints": true
     }
   ]

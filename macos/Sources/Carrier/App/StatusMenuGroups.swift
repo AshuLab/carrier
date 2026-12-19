@@ -21,6 +21,8 @@ import CarrierCore
     var terminals: () -> [StandaloneTerminalSummary] = { CarrierTerminalStore.shared.displayedTerminals() }
     var entries: () -> [DictationEntry] = { DictationController.shared.records.entries }
     var preferences: () -> AppPreferences = { AppPreferences() }
+    /// Whether a host has scratch sessions, which the menu's New scratch session needs.
+    var offersScratch: () -> Bool = { AppDelegate.offersScratch() }
 
     /// The latest list of the sessions of every host, from the app's own polls, and how each host stands.
     func react(toSessions rows: [SessionRow], hosts: [HostLabel] = []) {
@@ -60,6 +62,7 @@ import CarrierCore
             items.append(parent)
         }
         items.append(plain(Copy.statusNewSession(bundle: bundle, locale: locale), symbol: "plus", action: #selector(newSession)))
+        if offersScratch() { items.append(plain(Copy.statusNewScratch(bundle: bundle, locale: locale), symbol: AppIcon.pencil.systemSymbolName, action: #selector(newScratch))) }
         items.append(.separator())
         return items
     }
@@ -83,6 +86,8 @@ import CarrierCore
     }
 
     @objc private func newSession() { WindowController.shared.show(.newSession) }
+
+    @objc private func newScratch() { WindowController.shared.perform(.newScratch) }
 
     // MARK: terminals
 

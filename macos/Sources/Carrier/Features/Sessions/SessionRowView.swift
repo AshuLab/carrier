@@ -78,9 +78,9 @@ struct SessionRowView: View {
             case .branch(let name):
                 Glyph(.gitBranch, size: 11)
                 Text(name).font(textScale.font(11, design: .monospaced)).lineLimit(1).truncationMode(.tail)
-            case .baseFolder:
+            case .baseFolder, .scratchFolder:
                 Glyph(.folder, size: 11)
-                Text(Copy.sessionBaseFolder()).lineLimit(1)
+                Text(place.folderWords() ?? "").lineLimit(1)
             }
         }
     }
@@ -154,7 +154,7 @@ struct SessionRowView: View {
             if content.showsIcon {
                 ProjectIcon(
                     base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false,
-                    finished: ringKept && !row.isWorking
+                    finished: ringKept && !row.isWorking, scratch: row.scratch
                 )
             }
             VStack(alignment: .leading, spacing: roomy ? density.sessionLineGap : SidebarMetrics.lineGap) {
@@ -222,7 +222,7 @@ struct SessionRowView: View {
         }
         let place: String? = switch content.place {
         case .branch(let name)?: name
-        case .baseFolder?: Copy.sessionBaseFolder()
+        case let folder?: folder.folderWords()
         case nil: nil
         }
         let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: Date())) } ?? (content.age == nil ? nil : spokenAge(row.updatedAt, now: Date()))

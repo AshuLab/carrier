@@ -45,7 +45,7 @@ struct SessionRowView: View {
         let color: Color = if case .hashed(let index) = project.color { ProjectIcon.palette[index % ProjectIcon.palette.count] } else { ProjectIcon.palette[0] }
         let initials = if case .initials(let letters) = project.content { letters } else { projectInitials(row.workspace) }
         return ProjectIcon(
-            initials: initials, color: color, working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false, solid: true)
+            initials: initials, color: color, working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false, scratch: row.scratch, solid: true)
     }
 
     /// The small dot that says a session answered and was not opened since, in the margin of the row.
@@ -94,9 +94,9 @@ struct SessionRowView: View {
             case .branch(let name):
                 Glyph(.gitBranch, size: 11)
                 Text(name).lineLimit(1).truncationMode(.middle)
-            case .baseFolder:
+            case .baseFolder, .scratchFolder:
                 Glyph(.folder, size: 11)
-                Text(Copy.sessionBaseFolder()).lineLimit(1)
+                Text(place.folderWords() ?? "").lineLimit(1)
             }
         }
     }
@@ -110,8 +110,7 @@ struct SessionRowView: View {
         }
         let place: String? = switch content.place {
         case .branch(let name)?: name
-        case .baseFolder?: Copy.sessionBaseFolder()
-        case nil: nil
+        case let folder: folder?.folderWords()
         }
         let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: now)) } ?? content.age.map { _ in spokenAge(row.updatedAt, now: now) }
         let server = host.map { Copy.sessionOnHost(name: $0.name) }

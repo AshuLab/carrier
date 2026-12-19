@@ -55,6 +55,8 @@ struct NewSessionView: View {
             await model.loadOptions()
         }
         .onAppear { boxFocused = true }
+        // Scratch has nothing more to choose: the cursor goes to the message
+        .onChange(of: model.inScratch) { if model.inScratch { boxFocused = true } }
         .onChange(of: request) {
             switch request?.action {
             case .focusBox: boxFocused = true
@@ -79,7 +81,7 @@ struct NewSessionView: View {
     private var answeringHosts: [String] { HostConnections.shared.shown.filter { $0.reach.answers }.map(\.id) }
 
     /// "Work in <workspace> on <Current folder | New worktree>": the workspace is a chip that opens the folders, and where it works
-    /// is another. A new worktree shows the name it will have (with ↻, and the name is typed over in place) and the branch it starts from;
+    /// is another. Scratch has neither: "Work in Scratch" and a line under it that the folder is new and empty. A new worktree shows the name it will have (with ↻, and the name is typed over in place) and the branch it starts from;
     /// the other cases (no git repository, a bare one, the host not answering yet) are said in words, as `model.sentence` has them.
     @ViewBuilder private var sentence: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s6) {
@@ -89,8 +91,8 @@ struct NewSessionView: View {
                     foldersOpen.toggle()
                 } label: {
                     chip(
-                        model.folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? Copy.newSessionChooseWorkspace(),
-                        tint: model.folder == nil ? .orange : .primary
+                        model.inScratch ? Copy.sessionScratch() : model.folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? Copy.newSessionChooseWorkspace(),
+                        tint: model.hasWorkspace ? .primary : .orange, icon: model.inScratch ? ProjectIcon.scratchMark : nil
                     )
                 }
                 .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWorkspace())
@@ -112,7 +114,8 @@ struct NewSessionView: View {
             .font(.body).foregroundStyle(.secondary)
             .accessibilityElement(children: .contain)
             if model.branchesPartial { Text(Copy.newSessionBranchesPartial()).font(.subheadline).foregroundStyle(.secondary) }
-            if let note = model.projectNote { Label(note, icon: .folderPlus).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled) }
+            // what sending will make, said beforehand: the new project's folder, or Scratch's new empty one
+            if let note = model.projectNote ?? model.scratchNote { Label(note, icon: .folderPlus).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled) }
             if case .problem(let reason) = model.nameState, model.worktree {
                 ProblemNotice(title: Copy.newSessionNameCannotBeUsed(), detail: reason)
             }
@@ -219,7 +222,7 @@ struct NewSessionView: View {
     /// model, the reasoning and the access.
     private var box: some View {
         MessageBox(
-            text: $model.text, attachments: $model.files, placeholder: model.folder == nil ? Copy.newSessionPlaceholderNone() : model.quote == nil ? Copy.newSessionPlaceholderWrite() : Copy.chatReplyPlaceholder(),
+            text: $model.text, attachments: $model.files, placeholder: model.hasWorkspace == false ? Copy.newSessionPlaceholderNone() : model.quote == nil ? Copy.newSessionPlaceholderWrite() : Copy.chatReplyPlaceholder(),
             canSend: model.canSend, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
             focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, quote: $model.quote, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, send: send
         ) {
@@ -236,7 +239,7 @@ struct NewSessionView: View {
             )
         }
         // nothing to write to until a workspace is chosen
-        .opacity(model.folder == nil ? 0.55 : 1)
+        .opacity(model.hasWorkspace ? 1 : 0.55)
     }
 
     private func send() {

@@ -56,6 +56,8 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
 @Test func theSessionsPageBuildsItsChangesWithTheDefaultsRemoved() throws {
     #expect(SessionsSettingChanges.ages(SessionAges()).values == ["archiveAfterDays": .remove, "deleteAfterDays": .remove])
     #expect(SessionsSettingChanges.ages(SessionAges(archive: .never, delete: .days(40))).values == ["archiveAfterDays": .text("never"), "deleteAfterDays": .days(40)])
+    #expect(SessionsSettingChanges.scratchAges(.scratchDefaults).values == ["scratchArchiveAfterDays": .remove, "scratchDeleteAfterDays": .remove])
+    #expect(SessionsSettingChanges.scratchAges(SessionAges(archive: .days(15), delete: .never)).values == ["scratchArchiveAfterDays": .days(15), "scratchDeleteAfterDays": .text("never")])
     #expect(SessionsSettingChanges.worktreeStart(.remote).values == ["worktreeStart": .remove] && SessionsSettingChanges.worktreeStart(.local).values == ["worktreeStart": .text("local")])
     #expect(SessionsSettingChanges.idleClose(.tenMinutes).values == ["idleCloseMinutes": .remove] && SessionsSettingChanges.idleClose(.oneHour).values == ["idleCloseMinutes": .days(60)])
     let wanted = try #require(try golden().request["changes"] as? NSDictionary)

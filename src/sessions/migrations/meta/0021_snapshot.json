@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bf79c1f9-7c53-4fa3-b3a8-9e57106b55bf",
+  "id": "7c7b4486-4151-4219-8b12-30212314f6c0",
   "prevId": "70a24010-2d54-4c73-85d9-409262e84d4c",
   "tables": {
     "chat_events": {
@@ -310,6 +310,14 @@
           "autoincrement": false,
           "default": "'folder'"
         },
+        "scratch": {
+          "name": "scratch",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
         "worktreeBranch": {
           "name": "worktreeBranch",
           "type": "text",
@@ -423,28 +431,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
-        },
-        "pinned": {
-          "name": "pinned",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "snoozedUntil": {
-          "name": "snoozedUntil",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "seenAt": {
-          "name": "seenAt",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         },
         "keptAt": {
           "name": "keptAt",

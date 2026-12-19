@@ -82,11 +82,6 @@ public struct SessionRowParts: Equatable {
     }
 }
 
-/// Where a session works, as its row says it.
-public enum SessionPlace: Equatable {
-    case branch(String), baseFolder
-}
-
 /// A session row as the view draws it: the title is always there, the rest follows `parts`. `workspace` is the second line's first
 /// part, only outside the workspace order (`showsWorkspace`), where the group is not the workspace; the place goes with the branch switch.
 public struct SessionRowContent: Equatable {
@@ -107,7 +102,7 @@ public struct SessionRowContent: Equatable {
     public init(_ row: SessionRow, showsWorkspace: Bool, parts: SessionRowParts, now: Date) {
         showsIcon = parts.icon
         workspace = showsWorkspace ? row.workspace : nil
-        place = parts.branch ? row.branch.map(SessionPlace.branch) ?? .baseFolder : nil
+        place = parts.branch ? row.place : nil
         age = parts.age ? timeText(row.updatedAt, now: now) : nil
         providers = parts.providers ? row.providers : []
         pullRequest = parts.pullRequest ? row.pullRequest : nil

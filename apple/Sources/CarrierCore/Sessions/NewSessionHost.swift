@@ -49,11 +49,13 @@ public struct DraftHosts {
     /// The id of the host the last session was started on; empty when none was.
     public var lastUsed: () -> String?
     public var remember: (String) -> Void
+    /// Whether a host says it has scratch sessions (its offers, `HostOffers.scratch`); a host the app holds no offers of says no.
+    public var scratch: @MainActor (String) -> Bool
 
     public init(
         options: @escaping @MainActor () -> [DraftHostOption], resolve: @escaping @MainActor (String) -> DraftHost?, lastUsed: @escaping () -> String? = { nil },
-        remember: @escaping (String) -> Void = { _ in }
+        remember: @escaping (String) -> Void = { _ in }, scratch: @escaping @MainActor (String) -> Bool = { _ in false }
     ) {
-        (self.options, self.resolve, self.lastUsed, self.remember) = (options, resolve, lastUsed, remember)
+        (self.options, self.resolve, self.lastUsed, self.remember, self.scratch) = (options, resolve, lastUsed, remember, scratch)
     }
 }

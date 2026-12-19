@@ -58,6 +58,8 @@ import SwiftUI
         }
         // New session takes its host from the place the window was at, before any view reads the draft
         MainActor.assumeIsolated { [newSession, shell] in shell.newSessionOpening = { newSession.opened(from: $0) } }
+        // ⌥⌘N and the menus: the same as the buttons that start a scratch session
+        MainActor.assumeIsolated { [weak self] in self?.shell.scratchRequested = { self?.startScratchSession() } }
         // a row let go by its copy is archived in the lists now
         MainActor.assumeIsolated { flights.onRelease = { [weak self] in self?.refreshUnread() } }
     }
@@ -254,11 +256,25 @@ import SwiftUI
         shell.selection = .newSession
     }
 
+    /// A way into Scratch: the draft opens on `host` (nil: the host the rule picks, that of the open session first) with Scratch chosen, when that host answers and has scratch sessions; nothing otherwise.
+    @MainActor func startScratchSession(on host: String? = nil) {
+        guard let id = host ?? newSession.scratchHost(preferring: selectedHost(shell.selection)), newSession.startScratch(on: id) else { return }
+        shell.selection = .newSession
+    }
+
+    /// What the views that draw a way into Scratch are given.
+    @MainActor var scratchStart: ScratchStart {
+        ScratchStart(
+            available: newSession.scratchHost(preferring: selectedHost(shell.selection)) != nil, offered: { [newSession] in newSession.canStartScratch(on: $0) },
+            start: { [weak self] in self?.startScratchSession(on: $0) })
+    }
+
     /// Reply's "Ask in a new session": the draft opens in the session's project, with a worktree cut from the session's branch when it works in one, the words quoted in its box and a tag
     /// of the session in its text, so the new one can read the old one if it needs to (it reads no session that was not named, ADR 0089).
     @MainActor func startNewSession(quoting words: String, from key: SessionKey) {
         guard let row = hostRows[key.host]?.first(where: { $0.key == key }) else { return }
-        startNewSession(in: row.base, host: key.host, branch: row.branch)
+        guard newSession.start(askingAbout: row) else { return }
+        shell.selection = .newSession
         newSession.quote = words
         let reference = MessageReference.session(key.id, token: referenceToken(name: row.title, target: key.id, among: newSession.pickedReferences))
         newSession.pickedReferences = newSession.pickedReferences.filter { $0.token != reference.token } + [reference]
@@ -283,7 +299,8 @@ import SwiftUI
             options: { HostConnections.shared.shown.map { DraftHostOption(id: $0.id, answers: $0.reach.answers) } },
             resolve: { draftHost(of: $0) },
             lastUsed: { AppPreferences().lastNewSessionHost },
-            remember: { AppPreferences().lastNewSessionHost = $0 })
+            remember: { AppPreferences().lastNewSessionHost = $0 },
+            scratch: { HostConnections.shared.offers(of: $0)?.scratch ?? false })
         return NewSessionModel(
             host: thisMac.client, hostId: thisMac.id, hosts: hosts, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
             defaults: .shared, projects: .thisMac)

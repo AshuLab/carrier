@@ -106,6 +106,8 @@ public struct SessionRow: Equatable {
     public var stale = false
     /// Its folder is being prepared, or its preparation failed: there is nothing to browse yet.
     public var unprepared = false
+    /// A scratch session (ADR 0105): it belongs to no project, so its `workspace` says "Scratch" and the lists group it by this flag, never by that word.
+    public var scratch = false
 
     /// What names it across hosts (docs/adr/server/0077).
     public var key: SessionKey { SessionKey(host: host, id: id) }
@@ -164,7 +166,7 @@ public struct SessionRow: Equatable {
         folder: String = "", base: String? = nil, providers: [String] = [], titled: Bool = true, kept: Bool = false, deleteAt: Date? = nil,
         lastMessage: String? = nil, turns: Int = 0, model: String? = nil, reportsActivity: Bool = false, asleep: Bool = false, unread: Bool = false,
         diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil,
-        failure: SessionStop? = nil, childrenWaiting: Int = 0
+        failure: SessionStop? = nil, childrenWaiting: Int = 0, scratch: Bool = false
     ) {
         self.id = id
         self.host = host
@@ -188,6 +190,7 @@ public struct SessionRow: Equatable {
         (self.diff, self.pullRequest, self.background) = (diff, pullRequest, background)
         self.orderedAt = orderedAt
         (self.failure, self.childrenWaiting) = (failure, childrenWaiting)
+        self.scratch = scratch
     }
 }
 
@@ -221,9 +224,13 @@ public struct WorkingOrder: Equatable {
     }
 }
 
-public struct SessionGroup: Equatable {
+public struct SessionGroup: Equatable, Identifiable {
     public var title: String
     public var rows: [SessionRow]
+    /// The Scratch group of the list by workspace: told apart from a project that is called Scratch, which has the same title.
+    public var scratch = false
+    /// What tells the group apart in a list, a hover or a fold: the flag with the title, so the Scratch group and a project called Scratch differ.
+    public var id: String { "\(scratch):\(title)" }
 }
 
 /// What the Sessions half reads. The + is always on: a draft that finds no sessions service starts it.
@@ -263,7 +270,7 @@ public enum SessionSort: String, CaseIterable { case host, workspace, age, statu
 /// Yesterday, Last 7 days and Older, counted from the start of today in `calendar`. By state: Needs you, Unread, Idle, Asleep and
 /// Working. Empty groups are left out, the rows of a group are newest first and no archived or snoozed row is listed, searching included. A
 /// non-empty `query` keeps the groups of that order, filtered to the rows whose title, workspace or agent contain it ignoring case.
-/// The `pinned` rows leave their groups for a "Pinned" one first.
+/// The `pinned` rows leave their groups for a "Pinned" one first. By workspace the scratch rows are a "Scratch" group of their own, first after Pinned (`workspaceGroups`).
 public func sessionGroups(
     _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", hosts: [HostLabel] = [], now: Date = Date(), calendar: Calendar = .current,
     bundle: Bundle? = nil, locale: Locale = .current
@@ -283,9 +290,7 @@ func ordered(_ listed: [SessionRow], by sort: SessionSort, hosts: [HostLabel] = 
         let rest = Dictionary(grouping: listed.filter { known.contains($0.host) == false }, by: \.host).sorted { $0.key < $1.key }.compactMap { newestFirst($0.key, $0.value) }
         return named + rest
     case .workspace:
-        return Dictionary(grouping: listed, by: \.workspace)
-            .compactMap { newestFirst($0.key, $0.value) }
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        return workspaceGroups(listed, bundle: bundle, locale: locale)
     case .age:
         return ageGroups(listed, now: now, calendar: calendar, bundle: bundle, locale: locale)
     case .status:
@@ -305,6 +310,19 @@ public func archivedGroups(
 
 func newestFirst(_ title: String, _ rows: [SessionRow]) -> SessionGroup? {
     rows.isEmpty ? nil : SessionGroup(title: title, rows: rows.sorted { $0.sortedAt > $1.sortedAt })
+}
+
+/// One group per workspace ordered by name ignoring case, with the scratch rows in a group of their own before them: the flag makes it, so a
+/// project called Scratch is another group. Newest first inside a group, empty groups left out.
+func workspaceGroups(_ rows: [SessionRow], by newest: (SessionRow, SessionRow) -> Bool = { $0.sortedAt > $1.sortedAt }, bundle: Bundle?, locale: Locale) -> [SessionGroup] {
+    func group(_ title: String, _ rows: [SessionRow], scratch: Bool = false) -> SessionGroup? {
+        rows.isEmpty ? nil : SessionGroup(title: title, rows: rows.sorted(by: newest), scratch: scratch)
+    }
+    let scratch = rows.filter(\.scratch)
+    let projects = Dictionary(grouping: rows.filter { $0.scratch == false }, by: \.workspace)
+        .compactMap { group($0.key, $0.value) }
+        .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    return (group(Copy.sessionScratch(bundle: bundle, locale: locale), scratch, scratch: true).map { [$0] } ?? []) + projects
 }
 
 /// Today, Yesterday, Last 7 days and Older, counted from the start of today in `calendar`.

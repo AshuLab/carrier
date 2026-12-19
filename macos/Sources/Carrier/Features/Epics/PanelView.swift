@@ -151,7 +151,7 @@ struct PanelView: View {
             SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path, host in
                 model.newSession.start(in: path, host: host)
                 shell.selection = .newSession
-            }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
+            }, scratch: model.scratchStart, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
                 .environment(model.flights)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
@@ -188,7 +188,7 @@ struct PanelView: View {
                             )
                                 .id("\(epic.subject.repo)#\(epic.subject.issue)")
                         } else if shell.selection == .sessions {
-                            SessionsHomeView(sessions: model.sessions, sort: sortChoice, filter: sessionFilter, newSession: { shell.selection = .newSession }) { shell.selection = .session($0) }
+                            SessionsHomeView(sessions: model.sessions, sort: sortChoice, filter: sessionFilter, newSession: { shell.selection = .newSession }, scratch: model.scratchStart) { shell.selection = .session($0) }
                         } else if shell.selection == .terminals {
                             TerminalsHomeView(
                                 store: terminalStore,

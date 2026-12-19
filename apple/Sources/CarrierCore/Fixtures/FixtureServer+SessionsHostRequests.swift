@@ -36,6 +36,7 @@ extension FixtureServer {
         for (key, value) in known { newSession[key] = value }
         return Self.answer(id, ["settings": [
             "archiveAfterDays": age("archiveAfterDays", 15), "deleteAfterDays": age("deleteAfterDays", 30),
+            "scratchArchiveAfterDays": age("scratchArchiveAfterDays", 3), "scratchDeleteAfterDays": age("scratchDeleteAfterDays", 7),
             "worktreeStart": ["remote", "local"].contains(file["worktreeStart"] as? String ?? "") ? file["worktreeStart"]! : "remote",
             "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession,
         ]])
@@ -63,8 +64,10 @@ extension FixtureServer {
             return (days, true)
         }
         let (archive, delete) = (age("archiveAfterDays"), age("deleteAfterDays"))
-        guard archive.valid else { return refusal("archiveAfterDays", "too_small", "Too small: expected number to be >0") }
-        guard delete.valid else { return refusal("deleteAfterDays", "too_small", "Too small: expected number to be >0") }
+        let (scratchArchive, scratchDelete) = (age("scratchArchiveAfterDays"), age("scratchDeleteAfterDays"))
+        for (key, value) in [("archiveAfterDays", archive), ("deleteAfterDays", delete), ("scratchArchiveAfterDays", scratchArchive), ("scratchDeleteAfterDays", scratchDelete)] where value.valid == false {
+            return refusal(key, "too_small", "Too small: expected number to be >0")
+        }
         // an edit of `newSession` is checked field by field, as the host does, though a read only ignores a wrong one
         if let new = changes["newSession"] as? [String: Any], let wrong = Self.newSessionFields(new).wrong.first {
             return refusal("newSession" + (["agent", "model", "effort", "access", "workIn"].contains(wrong) ? ".\(wrong)" : ""), "invalid_value", "Invalid value")
@@ -72,6 +75,7 @@ extension FixtureServer {
         if let start = file["worktreeStart"], ["remote", "local"].contains(start as? String ?? "") == false { return refusal("worktreeStart", "invalid_value", "Invalid option: expected one of \"remote\"|\"local\"") }
         if let idle = file["idleCloseMinutes"], [10, 30, 60].contains(idle as? Int ?? 0) == false { return refusal("idleCloseMinutes", "invalid_union", "must be 10, 30 or 60 (minutes)") }
         if let archive = archive.days, let delete = delete.days, delete <= archive { return refusal("deleteAfterDays", "custom", "must be greater than archiveAfterDays") }
+        if let archive = scratchArchive.days, let delete = scratchDelete.days, delete <= archive { return refusal("scratchDeleteAfterDays", "custom", "must be greater than scratchArchiveAfterDays") }
         guard let data = try? JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]), (try? data.write(to: url, options: .atomic)) != nil else {
             return Self.refused(id, "request.internal", "internal error")
         }
@@ -87,10 +91,13 @@ extension FixtureServer {
     /// text already sent and every step done at once.
     func openPlan(_ id: Int, _ plan: [String: Any]) -> Data {
         let place = plan["workspace"] as? [String: Any]
+        // a scratch plan is a folder of its own the host makes under its Carrier folder, as `sessions/scratch/<uuid>`, and the row carries `scratch`
+        let scratch = place?["kind"] as? String == "scratch"
         // a repository is cloned by the host under its projects folder, which the fixture only names
-        let folder = place?["folder"] as? String ?? (place?["repo"] as? String).map { "/Users/dev/projects/\($0)" }
+        let folder = scratch ? "/Users/dev/.carrier/sessions/scratch/\(UUID().uuidString.lowercased())" : place?["folder"] as? String ?? (place?["repo"] as? String).map { "/Users/dev/projects/\($0)" }
         guard let folder, let text = plan["text"] as? String else { return Self.refused(id, "request.invalid", "invalid request") }
         var request: [String: Any] = ["agent": plan["agent"] as Any, "folder": folder]
+        if scratch { request["scratch"] = true }
         if var from = plan["branch"] as? String {
             // as the host does: a remote start of a branch the repository lists as `origin/<name>` is cut from that ref
             let listed = (chatWorkspaces[folder]?["branches"] as? [[String: Any]])?.compactMap { $0["name"] as? String } ?? []
@@ -180,6 +187,7 @@ extension FixtureServer {
             "id": UUID().uuidString.lowercased(), "agent": agent, "harness": chosen["harness"] as? String ?? agent, "folder": folder, "workspace": ["kind": "folder"],
             "state": "idle", "createdAt": Int(Date().timeIntervalSince1970 * 1000), "lastActiveAt": Int(Date().timeIntervalSince1970 * 1000), "archived": false, "live": true,
         ]
+        if request["scratch"] as? Bool == true { session["scratch"] = true }
         if let worktree = request["worktree"] as? [String: Any] {
             guard let info = chatWorkspaces[folder], info["git"] as? Bool == true, info["bare"] as? Bool != true else { return Self.refused(id, "worktree.notGit", "Worktrees need a git repository") }
             let from = worktree["from"] as? String ?? ""

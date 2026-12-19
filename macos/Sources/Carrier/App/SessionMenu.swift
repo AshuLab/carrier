@@ -6,7 +6,7 @@ extension View {
     /// The session's context menu (`sessionMenu`), drawn by `nativeContextMenu`.
     /// `filterWorkspace` is only given by the Sessions home.
     /// `inWindow` is for the lists of the main window (the sidebar and the home): they can mark unread and start a session on the branch; the Archive cannot.
-    func sessionContextMenu(_ row: SessionRow, filterWorkspace: ((String) -> Void)? = nil, inWindow: Bool = false) -> some View {
+    func sessionContextMenu(_ row: SessionRow, filterWorkspace: ((SessionRow) -> Void)? = nil, inWindow: Bool = false) -> some View {
         modifier(SessionContextMenu(row: row, filterWorkspace: filterWorkspace, inWindow: inWindow))
     }
 }
@@ -14,7 +14,7 @@ extension View {
 /// What the host refuses (an archive of a session that is working, a title it cannot write) is told in an alert.
 private struct SessionContextMenu: ViewModifier {
     let row: SessionRow
-    let filterWorkspace: ((String) -> Void)?
+    let filterWorkspace: ((SessionRow) -> Void)?
     let inWindow: Bool
     @Environment(SessionActions.self) private var actions
 
@@ -46,7 +46,7 @@ private struct SessionContextMenu: ViewModifier {
             if let title = askTitle(row.title) { refuse { await actions.rename(row.key, title) } }
         case .regenerateTitle: refuse { await TitleRegeneration.shared.regenerate(row.key, showing: row.title) { await actions.regeneratedTitle(row.key) } }
         case .openInTerminal(let path): openInTerminal(path)
-        case .filterWorkspace(let name): filterWorkspace?(name)
+        case .filterWorkspace, .filterScratch: filterWorkspace?(row)
         case .archive: refuse { await archiveAsking(row, actions) }
         case .restore: refuse { await actions.restore(row.key) }
         case .snooze(let date): WindowController.shared.snooze(row.key, until: date)

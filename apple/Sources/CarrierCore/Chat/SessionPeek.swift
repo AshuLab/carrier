@@ -32,10 +32,12 @@ public struct SessionPeek: Equatable {
     public var base = ""
     /// The id of the host the session is on: the account its agent ran on is that host's.
     public var host = ""
+    /// A scratch session: it belongs to no project, so its tile is the scratch one.
+    public var scratch = false
 }
 
 public func sessionPeek(_ row: SessionRow, now: Date, bundle: Bundle? = nil, locale: Locale = .current) -> SessionPeek {
-    let place = row.branch == nil ? Copy.sessionBaseFolder(bundle: bundle, locale: locale) : Copy.chatPeekWorktreeOf(workspace: row.workspace, bundle: bundle, locale: locale)
+    let place = row.place.folderWords(bundle: bundle, locale: locale) ?? Copy.chatPeekWorktreeOf(workspace: row.workspace, bundle: bundle, locale: locale)
     var facts = [SessionPeek.Fact(label: Copy.chatPeekWhere(bundle: bundle, locale: locale), value: place)]
     if let branch = row.branch {
         let cut = row.branchFrom.flatMap { $0.isEmpty ? nil : Copy.chatPeekCutFrom(branch: $0, bundle: bundle, locale: locale) }
@@ -61,6 +63,6 @@ public func sessionPeek(_ row: SessionRow, now: Date, bundle: Bundle? = nil, loc
     }
     return SessionPeek(
         title: row.title, name: row.workspace, subtitle: subtitle, tone: tone, lastMessage: row.lastMessage?.isEmpty == false ? row.lastMessage : nil,
-        facts: facts, timeline: Copy.chatPeekUpdated(age: spokenAge(row.updatedAt, now: now, locale: locale), bundle: bundle, locale: locale), pullRequest: row.pullRequest, diff: row.diff, background: row.background.filter(\.agentWork), processes: row.processes, base: row.base, host: row.host
+        facts: facts, timeline: Copy.chatPeekUpdated(age: spokenAge(row.updatedAt, now: now, locale: locale), bundle: bundle, locale: locale), pullRequest: row.pullRequest, diff: row.diff, background: row.background.filter(\.agentWork), processes: row.processes, base: row.base, host: row.host, scratch: row.scratch
     )
 }

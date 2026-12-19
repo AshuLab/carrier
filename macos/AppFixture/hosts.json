@@ -122,6 +122,7 @@
    "icon": "desktop",
    "color": "purple",
    "offers": {
+    "scratch": true,
     "agents": [
      { "name": "claude", "harness": "claude", "account": "studio-work", "found": true },
      { "name": "codex", "harness": "codex", "account": "codex", "found": true }

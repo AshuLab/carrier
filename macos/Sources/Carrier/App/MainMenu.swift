@@ -64,6 +64,9 @@ extension AppDelegate {
         // File
         let file = submenu(of: main, title: t(.file))
         item(file, t(.newSession), #selector(newSession), shortcut: .newSession, in: shortcuts, target: self)
+        // only while a host offers scratch sessions: `menuNeedsUpdate` hides it as the menu opens
+        item(file, t(.newScratch), #selector(newScratch), shortcut: .newScratch, in: shortcuts, target: self).tag = Self.scratchItemTag
+        file.delegate = self
         item(file, t(.nextSession), #selector(nextSession), shortcut: .nextSession, in: shortcuts, target: self)
         item(file, t(.previousSession), #selector(previousSession), shortcut: .previousSession, in: shortcuts, target: self)
         item(file, t(.archiveSession), #selector(archiveSession), shortcut: .archiveSession, in: shortcuts, target: self)
@@ -159,9 +162,10 @@ extension AppDelegate {
     }
 
     /// The menu of the Dock icon, over the system's own items.
-    func dockMenu(bundle: Bundle? = nil, locale: Locale = .current) -> NSMenu {
+    func dockMenu(bundle: Bundle? = nil, locale: Locale = .current, offersScratch: Bool = AppDelegate.offersScratch()) -> NSMenu {
         let menu = NSMenu()
         item(menu, Copy.menuItem(which: .newSession, bundle: bundle, locale: locale), #selector(newSession), target: self)
+        if offersScratch { item(menu, Copy.menuItem(which: .newScratch, bundle: bundle, locale: locale), #selector(newScratch), target: self) }
         item(menu, Copy.menuItem(which: .openWindow, bundle: bundle, locale: locale), #selector(openWindow), target: self)
         return menu
     }
@@ -200,6 +204,10 @@ extension AppDelegate {
     #endif
     @objc func openWindow() { WindowController.shared.open() }
     @objc func newSession() { WindowController.shared.show(.newSession) }
+    @objc func newScratch() { WindowController.shared.perform(.newScratch) }
+
+    /// Whether a host answers and has scratch sessions: what the menus that start one are shown for.
+    static func offersScratch() -> Bool { MainActor.assumeIsolated { WindowController.shared.model.scratchStart.available } }
     @objc func showSessions() { WindowController.shared.show(.sessions) }
     @objc func showTerminal() { WindowController.shared.show(.terminals) }
     @objc func showCarrier() { WindowController.shared.show(.carrier) }
@@ -220,6 +228,15 @@ extension AppDelegate {
     @objc func toggleSidebar() { WindowController.shared.toggleSidebar() }
     @objc func toggleInspector() { WindowController.shared.toggleInspector() }
     @objc func openHelp() { NSWorkspace.shared.open(URL(string: "https://github.com/AshuLab/carrier")!) }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    static let scratchItemTag = 0x5343
+
+    /// The File menu opens: the scratch item is there only while a host offers scratch sessions (hidden, it has no key either).
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.item(withTag: Self.scratchItemTag)?.isHidden = Self.offersScratch() == false
+    }
 }
 
 extension NSUserInterfaceItemIdentifier {

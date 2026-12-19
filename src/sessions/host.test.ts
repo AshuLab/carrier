@@ -600,6 +600,30 @@ test('the pass reads sessions.json each time: a change is used by the next pass 
   errors.mockRestore();
 });
 
+test('the pass reads the scratch keys of sessions.json each time too: a scratch session goes by them, with its folder, and a session that is not scratch keeps the common ones', async () => {
+  const clock = new FakeClock();
+  const scratch = await leaveIdleSession(clock);
+  const folder = join(root, 'sessions', 'scratch', scratch);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'draft.md'), 'unsaved');
+  const raw = new Database(join(root, 'sessions', 'state', 'sessions.db'));
+  raw.prepare('update sessions set scratch = 1, folder = ? where id = ?').run(folder, scratch);
+  raw.close();
+  const plain = await leaveIdleSession(clock);
+  const config = (text: string) => writeFileSync(join(root, 'sessions.json'), text);
+  clock.time = 4 * DAY;
+  await host(clock); // no keys: 3 and 7 days for a scratch session
+  expect(await archivedIds()).toEqual([scratch]);
+  config('{"scratchDeleteAfterDays":20}');
+  await clock.advance(60 * 60_000);
+  expect(existsSync(folder)).toBe(true);
+  config('{"scratchDeleteAfterDays":4}');
+  await clock.advance(60 * 60_000);
+  expect(existsSync(folder)).toBe(false);
+  expect(sessionRows()).toEqual([plain]);
+  expect(await archivedIds()).toEqual([]);
+});
+
 test('the host deletes at its start what is due for deletion, and again after an hour of its clock', async () => {
   const clock = new FakeClock();
   const first = await leaveIdleSession(clock);

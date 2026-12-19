@@ -22,6 +22,7 @@ The app shows the pointer as a first line of the conversation, a notice that nam
 Only at the end of a turn that finished `ok` and has what the fork needs (the provider's id of the turn and, in a repository, a snapshot), which is the last assistant message of that turn in the transcript, and only while the source is idle.
 A snapshot of the middle of a turn does not exist and both providers fork by turn.
 A child session, a session that is preparing and one switching agent are not forked.
+A scratch session is not forked either: its folder goes with it and is never given to a second session ([0105](../adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)).
 A session made before this ships has no ids and no snapshots, so it has no Fork button at its past turns.
 
 **The conversation** forks natively at the turn, with the agent and conversation that ran that turn (`chat_turns` already keeps `harness`, `agent` and `nativeId` per turn, so a switch of agent after it changes nothing).

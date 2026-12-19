@@ -3,14 +3,14 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { sessionsPlacesOf, enginePlacesOf } from '../config/places.ts';
 import { ChatRefused } from './runner.ts';
 
-// A session never works in the engine's folder (ADR 0034); the projects folder also stays out of the sessions service's own state, logs, worktrees, pending and sessions.
+// A session never works in the engine's folder (ADR 0034); the projects folder also stays out of the sessions service's own state, logs, worktrees, scratch folders (ADR 0105), pending and sessions.
 const engineFolders = (home: string) => [enginePlacesOf(home).dir];
-const sessionsOwnFolders = (home: string) => [...engineFolders(home), sessionsPlacesOf(home).state, sessionsPlacesOf(home).logs, sessionsPlacesOf(home).worktrees, sessionsPlacesOf(home).pending, sessionsPlacesOf(home).data];
+const sessionsOwnFolders = (home: string) => [...engineFolders(home), sessionsPlacesOf(home).state, sessionsPlacesOf(home).logs, sessionsPlacesOf(home).worktrees, sessionsPlacesOf(home).scratch, sessionsPlacesOf(home).pending, sessionsPlacesOf(home).data];
 
 // The real path of a path that may not exist yet: its nearest existing ancestor, resolved, plus the rest.
 export const realOfNearest = (path: string): string => {
   try {
-    return realpathSync(path);
+    return realpathSync.native(path); // native: it gives the case the disk has, which `realpathSync` does not on a filesystem that ignores case
   } catch {
     const parent = dirname(path);
     return parent === path ? path : join(realOfNearest(parent), basename(path));
@@ -22,12 +22,20 @@ export function checkFolder(folder: string, home: string): string {
   if (isAbsolute(folder) === false) throw new ChatRefused('folder.notAbsolute', 'The folder must be an absolute path');
   let real: string;
   try {
-    real = realpathSync(folder);
+    real = realpathSync.native(folder);
   } catch {
     throw new ChatRefused('folder.missing', 'That folder does not exist');
   }
   if (statSync(real).isDirectory() === false) throw new ChatRefused('folder.notDirectory', 'That path is not a folder');
   const inside = insideCarrier(real, home, engineFolders);
+  if (inside !== undefined) throw new ChatRefused('folder.insideCarrier', `That folder is inside Carrier's own ${inside} folder; a chat never works there`, { folder: inside });
+  return real;
+}
+
+/** `checkFolder` for a folder a new session is asked to work in: never `sessions/scratch` or what is under it, since a scratch folder is its session's alone (ADR 0105). */
+export function checkNewSessionFolder(folder: string, home: string): string {
+  const real = checkFolder(folder, home);
+  const inside = insideCarrier(real, home, (carrier) => [sessionsPlacesOf(carrier).scratch]);
   if (inside !== undefined) throw new ChatRefused('folder.insideCarrier', `That folder is inside Carrier's own ${inside} folder; a chat never works there`, { folder: inside });
   return real;
 }
@@ -75,7 +83,7 @@ export function checkProjectFolder(folder: string, home: string): string {
   if (isAbsolute(folder) === false) throw new ChatRefused('folder.notAbsolute', 'The folder must be an absolute path');
   let real: string;
   try {
-    real = realpathSync(folder);
+    real = realpathSync.native(folder);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     throw code === 'EACCES' || code === 'EPERM' ? new ChatRefused('folder.unreadable', 'That folder cannot be read') : new ChatRefused('folder.missing', 'That folder does not exist');

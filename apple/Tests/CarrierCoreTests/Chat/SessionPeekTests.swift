@@ -21,3 +21,24 @@ import Testing
     #expect(card.timeline == "updated 2 hours ago")
 }
 
+
+// the peek copies the row's scratch flag, which the card's tile reads
+@Test func aScratchSessionsPeekCarriesTheFlagOfItsRow() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    let scratch = SessionRow(id: "s1", title: "Review", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: now, scratch: true)
+    let project = SessionRow(id: "s2", title: "Review", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: now)
+    #expect(sessionPeek(scratch, now: now, bundle: english.bundle, locale: english.locale).scratch)
+    #expect(sessionPeek(project, now: now, bundle: english.bundle, locale: english.locale).scratch == false)
+}
+
+// the peek's Where fact is the row's place, as the sidebar's and the Sessions page's second line read it (#2063: it said "Base folder" for a scratch session)
+@Test func aScratchSessionsPeekSaysItsFolderIsTheScratchOneAndNotTheBaseFolder() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    let scratch = SessionRow(id: "s1", title: "Review", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: now, folder: "/c/sessions/scratch/a1", scratch: true)
+    let project = SessionRow(id: "s2", title: "Review", workspace: "api", agent: "claude", state: .idle, updatedAt: now, folder: "/w/api")
+    let say = { (row: SessionRow) in sessionPeek(row, now: now, bundle: english.bundle, locale: english.locale).facts.first { $0.label == "Where" }?.value }
+    #expect(say(scratch) == "Scratch folder" && say(project) == "Base folder")
+    #expect(scratch.place == .scratchFolder && project.place == .baseFolder)
+    // the Spanish words are the same row's
+    #expect(scratch.place.folderWords(bundle: spanish.bundle, locale: spanish.locale) == "Carpeta del borrador")
+}

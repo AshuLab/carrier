@@ -1171,12 +1171,14 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     var last: String?
     var remembered: [String] = []
     var order = [thisMac, "b", "c"]
+    /// The hosts whose offers say they have scratch sessions.
+    var scratch: Set<String> = []
 
     var hosts: DraftHosts {
         DraftHosts(
             options: { [self] in order.map { DraftHostOption(id: $0, answers: answering.contains($0)) } },
             resolve: { [self] id in chats[id].map { DraftHost(id: id, name: id == thisMac ? "This Mac" : "Box \(id)", client: $0) } },
-            lastUsed: { [self] in last }, remember: { [self] in remembered.append($0) })
+            lastUsed: { [self] in last }, remember: { [self] in remembered.append($0) }, scratch: { [self] in scratch.contains($0) })
     }
 
     func draft(sessionsJSON: String? = nil) -> NewSessionModel {
@@ -1344,4 +1346,218 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     let tabs = agentTabs(agentChoices([ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "agy", harness: "agy", found: false)]), offers: offers, bundle: english.bundle, locale: english.locale)
     #expect(tabs.map(\.title) == ["Max", "agy"] && tabs.map(\.icon) == ["claude", "antigravity"])
     #expect(tabs.map(\.available) == [true, false] && tabs.map(\.note) == [nil, "not installed"])
+}
+
+// MARK: Scratch (docs/adr/sessions/0105)
+
+@MainActor private func scratchDraft(offering: Set<String> = [thisMac]) async -> (rig: HostRig, draft: NewSessionModel) {
+    let rig = HostRig()
+    rig.scratch = offering
+    let draft = rig.draft()
+    await draft.load()
+    return (rig, draft)
+}
+
+@MainActor @Test func theChooserListsScratchFirstForAHostThatOffersItAndNotForOneThatDoesNot() async {
+    let (_, draft) = await scratchDraft()
+    let projects = [ProjectRow(path: "/w/api", name: "API", repo: "acme/api")]
+    func listed(_ query: String = "", offers: Bool, mode: ProjectSheetMode = .newSession) -> ProjectSheetState {
+        projectSheetState(mode: mode, query: query, projects: projects, github: ProjectSheetGithub(defaultParent: "/p"), home: "/Users/nobody", offersScratch: offers, bundle: english.bundle, locale: english.locale)
+    }
+    let state = listed(offers: draft.offersScratch)
+    #expect(state.sections.map(\.id) == ["scratch", "projects"])
+    let scratch = state.items[0]
+    #expect(scratch.kind == .scratch && scratch.title == "Scratch" && scratch.detail == "A new empty folder, not a project, kept for a few days." && scratch.actionTitle == "Use")
+    #expect(state.firstResult == scratch && scratch.isEnabled && scratch.path.isEmpty)
+    // the host that does not offer it, and Settings' Add project, list only the projects
+    #expect(listed(offers: false).sections.map(\.id) == ["projects"] && listed(offers: true, mode: .settings).sections.map(\.id) == ["projects"])
+    // a typed path or a name that is not Scratch's leaves it out; its own name finds it
+    #expect(listed("/w/api", offers: true).items.contains { $0.kind == .scratch } == false && listed("api", offers: true).items.contains { $0.kind == .scratch } == false)
+    #expect(listed("scra", offers: true).items.map(\.kind) == [.scratch])
+    // only the start of its name finds it: a letter inside it does not, so Enter on "a" for the api project never chooses Scratch
+    for letter in ["a", "ra", "tch"] { #expect(listed(letter, offers: true).items.contains { $0.kind == .scratch } == false) }
+    #expect(listed("A", offers: true).firstResult?.kind != .scratch && listed("SCRA", offers: true).firstResult?.kind == .scratch)
+    // and in Spanish it is the Borrador that the lists call it
+    let es = projectSheetState(mode: .newSession, query: "", projects: [], home: "/", offersScratch: true, bundle: spanish.bundle, locale: spanish.locale)
+    #expect(es.items.first?.title == "Borrador" && es.items.first?.detail == "Una carpeta nueva y vacía, no un proyecto, que se conserva unos días.")
+    func spanishListed(_ query: String) -> ProjectSheetState {
+        projectSheetState(mode: .newSession, query: query, projects: [], home: "/", offersScratch: true, bundle: spanish.bundle, locale: spanish.locale)
+    }
+    #expect(spanishListed("bor").items.map(\.kind) == [.scratch] && spanishListed("B").items.map(\.kind) == [.scratch])
+    for inside in ["o", "r", "rra"] { #expect(spanishListed(inside).items.isEmpty) }
+}
+
+@MainActor @Test func theDraftsHostOffersScratchByItsOffersAndAHostThatSaysNothingHasNone() async {
+    let (_, draft) = await scratchDraft(offering: [thisMac])
+    #expect(draft.offersScratch)
+    draft.choose(host: "b")
+    #expect(draft.offersScratch == false)
+    // a draft with no hosts to ask has none
+    #expect(await chosenDraft(FakeChat()).offersScratch == false)
+}
+
+@MainActor @Test func choosingScratchFillsThePlanWithNoFolderNoBranchAndNoWorktreeAndSendingMakesTheScratchPlan() async {
+    let (rig, draft) = await scratchDraft()
+    let host = rig.chats[thisMac]!
+    await draft.choose(folder: "/w/api")
+    await draft.useWorktree(true)
+    draft.chooseScratch()
+    #expect(draft.inScratch && draft.hasWorkspace && draft.folder == nil && draft.worktree == false && draft.workspace == nil && draft.picked == nil)
+    #expect(draft.sentence == "Work in Scratch" && draft.scratchNote == "A new empty folder, not a project, kept for a few days.")
+    #expect(draft.offersWorktree == false && draft.warning == nil && draft.sendSteps.isEmpty && draft.projectNote == nil)
+    // nothing but the text is missing, and nothing was asked of the host for it
+    #expect(draft.canSendWithText && draft.canSend == false)
+    draft.text = " look into the patch \n"
+    #expect(draft.canSend)
+    #expect(await draft.send() == opened)
+    // the host's defaults: the agent chosen on load and no option of the person's, and the folder is the host's to make
+    #expect(host.plans == [SessionPlan(agent: "claude", workspace: .scratch, text: "look into the patch")])
+    #expect(host.calls.last == "open claude ")
+    // after the send the draft starts over, with no workspace
+    #expect(draft.inScratch == false && draft.hasWorkspace == false)
+}
+
+@MainActor @Test func theChooserChangesScratchBackToAProjectAndAProjectToScratch() async {
+    let (rig, draft) = await scratchDraft()
+    draft.chooseScratch()
+    #expect(draft.inScratch)
+    await draft.choose(folder: "/w/api")
+    #expect(draft.inScratch == false && draft.folder == "/w/api" && draft.sentence.hasPrefix("Work in api") && draft.scratchNote == nil)
+    draft.text = "hi"
+    #expect(await draft.send() == opened)
+    #expect(rig.chats[thisMac]?.plans == [SessionPlan(agent: "claude", folder: "/w/api", text: "hi")])
+    // the sheet's row does it the same way
+    let row = ProjectSheetResult(id: "scratch", kind: .scratch, title: "Scratch", detail: "", actionTitle: "Use", tile: projectTile(name: "Scratch", colorKey: "scratch"))
+    await draft.choose(row)
+    #expect(draft.inScratch)
+    draft.clearWorkspace()
+    #expect(draft.inScratch == false && draft.hasWorkspace == false)
+}
+
+@MainActor @Test func scratchIsNeverChosenNorSentToAHostThatDoesNotOfferIt() async {
+    let (rig, draft) = await scratchDraft(offering: [])
+    draft.chooseScratch()
+    #expect(draft.inScratch == false && draft.hasWorkspace == false && draft.scratchNote == nil)
+    draft.text = "hi"
+    #expect(draft.canSend == false && draft.sentence != "Work in Scratch")
+    #expect(await draft.send() == nil && rig.chats[thisMac]?.plans.isEmpty == true)
+    // a host that stops saying it has them after Scratch was chosen is not sent the plan either
+    rig.scratch = [thisMac]
+    draft.chooseScratch()
+    #expect(draft.canSend)
+    rig.scratch = []
+    #expect(draft.canSend == false && draft.planWorkspace == nil)
+    #expect(await draft.send() == nil && rig.chats[thisMac]?.plans.isEmpty == true)
+}
+
+@MainActor @Test func changingTheHostOfTheDraftDropsScratchAndACancelledScratchPlanComesBack() async {
+    let (rig, draft) = await scratchDraft(offering: [thisMac, "b"])
+    draft.chooseScratch()
+    draft.choose(host: "b")
+    #expect(draft.scratch == false && draft.hasWorkspace == false)
+    draft.choose(host: thisMac)
+    draft.restore(SessionPlan(agent: "claude", workspace: .scratch, text: "again"))
+    await draft.load()
+    #expect(draft.inScratch && draft.text == "again")
+    _ = rig
+}
+
+@MainActor @Test func aPendingScratchAskDoesNotSurviveARestoredPlan() async {
+    let (_, draft) = await scratchDraft()
+    #expect(draft.startScratch(on: thisMac))
+    draft.restore(SessionPlan(agent: "claude", folder: "/w/api", text: "again"))
+    await draft.load()
+    #expect(draft.folder == "/w/api" && draft.inScratch == false)
+    // the ask was spent by the restore: the next load keeps the project
+    await draft.load()
+    #expect(draft.folder == "/w/api" && draft.inScratch == false)
+}
+
+// MARK: the ways into Scratch (docs/adr/sessions/0105)
+
+@MainActor @Test func aWayIntoScratchStartsOnTheHostTheRuleChoosesWhenItOffersScratchAndElseOnAnotherThatDoes() async {
+    let (rig, draft) = await scratchDraft(offering: ["b"])
+    rig.last = thisMac
+    // the last host does not have it: the first that answers and does
+    #expect(draft.scratchHost(preferring: nil) == "b")
+    // the host of what is selected comes first when it has it
+    rig.scratch = [thisMac, "b", "c"]
+    #expect(draft.scratchHost(preferring: "c") == "c" && draft.scratchHost(preferring: nil) == thisMac)
+    // a host that does not answer is not one: its offers are no use
+    rig.scratch = ["b", "c"]
+    rig.answering = [thisMac, "c"]
+    #expect(draft.scratchHost(preferring: "b") == "c")
+    // no host has it, or none that has it answers: no way in
+    rig.scratch = []
+    #expect(draft.scratchHost(preferring: nil) == nil)
+    rig.scratch = ["b"]
+    #expect(draft.scratchHost(preferring: nil) == nil && draft.canStartScratch(on: "b") == false && draft.canStartScratch(on: thisMac) == false)
+}
+
+@MainActor @Test func startingScratchOpensTheDraftOnThatHostWithScratchChosenAndNothingElse() async {
+    let (rig, draft) = await scratchDraft(offering: [thisMac, "b"])
+    draft.text = "kept"
+    #expect(draft.startScratch(on: "b"))
+    draft.opened(from: .sessions)
+    #expect(draft.hostId == "b")
+    await draft.load()
+    #expect(draft.inScratch && draft.hasWorkspace && draft.folder == nil && draft.text == "kept")
+    // asked once: the next load leaves the draft as the person has it
+    draft.clearWorkspace()
+    await draft.load()
+    #expect(draft.inScratch == false)
+    // another host that does not offer it is no way in, and the draft is as it was
+    rig.scratch = [thisMac]
+    #expect(draft.startScratch(on: "b") == false && draft.startScratch(on: "zzz") == false)
+    await draft.load()
+    #expect(draft.inScratch == false)
+}
+
+@MainActor @Test func startingScratchWhileAFolderWasAskedForWinsOverTheFolder() async {
+    let (rig, draft) = await scratchDraft(offering: [thisMac])
+    rig.chats[thisMac]?.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branches: [])
+    draft.start(in: "/w/api", host: thisMac)
+    #expect(draft.startScratch(on: thisMac))
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch && draft.folder == nil)
+    // and a folder asked for afterwards wins over a scratch asked for before
+    #expect(draft.startScratch(on: thisMac))
+    draft.start(in: "/w/api", host: thisMac)
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch == false && draft.folder == "/w/api")
+}
+
+@MainActor @Test func askingInANewSessionFromAScratchSessionStartsScratchNotItsFolderAndFromAProjectSessionItsFolder() async {
+    let (rig, draft) = await scratchDraft(offering: [thisMac])
+    rig.chats[thisMac]?.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branches: [])
+    let when = Date(timeIntervalSince1970: 0)
+    let scratch = SessionRow(id: "s", title: "t", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: when, folder: "/home/sessions/scratch/s", scratch: true)
+    #expect(draft.start(askingAbout: scratch))
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch && draft.folder == nil)
+    let project = SessionRow(id: "p", title: "t", workspace: "api", agent: "claude", state: .idle, updatedAt: when, folder: "/w/api")
+    #expect(draft.start(askingAbout: project))
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch == false && draft.folder == "/w/api")
+    // a host that does not offer scratch any more is no way in
+    rig.scratch = []
+    #expect(draft.start(askingAbout: scratch) == false)
+}
+
+@MainActor @Test func aCancelledScratchPlanIsKeptWhenTheHostsOffersLoadAfterTheDraft() async {
+    let (rig, draft) = await scratchDraft(offering: [])
+    draft.restore(SessionPlan(agent: "claude", workspace: .scratch, text: "again"))
+    await draft.load()
+    // the offers are not in yet: the choice is kept, but nothing says Scratch is the workspace nor sends it
+    #expect(draft.scratch && draft.inScratch == false && draft.text == "again")
+    draft.text = "again"
+    #expect(draft.canSend == false)
+    rig.scratch = [thisMac]
+    #expect(draft.inScratch && draft.hasWorkspace && draft.canSend)
+    #expect(await draft.send() == opened)
+    #expect(rig.chats[thisMac]?.plans == [SessionPlan(agent: "claude", workspace: .scratch, text: "again")])
 }

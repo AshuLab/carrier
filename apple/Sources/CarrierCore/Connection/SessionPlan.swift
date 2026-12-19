@@ -2,11 +2,13 @@ import Foundation
 
 /// Where a plan works: a folder that exists, a repository `owner/name` (the host clones it into its projects folder when the message is sent, or
 /// fetches it when it is there already), or a new project of this name (the host makes `<projects folder>/local/<name>` when the message is sent). A new
-/// project keeps `project` as its `kind` on the wire, since an older host refuses another value.
+/// project keeps `project` as its `kind` on the wire, since an older host refuses another value. Scratch is the folder of its own that the host makes
+/// and never registers as a project (docs/adr/sessions/0105); a client sends it only to a host whose offers say it has scratch sessions (`HostOffers.scratch`), since an older host refuses the kind.
 public enum PlanWorkspace: Equatable {
     case folder(String)
     case repo(String)
     case newProject(String)
+    case scratch
 }
 
 /// What a new session is before it exists (docs/adr/0018): where it works, the agent and the options the person chose (an id and a value each,
@@ -22,7 +24,7 @@ public struct SessionPlan: Equatable {
     /// What the first message names beside its words; set only for a host that lists `references`.
     public var references: [MessageReference] = []
 
-    /// The folder of a plan for a folder; nil for a repository or a new project.
+    /// The folder of a plan for a folder; nil for a repository, a new project or scratch.
     public var folder: String? {
         if case .folder(let path) = workspace { return path }
         return nil
@@ -47,6 +49,7 @@ public struct SessionPlan: Equatable {
         case .folder(let path): "{\"kind\":\"folder\",\"folder\":\(jsonString(path))}"
         case .repo(let name): "{\"kind\":\"repo\",\"repo\":\(jsonString(name))}"
         case .newProject(let name): "{\"kind\":\"project\",\"name\":\(jsonString(name))}"
+        case .scratch: "{\"kind\":\"scratch\"}"
         }
         var fields = [
             "\"workspace\":\(place)", "\"agent\":\(jsonString(agent))", "\"text\":\(jsonString(text))",

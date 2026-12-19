@@ -270,6 +270,23 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
     #expect(model.pendingAgent == nil && model.shownOptions == claude)
 }
 
+@MainActor @Test func theAgentChipSaysTheModelAndReasoningAndTheTabsAreTheAgentsTheSessionCouldSwitchTo() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host, kept: ["codex"])
+    model.agent = "claude"
+    // the model, the reasoning and no access: the careful one is the default
+    #expect(model.agentChip(bundle: english.bundle, locale: english.locale).prefix(2) == ["Sonnet", "High"])
+    #expect(model.agentTabs().map(\.name) == ["claude", "codex"])
+    // a picked agent is the chip of the next message
+    model.chooseAgent("codex")
+    #expect(model.agentChip(bundle: english.bundle, locale: english.locale).first == "GPT-5")
+    // a host that lists no other agents: the sheet has the session's own, and none before the first answer
+    let alone = ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: .none, offers: AgentOfferStore())
+    #expect(alone.agentTabs().isEmpty && alone.agentChip(bundle: english.bundle, locale: english.locale).isEmpty)
+    alone.agent = "claude"
+    #expect(alone.agentTabs().map(\.name) == ["claude"] && alone.agentChip(bundle: english.bundle, locale: english.locale) == ["claude"])
+}
+
 @MainActor @Test func aChoiceInThePanelOfAPickedAgentWaitsForTheSwitchAndIsAppliedAfterIt() async throws {
     let host = OptionsHost()
     let (model, _) = try await switching(host, kept: ["codex"])

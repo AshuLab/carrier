@@ -3,7 +3,7 @@ import Foundation
 import Network
 import Synchronization
 
-/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json`, registered in the
+/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json` (a conversation's `events`, `send`, `interrupt`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation` are `FixtureChats`), registered in the
 /// registry as remote hosts, so the window can be looked at with several hosts and no second Mac. `down` stops Mac Studio a few seconds after the launch, so its last rows stay on screen as a host that does not
 /// answer keeps them; `reading` makes build-box say hello only after a while, so the window shows it being read first. This Mac's own extra sessions are `thisMac`, for `FixtureServer`.
 /// A host with an `access` in `hosts.json` (the iPhone's, which has no This Mac) plays `carrier server`'s gateway as well, in front of its WebSocket: `"open"` answers `GET /info` and lets anyone in, `"token"` answers 401 to whoever does not send
@@ -115,6 +115,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var sessions: [[String: Any]]
     /// The connections that asked to be told when the list changes.
     private var listeners: [NWConnection] = []
+    /// The connections that asked to be told when a session's conversation changes, with the sessions each follows (`subscribe`'s `sessionIds`).
+    private var followers: [(connection: NWConnection, ids: Set<String>)] = []
     /// The revision of the list: `subscribe` says 1, each mark makes the next.
     private var revision = 1
     /// How many worktree names were suggested, so each ask is another name.
@@ -138,6 +140,36 @@ private final class FixtureHostServer: @unchecked Sendable {
     /// The protocol its hello and its gate's `/info` say.
     private let protocolVersion: Int
     var url: String { "ws://127.0.0.1:\(gate?.port ?? listener.port?.rawValue ?? 0)" }
+
+    /// The conversations of its sessions (FixtureHosts+Chat.swift): they change the list's entries and delete sessions through the host, which tells whoever follows the list.
+    private lazy var chats = FixtureChats(
+        session: { [self] id in lock.withLock { sessions.first { $0["id"] as? String == id } } },
+        update: { [self] id, fields in
+            changed { guard let at = sessions.firstIndex(where: { $0["id"] as? String == id }) else { return false }
+                for (key, value) in fields { sessions[at][key] = value }
+                return true }
+        },
+        delete: { [self] id in
+            changed { guard let at = sessions.firstIndex(where: { $0["id"] as? String == id }) else { return false }
+                sessions.remove(at: at)
+                return true }
+        },
+        announce: { [self] id, cursor in
+            let told = lock.withLock { followers.filter { $0.ids.contains(id) }.map(\.connection) }
+            for follower in told { say(follower, #"{"event":"changed","topic":"session","sessionId":"\#(id)","cursor":\#(cursor)}"#) }
+        })
+
+    private func session(id: String) -> [String: Any]? { lock.withLock { sessions.first { $0["id"] as? String == id } } }
+
+    /// Runs `change` under the lock and, when it changed the list, says so to the connections that follow it.
+    private func changed(_ change: () -> Bool) {
+        let told = lock.withLock { () -> (Int, [NWConnection])? in
+            guard change() else { return nil }
+            revision += 1
+            return (revision, listeners)
+        }
+        if let (rev, listeners) = told { for listener in listeners { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) } }
+    }
 
     init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 2) throws {
         self.sessions = sessions
@@ -222,7 +254,11 @@ private final class FixtureHostServer: @unchecked Sendable {
                     // it answers what the connection asked to be told about, and says the list changed when a mark does (the person's marks, archives, renames and deletes are what changes here)
                     if request["sessions"] as? Bool == true { lock.withLock { if listeners.contains(where: { $0 === connection }) == false { listeners.append(connection) } } }
                     let projects = request["projects"] as? Bool == true, engineConfig = request["engineConfig"] as? Bool == true
-                    say(connection, #"{"id":\#(id),"ok":true,"data":{"rev":1,"cursors":{}\#(projects ? ",\"projectsRev\":\"fixture\"" : "")\#(engineConfig ? ",\"engineConfigRev\":\"fixture\"" : "")}}"#)
+                    // the sessions it follows are the ones it names, and it is answered where each one's conversation is
+                    let followed = Set(request["sessionIds"] as? [String] ?? [])
+                    lock.withLock { followers.removeAll { $0.connection === connection }; if followed.isEmpty == false { followers.append((connection, followed)) } }
+                    let cursors = followed.filter { session(id: $0) != nil }.map { "\"\($0)\":\(chats.cursor(of: $0))" }.joined(separator: ",")
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"rev":1,"cursors":{\#(cursors)}\#(projects ? ",\"projectsRev\":\"fixture\"" : "")\#(engineConfig ? ",\"engineConfigRev\":\"fixture\"" : "")}}"#)
                 case "pin", "snooze", "seen", "archive", "rename", "delete":
                     // the host keeps what the person does to a session as the real one does; one that works or waits is not archived or deleted, which it says in words
                     enum Outcome { case unknown, busy, invalid, done }
@@ -280,8 +316,8 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, newSessionReply(command, id: id, request: request))
                 case "open":
                     openSession(connection, id: id, plan: request["plan"] as? [String: Any])
-                case "events":
-                    say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":false,"dbId":"fixture-db","streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
+                case "events", "send", "interrupt", "setOption", "switchAgent", "retryPreparation", "cancelPreparation":
+                    say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
                 }

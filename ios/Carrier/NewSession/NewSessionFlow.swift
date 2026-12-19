@@ -6,6 +6,10 @@ import SwiftUI
 /// comes back to the projects, so another project starts clean; the one server it is on is the project's. Sending closes the sheet, and the list shows the new session when its server says it changed.
 struct NewSessionFlow: View {
     let servers: PhoneServers
+    /// A cancelled preparation gave its plan back: the flow opens on the write screen of that project with the message and the choices of the plan, as the Mac's draft takes it back.
+    let restoring: (host: String, plan: SessionPlan)?
+    /// The flow waits for the project of the plan to be found.
+    @State private var resuming: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var picker: NewSessionPicker
     @State private var path: [Step] = []
@@ -15,14 +19,16 @@ struct NewSessionFlow: View {
 
     enum Step: Hashable { case write, branch }
 
-    init(servers: PhoneServers) {
+    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil) {
         self.servers = servers
+        self.restoring = restoring
+        _resuming = State(initialValue: restoring?.plan.folder != nil)
         _picker = State(initialValue: NewSessionPicker(connections: servers.connections))
     }
 
     var body: some View {
         NavigationStack(path: $path) {
-            ProjectPickerView(picker: picker, colors: servers.hostColors, pick: open, close: { dismiss() })
+            ProjectPickerView(picker: picker, colors: servers.hostColors, pick: { open($0) }, close: { dismiss() })
                 .navigationDestination(for: Step.self) { step in
                     if let draft, let project {
                         switch step {
@@ -36,8 +42,11 @@ struct NewSessionFlow: View {
         }
         // back on the projects: nothing was made, so the draft is only dropped
         .onChange(of: path.isEmpty) { _, none in if none { draft = nil } }
+        // the project of the plan is found as the picker reads the servers: until then nothing is drawn but the wait
+        .overlay { if resuming, draft == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.systemBackground)) } }
         .onDisappear { picker.stop() }
         .task { await playFixture() }
+        .task { await resume() }
     }
 
     /// Fixture mode's `--fixture-new ...`: walks the flow to the screen asked for, and writes and sends, as a person would, so each screen can be looked at with no tapping.
@@ -65,8 +74,18 @@ struct NewSessionFlow: View {
         }
     }
 
-    private func open(_ picked: PickerProject) {
+    /// Opens the write screen of the plan's project, with the plan's message in the draft; a project the servers do not list any more (or none that answers) leaves the picker, with nothing lost to the person but the choice.
+    private func resume() async {
+        guard let (host, plan) = restoring, let folder = plan.folder else { return }
+        func find() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.host == host && $0.row.path == folder } }
+        for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        guard let found = find() else { return resuming = false }
+        open(found, plan: plan)
+    }
+
+    private func open(_ picked: PickerProject, plan: SessionPlan? = nil) {
         guard let made = picker.draft(for: picked) else { return }
+        if let plan { made.restore(plan) }
         (project, draft) = (picked, made)
         path = [.write]
     }

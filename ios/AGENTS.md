@@ -20,13 +20,28 @@ A server hidden in the Servers view (`ServerRecord.hidden`) is left out of that 
 `SessionsList` holds what the Mac sidebar's rules give (By host with two or more servers, Pinned on top, the filter and the sort, the search with the archived, Snoozed and Archive) and the actions on the session's own server (pin, snooze, mark as unread, archive, restore, rename, delete), each optimistic and put back with a message when the server refuses.
 Its changes come from the servers' change notices (`AllSessions.updates()`), never a poll; the one timer is the minute that redraws the ages (`TickingTimeline`) and a one-shot wake for the next snooze.
 Swipes: leading pins, trailing archives (full swipe) and snoozes (a dialog of `snoozeOffers`); the long press is `SessionMenuView`, the Mac's `sessionMenu` without the terminal items.
-A row opens nothing yet (the chat comes later); the rows are solid and Liquid Glass stays on the bars, the search and the sheet's controls.
+Every session row (the main list, Snoozed, Archive and the search results) opens the session the same way (`ChatScreen`, below); the rows are solid and Liquid Glass stays on the bars, the search and the sheet's controls.
 New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
-
 The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
 no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Servers, the way back).
 No server at all is the onboarding's, not a state of this list.
 A server that wants a token or speaks another protocol is never "not answering": its header (`HostHeaderView`, with an action in its menu) or, where the list has no header, `HostProblemRow` says "Needs a token" or "Server needs an update" and opens its page.
+
+## Chat
+
+`Carrier/Chat/`: a row tap pushes `ChatScreen(key:servers:list:)` on the Sessions stack (`NavigationStack(path:)`), the title and, under it, the server (with two or more), the project and the branch.
+Its model is `CarrierCore`'s `ConversationModel`, made once (`MadeOnce`) and cache-first: what the last visit left shows at once, "Catching up" says the server has not answered yet, and the host's change notices (`liveEvents`) drive it, never a poll.
+`CarrierApp` feeds `Viewing.shared` on every scene change, since the model's pace depends on it.
+The feed is a placeholder (`ChatFeedPlaceholder`: the last rows as plain bubbles and text); the real feed (messages, tool steps, cards) is a later slice, so do not draw it here.
+`ChatFooter` is everything under the feed: the notices (archived with Resume, folder gone, asleep, a failure, a refusal with Try again), the held message (`QueuedMessageView`: a message written while a turn is open waits above the box with "Sends when the turn ends", editable and removable, and `ConversationModel` sends it when the turn ends), and `ChatComposer`.
+Only `ChatComposer` reads the draft (the `AgentChip` is its own view), so typing redraws nothing else.
+The agent chip opens `AgentSheet` with `ConversationModel.agentTabs` and `agentChip` (`NewSessionChips.swift`); the choice applies to the next message.
+`ChatPreparationView` is the preparation of a worktree session: the steps with their progress, and on failure the failed step open with its reason in red, a title that says so, Try again and Cancel; Cancel deletes the session and the new-session flow opens over the chat (`NewSessionFlow(restoring:)`) with the message back in the draft.
+A session deleted on another device (the host answers `session.unknown`, or the list no longer has it) says so in a card with "Back to Sessions"; `ConversationModel.gone` and `SessionsList.isGone` hold the rule.
+Opening a session calls `SessionsList.open` and leaving it `SessionsList.leave`, which is `seenToSend`'s `viewing` and `leaving`: the open session is never unread and leaving it sends `seen`.
+Fixture mode: `--fixture-session <title>` opens that session (`--fixture-folder <snoozed|archive>` pushes that folder first, so the chat opens over it), `--fixture-say <words>` sends a message after `--fixture-say-delay <ms>` (500), `--fixture-agent-sheet` opens the agent sheet.
+In `hosts.json` a session's `fixtureTurn` (seconds a `working` session stays working after its first read, 3 by default), `preparation` (`running` or `failed`) and `fixtureDeleteAfter` (seconds until the host deletes it) play these states; the host side is `FixtureHosts+Chat.swift` (`FixtureChats`), which answers `events`, `send`, `interrupt`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation` and pushes the change notice to a `subscribe` that lists the session.
+`CARRIER_SESSION_CACHE=<folder>` turns the session cache on in fixture mode (off by default there).
 
 ## New session
 
@@ -120,6 +135,6 @@ The release workflow does not build the iPhone app.
 
 ## Tree
 
-- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Lock/`, `Sessions/`, `NewSession/`, `MessageBox/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces, reached from the Servers view's last row), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Lock/`, `Sessions/`, `Chat/`, `NewSession/`, `MessageBox/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces, reached from the Servers view's last row), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

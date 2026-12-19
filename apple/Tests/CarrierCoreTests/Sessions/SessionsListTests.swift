@@ -292,6 +292,56 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     #expect(rig.servers[studioId]?.told.count == 1, "asked once")
 }
 
+@MainActor @Test func theSessionOpenOnScreenNeverReadsUnreadAndLeavingItSendsWhatItDidAsSeen() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    let key = SessionKey(host: studioId, id: "s1")
+    // answered a minute ago and not seen since: unread in the list
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId, minutesAgo: 1, seenAgo: 5)], boxId: []])
+    #expect(rig.list.rows.first?.unread == true)
+    rig.list.open(key)
+    #expect(rig.list.rows.first?.unread == false)
+    // its turn ended while it is open: the server learns it, once
+    #expect(await settle { rig.servers[studioId]?.told == ["seen s1 \(epoch.addingTimeInterval(-60).epochMilliseconds)"] })
+    // it answers again while open (the change notice brings the new row): still not unread, and not sent before the person leaves while it works
+    rig.list.adopt(change(studioId, [row("s1", host: studioId, state: .working, minutesAgo: 0, seenAgo: 1)]))
+    #expect(rig.list.rows.first?.unread == false)
+    try? await Task.sleep(for: .milliseconds(50))
+    #expect(rig.servers[studioId]?.told.count == 1)
+    rig.list.leave(key)
+    #expect(await settle { rig.servers[studioId]?.told.count == 2 })
+    #expect(rig.servers[studioId]?.told.last == "seen s1 \(epoch.addingTimeInterval(0).epochMilliseconds)")
+}
+
+@MainActor @Test func aSessionTheServersListDoesNotHaveAnyMoreIsGoneButOnlyOnceTheListWasRead() {
+    let rig = Rig()
+    defer { rig.clean() }
+    let key = SessionKey(host: studioId, id: "s1")
+    #expect(rig.list.isGone(key) == false, "nothing was read: not a session that is gone")
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId), row("s2", host: studioId)], boxId: []])
+    #expect(rig.list.isGone(key) == false && rig.list.isGone(SessionKey(host: boxId, id: "b1")))
+    // archived and snoozed ones are in the list: they are not gone
+    rig.list.adopt(change(studioId, [row("s1", host: studioId, archived: true), row("s2", host: studioId, snoozed: true)]))
+    #expect(rig.list.isGone(key) == false)
+    // another device deleted it
+    rig.list.adopt(change(studioId, [row("s2", host: studioId)]))
+    #expect(rig.list.isGone(key))
+    // a server hidden from the list leaves its rows out and says nothing
+    rig.labels.hide(studioId, true)
+    #expect(rig.list.isGone(key) == false)
+}
+
+@MainActor @Test func aSessionThatIsNotTheOpenOneDoesNotLeaveIt() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId, state: .working, seenAgo: 5), row("s2", host: studioId, state: .working, seenAgo: 5)], boxId: []])
+    rig.list.open(SessionKey(host: studioId, id: "s1"))
+    // the screen of another session closes after this one opened: nothing is sent for it
+    rig.list.leave(SessionKey(host: studioId, id: "s2"))
+    try? await Task.sleep(for: .milliseconds(50))
+    #expect(rig.servers[studioId]?.told == [])
+}
+
 @MainActor @Test func archivingShowsAtOnceAndAServerThatRefusesPutsTheRowBackWithItsWords() async {
     let rig = Rig()
     defer { rig.clean() }

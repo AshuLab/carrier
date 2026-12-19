@@ -19071,6 +19071,46 @@ public enum Copy {
         String(localized: "phoneAgentChip", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneChatQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatQueued", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatQueuedEdit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatQueuedEdit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatQueuedRemove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatQueuedRemove", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatCatchingUp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatCatchingUp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatReading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatWorking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatFeedSoon(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatFeedSoon", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatDeletedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatDeletedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatDeletedLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatDeletedLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatBack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatBack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneNothingSnoozedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNothingSnoozedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

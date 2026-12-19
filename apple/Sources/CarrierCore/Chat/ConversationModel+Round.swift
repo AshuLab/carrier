@@ -75,7 +75,7 @@ extension ConversationModel {
             restoring = reply.preparation == .running && reply.state != .preparing
             progress = reply.progress
             assign(\.loaded, true)
-            answered = true
+            assign(\.answered, true)
             assign(\.failure, nil)
             failures = 0
             assign(\.options, reply.options)
@@ -102,6 +102,8 @@ extension ConversationModel {
                 assign(\.working, sessionWorking)
             }
         } catch {
+            // the host refuses a session it does not have: another device deleted it (`run` stops reading)
+            if case ControlError.remote(let refusal) = error, refusal.has("session.unknown") { assign(\.gone, true) }
             let message = Self.words(error)
             if failure != message { log("session \(sessionId): \(message)") }
             assign(\.failure, message)

@@ -1249,6 +1249,24 @@ private let firstAnswered = [step(1, "agent", "done"), step(2, "message", "done"
     #expect(model.preparationRefusal == "This session is not being prepared, so there is nothing to cancel")
 }
 
+@MainActor @Test func aSessionTheHostDoesNotHaveIsGoneAndTheConversationStopsReadingIt() async {
+    let host = ScriptedHost()
+    host.events = [say(1)]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), sleep: { _ in }, log: { _ in })
+    await model.poll()
+    #expect(model.loaded && model.answered && model.gone == false && model.rows.count == 1)
+    // deleted from another device: what was held stays, the state says it is gone, and `run` ends instead of asking again
+    host.failing = ControlError.remote(Refusal(code: "session.unknown", text: "There is no such session"))
+    await model.run()
+    #expect(model.gone && model.rows.count == 1 && model.failure == "There is no such session")
+    let asked = host.tails.count + host.asked.count
+    // a host that does not answer is not a deleted session
+    let quiet = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    host.failing = ControlError.closed
+    await quiet.poll()
+    #expect(quiet.gone == false && quiet.failure != nil && asked > 0)
+}
+
 @MainActor @Test func cancelOfARestoreHasNoPlanAndIsNotARefusal() async {
     let host = ScriptedHost()
     host.preparation = .running

@@ -86,6 +86,13 @@ struct FixtureScript {
     private(set) var text: String?
     private(set) var worktree = false
     private(set) var send = false
+    /// `--fixture-session <title>` opens the chat of the session with that title, `--fixture-say <words>` writes a message in it and sends it (after `--fixture-say-delay <ms>`, 500 by default) and `--fixture-agent-sheet` opens the agent sheet, with no tapping.
+    private(set) var session: String?
+    private(set) var chatSay: String?
+    private(set) var chatSayDelay = 500
+    private(set) var chatAgentSheet = false
+    /// `--fixture-folder <snoozed|archive>` pushes that folder first, so `--fixture-session` opens the chat over it as a tap on its row does.
+    private(set) var folder: String?
 
     init() { enter = nil }
 
@@ -101,6 +108,11 @@ struct FixtureScript {
         text = value("--fixture-text")
         worktree = arguments.contains("--fixture-worktree")
         send = arguments.contains("--fixture-send")
+        session = value("--fixture-session")
+        chatSay = value("--fixture-say")
+        chatSayDelay = value("--fixture-say-delay").flatMap(Int.init) ?? 500
+        chatAgentSheet = arguments.contains("--fixture-agent-sheet")
+        folder = value("--fixture-folder")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []
         let urls = Dictionary(registry.choices.compactMap { choice -> (String, URL)? in

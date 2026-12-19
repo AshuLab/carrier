@@ -141,6 +141,8 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     @ObservationIgnored var startBranchName: String?
     /// The host that folder is on.
     @ObservationIgnored var startFolderHost: String?
+    /// A way into Scratch asked for it: chosen when the draft loads next, like the folder a + asked for (the last of the two asks wins).
+    @ObservationIgnored var startsScratch = false
     /// What the chosen project sets for a new session here: its agent, where to work and its base branch. Over Settings > Sessions, and the draft shows each
     /// and lets the person change it. Empty for a folder that is not a project.
     public internal(set) var projectDefaults = ProjectDefaults()

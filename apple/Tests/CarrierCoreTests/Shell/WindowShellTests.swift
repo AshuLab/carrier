@@ -268,3 +268,14 @@ private func hostedRow(_ id: String, host: String, ago: TimeInterval = 0) -> Ses
 
 /// A list with one running subagent, to tell it from `.empty`.
 private let aSubagentsList = SubagentsList(subagents: [Subagent(task: ChatEvent(id: 1, at: 0, kind: "task", callId: "c1", taskId: "t1", state: "started"))])
+
+@Test func theScratchShortcutAsksTheAppToStartAScratchSessionAndTheWindowDoesNothingElse() {
+    let shell = WindowShell()
+    shell.selection = .carrier
+    // nothing to ask: the shortcut does nothing
+    shell.perform(.newScratch)
+    var asked = 0
+    shell.scratchRequested = { asked += 1 }
+    shell.perform(.newScratch)
+    #expect(asked == 1 && shell.selection == .carrier)
+}

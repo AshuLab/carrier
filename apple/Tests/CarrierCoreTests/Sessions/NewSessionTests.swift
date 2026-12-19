@@ -1415,6 +1415,62 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     _ = rig
 }
 
+// MARK: the ways into Scratch (docs/adr/sessions/0105)
+
+@MainActor @Test func aWayIntoScratchStartsOnTheHostTheRuleChoosesWhenItOffersScratchAndElseOnAnotherThatDoes() async {
+    let (rig, draft) = await scratchDraft(offering: ["b"])
+    rig.last = thisMac
+    // the last host does not have it: the first that answers and does
+    #expect(draft.scratchHost(preferring: nil) == "b")
+    // the host of what is selected comes first when it has it
+    rig.scratch = [thisMac, "b", "c"]
+    #expect(draft.scratchHost(preferring: "c") == "c" && draft.scratchHost(preferring: nil) == thisMac)
+    // a host that does not answer is not one: its offers are no use
+    rig.scratch = ["b", "c"]
+    rig.answering = [thisMac, "c"]
+    #expect(draft.scratchHost(preferring: "b") == "c")
+    // no host has it, or none that has it answers: no way in
+    rig.scratch = []
+    #expect(draft.scratchHost(preferring: nil) == nil)
+    rig.scratch = ["b"]
+    #expect(draft.scratchHost(preferring: nil) == nil && draft.canStartScratch(on: "b") == false && draft.canStartScratch(on: thisMac) == false)
+}
+
+@MainActor @Test func startingScratchOpensTheDraftOnThatHostWithScratchChosenAndNothingElse() async {
+    let (rig, draft) = await scratchDraft(offering: [thisMac, "b"])
+    draft.text = "kept"
+    #expect(draft.startScratch(on: "b"))
+    draft.opened(from: .sessions)
+    #expect(draft.hostId == "b")
+    await draft.load()
+    #expect(draft.inScratch && draft.hasWorkspace && draft.folder == nil && draft.text == "kept")
+    // asked once: the next load leaves the draft as the person has it
+    draft.clearWorkspace()
+    await draft.load()
+    #expect(draft.inScratch == false)
+    // another host that does not offer it is no way in, and the draft is as it was
+    rig.scratch = [thisMac]
+    #expect(draft.startScratch(on: "b") == false && draft.startScratch(on: "zzz") == false)
+    await draft.load()
+    #expect(draft.inScratch == false)
+}
+
+@MainActor @Test func startingScratchWhileAFolderWasAskedForWinsOverTheFolder() async {
+    let (rig, draft) = await scratchDraft(offering: [thisMac])
+    rig.chats[thisMac]?.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branches: [])
+    draft.start(in: "/w/api", host: thisMac)
+    #expect(draft.startScratch(on: thisMac))
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch && draft.folder == nil)
+    // and a folder asked for afterwards wins over a scratch asked for before
+    #expect(draft.startScratch(on: thisMac))
+    draft.start(in: "/w/api", host: thisMac)
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch == false && draft.folder == "/w/api")
+}
+
 @MainActor @Test func aCancelledScratchPlanIsKeptWhenTheHostsOffersLoadAfterTheDraft() async {
     let (rig, draft) = await scratchDraft(offering: [])
     draft.restore(SessionPlan(agent: "claude", workspace: .scratch, text: "again"))

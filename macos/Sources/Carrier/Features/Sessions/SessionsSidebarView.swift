@@ -33,6 +33,8 @@ struct SessionsRows: View {
     let newSession: () -> Void
     /// The + of a workspace: a new session in that folder.
     let newSessionIn: (String, String) -> Void
+    /// The scratch session's button in the row and the Scratch group's +, each only for a host that offers scratch.
+    let scratch: ScratchStart
     @State private var sortOpen = false
     @State private var filterOpen = false
     /// The search field's text while it is open, nil while it is closed; not remembered between launches.
@@ -114,12 +116,21 @@ struct SessionsRows: View {
                         selection: $sort, close: { sortOpen = false }
                     )
                 }
+            if scratch.available {
+                IconButton(icon: ProjectIcon.scratchMark, name: Copy.sessionsNewScratch(), shortcut: ScratchStart.shortcut) { scratch.start(nil) }
+            }
             IconButton(icon: .plus, name: Copy.sessionsNew(), action: newSession)
         })
         .help(Copy.sidebarSessionsHelp())
         // the field is only drawn while unfolded, so a query must not outlive it: the magnifier would look pressed with no field
         .onChange(of: open) { if open == false { query = nil } }
         .onChange(of: searchRequest) { if searchRequest?.section == .sessions { openSearch() } }
+    }
+
+    /// The Scratch group's +: on the host of its rows when that host answers and offers scratch, none otherwise.
+    private func scratchAdd(_ group: SessionGroup) -> (() -> Void)? {
+        guard let host = hostForNewSession(in: group.rows, hosts: sessions.hosts), scratch.offered(host) else { return nil }
+        return { scratch.start(host) }
     }
 
     /// How many filters are on, over the Filter button.
@@ -250,8 +261,8 @@ struct SessionsRows: View {
                             let key = "\(host ?? ""):\(group.title)"
                             GroupHeader(
                                 title: group.title, over: hovering[key]?.isEmpty == false, hover: track(key, "header"),
-                                // the + starts a session on the host of the group's rows, when that host answers
-                                add: (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned()
+                                // the + starts a session on the host of the group's rows, when that host answers; the Scratch group's starts a scratch one, on that host when it offers it
+                                add: group.scratch ? scratchAdd(group) : (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned()
                                     ? group.rows.first.flatMap { row in hostForNewSession(in: group.rows, hosts: sessions.hosts).map { host in { newSessionIn(row.base, host) } } } : nil
                             )
                             .transition(reduceMotion ? .opacity : SessionListMotion.header)

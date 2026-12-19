@@ -39914,6 +39914,23 @@
         }
       }
     },
+    "menuItem.newScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Scratch Session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
+          }
+        }
+      }
+    },
     "menuItem.newSession": {
       "extractionState": "manual",
       "localizations": {
@@ -69204,6 +69221,23 @@
         }
       }
     },
+    "sessionsNewScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New scratch session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
+          }
+        }
+      }
+    },
     "sessionsNoneToSearch": {
       "extractionState": "manual",
       "localizations": {
@@ -73194,6 +73228,23 @@
         }
       }
     },
+    "shortcutNewScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New scratch session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
+          }
+        }
+      }
+    },
     "shortcutNewSession": {
       "extractionState": "manual",
       "localizations": {
@@ -75267,6 +75318,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más terminales"
+          }
+        }
+      }
+    },
+    "statusNewScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New scratch session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
           }
         }
       }

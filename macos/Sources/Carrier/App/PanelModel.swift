@@ -58,6 +58,8 @@ import SwiftUI
         }
         // New session takes its host from the place the window was at, before any view reads the draft
         MainActor.assumeIsolated { [newSession, shell] in shell.newSessionOpening = { newSession.opened(from: $0) } }
+        // ⌥⌘N and the menus: the same as the buttons that start a scratch session
+        MainActor.assumeIsolated { [weak self] in self?.shell.scratchRequested = { self?.startScratchSession() } }
         // a row let go by its copy is archived in the lists now
         MainActor.assumeIsolated { flights.onRelease = { [weak self] in self?.refreshUnread() } }
         MainActor.assumeIsolated { snoozes.changed = { [weak self] in self?.refreshUnread() } }
@@ -206,6 +208,19 @@ import SwiftUI
     @MainActor func startNewSession(in base: String, host: String, branch: String?) {
         newSession.start(in: base, host: host, branch: branch)
         shell.selection = .newSession
+    }
+
+    /// A way into Scratch: the draft opens on `host` (nil: the host the rule picks, that of the open session first) with Scratch chosen, when that host answers and has scratch sessions; nothing otherwise.
+    @MainActor func startScratchSession(on host: String? = nil) {
+        guard let id = host ?? newSession.scratchHost(preferring: selectedHost(shell.selection)), newSession.startScratch(on: id) else { return }
+        shell.selection = .newSession
+    }
+
+    /// What the views that draw a way into Scratch are given.
+    @MainActor var scratchStart: ScratchStart {
+        ScratchStart(
+            available: newSession.scratchHost(preferring: selectedHost(shell.selection)) != nil, offered: { [newSession] in newSession.canStartScratch(on: $0) },
+            start: { [weak self] in self?.startScratchSession(on: $0) })
     }
 
     /// Reply's "Ask in a new session": the draft opens in the session's project, with a worktree cut from the session's branch when it works in one, the words quoted in its box and a tag

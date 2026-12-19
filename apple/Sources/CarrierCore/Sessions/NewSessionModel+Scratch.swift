@@ -27,4 +27,32 @@ extension NewSessionModel {
 
     /// The line under the sentence when Scratch is the workspace: the folder is new and empty, no project, and kept a few days.
     public var scratchNote: String? { inScratch ? Copy.newSessionScratchNote(bundle: bundle, locale: locale) : nil }
+
+    // The ways in (the sidebar's row, the Sessions page's header, the Scratch group's +, ⌥⌘N and the menus): each opens New session with Scratch chosen, on a host that answers and offers it.
+
+    /// Whether `id` answers and says it has scratch sessions.
+    public func canStartScratch(on id: String) -> Bool {
+        guard let hosts else { return id == hostId && offersScratch }
+        return hosts.scratch(id) && hosts.options().contains { $0.id == id && $0.answers }
+    }
+
+    /// The host a way in starts on, nil when none can: the host the rule picks for a new session (`newSessionHost`, `selected` being the host of what is selected) when it offers Scratch, else the first host that answers and does.
+    public func scratchHost(preferring selected: String?) -> String? {
+        guard let hosts else { return canStartScratch(on: hostId) ? hostId : nil }
+        let options = hosts.options()
+        if let wanted = newSessionHost(selected: selected, lastUsed: hosts.lastUsed(), hosts: options), canStartScratch(on: wanted) { return wanted }
+        return options.first { canStartScratch(on: $0.id) }?.id
+    }
+
+    /// Asks for Scratch on `id`: the draft opens on that host and chooses it when it loads (`opened(from:)` then `load()`), as a workspace's + asks for a folder. False, and nothing asked, when `id` cannot start one.
+    @discardableResult
+    public func startScratch(on id: String) -> Bool {
+        guard canStartScratch(on: id) else { return false }
+        startFolder = nil
+        startBranchName = nil
+        startsScratch = true
+        hostRequest = id
+        starts += 1
+        return true
+    }
 }

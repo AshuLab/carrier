@@ -29,6 +29,9 @@ extension NewSessionModel {
             guard startFolderHost == hostId else { return }
             await choose(folder: path)
             if let branch { await cutWorktree(from: branch) }
+        } else if startsScratch {
+            startsScratch = false
+            chooseScratch()
         }
     }
 
@@ -40,6 +43,7 @@ extension NewSessionModel {
     /// The same for "New session on <branch>" of a session's menu: the draft opens with the folder chosen and a new worktree cut from that branch.
     public func start(in path: String, host: String, branch: String?) {
         startFolder = path
+        startsScratch = false
         startBranchName = branch
         hostRequest = host
         startFolderHost = host

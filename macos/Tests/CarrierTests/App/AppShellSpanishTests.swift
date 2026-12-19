@@ -25,6 +25,13 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(AppDelegate().dockMenu(bundle: english.bundle, locale: english.locale).items.map(\.title) == ["New Session", "Open Window"])
     }
 
+    /// The Dock menu has the scratch item only while a host offers scratch sessions, after New session.
+    @Test func theDockMenuHasNewScratchSessionOnlyWhereAHostOffersIt() {
+        #expect(AppDelegate().dockMenu(bundle: spanish.bundle, locale: spanish.locale, offersScratch: true).items.map(\.title) == ["Nueva sesión", "Nueva sesión en borrador", "Abrir ventana"])
+        #expect(AppDelegate().dockMenu(bundle: english.bundle, locale: english.locale, offersScratch: true).items.map(\.title) == ["New Session", "New Scratch Session", "Open Window"])
+        #expect(AppDelegate().dockMenu(bundle: english.bundle, locale: english.locale, offersScratch: false).items.map(\.title) == ["New Session", "Open Window"])
+    }
+
     @Test func theControlsOfTheStatusMenuReadInSpanish() {
         let menu = NSMenu()
         MenuControls(bundle: spanish.bundle, locale: spanish.locale).install(in: menu)

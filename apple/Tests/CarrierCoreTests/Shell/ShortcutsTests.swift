@@ -73,3 +73,24 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     #expect(KeyCombo(key: KeyCombo.upArrow, modifiers: [.command, .option])?.text == "⌥⌘↑")
 }
 
+
+@Test func optionCommandNStartsAScratchSessionAndCommandNStillStartsASession() {
+    let (table, _) = freshTable()
+    #expect(ShortcutCommand.newScratch.defaultCombo?.text == "⌥⌘N" && ShortcutCommand.newScratch.group == .sessions)
+    #expect(ShortcutCommand.newScratch.action == .newScratch && ShortcutCommand.newScratch.title(bundle: Copy.bundle("en"), locale: Locale(identifier: "en")) == "New scratch session")
+    #expect(shortcutAction(key: "n", modifiers: [.command, .option], in: table) == .newScratch)
+    #expect(shortcutAction(key: "N", modifiers: [.command, .option], in: table) == .newScratch)
+    #expect(shortcutAction(key: "n", modifiers: .command, in: table) == .select(.newSession))
+    #expect(table.command(for: KeyCombo(key: "n", modifiers: .command)!) == .newSession)
+    #expect(KeyCombo(key: "n", modifiers: [.command, .option])?.isReserved == false)
+}
+
+@Test func noTwoActionsOfTheTableShareADefaultCombination() {
+    let (table, _) = freshTable()
+    let texts = ShortcutCommand.allCases.compactMap { $0.defaultCombo?.text }
+    #expect(Set(texts).count == texts.count)
+    for command in ShortcutCommand.allCases {
+        guard let combo = table.combo(for: command) else { continue }
+        #expect(table.clash(of: combo, for: command) == nil && table.command(for: combo) == command, "\(command)")
+    }
+}

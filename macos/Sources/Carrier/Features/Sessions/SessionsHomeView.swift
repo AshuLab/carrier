@@ -11,6 +11,8 @@ struct SessionsHomeView: View {
     /// Shared with the sidebar's Filter (`PanelModel.filter`): the same state while the app runs.
     @Binding var filter: SessionFilter
     let newSession: () -> Void
+    /// The scratch session's button between Filter and New session, only while a host offers scratch.
+    let scratch: ScratchStart
     let select: (SessionKey) -> Void
     /// The search field's text while it is open, nil while it is closed.
     @State private var query: String?
@@ -94,11 +96,15 @@ struct SessionsHomeView: View {
         filter = SessionFilter()
     }
 
-    /// What the header carries (the window's title and count are `PanelView`'s): Search and Filter, New session as the primary action.
+    /// What the header carries (the window's title and count are `PanelView`'s): Search and Filter, the scratch session's button where a host offers it, New session as the primary action.
     @ViewBuilder private var headerItems: some View {
         HStack(spacing: HeaderMetrics.itemGap) {
             searchItem
             filterItem
+        }
+        if scratch.available {
+            IconButton(icon: ProjectIcon.scratchMark, name: Copy.sessionsNewScratch(), shortcut: ScratchStart.shortcut, size: .toolbar) { scratch.start(nil) }
+                .glassSurface(in: .capsule)
         }
         Button(action: newSession) { buttonWords(Copy.sessionsNew(), icon: .plus, size: 11) }.buttonStyle(.carrier(.glass, size: .regular))
             .help(Copy.sessionsNew())

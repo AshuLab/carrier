@@ -19,7 +19,8 @@ public final class FixtureHosts: @unchecked Sendable {
         public let thisMac: [[String: Any]]
         let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?)]
 
-        public init(fixtures: String) throws {
+        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list.
+        public init(fixtures: String, generated: Int = 0) throws {
             let path = fixtures + "/hosts.json"
             guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
             else { throw FixtureError.unreadable(path) }
@@ -27,8 +28,31 @@ public final class FixtureHosts: @unchecked Sendable {
             thisMac = (file["thisMac"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
-                let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
+                let given = host["sessions"] as? [[String: Any]] ?? []
+                let sessions = (given + (host["access"] as? String == "down" ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
                 return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String)
+            }
+        }
+
+        /// `count` sessions of a host, in a dozen projects, with a mix of states, agents, branches, pins, unread ones and archived ones, each with an id and a time of its own.
+        private static func generate(_ count: Int, host: String) -> [[String: Any]] {
+            let projects = ["api-core", "carrier", "scheduler", "web", "docs", "billing", "mobile", "infra", "search", "analytics", "auth-service", "design-system"]
+            let verbs = ["Fix", "Refactor", "Index", "Migrate", "Document", "Profile", "Review", "Port", "Trim", "Cache"]
+            let things = ["the login redirect", "the build pipeline", "large repos", "retry logic", "the settings page", "a flaky test", "the queue worker", "date handling", "the release notes", "error pages"]
+            return (0..<count).map { index in
+                let project = projects[index % projects.count]
+                let state = ["idle", "idle", "idle", "idle", "idle", "idle", "idle", "working", "waiting_approval"][index % 9]
+                var session: [String: Any] = [
+                    "id": String(format: "c4%06x-0000-4000-8000-%012x", index, host.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xffffff }),
+                    "agent": index % 3 == 0 ? "codex" : "claude", "harness": index % 3 == 0 ? "codex" : "claude",
+                    "folder": "/Users/dev/\(project)", "workspace": ["kind": "folder"], "title": "\(verbs[index % verbs.count]) \(things[(index / 3) % things.count]) \(index)",
+                    "nativeId": "g-\(index)", "state": state, "createdAgo": 86_400_000 * 3, "lastActiveAgo": 120_000 + index * 420_000, "archived": index % 11 == 5, "live": index % 4 != 0,
+                ]
+                if index % 7 == 3 { session["pinned"] = true }
+                if index % 10 == 4 { session["snoozedIn"] = 3_600_000 + index * 60_000 }
+                if state == "idle" && index % 5 == 1 { session["seenAgo"] = 86_400_000 }
+                if index % 6 == 2 { session["workspace"] = ["kind": "worktree", "base": "/Users/dev/\(project)", "branch": "feat/\(project)-\(index)", "from": "main"] }
+                return session
             }
         }
     }
@@ -167,23 +191,44 @@ private final class FixtureHostServer: @unchecked Sendable {
                     let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "subscribe":
-                    // it answers what the connection asked to be told about, and says the list changed when a mark does (the marks are all that changes here)
+                    // it answers what the connection asked to be told about, and says the list changed when a mark does (the person's marks, archives, renames and deletes are what changes here)
                     if request["sessions"] as? Bool == true { lock.withLock { if listeners.contains(where: { $0 === connection }) == false { listeners.append(connection) } } }
                     let projects = request["projects"] as? Bool == true, engineConfig = request["engineConfig"] as? Bool == true
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"rev":1,"cursors":{}\#(projects ? ",\"projectsRev\":\"fixture\"" : "")\#(engineConfig ? ",\"engineConfigRev\":\"fixture\"" : "")}}"#)
-                case "pin", "snooze", "seen":
-                    let marked: Bool? = lock.withLock {
-                        guard let session = request["sessionId"] as? String, let at = sessions.firstIndex(where: { $0["id"] as? String == session }) else { return nil }
-                        return FixtureServer.mark(&sessions[at], by: request)
+                case "pin", "snooze", "seen", "archive", "rename", "delete":
+                    // the host keeps what the person does to a session as the real one does; one that works or waits is not archived or deleted, which it says in words
+                    enum Outcome { case unknown, busy, invalid, done }
+                    let outcome: Outcome = lock.withLock {
+                        guard let session = request["sessionId"] as? String, let at = sessions.firstIndex(where: { $0["id"] as? String == session }) else { return .unknown }
+                        let busy = ["working", "waiting_approval"].contains(sessions[at]["state"] as? String)
+                        switch command {
+                        case "archive":
+                            guard let archived = request["archived"] as? Bool else { return .invalid }
+                            if archived && busy { return .busy }
+                            sessions[at]["archived"] = archived
+                        case "rename":
+                            guard let title = request["title"] as? String else { return .invalid }
+                            sessions[at]["title"] = title
+                        case "delete":
+                            if busy { return .busy }
+                            sessions.remove(at: at)
+                        default:
+                            guard FixtureServer.mark(&sessions[at], by: request) else { return .invalid }
+                        }
+                        return .done
                     }
-                    switch marked {
-                    case nil: say(connection, #"{"id":\#(id),"ok":false,"error":"unknown session","code":"session.unknown","params":{}}"#)
-                    case false?: say(connection, #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
-                    case true?:
+                    switch outcome {
+                    case .unknown: say(connection, #"{"id":\#(id),"ok":false,"error":"unknown session","code":"session.unknown","params":{}}"#)
+                    case .busy: say(connection, #"{"id":\#(id),"ok":false,"error":"Stop the session first","code":"session.busy","params":{}}"#)
+                    case .invalid: say(connection, #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
+                    case .done:
                         say(connection, #"{"id":\#(id),"ok":true,"data":{}}"#)
                         let (rev, told) = lock.withLock { () -> (Int, [NWConnection]) in revision += 1; return (revision, listeners) }
                         for listener in told { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
                     }
+                case "deletePreview":
+                    let ids = (request["sessionIds"] as? [String] ?? []).map { #"{"sessionId":"\#($0)","worktree":null}"# }.joined(separator: ",")
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"sessions":[\#(ids)]}}"#)
                 case "offers":
                     let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)

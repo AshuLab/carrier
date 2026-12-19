@@ -10,7 +10,13 @@ struct ServersView: View {
     @State private var checks = ServerChecks()
     @State private var adding = false
     @State private var removing: ServerRecord?
-    @State private var path = NavigationPath()
+    @State private var path: NavigationPath
+
+    /// `opening` is the id of a server whose page the view opens on (a host's "View server" in Sessions), or nil for the list.
+    init(servers: PhoneServers, opening: String? = nil) {
+        self.servers = servers
+        _path = State(initialValue: opening.map { NavigationPath([$0]) } ?? NavigationPath())
+    }
 
     /// The solid fill of a row, as the onboarding's cards: rows stay solid, glass is for the controls.
     static let card = Color.primary.opacity(0.06)

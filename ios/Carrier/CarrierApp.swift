@@ -37,7 +37,7 @@ private struct Root: View {
             if onboarding {
                 OnboardingView(servers: servers) { withAnimation(.smooth) { onboarding = false } }
             } else {
-                SessionsPlaceholder(servers: servers)
+                SessionsScreen(servers: servers)
             }
         }
         // the last server is gone (the Servers view removes it): the app has nothing to show, so it starts again

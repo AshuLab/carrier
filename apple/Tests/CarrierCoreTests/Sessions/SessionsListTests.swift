@@ -1,0 +1,351 @@
+import Foundation
+import Testing
+
+@testable import CarrierCore
+
+// The iPhone's Sessions list: the sidebar's rules fed by several servers with the marks their sessions carry, and what the person does to a row (shown at once, sent to its server, taken back when refused).
+
+private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
+
+private let studioId = "studio", boxId = "box", homeId = "home"
+private func label(_ id: String, _ name: String, _ status: HostStatus = .connected) -> HostLabel { HostLabel(id: id, name: name, icon: .desktop, status: status, answeredAt: epoch) }
+private let studio = label(studioId, "Mac Studio"), box = label(boxId, "build-box"), home = label(homeId, "Home server")
+
+private func row(
+    _ id: String, host: String, workspace: String = "carrier", agent: String = "claude", state: SessionState = .idle, minutesAgo: Int = 1, pinned: Bool = false, snoozed: Bool = false,
+    archived: Bool = false, stale: Bool = false, seenAgo: Int? = nil
+) -> SessionRow {
+    var made = SessionRow(
+        id: id, host: host, title: "t\(id)", workspace: workspace, agent: agent, state: state, updatedAt: epoch.addingTimeInterval(Double(-60 * minutesAgo)), archived: archived,
+        snoozedUntil: snoozed ? epoch.addingTimeInterval(7200) : nil, pinned: pinned, seenAt: seenAgo.map { epoch.addingTimeInterval(Double(-60 * $0)) }
+    )
+    made.unread = isUnread(state: state, updatedAt: made.updatedAt, seenAt: made.seenAt)
+    made.stale = stale
+    return made
+}
+
+private func change(_ host: String, _ rows: [SessionRow]) -> HostSessions {
+    HostSessions(host: host, reach: .connected(version: nil), read: true, authoritative: true, active: rows.filter { $0.archived == false }, archived: rows.filter(\.archived))
+}
+
+/// A server that keeps the marks it is sent, or refuses them.
+private final class MarkHost: SessionsHost, @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls: [String] = []
+    var refuses = false
+    var told: [String] { lock.withLock { calls } }
+    private func record(_ call: String) throws {
+        lock.withLock { calls.append(call) }
+        if refuses { throw ControlError.closed }
+    }
+
+    func pin(_ id: String, _ pinned: Bool) async throws { try record("\(pinned ? "pin" : "unpin") \(id)") }
+    func snooze(_ id: String, until: Date?) async throws { try record("snooze \(id) \(until == nil ? "off" : "on")") }
+    func seen(_ id: String, at: Date) async throws { try record("seen \(id) \(at.epochMilliseconds)") }
+    func archive(_ id: String, _ archived: Bool) async throws { try record("\(archived ? "archive" : "restore") \(id)") }
+    func rename(_ id: String, _ title: String) async throws { try record("rename \(id) \(title)") }
+    func delete(_ id: String) async throws { try record("delete \(id)") }
+    func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { ids.map { SessionDeletePreview(sessionId: $0, worktree: nil) } }
+
+    func agents() async throws -> [ChatAgent] { [] }
+    func open(plan: SessionPlan) async throws -> String { "" }
+    func workspace(_ folder: String) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
+    func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
+    func suggestName(_ folder: String) async throws -> String { "" }
+    func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
+    func list(archived: Bool) async throws -> [SessionRecord] { [] }
+    func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents { ChatEvents(events: [], cursor: after) }
+    func resume(_ id: String) async throws {}
+    func send(_ id: String, _ text: String) async throws {}
+    func interrupt(_ id: String) async throws { try record("stop \(id)") }
+    func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {}
+    func setOption(_ id: String, option: String, value: String) async throws {}
+    func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
+}
+
+@MainActor private final class Clock { var now = epoch }
+
+/// The registry's side of hiding a server: the label changes as `AllSessions.labels` would after `ServerRegistry.setHidden`.
+@MainActor private final class Labels {
+    var all: [HostLabel] = []
+    var list: SessionsList?
+    func hide(_ id: String, _ hidden: Bool) {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        all[index].hidden = hidden
+        list?.setHosts(all)
+    }
+}
+
+@MainActor private struct Rig {
+    let list: SessionsList
+    let servers: [String: MarkHost]
+    let clock = Clock()
+    let labels = Labels()
+    private let suite = "carrier-test-\(UUID().uuidString)"
+
+    init(_ ids: [String] = [studioId, boxId]) {
+        let servers = Dictionary(uniqueKeysWithValues: ids.map { ($0, MarkHost()) })
+        let clock = clock
+        let defaults = UserDefaults(suiteName: suite)!
+        list = SessionsList(
+            actions: SessionActions(hosts: { servers[$0.host] }, preferences: AppPreferences(defaults: defaults), log: { _ in }), store: SidebarStore(defaults: defaults), clock: { clock.now },
+            hiding: { [labels] id, hidden in labels.hide(id, hidden) })
+        labels.list = list
+        self.servers = servers
+    }
+
+    func answer(_ labels: [HostLabel], _ rows: [String: [SessionRow]]) {
+        self.labels.all = labels
+        list.setHosts(labels)
+        for (host, held) in rows { list.adopt(change(host, held)) }
+    }
+
+    func clean() { UserDefaults().removePersistentDomain(forName: suite) }
+}
+
+@MainActor private func settle(_ done: @escaping @MainActor () -> Bool) async -> Bool {
+    for _ in 0..<2000 {
+        if done() { return true }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return false
+}
+
+private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) ?? [] }
+
+// MARK: several servers, with the marks they carry
+
+@MainActor @Test func theListIsByHostWithPinnedOnTopSnoozedAndArchivedLeftOut() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer(
+        [studio, box],
+        [
+            studioId: [row("s1", host: studioId, pinned: true), row("s2", host: studioId), row("s3", host: studioId, snoozed: true), row("s4", host: studioId, archived: true)],
+            boxId: [row("b1", host: boxId, minutesAgo: 3, pinned: true), row("b2", host: boxId, workspace: "web")],
+        ])
+    #expect(rig.list.sort == .host)
+    #expect(titles(rig.list.sidebar.pinned) == ["s1", "b1"], "the pinned of every server in one group, newest first")
+    #expect(rig.list.sidebar.hosts.map(\.host.id) == [studioId, boxId])
+    #expect(rig.list.sidebar.hosts.map { $0.rows.map(\.id) } == [["s2"], ["b2"]], "pinned, snoozed and archived are not in the sections")
+    #expect(rig.list.snoozedCount == 1 && rig.list.archivedCount == 1)
+}
+
+@MainActor @Test func aServerThatDoesNotAnswerKeepsItsSectionAndItsRowsDimmed() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer(
+        [studio, label(boxId, "build-box", .notAnswering)],
+        [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId, stale: true), row("b2", host: boxId, state: .waiting, stale: true)]])
+    let section = rig.list.sidebar.hosts.first { $0.host.id == boxId }
+    #expect(section?.rows.map(\.id).sorted() == ["b1", "b2"] && section?.rows.allSatisfy(\.stale) == true)
+    #expect(section?.host.notAnswering == true && section?.attention == false, "what a server that does not answer last said is no news")
+    #expect(rig.list.waiting == 0)
+}
+
+@MainActor @Test func theFilterByStateAgentAndHostAppliesAcrossServersAndAHostThatLeavesIsLetGo() {
+    let rig = Rig([studioId, boxId, homeId])
+    defer { rig.clean() }
+    rig.answer(
+        [studio, box, home],
+        [
+            studioId: [row("s1", host: studioId, state: .waiting), row("s2", host: studioId, agent: "codex")],
+            boxId: [row("b1", host: boxId, agent: "codex", state: .waiting), row("b2", host: boxId)],
+            homeId: [row("h1", host: homeId, state: .working)],
+        ])
+    rig.list.filter = SessionFilter(statuses: [.needsYou])
+    #expect(rig.list.sidebar.rows.map(\.id).sorted() == ["b1", "s1"])
+    rig.list.filter = SessionFilter(statuses: [.needsYou], agents: ["codex"])
+    #expect(rig.list.sidebar.rows.map(\.id) == ["b1"])
+    rig.list.filter = SessionFilter(hosts: [homeId])
+    #expect(rig.list.sidebar.hosts.map(\.host.id) == [homeId], "a host with nothing that matches has no section while a filter is on")
+    #expect(rig.list.subtitle.hasPrefix("1 of 5"), "the subtitle counts what the filter keeps")
+    // the ticked host goes: its tick means nothing now, and its rows go with it
+    rig.list.setHosts([studio, box])
+    #expect(rig.list.filter.hosts.isEmpty)
+    #expect(rig.list.rows.map(\.host).contains(homeId) == false)
+}
+
+@MainActor @Test func theSearchFindsSessionsOfEveryServerIncludingArchivedAndSnoozedOnes() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer(
+        [studio, box],
+        [
+            studioId: [row("s1", host: studioId, workspace: "auth"), row("s2", host: studioId, workspace: "auth old", archived: true)],
+            boxId: [row("b1", host: boxId, workspace: "auth web", snoozed: true), row("b2", host: boxId, workspace: "docs")],
+        ])
+    rig.list.query = "auth"
+    #expect(Set(rig.list.found.groups.flatMap(\.rows).map(\.id)) == ["s1", "s2", "b1"])
+    #expect(rig.list.subtitle.hasPrefix("3 result"))
+    rig.list.query = ""
+    #expect(rig.list.found.groups.isEmpty)
+}
+
+@MainActor @Test func aServerHiddenInTheServersViewLeavesTheListAndTheHostMenuAgreesWithIt() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId)]])
+    // "Hide from Sessions" on the server's page: the label says hidden, and the sessions leave the list, the counts and the search
+    rig.labels.hide(boxId, true)
+    #expect(rig.list.hidden == [boxId] && rig.list.rows.map(\.id) == ["s1"] && rig.list.sidebar.hidden.map(\.id) == [boxId])
+    rig.list.query = "b1"
+    #expect(rig.list.found.groups.isEmpty)
+    rig.list.query = ""
+    // the host's menu shows it again through the same call
+    rig.list.show(host: boxId)
+    #expect(rig.list.hidden.isEmpty && Set(rig.list.rows.map(\.id)) == ["s1", "b1"])
+}
+
+@MainActor @Test func hidingAServerTakesItOutOfTheListAndShowingBringsItBack() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId)]])
+    rig.list.hide(boxId)
+    #expect(rig.list.sidebar.hosts.map(\.host.id) == [studioId] && rig.list.sidebar.hidden.map(\.id) == [boxId])
+    rig.list.show(host: boxId)
+    #expect(rig.list.sidebar.hosts.count == 2 && rig.list.sidebar.hidden.isEmpty)
+    rig.list.fold(studioId)
+    #expect(rig.list.sidebar.hosts.first?.folded == true && rig.list.sidebar.hosts.first?.groups.isEmpty == true)
+}
+
+@MainActor @Test func withOneServerThereIsNoHostInTheList() {
+    let rig = Rig([studioId])
+    defer { rig.clean() }
+    rig.answer([studio], [studioId: [row("s1", host: studioId), row("s2", host: studioId, workspace: "web")]])
+    #expect(rig.list.sort == .workspace && rig.list.sidebar.hosts.isEmpty)
+    #expect(rig.list.sidebar.groups.map(\.title).sorted() == ["carrier", "web"])
+}
+
+// MARK: what the person does to a row
+
+@MainActor @Test func aPinShowsAtOnceAndGoesToTheServerThatOwnsTheSession() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId)]])
+    rig.list.pin(SessionKey(host: boxId, id: "b1"), true)
+    #expect(titles(rig.list.sidebar.pinned) == ["b1"], "shown before the server answers")
+    #expect(await settle { rig.servers[boxId]?.told == ["pin b1"] })
+    #expect(rig.servers[studioId]?.told == [])
+    rig.list.pin(SessionKey(host: boxId, id: "b1"), false)
+    #expect(rig.list.sidebar.pinned == nil)
+}
+
+@MainActor @Test func aMarkTheServerRefusesIsTakenBackAndToldInWords() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.servers[studioId]?.refuses = true
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: []])
+    rig.list.pin(SessionKey(host: studioId, id: "s1"), true)
+    #expect(titles(rig.list.sidebar.pinned) == ["s1"])
+    #expect(await settle { rig.list.refusal != nil })
+    #expect(rig.list.sidebar.pinned == nil && rig.list.rows.first?.pinned == false, "the row goes back as it was")
+}
+
+@MainActor @Test func aSnoozeTakesTheSessionOutOfTheListUntilItsTimeAndBringingItBackPutsItBack() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId), row("s2", host: studioId)], boxId: []])
+    let key = SessionKey(host: studioId, id: "s1")
+    rig.list.snooze(key, until: epoch.addingTimeInterval(3600))
+    #expect(rig.list.sidebar.rows.map(\.id) == ["s2"] && rig.list.snoozedCount == 1)
+    #expect(await settle { rig.servers[studioId]?.told == ["snooze s1 on"] })
+    // a time that has passed cannot hold, so it is refused and nothing is sent
+    rig.list.snooze(SessionKey(host: studioId, id: "s2"), until: epoch.addingTimeInterval(-5))
+    #expect(rig.list.snoozedCount == 1)
+    // its time comes: the list reads again and the session is back
+    rig.clock.now = epoch.addingTimeInterval(3601)
+    rig.list.adopt(change(studioId, [row("s1", host: studioId, snoozed: false), row("s2", host: studioId)]))
+    rig.list.snooze(key, until: nil)
+    #expect(rig.list.sidebar.rows.map(\.id).sorted() == ["s1", "s2"] && rig.list.snoozedCount == 0)
+}
+
+@MainActor @Test func aSnoozeThatEndedBeforeItsTimeBecauseTheSessionWorksIsBroughtBackOnTheServer() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    var working = row("s1", host: studioId, state: .working)
+    working.snoozedUntil = epoch.addingTimeInterval(3600)
+    rig.answer([studio, box], [studioId: [working], boxId: []])
+    #expect(rig.list.sidebar.rows.map(\.id) == ["s1"], "a session that works is not put off")
+    #expect(await settle { rig.servers[studioId]?.told.contains("snooze s1 off") == true })
+}
+
+@MainActor @Test func markAsUnreadSendsTheEpochAndReadsAsUnreadAtOnce() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId, seenAgo: 0)], boxId: []])
+    #expect(rig.list.rows.first?.unread == false)
+    rig.list.setUnread(SessionKey(host: studioId, id: "s1"), true)
+    #expect(rig.list.rows.first?.unread == true && rig.list.rows.first?.status == .unread)
+    #expect(await settle { rig.servers[studioId]?.told == ["seen s1 0"] })
+    rig.list.setUnread(SessionKey(host: studioId, id: "s1"), false)
+    #expect(rig.list.rows.first?.unread == false)
+}
+
+@MainActor @Test func aSessionThatWorksAndWasNeverMarkedOwesTheServerItsFirstSeen() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId, state: .working, minutesAgo: 2)], boxId: []])
+    #expect(await settle { rig.servers[studioId]?.told == ["seen s1 \(epoch.addingTimeInterval(-120).epochMilliseconds)"] })
+    rig.list.adopt(change(studioId, [row("s1", host: studioId, state: .working, minutesAgo: 2)]))
+    try? await Task.sleep(for: .milliseconds(50))
+    #expect(rig.servers[studioId]?.told.count == 1, "asked once")
+}
+
+@MainActor @Test func archivingShowsAtOnceAndAServerThatRefusesPutsTheRowBackWithItsWords() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId), row("s2", host: studioId)], boxId: []])
+    rig.list.archive(rig.list.rows[0])
+    #expect(await settle { rig.servers[studioId]?.told == ["archive s1"] })
+    #expect(rig.list.sidebar.rows.map(\.id) == ["s2"] && rig.list.archivedCount == 1)
+    rig.servers[studioId]?.refuses = true
+    rig.list.archive(rig.list.rows.first { $0.id == "s2" }!)
+    #expect(await settle { rig.list.refusal != nil })
+    #expect(await settle { rig.list.sidebar.rows.map(\.id) == ["s2"] })
+}
+
+@MainActor @Test func deletingAsksWhatItDiscardsAndOnlyThenDeletes() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: []])
+    rig.list.delete(rig.list.rows[0])
+    #expect(await settle { rig.list.asking != nil })
+    #expect(rig.servers[studioId]?.told == [], "nothing is deleted before the answer")
+    rig.list.asking?.confirm()
+    #expect(await settle { rig.servers[studioId]?.told == ["delete s1"] })
+}
+
+@MainActor @Test func whatTheHostWouldRefuseIsToldBeforeAnythingIsSent() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId, state: .working), row("s2", host: studioId, state: .waiting)], boxId: []])
+    rig.list.archive(rig.list.rows[0])
+    #expect(rig.list.refusal != nil)
+    rig.list.refusal = nil
+    rig.list.snooze(rig.list.rows[1].key, until: epoch.addingTimeInterval(3600))
+    #expect(rig.list.refusal != nil && rig.list.snoozedCount == 0)
+    rig.list.refusal = nil
+    rig.list.delete(rig.list.rows[0])
+    #expect(rig.list.refusal != nil)
+    rig.list.stop(rig.list.rows[0].key)
+    #expect(await settle { rig.servers[studioId]?.told.contains("stop s1") == true })
+}
+
+@MainActor @Test func renamingSendsTheTrimmedTitleAndNothingForAnEmptyOne() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: []])
+    rig.list.rename(SessionKey(host: studioId, id: "s1"), to: "   ")
+    rig.list.rename(SessionKey(host: studioId, id: "s1"), to: "  New name ")
+    #expect(await settle { rig.servers[studioId]?.told == ["rename s1 New name"] })
+}
+
+@MainActor @Test func aServerThatHasNotAnsweredYetIsReadingAndNotEmpty() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.list.setHosts([label(studioId, "Mac Studio", .reading), box])
+    #expect(rig.list.reading)
+    rig.list.adopt(change(studioId, []))
+    #expect(rig.list.reading == false)
+}

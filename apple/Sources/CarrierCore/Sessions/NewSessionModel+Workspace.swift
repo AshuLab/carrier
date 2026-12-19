@@ -75,6 +75,7 @@ extension NewSessionModel {
         fetching = false
         unreachable = false
         folder = path
+        scratch = false
         projectDefaults = path.flatMap { path in projects?.rows.first { isSameSheetFolder($0.path, path, home: projects?.home ?? home) }?.defaults } ?? ProjectDefaults()
         newProject = nil
         workspace = nil
@@ -118,6 +119,7 @@ extension NewSessionModel {
     }
 
     public var sentence: String {
+        if inScratch { return Copy.newSessionWorkHead(name: Copy.sessionScratch(bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
         return workSentence(
             folder: folder, workspace: workspace, worktree: worktree ? (worktreeName, startPoint?.ref) : nil, bundle: bundle, locale: locale)
     }

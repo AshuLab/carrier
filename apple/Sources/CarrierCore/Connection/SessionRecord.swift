@@ -51,6 +51,9 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     public let providers: [String]
     /// The session this one was forked from; nil for any other, and from a host that does not say.
     public let forkedFrom: ForkedFrom?
+    /// A scratch session: its folder is its own, made when the first message was sent, and never a project (ADR 0105). False for any other, and from a host that does not say.
+    /// Its `workspace` stays a plain folder.
+    public let scratch: Bool
 
     /// `title` is the source's as it is now, nil once the source is deleted.
     public struct ForkedFrom: Decodable, Equatable, Sendable {
@@ -80,7 +83,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom, scratch }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -119,6 +122,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         let used = try values.decodeIfPresent([String].self, forKey: .providers) ?? []
         providers = used.isEmpty ? [harness] : used
         forkedFrom = try values.decodeIfPresent(ForkedFrom.self, forKey: .forkedFrom)
+        scratch = try values.decodeIfPresent(Bool.self, forKey: .scratch) ?? false
         let placed = try values.decodeIfPresent(Kind.self, forKey: .workspace)
         guard let placed, placed.kind == "worktree" else { workspace = nil; return }
         guard let base = placed.base else { throw DecodingError.keyNotFound(CodingKeys.workspace, .init(codingPath: decoder.codingPath, debugDescription: "a worktree without its base folder")) }

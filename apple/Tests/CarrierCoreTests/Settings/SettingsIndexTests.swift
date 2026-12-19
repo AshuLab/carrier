@@ -54,11 +54,11 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     for query in ["sleep", "sleep after", "idle", "memory", "asleep", "agent", "close", "minutes", "hour", "idle sessions", "timeout", "inactive", "inactivity timeout"] {
         #expect(found(query).contains { $0.page == .sessions && $0.group == "Idle sessions" && $0.title == "Sleep after" }, Comment(rawValue: query))
     }
-    // the row is on the Sessions page, in its own group between the new-session choices and the ages
+    // the row is on the Sessions page, in its own group between the new-session choices and the ages, which end with the scratch pair
     let groups = englishIndex.filter { $0.page == .sessions && $0.isPage == false }.map(\.group)
     var inOrder: [String] = []
     for group in groups where inOrder.last != group { inOrder.append(group) }
-    #expect(inOrder == ["New sessions", "Idle sessions", "Archive and delete"])
+    #expect(inOrder == ["New sessions", "Idle sessions", "Archive and delete", "Scratch sessions"])
 }
 
 // MARK: the index in both languages
@@ -148,3 +148,11 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     }
 }
 
+
+@Test func theScratchGroupIsSearchedForOnlyWhenThisMacsHostHasScratchSessions() {
+    let scratch = englishIndex.filter { $0.page == .sessions && $0.groupID == "scratch-sessions" }
+    #expect(scratch.isEmpty == false)
+    for entry in scratch { #expect(scratchResultIsListed(entry, offered: true) && scratchResultIsListed(entry, offered: false) == false) }
+    // every other place is listed either way
+    for entry in englishIndex where scratch.contains(entry) == false { #expect(scratchResultIsListed(entry, offered: false)) }
+}

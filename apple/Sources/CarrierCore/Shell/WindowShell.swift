@@ -48,6 +48,8 @@ public enum ShortcutAction: Equatable {
     case nextSession, previousSession
     /// Archive the open session.
     case archiveSession
+    /// Start a scratch session: New session with Scratch chosen, on a host that offers it (nothing when none does).
+    case newScratch
     /// Something in the open conversation; nothing without one.
     case conversation(ConversationAction)
 }
@@ -168,6 +170,8 @@ public struct ArchiveRequest: Equatable {
     public var run: OpenRun?
     /// Called as New session opens, with the selection it left: how the draft chooses its host (`NewSessionModel.opened(from:)`).
     @ObservationIgnored public var newSessionOpening: ((Selection) -> Void)?
+    /// Called by the Scratch shortcut: the app picks the host, fills the draft and opens New session, which only it can do.
+    @ObservationIgnored public var scratchRequested: (() -> Void)?
     /// Counts the times New session was asked for while its draft was already open (the + or ⌘N on it): the draft starts over each time. Coming
     /// back to it from another page does not count: the draft is as the person left it.
     public private(set) var newSessionRestarted = 0
@@ -245,6 +249,7 @@ public struct ArchiveRequest: Equatable {
         case .palette: paletteRequest = PaletteRequest(count: (paletteRequest?.count ?? 0) + 1)
         case .quickOpen:
             if case .session = selection { quickOpenRequest = PaletteRequest(count: (quickOpenRequest?.count ?? 0) + 1) }
+        case .newScratch: scratchRequested?()
         case .back: goBack()
         case .forward: goForward()
         case .nextSession, .previousSession:

@@ -1,20 +1,20 @@
-import { accessSync, constants, existsSync, realpathSync, rmSync, statSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { basename, sep } from 'node:path';
+import { accessSync, constants, existsSync, lstatSync, readdirSync, realpathSync, rmSync, statSync, unlinkSync } from 'node:fs';
+import { mkdir, rm } from 'node:fs/promises';
+import { basename, dirname, join, sep } from 'node:path';
 import { hostname, tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
+import { carrierHome, enginePlacesOf, expandHome, sessionsPlacesOf } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
 import { readProvidersFile, type Providers } from '../config/providers.ts';
 import { claimAttachments, releaseAttachments, sessionFolder } from './attachments.ts';
-import type { ChatAgent, SessionsSettings, WorktreeCleanup } from './config.ts';
+import { type ChatAgent, scratchAges, type SessionsSettings, type WorktreeCleanup } from './config.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { SessionsDb } from './db.ts';
-import { checkFolder, checkProjectFolder } from './folder.ts';
+import { checkFolder, checkNewSessionFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff, wakeText } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
@@ -22,7 +22,7 @@ import { childOptions, createdOptions, delegationRefusal, harnessLabel, isScaleH
 import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
-import { type ActionWhen, type ForkPlan, newProjectKind, type Plan, type PlanRequest, type Step, type StepEvent } from './plan.ts';
+import { type ActionWhen, type ForkPlan, newProjectKind, type Plan, type PlanRequest, scratchKind, type Step, type StepEvent } from './plan.ts';
 import { realShell, type Shell } from './shell.ts';
 import { redact } from '../logging/redact.ts';
 import type { CodedText, TextParams } from '../orchestration/text-params.ts';
@@ -49,7 +49,7 @@ import { createChangeHub } from './changes.ts';
 import { watchFolder } from './file-watch.ts';
 import { projectsRev } from './projects-rev.ts';
 import { engineConfigRev } from './engine-config-rev.ts';
-import { accountsOffered, contentRevision, type OffersReply } from './offers.ts';
+import { accountsOffered, contentRevision, type OffersReply, offersDigest } from './offers.ts';
 import { MODELS_LIMIT_MS, ModelsRunFailed, parseAgyModels, runModels, type HarnessModelsHarness, type HarnessModelsReply } from './harness-models.ts';
 import { resolveAgentBinary } from './group.ts';
 import { createSessionData } from './session-data.ts';
@@ -91,7 +91,12 @@ const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
 const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
-export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
+export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
+/** The two ages that rule a session: a scratch session's own (ADR 0105), or the common pair; settings that name no scratch ages have the defaults. */
+const agesOf = (scratch: boolean, settings: LiveSettings) =>
+  scratch
+    ? { archive: settings.scratchArchiveAfterDays ?? scratchAges.archive, delete: settings.scratchDeleteAfterDays ?? scratchAges.delete }
+    : { archive: settings.archiveAfterDays, delete: settings.deleteAfterDays };
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
 
 type Harness = (typeof sessions.$inferSelect)['harness'];
@@ -723,9 +728,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const dbId = identity.id;
   // The `turn_end` events whose `forkable` mark waits for a snapshot: `events` holds them back, since a client reads each event once.
   const unmarked = new Set<number>();
-  /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's. */
+  /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's, and none of a scratch session's, whose folder is its own and goes with it (ADR 0105). */
   const forkableEnds = (found: typeof sessions.$inferSelect, ids: number[]) => {
-    if (found.parentSessionId !== null || ids.length === 0) return new Set<number>();
+    if (found.parentSessionId !== null || found.scratch || ids.length === 0) return new Set<number>();
     const turns = db.select({ end: chatTurns.endEventId, snapshot: chatTurns.snapshot, noCommit: chatTurns.noCommit }).from(chatTurns).where(and(eq(chatTurns.sessionId, found.id), inArray(chatTurns.endEventId, ids), eq(chatTurns.outcome, 'ok'), isNotNull(chatTurns.providerTurnId))).all();
     // a worktree needs one whether or not its folder is there (a cleanup may have taken it); any other folder is forked without files when there was nothing to snapshot
     let repository: boolean | undefined;
@@ -1209,6 +1214,33 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return openConversation(launch, { ...args, ...(nativeId !== null && { resume: nativeId }), ...(instructions !== undefined && { instructions }) });
   }
 
+  /**
+   * Removes what is in `sessions/scratch` and no row points at: a folder whose delete failed or was cut short by a crash. A link is unlinked, never followed; a failure is logged and the rest go on.
+   * A row keeps an entry by its name, not by the full path, so a Carrier folder spelled another way on a later start (a link, another case) does not cost a live session its folder.
+   * A plain file is left as it is, on purpose: the server makes only folders there.
+   */
+  const sweepScratch = () => {
+    const root = sessionsPlacesOf(carrierHome()).scratch;
+    let names: string[];
+    try {
+      names = readdirSync(root);
+    } catch {
+      return; // no scratch session was ever made
+    }
+    const kept = new Set(db.select({ folder: sessions.folder }).from(sessions).all().map((found) => basename(found.folder)));
+    for (const name of names) {
+      const path = join(root, name);
+      if (kept.has(name)) continue;
+      try {
+        const found = lstatSync(path);
+        if (found.isSymbolicLink()) unlinkSync(path);
+        else if (found.isDirectory()) rmSync(path, { recursive: true, force: true });
+      } catch (error) {
+        log.error('a leftover scratch folder could not be removed', error, { path });
+      }
+    }
+  };
+
   /** Removes the session with all its events and turns. A live idle session is closed first; a working or waiting one is refused. */
   async function deleteSession({ sessionId }: { sessionId: string }) {
     // marked before the first await, so a resume that comes in meanwhile is refused
@@ -1217,7 +1249,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // a fork reads its source's snapshot until it has its worktree and its agent, a Try again included
       if (db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.forkedFromSessionId, sessionId), isNotNull(sessions.plan))).get() !== undefined) throw new ChatRefused('session.fork.unprepared', 'A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one');
       await settle(sessionId, 'delete');
-      const { folder, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
+      const { folder, scratch, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
       const family = [...kidsOf(sessionId), sessionId]; // the children first: they reference the parent
       await Promise.all(family.map((id) => snapshotting.get(id))); // git is not removing a folder another git reads
       // The worktree goes first: one that cannot be removed stops the deletion and the session stays.
@@ -1237,6 +1269,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
           rmSync(sessionFolder(id), { recursive: true, force: true }); // its attached files
         } catch (error) {
           log.error('the folder of a deleted session could not be removed', error, { sessionId: id });
+        }
+      }
+      // a scratch session's folder goes with it and with whatever it holds, unsaved work too (ADR 0105); only the one made for it, `sessions/scratch/<its id>`, whatever the row says
+      if (scratch && folder === join(sessionsPlacesOf(carrierHome()).scratch, sessionId)) {
+        try {
+          rmSync(folder, { recursive: true, force: true });
+        } catch (error) {
+          log.error('the folder of a deleted scratch session could not be removed', error, { sessionId });
         }
       }
     } finally {
@@ -1388,6 +1428,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
+  /**
+   * The folder of a scratch session (ADR 0105), made in the preparation and not before: empty, with no git, and its own, since its name is the session's id.
+   * It is no step of the preparation (it takes no time worth showing); a folder an earlier try made is the one a retry goes on in. False once it could not be made and the failure was recorded.
+   */
+  async function makeScratchFolder(sessionId: string, folder: string): Promise<boolean> {
+    try {
+      await mkdir(folder, { recursive: true });
+      return true;
+    } catch (error) {
+      log.error('preparing a session failed at its scratch folder', error);
+      failStep(sessionId, 'project', { code: 'session.step.scratchFolderNotMade', words: 'The scratch folder could not be made', params: {} });
+      return false;
+    }
+  }
+
   /** The `project` step of a plan: makes the folder with `git init` and records it as the session's. False once the step failed and was recorded. A project already made by an earlier try is reused. */
   async function makeNewProject(sessionId: string, name: string): Promise<boolean> {
     if (lastStatus(sessionId, 'project') === 'done') return true;
@@ -1498,6 +1553,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   async function prepare(sessionId: string, launch: Launch, target: string, plan: Plan, signal: AbortSignal) {
     try {
       let base = target;
+      if (plan.workspace.kind === scratchKind && (await makeScratchFolder(sessionId, base)) === false) return;
       if (plan.workspace.kind === newProjectKind && (await makeNewProject(sessionId, plan.workspace.name)) === false) return;
       if (plan.workspace.kind === 'repo') {
         const brought = await bring(sessionId, plan.workspace.repo, signal);
@@ -1545,7 +1601,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       try {
         const worded = wordsFor(plan.text, plan.references ?? [], titleNow);
         conversation.send(creator === undefined ? worded : fromAnother(creator, worded));
-        await register(sessionId, plan, base);
+        if (plan.workspace.kind !== scratchKind) await register(sessionId, plan, base); // a scratch folder is never a project (ADR 0105)
       } catch (error) {
         log.error('the first message could not be sent to the agent', error);
         live.awaitingAnswer = false;
@@ -1591,11 +1647,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return { agent, options: { ...options, ...given } };
   };
 
-  /** What a plan needs to run, refusing in words one that cannot. A project's or a repository's folder is the one it will be made or cloned at. */
-  const targetOf = (plan: Plan) => {
+  /** What a plan needs to run, refusing in words one that cannot. A project's or a repository's folder is the one it will be made or cloned at, and a scratch session's is `sessions/scratch/<its id>`. */
+  const targetOf = (plan: Plan, sessionId: string) => {
     const chosen = listed().find((candidate) => candidate.name === plan.agent);
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${plan.agent}"`, { agent: plan.agent });
-    return { launch: launchOf(chosen), folder: plan.workspace.kind === newProjectKind ? projectFolder(plan.workspace.name) : plan.workspace.kind === 'repo' ? projects.repoFolder(plan.workspace.repo) : checkFolder(plan.workspace.folder, carrierHome()) };
+    return { launch: launchOf(chosen), folder: plan.workspace.kind === newProjectKind ? projectFolder(plan.workspace.name) : plan.workspace.kind === 'repo' ? projects.repoFolder(plan.workspace.repo) : plan.workspace.kind === scratchKind ? join(sessionsPlacesOf(carrierHome()).scratch, sessionId) : checkNewSessionFolder(plan.workspace.folder, carrierHome()) };
   };
   /** Runs the steps of a plan in the background. */
   const begin = (sessionId: string, { launch, folder }: ReturnType<typeof targetOf>, plan: Plan) => {
@@ -1757,14 +1813,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    */
   const offers = (): OffersReply => {
     const accounts = readAccounts();
-    return { rev: digestOf(accounts), agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
+    return { rev: digestOf(accounts), scratch: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
   };
 
   /** Whether an account's binary is there: its own `command`, else its harness's on the PATH. */
   const accountFound = ({ command, harness }: Providers[string]) => binaryFound(command ?? harness);
 
-  /** What decides the offers, digested: the agents the host chose, the accounts whole and whether each binary is found. */
-  const digestOf = (providers: Providers) => contentRevision({ chosen: listed(), accounts: providers, agents: listAgents(providers), found: Object.fromEntries(Object.entries(providers).map(([name, account]) => [name, accountFound(account)])) });
+  /** What decides the offers, digested: the agents the host chose, the accounts whole, whether each binary is found and that the host has scratch sessions. */
+  const digestOf = (providers: Providers) => offersDigest({ chosen: listed(), accounts: providers, agents: listAgents(providers), found: Object.fromEntries(Object.entries(providers).map(([name, account]) => [name, accountFound(account)])) });
 
   /** The revision `offers` answers, and one for a wrong `providers.json` (why it is wrong), so fixing the file changes it. Never throws: the change hub asks it after a write. */
   const offersRev = (): string => {
@@ -2088,7 +2144,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return harness;
   };
 
-  /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it) with a worktree of its own when that is a repository with a branch to cut from (else the folder itself), on its agent or the one named, at the higher of its level and the person's default for that agent. */
+  /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it; another scratch session when the caller is one and names none) with a worktree of its own when that is a repository with a branch to cut from (else the folder itself), on its agent or the one named, at the higher of its level and the person's default for that agent. */
   async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
@@ -2104,9 +2160,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (listAgents().find((candidate) => candidate.name === name)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${name}" is not found on this machine`, { agent: name });
     if (model !== undefined) await checkModel(name, model);
     if (effort !== undefined) await checkEffort(name, effort);
+    // a scratch session has no repository to share: with no project named the created one is another scratch session with a folder of its own (ADR 0105)
+    const inScratch = caller.scratch && projectDir === undefined;
     const folder = projectDir ?? caller.worktreeBase ?? caller.folder;
     // its own worktree, cut from the default branch like one the person opens; a folder with no branch to cut from is shared
-    const repository = inRepository(folder) ? await inspectFolder(git, folder) : undefined;
+    const repository = !inScratch && inRepository(folder) ? await inspectFolder(git, folder) : undefined;
     const branch = repository?.defaultBranch ?? repository?.branch ?? undefined;
 
     // no await from here until the session has its row, so two calls cannot both take the last place
@@ -2116,7 +2174,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (working >= MAX_RUNNING_CREATED) throw new ChatRefused('session.createdLimit', `This session already has ${MAX_RUNNING_CREATED} sessions it created working, waiting or stuck in their preparation; create another when one of them has finished`, { limit: MAX_RUNNING_CREATED });
     const options = { ...createdOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const { session } = await api.openPlan(
-      { plan: { workspace: { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
+      { plan: { workspace: inScratch ? { kind: scratchKind } : { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
       { createdBySessionId: callerId, creatorRequestId: requestId ?? null },
     );
     reach(callerId, [session.id]);
@@ -2377,7 +2435,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
     /** The rows, each with `lastMessage`, `turns`, `model` and `lastOutcome` (see `activity`), `diff` (lines added and removed, null when none or not yet read) and `background` (what the agent waits for after its turn ended: `{ id, kind, description, startedAt }` each; empty when nothing) and `pr` (its pull request: `repo`, `number`, `url`, `state` and `checks`; null while none is known; see `session-data.ts`), `kept` (spared by the clock for unsaved work, only while it is due under the current ages) and `deleteAt` (when the clock deletes it, in ms; null unless archived, with both ages set and not kept). */
     list: ({ archived = false }: { archived?: boolean }) => {
-      const { archiveAfterDays, deleteAfterDays } = ages();
+      const settings = ages();
       const found = db.select().from(sessions).where(and(eq(sessions.archived, archived), isNull(sessions.parentSessionId))).orderBy(desc(sessions.lastActiveAt)).all();
       if (archived === false) data.kick(found);
       // Who each session has run a turn on, in the order it first used them: a session that changed agent has more than one.
@@ -2404,7 +2462,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             if (marks.has(key) === false) marks.set(key, account === undefined ? harness : agent!);
           }
           const providers = [...marks.values()];
-          const dueAt = found.archived && archiveAfterDays !== 'never' && deleteAfterDays !== 'never' ? familyClock(found).lastActiveAt + deleteAfterDays * DAY : null;
+          const { archive, delete: deleteAfter } = agesOf(found.scratch, settings);
+          const dueAt = found.archived && archive !== 'never' && deleteAfter !== 'never' ? familyClock(found).lastActiveAt + deleteAfter * DAY : null;
           const kept = found.keptAt !== null && dueAt !== null && clock.now() >= dueAt; // a session the clock no longer considers (ages raised or never) is not kept
           const { branch, ...view } = data.view(found);
           const row = summary(found);
@@ -2419,7 +2478,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const { agent, options } = await startingWith(named, given);
       const chosen = listed().find((candidate) => candidate.name === agent);
       if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
-      const real = checkFolder(folder, carrierHome());
+      const real = checkNewSessionFolder(folder, carrierHome());
       const launch = launchOf(chosen);
       const chosenOptions = { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...options };
       const made = worktree === undefined ? undefined : await exclusive(() => createWorktree(git, real, worktree));
@@ -2464,14 +2523,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (requested.text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${requested.text.length} characters; the most a message can have is ${chatCaps.message}`, { length: requested.text.length, max: chatCaps.message });
       const { agent, options } = await startingWith(requested.agent, requested.options);
       const asked: Plan = { ...requested, agent, ...(options !== undefined && { options }) };
-      const target = targetOf(asked);
-      const now = clock.now();
       const id = randomUUID();
+      const target = targetOf(asked, id);
+      const now = clock.now();
       checkReferences(id, asked.references ?? []);
       const plan = { ...asked, text: claimAttachments(asked.text, id) };
       const created = db
         .insert(sessions)
-        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
+        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, scratch: plan.workspace.kind === scratchKind, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
         .returning()
         .get();
       rowChanged(created.id);
@@ -2552,7 +2611,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         const launch = launchOf(chosen);
         start = () => beginFork(sessionId, launch, plan);
       } else {
-        const target = targetOf(plan);
+        const target = targetOf(plan, sessionId);
         start = () => begin(sessionId, target, plan);
       }
       const updated = db.update(sessions).set({ state: 'preparing', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).returning().get();
@@ -2907,15 +2966,16 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      * The clock's pass: archives each session left alone for `archiveAfterDays`, then deletes each archived one left alone for `deleteAfterDays`, sparing
      * (marking `keptAt`) one whose worktree holds unsaved work. A working, waiting or live one is looked at again on the next pass.
      */
-    async applyClock({ archiveAfterDays, deleteAfterDays, worktreeCleanup }: LiveSettings) {
+    async applyClock(settings: LiveSettings) {
+      const { worktreeCleanup } = settings;
+      sweepScratch();
       const now = clock.now();
       for (const found of db.select().from(sessions).where(and(eq(sessions.archived, false), isNull(sessions.parentSessionId))).all()) {
         if (switching.has(found.id)) continue; // a switch is opening its new conversation; the next pass looks again
         const { lastActiveAt, live } = familyClock(found);
-        if (idleFor({ state: found.state, lastActiveAt }, live, now, archiveAfterDays)) updateRow(found.id, { archived: true });
+        if (idleFor({ state: found.state, lastActiveAt }, live, now, agesOf(found.scratch, settings).archive)) updateRow(found.id, { archived: true });
       }
       if (worktreeCleanup !== undefined) await cleanWorktrees(worktreeCleanup, now);
-      if (archiveAfterDays === 'never') return;
       for (const { id } of db.select().from(sessions).where(and(eq(sessions.archived, true), isNull(sessions.parentSessionId))).all()) {
         if (closed) return;
         try {
@@ -2924,8 +2984,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             if (closed) return undefined;
             const found = db.select().from(sessions).where(eq(sessions.id, id)).get();
             if (found?.archived !== true) return undefined;
+            const { archive, delete: deleteAfter } = agesOf(found.scratch, settings);
+            if (archive === 'never') return undefined; // with no archiving of its kind, nothing of it is deleted by the clock whatever the delete age says
             const { lastActiveAt, live } = familyClock(found);
-            return idleFor({ state: found.state, lastActiveAt }, live, now, deleteAfterDays) ? found : undefined;
+            return idleFor({ state: found.state, lastActiveAt }, live, now, deleteAfter) ? found : undefined;
           };
           const found = due();
           if (found === undefined) continue;

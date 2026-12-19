@@ -1027,6 +1027,9 @@
   "session.step.projectNotMade": {
     "params": {}
   },
+  "session.step.scratchFolderNotMade": {
+    "params": {}
+  },
   "session.step.worktreeNotBack": {
     "params": {}
   },

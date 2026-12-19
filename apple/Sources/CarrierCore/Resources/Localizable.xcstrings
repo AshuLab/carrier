@@ -39734,6 +39734,23 @@
         }
       }
     },
+    "menuItem.newScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Scratch Session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
+          }
+        }
+      }
+    },
     "menuItem.newSession": {
       "extractionState": "manual",
       "localizations": {
@@ -41385,6 +41402,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leyendo lo que ofrece el proveedor…"
+          }
+        }
+      }
+    },
+    "newSessionScratchNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new empty folder, not a project, kept for a few days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una carpeta nueva y vacía, no un proyecto, que se conserva unos días."
           }
         }
       }
@@ -68212,6 +68246,40 @@
         }
       }
     },
+    "sessionScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scratch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrador"
+          }
+        }
+      }
+    },
+    "sessionScratchFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scratch folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta del borrador"
+          }
+        }
+      }
+    },
     "sessionSince %@": {
       "extractionState": "manual",
       "localizations": {
@@ -68939,6 +69007,23 @@
         }
       }
     },
+    "sessionsNewScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New scratch session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
+          }
+        }
+      }
+    },
     "sessionsNoneToSearch": {
       "extractionState": "manual",
       "localizations": {
@@ -69336,6 +69421,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se guardó: %1$@"
+          }
+        }
+      }
+    },
+    "sessionsSettingsScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scratch sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones en borrador"
+          }
+        }
+      }
+    },
+    "sessionsSettingsScratchArchiveAfterDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days without activity before a scratch session is archived"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días sin actividad antes de archivar una sesión en borrador"
+          }
+        }
+      }
+    },
+    "sessionsSettingsScratchDeleteAfterDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days without activity before an archived scratch session is deleted, with its folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días sin actividad antes de eliminar una sesión en borrador archivada, con su carpeta"
+          }
+        }
+      }
+    },
+    "sessionsSettingsScratchFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A scratch session works in a folder of its own, not a project. Deleting it removes that folder with everything in it, unsaved work included."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión en borrador trabaja en una carpeta propia, que no es un proyecto. Eliminarla borra esa carpeta con todo lo que tenga, también el trabajo sin guardar."
           }
         }
       }
@@ -72929,6 +73082,23 @@
         }
       }
     },
+    "shortcutNewScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New scratch session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
+          }
+        }
+      }
+    },
     "shortcutNewSession": {
       "extractionState": "manual",
       "localizations": {
@@ -75002,6 +75172,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más terminales"
+          }
+        }
+      }
+    },
+    "statusNewScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New scratch session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión en borrador"
           }
         }
       }
@@ -92931,6 +93118,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo crear el proyecto"
+          }
+        }
+      }
+    },
+    "text.session.step.scratchFolderNotMade": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scratch folder could not be made"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo crear la carpeta del borrador"
           }
         }
       }

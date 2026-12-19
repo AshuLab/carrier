@@ -23,13 +23,14 @@ public struct SessionsDefaults: Equatable, Sendable {
 /// `getSessionsSettings`: the settings of the host's `sessions.json` as the host reads them, with the defaults in. A value the host would not have sent reads as its default.
 public struct SessionsSettingsRead: Decodable, Equatable, Sendable {
     public var ages = SessionAges()
+    public var scratchAges = SessionAges.scratchDefaults
     public var idleClose = defaultIdleClose
     public var defaults = SessionsDefaults()
 
     public init() {}
 
     private enum Key: String, CodingKey {
-        case settings, archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, newSession, agent, model, effort, access, workIn
+        case settings, archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession, agent, model, effort, access, workIn
     }
 
     public init(from decoder: Decoder) throws {
@@ -39,6 +40,7 @@ public struct SessionsSettingsRead: Decodable, Equatable, Sendable {
             return (try? settings.decode(String.self, forKey: key)) == "never" ? .never : .days(fallback)
         }
         ages = SessionAges(archive: age(.archiveAfterDays, defaultArchiveAfterDays), delete: age(.deleteAfterDays, defaultDeleteAfterDays))
+        scratchAges = SessionAges(archive: age(.scratchArchiveAfterDays, defaultScratchArchiveAfterDays), delete: age(.scratchDeleteAfterDays, defaultScratchDeleteAfterDays))
         idleClose = (try? settings.decode(Int.self, forKey: .idleCloseMinutes)).flatMap(IdleClose.init(rawValue:)) ?? defaultIdleClose
         defaults.worktreeStart = (try? settings.decode(String.self, forKey: .worktreeStart)).flatMap(WorktreeStart.init(rawValue:)) ?? defaultWorktreeStart
         guard let new = try? settings.nestedContainer(keyedBy: Key.self, forKey: .newSession) else { return }

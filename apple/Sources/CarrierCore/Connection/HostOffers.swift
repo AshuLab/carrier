@@ -5,12 +5,15 @@ import Foundation
 public struct HostOffers: Equatable {
     /// The revision the host gave this answer (`offers`).
     public var rev: String
+    /// Whether the host has scratch sessions (docs/adr/sessions/0105): a client shows the ways in, and sends a plan of the `scratch` kind, only for a host that says so. A host before them says nothing, which is none.
+    public var scratch: Bool
     public var agents: [ChatAgent]
     /// The accounts of the host's `providers.json`, by account name.
     public var accounts: [String: HostAccount]
 
-    public init(rev: String, agents: [ChatAgent] = [], accounts: [String: HostAccount] = [:]) {
+    public init(rev: String, scratch: Bool = false, agents: [ChatAgent] = [], accounts: [String: HostAccount] = [:]) {
         self.rev = rev
+        self.scratch = scratch
         self.agents = agents
         self.accounts = accounts
     }
@@ -51,7 +54,7 @@ public struct HostAccount: Equatable {
     }
 }
 
-/// The reply of `offers`: the host's agents, its accounts and the revision of both.
+/// The reply of `offers`: the host's agents, its accounts, whether it has scratch sessions and the revision of all of it.
 struct OffersReply: Decodable {
     struct Account: Decodable {
         let name: String
@@ -64,6 +67,8 @@ struct OffersReply: Decodable {
     }
 
     let rev: String
+    /// Left out by a host before scratch sessions.
+    let scratch: Bool?
     let agents: [ChatAgent]
     let accounts: [Account]
 
@@ -75,7 +80,7 @@ struct OffersReply: Decodable {
                 harness: account.harness, displayName: name?.isEmpty == false ? name : nil,
                 identity: ProviderIdentity(icon: account.icon, color: account.color, label: account.label), found: account.found ?? false)
         }
-        return HostOffers(rev: rev, agents: agents, accounts: found)
+        return HostOffers(rev: rev, scratch: scratch ?? false, agents: agents, accounts: found)
     }
 }
 

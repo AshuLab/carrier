@@ -39,6 +39,7 @@ test('the instructions name project_list, the registered projects of the host', 
 test('the instructions say when to pass project, to find it with project_list, and to tell a refusal to the person', () => {
   const text = chatInstructions({ mcp: true });
   expect(text).toContain('`project` of `session_create` only when the person names a project');
+  expect(text).toContain('or in a scratch folder of its own when this session is a scratch one');
   expect(text).toContain('find its name with `project_list`');
   for (const words of ['the project is not registered', 'two projects share its name', 'its folder is gone']) expect(text).toContain(words);
   expect(text).toContain('tell the person and do not work around it');
@@ -50,6 +51,9 @@ test('session_create opens in the named project, or as before when none is named
   expect(create.description).not.toContain('in this repository');
   expect(create.description).toContain('in the project project names or else in this session\'s repository');
   expect(create.description).toContain('the folder itself when it is not');
+  expect(create.description).toContain('a scratch session has none, so it makes another scratch session with a folder of its own');
+  const project = (create.input as any).shape.project.description as string;
+  expect(project).toContain('or as another scratch session when this one is a scratch session');
 });
 
 test('the instructions name none of the old tools', () => {

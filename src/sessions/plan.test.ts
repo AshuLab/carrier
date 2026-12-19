@@ -11,3 +11,12 @@ test('a plan may name no provider: the host starts it with the defaults of its s
   const parsed = plan.parse({ workspace: { kind: 'project', name: 'my-app' }, text: 'hi' });
   expect(parsed.agent).toBeUndefined();
 });
+
+test('a plan for a scratch session names no folder, and gives it no branch and no worktree', () => {
+  const sent = { workspace: { kind: 'scratch' }, text: 'hi' };
+  expect(plan.parse(sent).workspace).toEqual({ kind: 'scratch' });
+  expect(plan.safeParse({ ...sent, branch: 'main' }).success).toBe(false);
+  expect(plan.safeParse({ ...sent, worktree: {} }).success).toBe(false);
+  expect(plan.safeParse({ workspace: { kind: 'scratch', folder: '/tmp' }, text: 'hi' }).success).toBe(false);
+  expect(plan.parse({ workspace: { kind: 'folder', folder: '/tmp' }, text: 'hi', branch: 'main', worktree: {} }).branch).toBe('main'); // the other kinds are as they were
+});

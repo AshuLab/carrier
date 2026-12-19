@@ -33,6 +33,8 @@ struct SessionsRows: View {
     let newSession: () -> Void
     /// The + of a workspace: a new session in that folder.
     let newSessionIn: (String, String) -> Void
+    /// The scratch session's button in the row and the Scratch group's +, each only for a host that offers scratch.
+    let scratch: ScratchStart
     @State private var sortOpen = false
     @State private var filterOpen = false
     /// The search field's text while it is open, nil while it is closed; not remembered between launches.
@@ -114,12 +116,21 @@ struct SessionsRows: View {
                         selection: $sort, close: { sortOpen = false }
                     )
                 }
+            if scratch.available {
+                IconButton(icon: ProjectIcon.scratchMark, name: Copy.sessionsNewScratch(), shortcut: ScratchStart.shortcut) { scratch.start(nil) }
+            }
             IconButton(icon: .plus, name: Copy.sessionsNew(), action: newSession)
         })
         .help(Copy.sidebarSessionsHelp())
         // the field is only drawn while unfolded, so a query must not outlive it: the magnifier would look pressed with no field
         .onChange(of: open) { if open == false { query = nil } }
         .onChange(of: searchRequest) { if searchRequest?.section == .sessions { openSearch() } }
+    }
+
+    /// The Scratch group's +: on the host of its rows when that host answers and offers scratch, none otherwise.
+    private func scratchAdd(_ group: SessionGroup) -> (() -> Void)? {
+        guard let host = hostForNewSession(in: group.rows, hosts: sessions.hosts), scratch.offered(host) else { return nil }
+        return { scratch.start(host) }
     }
 
     /// How many filters are on, over the Filter button.
@@ -158,7 +169,7 @@ struct SessionsRows: View {
         func add(_ group: SessionGroup, host: String?) {
             items.append(.header(group, host: host))
             // a session of a host's own section is told by the section; anywhere else a remote host's pill says it
-            items += group.rows.map { .row($0, group: "\(host ?? ""):\(group.title)", pill: host == nil ? sessions.pill(for: $0) : nil, showsWorkspace: host == nil && sort != .workspace) }
+            items += group.rows.map { .row($0, group: "\(host ?? ""):\(group.id)", pill: host == nil ? sessions.pill(for: $0) : nil, showsWorkspace: host == nil && sort != .workspace) }
         }
         if let pinned = layout.pinned { add(pinned, host: nil) }
         for section in layout.hosts {
@@ -247,11 +258,11 @@ struct SessionsRows: View {
                         case .skeleton(_, let variant):
                             SkeletonRow(variant: variant).padding(.horizontal, SidebarMetrics.inset).transition(reduceMotion ? .opacity : SessionListMotion.header).hostBox(boxes[item.id])
                         case .header(let group, let host):
-                            let key = "\(host ?? ""):\(group.title)"
+                            let key = "\(host ?? ""):\(group.id)"
                             GroupHeader(
                                 title: group.title, over: hovering[key]?.isEmpty == false, hover: track(key, "header"),
-                                // the + starts a session on the host of the group's rows, when that host answers
-                                add: (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned()
+                                // the + starts a session on the host of the group's rows, when that host answers; the Scratch group's starts a scratch one, on that host when it offers it
+                                add: group.scratch ? scratchAdd(group) : (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned()
                                     ? group.rows.first.flatMap { row in hostForNewSession(in: group.rows, hosts: sessions.hosts).map { host in { newSessionIn(row.base, host) } } } : nil
                             )
                             .transition(reduceMotion ? .opacity : SessionListMotion.header)
@@ -318,7 +329,7 @@ private enum ListItem: Identifiable {
         switch self {
         case .host(let section): "host:\(section.id)"
         case .skeleton(let host, let variant): "skeleton:\(host):\(variant)"
-        case .header(let group, let host): "header:\(host ?? ""):\(group.title)"
+        case .header(let group, let host): "header:\(host ?? ""):\(group.id)"
         case .row(let row, _, _, _): "session:\(row.key.stored)"
         }
     }

@@ -329,7 +329,19 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     let file = CarrierPlaces(folder: server.home).sessionsConfig
     // nothing set: the defaults are in, and the Sessions page and a draft start from them
     let first = try await host.sessionsSettings()
-    #expect(first.defaults == SessionsDefaults() && first.ages == SessionAges() && first.idleClose == .tenMinutes)
+    #expect(first.defaults == SessionsDefaults() && first.ages == SessionAges() && first.idleClose == .tenMinutes && first.scratchAges == .scratchDefaults)
+    // the scratch pair is its own: saved and read back, refused with the host's words when delete is not greater, and the other pair does not judge it
+    _ = try await host.editSessionsSettings(.scratchAges(SessionAges(archive: .days(20), delete: .days(25))))
+    #expect(try await host.sessionsSettings().scratchAges == SessionAges(archive: .days(20), delete: .days(25)))
+    let scratchBefore = try Data(contentsOf: URL(fileURLWithPath: file))
+    do {
+        _ = try await host.editSessionsSettings(.scratchAges(SessionAges(archive: .days(9), delete: .days(9))))
+        Issue.record("a scratch delete age that is not greater was saved")
+    } catch ControlError.remote(let refusal) {
+        #expect(refusal.code == "config.problem" && refusal.params["path"] == .string("scratchDeleteAfterDays") && refusal.text == "scratchDeleteAfterDays: must be greater than scratchArchiveAfterDays")
+    }
+    #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == scratchBefore)
+    _ = try await host.editSessionsSettings(.scratchAges(.scratchDefaults))
     // what the app writes is what it reads back, and the file's other keys stay
     let start = NewSessionStart(agent: "claude", model: "opus", effort: "high", access: ["permissionMode": "plan"])
     _ = try await host.editSessionsSettings(.newSession(start, workIn: .newWorktree))
@@ -866,6 +878,25 @@ private struct ScratchEngine {
     // the offers say that account found, which is what asks for the models
     let offers = try JSONDecoder().decode(OffersReply.self, from: client.request("offers")).offers
     #expect(offers.hasFoundAccount(ofHarness: "agy"))
+}
+
+// docs/adr/sessions/0105: the fixture host says it has scratch sessions and a plan of that kind opens one, in a folder of its own, flagged and listed, so `--fixture` shows the flow
+@Test func theFixtureHostOffersScratchAndOpensAScratchPlanInAFolderOfItsOwn() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    #expect(try await host.offers().scratch)
+    let first = try await host.open(plan: SessionPlan(agent: "claude", workspace: .scratch, text: "look into this"))
+    let second = try await host.open(plan: SessionPlan(agent: "claude", workspace: .scratch, text: "and this"))
+    let rows = try await host.list(archived: false)
+    let made = try #require(rows.first { $0.id == first })
+    #expect(made.scratch && made.folder.hasPrefix("/Users/dev/.carrier/sessions/scratch/"))
+    // a second one has another folder, and a plan of a folder is no scratch session
+    #expect(try #require(rows.first { $0.id == second }).folder != made.folder)
+    let project = try await host.open(plan: SessionPlan(agent: "claude", folder: "/w/api", text: "hi"))
+    #expect(try await host.list(archived: false).first { $0.id == project }?.scratch == false)
+    // its conversation shows the message that was sent
+    #expect(try await host.events(first, after: 0, limit: 50).events.contains { $0.kind == "user" && $0.text == "look into this" })
 }
 
 @Test func theFixtureHostSaysWhetherATurnIsOpenAndOneSessionRunsASubagentWithNoTurn() async throws {

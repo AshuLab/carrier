@@ -55,6 +55,11 @@ public func settingsAnchor(_ page: SettingsPage, group: String, row: String) -> 
     [page.rawValue, group, row == group ? "" : row].filter { $0.isEmpty == false }.joined(separator: ".")
 }
 
+/// Whether a search result is listed: the Scratch group of the Sessions page is only drawn when This Mac's host has scratch sessions (`HostConnections.thisMacOffersScratch`), so its rows are not found otherwise.
+public func scratchResultIsListed(_ entry: SettingsEntry, offered: Bool) -> Bool {
+    offered || (entry.page == .sessions && entry.groupID == "scratch-sessions") == false
+}
+
 /// Every searchable place in the language of `bundle` and `locale`, in the order of the sidebar and of each page, so a search lists its results as
 /// the pages are listed. The identifiers, the anchors and the order are the same in every language.
 public func buildSettingsIndex(bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
@@ -237,6 +242,8 @@ struct IndexBuilder {
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [
                     ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsDeleteAfterDetail"),
+                ]) + page(.sessions, "scratch-sessions", "sessionsSettingsScratch", [
+                    ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsScratchArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsScratchDeleteAfterDetail"),
                 ])
         case .projects:
             // the list and each project's screen are per-project, so their rows are not statically indexed: the page is found by its name and its line

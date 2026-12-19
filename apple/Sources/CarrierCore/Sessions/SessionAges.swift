@@ -22,6 +22,14 @@ public struct SessionAges: Equatable, Sendable {
 /// The host's defaults (src/sessions/config.ts); a value equal to its default is left out of the file.
 public let defaultArchiveAfterDays = 15
 public let defaultDeleteAfterDays = 30
+/// The same two for a scratch session (`scratchArchiveAfterDays`, `scratchDeleteAfterDays`; ADR 0105).
+public let defaultScratchArchiveAfterDays = 3
+public let defaultScratchDeleteAfterDays = 7
+
+extension SessionAges {
+    /// A scratch session's ages when `sessions.json` says none.
+    public static let scratchDefaults = SessionAges(archive: .days(defaultScratchArchiveAfterDays), delete: .days(defaultScratchDeleteAfterDays))
+}
 
 public enum SessionAgeField { case archive, delete }
 

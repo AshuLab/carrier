@@ -30,8 +30,10 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     @ObservationIgnored let bundle: Bundle?
     @ObservationIgnored let locale: Locale
     var listed: [ChatAgent] = []
-    /// The chosen workspace's path, nil until one is chosen.
+    /// The chosen workspace's path, nil until one is chosen (and for Scratch, which has no path until the host makes it).
     public internal(set) var folder: String?
+    /// Scratch is the chosen workspace: a new empty folder the host makes when the message is sent, never a project (`NewSessionModel+Scratch.swift`).
+    public internal(set) var scratch = false
     public var agent: String?
     /// What the chosen agent offers (models, reasoning, access), as the host listed it before any session; empty while it is being asked,
     /// when the host cannot say, or when it failed: the selects then say what they will hold.
@@ -139,6 +141,8 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     @ObservationIgnored var startBranchName: String?
     /// The host that folder is on.
     @ObservationIgnored var startFolderHost: String?
+    /// A way into Scratch asked for it: chosen when the draft loads next, like the folder a + asked for (the last of the two asks wins).
+    @ObservationIgnored var startsScratch = false
     /// What the chosen project sets for a new session here: its agent, where to work and its base branch. Over Settings > Sessions, and the draft shows each
     /// and lets the person change it. Empty for a folder that is not a project.
     public internal(set) var projectDefaults = ProjectDefaults()

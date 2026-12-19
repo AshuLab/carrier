@@ -57,6 +57,40 @@ test('the session ages default to 15 and 30, and one key alone takes the other\'
   expect(loadSessionsConfig({ archiveAfterDays: 'never', deleteAfterDays: 'never' }, folder)).toMatchObject({ ok: true, settings: { archiveAfterDays: 'never', deleteAfterDays: 'never' } });
 });
 
+test('the scratch ages default to 3 and 7, each key alone takes the other\'s default, and the common ages are not theirs', () => {
+  expect(loadSessionsConfig({}, folder)).toMatchObject({ ok: true, settings: { scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, archiveAfterDays: 15, deleteAfterDays: 30 } });
+  expect(loadSessionsConfig({ scratchArchiveAfterDays: 2 }, folder)).toMatchObject({ ok: true, settings: { scratchArchiveAfterDays: 2, scratchDeleteAfterDays: 7, archiveAfterDays: 15 } });
+  expect(loadSessionsConfig({ scratchDeleteAfterDays: 20, archiveAfterDays: 5 }, folder)).toMatchObject({ ok: true, settings: { scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 20, archiveAfterDays: 5, deleteAfterDays: 30 } });
+  expect(loadSessionsConfig({ scratchArchiveAfterDays: 'never', scratchDeleteAfterDays: 'never' }, folder)).toMatchObject({ ok: true, settings: { scratchArchiveAfterDays: 'never', scratchDeleteAfterDays: 'never' } });
+  expect(loadSessionsConfig({ scratchArchiveAfterDays: 'never' }, folder)).toMatchObject({ ok: true }); // with never on either side there is no rule between them
+  expect(loadSessionsConfig({ scratchDeleteAfterDays: 'never' }, folder)).toMatchObject({ ok: true });
+});
+
+test('a scratch delete age that is not greater than the archive one is refused naming the field, like the common pair, and the two pairs do not judge each other', () => {
+  const problems = (user: object) => {
+    const result = loadSessionsConfig(user, folder);
+    return result.ok ? [] : result.errors;
+  };
+  expect(problems({ scratchArchiveAfterDays: 5, scratchDeleteAfterDays: 5 })).toEqual([{ path: 'scratchDeleteAfterDays', message: 'must be greater than scratchArchiveAfterDays' }]);
+  expect(problems({ scratchArchiveAfterDays: 8 })).toEqual([{ path: 'scratchDeleteAfterDays', message: 'must be greater than scratchArchiveAfterDays' }]); // the default 7 it takes
+  expect(problems({ scratchDeleteAfterDays: 3 }).map((e) => e.path)).toEqual(['scratchDeleteAfterDays']);
+  expect(problems({ archiveAfterDays: 40 }).map((e) => e.path)).toEqual(['deleteAfterDays']);
+  expect(problems({ scratchArchiveAfterDays: 20, scratchDeleteAfterDays: 25, archiveAfterDays: 2, deleteAfterDays: 3 })).toEqual([]); // a scratch pair longer than the common one is its own business
+  for (const bad of [0, -1, 1.5, '3', null]) expect(problems({ scratchArchiveAfterDays: bad }).map((e) => e.path)).toEqual(['scratchArchiveAfterDays']);
+  expect(problems({ scratchDeleteAfterDays: 0 }).map((e) => e.path)).toEqual(['scratchDeleteAfterDays']);
+});
+
+test('a settings request changes the scratch keys and a pair that is not in order is refused with the field, leaving the file as it was', () => {
+  expect(editSessionsSettings({ scratchArchiveAfterDays: 2, scratchDeleteAfterDays: 'never' }, folder)).toEqual({ saved: { scratchArchiveAfterDays: 2, scratchDeleteAfterDays: 'never' } });
+  expect(JSON.parse(readFileSync(sessionsConfigPathOf(), 'utf8'))).toEqual({ scratchArchiveAfterDays: 2, scratchDeleteAfterDays: 'never' });
+  expect(getSessionsSettings(folder)).toMatchObject({ settings: { scratchArchiveAfterDays: 2, scratchDeleteAfterDays: 'never', archiveAfterDays: 15, deleteAfterDays: 30 } });
+  const text = readFileSync(sessionsConfigPathOf(), 'utf8');
+  expect(() => editSessionsSettings({ scratchDeleteAfterDays: 2 }, folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: expect.objectContaining({ path: 'scratchDeleteAfterDays' }) }));
+  expect(readFileSync(sessionsConfigPathOf(), 'utf8')).toBe(text);
+  expect(editSessionsSettings({ scratchArchiveAfterDays: null, scratchDeleteAfterDays: null }, folder)).toEqual({ saved: {} }); // null puts the default back
+  expect(getSessionsSettings(folder)).toMatchObject({ settings: { scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 } });
+});
+
 test('a file that is not JSON is an error that says so, and the message names the file and the key', () => {
   write('{ nope');
   const result = readSessionsConfig();
@@ -93,9 +127,9 @@ test('a bad newSession in the file is not written back when another key is edite
 });
 
 test('getSessionsSettings says the settings with the defaults in, and refuses a file that does not match as the host would not start on it', () => {
-  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 30, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: builtIn } });
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: builtIn } });
   write(JSON.stringify({ deleteAfterDays: 'never', newSession: { agent: 'work', workIn: 'nope' } }));
-  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 'never', worktreeStart: 'remote', idleCloseMinutes: 10, newSession: { ...builtIn, agent: 'work' } } });
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 'never', scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: { ...builtIn, agent: 'work' } } });
   write('{ nope');
   expect(() => getSessionsSettings(folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: { path: '(file)', problem: 'invalid' } }));
   write(JSON.stringify({ worktreeStart: 'origin' }));

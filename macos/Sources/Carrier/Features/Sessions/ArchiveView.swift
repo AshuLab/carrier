@@ -25,7 +25,7 @@ struct ArchiveView: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                        ForEach(page.groups, id: \.title) { group in
+                        ForEach(page.groups) { group in
                             if searched == false { groupHeader(group) }
                             ForEach(group.rows, id: \.key) { row in
                                 ArchiveRow(row: row, note: page.notes[row.key], open: { select(row.key) }, resume: { resume(row) }, delete: { delete(row) })
@@ -49,9 +49,10 @@ struct ArchiveView: View {
 
     /// Deletes every archived session, not only the ones a search shows: the question names how many.
     private func clear() {
-        let ids = rows.filter(\.archived).map(\.key)
+        let archived = rows.filter(\.archived)
+        let ids = archived.map(\.key)
         Task {
-            switch await actions.confirmClear(ids) {
+            switch await actions.confirmClear(archived) {
             case .refused(let refusal): tell(refusal)
             case .ask(let question):
                 guard ask(question) else { return }
@@ -125,7 +126,7 @@ private struct ArchiveRow: View {
     var body: some View {
         let active = hovered || actionsFocused
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base)).environment(\.rowActive, active)
+            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), scratch: row.scratch).environment(\.rowActive, active)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(spacing: Tokens.Space.s6) {
                     Text(row.title).scaledFont(13, weight: .medium).lineLimit(1).truncationMode(.tail)
@@ -168,7 +169,7 @@ private struct ArchiveRow: View {
     /// Where it worked, how many turns it took and the model of the last.
     private var meta: some View {
         HStack(spacing: Tokens.Space.s6) {
-            Label(row.branch ?? Copy.sessionBaseFolder(), icon: row.branch == nil ? .folder : .gitBranch)
+            Label(row.place.folderWords() ?? row.branch ?? "", icon: row.place.folderWords() == nil ? .gitBranch : .folder)
                 .labelStyle(.titleAndIcon).lineLimit(1).truncationMode(.middle)
             if row.turns > 0 { Text("·"); Text(Copy.sessionTurns(count: row.turns)) }
             if let model = TurnSummary(model: row.model).shortModel { Text("·"); Text(model) }

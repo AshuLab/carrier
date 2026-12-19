@@ -8,10 +8,13 @@ import { references } from './references.ts';
 const branch = z.string().min(1).max(1000).regex(/^[^-\s][^\s]*$/);
 /** A new empty project (`git init` in the projects folder). Its `kind` on the wire is `project`. */
 export const newProjectKind = 'project';
+/** A scratch session (ADR 0105): the host makes a folder of its own for it when the first message is sent, so the plan names none. */
+export const scratchKind = 'scratch';
 const workspace = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('folder'), folder: z.string().min(1) }),
   z.strictObject({ kind: z.literal('repo'), repo: z.string().regex(repoNamePattern) }),
   z.strictObject({ kind: z.literal(newProjectKind), name: z.string().regex(projectNamePattern) }),
+  z.strictObject({ kind: z.literal(scratchKind) }),
 ]);
 
 /**
@@ -28,7 +31,7 @@ export const plan = z
     branch: branch.optional(),
     worktree: z.strictObject({ name: z.string().max(1000).optional(), startFrom: z.enum(['remote', 'local']).optional() }).optional(),
   })
-  .refine((p) => p.workspace.kind !== newProjectKind || (p.branch === undefined && p.worktree === undefined)); // a new project has no commits
+  .refine((p) => (p.workspace.kind !== newProjectKind && p.workspace.kind !== scratchKind) || (p.branch === undefined && p.worktree === undefined)); // a new project has no commits, and a scratch folder no git
 
 /** A plan as the client sent it. */
 export type PlanRequest = z.infer<typeof plan>;

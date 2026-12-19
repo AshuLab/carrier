@@ -61,6 +61,12 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 - A corner is a `badge`, which sits on the edge of the shape; do not offset an overlay by hand, it lands outside a circle.
 - A group's label says who is in it; its avatars do not say it one by one.
 
+## ProjectIcon
+
+- A scratch session's tile is `ProjectIcon(scratch: true)`, never a project's tile with a grey colour: the flag comes from the row (`SessionRow.scratch`, `SessionPeek.scratch`), and the tile then ignores `color`, `image`, `mark` and `initials`.
+- Its dashed outline is drawn by the tile itself (`strokeBorder` with a dashed `StrokeStyle`), not by an SVG: the iPhone's SVG renderer does not read dashes, and the glyph inside is `ProjectIcon.scratchMark`.
+- Neutral grey (`ProjectIcon.scratchColor`) is for the active row only, as a project's colour is; at rest the tile is clear glass with a secondary outline.
+
 ## FoldCard
 
 - It owns the shell (`.workCard()`), the 30 pt line, the chevron, the VoiceOver value and the reveal; the line is **named slots in a fixed order**, so every card reads the same: status (lead) · title · accessory · summary · alert · time (or trailing) · chevron.

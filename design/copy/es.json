@@ -4957,6 +4957,7 @@
   "phoneChatYou": "Tú",
   "phoneChatNew": "{count, plural, one {# nuevo} other {# nuevos}}",
   "phoneChatNewHint": "Ir al último mensaje",
+  "phoneChatOpenLink": "Abrir {title}",
   "phoneChatDeletedTitle": "Esta sesión se eliminó",
   "phoneChatDeletedLine": "Otro dispositivo la eliminó. Aquí ya no se puede hacer nada.",
   "phoneChatBack": "Volver a Sesiones",

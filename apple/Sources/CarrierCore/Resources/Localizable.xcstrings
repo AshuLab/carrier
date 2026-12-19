@@ -46031,6 +46031,23 @@
         }
       }
     },
+    "phoneChatOpenLink %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir %1$@"
+          }
+        }
+      }
+    },
     "phoneChatQueued": {
       "extractionState": "manual",
       "localizations": {

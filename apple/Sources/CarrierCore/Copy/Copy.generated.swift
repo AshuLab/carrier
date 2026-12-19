@@ -19131,6 +19131,42 @@ public enum Copy {
         String(localized: "phoneStepStopped", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneStepSeeAll(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepSeeAll \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepCopyAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepCopyAll", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepCopyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepCopyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepFind(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepFind", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepReading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepCut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepCut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepCutHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepCutHere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepLineSpoken(number: String, text: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepLineSpoken \(number) \(text)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepLineEmpty(number: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepLineEmpty \(number)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneNothingSnoozedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNothingSnoozedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

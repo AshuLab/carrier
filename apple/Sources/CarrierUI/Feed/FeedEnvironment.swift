@@ -11,11 +11,14 @@ public struct FeedActions: Equatable {
     public var opens: (String) -> Void = { _ in }
     /// Opens a new session of this one's project with the words quoted in it (Reply's ⋯).
     public var opensNew: (String) -> Void = { _ in }
+    /// Opens a step's whole output or diff in a view of its own (the iPhone's "See all"): the id of the row that holds the run, and the step.
+    public var seesAll: (String, ToolCall) -> Void = { _, _ in }
 
-    public init(model: ConversationModel?, opens: @escaping (String) -> Void = { _ in }, opensNew: @escaping (String) -> Void = { _ in }) {
+    public init(model: ConversationModel?, opens: @escaping (String) -> Void = { _ in }, opensNew: @escaping (String) -> Void = { _ in }, seesAll: @escaping (String, ToolCall) -> Void = { _, _ in }) {
         self.model = model
         self.opens = opens
         self.opensNew = opensNew
+        self.seesAll = seesAll
     }
 
     @MainActor public var sessionId: String? { model?.sessionId }

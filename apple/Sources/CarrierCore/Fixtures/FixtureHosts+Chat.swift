@@ -82,9 +82,9 @@ final class FixtureChats: @unchecked Sendable {
             } else if let work = listed["fixtureWork"] as? String {
                 // the agent's work (`FixtureConversation.work`); `live` goes on in front of whoever reads it
                 chat.events = FixtureConversation.work(work, now: Self.now())
-                if work == "live" {
+                if work == "live" || work == "detaillive" {
                     chat.turn = true
-                    play(of: id, FixtureConversation.live)
+                    play(of: id, work == "live" ? FixtureConversation.live : FixtureConversation.detailLive)
                 }
             } else if long != nil {
                 // idle

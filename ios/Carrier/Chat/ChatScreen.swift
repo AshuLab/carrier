@@ -15,6 +15,7 @@ struct ChatScreen: View {
     @State private var paneHeight: CGFloat = 0
     @State private var cancelled: CancelledPlan?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openStep) private var openStep
 
     /// The plan a cancelled preparation gave back, for the draft that opens over this screen.
     struct CancelledPlan: Identifiable {
@@ -82,9 +83,23 @@ struct ChatScreen: View {
         }
     }
 
+    /// Fixture mode's `--fixture-detail <big|long|failed|cut|diff|live>`: opens that step's whole text, as a tap on its "See all" does, once the session is read (`FixtureConversation.work`'s `detail`).
+    private func openFixtureStep(_ name: String) async {
+        while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .milliseconds(600))
+        guard Task.isCancelled == false else { return }
+        for case .tools(let id, let group) in model.rows {
+            guard let call = group.call(id: "d-\(name)") else { continue }
+            StepMeter.opening = CACurrentMediaTime()
+            openStep(StepRoute(model: model, row: id, call: call))
+            return
+        }
+    }
+
     /// Fixture mode's `--fixture-say <words>`: writes the message and sends it as a person would, a moment after the session is read, with no tapping; `--fixture-answer <choice label>` answers the approval the same way.
     private func playFixture() async {
         guard servers.fixtureMode else { return }
+        if let name = StepFixture.current?.detail { await openFixtureStep(name) }
         if let words = servers.script.chatSay {
             while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
             try? await Task.sleep(for: .milliseconds(servers.script.chatSayDelay))

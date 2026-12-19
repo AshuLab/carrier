@@ -10,24 +10,37 @@ public struct SessionFilter: Equatable {
     public var agents: Set<String>
     /// Only the row menu's "Filter by" sets it; the popover does not offer workspaces.
     public var workspaces: Set<String>
+    /// The Scratch workspace, ticked by the row's `scratch` flag and not by the word, so a project called Scratch is another workspace.
+    public var scratch: Bool
     /// `ServerChoice.id` of the hosts ticked.
     public var hosts: Set<String>
 
-    public init(statuses: Set<SessionStatus> = [], agents: Set<String> = [], workspaces: Set<String> = [], hosts: Set<String> = []) {
+    public init(statuses: Set<SessionStatus> = [], agents: Set<String> = [], workspaces: Set<String> = [], scratch: Bool = false, hosts: Set<String> = []) {
         self.statuses = statuses
         self.agents = agents
         self.workspaces = workspaces
+        self.scratch = scratch
         self.hosts = hosts
     }
 
     /// The statuses the popover offers.
     public static let offeredStatuses: [SessionStatus] = SessionStatus.allCases
 
-    public var count: Int { statuses.count + agents.count + workspaces.count + hosts.count }
+    public var count: Int { statuses.count + agents.count + workspaces.count + (scratch ? 1 : 0) + hosts.count }
 
     public func matches(_ row: SessionRow) -> Bool {
-        (statuses.isEmpty || statuses.contains(row.status)) && (agents.isEmpty || agents.contains(row.agent)) && (workspaces.isEmpty || workspaces.contains(row.workspace))
+        (statuses.isEmpty || statuses.contains(row.status)) && (agents.isEmpty || agents.contains(row.agent)) && matchesWorkspace(row)
             && (hosts.isEmpty || hosts.contains(row.host))
+    }
+
+    private func matchesWorkspace(_ row: SessionRow) -> Bool {
+        guard workspaces.isEmpty == false || scratch else { return true }
+        return row.scratch ? scratch : workspaces.contains(row.workspace)
+    }
+
+    /// What the row menu's "Filter by" ticks: the row's workspace, Scratch by the flag.
+    public mutating func tick(workspaceOf row: SessionRow) {
+        if row.scratch { scratch = true } else { workspaces.insert(row.workspace) }
     }
 
     /// The host ticks that still mean something: a host that was removed is let go, and with one host left there is no host to choose.
@@ -40,6 +53,7 @@ public struct SessionFilter: Equatable {
     /// One chip per ticked value: the statuses in the popover's order, then the agents by name, then the workspaces by name, then the hosts in their order (`hosts` names them).
     public func chips(hosts known: [HostLabel] = []) -> [SessionChip] {
         Self.offeredStatuses.filter(statuses.contains).map(SessionChip.status) + agents.sorted().map(SessionChip.agent) + workspaces.sorted().map(SessionChip.workspace)
+            + (scratch ? [SessionChip.scratch] : [])
             + known.filter { hosts.contains($0.id) }.map { SessionChip.host(id: $0.id, name: $0.name) }
     }
 
@@ -48,6 +62,7 @@ public struct SessionFilter: Equatable {
         case .status(let status): statuses.remove(status)
         case .agent(let name): agents.remove(name)
         case .workspace(let name): workspaces.remove(name)
+        case .scratch: scratch = false
         case .host(let id, _): hosts.remove(id)
         }
     }
@@ -57,12 +72,14 @@ public enum SessionChip: Hashable {
     case status(SessionStatus)
     case agent(String)
     case workspace(String)
+    case scratch
     case host(id: String, name: String)
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
         case .status(let status): status.title(bundle: bundle, locale: locale)
         case .agent(let name), .workspace(let name), .host(_, let name): name
+        case .scratch: Copy.sessionScratch(bundle: bundle, locale: locale)
         }
     }
 }

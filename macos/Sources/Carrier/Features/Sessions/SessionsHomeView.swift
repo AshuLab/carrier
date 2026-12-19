@@ -52,12 +52,12 @@ struct SessionsHomeView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
                             if filter.count > 0 { chips.padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s8) }
-                            ForEach(page.groups, id: \.title) { group in
+                            ForEach(page.groups) { group in
                                 if searched == false { groupHeader(group) }
                                 ForEach(group.rows, id: \.key) { row in
                                     SessionHomeRow(
                                         row: row, showsWorkspace: searched || sort != .workspace, host: sort == .host && searched == false ? nil : sessions.pill(for: row), highlighted: highlighted == row.key && listFocused,
-                                        filterWorkspace: { filter.workspaces.insert($0) }
+                                        filterWorkspace: { filter.tick(workspaceOf: $0) }
                                     ) { select(row.key) }
                                     .id(row.key)
                                 }
@@ -151,7 +151,7 @@ struct SessionHomeRow: View {
     /// The host to say after the place: a remote host's, outside the By host order; nil where the section already says it.
     let host: HostLabel?
     let highlighted: Bool
-    let filterWorkspace: (String) -> Void
+    let filterWorkspace: (SessionRow) -> Void
     let open: () -> Void
     @State private var hovered = false
     /// The Snooze button's popover is open: its buttons stay while the pointer is in it, and not on the row.

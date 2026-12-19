@@ -169,7 +169,7 @@ struct SessionsRows: View {
         func add(_ group: SessionGroup, host: String?) {
             items.append(.header(group, host: host))
             // a session of a host's own section is told by the section; anywhere else a remote host's pill says it
-            items += group.rows.map { .row($0, group: "\(host ?? ""):\(group.title)", pill: host == nil ? sessions.pill(for: $0) : nil, showsWorkspace: host == nil && sort != .workspace) }
+            items += group.rows.map { .row($0, group: "\(host ?? ""):\(group.id)", pill: host == nil ? sessions.pill(for: $0) : nil, showsWorkspace: host == nil && sort != .workspace) }
         }
         if let pinned = layout.pinned { add(pinned, host: nil) }
         for section in layout.hosts {
@@ -258,7 +258,7 @@ struct SessionsRows: View {
                         case .skeleton(_, let variant):
                             SkeletonRow(variant: variant).padding(.horizontal, SidebarMetrics.inset).transition(reduceMotion ? .opacity : SessionListMotion.header).hostBox(boxes[item.id])
                         case .header(let group, let host):
-                            let key = "\(host ?? ""):\(group.title)"
+                            let key = "\(host ?? ""):\(group.id)"
                             GroupHeader(
                                 title: group.title, over: hovering[key]?.isEmpty == false, hover: track(key, "header"),
                                 // the + starts a session on the host of the group's rows, when that host answers; the Scratch group's starts a scratch one, on that host when it offers it
@@ -329,7 +329,7 @@ private enum ListItem: Identifiable {
         switch self {
         case .host(let section): "host:\(section.id)"
         case .skeleton(let host, let variant): "skeleton:\(host):\(variant)"
-        case .header(let group, let host): "header:\(host ?? ""):\(group.title)"
+        case .header(let group, let host): "header:\(host ?? ""):\(group.id)"
         case .row(let row, _, _, _): "session:\(row.key.stored)"
         }
     }

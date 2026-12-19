@@ -141,7 +141,7 @@ struct FootSection: View {
     private func list(_ groups: [SessionGroup]) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                ForEach(groups, id: \.title) { group in
+                ForEach(groups) { group in
                     Text(group.title).sidebarFont(.group).foregroundStyle(.secondary).lineLimit(1)
                         .padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s4)
                     ForEach(group.rows, id: \.key) { row in

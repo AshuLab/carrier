@@ -120,7 +120,7 @@ public func archivedSessionNotice(bundle: Bundle? = nil, locale: Locale = .curre
 }
 
 public enum SessionMenuAction: Equatable {
-    case stop, sleep, pin, unpin, rename, regenerateTitle, openInTerminal(path: String), filterWorkspace(String), archive, restore, delete
+    case stop, sleep, pin, unpin, rename, regenerateTitle, openInTerminal(path: String), filterWorkspace(String), filterScratch, archive, restore, delete
     /// Put it off until a time, and bring a snoozed one back now.
     case snooze(until: Date), unsnooze
     case markUnread, markRead
@@ -277,7 +277,8 @@ public func sessionMenu(
         control.append(SessionMenuItem(Copy.sessionMenuSleep(bundle: bundle, locale: locale), "moon.zzz", .sleep))
     }
     var open: [SessionMenuItem] = []
-    if context.startsSessions, row.archived == false {
+    // a scratch row's folder is no project and the host refuses a session in it (0105), so it is not offered one
+    if context.startsSessions, row.archived == false, row.scratch == false {
         open.append(SessionMenuItem(newSessionTitle(row, bundle: bundle, locale: locale), row.branch == nil ? "plus" : "arrow.triangle.branch", .newSession(base: row.base, branch: row.branch)))
     }
     if context.projectKnown { open.append(SessionMenuItem(Copy.sessionMenuProjectSettings(bundle: bundle, locale: locale), "gearshape", .openProject(base: row.base))) }
@@ -287,7 +288,7 @@ public func sessionMenu(
     }
     open.append(SessionMenuItem(Copy.sessionMenuCopy(bundle: bundle, locale: locale), "doc.on.doc", nil, children: copies))
     if canFilter {
-        open.append(SessionMenuItem(Copy.sessionMenuFilterBy(workspace: row.workspace, bundle: bundle, locale: locale), "line.3.horizontal.decrease", .filterWorkspace(row.workspace)))
+        open.append(SessionMenuItem(Copy.sessionMenuFilterBy(workspace: row.workspace, bundle: bundle, locale: locale), "line.3.horizontal.decrease", row.scratch ? .filterScratch : .filterWorkspace(row.workspace)))
     }
     let end = [
         row.archived

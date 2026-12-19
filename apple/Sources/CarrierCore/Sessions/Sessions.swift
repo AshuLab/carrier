@@ -220,11 +220,13 @@ public struct WorkingOrder: Equatable {
     }
 }
 
-public struct SessionGroup: Equatable {
+public struct SessionGroup: Equatable, Identifiable {
     public var title: String
     public var rows: [SessionRow]
     /// The Scratch group of the list by workspace: told apart from a project that is called Scratch, which has the same title.
     public var scratch = false
+    /// What tells the group apart in a list, a hover or a fold: the flag with the title, so the Scratch group and a project called Scratch differ.
+    public var id: String { "\(scratch):\(title)" }
 }
 
 /// What the Sessions half reads. The + is always on: a draft that finds no sessions service starts it.

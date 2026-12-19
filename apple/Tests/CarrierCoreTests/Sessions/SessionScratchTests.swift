@@ -100,3 +100,53 @@ private func mixed() throws -> [SessionRow] {
     #expect(named.filter(\.scratch).map(\.workspace) == ["Scratch"])
     #expect(named.filter { $0.scratch == false }.map(\.workspace) == rows.filter { $0.scratch == false }.map(\.workspace))
 }
+
+// Filter by workspace and a group's identity go by the flag, as the group does: a project called Scratch is not the Scratch group.
+
+@Test func filteringByScratchKeepsOnlyScratchRowsAndFilteringByAProjectCalledScratchKeepsOnlyThatProject() throws {
+    let rows = try mixed()
+    let ids = { (filter: SessionFilter) in rows.filter(filter.matches).map(\.id) }
+    var scratch = SessionFilter()
+    scratch.tick(workspaceOf: rows[2])
+    #expect(scratch.scratch && scratch.workspaces.isEmpty && scratch.count == 1)
+    #expect(ids(scratch) == ["old", "new"])
+    var project = SessionFilter()
+    project.tick(workspaceOf: rows[1])
+    #expect(project.scratch == false && project.workspaces == ["Scratch"])
+    #expect(ids(project) == ["named"])
+    // both ticked: one chip each, told apart, and each removes only its own
+    scratch.tick(workspaceOf: rows[1])
+    #expect(ids(scratch) == ["named", "old", "new"] && scratch.count == 2)
+    #expect(scratch.chips().map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Scratch", "Scratch"] && Set(scratch.chips()).count == 2)
+    scratch.remove(.scratch)
+    #expect(ids(scratch) == ["named"])
+    scratch.remove(.workspace("Scratch"))
+    #expect(scratch == SessionFilter())
+    #expect(SessionFilter(scratch: true).chips().map { $0.title(bundle: es.bundle, locale: es.locale) } == ["Borrador"])
+}
+
+@Test func theRowMenuFiltersByTheScratchFlagAndNotByTheWordScratch() throws {
+    let rows = try mixed()
+    let filterItem = { (row: SessionRow) in sessionMenu(row, canFilter: true, bundle: english.bundle, locale: english.locale).flatMap { $0 }.first { $0.title.hasPrefix("Filter by") }?.action }
+    #expect(filterItem(rows[2]) == .filterScratch)
+    #expect(filterItem(rows[1]) == .filterWorkspace("Scratch"))
+}
+
+@Test func theScratchGroupAndAProjectCalledScratchHaveEachTheirOwnId() throws {
+    let groups = sessionGroups(try mixed(), bundle: english.bundle, locale: english.locale)
+    #expect(groups.map(\.title) == ["Scratch", "api", "Scratch", "zed"])
+    #expect(Set(groups.map(\.id)).count == 4)
+}
+
+// A scratch row's folder is no project (0105): the menu never offers to start a session in it.
+
+@Test func aScratchRowsMenuOffersNoNewSessionInItsFolderAndAProjectRowsDoes() throws {
+    let rows = try mixed()
+    let context = SessionMenuContext(startsSessions: true)
+    let offered = { (row: SessionRow) in sessionMenu(row, context: context, bundle: english.bundle, locale: english.locale).flatMap { $0 }.compactMap(\.action).filter { if case .newSession = $0 { true } else { false } } }
+    #expect(offered(rows[2]).isEmpty && offered(rows[3]).isEmpty)
+    #expect(offered(rows[0]) == [.newSession(base: "/w/api", branch: nil)])
+    // what a folder allows stays: Open in Terminal and Copy
+    let titles = sessionMenu(rows[2], context: SessionMenuContext(startsSessions: true, projectKnown: false), bundle: english.bundle, locale: english.locale).flatMap { $0 }.map(\.title)
+    #expect(titles.contains("Open in Terminal") && titles.contains("Copy"))
+}

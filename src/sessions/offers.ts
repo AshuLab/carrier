@@ -4,10 +4,12 @@ import type { HarnessName } from '../harnesses/names.ts';
 
 /**
  * What the host says it offers, which a client keeps for it ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)): the chat agents as `agents` answers them,
- * the accounts with how each is named and drawn, and the revision of both. It launches no agent and runs no probe, so asking it is cheap.
+ * the accounts with how each is named and drawn, whether it has scratch sessions, and the revision of all of it. It launches no agent and runs no probe, so asking it is cheap.
  */
 export type OffersReply = {
   rev: string;
+  /** This host has scratch sessions ([ADR 0105](../../docs/adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)); a host before them leaves it out, which a client reads as none. */
+  scratch: true;
   agents: { name: string; harness: string; account: string; model?: string; found: boolean }[];
   accounts: { name: string; harness: HarnessName; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
 };

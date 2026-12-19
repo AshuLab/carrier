@@ -174,16 +174,17 @@ What a host offers is its own, and the client asks it, never a file of the machi
 ```ts
 { cmd: 'offers' }
 // reply data
-{ rev: string; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
+{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
 { cmd: 'subscribe'; offers?: boolean; ... }                       // off when left out, like the other fields; alone it is enough
 { event: 'changed'; topic: 'offers'; rev: string }                // no data: a client that holds `rev` reads nothing
 ```
 
-`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found and, when the file is wrong, its errors.
+`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions and, when the file is wrong, its errors.
+A host that gains scratch sessions with an update says another revision, so a client that kept its offers asks again; a client reads a host whose offers have no `scratch` as having none.
 It is a digest of content, so it survives a restart of the host when nothing changed.
 The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAccount` and `setTextGenerator` write the file, coalesced like the other notices; a hand edit is found by the client's safety read.
 A host whose `providers.json` is invalid refuses `offers` as it refuses `agents`.
-The golden is `macos/Tests/Fixtures/chat-offers.json`.
+The golden is `apple/Tests/Fixtures/chat-offers.json`.
 
 ### Projects notices
 

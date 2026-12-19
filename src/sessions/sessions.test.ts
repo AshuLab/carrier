@@ -362,6 +362,16 @@ test('offers answers the agents and the accounts with the name and look each has
   expect(() => sessions.offers()).toThrow(/providers\.claude/);
 });
 
+test('offers says the host has scratch sessions, and that is part of the revision, so a client that kept the answer of a host before it asks again', () => {
+  writeProviders({ claude: { harness: 'claude' } });
+  const { sessions } = setup();
+  const reply = sessions.offers();
+  expect(reply.scratch).toBe(true);
+  // the answer of a host before the field (this file's digest then was c065c5e15d3506e8) is not this one, so a client that kept it asks again
+  expect(reply.rev).toMatch(/^[0-9a-f]{16}$/);
+  expect(reply.rev).not.toBe('c065c5e15d3506e8');
+});
+
 test('the revision of a providers.json that does not match is its own and the fix changes it; the hub that asks for it never throws', () => {
   writeProviders({ claude: { harness: 'claude' } });
   const { sessions } = setup();

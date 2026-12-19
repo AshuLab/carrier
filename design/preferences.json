@@ -48,6 +48,8 @@
   "chat.outputLength": { "type": "int", "default": 20, "page": "chat" },
   "chat.showReasoning": { "type": "bool", "default": true, "page": "chat" },
   "chat.confirmDelete": { "type": "bool", "default": true, "page": "chat" },
+  "lock.require": { "type": "bool", "default": true, "page": "none" },
+  "lock.delay": { "values": ["immediately", "oneMinute", "fiveMinutes", "fifteenMinutes", "oneHour"], "swift": "LockDelay", "default": "oneMinute", "page": "none" },
   "newSession.lastHost": { "type": "string", "default": "", "page": "none" },
   "notify.needsYou": { "type": "bool", "default": true, "page": "notifications" },
   "notify.readyForTest": { "type": "bool", "default": true, "page": "notifications" },

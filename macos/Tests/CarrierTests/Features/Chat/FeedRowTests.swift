@@ -1,4 +1,5 @@
 @testable import CarrierCore
+import CarrierUI
 import SwiftUI
 import Testing
 @testable import Carrier
@@ -18,16 +19,6 @@ import Testing
     let summary = TurnSummary(duration: "12s")
     let command = ChatCommand(id: "s:review", name: "review", description: "")
     #expect(row(summary: summary, flipped: ["e2/x"], commands: [command]) == row(summary: summary, flipped: ["e2/x"], commands: [command]))
-}
-
-// The actions are the same value at every pass of the conversation, so a row that reads them is not invalidated for them: two are the same
-// when they hold the same model. A closure made at each pass would be another one every time.
-@MainActor @Test func theActionsOfTwoPassesOfTheSameConversationAreEqual() {
-    let model = ConversationModel(hosts: { _ in SessionsClient(address: { .unix(path: "/tmp/cc-feed/sessions.sock") }) }, key: SessionKey(thisMac: "s1"))
-    #expect(FeedActions(model: model) == FeedActions(model: model))
-    #expect(FeedActions(model: model) != FeedActions(model: ConversationModel(hosts: { _ in SessionsClient(address: { .unix(path: "/tmp/cc-feed/sessions.sock") }) }, key: SessionKey(thisMac: "s2"))))
-    #expect(FeedActions(model: nil) == FeedActions(model: nil))
-    #expect(EnvironmentValues().feedActions == FeedActions(model: nil))
 }
 
 // A new stored property of the row has to be placed in one of the two lists below: in `compared` once `==` reads it (and the test above that

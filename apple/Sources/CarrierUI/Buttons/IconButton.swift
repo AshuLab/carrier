@@ -74,6 +74,7 @@ public struct IconButton: View {
         case .mini:
             Button(action: action) {
                 Glyph(icon, size: 9, bold: true).frame(width: 18, height: 18).background(Circle().fill(Color.primary.opacity(0.12))).contentShape(Circle())
+                    .fingerSquare()
             }
             .buttonStyle(.carrier(.bare, corners: .capsule))
         case .row, .large:

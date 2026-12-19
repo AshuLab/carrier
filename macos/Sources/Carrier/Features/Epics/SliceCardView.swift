@@ -17,12 +17,6 @@ extension EnvironmentValues {
     }
 }
 
-/// Opens or folds a part of a card. The change is animated here, where it is made, as the tool group does (a lazy feed moves what is
-/// under a card smoothly only when the whole update is in the transaction).
-func flipCard(_ change: () -> Void) {
-    withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .smooth(duration: 0.3), change)
-}
-
 extension PullRequestChip {
     /// The chip of a pull request that may open `url` on GitHub: a link when it is one the browser may open (`browserURL`), else a label.
     init(number: Int, dot: Color?, url: String?) { self.init(number: number, dot: dot, link: url.flatMap(browserURL)) }

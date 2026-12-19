@@ -1,5 +1,4 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// The preparation of a session as a group of the conversation's log (docs/adr/app/0098): the quiet card of the agent's calls, a line that says "Preparing the session" with
@@ -11,7 +10,7 @@ import SwiftUI
 /// When the agent answers the group folds into one line, "Prepared the session" with how long it took, and opens to the same rows; a session prepared before is read the same way.
 /// A group the host is not on that never finished (a restore that failed, or that the person cancelled) is not folded as prepared: it is drawn open as the failed one is, without Try again,
 /// since reopening the session is what goes on from where it stopped.
-struct PreparationGroupView: View {
+public struct PreparationGroupView: View {
     let group: PreparationGroup
     /// The preparation the host is on failed (`preparationFailed`): no more Cancel in the header, Try again under the list.
     let failed: Bool
@@ -28,6 +27,14 @@ struct PreparationGroupView: View {
     /// Whether the person opened the folded group.
     @State private var opened = false
 
+    public init(group: PreparationGroup, failed: Bool, refusal: String?, retry: @escaping () -> Void, cancel: @escaping () -> Void) {
+        self.group = group
+        self.failed = failed
+        self.refusal = refusal
+        self.retry = retry
+        self.cancel = cancel
+    }
+
     private var steps: [StepRow] { group.steps }
     /// It is drawn as one that could not be prepared: the host's failed one, or a restore that stopped.
     private var couldNot: Bool { failed || group.stopped }
@@ -35,7 +42,7 @@ struct PreparationGroupView: View {
     /// Changes when the step it is on does.
     private var key: String { current?.id ?? "" }
 
-    var body: some View {
+    public var body: some View {
         // one view for every state, so the card that ends does not start over: it folds where it stood (the clock only ticks while it goes)
         TickingTimeline(every: group.live ? 1 : 3600) { context in
             card(elapsed: group.live ? context.date.timeIntervalSince(since) : 0)
@@ -66,7 +73,7 @@ struct PreparationGroupView: View {
         }
         if group.live, couldNot == false {
             card = card.foldAction {
-                Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()) }
+                Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()).fingerTall() }
                     .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
             }
         }

@@ -1,34 +1,5 @@
-import AppKit
 import CarrierCore
-import CarrierUI
 import SwiftUI
-
-/// The console's footer button: copies what the block shows and says so for a moment.
-struct CopyButton: View {
-    let text: String
-    var help = Copy.chatCopyCommandHelp()
-    @State private var copied = false
-
-    var body: some View {
-        Button {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
-            copied = true
-            Task {
-                try? await Task.sleep(for: .seconds(1.5))
-                copied = false
-            }
-        } label: {
-            // the icon and the word keep their size when they swap, so the button does not move
-            HStack(spacing: Tokens.Space.s5) {
-                Glyph(copied ? .check : .copy, size: 14).frame(width: 14, height: 14)
-                Text(copied ? Copy.chatCopied() : Copy.chatCopy()).frame(minWidth: 40, alignment: .leading)
-            }
-        }
-        .buttonStyle(.carrier(.ghost))
-        .help(help)
-    }
-}
 
 /// The console's colours: its text and the lines added and removed.
 enum ConsoleColor {
@@ -53,13 +24,20 @@ struct Console<Content: View>: View {
 /// An edit's lines on the console block, added in green and removed in red, the sign in a column of its own so a selection copies
 /// only the text; a hunk row is a quiet separator carrying git's range. A long diff is cut at `collapsedDiffRows`; the footer opens
 /// the rest. `cut` is a last line saying the engine cut the diff. Text and footer are inset 14, like the opened call.
-struct DiffView: View {
+public struct DiffView: View {
     let rows: [DiffRow]
     @Binding var showAll: Bool
-    var cut: String? = nil
-    var style: DiffStyle = .unified
+    var cut: String?
+    var style: DiffStyle
 
-    var body: some View {
+    public init(rows: [DiffRow], showAll: Binding<Bool>, cut: String? = nil, style: DiffStyle = .unified) {
+        self.rows = rows
+        _showAll = showAll
+        self.cut = cut
+        self.style = style
+    }
+
+    public var body: some View {
         let shown = visibleDiffRows(rows, expanded: showAll)
         Console {
             LazyVStack(alignment: .leading, spacing: Tokens.Space.none) {
@@ -83,6 +61,7 @@ struct DiffView: View {
             if rows.count > collapsedDiffRows {
                 Button(showAll ? Copy.chatDiffShowLess() : Copy.chatDiffShowMore(count: shown.hidden)) { showAll.toggle() }
                     .buttonStyle(.carrier(.link))
+                    .fingerTall()
                     .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s1)
             }
             if let cut {

@@ -1,13 +1,14 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// The capsule at the start of a live line naming what the agent waits on; long names (e.g. an MCP server) are cut on one line.
-struct KindChipView: View {
+public struct KindChipView: View {
     let chip: KindChip
     @Environment(\.colorScheme) private var scheme
 
-    var body: some View {
+    public init(chip: KindChip) { self.chip = chip }
+
+    public var body: some View {
         CappedWidth(maxWidth: 160) {
             Badge(tone: tone) {
                 HStack(spacing: Tokens.Space.s4) {

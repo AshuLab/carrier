@@ -1,11 +1,10 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// Where the session changed agent, in the feed: a fine line across, and on it a glass capsule with the agent it was and the one it is, each with its mark, its
 /// name and the model it runs, as the person set them up in `providers.json` (the account's icon, color and label); under it, quieter, what the new one has of the
 /// conversation (`handoffDetail`). It splits the conversation at the exact message the change came with.
-struct AgentSwitchDivider: View {
+public struct AgentSwitchDivider: View {
     let switched: ChatEvent.Switched
     /// The host that owns the session: the accounts the two agents ran on are its (docs/adr/server/0079).
     let host: String
@@ -14,7 +13,13 @@ struct AgentSwitchDivider: View {
     var working = false
     private let store = ProviderIdentityStore.shared
 
-    var body: some View {
+    public init(switched: ChatEvent.Switched, host: String, working: Bool = false) {
+        self.switched = switched
+        self.host = host
+        self.working = working
+    }
+
+    public var body: some View {
         VStack(spacing: Tokens.Space.s8) {
             HStack(spacing: Tokens.Space.s12) {
                 line(grows: .trailing)

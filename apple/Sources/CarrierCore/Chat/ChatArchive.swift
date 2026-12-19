@@ -277,8 +277,7 @@ public func sessionMenu(
         control.append(SessionMenuItem(Copy.sessionMenuSleep(bundle: bundle, locale: locale), "moon.zzz", .sleep))
     }
     var open: [SessionMenuItem] = []
-    // a scratch session's folder is no project to start another session in
-    if context.startsSessions, row.archived == false, row.scratch == false {
+    if context.startsSessions, row.archived == false {
         open.append(SessionMenuItem(newSessionTitle(row, bundle: bundle, locale: locale), row.branch == nil ? "plus" : "arrow.triangle.branch", .newSession(base: row.base, branch: row.branch)))
     }
     if context.projectKnown { open.append(SessionMenuItem(Copy.sessionMenuProjectSettings(bundle: bundle, locale: locale), "gearshape", .openProject(base: row.base))) }

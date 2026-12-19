@@ -67,7 +67,9 @@ private func mixed() throws -> [SessionRow] {
         #expect(groups.allSatisfy { $0.scratch == false })
         #expect(groups.count == 1 && groups[0].rows.map(\.id) == ["zed", "new", "named", "api", "old"])
     }
-    #expect(rows.map(\.workspace) == ["api", "Scratch", "Scratch", "Scratch", "zed"])
+    // the flag marks the scratch rows (a project is called Scratch too), and each says "Scratch" where the others say their project
+    #expect(rows.map(\.scratch) == [false, false, true, true, false])
+    #expect(rows.filter(\.scratch).allSatisfy { $0.workspace == "Scratch" } && rows.filter { $0.scratch == false }.map(\.workspace) == ["api", "Scratch", "zed"])
     // the second line of such a row reads the same
     let content = SessionRowContent(rows[3], showsWorkspace: true, parts: SessionRowParts(), now: listNow)
     #expect(content.workspace == "Scratch")
@@ -83,14 +85,18 @@ private func mixed() throws -> [SessionRow] {
     #expect(SessionRowContent(rows[3], showsWorkspace: false, parts: SessionRowParts(branch: false), now: listNow).place == nil)
 }
 
-@Test func theProjectNamesALaterTitleGivesNeverReachesAScratchRow() throws {
-    let rows = retitled(try mixed(), projects: { _ in [] })
-    #expect(rows.map(\.workspace) == ["api", "Scratch", "Scratch", "Scratch", "zed"])
-}
-
-@Test func aScratchRowsMenuOffersNoNewSessionInItsFolder() throws {
-    let rows = try mixed()
-    let context = SessionMenuContext(startsSessions: true)
-    func offersNew(_ row: SessionRow) -> Bool { sessionMenu(row, context: context, bundle: english.bundle, locale: english.locale).flatMap { $0 }.contains { $0.title == "New session in this project" } }
-    #expect(offersNew(rows[0]) && offersNew(rows[3]) == false)
+@Test func aScratchRowNeverTakesTheNameOfAProjectAtItsFolderNorLetsItsFolderRenameAProjectsGroup() throws {
+    let records = [
+        try listed("old", folder: "/w/scratch/a3000000-0000-4000-8000-000000000001", scratch: true),
+        // a project's folder named like the scratch folder: without the flag the two would clash and each get its parent folder added
+        try listed("clash", folder: "/p/a3000000-0000-4000-8000-000000000001"),
+        try listed("api", folder: "/w/api"),
+    ]
+    let rows = sessionRows(records, bundle: english.bundle, locale: english.locale)
+    #expect(rows.filter { $0.scratch == false }.map(\.workspace) == ["a3000000-0000-4000-8000-000000000001", "api"])
+    // a project registered at the very folder of a scratch session (the host never does it) does not give the row its name
+    let registered = ProjectRow(path: "/w/scratch/a3000000-0000-4000-8000-000000000001", name: "Registered", repo: nil)
+    let named = retitled(rows, projects: { _ in [registered] })
+    #expect(named.filter(\.scratch).map(\.workspace) == ["Scratch"])
+    #expect(named.filter { $0.scratch == false }.map(\.workspace) == rows.filter { $0.scratch == false }.map(\.workspace))
 }

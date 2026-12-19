@@ -38,7 +38,7 @@ Every test deletes its temporary files, even on failure; once a task is committe
 
 `build-app.sh` with no version makes the dev build, with a version the release build ([CONTRIBUTING](../CONTRIBUTING.md#developing-against-a-throwaway-folder)).
 `CarrierChannel` in the plist is `dev` or `release`; `isDevBuild` (`Carrier/App/AppDelegate.swift`) reads it, and a dev build has no `SUFeedURL`, so `AppUpdater.start` does not start the updater.
-A release embeds the engine (`Contents/Resources/engine`, no Node.js), a dev build only with `CARRIER_EMBED_ENGINE=1`, and `CARRIER_ENGINE_AOT=1` embeds the Bun AOT executable (`engine/carrier`) instead; `carrierPath` finds it before Homebrew's ([lifecycle](../docs/macos/lifecycle.md#which-carrier-runs-and-under-which-node)).
+A release embeds the engine (`Contents/Resources/engine`, no Node.js), a dev build only with `CARRIER_EMBED_ENGINE=1`; `carrierPath` finds it before Homebrew's ([lifecycle](../docs/macos/lifecycle.md#which-carrier-runs-and-under-which-node)).
 `scripts/check-app.sh` asserts id, channel, feed and engine for both; a new difference goes into `build-app.sh` and that script; signing is `sign-app.sh`.
 
 ## Icons

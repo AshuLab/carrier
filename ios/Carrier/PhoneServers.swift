@@ -79,6 +79,13 @@ struct FixtureScript {
     /// `--fixture-open <servers|server|icon|add|remove>` opens the Servers view on that screen, `--fixture-server <name>` says which server's page (the first by default).
     private(set) var open: ServersView.Screen?
     private(set) var openName: String?
+    /// `--fixture-new <picker|write|branch|agent>` opens New session on that screen over the list, `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,
+    /// `--fixture-worktree` asks for a worktree and `--fixture-send` sends it, with no tapping.
+    private(set) var newSession: String?
+    private(set) var project: String?
+    private(set) var text: String?
+    private(set) var worktree = false
+    private(set) var send = false
 
     init() { enter = nil }
 
@@ -89,6 +96,11 @@ struct FixtureScript {
         enter = value("--fixture-enter")
         open = value("--fixture-open").flatMap(ServersView.Screen.init(rawValue:))
         openName = value("--fixture-server")
+        newSession = value("--fixture-new")
+        project = value("--fixture-project")
+        text = value("--fixture-text")
+        worktree = arguments.contains("--fixture-worktree")
+        send = arguments.contains("--fixture-send")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []
         let urls = Dictionary(registry.choices.compactMap { choice -> (String, URL)? in

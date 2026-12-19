@@ -31,20 +31,6 @@ extension ProjectColor {
         case .pink: Color(Tokens.ProjectColorSwatch.pink)
         }
     }
-
-    /// Muted hues chosen to match `ProjectIcon.palette` so white initials and marks keep readable contrast in both light and dark appearances.
-    var color: Color {
-        switch self {
-        case .red: Color(Tokens.ProjectColor.red)
-        case .orange: Color(Tokens.ProjectColor.orange)
-        case .yellow: Color(Tokens.ProjectColor.yellow)
-        case .green: Color(Tokens.ProjectColor.green)
-        case .teal: Color(Tokens.ProjectColor.teal)
-        case .blue: Color(Tokens.ProjectColor.blue)
-        case .purple: Color(Tokens.ProjectColor.purple)
-        case .pink: Color(Tokens.ProjectColor.pink)
-        }
-    }
 }
 
 /// Loads and caches the PNGs of the terminal list's icons from `terminal-icons`, and draws the pictures a host keeps for project icons, returning nil when there is none or it is unreadable so the tile falls back to color and mark.

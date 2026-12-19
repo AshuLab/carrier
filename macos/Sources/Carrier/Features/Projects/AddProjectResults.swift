@@ -148,8 +148,8 @@ extension AddProjectSheet {
             fill: highlighted ? theme.accent.opacity(0.16) : nil
         ) { hovering in
             HStack(spacing: Tokens.Space.s12) {
-                // a folder that is gone is a grey tile, whatever the row is doing
-                ProjectIcon(tile: item.tile).environment(\.rowActive, item.isMissing == false)
+                // a folder that is gone is a grey tile, whatever the row is doing; Scratch's is the dashed one of its sessions
+                (item.kind == .scratch ? ProjectIcon(initials: "", color: ProjectIcon.scratchColor, scratch: true) : ProjectIcon(tile: item.tile)).environment(\.rowActive, item.isMissing == false)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     HStack(spacing: Tokens.Space.s6) {
                         Text(item.title)
@@ -161,10 +161,10 @@ extension AddProjectSheet {
                         if let attention = item.attention { Badge(attention, tone: .warning) }
                     }
                     Text(item.detail)
-                        .scaledFont(11, design: item.kind.isRepository ? .default : .monospaced)
+                        .scaledFont(11, design: item.kind.detailIsPath ? .monospaced : .default)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .truncationMode(item.kind.isRepository ? .tail : .middle)
+                        .truncationMode(item.kind.detailIsPath ? .middle : .tail)
                 }
                 Spacer(minLength: 8)
                 if item.trailing.isEmpty == false {

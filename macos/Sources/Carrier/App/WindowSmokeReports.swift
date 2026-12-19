@@ -75,7 +75,7 @@ extension WindowController {
         await draft.openPicker()
         let github = ProjectSheetGithub(defaultParent: draft.projectsPath)
         let known = hostProjects?.rows ?? []
-        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github, home: draft.home) }
+        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github, home: draft.home, offersScratch: draft.offersScratch) }
         lines.append("new session sheet: \(sheet("").sections.map { "\($0.title ?? "result") \($0.items.count)" }), projects \(known.filter { $0.hidden == false }.map(\.name)), folder \(draft.projectsPath)")
         // the card the sheet draws for each host that could not be read: its kind, title and button
         var cards: [String] = []
@@ -93,6 +93,13 @@ extension WindowController {
         // New project: only the plan is filled (the draft then offers no worktree)
         draft.choose(newProject: "my-idea")
         lines.append("new session project my-idea: \"\(draft.sentence)\", worktree \(draft.offersWorktree ? "offered" : "not offered")")
+        // Scratch (docs/adr/sessions/0105): listed first when the host offers it, and chosen it fills the plan with no folder, branch or worktree
+        if let first = sheet("").firstResult, first.kind == .scratch {
+            await draft.choose(first)
+            lines.append("new session scratch: sheet lists \"\(first.title)\" first, \"\(draft.sentence)\", note \"\(draft.scratchNote ?? "none")\", folder \(draft.folder ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered"), \(draft.sendSteps.count) send steps")
+        } else {
+            lines.append("new session scratch: not offered by \(draft.hostId)")
+        }
         return lines.joined(separator: "\n")
     }
 

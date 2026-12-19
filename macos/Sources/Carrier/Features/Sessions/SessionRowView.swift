@@ -83,12 +83,9 @@ struct SessionRowView: View {
             case .branch(let name):
                 Glyph(.gitBranch, size: 11)
                 Text(name).font(textScale.font(11, design: .monospaced)).lineLimit(1).truncationMode(.tail)
-            case .baseFolder:
+            case .baseFolder, .scratchFolder:
                 Glyph(.folder, size: 11)
-                Text(Copy.sessionBaseFolder()).lineLimit(1)
-            case .scratchFolder:
-                Glyph(.folder, size: 11)
-                Text(Copy.sessionScratchFolder()).lineLimit(1)
+                Text(place.folderWords() ?? "").lineLimit(1)
             }
         }
     }
@@ -230,8 +227,7 @@ struct SessionRowView: View {
         }
         let place: String? = switch content.place {
         case .branch(let name)?: name
-        case .baseFolder?: Copy.sessionBaseFolder()
-        case .scratchFolder?: Copy.sessionScratchFolder()
+        case let folder?: folder.folderWords()
         case nil: nil
         }
         let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: Date())) } ?? (content.age == nil ? nil : spokenAge(row.updatedAt, now: Date()))

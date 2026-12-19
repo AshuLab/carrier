@@ -168,7 +168,7 @@ private struct ArchiveRow: View {
     /// Where it worked, how many turns it took and the model of the last.
     private var meta: some View {
         HStack(spacing: Tokens.Space.s6) {
-            Label(row.branch ?? Copy.sessionBaseFolder(), icon: row.branch == nil ? .folder : .gitBranch)
+            Label(row.branch ?? row.place.folderWords() ?? Copy.sessionBaseFolder(), icon: row.branch == nil ? .folder : .gitBranch)
                 .labelStyle(.titleAndIcon).lineLimit(1).truncationMode(.middle)
             if row.turns > 0 { Text("·"); Text(Copy.sessionTurns(count: row.turns)) }
             if let model = TurnSummary(model: row.model).shortModel { Text("·"); Text(model) }

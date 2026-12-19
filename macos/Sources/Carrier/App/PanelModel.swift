@@ -237,7 +237,8 @@ import SwiftUI
             options: { HostConnections.shared.shown.map { DraftHostOption(id: $0.id, answers: $0.reach.answers) } },
             resolve: { draftHost(of: $0) },
             lastUsed: { AppPreferences().lastNewSessionHost },
-            remember: { AppPreferences().lastNewSessionHost = $0 })
+            remember: { AppPreferences().lastNewSessionHost = $0 },
+            scratch: { HostConnections.shared.offers(of: $0)?.scratch ?? false })
         return NewSessionModel(
             host: thisMac.client, hostId: thisMac.id, hosts: hosts, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
             defaults: .shared, projects: .thisMac)

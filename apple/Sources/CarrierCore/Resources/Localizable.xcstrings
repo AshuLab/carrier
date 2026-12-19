@@ -93149,6 +93149,23 @@
         }
       }
     },
+    "text.session.step.scratchFolderNotMade": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scratch folder could not be made"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo crear la carpeta del borrador"
+          }
+        }
+      }
+    },
     "text.session.step.worktreeNotBack": {
       "extractionState": "manual",
       "localizations": {

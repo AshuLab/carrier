@@ -9,6 +9,7 @@
       "home/sessions/worktrees/acme/wt",
       "home/sessions/pending",
       "home/sessions/data",
+      "home/sessions/scratch/4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f",
       "home/projects/acme/app",
       "home/engine-old",
       "work/ordinary",
@@ -28,6 +29,7 @@
     "symlinks": {
       "work/link-to-engine": "home/engine/repos/acme/app",
       "work/link-to-worktrees": "home/sessions/worktrees",
+      "work/link-to-scratch": "home/sessions/scratch",
       "work/link-to-file": "work/file.txt",
       "work/link-to-ordinary": "work/ordinary",
       "work/link-to-linked-wt": "work/linked-wt",
@@ -154,6 +156,21 @@
       "name": "sessions data folder",
       "path": "home/sessions/data",
       "refusal": "That folder is inside Carrier's own sessions/data folder; a project cannot live there"
+    },
+    {
+      "name": "sessions scratch folder",
+      "path": "home/sessions/scratch",
+      "refusal": "That folder is inside Carrier's own sessions/scratch folder; a project cannot live there"
+    },
+    {
+      "name": "a scratch session's folder",
+      "path": "home/sessions/scratch/4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f",
+      "refusal": "That folder is inside Carrier's own sessions/scratch folder; a project cannot live there"
+    },
+    {
+      "name": "symlink into scratch folders",
+      "path": "work/link-to-scratch",
+      "refusal": "That folder is inside Carrier's own sessions/scratch folder; a project cannot live there"
     },
     {
       "name": "symlink into engine clones",

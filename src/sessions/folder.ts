@@ -3,9 +3,9 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { sessionsPlacesOf, enginePlacesOf } from '../config/places.ts';
 import { ChatRefused } from './runner.ts';
 
-// A session never works in the engine's folder (ADR 0034); the projects folder also stays out of the sessions service's own state, logs, worktrees, pending and sessions.
+// A session never works in the engine's folder (ADR 0034); the projects folder also stays out of the sessions service's own state, logs, worktrees, scratch folders (ADR 0105), pending and sessions.
 const engineFolders = (home: string) => [enginePlacesOf(home).dir];
-const sessionsOwnFolders = (home: string) => [...engineFolders(home), sessionsPlacesOf(home).state, sessionsPlacesOf(home).logs, sessionsPlacesOf(home).worktrees, sessionsPlacesOf(home).pending, sessionsPlacesOf(home).data];
+const sessionsOwnFolders = (home: string) => [...engineFolders(home), sessionsPlacesOf(home).state, sessionsPlacesOf(home).logs, sessionsPlacesOf(home).worktrees, sessionsPlacesOf(home).scratch, sessionsPlacesOf(home).pending, sessionsPlacesOf(home).data];
 
 // The real path of a path that may not exist yet: its nearest existing ancestor, resolved, plus the rest.
 export const realOfNearest = (path: string): string => {

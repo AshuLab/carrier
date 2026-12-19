@@ -12,7 +12,7 @@ beforeEach(() => {
   base = mkdtempSync(join(tmpdir(), 'fo-'));
   home = join(base, 'home');
   work = join(base, 'work');
-  for (const dir of ['engine/repos/acme/app', 'sessions/state', 'sessions/logs', 'sessions/worktrees/acme']) mkdirSync(join(home, dir), { recursive: true });
+  for (const dir of ['engine/repos/acme/app', 'sessions/state', 'sessions/logs', 'sessions/worktrees/acme', 'sessions/scratch/4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f']) mkdirSync(join(home, dir), { recursive: true });
   mkdirSync(work);
 });
 afterEach(() => rmSync(base, { recursive: true, force: true }));
@@ -33,12 +33,18 @@ test('a folder that only starts with the name of the engine folder is fine', () 
   expect(checkFolder(join(home, 'engine-old'), home)).toBe(realpathSync(join(home, 'engine-old')));
 });
 
+test('a session may work in a scratch folder, which no project may be', () => {
+  const scratch = join(home, 'sessions', 'scratch', '4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f');
+  expect(checkFolder(scratch, home)).toBe(realpathSync(scratch));
+  expect(() => checkProjectFolder(scratch, home)).toThrow("inside Carrier's own sessions/scratch folder");
+});
+
 test("a projects folder may not exist yet, but not be relative nor lie in the engine's folder or the sessions service's own state, logs and worktrees, even through a symlink", () => {
   expect(checkProjectsFolder(join(home, 'projects'), home)).toBe(join(home, 'projects'));
   expect(checkProjectsFolder(home, home)).toBe(home); // the Carrier folder itself is checked again below, per project
   expect(checkProjectsFolder(join(work, 'a', 'b'), home)).toBe(join(work, 'a', 'b'));
   expect(() => checkProjectsFolder('projects', home)).toThrow('absolute');
-  for (const name of ['engine', join('sessions', 'state'), join('sessions', 'logs'), join('sessions', 'worktrees'), join('sessions', 'pending'), join('sessions', 'data')]) {
+  for (const name of ['engine', join('sessions', 'state'), join('sessions', 'logs'), join('sessions', 'worktrees'), join('sessions', 'pending'), join('sessions', 'data'), join('sessions', 'scratch')]) {
     expect(() => checkProjectsFolder(join(home, name), home)).toThrow(`inside Carrier's own ${name} folder`);
     expect(() => checkProjectsFolder(join(home, name, 'new', 'deeper'), home)).toThrow(`inside Carrier's own ${name} folder`);
   }

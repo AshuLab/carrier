@@ -1,11 +1,11 @@
 import { accessSync, constants, existsSync, realpathSync, rmSync, statSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { basename, sep } from 'node:path';
+import { mkdir, rm } from 'node:fs/promises';
+import { basename, join, sep } from 'node:path';
 import { hostname, tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
+import { carrierHome, enginePlacesOf, expandHome, sessionsPlacesOf } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
 import { readProvidersFile, type Providers } from '../config/providers.ts';
@@ -22,7 +22,7 @@ import { childOptions, createdOptions, delegationRefusal, harnessLabel, isScaleH
 import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
-import { type ActionWhen, type ForkPlan, newProjectKind, type Plan, type PlanRequest, type Step, type StepEvent } from './plan.ts';
+import { type ActionWhen, type ForkPlan, newProjectKind, type Plan, type PlanRequest, scratchKind, type Step, type StepEvent } from './plan.ts';
 import { realShell, type Shell } from './shell.ts';
 import { redact } from '../logging/redact.ts';
 import type { CodedText, TextParams } from '../orchestration/text-params.ts';
@@ -1388,6 +1388,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
+  /**
+   * The folder of a scratch session (ADR 0105), made in the preparation and not before: empty, with no git, and its own, since its name is the session's id.
+   * It is no step of the preparation (it takes no time worth showing); a folder an earlier try made is the one a retry goes on in. False once it could not be made and the failure was recorded.
+   */
+  async function makeScratchFolder(sessionId: string, folder: string): Promise<boolean> {
+    try {
+      await mkdir(folder, { recursive: true });
+      return true;
+    } catch (error) {
+      log.error('preparing a session failed at its scratch folder', error);
+      failStep(sessionId, 'project', { code: 'session.step.scratchFolderNotMade', words: 'The scratch folder could not be made', params: {} });
+      return false;
+    }
+  }
+
   /** The `project` step of a plan: makes the folder with `git init` and records it as the session's. False once the step failed and was recorded. A project already made by an earlier try is reused. */
   async function makeNewProject(sessionId: string, name: string): Promise<boolean> {
     if (lastStatus(sessionId, 'project') === 'done') return true;
@@ -1498,6 +1513,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   async function prepare(sessionId: string, launch: Launch, target: string, plan: Plan, signal: AbortSignal) {
     try {
       let base = target;
+      if (plan.workspace.kind === scratchKind && (await makeScratchFolder(sessionId, base)) === false) return;
       if (plan.workspace.kind === newProjectKind && (await makeNewProject(sessionId, plan.workspace.name)) === false) return;
       if (plan.workspace.kind === 'repo') {
         const brought = await bring(sessionId, plan.workspace.repo, signal);
@@ -1545,7 +1561,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       try {
         const worded = wordsFor(plan.text, plan.references ?? [], titleNow);
         conversation.send(creator === undefined ? worded : fromAnother(creator, worded));
-        await register(sessionId, plan, base);
+        if (plan.workspace.kind !== scratchKind) await register(sessionId, plan, base); // a scratch folder is never a project (ADR 0105)
       } catch (error) {
         log.error('the first message could not be sent to the agent', error);
         live.awaitingAnswer = false;
@@ -1591,11 +1607,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return { agent, options: { ...options, ...given } };
   };
 
-  /** What a plan needs to run, refusing in words one that cannot. A project's or a repository's folder is the one it will be made or cloned at. */
-  const targetOf = (plan: Plan) => {
+  /** What a plan needs to run, refusing in words one that cannot. A project's or a repository's folder is the one it will be made or cloned at, and a scratch session's is `sessions/scratch/<its id>`. */
+  const targetOf = (plan: Plan, sessionId: string) => {
     const chosen = listed().find((candidate) => candidate.name === plan.agent);
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${plan.agent}"`, { agent: plan.agent });
-    return { launch: launchOf(chosen), folder: plan.workspace.kind === newProjectKind ? projectFolder(plan.workspace.name) : plan.workspace.kind === 'repo' ? projects.repoFolder(plan.workspace.repo) : checkFolder(plan.workspace.folder, carrierHome()) };
+    return { launch: launchOf(chosen), folder: plan.workspace.kind === newProjectKind ? projectFolder(plan.workspace.name) : plan.workspace.kind === 'repo' ? projects.repoFolder(plan.workspace.repo) : plan.workspace.kind === scratchKind ? join(sessionsPlacesOf(carrierHome()).scratch, sessionId) : checkFolder(plan.workspace.folder, carrierHome()) };
   };
   /** Runs the steps of a plan in the background. */
   const begin = (sessionId: string, { launch, folder }: ReturnType<typeof targetOf>, plan: Plan) => {
@@ -2464,14 +2480,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (requested.text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${requested.text.length} characters; the most a message can have is ${chatCaps.message}`, { length: requested.text.length, max: chatCaps.message });
       const { agent, options } = await startingWith(requested.agent, requested.options);
       const asked: Plan = { ...requested, agent, ...(options !== undefined && { options }) };
-      const target = targetOf(asked);
-      const now = clock.now();
       const id = randomUUID();
+      const target = targetOf(asked, id);
+      const now = clock.now();
       checkReferences(id, asked.references ?? []);
       const plan = { ...asked, text: claimAttachments(asked.text, id) };
       const created = db
         .insert(sessions)
-        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
+        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, scratch: plan.workspace.kind === scratchKind, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
         .returning()
         .get();
       rowChanged(created.id);
@@ -2552,7 +2568,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         const launch = launchOf(chosen);
         start = () => beginFork(sessionId, launch, plan);
       } else {
-        const target = targetOf(plan);
+        const target = targetOf(plan, sessionId);
         start = () => begin(sessionId, target, plan);
       }
       const updated = db.update(sessions).set({ state: 'preparing', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).returning().get();

@@ -19123,6 +19123,14 @@ public enum Copy {
         String(localized: "phoneChatBack", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneStepMoreLines(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepMoreLines \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStepStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStepStopped", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneNothingSnoozedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNothingSnoozedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

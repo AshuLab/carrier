@@ -34,3 +34,32 @@ private func rows(_ count: Int) throws -> [FeedRow] {
     #expect(has { if case .tools = $0 { true } else { false } })
     #expect(has { if case .agent = $0 { true } else { false } })
 }
+
+private func work(_ kind: String) throws -> [FeedRow] {
+    let data = try JSONSerialization.data(withJSONObject: FixtureConversation.work(kind, now: 1_800_000_000_000))
+    return chatFeed(try JSONDecoder().decode([ChatEvent].self, from: data), working: false)
+}
+
+@Test func theWorkConversationHasARunOfEveryKindAndWhatTheAgentHandedOver() throws {
+    let made = try work("runs")
+    let groups = made.compactMap { row -> ToolGroup? in if case .tools(_, let group) = row { group } else { nil } }
+    #expect(groups.contains { $0.failed > 0 })
+    #expect(groups.contains { $0.title() == "Explored" } && groups.contains { $0.title() == "Changed" } && groups.contains { $0.title() == "Worked" })
+    #expect(groups.contains { $0.calls.isEmpty && $0.thoughts.isEmpty == false })
+    #expect(made.contains { if case .handedOver = $0 { true } else { false } })
+    #expect(made.contains { if case .handedBack = $0 { true } else { false } })
+    let subagent = groups.flatMap(\.subagents).first
+    #expect(subagent?.inside.calls.count == 3 && subagent?.inside.thoughts.count == 1)
+    #expect(subagent?.status == .completed)
+}
+
+@Test func theManyStepsConversationIsOneRunOf200Steps() throws {
+    let groups = try work("many").compactMap { row -> ToolGroup? in if case .tools(_, let group) = row { group } else { nil } }
+    #expect(groups.count == 1)
+    #expect(groups[0].calls.count == 200)
+}
+
+@Test func theLiveConversationStartsAtTheTurnAndItsScriptEndsIt() throws {
+    #expect(try work("live").count == 1)
+    #expect(FixtureConversation.live.last?.fields["kind"] as? String == "turn_end")
+}

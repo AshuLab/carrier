@@ -73,6 +73,15 @@ struct CallDetailView: View {
     @AppStorage(Preference.chatDiffStyle) private var diffStyle
 
     var body: some View {
+        #if os(iOS)
+        PhoneCallDetail(call: call)
+        #else
+        macDetail
+        #endif
+    }
+
+    #if os(macOS)
+    @ViewBuilder private var macDetail: some View {
         if call.diff.isEmpty == false {
             DiffView(rows: call.diff, showAll: $showAll, style: diffStyle).clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.control))
         } else {
@@ -85,11 +94,12 @@ struct CallDetailView: View {
                 if let text = shown {
                     CodeBlockView(language: Copy.chatCodeOutput(), code: text, foldAfter: OutputLength(rawValue: lines)?.rawValue ?? AppPreferences.defaultOutputLength.rawValue, spare: 0)
                 } else {
-                    Text(call.status == .running ? Copy.chatCallRunningDots() : Copy.chatCallNoOutput()).scaledFont(11.5).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s6)
+                    Text(call.status == .running ? Copy.chatCallRunningDots() : Copy.chatCallNoOutput()).foldFont(11.5).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s6)
                 }
             }
         }
     }
+    #endif
 
     /// What the call brought, as one text: a call on a session says it in words (what was read, the message, the sessions), any other is the provider's own output.
     private var shown: String? {

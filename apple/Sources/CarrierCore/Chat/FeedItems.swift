@@ -1,5 +1,40 @@
 import Foundation
 
+/// What a run of the agent's work draws itself from: whether it is the one working now, whether an approval holds it, when the turn began.
+public struct WorkState: Equatable {
+    public let live: Bool
+    public let waiting: Bool
+    public let since: Int?
+
+    public init(live: Bool, waiting: Bool, since: Int?) {
+        self.live = live
+        self.waiting = waiting
+        self.since = since
+    }
+}
+
+/// Where the agent is at work in a conversation while a turn goes on, for the Mac's feed and the iPhone's alike: the run it works in (the last of the feed, when no message comes after it), whether an approval holds it, when the turn
+/// began, and whether it has done nothing yet that shows (the card of its work stands in the feed already, as "Thinking", so the first step takes its place unseen).
+public struct FeedWorking: Equatable {
+    public let run: String?
+    public let waiting: Bool
+    public let began: Int?
+    public let thinking: Bool
+
+    /// `feed` is what the feed shows (`visibleFeed`); `waiting` is whether an approval waits (it is not in the feed: `pendingApprovals` of the conversation's rows).
+    public init(feed: [FeedRow], times: [String: Int], waiting: Bool, busy: Bool, preparing: Bool) {
+        run = busy ? workInProgress(in: feed) : nil
+        self.waiting = waiting
+        began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { times[$0.id] }
+        if busy, preparing == false, case .user? = feed.last { thinking = true } else { thinking = false }
+    }
+
+    /// What a run of the feed draws itself from; nil for one that has nothing live in it.
+    public func state(of id: String, group: ToolGroup) -> WorkState? {
+        id == run || group.runningSubagents > 0 ? WorkState(live: id == run, waiting: waiting, since: began) : nil
+    }
+}
+
 /// One thing the iPhone's feed draws, in the order it is drawn: a row of the conversation, the preparation of a worktree under the message it belongs to, or the line that says the agent is at work.
 /// It holds everything its view draws from, so the feed can tell by `==` which items changed and draw only those.
 public struct FeedItem: Identifiable, Equatable {
@@ -20,14 +55,24 @@ public struct FeedItem: Identifiable, Equatable {
     public var agent: String
     /// Whether this is the stopped or failed turn the person can still act on: Continue and Try again show only there.
     public var offersWayOut: Bool
+    /// What a run that works now draws itself from; nil for any other row. A run that works has no steps in its row: its cell reads them from the model's rows (`ConversationModel.rows`), so a step the agent takes does not make the cell draw
+    /// and measure itself again when the card's height does not change.
+    public var work: WorkState?
 
-    public init(id: String, content: Content, time: Int? = nil, summary: TurnSummary? = nil, agent: String = "", offersWayOut: Bool = false) {
-        (self.id, self.content, self.time, self.summary, self.agent, self.offersWayOut) = (id, content, time, summary, agent, offersWayOut)
+    public init(id: String, content: Content, time: Int? = nil, summary: TurnSummary? = nil, agent: String = "", offersWayOut: Bool = false, work: WorkState? = nil) {
+        (self.id, self.content, self.time, self.summary, self.agent, self.offersWayOut, self.work) = (id, content, time, summary, agent, offersWayOut, work)
     }
+
+    /// The id of the card of the agent's work between sending and its first step.
+    public static let thinkingId = "thinking"
+
+    /// What is at the end only while the agent has the turn and is no message to count from or to be kept where it was: the working line and the thinking card.
+    public var comesAndGoes: Bool { content == .working || id == Self.thinkingId }
 }
 
 /// The items of the feed for a conversation's rows: what `visibleFeed` leaves, with the closing line of a turn folded into its answer, each preparation where it stands (`preparationGroupPlace`), and the line
-/// of the agent at work at the end. The runs of steps stay in the feed as rows (the iPhone draws each as a line), whatever the Mac's tool setting is.
+/// of the agent at work at the end: the card of its work when it has done nothing yet that shows, a line when it has the turn and no run is there to say so. The runs of steps stay in the feed as rows, whatever the Mac's tool setting is;
+/// the one that works now carries its `work`.
 public func feedItems(
     rows: [FeedRow], groups: [PreparationGroup], times: [String: Int], agent: String, busy: Bool, preparing: Bool, waiting: Bool, takesMessages: Bool, refused: Bool
 ) -> [FeedItem] {
@@ -35,24 +80,34 @@ public func feedItems(
     let open = openOutcome(rows)
     let agents = rowAgents(feed, now: agent)
     let places = groups.map { (group: $0, place: preparationGroupPlace(of: $0, in: feed)) }
+    let working = FeedWorking(feed: feed, times: times, waiting: waiting, busy: busy, preparing: preparing)
     func item(_ group: PreparationGroup) -> FeedItem { FeedItem(id: "preparation-\(group.id)", content: .preparation(group)) }
     var items = places.filter { $0.place == .top }.map { item($0.group) }
     for row in feed {
+        var shown = row
+        var work: WorkState?
+        if case .tools(let id, let group) = row, let state = working.state(of: id, group: group) {
+            work = state
+            shown = .tools(id: id, ToolGroup(calls: []))
+        }
         items.append(FeedItem(
-            id: row.id, content: .row(row), time: times[row.id], summary: closing[row.id], agent: agents[row.id] ?? agent,
-            offersWayOut: row.id == open && refused == false && takesMessages
+            id: row.id, content: .row(shown), time: times[row.id], summary: closing[row.id], agent: agents[row.id] ?? agent,
+            offersWayOut: row.id == open && refused == false && takesMessages, work: work
         ))
         items += places.filter { $0.place == .after(row.id) }.map { item($0.group) }
     }
-    if busy, preparing == false, waiting == false, showsWorking(after: feed.last) { items.append(FeedItem(id: "working", content: .working)) }
+    if working.thinking {
+        items.append(FeedItem(id: FeedItem.thinkingId, content: .row(.tools(id: FeedItem.thinkingId, ToolGroup(calls: []))), work: WorkState(live: true, waiting: working.waiting, since: working.began)))
+    } else if busy, preparing == false, working.waiting == false, showsWorking(after: feed.last) {
+        items.append(FeedItem(id: "working", content: .working))
+    }
     return items
 }
 
-/// Whether the line of the agent at work stands at the end: not while the answer being written shows its own cursor, nor over a run of steps that is going on and says so itself.
+/// Whether the line of the agent at work stands at the end: not while the answer being written shows its own cursor, nor over a run of steps, which is live and says what the agent does.
 private func showsWorking(after last: FeedRow?) -> Bool {
     switch last {
-    case .agent(_, _, true)?: false
-    case .tools(_, let group)?: group.isWorking == false
+    case .agent(_, _, true)?, .tools?: false
     default: true
     }
 }

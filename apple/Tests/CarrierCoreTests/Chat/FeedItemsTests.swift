@@ -36,16 +36,41 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
         #expect(items(rows + [.user(id: "u2", text: "again")]).allSatisfy { $0.offersWayOut == false })
     }
 
-    @Test("the working line comes at the end while the agent has the turn and nothing of it shows")
+    @Test("the thinking card stands at the end between the message and its first step, the working line when no run is there to say so")
     func workingLine() {
         let user: FeedRow = .user(id: "u1", text: "hi")
-        #expect(items([user], busy: true).last?.content == .working)
-        #expect(items([user], busy: false).last?.content != .working)
-        #expect(items([user], busy: true, preparing: true).contains { $0.content == .working } == false)
-        #expect(items([user], busy: true, waiting: true).contains { $0.content == .working } == false)
+        let thinking = items([user], busy: true).last
+        #expect(thinking?.id == FeedItem.thinkingId)
+        #expect(thinking?.work == WorkState(live: true, waiting: false, since: nil))
+        #expect(thinking?.comesAndGoes == true)
+        #expect(items([user], busy: false).last?.id == "u1")
+        #expect(items([user], busy: true, preparing: true).contains { $0.comesAndGoes } == false)
+        // an approval that waits says so on the card
+        #expect(items([user], busy: true, waiting: true).last?.work?.waiting == true)
         // the answer being written has its own cursor
-        #expect(items([user, .agent(id: "a1", text: "he", inProgress: true)], busy: true).contains { $0.content == .working } == false)
+        #expect(items([user, .agent(id: "a1", text: "he", inProgress: true)], busy: true).contains { $0.comesAndGoes } == false)
         #expect(items([user, .agent(id: "a1", text: "hello", inProgress: false)], busy: true).last?.content == .working)
+        #expect(items([user, .agent(id: "a1", text: "hello", inProgress: false)], busy: true, waiting: true).contains { $0.comesAndGoes } == false)
+    }
+
+    @Test("the run the agent works in carries what it draws itself from, and no other row does")
+    func liveRun() {
+        let first = ToolGroup(calls: [], thoughts: [Thought(id: "x", text: "hm", at: 1, before: 0)])
+        let rows: [FeedRow] = [
+            .user(id: "u1", text: "hi"), .tools(id: "t1", first), .agent(id: "a1", text: "done", inProgress: false), .user(id: "u2", text: "again"), .tools(id: "t2", first),
+        ]
+        let times = ["u1": 1000, "u2": 5000]
+        let made = items(rows, busy: true, times: times)
+        #expect(made.first { $0.id == "t2" }?.work == WorkState(live: true, waiting: false, since: 5000))
+        #expect(made.filter { $0.work != nil }.map(\.id) == ["t2"])
+        // its steps are read from the model, not carried: a step that comes does not change the item
+        #expect(made.first { $0.id == "t2" }?.content == .row(.tools(id: "t2", ToolGroup(calls: []))))
+        #expect(made.first { $0.id == "t1" }?.content == .row(.tools(id: "t1", first)))
+        // a run with an approval held says it waits, and no thinking card is added over a run
+        #expect(items(rows, busy: true, waiting: true, times: times).first { $0.id == "t2" }?.work?.waiting == true)
+        #expect(made.contains { $0.comesAndGoes } == false)
+        // the turn over, nothing is live
+        #expect(items(rows, busy: false, times: times).allSatisfy { $0.work == nil })
     }
 
     @Test("a preparation stands under the first message, a fork's at the top")
@@ -88,4 +113,37 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
 
 @Test func plainTextDropsTheInlineMarksAndKeepsTheLines() {
     #expect(plainText(of: "a **bold** [link](https://example.com) and `code`\nnext") == "a bold link and code\nnext")
+}
+
+@Suite("What a subagent did, for the iPhone to open it") struct SubagentInsideTests {
+    private func subagent(_ events: [ChatEvent], working: Bool = true) -> Subagent? {
+        for case .tools(_, let group) in chatFeed(events, working: working) { return group.subagents.first }
+        return nil
+    }
+
+    private let launched: [ChatEvent] = [
+        ChatEvent(id: 1, at: 100, kind: "tool_start", callId: "c1", tool: "Agent", arg: "{\"description\":\"Explore\"}"),
+        ChatEvent(id: 2, at: 110, kind: "task", text: "Explore", callId: "c1", taskId: "t1", state: "started", agentType: "Explore"),
+        ChatEvent(id: 3, at: 200, kind: "reasoning", text: " Where is it? ", parentCallId: "c1"),
+        ChatEvent(id: 4, at: 300, kind: "tool_start", callId: "s1", tool: "Read", arg: "a.ts", parentCallId: "c1"),
+        ChatEvent(id: 5, at: 400, kind: "tool_end", callId: "s1", tool: "Read", output: ["x"], status: "ok", parentCallId: "c1"),
+        ChatEvent(id: 6, at: 500, kind: "tool_start", callId: "s2", tool: "Bash", arg: "pnpm test", parentCallId: "c1"),
+    ]
+
+    @Test("its calls and thoughts come in the order they happened, each call with its end")
+    func steps() {
+        let inside = subagent(launched)?.inside
+        #expect(inside?.steps.map(\.id) == ["e3", "s1", "s2"])
+        #expect(inside?.calls.map(\.status) == [.ok, .running])
+        #expect(inside?.calls.first?.output == ["x"])
+        #expect(inside?.thoughts.first?.text == "Where is it?")
+    }
+
+    @Test("a call that never ended in a subagent that has was stopped, not going on")
+    func stopped() {
+        let ended = launched + [ChatEvent(id: 7, at: 600, kind: "task", callId: "c1", taskId: "t1", state: "completed")]
+        #expect(subagent(ended)?.inside.calls.map(\.status) == [.ok, .stopped])
+        // the host that ran it is gone: the session does not work and the subagent never ended
+        #expect(subagent(launched, working: false)?.inside.calls.map(\.status) == [.ok, .stopped])
+    }
 }

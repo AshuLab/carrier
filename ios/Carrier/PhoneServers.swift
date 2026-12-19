@@ -102,6 +102,12 @@ struct FixtureScript {
     private(set) var feedScroll: CGFloat?
     /// `--fixture-feed-up <points>` scrolls the open session's feed up by that much, once it is open (and leaves it there), to see what the feed does under a person who is reading above the end.
     private(set) var feedUp: CGFloat?
+    /// `--fixture-feed-open <runs|steps|n>` opens the runs of the agent's work in the open session's feed with no tapping: `runs` every run, `steps` every run and each of its steps (a subagent's too), a number only that run (counted from the start, 1 is the first) and its steps.
+    private(set) var feedOpen: String?
+    /// `--fixture-feed-open-after <ms>` opens them that long after the feed is up, as a tap does (the row is the touched one, and the change is animated), and logs where the row and the one under it were, frame by frame (`FEED toggle`).
+    private(set) var feedOpenAfter: Int?
+    /// `--fixture-feed-and-back` folds them again two seconds after, as a second tap does.
+    private(set) var feedBack = false
     /// `--fixture-focus` gives the chat's message box the keyboard and `--fixture-draft <words>` writes into it, so the feed's end can be watched as the keyboard comes and the box grows, with no tapping.
     private(set) var chatFocus = false
     private(set) var chatDraft: String?
@@ -130,6 +136,9 @@ struct FixtureScript {
         folder = value("--fixture-folder")
         feedScroll = value("--fixture-feed-scroll").flatMap(Double.init).map { CGFloat($0) }
         feedUp = value("--fixture-feed-up").flatMap(Double.init).map { CGFloat($0) }
+        feedOpen = value("--fixture-feed-open")
+        feedOpenAfter = value("--fixture-feed-open-after").flatMap(Int.init)
+        feedBack = arguments.contains("--fixture-feed-and-back")
         chatFocus = arguments.contains("--fixture-focus")
         chatDraft = value("--fixture-draft")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]

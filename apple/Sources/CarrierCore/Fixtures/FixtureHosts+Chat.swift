@@ -79,6 +79,13 @@ final class FixtureChats: @unchecked Sendable {
                 chat.turn = true
                 chat.stream = ""
                 stream(of: id, every: max(step, 10))
+            } else if let work = listed["fixtureWork"] as? String {
+                // the agent's work (`FixtureConversation.work`); `live` goes on in front of whoever reads it
+                chat.events = FixtureConversation.work(work, now: Self.now())
+                if work == "live" {
+                    chat.turn = true
+                    play(of: id, FixtureConversation.live)
+                }
             } else if long != nil {
                 // idle
             } else if let kind = listed["fixtureApproval"] as? String {
@@ -131,6 +138,25 @@ final class FixtureChats: @unchecked Sendable {
         tick(0)
     }
 
+    /// The steps of a turn come one after the other, each after the time it says; the last one ends the turn.
+    private func play(of id: String, _ script: [(after: Double, fields: [String: Any])]) {
+        var delay = 1.0
+        for (index, step) in script.enumerated() {
+            delay += step.after
+            DispatchQueue.global().asyncAfter(deadline: .now() + delay) { [self] in
+                let live = lock.withLock { () -> Bool in
+                    guard var held = chats[id], held.turn else { return false }
+                    held.events.append(Self.event(held.events, step.fields))
+                    if index == script.count - 1 { held.turn = false }
+                    chats[id] = held
+                    return true
+                }
+                if live, index == script.count - 1 { update(id, ["state": "idle", "lastActiveAt": Self.now()]) }
+                if live { told(id) }
+            }
+        }
+    }
+
     /// The turn closes `seconds` from now: the agent answers and the session is idle.
     private func endTurn(of id: String, after seconds: Double, reply: String = "Done. This is the answer of the fixture.") {
         DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [self] in
@@ -178,7 +204,8 @@ final class FixtureChats: @unchecked Sendable {
 
     private func events(_ requested: Int, _ id: String, _ listed: [String: Any], _ request: [String: Any]) -> String {
         let after = request["after"] as? Int ?? 0
-        let limit = min(max(request["limit"] as? Int ?? 200, 1), 200)
+        // the 200-step run comes whole in the first read: it is the one to open and scroll, not to page
+        let limit = listed["fixtureWork"] as? String == "many" ? Int.max : min(max(request["limit"] as? Int ?? 200, 1), 200)
         let held = lock.withLock { () -> Chat in
             if let held = chats[id] { return held }
             let made = chat(of: id, listed)

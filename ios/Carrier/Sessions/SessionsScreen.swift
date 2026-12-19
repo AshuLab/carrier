@@ -54,6 +54,7 @@ struct SessionsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) { screen }
+            .environment(\.openSession, { path.append($0) })
             .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
             .task { await openFixtureSession() }
             .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }

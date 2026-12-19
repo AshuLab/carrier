@@ -183,16 +183,14 @@ struct ConversationView: View {
                         return feed[index...].contains(where: { if case .agent(_, _, true) = $0 { true } else { false } }) ? nil : feed[index].id
                     }()
                     // the run the agent is working in, whether an approval holds it and when the turn began
-                    let working = model.busy ? workInProgress(in: feed) : nil
-                    let waiting = pendingApprovals(model.rows).isEmpty == false
-                    let began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { model.times[$0.id] }
+                    let working = FeedWorking(feed: feed, times: model.times, waiting: pendingApprovals(model.rows).isEmpty == false, busy: model.busy, preparing: model.preparing)
                     let agents = rowAgents(feed, now: model.agent)
                     let forks = model.offeredForks
                     let _ = Signposts.render.endInterval("conversation rows", derived, "\(feed.count) rows")
                     ForEach(feed) { row in
                         FeedRowView(
                             row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, host: model.key.host, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil && model.takesMessages,
-                            work: WorkState(live: row.id == working, waiting: waiting, since: began), forkAt: forks[row.id],
+                            work: WorkState(live: row.id == working.run, waiting: working.waiting, since: working.began), forkAt: forks[row.id],
                             // the message just sent has its tags before the host's event comes with them
                             mention: model.mentions[row.id] ?? (row.id == "outgoing" || row.id == "first-message" ? RowMention(references: model.sentTags) : nil)
                         )
@@ -201,8 +199,8 @@ struct ConversationView: View {
                         ForEach(places.filter { $0.place == .after(row.id) }, id: \.group.id) { groupView($0.group) }
                     }
                     // between Enter and the first thing the agent does: the card of its work already, so the first step takes its place unseen
-                    if model.busy, model.preparing == false, case .user = feed.last {
-                        ChatToolGroupView(id: "thinking", group: ToolGroup(calls: []), live: true, waiting: waiting, since: began, flipped: $flipped)
+                    if working.thinking {
+                        ChatToolGroupView(id: FeedItem.thinkingId, group: ToolGroup(calls: []), live: true, waiting: working.waiting, since: working.began, flipped: $flipped)
                             // gone at once when the answer or the first step takes its place: left to fade with the rows' animation it stays under the answer's first line
                             .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.linear(duration: 0.01))))
                     }

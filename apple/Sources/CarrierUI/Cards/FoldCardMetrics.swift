@@ -22,3 +22,23 @@ extension View {
         #endif
     }
 }
+
+extension View {
+    /// The size of a card's words: the Mac's own, and on the iPhone three points more, so they sit beside a message (16 pt) and are read at arm's length.
+    func foldFont(_ base: CGFloat, weight: Font.Weight? = nil) -> some View {
+        #if os(iOS) // iOS only: the card is read beside messages of 16 pt
+        scaledFont(base + 3, weight: weight)
+        #else
+        scaledFont(base, weight: weight)
+        #endif
+    }
+
+    /// The size of the code a card shows in its rows (a command, a path): as `foldFont`.
+    func foldCode(_ base: CGFloat) -> some View {
+        #if os(iOS) // iOS only: see `foldFont`
+        codeFont(base + 2)
+        #else
+        codeFont(base)
+        #endif
+    }
+}

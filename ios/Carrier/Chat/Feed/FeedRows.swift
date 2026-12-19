@@ -28,7 +28,7 @@ struct FeedItemView: View {
     @ViewBuilder private var content: some View {
         switch item.content {
         case .preparation(let group):
-            ChatPreparationView(
+            PreparationGroupView(
                 group: group, failed: actions.preparationFailed(group), refusal: group.live ? actions.preparationRefusal() : nil, retry: actions.retryPreparation, cancel: actions.cancelPreparation)
         case .working:
             HStack(spacing: Tokens.Space.s8) {
@@ -52,13 +52,12 @@ struct FeedItemView: View {
             AgentMessage(id: id, text: text, time: item.time, summary: item.summary, who: ProviderIdentityStore.shared.shortName(of: item.agent, host: host))
         case .turnEnd(_, let summary):
             Text(summary.text()).scaledFont(13).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-        case .tools(_, let group):
-            // a run of steps is one line here: its steps are drawn by the slice that follows
-            plain([group.title(), group.summary()].filter { $0.isEmpty == false }.joined(separator: " \u{00B7} "))
-        case .handedOver(_, let reach):
-            plain([reach.kindWords(), reach.firstLine].filter { $0.isEmpty == false }.joined(separator: " \u{00B7} "))
-        case .handedBack(_, let back):
-            plain(back.words())
+        case .tools(let id, let group):
+            RunRow(id: id, group: group, work: item.work, model: model)
+        case .handedOver(let id, let reach):
+            DelegationCard(reach: reach, host: host, rowId: id)
+        case .handedBack(let id, let back):
+            HandBackRow(back: back, rowId: id, arrives: item.time.map { (0..<3).contains(Date().timeIntervalSince(Date(ms: $0))) } ?? false) { AnyView(PhoneMarkdownView(text: $0, key: "\(id)/answer")) }
         case .approval:
             EmptyView() // over the message box, never in the feed
         case .decided(_, let text, let allow):
@@ -87,10 +86,6 @@ struct FeedItemView: View {
         case .stopped:
             ContextCutDivider(glyph: .stopFilled, title: Copy.chatStoppedTurn(), tint: .orange, action: item.offersWayOut ? CutAction(glyph: .playFilled, title: Copy.chatContinue(), run: actions.continueTurn) : nil)
         }
-    }
-
-    private func plain(_ words: String) -> some View {
-        Text(words).scaledFont(14).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -287,5 +282,27 @@ private struct MessageFooter: View {
             try? await Task.sleep(for: .seconds(1.5))
             copied = false
         }
+    }
+}
+
+/// A run of the agent's steps: the Mac's card, with what is open in it kept in `FeedOpened`, outside the cell (cells are reused). It is its own view so that opening a step evaluates the runs and no other row.
+private struct RunRow: View {
+    let id: String
+    let group: ToolGroup
+    let work: WorkState?
+    let model: ConversationModel
+    @Environment(\.feedOpened) private var opened
+
+    var body: some View {
+        // a run that works carries no steps: they are read here, from the model, so a step does not draw the cell again (and measure it, when the card's height is the same)
+        let steps = work == nil ? group : currentGroup
+        ChatToolGroupView(
+            id: id, group: steps, live: work?.live == true || steps.runningSubagents > 0, waiting: work?.waiting ?? false, since: work?.since,
+            flipped: Binding(get: { opened.keys(of: id) }, set: { opened.replace(row: id, with: $0) }))
+    }
+
+    private var currentGroup: ToolGroup {
+        for case .tools(let rowId, let group) in model.rows where rowId == id { return group }
+        return group
     }
 }

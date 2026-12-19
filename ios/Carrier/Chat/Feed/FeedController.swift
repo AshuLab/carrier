@@ -51,6 +51,10 @@ import UIKit
         collection.isPrefetchingEnabled = true
         collection.selfSizingInvalidation = .enabledIncludingConstraints
         collection.afterLayout = { [unowned self] in stickIfFollowing() }
+        let watcher = FeedTouchWatcher()
+        watcher.began = { [unowned self] point in touched(at: point) }
+        collection.addGestureRecognizer(watcher)
+        layout.touchedResized = { [unowned self] in following = false }
         view = collection
     }
 
@@ -110,7 +114,7 @@ import UIKit
         // what the person looks at: the first row on screen, and how far under the top of the screen it starts
         let anchor = anchorRow()
         // the person sent a message: they are at the end of it, wherever they were reading
-        if let last = new.last(where: { $0.content != .working }), items[last.id] == nil, case .row(.user) = last.content { following = true }
+        if let last = new.last(where: { $0.comesAndGoes == false }), items[last.id] == nil, case .row(.user) = last.content { following = true }
         let changed = new.filter { items[$0.id] != nil && items[$0.id] != $0 }.compactMap { row in order.firstIndex(of: row.id).map { (row.id, $0) } }
         let difference = ids.difference(from: order)
         let removals = difference.compactMap { change -> IndexPath? in if case .remove(let offset, _, _) = change { IndexPath(item: offset, section: 0) } else { nil } }
@@ -138,6 +142,14 @@ import UIKit
         reportEnd()
         if collection.contentOffset.y < collection.bounds.height { report.nearTop?() }
     }
+
+    /// A finger came down at `point`: the row there is the one whose change of height, a moment after, is the person's own (`FeedLayout.touched`).
+    func touched(at point: CGPoint) {
+        guard let path = collection.indexPathForItem(at: point), path.item < order.count else { return }
+        touched(row: order[path.item])
+    }
+
+    func touched(row id: String) { layout.touched = (id, CACurrentMediaTime()) }
 
     /// Where a row's top is from the top of what the person sees, for the meter.
     func distance(of id: String) -> CGFloat? {
@@ -247,7 +259,8 @@ import UIKit
         switch item.content {
         case .row(.user(_, let text)): return 28 + lines(text) * 22
         case .row(.agent(_, let text, _)): return 56 + lines(text) * 24
-        case .row(.tools), .row(.line), .row(.handedOver), .row(.handedBack), .row(.turnEnd), .row(.decided): return 30
+        case .row(.tools), .row(.handedOver), .row(.handedBack): return 56
+        case .row(.line), .row(.turnEnd), .row(.decided): return 30
         case .row: return 70
         case .preparation: return 120
         case .working: return 32

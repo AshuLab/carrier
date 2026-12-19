@@ -14,6 +14,15 @@ import SwiftUI
     public func set(_ id: String, open: Bool) {
         if open { ids.insert(id) } else { ids.remove(id) }
     }
+
+    /// What is open in one row of the feed: its own id and the ones under it (`flippedKeys`), for a card that keeps its state as a set of keys.
+    public func keys(of row: String) -> Set<String> { flippedKeys(of: row, in: ids) }
+
+    /// A row's keys as the card made them: what was open in it and is not in `keys` is closed.
+    public func replace(row: String, with keys: Set<String>) {
+        ids.subtract(flippedKeys(of: row, in: ids))
+        ids.formUnion(keys)
+    }
 }
 
 extension EnvironmentValues {

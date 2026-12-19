@@ -51,7 +51,7 @@ public struct HandBackRow: View {
                 case .needsYou:
                     VStack(alignment: .leading, spacing: Tokens.Space.s4) {
                         Text(Copy.chatDelegationAsks()).sectionLabel()
-                        Text(back.answer).codeFont(11.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        Text(back.answer).foldCode(11.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -98,7 +98,7 @@ public struct HandBackRow: View {
     private func note(_ words: String, icon: AppIcon?, color: Color) -> some View {
         HStack(spacing: Tokens.Space.s4) {
             if let icon { Glyph(icon, size: 11, bold: true) }
-            Text(words).scaledFont(11.5)
+            Text(words).foldFont(11.5)
         }
         .foregroundStyle(color)
         .accessibilityElement(children: .combine)

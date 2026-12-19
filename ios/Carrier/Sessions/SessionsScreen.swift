@@ -3,20 +3,21 @@ import CarrierUI
 import SwiftUI
 
 /// The sessions of every server, by the Mac sidebar's rules (`SessionsList`): By host with two or more servers, the pinned on top, the filter and the sort in a sheet, the search in the bar, and the Snoozed and Archive
-/// views at the foot. A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. It is the root of the sessions' navigation: its server button and its sheet are the shell's (`SessionsPlaceholder`).
+/// views at the foot. A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. It is where the app opens with a server added: the root of the sessions' navigation, with the server icon that opens the Servers view.
 /// The list is a native `List`, so it reuses its rows while it scrolls however many sessions there are, and nothing here polls: what changes comes from the servers' change notices.
 struct SessionsScreen: View {
     let servers: PhoneServers
-    let showServers: () -> Void
+    @State private var showServers = false
+    /// The server whose page the Servers view opens on, from a host's "View server"; nil opens the list of servers.
+    @State private var serverToOpen: String?
     @State private var list: SessionsList
     @State private var filtering = false
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
 
-    init(servers: PhoneServers, showServers: @escaping () -> Void) {
+    init(servers: PhoneServers) {
         self.servers = servers
-        self.showServers = showServers
         _list = State(initialValue: SessionsList(connections: servers.connections, store: servers.sidebarStore))
     }
 
@@ -24,7 +25,18 @@ struct SessionsScreen: View {
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
+    private func openServers(_ id: String? = nil) {
+        serverToOpen = id
+        showServers = true
+    }
+
     var body: some View {
+        NavigationStack { screen }
+            .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
+            .sheet(isPresented: $showServers) { ServersView(servers: servers, opening: serverToOpen).themed() }
+    }
+
+    private var screen: some View {
         // one timeline for the whole list: the ages are read again each minute, and not at all while nobody looks
         TickingTimeline(every: 60) { context in
             content(now: context.date)
@@ -34,6 +46,10 @@ struct SessionsScreen: View {
         .searchable(text: $list.query, prompt: Copy.sessionsSearch())
         .searchToolbarBehavior(.minimize)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { openServers() } label: { Glyph(.server, size: 18) }
+                    .accessibilityLabel(Copy.phoneServersLabel())
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { filtering = true } label: {
                     Image(systemName: list.filter.count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
@@ -44,8 +60,8 @@ struct SessionsScreen: View {
         }
         .navigationDestination(for: Folder.self) { folder in
             switch folder {
-            case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, showServers: showServers)
-            case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, showServers: showServers)
+            case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, showServers: { openServers() })
+            case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, showServers: { openServers() })
             }
         }
         .sheet(isPresented: $filtering) {
@@ -111,8 +127,8 @@ struct SessionsScreen: View {
             section: section, color: servers.hostColors[section.host.id],
             fold: { withAnimation(.smooth(duration: 0.25)) { list.fold(section.id) } },
             reconnect: { Task { await servers.connections.connection(for: section.id)?.check() } },
-            viewServer: showServers,
-            hide: { withAnimation(.smooth(duration: 0.25)) { list.hide(section.id) } })
+            viewServer: { openServers(section.id) },
+            hide: { list.hide(section.id) })
         if let first = section.groups.first {
             Section {
                 rows(first.rows, showsWorkspace: false, showsHost: false, now: now)
@@ -180,7 +196,7 @@ struct SessionsScreen: View {
                 HStack {
                     Text(Copy.hostHiddenCount(count: list.sidebar.hidden.count)).foregroundStyle(.secondary)
                     Spacer()
-                    Button(Copy.hostShowHidden()) { withAnimation(.smooth(duration: 0.25)) { list.sidebar.hidden.forEach { list.show(host: $0.id) } } }
+                    Button(Copy.hostShowHidden()) { list.sidebar.hidden.forEach { list.show(host: $0.id) } }
                         .buttonStyle(.borderless)
                 }
                 .scaledFont(14)

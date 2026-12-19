@@ -83,7 +83,7 @@ public struct HostSessions: Equatable {
         connections.shown.map { connection in
             let held = state(of: connection)
             return HostLabel(
-                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt
+                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt, hidden: connection.isHidden
             )
         }
     }

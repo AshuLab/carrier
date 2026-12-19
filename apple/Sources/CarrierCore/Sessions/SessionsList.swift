@@ -30,8 +30,9 @@ public struct SessionQuestion: Identifiable {
     public private(set) var archivedCount = 0
     /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
     public private(set) var reading = true
-    /// What the person has hidden from the list and folded: kept on the device, by server id.
-    public private(set) var hidden: Set<String>
+    /// The servers the person hid from the list (`ServerRecord.hidden`, the Servers view's "Hide from Sessions"), by server id; their sessions are left out.
+    public var hidden: Set<String> { Set(hosts.filter(\.hidden).map(\.id)) }
+    /// What the person has folded: kept on the device, by server id.
     public private(set) var folded: Set<String>
 
     /// What the filter keeps, shared by the list and the search while the app runs and not kept between launches.
@@ -45,6 +46,7 @@ public struct SessionQuestion: Identifiable {
 
     @ObservationIgnored private let actions: SessionActions
     @ObservationIgnored private let store: SidebarStore
+    @ObservationIgnored private let setHidden: @MainActor (String, Bool) -> Void
     @ObservationIgnored private let clock: @MainActor () -> Date
     /// Each server's list as it gave it, with the marks its sessions carry; a server is here once it answered a list.
     @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
@@ -56,11 +58,13 @@ public struct SessionQuestion: Identifiable {
     @ObservationIgnored private var wake: Task<Void, Never>?
     @ObservationIgnored private var feed: Task<Void, Never>?
 
-    public init(actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }) {
+    public init(
+        actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }, hiding: @escaping @MainActor (String, Bool) -> Void = { _, _ in }
+    ) {
         self.actions = actions
         self.store = store
         self.clock = clock
-        hidden = store.hiddenHosts
+        setHidden = hiding
         folded = store.foldedHosts
         actions.archivingChanged = { [weak self] in Task { @MainActor in self?.refresh() } }
     }
@@ -69,7 +73,7 @@ public struct SessionQuestion: Identifiable {
     public convenience init(connections: HostConnections, store: SidebarStore = SidebarStore()) {
         let actions = SessionActions(hosts: { connections.client(for: $0) })
         actions.changed = { key in Task { @MainActor in connections.client(for: key)?.refreshSessions(archived: true) } }
-        self.init(actions: actions, store: store)
+        self.init(actions: actions, store: store, hiding: { connections.setHidden($1, forHost: $0) })
     }
 
     // MARK: - What brings the sessions
@@ -110,7 +114,6 @@ public struct SessionQuestion: Identifiable {
         hosts = labels
         // a server that left takes what the person kept of it with it
         let present = Set(labels.map(\.id))
-        if hidden.isSubset(of: present) == false { hidden.formIntersection(present); store.hiddenHosts = hidden }
         if folded.isSubset(of: present) == false { folded.formIntersection(present); store.foldedHosts = folded }
         // a host ticked in the filter that is gone, or the only one left, means nothing now
         let kept = filter.keeping(hosts: labels)
@@ -133,17 +136,10 @@ public struct SessionQuestion: Identifiable {
         refresh()
     }
 
-    public func hide(_ host: String) {
-        hidden.insert(host)
-        store.hiddenHosts = hidden
-        refresh()
-    }
+    /// Hides a server from the list: the registry keeps it, so the Servers view says the same.
+    public func hide(_ host: String) { setHidden(host, true) }
 
-    public func show(host: String) {
-        hidden.remove(host)
-        store.hiddenHosts = hidden
-        refresh()
-    }
+    public func show(host: String) { setHidden(host, false) }
 
     // MARK: - What the person does to a session
 

@@ -30,6 +30,8 @@ final class HostAddress: Sendable {
     public private(set) var choice: ServerChoice
     /// What the host answered; `reading` until it has.
     public private(set) var reach = HostReach.reading
+    /// When the host stopped answering, having answered before in this run (to the second read that missed): what "Not answering · 2 m ago" counts from. Nil while it has not answered yet, and it is not touched while the host answers.
+    public private(set) var answeredAt: Date?
     /// The sessions as of the last read, with `stale` set when the host did not answer that time; nil until the first read.
     public private(set) var sessions: SessionsUpdate?
     /// The id the host's server says in `hostInfo` (the one of its `GET /info`), read when it connects and again on the slow safety read while it is nil; This Mac's too. Nil while it is not said:
@@ -86,6 +88,11 @@ final class HostAddress: Sendable {
         if case .remote(let record) = choice { record.icon } else { .carrier }
     }
 
+    /// The person hid this server from the sessions' list (`ServerRecord.hidden`); This Mac cannot be hidden here.
+    public var isHidden: Bool {
+        if case .remote(let record) = choice { record.hidden } else { false }
+    }
+
     /// Whether `start` was called and `stop` was not.
     public var isStarted: Bool { started }
 
@@ -131,6 +138,7 @@ final class HostAddress: Sendable {
     /// Looks at the host again now, showing it as being read meanwhile: what Check again asks. The host answers a list, so this is a real round trip and not the hello kept from before.
     public func check() async {
         let target = address.current
+        if reach.answers { answeredAt = Date() }
         reach = .reading
         let answer = await look()
         guard target == address.current else { return }
@@ -160,6 +168,7 @@ final class HostAddress: Sendable {
         reach = .reading
         sessions = nil
         serverId = nil
+        answeredAt = nil
         offers = nil
         offersReadAt = nil
         usage.forget()
@@ -180,6 +189,7 @@ final class HostAddress: Sendable {
         let before = reach
         sessions = update
         if update.stale {
+            if before.answers { answeredAt = Date() }
             reach = update.miss ?? .unreachable
         } else {
             var version: String?

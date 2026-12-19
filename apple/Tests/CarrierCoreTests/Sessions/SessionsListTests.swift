@@ -65,10 +65,22 @@ private final class MarkHost: SessionsHost, @unchecked Sendable {
 
 @MainActor private final class Clock { var now = epoch }
 
+/// The registry's side of hiding a server: the label changes as `AllSessions.labels` would after `ServerRegistry.setHidden`.
+@MainActor private final class Labels {
+    var all: [HostLabel] = []
+    var list: SessionsList?
+    func hide(_ id: String, _ hidden: Bool) {
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        all[index].hidden = hidden
+        list?.setHosts(all)
+    }
+}
+
 @MainActor private struct Rig {
     let list: SessionsList
     let servers: [String: MarkHost]
     let clock = Clock()
+    let labels = Labels()
     private let suite = "carrier-test-\(UUID().uuidString)"
 
     init(_ ids: [String] = [studioId, boxId]) {
@@ -76,11 +88,14 @@ private final class MarkHost: SessionsHost, @unchecked Sendable {
         let clock = clock
         let defaults = UserDefaults(suiteName: suite)!
         list = SessionsList(
-            actions: SessionActions(hosts: { servers[$0.host] }, preferences: AppPreferences(defaults: defaults), log: { _ in }), store: SidebarStore(defaults: defaults), clock: { clock.now })
+            actions: SessionActions(hosts: { servers[$0.host] }, preferences: AppPreferences(defaults: defaults), log: { _ in }), store: SidebarStore(defaults: defaults), clock: { clock.now },
+            hiding: { [labels] id, hidden in labels.hide(id, hidden) })
+        labels.list = list
         self.servers = servers
     }
 
     func answer(_ labels: [HostLabel], _ rows: [String: [SessionRow]]) {
+        self.labels.all = labels
         list.setHosts(labels)
         for (host, held) in rows { list.adopt(change(host, held)) }
     }
@@ -167,7 +182,22 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     #expect(rig.list.found.groups.isEmpty)
 }
 
-@MainActor @Test func hidingAServerTakesItOutOfTheListAndShowingBringsItBackAndItIsKept() {
+@MainActor @Test func aServerHiddenInTheServersViewLeavesTheListAndTheHostMenuAgreesWithIt() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId)]])
+    // "Hide from Sessions" on the server's page: the label says hidden, and the sessions leave the list, the counts and the search
+    rig.labels.hide(boxId, true)
+    #expect(rig.list.hidden == [boxId] && rig.list.rows.map(\.id) == ["s1"] && rig.list.sidebar.hidden.map(\.id) == [boxId])
+    rig.list.query = "b1"
+    #expect(rig.list.found.groups.isEmpty)
+    rig.list.query = ""
+    // the host's menu shows it again through the same call
+    rig.list.show(host: boxId)
+    #expect(rig.list.hidden.isEmpty && Set(rig.list.rows.map(\.id)) == ["s1", "b1"])
+}
+
+@MainActor @Test func hidingAServerTakesItOutOfTheListAndShowingBringsItBack() {
     let rig = Rig()
     defer { rig.clean() }
     rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId)]])

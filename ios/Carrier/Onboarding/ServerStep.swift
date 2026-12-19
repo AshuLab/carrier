@@ -22,6 +22,8 @@ struct ServerGlyph: View {
 struct ServerStep: View {
     @Bindable var model: ServerEntryModel
     let servers: PhoneServers
+    /// The onboarding's step says what the step is; the Servers view's + has the title in its bar.
+    var heading = true
     let scan: () -> Void
     @FocusState private var focus: Field?
     @Environment(\.openURL) private var openURL
@@ -33,7 +35,7 @@ struct ServerStep: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: Tokens.Space.s20) {
-                OnboardingHeading(title: Copy.phoneServerTitle(), lead: Copy.phoneServerLead())
+                if heading { OnboardingHeading(title: Copy.phoneServerTitle(), lead: Copy.phoneServerLead()) }
                 scanButton
                 if let problem = model.scanProblem { scanLine(problem) }
                 fields

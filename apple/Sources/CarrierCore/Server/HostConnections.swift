@@ -79,6 +79,11 @@ import Observation
     /// The client of the host `id`, bound to that host: what a session action, a chat or a New session is given for its host.
     public func host(for id: String) -> SessionsClient? { connection(for: id)?.client }
 
+    /// Hides a server from the sessions' list or shows it again, as the Servers view does; This Mac and a host the registry does not list are ignored.
+    public func setHidden(_ hidden: Bool, forHost id: String) {
+        if case .remote(let record)? = connection(for: id)?.choice { registry.setHidden(hidden, for: record) }
+    }
+
     /// The client of the host that owns a session, bound to that host; nil when that host is gone. What a session action is given, in the step that routes them (docs/adr/server/0077).
     public func client(for key: SessionKey) -> SessionsClient? { host(for: key.host) }
 

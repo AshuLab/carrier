@@ -163,10 +163,28 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     defer { hosts.stop() }
     let casa = try #require(hosts.connection(for: record.id.uuidString))
     #expect(await until { casa.reach == .connected(version: "0.27.0") })
+    #expect(casa.answeredAt == nil)
     server.stop()
     #expect(await until { casa.reach == .unreachable })
     // the last sessions stay, marked as not read this time
     #expect(casa.sessions?.stale == true && casa.sessions?.active.map(\.id) == ["a"])
+    // the Servers view counts "not answering" from when it stopped
+    let stopped = try #require(casa.answeredAt)
+    #expect(abs(stopped.timeIntervalSinceNow) < 30)
+}
+
+@MainActor @Test func aServerHiddenFromSessionsSaysSoOnItsConnectionAndThisMacNever() throws {
+    let registry = registry()
+    let hosts = connections(registry)
+    let record = try registry.add(name: "Casa", address: "ws://127.0.0.1:1", token: "")
+    let casa = try #require(hosts.connection(for: record.id.uuidString))
+    #expect(casa.isHidden == false && hosts.thisMac.isHidden == false)
+    registry.setHidden(true, for: record)
+    #expect(casa.isHidden && hosts.thisMac.isHidden == false)
+    // it stays connected and listed: hiding is for the sessions' list to read
+    #expect(hosts.connections.count == 2)
+    registry.setHidden(false, for: record)
+    #expect(casa.isHidden == false)
 }
 
 // Add, edit, remove.

@@ -329,7 +329,19 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     let file = CarrierPlaces(folder: server.home).sessionsConfig
     // nothing set: the defaults are in, and the Sessions page and a draft start from them
     let first = try await host.sessionsSettings()
-    #expect(first.defaults == SessionsDefaults() && first.ages == SessionAges() && first.idleClose == .tenMinutes)
+    #expect(first.defaults == SessionsDefaults() && first.ages == SessionAges() && first.idleClose == .tenMinutes && first.scratchAges == .scratchDefaults)
+    // the scratch pair is its own: saved and read back, refused with the host's words when delete is not greater, and the other pair does not judge it
+    _ = try await host.editSessionsSettings(.scratchAges(SessionAges(archive: .days(20), delete: .days(25))))
+    #expect(try await host.sessionsSettings().scratchAges == SessionAges(archive: .days(20), delete: .days(25)))
+    let scratchBefore = try Data(contentsOf: URL(fileURLWithPath: file))
+    do {
+        _ = try await host.editSessionsSettings(.scratchAges(SessionAges(archive: .days(9), delete: .days(9))))
+        Issue.record("a scratch delete age that is not greater was saved")
+    } catch ControlError.remote(let refusal) {
+        #expect(refusal.code == "config.problem" && refusal.params["path"] == .string("scratchDeleteAfterDays") && refusal.text == "scratchDeleteAfterDays: must be greater than scratchArchiveAfterDays")
+    }
+    #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == scratchBefore)
+    _ = try await host.editSessionsSettings(.scratchAges(.scratchDefaults))
     // what the app writes is what it reads back, and the file's other keys stay
     let start = NewSessionStart(agent: "claude", model: "opus", effort: "high", access: ["permissionMode": "plan"])
     _ = try await host.editSessionsSettings(.newSession(start, workIn: .newWorktree))

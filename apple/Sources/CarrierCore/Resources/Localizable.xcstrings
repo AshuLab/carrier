@@ -69639,6 +69639,74 @@
         }
       }
     },
+    "sessionsSettingsScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scratch sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones en borrador"
+          }
+        }
+      }
+    },
+    "sessionsSettingsScratchArchiveAfterDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days without activity before a scratch session is archived"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días sin actividad antes de archivar una sesión en borrador"
+          }
+        }
+      }
+    },
+    "sessionsSettingsScratchDeleteAfterDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days without activity before an archived scratch session is deleted, with its folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días sin actividad antes de eliminar una sesión en borrador archivada, con su carpeta"
+          }
+        }
+      }
+    },
+    "sessionsSettingsScratchFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A scratch session works in a folder of its own, not a project. Deleting it removes that folder with everything in it, unsaved work included."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión en borrador trabaja en una carpeta propia, que no es un proyecto. Eliminarla borra esa carpeta con todo lo que tenga, también el trabajo sin guardar."
+          }
+        }
+      }
+    },
     "sessionsSettingsSleepAfter": {
       "extractionState": "manual",
       "localizations": {

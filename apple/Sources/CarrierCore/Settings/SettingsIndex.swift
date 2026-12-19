@@ -237,6 +237,8 @@ struct IndexBuilder {
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [
                     ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsDeleteAfterDetail"),
+                ]) + page(.sessions, "scratch-sessions", "sessionsSettingsScratch", [
+                    ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsScratchArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsScratchDeleteAfterDetail"),
                 ])
         case .projects:
             // the list and each project's screen are per-project, so their rows are not statically indexed: the page is found by its name and its line

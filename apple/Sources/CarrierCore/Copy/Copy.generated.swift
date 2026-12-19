@@ -2376,6 +2376,22 @@ public enum Copy {
         String(localized: "sessionsSettingsDeleteAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionsSettingsScratch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsScratch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsScratchFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsScratchFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsScratchArchiveAfterDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsScratchArchiveAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsScratchDeleteAfterDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsScratchDeleteAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSettingsAskBeforeDeleting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsAskBeforeDeleting", bundle: bundle ?? carrierResources, locale: locale)
     }

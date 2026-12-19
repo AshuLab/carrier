@@ -4,7 +4,7 @@ import Foundation
 // folder is a request, and Node's code writes the file. The host answers it when its hello lists `config`; otherwise `carrier config` takes the same request,
 // without its `id`, on standard input and prints the reply the socket would give, without its `id`, as one line of JSON.
 
-/// What `editSessionsSettings` changes in `sessions.json`: the keys of the two ages, `worktreeStart`, `idleCloseMinutes` and `newSession`; a value equal to its default is removed from the file.
+/// What `editSessionsSettings` changes in `sessions.json`: the keys of the two ages and the two of a scratch session, `worktreeStart`, `idleCloseMinutes` and `newSession`; a value equal to its default is removed from the file.
 public struct SessionsSettingChanges: Equatable {
     public indirect enum Value: Equatable {
         case days(Int), text(String), remove
@@ -27,16 +27,25 @@ public struct SessionsSettingChanges: Equatable {
     public init(_ values: [String: Value]) { self.values = values }
 
     public static func ages(_ ages: SessionAges) -> SessionsSettingChanges {
-        func value(_ age: SessionAge, default fallback: Int) -> Value {
-            switch age {
-            case .never: .text("never")
-            case .days(let days): days == fallback ? .remove : .days(days)
-            }
-        }
-        return SessionsSettingChanges([
+        SessionsSettingChanges([
             "archiveAfterDays": value(ages.archive, default: defaultArchiveAfterDays),
             "deleteAfterDays": value(ages.delete, default: defaultDeleteAfterDays),
         ])
+    }
+
+    /// The same for a scratch session's two ages.
+    public static func scratchAges(_ ages: SessionAges) -> SessionsSettingChanges {
+        SessionsSettingChanges([
+            "scratchArchiveAfterDays": value(ages.archive, default: defaultScratchArchiveAfterDays),
+            "scratchDeleteAfterDays": value(ages.delete, default: defaultScratchDeleteAfterDays),
+        ])
+    }
+
+    private static func value(_ age: SessionAge, default fallback: Int) -> Value {
+        switch age {
+        case .never: .text("never")
+        case .days(let days): days == fallback ? .remove : .days(days)
+        }
     }
 
     public static func worktreeStart(_ start: WorktreeStart) -> SessionsSettingChanges {

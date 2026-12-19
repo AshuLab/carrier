@@ -2475,6 +2475,27 @@ describe('a scratch session', () => {
     expect(sessionIds(s)).toEqual([session.id]);
   });
 
+  test('its folder is given to no second session by the plain `open` request either', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await expect(s.sessions.open({ folder: join(scratchDir(), session.id) })).rejects.toMatchObject({ code: 'folder.insideCarrier', params: { folder: 'sessions/scratch' } });
+    expect(sessionIds(s)).toEqual([session.id]);
+  });
+
+  test('a pass keeps the folder of a row by its name, whichever way the row spells the path, and still removes an orphan; a stray plain file is left as it is', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    s.db.update(schemaSessions).set({ folder: join(dir, 'elsewhere', 'home', 'sessions', 'scratch', session.id) }).where(eq(schemaSessions.id, session.id)).run();
+    writeFileSync(join(scratchDir(), 'stray.txt'), 'x');
+    mkdirSync(join(scratchDir(), 'orphan'));
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30 });
+    expect(existsSync(join(scratchDir(), session.id))).toBe(true);
+    expect(existsSync(join(scratchDir(), 'orphan'))).toBe(false);
+    expect(existsSync(join(scratchDir(), 'stray.txt'))).toBe(true);
+  });
+
   test('a pass removes a folder in sessions/scratch that no session points at, keeps the ones a row points at, unlinks a stray link without following it and goes on past one it cannot remove', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const s = setup();

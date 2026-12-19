@@ -10,7 +10,7 @@ const sessionsOwnFolders = (home: string) => [...engineFolders(home), sessionsPl
 // The real path of a path that may not exist yet: its nearest existing ancestor, resolved, plus the rest.
 export const realOfNearest = (path: string): string => {
   try {
-    return realpathSync(path);
+    return realpathSync.native(path); // native: it gives the case the disk has, which `realpathSync` does not on a filesystem that ignores case
   } catch {
     const parent = dirname(path);
     return parent === path ? path : join(realOfNearest(parent), basename(path));
@@ -22,7 +22,7 @@ export function checkFolder(folder: string, home: string): string {
   if (isAbsolute(folder) === false) throw new ChatRefused('folder.notAbsolute', 'The folder must be an absolute path');
   let real: string;
   try {
-    real = realpathSync(folder);
+    real = realpathSync.native(folder);
   } catch {
     throw new ChatRefused('folder.missing', 'That folder does not exist');
   }
@@ -83,7 +83,7 @@ export function checkProjectFolder(folder: string, home: string): string {
   if (isAbsolute(folder) === false) throw new ChatRefused('folder.notAbsolute', 'The folder must be an absolute path');
   let real: string;
   try {
-    real = realpathSync(folder);
+    real = realpathSync.native(folder);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     throw code === 'EACCES' || code === 'EPERM' ? new ChatRefused('folder.unreadable', 'That folder cannot be read') : new ChatRefused('folder.missing', 'That folder does not exist');

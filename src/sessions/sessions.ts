@@ -1214,7 +1214,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return openConversation(launch, { ...args, ...(nativeId !== null && { resume: nativeId }), ...(instructions !== undefined && { instructions }) });
   }
 
-  /** Removes what is in `sessions/scratch` and no row points at: a folder whose delete failed or was cut short by a crash. A link is unlinked, never followed; a failure is logged and the rest go on. */
+  /**
+   * Removes what is in `sessions/scratch` and no row points at: a folder whose delete failed or was cut short by a crash. A link is unlinked, never followed; a failure is logged and the rest go on.
+   * A row keeps an entry by its name, not by the full path, so a Carrier folder spelled another way on a later start (a link, another case) does not cost a live session its folder.
+   * A plain file is left as it is, on purpose: the server makes only folders there.
+   */
   const sweepScratch = () => {
     const root = sessionsPlacesOf(carrierHome()).scratch;
     let names: string[];
@@ -1223,10 +1227,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     } catch {
       return; // no scratch session was ever made
     }
-    const kept = new Set(db.select({ folder: sessions.folder }).from(sessions).all().map((found) => found.folder));
+    const kept = new Set(db.select({ folder: sessions.folder }).from(sessions).all().map((found) => basename(found.folder)));
     for (const name of names) {
       const path = join(root, name);
-      if (kept.has(path)) continue;
+      if (kept.has(name)) continue;
       try {
         const found = lstatSync(path);
         if (found.isSymbolicLink()) unlinkSync(path);
@@ -2474,7 +2478,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const { agent, options } = await startingWith(named, given);
       const chosen = listed().find((candidate) => candidate.name === agent);
       if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
-      const real = checkFolder(folder, carrierHome());
+      const real = checkNewSessionFolder(folder, carrierHome());
       const launch = launchOf(chosen);
       const chosenOptions = { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...options };
       const made = worktree === undefined ? undefined : await exclusive(() => createWorktree(git, real, worktree));

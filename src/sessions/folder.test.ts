@@ -1,9 +1,9 @@
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { checkFolder, checkProjectFolder, checkProjectsFolder, sameRepository, sshAliasOf } from './folder.ts';
+import { checkFolder, checkNewSessionFolder, checkProjectFolder, checkProjectsFolder, sameRepository, sshAliasOf } from './folder.ts';
 
 let base: string;
 let home: string;
@@ -37,6 +37,18 @@ test('a session may work in a scratch folder, which no project may be', () => {
   const scratch = join(home, 'sessions', 'scratch', '4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f');
   expect(checkFolder(scratch, home)).toBe(realpathSync(scratch));
   expect(() => checkProjectFolder(scratch, home)).toThrow("inside Carrier's own sessions/scratch folder");
+});
+
+test('another letter case of the scratch folder, or of the Carrier folder, is refused as the same folder on a filesystem that ignores case', (context) => {
+  const id = '4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f';
+  const shouted = join(home, 'Sessions', 'Scratch', id);
+  if (existsSync(shouted) === false) return context.skip(); // a case-sensitive filesystem: that is another path, which does not exist
+  const refusal = "inside Carrier's own sessions/scratch folder";
+  expect(() => checkNewSessionFolder(shouted, home)).toThrow(refusal);
+  expect(() => checkNewSessionFolder(join(base, 'HOME', 'sessions', 'scratch', id), home)).toThrow(refusal);
+  expect(() => checkNewSessionFolder(join(home, 'sessions', 'scratch', id), join(base, 'HOME'))).toThrow(refusal);
+  expect(() => checkProjectFolder(shouted, home)).toThrow(refusal);
+  expect(() => checkProjectsFolder(join(home, 'SESSIONS', 'SCRATCH', 'new'), home)).toThrow(refusal);
 });
 
 test("a projects folder may not exist yet, but not be relative nor lie in the engine's folder or the sessions service's own state, logs and worktrees, even through a symlink", () => {

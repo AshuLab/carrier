@@ -3,7 +3,7 @@
 Bun 1.5.0 (released 2026-12-18) compiles TypeScript to machine code at build time with `bun compile`, short for `bun build --compile --aot`.
 The feature is marked experimental in Bun's documentation: [AOT](https://bun.com/docs/compiler/aot), [how it works](https://bun.com/bun-aot-how), [compatibility](https://bun.com/docs/compiler/compatibility), [the pull request](https://github.com/oven-sh/bun/pull/45631).
 This page is what was measured on Carrier's own code, and what did not work the same.
-[ADR 0104](../adr/release/0104-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) is the decision.
+[ADR 0105](../adr/release/0105-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) is the decision.
 
 ## How it was measured
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Packs the headless server: the AOT executable of build-engine-aot.sh as one tarball for a Mac or a Linux box, with no Node needed (ADR 0105).
+# Packs the headless server: the AOT executable of build-engine-aot.sh as one tarball for a Mac or a Linux box, with no Node needed (ADR 0106).
 # Usage: scripts/pack-server.sh --platform darwin|linux --arch arm64|x64 --engine <dir> --out <file.tar.gz>
 # --engine is the folder build-engine-aot.sh made. --out names the tarball; give it as carrier-server-<version>-<platform>-<arch>.tar.gz (the release's file name).
 # It holds one folder, carrier-server-<version>/, with bin/carrier (the executable), README.txt, VERSION, LICENSE and THIRD-PARTY-NOTICES.md.

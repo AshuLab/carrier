@@ -111,7 +111,7 @@ jobs:
           # "Re-run all jobs" uploads again to a run that already has the artifact.
           overwrite: true
 
-  # The headless server: the engine as one AOT executable with no Node (ADR 0104, 0105), as a tarball for each platform and architecture.
+  # The headless server: the engine as one AOT executable with no Node (ADR 0105, 0106), as a tarball for each platform and architecture.
   # AOT builds for the machine it runs on, so each tarball is built on a runner of its kind. The Intel Mac one is built on the Apple Silicon runner, with an x64 Bun under Rosetta, the way the app's Intel build is made on that runner.
   server:
     name: Server tarball (${{ matrix.target }})

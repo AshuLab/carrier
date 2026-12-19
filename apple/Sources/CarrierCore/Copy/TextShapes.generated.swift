@@ -119,6 +119,7 @@ github.unreachable||=
 models.failed||=harness:s
 models.noAccount||=harness:s
 models.timedOut||=harness:s
+project.ambiguous||=project:s folders:s
 project.cancelled|step|clone=|fetch=|other=
 project.clone.fileInvalid||=repo:s folder:s path:s problem:s
 project.clone.folderFailed||=repo:s
@@ -127,6 +128,7 @@ project.containsProject||=other:s path:s
 project.deleteFailed||=path:s
 project.fileInvalid||=path:s problem:s
 project.fileNotWritten||=
+project.folderGone||=project:s folder:s
 project.folderIsLink||=path:s
 project.folderMissing||=path:s
 project.folderProtected||=folder:s
@@ -149,6 +151,7 @@ project.repoInvalid||=repo:s
 project.repoTaken||=repo:s
 project.sessionsConfigInvalid||=path:s problem:s
 project.timedOut|step|clone=|fetch=|other=
+project.unknown||=project:s
 providers.accountMissing||=agent:s account:s
 providers.engineNoAnswer||=
 providers.invalid||=path:s

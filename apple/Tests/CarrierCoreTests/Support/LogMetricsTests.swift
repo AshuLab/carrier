@@ -5,9 +5,6 @@ import Testing
 @Test func theLogMetricsAreTheSpecsNumbers() {
     #expect(LogMetrics.iconColumn == 12)
     #expect(LogMetrics.skillRow == 30)
-    #expect(LogMetrics.durationColumn == 44)
-    #expect(LogMetrics.statusColumn == 14)
-    #expect(LogMetrics.chevronColumn == 10)
 }
 
 @Test func theChevronTurnsInAFractionOfASecondAndNotUnderReduceMotion() {

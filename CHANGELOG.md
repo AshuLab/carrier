@@ -57,6 +57,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   A `session_wait` cut off by the end of its turn leaves the answers it had not returned as wakes, and the answer row no longer says they were read in that chat.
 - What the sessions service refuses about a provider run says "provider run", in English and Spanish, and no longer "child session" or "children".
 - The avatars of a group (the kinds of step in a tool group) open on hover with a short spring, one after the other, and what sits beside them moves with them instead of jumping.
+- The cards of the conversation that fold (a tool group, a hand-over, what came back from it, the preparation of a session and a session's result) are drawn by one component, so they open and close the same way: the card and its rows move together, and the chevron, the time and the marks are in the same places.
+  A call that failed counts as "N failed" in red text with no icon, a CI verdict that did not pass is red and not orange, and VoiceOver says Opened or Folded where it said Shows or Hides.
+  The note of a refused hand-over is under the card's line, folded or not.
 
 ## [0.36.0] - 2026-12-17
 

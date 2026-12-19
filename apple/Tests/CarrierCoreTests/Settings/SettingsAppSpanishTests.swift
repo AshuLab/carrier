@@ -126,6 +126,5 @@ private let l = spanish.locale
     call.status = .running
     #expect(callAccessibilityLabel(call, bundle: b, locale: l) == "solve:ship, en ejecución")
     let done = resultCard(SessionResult(outcome: "completed", summary: "s", verification: .init(ci: "passed", evidence: "e"), reason: nil), bundle: b, locale: l)!
-    #expect(resultAccessibilityLabel(done, open: true, bundle: b, locale: l).hasSuffix(", CI correcta, abierto"))
-    #expect(resultAccessibilityLabel(done, open: false, bundle: b, locale: l).hasSuffix(", CI correcta, cerrado"))
+    #expect(resultAccessibilityLabel(done, bundle: b, locale: l).hasSuffix(", CI correcta"))
 }

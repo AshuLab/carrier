@@ -1636,14 +1636,6 @@ public enum Copy {
         String(localized: "sessionHintOpen", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionHintEvidenceHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionHintEvidenceHide", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionHintEvidenceShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionHintEvidenceShow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionHintEarlierFold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionHintEarlierFold", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3376,14 +3368,6 @@ public enum Copy {
         String(localized: "chatToolFailedCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatToolHintHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatToolHintHide", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatToolHintShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatToolHintShow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func chatToolStep(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatToolStep \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3426,14 +3410,6 @@ public enum Copy {
 
     public static func chatCallRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatCallRunning", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatCallHintHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatCallHintHide", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatCallHintShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatCallHintShow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatCallRunningDots(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -3826,14 +3802,6 @@ public enum Copy {
 
     public static func chatHandBackMessageFailed(title: String, answer: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatHandBackMessageFailed \(title) \(answer)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatDelegationTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatDelegationTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatDelegationAgents(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatDelegationAgents \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatDelegationNeedsYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15746,14 +15714,6 @@ public enum Copy {
 
     public static func logCiOther(verdict: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "logCiOther \(verdict)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func logResultOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "logResultOpen", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func logResultClosed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "logResultClosed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func choiceWorkInBase(bundle: Bundle? = nil, locale: Locale = .current) -> String {

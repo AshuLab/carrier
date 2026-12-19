@@ -74,40 +74,6 @@ struct FlowItemView: View {
     }
 }
 
-/// The disclosure chevron of every row that opens. It turns in 0.12 s, or just jumps under Reduce Motion.
-struct LogChevron: View {
-    let open: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Glyph(.chevronRight, size: 9).foregroundStyle(.tertiary)
-            .rotationEffect(.degrees(open ? 90 : 0))
-            .animation(LogMetrics.chevronTurn(reduceMotion: reduceMotion).map { .easeOut(duration: $0) }, value: open)
-            .frame(width: LogMetrics.chevronColumn)
-    }
-}
-
-/// The right-hand columns every call row reserves, so a title is cut at the same place whether or not they show: duration 44
-/// (right aligned), status 14, chevron 10, 8 apart. A nil `chevron` leaves its slot empty.
-struct CallColumns: View {
-    let duration: String?
-    var failed = false
-    let status: ToolStatus
-    var chevron: (visible: Bool, open: Bool)?
-
-    var body: some View {
-        HStack(spacing: LogMetrics.gap) {
-            Text(duration ?? "").scaledFont(11).monospacedDigit().foregroundStyle(failed ? AnyShapeStyle(.red) : AnyShapeStyle(.tertiary)).lineLimit(1)
-                .frame(width: LogMetrics.durationColumn, alignment: .trailing)
-            Group {
-                if status != .ok { ToolStatusView(status: status).scaledFont(14) }
-            }
-            .frame(width: LogMetrics.statusColumn, height: LogMetrics.statusColumn)
-            LogChevron(open: chevron?.open == true).opacity(chevron?.visible == true ? 1 : 0)
-        }
-    }
-}
-
 /// A code change the agent published ("created 946 (the-branch)"): a quiet line with the verb, the pull request as a link and the
 /// branch cut in the middle, its whole name in the tooltip.
 struct PublishedNoteRow: View {
@@ -159,23 +125,6 @@ struct SkillRowView: View {
     }
 }
 
-
-/// How a call that did not simply work is marked: a red disc with a white cross, or a spinner while it runs (still under Reduce
-/// Motion). The disc is drawn in two colours: with one, the mark would be see-through. VoiceOver skips both: the row's label says it.
-struct ToolStatusView: View {
-    let status: ToolStatus
-
-    var body: some View {
-        Group {
-            if status == .pending {
-                SpinningRing(diameter: 12, lineWidth: 1.5, color: .secondaryLabelColor)
-            } else if status == .error, let icon = status.icon {
-                Glyph(icon, size: 12).foregroundStyle(Color.red)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
 
 extension ToolKind {
     /// The colour of the icon box of a milestone: blue for an edit, grey for a skill. The calls have a bare glyph.

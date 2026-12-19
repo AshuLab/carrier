@@ -62,8 +62,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// Whether the cache was read at opening, and whether the cache's first event is the first of the transcript (the host said there is nothing older).
     @ObservationIgnored var opened = false
     @ObservationIgnored var atStart = false
-    /// The read of older events that is in progress (`loadOlder`): another asks wait for it.
-    @ObservationIgnored var olderRead: Task<Bool, Never>?
+    /// What keeps the same thing from being asked twice: the read of older events in progress, the approvals answered, a retry on its way.
+    @ObservationIgnored var holds = ActionHolds()
     /// Why the last poll failed, nil when it worked; the polling goes on, as the host may come back.
     public internal(set) var failure: String?
     /// The `after` of the next request.

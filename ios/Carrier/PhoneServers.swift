@@ -14,6 +14,15 @@ import Observation
     /// What the person keeps of the Sessions list (the sort, the servers folded and hidden): the device's preferences, or in fixture mode a store that starts empty at each launch.
     let sidebarStore: SidebarStore
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
+    /// The first message of each session the new session sheet made, until the chat of that session takes it (`takeFirstMessage`): the host records it as the preparation ends, and the chat shows it meanwhile, as the Mac's does.
+    @ObservationIgnored private var firstMessages: [SessionKey: String] = [:]
+
+    func keepFirstMessage(_ text: String?, of key: SessionKey) { firstMessages[key] = text }
+
+    func takeFirstMessage(of key: SessionKey) -> String? { firstMessages.removeValue(forKey: key) }
+
+    /// Fixture mode's `--fixture-chat-down`.
+    func stopFixtureHosts() { fixtureHosts?.stopAll() }
 
     /// The colors the person gave the servers, by id; a fixture server brings its own.
     var hostColors: [String: HostColor] { fixtureHosts?.colors ?? sidebarStore.hostColors }
@@ -111,6 +120,8 @@ struct FixtureScript {
     /// `--fixture-focus` gives the chat's message box the keyboard and `--fixture-draft <words>` writes into it, so the feed's end can be watched as the keyboard comes and the box grows, with no tapping.
     private(set) var chatFocus = false
     private(set) var chatDraft: String?
+    /// `--fixture-chat-down` stops the fixture servers as the chat opens, before it reads: a session with nothing kept and a server that does not answer.
+    private(set) var chatHostDown = false
 
     init() { enter = nil }
 
@@ -141,6 +152,7 @@ struct FixtureScript {
         feedBack = arguments.contains("--fixture-feed-and-back")
         chatFocus = arguments.contains("--fixture-focus")
         chatDraft = value("--fixture-draft")
+        chatHostDown = arguments.contains("--fixture-chat-down")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []
         let urls = Dictionary(registry.choices.compactMap { choice -> (String, URL)? in

@@ -38,15 +38,23 @@ extension ConversationModel {
     /// A button of an approval card: passes the choice to the host and polls, so the card becomes the line once the host recorded the
     /// answer. A refusal (not pending any more, not one of the choices) is shown in words; the next poll draws what the host says.
     public func answer(_ approvalId: String, choice: String, answers: [String: String]? = nil) async {
+        holds.answered.insert(approvalId)
         do {
             try await owner().answer(sessionId, approval: approvalId, choice: choice, answers: answers)
         } catch {
+            holds.answered.remove(approvalId)
             refusedText = nil
             refusal = report(error, "answer the approval")
             return
         }
         clearRefusal()
         await poll()
+    }
+
+    /// Whether the approval was answered and is still among the pending ones: the card waits for the round that reads the answer back (one that was running when the answer went may not have it), and takes no second answer.
+    /// It is false once the approval is gone, and when the answer was refused (the card is answerable again), so it never holds a card for good.
+    public func isAnswering(_ approvalId: String) -> Bool {
+        holds.answered.contains(approvalId) && pendingApprovals(rows).contains { $0.approvalId == approvalId }
     }
 
     /// Chooses a value in the options panel: asks the host and reads the session again, so the pill shows what the host says. A
@@ -196,7 +204,11 @@ extension ConversationModel {
 
     /// Try again on a banner: the refused message again, or the person's last message when the turn failed.
     public func retry() async {
-        if let text = refusedText ?? lastUserText { await deliver(text, refill: false) }
+        // two taps on Try again are one send
+        guard holds.retrying == false, let text = refusedText ?? lastUserText else { return }
+        holds.retrying = true
+        defer { holds.retrying = false }
+        await deliver(text, refill: false)
     }
 
     /// The first message the draft sent with the plan of this session: it shows as the person's message until the host records it.

@@ -76,7 +76,18 @@ struct LockInstaller: UIViewRepresentable {
 struct LockCover: View {
     let lock: AppLock
 
+    /// Centered while it fits; at the largest text sizes or in landscape it scrolls from its top, so Unlock is always one swipe away.
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground).ignoresSafeArea())
+        .themedWindowBackground()
+    }
+
+    private var content: some View {
         VStack(spacing: Tokens.Space.s16) {
             OnboardingIcon(side: 64)
             if lock.locked {
@@ -89,9 +100,7 @@ struct LockCover: View {
                 .padding(.top, Tokens.Space.s8)
             }
         }
-        .padding(.horizontal, Tokens.Space.s24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground).ignoresSafeArea())
-        .themedWindowBackground()
+        .padding(.horizontal, Tokens.Space.s24).padding(.vertical, Tokens.Space.s16)
+        .frame(maxWidth: .infinity)
     }
 }

@@ -48,6 +48,19 @@ import UIKit
         collection = FeedCollectionView(frame: .zero, collectionViewLayout: layout)
         super.init(nibName: nil, bundle: nil)
         layout.estimate = { [unowned self] id, width in estimate(id, width: width) }
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: FeedController, _) in controller.sizingChanged() }
+    }
+
+    private var currentSizing: Sizing { Sizing(category: traitCollection.preferredContentSizeCategory, scale: TextSize.shared.scale) }
+
+    /// The phone's text got another size: every height is a guess again, and the row the person reads stays under their eye (the end stays the end: `following` sticks to it after the layout).
+    private func sizingChanged() {
+        let now = currentSizing
+        guard now != sizing else { return }
+        sizing = now
+        guard placed else { return }
+        layout.keeping = following ? nil : anchorRow()
+        layout.resetHeights()
     }
 
     required init?(coder: NSCoder) { nil }
@@ -110,6 +123,7 @@ import UIKit
             guard new.isEmpty == false else { return }
             // set first: laying the collection out asks the controller to lay out again
             placed = true
+            sizing = currentSizing
             let began = signposts.beginInterval("feed place", id: signposts.makeSignpostID())
             order = ids
             items = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
@@ -194,6 +208,18 @@ import UIKit
         return (order[first.item], top - visibleTop)
     }
 
+    /// The phone turns: the layout keeps the row the person reads while the width changes, and once the turn is done (the bars have their new height) the row is put back where it was under their eye.
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        guard placed, following == false, let anchor = anchorRow() else { return }
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            guard let self else { return }
+            layout.keeping = anchor
+            layout.invalidateLayout()
+            collection.layoutIfNeeded()
+        }
+    }
+
     // MARK: following the end
 
     var endOffset: CGFloat { max(-collection.adjustedContentInset.top, collection.contentSize.height + collection.adjustedContentInset.bottom - collection.bounds.height) }
@@ -264,11 +290,6 @@ import UIKit
         defer { signposts.endInterval("feed cell", began) }
         let item = items[order[indexPath.item]] ?? FeedItem(id: order[indexPath.item], content: .working)
         meter.cell()
-        let sizing = Sizing(category: collectionView.traitCollection.preferredContentSizeCategory, scale: TextSize.shared.scale)
-        if sizing != self.sizing {
-            self.sizing = sizing
-            layout.resetHeights()
-        }
         // the message being written, the work that goes on and a row the person just opened something in change height by themselves: they are always measured
         var grows = item.work != nil || layout.touched.map { $0.id == item.id && CACurrentMediaTime() - $0.at < FeedLayout.touchLasts } == true
         switch item.content {

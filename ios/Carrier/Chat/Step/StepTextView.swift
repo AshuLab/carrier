@@ -52,6 +52,8 @@ struct StepText: UIViewRepresentable {
     let gutterWidth: CGFloat
     let documentWidth: CGFloat
     static let side: CGFloat = 10
+    /// A line with a wide character (CJK, emoji) has no column to count by: up to this many UTF-16 units it is drawn whole, and its marks and its ends are where the glyphs are. A longer one still goes by columns, and is off by what its wide characters add.
+    static let wholeLimit = 20_000
 
     init(document: StepDocument, compact: Bool) {
         font = UIFont.code(11.5)
@@ -64,6 +66,16 @@ struct StepText: UIViewRepresentable {
         // an output has its number; a diff the old and the new one and the sign of the line
         gutterWidth = Self.side * 2 + 6 + (isDiff ? (self.compact ? numberWidth + charWidth * 1.5 : numberWidth * 2 + charWidth * 1.5 + 6) : numberWidth)
         documentWidth = gutterWidth + CGFloat(document.columns) * charWidth + charWidth * 4
+    }
+
+    /// Whether the line is drawn whole: it has a character that is not one column wide, and is not past `wholeLimit`.
+    func isWhole(_ text: String) -> Bool { text.utf8.count != text.utf16.count && text.utf16.count <= Self.wholeLimit }
+
+    /// How far from the line's start the character at `offset` (UTF-16 units) is drawn: by columns for a line of one-column characters, by the width of what comes before it for one drawn whole.
+    func offset(ofUTF16 offset: Int, in text: String) -> CGFloat {
+        guard isWhole(text) else { return CGFloat(offset) * charWidth }
+        let before = (text as NSString).substring(to: min(max(offset, 0), text.utf16.count))
+        return ceil(NSAttributedString(string: before, attributes: [.font: font]).size().width)
     }
 }
 
@@ -220,7 +232,7 @@ private final class StepLayout: UICollectionViewLayout {
     func scrollToEnd(animated: Bool) {
         collection.layoutIfNeeded()
         let bottom = collection.contentSize.height - collection.bounds.height + collection.contentInset.bottom
-        collection.setContentOffset(CGPoint(x: collection.contentOffset.x, y: max(bottom, -collection.contentInset.top)), animated: animated)
+        collection.setContentOffset(CGPoint(x: collection.contentOffset.x, y: max(bottom, -collection.contentInset.top)), animated: animated && UIAccessibility.isReduceMotionEnabled == false)
     }
 
     func scroll(toLine line: Int, animated: Bool = false) {
@@ -269,8 +281,9 @@ private final class StepLayout: UICollectionViewLayout {
         if rowTop < shownTop || rowTop + style.rowHeight > shownBottom {
             target.y = rowTop - inset.top - (size.height - inset.top - inset.bottom - style.rowHeight) / 2
         }
-        let start = style.gutterWidth + CGFloat(match.start) * style.charWidth
-        let end = start + CGFloat(match.length) * style.charWidth
+        let line = document.lines[match.line]
+        let start = style.gutterWidth + style.offset(ofUTF16: match.start, in: line.text)
+        let end = style.gutterWidth + style.offset(ofUTF16: match.start + match.length, in: line.text)
         let shownLeft = offset.x + inset.left + style.gutterWidth, shownRight = offset.x + size.width - inset.right
         if start < shownLeft || end > shownRight {
             target.x = start - style.gutterWidth - inset.left - style.charWidth * 4
@@ -281,7 +294,7 @@ private final class StepLayout: UICollectionViewLayout {
         target.y = min(max(target.y, -inset.top), max(maxY, -inset.top))
         // near, it is seen going there; far, it would only be a blur
         let near = abs(target.y - offset.y) < size.height * 2
-        collection.setContentOffset(target, animated: near)
+        collection.setContentOffset(target, animated: near && UIAccessibility.isReduceMotionEnabled == false)
     }
 
     // MARK: what the cells ask
@@ -343,6 +356,8 @@ private final class StepLineCell: UICollectionViewCell {
     private var drawn = 0..<0
     private var line = StepLine(text: "", kind: .plain, old: nil, new: nil)
     private var length = 0
+    /// The line has a wide character and is short enough to be drawn whole, at the width its glyphs take (`StepStyle.wholeLimit`).
+    private var whole = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -375,6 +390,7 @@ private final class StepLineCell: UICollectionViewCell {
         index = line
         self.line = host.line(line)
         length = self.line.text.utf16.count
+        whole = style.isWhole(self.line.text)
         drawn = 0..<0
         let kind = self.line.kind
         let tint = Self.tint(kind)
@@ -443,8 +459,8 @@ private final class StepLineCell: UICollectionViewCell {
             if startsOk, endsOk { return }
         }
         let margin = max(visible, 60)
-        let lower = max(0, min(first - margin, length))
-        let upper = min(length, max(last + margin, lower))
+        let lower = whole ? 0 : max(0, min(first - margin, length))
+        let upper = whole ? length : min(length, max(last + margin, lower))
         drawn = lower..<upper
         let shown = line.text as NSString
         let piece = NSMutableAttributedString(string: shown.substring(with: NSRange(location: lower, length: upper - lower)), attributes: [.font: style.font, .foregroundColor: Self.ink(line.kind)])
@@ -455,8 +471,13 @@ private final class StepLineCell: UICollectionViewCell {
             piece.addAttribute(.backgroundColor, value: match == found.current ? Self.currentMark : Self.mark, range: NSRange(location: start - lower, length: end - start))
         }
         text.attributedText = piece
-        // a little more than the columns say, for a character that is wider than a column
-        text.frame = CGRect(x: style.gutterWidth + CGFloat(lower) * style.charWidth, y: 0, width: ceil(CGFloat(upper - lower + 4) * style.charWidth), height: style.rowHeight)
+        if whole {
+            // the glyphs' own width, and a little more
+            text.frame = CGRect(x: style.gutterWidth, y: 0, width: ceil(piece.size().width + style.charWidth * 2), height: style.rowHeight)
+        } else {
+            // a little more than the columns say, for a character that is wider than a column
+            text.frame = CGRect(x: style.gutterWidth + CGFloat(lower) * style.charWidth, y: 0, width: ceil(CGFloat(upper - lower + 4) * style.charWidth), height: style.rowHeight)
+        }
     }
 
     private static let mark = UIColor.systemYellow.withAlphaComponent(0.45)

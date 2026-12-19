@@ -38,7 +38,7 @@ struct ProjectPickerView: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
-        .animation(.smooth(duration: 0.25), value: sections)
+        .smoothly(value: sections)
         .navigationTitle(Copy.phoneNewSessionTitle())
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $picker.query, prompt: Copy.projectsSearch())

@@ -27,7 +27,12 @@ struct ChatFeed: View {
                 FeedRepresentable(items: items, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
                     .accessibilityElement(children: .contain)
-            } else if model.failure == nil {
+            } else if let failure = model.failure {
+                // nothing kept of the session and the server does not answer: what happened, until a read works and the feed takes its place (a deleted session says so in the footer)
+                if model.gone == false {
+                    AlertView(.warning, title: Copy.chatProblemReadFailed(), line: failure).padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s16).frame(maxHeight: .infinity, alignment: .top)
+                }
+            } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, Tokens.Space.s40).accessibilityLabel(Copy.phoneChatReading())
             }
         }
@@ -40,11 +45,11 @@ struct ChatFeed: View {
                 .buttonStyle(.plain)
                 .glassSurface(.regular.interactive(), flat: Color(.secondarySystemBackground), in: Capsule())
                 .padding(.bottom, Tokens.Space.s8)
-                .transition(.scale(scale: 0.8).combined(with: .opacity))
+                .moving(.scale(scale: 0.8).combined(with: .opacity))
                 .accessibilityHint(Copy.phoneChatNewHint())
             }
         }
-        .animation(.smooth(duration: 0.2), value: atEnd)
+        .smoothly(0.2, value: atEnd)
     }
 }
 

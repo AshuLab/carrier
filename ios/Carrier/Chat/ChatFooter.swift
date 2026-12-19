@@ -27,7 +27,7 @@ struct ChatFooter: View {
                 if model.takesMessages {
                     WaitingRuns(parent: model.key, connection: connection)
                     notices
-                    if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                    if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).moving(.move(edge: .bottom).combined(with: .opacity)) }
                     if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
                 } else {
                     // a run takes nothing from the person but the answer to what it asks, which is the card above; what the host refused of that answer is said under it
@@ -36,9 +36,9 @@ struct ChatFooter: View {
                 }
             }
         }
-        .animation(.smooth(duration: 0.25), value: model.queued)
-        .animation(.smooth(duration: 0.25), value: deleted)
-        .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
+        .smoothly(value: model.queued)
+        .smoothly(value: deleted)
+        .smoothly(value: pendingApprovals(model.rows).first?.approvalId)
     }
 
     /// How the session stands, as the Mac says it above its box, and what the host refused of the last thing asked.
@@ -71,7 +71,7 @@ struct ChatFooter: View {
     }
 }
 
-/// The message box of an open session with its agent chip. A message written while a turn is open is held (`ConversationModel.submit`), and the send button is Stop while the turn is open.
+/// The message box of an open session with its agent chip. A message written while a turn is open is held (`ConversationModel.submit`), and the send button is Stop while the turn is open and the box is empty.
 private struct ChatComposer: View {
     @Bindable var model: ConversationModel
     let offers: HostOffers?

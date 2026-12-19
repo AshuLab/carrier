@@ -25,7 +25,7 @@ struct WaitingRuns: View {
                 }
             }
             .padding(.horizontal, Tokens.Space.s12)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .moving(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }

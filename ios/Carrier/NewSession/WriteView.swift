@@ -10,8 +10,8 @@ struct WriteView: View {
     /// The host's accounts, which name the agents and mark them.
     let offers: HostOffers?
     let openBranch: () -> Void
-    /// The session was made: the flow closes and the list is where it is.
-    let sent: () -> Void
+    /// The session was made, with its id and the first message it was sent with: the flow closes and the list is where it is.
+    let sent: (String, String?) -> Void
     /// The agent sheet is open: the flow owns it so fixture mode can open it with no tapping.
     @Binding var choosingAgent: Bool
 
@@ -61,7 +61,7 @@ struct WriteView: View {
     private var box: some View {
         PhoneMessageBox(
             text: $model.text, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSend, sending: model.sending, autofocus: true,
-            send: { Task { if await model.send() != nil { sent() } } }
+            send: { Task { if let id = await model.send() { sent(id, model.takeFirstMessage(of: id)) } } }
         ) {
             if let chip = model.branchChip {
                 BoxChip(title: chip.title, label: Copy.newSessionBranchOfFolder(), action: openBranch) { Glyph(.gitBranch, size: 13).foregroundStyle(.secondary) }

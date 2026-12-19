@@ -43,7 +43,7 @@ struct ArchiveView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .animation(.smooth(duration: 0.25), value: page.groups.map(\.rows.count))
+            .smoothly(value: page.groups.map(\.rows.count))
         }
         .navigationTitle(Copy.archiveTitle())
         .navigationSubtitle(archivePage(list.rows, query: query).subtitle)

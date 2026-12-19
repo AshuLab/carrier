@@ -112,8 +112,9 @@ final class FeedLayout: UICollectionViewLayout {
     }
 
     override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
-        // a new width asks every row again; a scroll asks nothing
+        // a new width asks every row again (the phone turned), and the row the person reads stays under their eye; a scroll asks nothing
         if newBounds.width != width {
+            if keeping == nil { keeping = anchor }
             heights = [:]
             return true
         }
@@ -141,6 +142,18 @@ final class FeedLayout: UICollectionViewLayout {
         }
         measured?(id, delta)
         return context
+    }
+
+    /// The first row that is on screen and how far under the top of what the person sees it starts, as the layout stands.
+    private var anchor: (id: String, distance: CGFloat)? {
+        guard let view = collectionView, ids.isEmpty == false, tops.count == ids.count else { return nil }
+        let visibleTop = view.contentOffset.y + view.adjustedContentInset.top
+        var low = 0, high = ids.count - 1
+        while low < high {
+            let middle = (low + high) / 2
+            if tops[middle] + rowHeights[middle] <= visibleTop { low = middle + 1 } else { high = middle }
+        }
+        return (ids[low], tops[low] - visibleTop)
     }
 
     /// Every height is asked again: the text got another size.

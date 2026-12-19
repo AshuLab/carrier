@@ -23,7 +23,10 @@ struct NewSessionFlow: View {
         self.servers = servers
         self.restoring = restoring
         _resuming = State(initialValue: restoring?.plan.folder != nil)
-        _picker = State(initialValue: NewSessionPicker(connections: servers.connections))
+        let picker = NewSessionPicker(connections: servers.connections)
+        // a plan with no folder (a repository, a new project) has no project to open: the person picks one, and the message goes with it
+        if let plan = restoring?.plan, plan.folder == nil { picker.keep(plan.text) }
+        _picker = State(initialValue: picker)
     }
 
     var body: some View {
@@ -33,15 +36,22 @@ struct NewSessionFlow: View {
                     if let draft, let project {
                         switch step {
                         case .write:
-                            WriteView(model: draft, project: project, offers: servers.connections.connection(for: project.host)?.offers, openBranch: { path.append(.branch) }, sent: { dismiss() }, choosingAgent: $agentSheet)
+                            WriteView(model: draft, project: project, offers: servers.connections.connection(for: project.host)?.offers, openBranch: { path.append(.branch) }, sent: { id, first in
+                                servers.keepFirstMessage(first, of: SessionKey(host: project.host, id: id))
+                                dismiss()
+                            }, choosingAgent: $agentSheet)
                         case .branch:
                             BranchView(model: draft)
                         }
                     }
                 }
         }
-        // back on the projects: nothing was made, so the draft is only dropped
-        .onChange(of: path.isEmpty) { _, none in if none { draft = nil } }
+        // back on the projects: nothing was made, so the draft is only dropped, and what was written waits for the project picked next
+        .onChange(of: path.isEmpty) { _, none in
+            guard none, let draft else { return }
+            picker.keep(draft.text)
+            self.draft = nil
+        }
         // the project of the plan is found as the picker reads the servers: until then nothing is drawn but the wait
         .overlay { if resuming, draft == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.systemBackground)) } }
         .onDisappear { picker.stop() }
@@ -70,7 +80,10 @@ struct NewSessionFlow: View {
         }
         if script.send {
             try? await Task.sleep(for: .milliseconds(500))
-            if await made.send() != nil { dismiss() }
+            if let id = await made.send() {
+                servers.keepFirstMessage(made.takeFirstMessage(of: id), of: SessionKey(host: found.host, id: id))
+                dismiss()
+            }
         }
     }
 
@@ -79,7 +92,11 @@ struct NewSessionFlow: View {
         guard let (host, plan) = restoring, let folder = plan.folder else { return }
         func find() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.host == host && $0.row.path == folder } }
         for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
-        guard let found = find() else { return resuming = false }
+        guard let found = find() else {
+            // the project is gone or did not answer in time: the picker, with the message kept for the one picked
+            picker.keep(plan.text)
+            return resuming = false
+        }
         open(found, plan: plan)
     }
 

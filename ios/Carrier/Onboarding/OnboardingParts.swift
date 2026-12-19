@@ -135,7 +135,7 @@ private struct OnboardingDots: View {
                 Capsule().fill(index == position ? theme.accent : Color.primary.opacity(0.18)).frame(width: index == position ? 18 : 6, height: 6)
             }
         }
-        .animation(.smooth(duration: 0.25), value: position)
+        .smoothly(value: position)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.onboardingStepPosition(step: position, total: count))
     }

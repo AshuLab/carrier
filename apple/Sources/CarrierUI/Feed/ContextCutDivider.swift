@@ -84,13 +84,14 @@ public struct ContextCutDivider: View {
                     }
                 } label: {
                     if pressed != nil {
-                        SpinningRing(diameter: 11, lineWidth: 1.6, color: .secondaryLabelColor)
+                        SpinningRing(diameter: 11, lineWidth: 1.6, color: .secondaryLabelColor).fingerTall()
                     } else {
                         HStack(spacing: Tokens.Space.s5) {
                             Glyph(offered.glyph, size: 10)
                             Text(offered.title).scaledFont(12, weight: .semibold)
                         }
                         .foregroundStyle(theme.accent)
+                        .fingerTall()
                     }
                 }
                 .buttonStyle(.plain).disabled(pressed != nil).accessibilityLabel(offered.title)
@@ -99,15 +100,22 @@ public struct ContextCutDivider: View {
             if error != nil {
                 bar
                 Button { withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { held.opened.toggle() } } label: {
-                    Glyph(open ? .chevronUp : .chevronDown, size: 10).foregroundStyle(.secondary).frame(width: 14, height: 14).contentShape(Rectangle())
+                    Glyph(open ? .chevronUp : .chevronDown, size: 10).foregroundStyle(.secondary).frame(width: 14, height: 14).fingerSquare()
                 }
                 .buttonStyle(.plain).help(Copy.chatErrorDetails()).accessibilityLabel(Copy.chatErrorDetails())
             }
         }
-        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
+        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, capsuleRise)
         .glassSurface(.regular, flat: Color.primary.opacity(0.07), in: Capsule())
         .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.85), value: pressed != nil)
     }
+
+    #if os(iOS)
+    /// A button in the capsule is a finger tall (44 pt) and is the capsule's height: the capsule has no more room of its own above and below it.
+    private var capsuleRise: CGFloat { offered != nil || error != nil ? 0 : Tokens.Space.s6 }
+    #else
+    private let capsuleRise = Tokens.Space.s6
+    #endif
 
     private var titleText: some View {
         Text(title).scaledFont(12, weight: .semibold).foregroundStyle(tint == .red ? Color.red : Color.primary)

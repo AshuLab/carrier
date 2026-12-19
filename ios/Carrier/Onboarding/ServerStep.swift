@@ -39,26 +39,26 @@ struct ServerStep: View {
                 scanButton
                 if let problem = model.scanProblem { scanLine(problem) }
                 fields
-                if let problem = model.problem { problemView(problem).id(Anchor.problem).transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top))) }
+                if let problem = model.problem { problemView(problem).id(Anchor.problem).moving(.opacity.combined(with: .scale(scale: 0.97, anchor: .top))) }
                 if servers.fixtureMode, servers.script.chips.isEmpty == false { fixtureChips }
             }
             .padding(.horizontal, Tokens.Space.s24).padding(.top, Tokens.Space.s24).padding(.bottom, Tokens.Space.s16)
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
-            .animation(.smooth(duration: 0.3), value: model.problem)
+            .smoothly(0.3, value: model.problem)
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: model.asksForToken) { _, asks in if asks { focus = .token } }
         // what the last try found shows when it lands, even with the keyboard up; the token's own card is brought by focus
         .onChange(of: model.outcomes) {
             guard model.problem != nil, model.asksForToken == false else { return }
-            withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo(Anchor.problem, anchor: .bottom) }
+            withSmooth(0.3) { proxy.scrollTo(Anchor.problem, anchor: .bottom) }
         }
         // the scroll area ends above the step bar and the keyboard (the bar is a bottom inset), so centering the field puts it in sight; the pause lets the keyboard finish rising
         .task(id: focus) {
             guard let field = focus else { return }
             try? await Task.sleep(for: .milliseconds(350))
-            withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo(field, anchor: .center) }
+            withSmooth(0.3) { proxy.scrollTo(field, anchor: .center) }
         }
         }
     }

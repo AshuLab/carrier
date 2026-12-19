@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-private let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000}\n"
+private let hello = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000}\n"
 
 private func reply(_ id: Int, data: String = "{\"n\":\(7)}") -> String { "{\"id\":\(id),\"ok\":true,\"data\":\(data)}\n" }
 
@@ -20,7 +20,7 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
     defer { server.stop() }
 
     let client = try #require(ControlClient.connect(path: server.path))
-    #expect(try client.hello().protocolVersion == 2)
+    #expect(try client.hello().protocolVersion == 3)
     #expect(object(try client.request("snapshot"))?["n"] as? Int == 1)
     #expect(object(try client.request("snapshot"))?["n"] as? Int == 2)
     client.close()
@@ -53,7 +53,7 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
     defer { server.stop() }
 
     let client = try #require(ControlClient.connect(path: server.path))
-    #expect(try client.hello().protocolVersion == 2)
+    #expect(try client.hello().protocolVersion == 3)
     #expect(object(try client.request("snapshot"))?["n"] as? Int == 1)
     #expect(object(try client.request("snapshot"))?["n"] as? Int == 2)
 }
@@ -145,7 +145,7 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
 }
 
 @Test func aLowerAnEqualAndAHigherProtocolAreToldApart() throws {
-    for (version, sentence) in [(1, "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier."), (2, nil), (3, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again.")] as [(Int, String?)] {
+    for (version, sentence) in [(1, "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier."), (3, nil), (4, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again.")] as [(Int, String?)] {
         var asked = false
         let server = TestServer { connection in
             connection.send("{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n")
@@ -157,7 +157,7 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
         if let sentence {
             #expect(throws: ControlError.remote(Refusal(code: version == 1 ? "app.protocol.carrierOlder" : "app.protocol.appOlder", text: sentence))) { try client.supportedHello() }
         } else {
-            #expect(try client.supportedHello().protocolVersion == 2)
+            #expect(try client.supportedHello().protocolVersion == 3)
             _ = try? client.request("snapshot", fields: "")
         }
         client.close()
@@ -166,7 +166,7 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
 }
 
 @Test func aHelloWithVersionAndCapabilitiesIsDecodedAndUnknownCapabilitiesAreDropped() throws {
-    let newer = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"events\",\"files\",\"telepathy\"]}\n"
+    let newer = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"events\",\"files\",\"telepathy\"]}\n"
     let server = TestServer { $0.send(newer) }
     defer { server.stop() }
 
@@ -183,13 +183,13 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
 
     let client = try #require(ControlClient.connect(path: server.path))
     let decoded = try client.hello()
-    #expect(decoded.protocolVersion == 2)
+    #expect(decoded.protocolVersion == 3)
     #expect(decoded.version == nil)
     #expect(decoded.capabilities.isEmpty)
 }
 
 @Test func aRequestThatNeedsACapabilityIsNotSentWithoutIt() throws {
-    let withEvents = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"events\"]}\n"
+    let withEvents = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"events\"]}\n"
     let server = TestServer { connection in
         connection.send(withEvents)
         // each reply carries how many requests this connection has sent so far
@@ -208,7 +208,7 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
 }
 
 @Test func aRequestThatNeedsACapabilityIsSentWithIt() throws {
-    let withEvents = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"events\"]}\n"
+    let withEvents = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"events\"]}\n"
     let server = TestServer { connection in
         connection.send(withEvents)
         while let id = connection.readRequestId() { connection.send(reply(id)) }

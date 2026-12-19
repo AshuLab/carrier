@@ -17,14 +17,13 @@ struct SessionsHomeView: View {
     /// The search field's text while it is open, nil while it is closed.
     @State private var query: String?
     @State private var filterOpen = false
-    @AppStorage(Preference.sidebarPinned) private var pinnedStored
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     /// The row the arrow keys are on, by id; Return opens it.
     @State private var highlighted: SessionKey?
 
     var body: some View {
-        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, pinned: pinnedKeys(pinnedStored), hosts: sessions.hosts)
+        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, hosts: sessions.hosts)
         let searched = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         VStack(spacing: Tokens.Space.none) {
             if SessionsHostStarter.shared.restartAdvised {
@@ -157,12 +156,10 @@ struct SessionHomeRow: View {
     /// The Snooze button's popover is open: its buttons stay while the pointer is in it, and not on the row.
     @State private var snoozing = false
     @Environment(SessionActions.self) private var actions
-    @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
     @Environment(\.textScale) private var textScale
     @Environment(\.pieceTheme) private var theme
-    @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
-    private var pinned: Bool { pinnedKeys(pinnedStored).contains(row.key) }
+    private var pinned: Bool { row.pinned }
 
     var body: some View {
         let active = hovered || highlighted || snoozing
@@ -260,20 +257,19 @@ struct SessionHomeRow: View {
     private var actionButtons: some View {
         HStack(spacing: Tokens.Space.s4) {
             IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), pressed: pinned, filled: true) {
-                let ids = pinnedKeys(pinnedStored)
-                pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
+                WindowController.shared.pin(row.key, pinned == false)
             }
             if row.archived {
                 IconButton(icon: .undo, name: Copy.sessionRestore(), filled: true) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
             } else {
                 if row.snoozedUntil != nil {
-                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), filled: true) { snoozes?.wake(row.key) }
+                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), filled: true) { WindowController.shared.snooze(row.key, until: nil) }
                 } else {
                     IconButton(icon: .clock, name: Copy.sessionSnooze(), enabled: snoozeBlock(row) == nil, why: snoozeBlock(row), filled: true) { snoozing = true }
                         .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                             SnoozeMenu { date in
                                 snoozing = false
-                                snoozes?.snooze(row.key, until: date)
+                                WindowController.shared.snooze(row.key, until: date)
                             }
                         }
                 }

@@ -11,6 +11,11 @@ extension Image {
     public init(platform image: PlatformImage) { self.init(uiImage: image) }
 }
 
+extension PlatformImage {
+    /// What a drawing says of itself to VoiceOver, if it was given a description.
+    var accessibleName: String? { accessibilityLabel }
+}
+
 /// The image of an icon in a set at a weight: the SVG with its stroke rewritten, as a template image so it takes the color of its text. Kept by set, icon and weight.
 @MainActor public enum IconImages {
     private static var cache: [String: UIImage] = [:]

@@ -35,7 +35,7 @@ private final class ThisMacService: @unchecked Sendable {
     init(path: String) {
         let log = Log()
         server = TestServer(path: path) { connection in
-            connection.send(#"{"event":"hello","protocol":2,"version":"x"}"# + "\n")
+            connection.send(#"{"event":"hello","protocol":3,"version":"x"}"# + "\n")
             while let line = connection.readLine() {
                 guard let request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String else { continue }
                 log.add(command)

@@ -1,7 +1,7 @@
 import Foundation
 
 // Putting a session off for later: when the options offer to bring it back, how those times read, and which snoozes still hold. The rules are
-// here so they are tested; the app keeps them (`SnoozeStore`) and the views draw them.
+// here so they are tested; the server keeps the snoozes (ADR 0103) and the views draw them.
 
 /// What the Snooze menu offers, in the order it lists them. Custom is a date the person picks, not an option.
 public enum SnoozeOption: CaseIterable, Hashable {
@@ -83,13 +83,12 @@ public func snoozeBlock(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale
     }
 }
 
-/// The snoozes that still hold: one stops at its time, when its session is archived, and when its session works or waits (opened and
-/// answered from the Snoozed section, say) since a session that needs the person is not put off. A session the list does not have yet (the
-/// host has not answered) keeps its snooze until its time.
-public func activeSnoozes(_ snoozes: [SessionKey: Date], rows: [SessionRow], now: Date) -> [SessionKey: Date] {
-    snoozes.filter { key, until in
-        guard until > now else { return false }
-        guard let row = rows.first(where: { $0.key == key }) else { return true }
-        return row.archived == false && snoozeBlock(row) == nil
+/// The snoozes that still hold, by session, from the marks the rows carry: one stops at its time, when its session is archived, and when its session works or waits
+/// (opened and answered from the Snoozed section, say) since a session that needs the person is not put off.
+public func activeSnoozes(_ rows: [SessionRow], now: Date) -> [SessionKey: Date] {
+    var active: [SessionKey: Date] = [:]
+    for row in rows {
+        if let until = row.snoozedUntil, until > now, row.archived == false, snoozeBlock(row) == nil { active[row.key] = until }
     }
+    return active
 }

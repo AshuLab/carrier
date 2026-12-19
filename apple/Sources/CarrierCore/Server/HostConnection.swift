@@ -30,6 +30,8 @@ final class HostAddress: Sendable {
     public private(set) var choice: ServerChoice
     /// What the host answered; `reading` until it has.
     public private(set) var reach = HostReach.reading
+    /// When the host stopped answering, having answered before in this run (to the second read that missed): what "Not answering · 2 m ago" counts from. Nil while it has not answered yet, and it is not touched while the host answers.
+    public private(set) var answeredAt: Date?
     /// The sessions as of the last read, with `stale` set when the host did not answer that time; nil until the first read.
     public private(set) var sessions: SessionsUpdate?
     /// The id the host's server says in `hostInfo` (the one of its `GET /info`), read when it connects and again on the slow safety read while it is nil; This Mac's too. Nil while it is not said:
@@ -40,6 +42,11 @@ final class HostAddress: Sendable {
     /// What the host says it offers: its chat agents and its accounts with the name and look each has (docs/adr/server/0079). Asked when the host connects, when it says they changed and on a slow safety read;
     /// the last answer stays while the host does not answer, and it is nil until it has. It is what the app draws a session of this host from, never another host's.
     public private(set) var offers: HostOffers?
+    /// What the server's hello said when its protocol is not one the app speaks (`ServiceConnection.open` refuses it before anything is asked), nil otherwise: the screens say "needs an update" and not "not answering",
+    /// and the connection asks the server nothing but that hello, which is read again at each wait of the reader. No `/info` is read for it: the hello is the first message of the connection that is opened anyway.
+    public var versionCheck: ServerCheck? {
+        if case .differentVersion(let match) = reach { .differentVersion(match, nil) } else { nil }
+    }
     /// The client of this host's sessions service: it talks to this host and no other.
     @ObservationIgnored public let client: SessionsClient
     /// What this host's `usage` last answered: its accounts' limits and its consumption. The context button of a session of this host reads this one and no other host's (docs/adr/server/0080).
@@ -84,6 +91,11 @@ final class HostAddress: Sendable {
     /// The icon the person gave a remote host; This Mac's is the Carrier mark.
     public var icon: HostIcon {
         if case .remote(let record) = choice { record.icon } else { .carrier }
+    }
+
+    /// The person hid this server from the sessions' list (`ServerRecord.hidden`); This Mac cannot be hidden here.
+    public var isHidden: Bool {
+        if case .remote(let record) = choice { record.hidden } else { false }
     }
 
     /// Whether `start` was called and `stop` was not.
@@ -131,6 +143,7 @@ final class HostAddress: Sendable {
     /// Looks at the host again now, showing it as being read meanwhile: what Check again asks. The host answers a list, so this is a real round trip and not the hello kept from before.
     public func check() async {
         let target = address.current
+        if reach.answers { answeredAt = Date() }
         reach = .reading
         let answer = await look()
         guard target == address.current else { return }
@@ -160,6 +173,7 @@ final class HostAddress: Sendable {
         reach = .reading
         sessions = nil
         serverId = nil
+        answeredAt = nil
         offers = nil
         offersReadAt = nil
         usage.forget()
@@ -180,6 +194,7 @@ final class HostAddress: Sendable {
         let before = reach
         sessions = update
         if update.stale {
+            if before.answers { answeredAt = Date() }
             reach = update.miss ?? .unreachable
         } else {
             var version: String?

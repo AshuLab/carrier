@@ -36,6 +36,12 @@ import UIKit
         }
     }
 
+    @Test func the_carrier_mark_draws_as_a_template() throws {
+        let image = try #require(BrandMark.image)
+        #expect(image.renderingMode == .alwaysTemplate)
+        #expect(try ink(image) > 0)
+    }
+
     @Test func a_symbol_is_left_to_the_system() {
         #expect(IconImages.image(.check, set: .sfSymbols, weight: 1.5) == nil)
     }

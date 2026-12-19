@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The engine can be built as one executable with Bun 1.5.0 (AOT, `pnpm build:aot`) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
   It is experimental and opt in: the app, the formula and the npm package are unchanged, and the executable can be chosen as `carrier` in Settings.
+- Carrier for iPhone (iOS 27): an app that follows and answers the sessions of your servers over Tailscale, and is never a server itself.
+  You add a server by scanning its code or typing its address, see the sessions of every server in one list, start a new one, and read and answer a chat with the agent's work, its steps and their whole output or diff.
+  Permissions, questions, plans and the approvals of provider runs are answered from the phone.
+  Face ID locks the app when you come back after a minute, or the time you choose.
+  It is not in the App Store: you build it from `ios/`.
+- The server code: `carrier server status` prints a QR that a phone scans to add the server, and Settings › Server shows the same one.
+  It has no token unless you ask for it, with `--with-token` or the Include the token switch.
 - Scratch sessions: a session that works in a new empty folder of its own, which is no project.
   Start one from New session by choosing Scratch, from the pencil in the sidebar's Sessions row or the Sessions page's header, from the + of the Scratch group, or with ⌥⌘N, the File menu, the Dock menu and the menu bar item (⌘N still starts a session in a project).
   They show only for a host that has scratch sessions, Settings › Sessions included.
@@ -48,6 +55,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The headless server's tarball (`carrier-server-X.Y.Z-<platform>-<arch>.tar.gz`) is one executable and needs no Node.js.
   It is built with Bun 1.5.0 (AOT) on a machine of each platform and checked unpacked; on a Mac it is signed ad hoc and not notarized, so download it with `curl` or `gh`.
+- Pins, snoozes and what you have read are kept by the server of each session, so every Mac and iPhone connected to it shows the same.
+  The ones kept on the Mac until now are not carried over.
+  The app and the servers it connects to have to be updated together: one on the other side of this change shows as a different version.
 - Every call an agent makes on another session (a read, a message, a stop and the list of sessions) is a step of its tool group, with the session's title as a link that opens it and a chevron that opens what was read, sent or listed.
   The lines "Message sent to …" and "Stopped …" and the card of the sessions that are working are gone, and a lone read is a group of one.
   The live line says "Sending to …", "Stopping …" or "Listing sessions", the summary counts them, and a call that failed counts in the group's "N failed".

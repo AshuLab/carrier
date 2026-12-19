@@ -8,8 +8,16 @@ public struct ServerRecord: Codable, Equatable, Identifiable, Sendable {
     /// The server's base address (`ws://host:47770`); the service paths are added by `ServiceAddress.remote`.
     public var url: URL
     public var icon: HostIcon
+    /// The color the person gave the server; the Mac keeps its own in a preference, the iPhone here.
+    public var color: HostColor?
+    /// The server's own id (`GET /info`), so the same server reached at another address is recognized and not added twice; nil until it has said it.
+    public var serverId: String?
+    /// The person hid it from the sessions' list (Hide from Sessions): it stays connected and in the Servers view, kept on this device. The sessions list leaves out the hosts that have it.
+    public var hidden: Bool
 
-    public init(id: UUID = UUID(), name: String, url: URL, icon: HostIcon = .carrier) { (self.id, self.name, self.url, self.icon) = (id, name, url, icon) }
+    public init(id: UUID = UUID(), name: String, url: URL, icon: HostIcon = .carrier, color: HostColor? = nil, serverId: String? = nil, hidden: Bool = false) {
+        (self.id, self.name, self.url, self.icon, self.color, self.serverId, self.hidden) = (id, name, url, icon, color, serverId, hidden)
+    }
 
     /// A server kept before it had an icon, or with one this version does not know (written by a newer one), reads as the Carrier mark.
     public init(from decoder: any Decoder) throws {
@@ -18,6 +26,9 @@ public struct ServerRecord: Codable, Equatable, Identifiable, Sendable {
         name = try values.decode(String.self, forKey: .name)
         url = try values.decode(URL.self, forKey: .url)
         icon = (try? values.decodeIfPresent(HostIcon.self, forKey: .icon)) ?? .carrier
+        color = try? values.decodeIfPresent(HostColor.self, forKey: .color)
+        serverId = try? values.decodeIfPresent(String.self, forKey: .serverId)
+        hidden = (try? values.decodeIfPresent(Bool.self, forKey: .hidden)) ?? false
     }
 }
 
@@ -58,7 +69,7 @@ public struct ServersState: VersionedState, Equatable {
     public init() {}
 }
 
-/// The servers the app knows (docs/adr/server/0069): "This Mac" always, and the remote ones the person added. None is the one in use: the app talks to all of them at once (docs/adr/server/0080).
+/// The servers the app knows (docs/adr/server/0069): "This Mac" always (not on the iPhone, which has none), and the remote ones the person added. None is the one in use: the app talks to all of them at once (docs/adr/server/0080).
 /// Which door a server uses is its configuration: this Mac is the local connection and a remote server the WebSocket, never found out by trying.
 /// An old `servers.json` that still has the `active` key reads as before, and the key is gone at the next write.
 public final class ServerRegistry: Sendable {
@@ -69,6 +80,7 @@ public final class ServerRegistry: Sendable {
         var file: StateFile<ServersState>
         var tokens: any TokenStore
         var state = ServersState()
+        var thisMac = true
     }
 
     private let backing: Mutex<Backing>
@@ -76,16 +88,16 @@ public final class ServerRegistry: Sendable {
     private let places: @Sendable () -> CarrierPlaces
 
     public init(
-        file: StateFile<ServersState>, tokens: any TokenStore, places: @escaping @Sendable () -> CarrierPlaces = { CarrierPlaces() }
+        file: StateFile<ServersState>, tokens: any TokenStore, thisMac: Bool = true, places: @escaping @Sendable () -> CarrierPlaces = { CarrierPlaces() }
     ) {
-        backing = Mutex(Backing(file: file, tokens: tokens))
+        backing = Mutex(Backing(file: file, tokens: tokens, thisMac: thisMac))
         self.places = places
         load()
     }
 
-    /// Points the shared registry at its file and Keychain, once at launch, before any client asks for an address.
-    public func use(file: StateFile<ServersState>, tokens: any TokenStore) {
-        backing.withLock { $0.file = file; $0.tokens = tokens; $0.state = ServersState() }
+    /// Points the shared registry at its file and Keychain, once at launch, before any client asks for an address. The iPhone says `thisMac: false`: it has no This Mac, so its connections are the servers added and nothing else.
+    public func use(file: StateFile<ServersState>, tokens: any TokenStore, thisMac: Bool = true) {
+        backing.withLock { $0.file = file; $0.tokens = tokens; $0.thisMac = thisMac; $0.state = ServersState() }
         load()
         changed()
     }
@@ -108,8 +120,8 @@ public final class ServerRegistry: Sendable {
         }
     }
 
-    /// This Mac first, then the remote servers in the order they were added.
-    public var choices: [ServerChoice] { backing.withLock { [.thisMac] + $0.state.servers.map(ServerChoice.remote) } }
+    /// This Mac first (when the app has one), then the remote servers in the order they were added.
+    public var choices: [ServerChoice] { backing.withLock { ($0.thisMac ? [.thisMac] : []) + $0.state.servers.map(ServerChoice.remote) } }
 
     /// Where the service `service` of `choice` is: This Mac's Unix socket or the server's WebSocket. What lets a screen read from several servers at once.
     public func address(of choice: ServerChoice, for service: ServiceName) -> ServiceAddress {
@@ -130,12 +142,12 @@ public final class ServerRegistry: Sendable {
     /// Adds a server and keeps its token, when it has one (a server of the person's own Tailscale account lets this Mac in with none). The name is optional: without one the server is called by its host. Throws what is wrong
     /// with what was typed, with nothing kept.
     @discardableResult
-    public func add(name: String, address: String, token: String, icon: HostIcon = .carrier) throws -> ServerRecord {
+    public func add(name: String, address: String, token: String, icon: HostIcon = .carrier, color: HostColor? = nil, serverId: String? = nil) throws -> ServerRecord {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
         let url = try serverURL(address).get()
-        let record = ServerRecord(name: typed.isEmpty ? (url.host ?? address) : typed, url: url, icon: icon)
+        let record = ServerRecord(name: typed.isEmpty ? (url.host ?? address) : typed, url: url, icon: icon, color: color, serverId: serverId)
         try backing.withLock { backing in
             if token.isEmpty == false { try backing.tokens.set(token, for: record.id) }
             backing.state.servers.append(record)
@@ -148,17 +160,17 @@ public final class ServerRegistry: Sendable {
     /// Whether the Keychain has a token for `record`.
     public func hasToken(for record: ServerRecord) -> Bool { backing.withLock { $0.tokens.token(for: record.id) != nil } }
 
-    /// Changes what a server added is called, where it is and its icon; a `token` that is not empty replaces the one kept, an empty one keeps it. An empty name is the host
+    /// Changes what a server added is called, where it is and its icon; a `token` that is not empty replaces the one kept, an empty one keeps it (or forgets it, without `keepsToken`). An empty name is the host
     /// of the address, as in `add`. Throws what `add` throws, and changes nothing then. A server that is not in the list is ignored.
     @discardableResult
-    public func update(_ record: ServerRecord, name: String, address: String, token: String, icon: HostIcon) throws -> ServerRecord? {
+    public func update(_ record: ServerRecord, name: String, address: String, token: String, icon: HostIcon, keepsToken: Bool = true) throws -> ServerRecord? {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
         let url = try serverURL(address).get()
         let kept = try backing.withLock { backing in
             guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return nil as ServerRecord? }
-            if token.isEmpty == false { try backing.tokens.set(token, for: record.id) }
+            if token.isEmpty == false { try backing.tokens.set(token, for: record.id) } else if keepsToken == false { backing.tokens.remove(record.id) }
             backing.state.servers[index].name = typed.isEmpty ? (url.host ?? address) : typed
             backing.state.servers[index].url = url
             backing.state.servers[index].icon = icon
@@ -174,6 +186,48 @@ public final class ServerRegistry: Sendable {
         backing.withLock { backing in
             guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
             backing.state.servers[index].icon = icon
+            backing.file.save(backing.state)
+        }
+        changed()
+    }
+
+    /// Gives a server a color, or none. A server that is not in the list is ignored.
+    public func setColor(_ color: HostColor?, for record: ServerRecord) {
+        backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
+            backing.state.servers[index].color = color
+            backing.file.save(backing.state)
+        }
+        changed()
+    }
+
+    /// Changes what a server is called, nothing else; an empty name is the host of its address, as in `add`. Throws `nameTooLong` and changes nothing then. A server that is not in the list is ignored.
+    public func setName(_ name: String, for record: ServerRecord) throws {
+        let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
+        backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
+            backing.state.servers[index].name = typed.isEmpty ? (backing.state.servers[index].url.host ?? record.name) : typed
+            backing.file.save(backing.state)
+        }
+        changed()
+    }
+
+    /// Hides a server from the sessions' list, or shows it again; its connection and its entry in the Servers view stay. A server that is not in the list is ignored.
+    public func setHidden(_ hidden: Bool, for record: ServerRecord) {
+        backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
+            backing.state.servers[index].hidden = hidden
+            backing.file.save(backing.state)
+        }
+        changed()
+    }
+
+    /// Keeps the id the server said of itself. A server that is not in the list is ignored.
+    public func setServerId(_ serverId: String?, for record: ServerRecord) {
+        backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
+            backing.state.servers[index].serverId = serverId
             backing.file.save(backing.state)
         }
         changed()

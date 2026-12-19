@@ -45,7 +45,7 @@ private func probe(_ hello: HostHello, version: Result<ProcessResult, Error> = .
 }
 
 @Test func theHellosStartTimeIsWhenTheHostStarted() async {
-    var hello = ControlClient.Hello(protocolVersion: 2, version: "1.4.0", capabilities: [])
+    var hello = ControlClient.Hello(protocolVersion: 3, version: "1.4.0", capabilities: [])
     hello.startedAt = 1_500
     let facts = await probe(.said(hello)).0.read(command)
     #expect(facts.hostStartedAt == Date(timeIntervalSince1970: 1.5))

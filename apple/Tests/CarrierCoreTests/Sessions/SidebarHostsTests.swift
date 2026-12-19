@@ -17,22 +17,22 @@ private func three(_ status: HostStatus = .connected) -> [HostLabel] { [thisMac,
 
 private func row(
     _ id: String, host: String = mac, workspace: String = "carrier", agent: String = "Claude", state: SessionState = .idle, minutesAgo: Int = 0, stale: Bool = false, archived: Bool = false,
-    snoozed: Bool = false
+    snoozed: Bool = false, pinned: Bool = false
 ) -> SessionRow {
     var made = SessionRow(
         id: id, host: host, title: "t\(id)", workspace: workspace, agent: agent, state: state, updatedAt: now.addingTimeInterval(Double(-60 * minutesAgo)), archived: archived,
-        snoozedUntil: snoozed ? now.addingTimeInterval(3600) : nil
+        snoozedUntil: snoozed ? now.addingTimeInterval(3600) : nil, pinned: pinned
     )
     made.stale = stale
     return made
 }
 
 private func list(
-    _ rows: [SessionRow], hosts: [HostLabel] = three(), by sort: SessionSort = .host, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<SessionKey> = [],
+    _ rows: [SessionRow], hosts: [HostLabel] = three(), by sort: SessionSort = .host, query: String = "", filter: SessionFilter = SessionFilter(),
     folded: Set<String> = [], hidden: Set<String> = [], muted: Set<String> = []
 ) -> SidebarSessions {
     sidebarSessions(
-        rows, hosts: hosts, by: sort, query: query, filter: filter, pinned: pinned, folded: folded, hidden: hidden, muted: muted, now: now, calendar: utc, bundle: english.bundle, locale: english.locale
+        rows, hosts: hosts, by: sort, query: query, filter: filter, folded: folded, hidden: hidden, muted: muted, now: now, calendar: utc, bundle: english.bundle, locale: english.locale
     )
 }
 
@@ -106,6 +106,16 @@ private let sample = [
 }
 
 // MARK: pinned
+
+@Test func theSessionsTheServersSayArePinnedFormOneGroupOnTopWhateverTheirHost() {
+    let rows = [row("m1", minutesAgo: 1), row("m2", minutesAgo: 2, pinned: true), row("s1", host: "studio", minutesAgo: 3, pinned: true), row("b1", host: "box", minutesAgo: 5)]
+    let shown = list(rows)
+    #expect(shown.pinned?.rows.map(\.id) == ["m2", "s1"] && shown.pinned?.title == "Pinned")
+    #expect(shown.hosts.flatMap(\.rows).map(\.id) == ["m1", "b1"], "a pinned session is not in its host's section as well")
+    #expect(list(rows, by: .age).pinned?.rows.map(\.id) == ["m2", "s1"])
+    // a session that is snoozed or archived is not listed, pinned or not
+    #expect(list([row("p", snoozed: true, pinned: true), row("q", archived: true, pinned: true)]).pinned == nil)
+}
 
 // MARK: other sorts mix hosts
 

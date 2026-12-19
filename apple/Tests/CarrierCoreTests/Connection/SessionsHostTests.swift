@@ -4,7 +4,7 @@ import Testing
 
 private let fixtures = testPaths().fixtures.path
 
-private func hello(protocol version: Int = 2) -> String {
+private func hello(protocol version: Int = 3) -> String {
     "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
@@ -62,7 +62,7 @@ private func hello(protocol version: Int = 2) -> String {
     #expect(try JSONDecoder().decode(SessionRecord.ForkedFrom.self, from: Data(#"{"id":"a","title":null}"#.utf8)).title == nil)
 }
 
-@Test func theFixtureListIsRelativeToTheLaunchAndMarksWhatTheAppSeedsAsUnreadAndPinned() async throws {
+@Test func theFixtureListIsRelativeToTheLaunchAndCarriesItsMarks() async throws {
     let beforeMs = Int(Date().timeIntervalSince1970 * 1000)
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
@@ -73,15 +73,17 @@ private func hello(protocol version: Int = 2) -> String {
     // and the three tasks of the build session started minutes before
     #expect(active[0].lastActiveAt + 5_000 >= beforeMs && active[0].lastActiveAt + 5_000 <= afterMs)
     #expect(active[4].background.allSatisfy { ($0.startedAt.map { Date().timeIntervalSince($0) } ?? 0) > 90 })
-    #expect(server.unreadSessionIds == ["a1000000-0000-4000-8000-000000000001", "a1000000-0000-4000-8000-000000000002"] && server.pinnedSessionIds == ["a1000000-0000-4000-8000-000000000004"])
+    // the marks are the server's own: two sessions unread (seen before their last activity), one pinned, the rest never marked
+    let ids = (unread: ["a1000000-0000-4000-8000-000000000001", "a1000000-0000-4000-8000-000000000002"], pinned: ["a1000000-0000-4000-8000-000000000004"])
+    #expect(active.filter { ($0.seenAt ?? .max) < $0.lastActiveAt }.map(\.id) == ids.unread && active.filter(\.pinned).map(\.id) == ids.pinned)
+    #expect(active.filter { $0.seenAt != nil }.count == 2 && active.allSatisfy { $0.snoozedUntil == nil })
 }
 
 @Test func theFixtureHasASessionWithOnlyProcessesThatReadsDoneAndOneWithASubagentThatWorks() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
-    var rows = sessionRows(try await host.list(archived: false), bundle: english.bundle, locale: english.locale)
-    for index in rows.indices { rows[index].unread = server.unreadSessionIds.contains(rows[index].id) }
+    let rows = sessionRows(try await host.list(archived: false), bundle: english.bundle, locale: english.locale)
     let processes = try #require(rows.first { $0.id == "a1000000-0000-4000-8000-000000000002" })
     #expect(processes.processes.isEmpty == false && processes.isWorking == false && processes.status == .unread)
     let subagent = try #require(rows.first { $0.id == "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07" })
@@ -138,7 +140,7 @@ private func hello(protocol version: Int = 2) -> String {
 @Test func aHostOfAnotherProtocolIsNotAskedAndSaysWhichSideToUpdate() async {
     let cases = [
         (1, "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier."),
-        (3, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again."),
+        (4, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again."),
     ]
     for (version, sentence) in cases {
         var asked = false
@@ -155,7 +157,7 @@ private func hello(protocol version: Int = 2) -> String {
 }
 
 @Test func aHelloWithNoIntegerProtocolIsABadLine() async {
-    let server = TestServer { $0.send("{\"event\":\"hello\",\"protocol\":\"2\",\"pid\":42,\"startedAt\":1000}\n") }
+    let server = TestServer { $0.send("{\"event\":\"hello\",\"protocol\":\"3\",\"pid\":42,\"startedAt\":1000}\n") }
     defer { server.stop() }
     await #expect(throws: ControlError.badLine) { try await SessionsClient(socketPath: { server.path }).list(archived: false) }
 }

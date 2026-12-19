@@ -117,6 +117,8 @@ final class WindowController: NSObject, NSWindowDelegate {
 
     /// What a session's menu does in the window (`SessionContextMenu`).
     func setUnread(_ key: SessionKey, _ unread: Bool) { model.setUnread(key, unread) }
+    func pin(_ key: SessionKey, _ pinned: Bool) { model.pin(key, pinned) }
+    func snooze(_ key: SessionKey, until date: Date?) { model.snooze(key, until: date) }
     @MainActor func startNewSession(in base: String, host: String, branch: String?) { model.startNewSession(in: base, host: host, branch: branch) }
     @MainActor func startSession(in folder: String, host: String, text: String) async -> PaletteStart { await model.startSession(in: folder, host: host, text: text) }
     var viewingSession: SessionKey? { if case .session(let key) = model.shell.selection { key } else { nil } }
@@ -152,7 +154,7 @@ final class WindowController: NSObject, NSWindowDelegate {
 
     private func run(_ action: ShortcutAction) {
         model.shell.perform(
-            action, sessions: model.sessions.rows, sort: SidebarStore().effectiveSessionSort(hostCount: model.sessions.hosts.count), pinned: SidebarStore().pinned, hosts: model.sessions.hosts
+            action, sessions: model.sessions.rows, sort: SidebarStore().effectiveSessionSort(hostCount: model.sessions.hosts.count), hosts: model.sessions.hosts
         )
     }
 

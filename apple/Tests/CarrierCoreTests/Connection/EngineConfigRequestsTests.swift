@@ -13,7 +13,7 @@ private func golden(_ name: String) throws -> (request: [String: Any], reply: [S
 }
 
 private func hello() -> String {
-    "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
+    "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func object(_ data: Data) throws -> NSDictionary { try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary) }

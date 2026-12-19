@@ -4,7 +4,7 @@ import Testing
 
 private let fixtures = testPaths().fixtures.path
 
-private let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
+private let hello = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 
 private func row(_ id: String, archived: Bool = false) -> String {
     "{\"id\":\"\(id)\",\"agent\":\"claude\",\"harness\":\"claude\",\"folder\":\"/w\",\"title\":\"t\",\"state\":\"idle\",\"createdAt\":1,\"lastActiveAt\":2,\"archived\":\(archived),\"live\":true}"

@@ -95,7 +95,7 @@ public struct SessionsPage: Equatable {
 /// filter on, "2 results" with a search); it says nothing while there are no active sessions. With no search the page is empty
 /// ("No sessions yet") when no session is active, and "No sessions match" when a search or a filter leaves nothing.
 public func sessionsPage(
-    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<SessionKey> = [], hosts: [HostLabel] = [],
+    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", filter: SessionFilter = SessionFilter(), hosts: [HostLabel] = [],
     now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SessionsPage {
     let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
@@ -103,26 +103,27 @@ public func sessionsPage(
     let kept = rows.filter(filter.matches)
     let groups = searching
         ? searchResults(kept, query, hosts: hosts, bundle: bundle, locale: locale)
-        : sessionGroups(kept, by: sort == .host && hosts.count < 2 ? .workspace : sort, pinned: pinned, hosts: hosts, now: now, calendar: calendar, bundle: bundle, locale: locale)
+        : sessionGroups(kept, by: sort == .host && hosts.count < 2 ? .workspace : sort, hosts: hosts, now: now, calendar: calendar, bundle: bundle, locale: locale)
     let shown = groups.reduce(0) { $0 + $1.rows.count }
     // a host that does not answer is no news: what it last said is not counted as waiting
     let waiting = active.filter { $0.state == .waiting && $0.stale == false }.count
-    let subtitle: String
-    if searching {
-        subtitle = Copy.sessionsResultCount(count: shown, bundle: bundle, locale: locale)
-    } else if active.isEmpty {
-        subtitle = ""
-    } else if filter.count == 0 {
-        subtitle = waiting == 0
-            ? Copy.sessionsSubtitleActive(active: active.count, bundle: bundle, locale: locale)
-            : Copy.sessionsSubtitleActiveWaiting(active: active.count, waiting: waiting, bundle: bundle, locale: locale)
-    } else {
-        subtitle = waiting == 0
-            ? Copy.sessionsSubtitleFiltered(shown: shown, active: active.count, bundle: bundle, locale: locale)
-            : Copy.sessionsSubtitleFilteredWaiting(shown: shown, active: active.count, waiting: waiting, bundle: bundle, locale: locale)
-    }
+    let subtitle = sessionsSubtitle(active: active.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching, bundle: bundle, locale: locale)
     let empty: EmptyState? = groups.isEmpty ? (searching == false && active.isEmpty ? .noSessions : .noSessionsMatch) : nil
     return SessionsPage(subtitle: subtitle, groups: groups, emptyState: empty)
+}
+
+/// The line under the title of a list of sessions: "5 active · 1 waits for you", "1 of 5 · …" with a filter on, "2 results" with a search; nothing while there are no active sessions.
+public func sessionsSubtitle(active: Int, waiting: Int, shown: Int, filtered: Bool, searching: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    if searching { return Copy.sessionsResultCount(count: shown, bundle: bundle, locale: locale) }
+    if active == 0 { return "" }
+    if filtered == false {
+        return waiting == 0
+            ? Copy.sessionsSubtitleActive(active: active, bundle: bundle, locale: locale)
+            : Copy.sessionsSubtitleActiveWaiting(active: active, waiting: waiting, bundle: bundle, locale: locale)
+    }
+    return waiting == 0
+        ? Copy.sessionsSubtitleFiltered(shown: shown, active: active, bundle: bundle, locale: locale)
+        : Copy.sessionsSubtitleFilteredWaiting(shown: shown, active: active, waiting: waiting, bundle: bundle, locale: locale)
 }
 
 /// A search on the home is one group, "Results": the active matches newest first and then the archived ones newest first.

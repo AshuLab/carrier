@@ -138,6 +138,10 @@ public protocol SessionsHost {
     func close(_ id: String) async throws
     /// Sets or clears the archived mark; the host refuses a session that is working or waiting for an approval.
     func archive(_ id: String, _ archived: Bool) async throws
+    /// The person's marks on a session, kept by the host (ADR 0103): pinned or not, snoozed until a time (nil brings it back), and when it was last seen. Each is the last write; the host refuses a session it does not have, and a host older than the app refuses the request itself.
+    func pin(_ id: String, _ pinned: Bool) async throws
+    func snooze(_ id: String, until: Date?) async throws
+    func seen(_ id: String, at: Date) async throws
     /// Removes the session and its transcript, and the worktree and branch of one in a worktree; refused like `archive` for a working or waiting
     /// one, and for a worktree that cannot be removed (the session stays).
     func delete(_ id: String) async throws

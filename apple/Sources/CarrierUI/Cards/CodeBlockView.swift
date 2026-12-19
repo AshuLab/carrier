@@ -1,9 +1,8 @@
-#if os(macOS) // macOS only: it holds an `NSImage` and writes to `NSPasteboard`
 import CarrierCore
 import SwiftUI
 
 /// A fenced block of an agent's message: the language by name (or the file it is from) over the code, coloured by what each piece is. A diff
-/// tints its added and removed lines, a shell session greys its prompts, and Copy, which shows when the pointer is over the block, takes
+/// tints its added and removed lines, a shell session greys its prompts, and Copy, which shows when the pointer is over the block on the Mac and always on the iPhone, takes
 /// what can be pasted. Numbers show from five lines, a block of more than 25 folds under Show more lines, and long lines scroll sideways
 /// or wrap, as the monospace settings say. The language, the pieces of the code, the lines of a diff, the words Copy takes and the settings are
 /// values the area gives (`CodeBlockView(language:file:code:)`); the piece draws them. A block with a `diagram` shows its image in
@@ -28,7 +27,7 @@ public struct CodeBlockView: View {
 
     /// What a diagram block shows beside its code: a drawn image (with an action to open it large) or why there is none.
     public enum Diagram {
-        case image(NSImage, expand: () -> Void)
+        case image(PlatformImage, expand: () -> Void)
         case failed(String)
     }
 
@@ -49,6 +48,14 @@ public struct CodeBlockView: View {
     /// fold of a few lines; a tool's output folds where the person's Output length setting says).
     var foldAfter = 25
     var spare = 4
+    /// Only this many lines are drawn, with a quiet note of how many more there are and no way to open them here (the first lines of a step's output in the phone's feed; Copy still takes it all).
+    var preview: Int?
+    /// How many more lines there are than `code` holds, which is only their first lines (a step's output in the phone's feed: joining and splitting all of it for each draw is what a long output cannot afford).
+    var more = 0
+    /// What Copy puts on the pasteboard when it is not `copyText`: the whole text, made when the person taps and not before.
+    var copyAll: (() -> String)?
+    /// What the note of the lines left out does, when there is a way to them: it is then a button, "See all".
+    var seeAll: (() -> Void)?
     /// What the code draws, or why it could not; nil for plain code.
     var diagram: Diagram?
 
@@ -63,6 +70,10 @@ public struct CodeBlockView: View {
         monospace: MonospaceSettings,
         foldAfter: Int = 25,
         spare: Int = 4,
+        preview: Int? = nil,
+        more: Int = 0,
+        copyAll: (() -> String)? = nil,
+        seeAll: (() -> Void)? = nil,
         diagram: Diagram? = nil
     ) {
         self.name = name
@@ -75,6 +86,10 @@ public struct CodeBlockView: View {
         self.monospace = monospace
         self.foldAfter = foldAfter
         self.spare = spare
+        self.preview = preview
+        self.more = more
+        self.copyAll = copyAll
+        self.seeAll = seeAll
         self.diagram = diagram
     }
 
@@ -93,9 +108,11 @@ public struct CodeBlockView: View {
     private var wrapped: Bool { monospace.wrapLongLines }
     private var lines: [String] { code.components(separatedBy: "\n") }
     /// A fold hiding two lines is not worth a button.
-    private var foldable: Bool { lines.count > foldAfter + spare }
+    private var foldable: Bool { preview == nil && lines.count > foldAfter + spare }
     private var folds: Bool { foldable && expanded == false }
-    private var shownLines: [String] { folds ? Array(lines.prefix(foldAfter)) : lines }
+    private var shownLines: [String] { preview.map { Array(lines.prefix($0)) } ?? (folds ? Array(lines.prefix(foldAfter)) : lines) }
+    /// How many lines the preview leaves out.
+    private var cutLines: Int { (preview.map { max(0, lines.count - $0) } ?? 0) + more }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
@@ -106,6 +123,7 @@ public struct CodeBlockView: View {
                 // a horizontal scroll offers its content no width to wrap at, so a block that wraps has none: the text takes the width of the card
                 if wrapped { content } else { ScrollView(.horizontal) { content } }
                 if foldable { foldButton }
+                if cutLines > 0 { moreNote }
             }
         }
         // the header and the fold are tints inside the shape; glass draws the edge, so there is no border to meet the corners badly
@@ -133,20 +151,20 @@ public struct CodeBlockView: View {
                     .fixedSize()
                 IconButton(icon: .arrowsMaximize, name: Copy.pieceDrawingExpand(), action: expand)
             }
-            CodeCopyButton(text: copyText, visible: hovering)
+            CodeCopyButton(text: { copyAll?() ?? copyText }, visible: hovering)
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
         .background(Color.primary.opacity(0.045))
     }
 
     /// The drawing at its own size, or smaller to fit; a click shows it large.
-    private func picture(_ image: NSImage, expand: @escaping () -> Void) -> some View {
-        Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+    private func picture(_ image: PlatformImage, expand: @escaping () -> Void) -> some View {
+        Image(platform: image).resizable().aspectRatio(contentMode: .fit)
             .frame(maxWidth: image.size.width, maxHeight: min(image.size.height, Self.drawingHeight))
             .frame(maxWidth: .infinity).padding(Tokens.Space.s14)
             .contentShape(Rectangle())
             .onTapGesture(perform: expand)
-            .accessibilityLabel(image.accessibilityDescription ?? name)
+            .accessibilityLabel(image.accessibleName ?? name)
     }
 
     @ViewBuilder private var content: some View {
@@ -236,10 +254,41 @@ public struct CodeBlockView: View {
         return layered(text, rows: shownLines, numbered: false, tint: kinds.map(tint), bar: kinds.map(bar))
     }
 
+    /// How many lines the block leaves out: a button that opens them all (a finger-tall row, as the fold's) when there is a way to them, and a quiet note when there is none.
+    @ViewBuilder private var moreNote: some View {
+        #if os(iOS)
+        if let seeAll {
+            Button(action: seeAll) {
+                HStack(spacing: Tokens.Space.s6) {
+                    // one line that shrinks at the largest text sizes: a second line made the card (which opens by a measured height) cut the button
+                    Text(Copy.phoneStepSeeAll(count: cutLines)).scaledFont(13, weight: .medium).lineLimit(1).minimumScaleFactor(0.6)
+                    Spacer(minLength: 0)
+                    Glyph(.chevronRight, size: 12)
+                }
+                .foregroundStyle(Color.accentColor)
+                .padding(.horizontal, Tokens.Space.s14).frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .background(Color.primary.opacity(0.04))
+            .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.5) }
+        } else {
+            note
+        }
+        #else
+        note
+        #endif
+    }
+
+    private var note: some View {
+        Text(Copy.phoneStepMoreLines(count: cutLines))
+            .foldFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Tokens.Space.s14).padding(.bottom, Tokens.Space.s10)
+    }
+
     private var foldButton: some View {
         Button { withAnimation(.smooth(duration: 0.2)) { expanded.toggle() } } label: {
             Text(expanded ? Copy.pieceFoldShowLess() : Copy.pieceFoldShowMore(count: lines.count - foldAfter))
-                .scaledFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s8).contentShape(Rectangle())
+                .scaledFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s8).fingerTall().contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .background(Color.primary.opacity(0.04))
@@ -307,24 +356,32 @@ private enum CodeColors {
     }
 }
 
-/// The block's copy button: an icon that shows with the pointer over the block, and a green check for a moment once it copied.
+/// The block's copy button: an icon that shows with the pointer over the block (always on the iPhone, where there is no pointer and the target is 44 pt),
+/// and a green check for a moment once it copied.
 private struct CodeCopyButton: View {
-    let text: String
+    /// Made when the person taps: a step's whole output is not joined for each draw of its first lines.
+    let text: () -> String
     let visible: Bool
     @State private var copied = false
 
     var body: some View {
-        IconButton(icon: copied ? .check : .copy, name: Copy.pieceCopyCode()) {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
+        let copy = {
+            copyToPasteboard(text())
             copied = true
             Task {
                 try? await Task.sleep(for: .seconds(1.5))
                 copied = false
             }
         }
-        .foregroundStyle(copied ? Color.green : Color.primary)
-        .opacity(visible || copied ? 1 : 0)
+        #if os(iOS) // iOS only: no hover to show it, and a finger needs 44 pt
+        Button(action: copy) { Glyph(copied ? .check : .copy, size: 14).frame(width: 44, height: 44).contentShape(Rectangle()) }
+            .buttonStyle(.carrier(.bare))
+            .foregroundStyle(copied ? Color.green : Color.primary)
+            .accessibilityLabel(Copy.pieceCopyCode())
+        #else
+        IconButton(icon: copied ? .check : .copy, name: Copy.pieceCopyCode(), action: copy)
+            .foregroundStyle(copied ? Color.green : Color.primary)
+            .opacity(visible || copied ? 1 : 0)
+        #endif
     }
 }
-#endif

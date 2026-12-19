@@ -130,7 +130,7 @@ struct FeedRowView: View, Equatable {
         case .handedOver(_, let reach):
             DelegationCard(reach: reach, host: host, rowId: row.id)
         case .handedBack(_, let back):
-            HandBackRow(back: back, rowId: row.id, arrives: arrives)
+            HandBackRow(back: back, rowId: row.id, arrives: arrives) { AnyView(MarkdownView(text: $0, ended: true)) }
         case .forked(_, let from, let turn, let filesRewound):
             ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
                               detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)
@@ -148,7 +148,7 @@ struct FeedRowView: View, Equatable {
                               detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host)), tint: cut.error == nil ? nil : .red, arrives: arrives)
         case .error(_, let text):
             ContextCutDivider(glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host), error: text).title, tint: .red,
-                              action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, arrives: arrives, rowState: state)
+                              action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, errorBlock: { AnyView(CodeBlockView(language: Copy.chatCodeOutput(), code: $0)) }, arrives: arrives, rowState: state)
         case .stopped:
             ContextCutDivider(glyph: .stopFilled, title: Copy.chatStoppedTurn(), tint: .orange,
                               action: offersWayOut ? CutAction(glyph: .playFilled, title: Copy.chatContinue(), run: actions.continueTurn) : nil, arrives: arrives)
@@ -212,7 +212,7 @@ extension FeedRowView {
             if asks {
                 Menu {
                     Button(Copy.chatCopyAsMarkdown()) { copy(text) }
-                    Button(Copy.chatCopyAsPlainText()) { copy(plainText(text)) }
+                    Button(Copy.chatCopyAsPlainText()) { copy(plainText(of: text)) }
                 } label: { label } primaryAction: { copy(text) }
                     .menuStyle(.button).menuIndicator(.hidden)
             } else {
@@ -257,12 +257,6 @@ extension FeedRowView {
         }
     }
 
-    /// The text with the inline marks (bold, links, code ticks) read and dropped; the line breaks and the code blocks stay as they are.
-    private func plainText(_ markdown: String) -> String {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: markdown, options: options)).map { String($0.characters) } ?? markdown
-    }
-
     @ViewBuilder fileprivate func stamp(shown: Bool) -> some View {
         if let time { MessageTimeLabel(ms: time, mode: messageTimes, hovering: shown) }
     }
@@ -299,58 +293,13 @@ struct MessageTimeLabel: View {
     }
 }
 
-/// What a run of the agent's work draws itself from: whether it is the one working now, whether an approval holds it, when the turn began.
-struct WorkState: Equatable {
-    let live: Bool
-    let waiting: Bool
-    let since: Int?
-}
-
-/// What a row asks of the conversation (Continue, Try again, Fork), handed down the environment. It is the same value at every pass: it holds the
-/// model and two are equal when they hold the same one, where a closure made at each pass would differ every time and invalidate every row that
-/// reads it. Where a row is only shown (the Settings preview) there is no model and the actions do nothing.
-struct FeedActions: Equatable {
-    let model: ConversationModel?
-    /// Opens another session of the list.
-    var opens: (String) -> Void = { _ in }
-    /// Opens a new session of this one's project with the words quoted in it (Reply's ⋯).
-    var opensNew: (String) -> Void = { _ in }
-
-    @MainActor var sessionId: String? { model?.sessionId }
-    func open(_ id: String) { opens(id) }
-    func continueTurn() { if let model { Task { await model.continueTurn() } } }
-    func retry() { if let model { Task { await model.retry() } } }
-    /// The words become the quote the next message replies to, and with an agent they are handed to it.
-    @MainActor func reply(_ words: String, asking agent: ChatAgent? = nil) { model?.reply(to: words, asking: agent) }
-    /// A click on the quote of a reply: goes to the words it quotes and lights them up.
-    @MainActor func jump(to quote: String, from rowId: String) { model?.jumpToQuote(quote, from: rowId) }
-    @MainActor func agentsToAsk() -> [ChatAgent] { model?.agentsToAsk ?? [] }
-    @MainActor func newSession(quoting words: String) { opensNew(cutQuote(words)) }
-    func fork(at eventId: Int) { if let model { Task { await model.fork(at: eventId) } } }
-
-    static func == (a: Self, b: Self) -> Bool { a.model === b.model }
-}
-
-/// The id of the row being drawn, so a text inside it knows which row's state to read.
-private struct FeedRowIdKey: EnvironmentKey { static let defaultValue: String? = nil }
-
-private struct FeedActionsKey: EnvironmentKey { static let defaultValue = FeedActions(model: nil) }
-
 /// The folder the open session works from on its host: where a click on a file inside it is shown in Finder, on This Mac.
 private struct WorkingFolderKey: EnvironmentKey { static let defaultValue: String? = nil }
-
-/// The host the open session lives on: a file outside the session's folder is a link only on This Mac, where Finder can show it.
-private struct WorkingHostKey: EnvironmentKey { static let defaultValue = ServerChoice.thisMacID }
 
 /// The file explorer of the open session, which says which names of the conversation are files and opens one; with none, no name is a link.
 private struct FileExplorerKey: EnvironmentKey { static let defaultValue: FileExplorerModel? = nil }
 
 extension EnvironmentValues {
-    var workingHost: String {
-        get { self[WorkingHostKey.self] }
-        set { self[WorkingHostKey.self] = newValue }
-    }
-
     var fileExplorer: FileExplorerModel? {
         get { self[FileExplorerKey.self] }
         set { self[FileExplorerKey.self] = newValue }
@@ -359,15 +308,5 @@ extension EnvironmentValues {
     var workingFolder: String? {
         get { self[WorkingFolderKey.self] }
         set { self[WorkingFolderKey.self] = newValue }
-    }
-
-    var feedRowId: String? {
-        get { self[FeedRowIdKey.self] }
-        set { self[FeedRowIdKey.self] = newValue }
-    }
-
-    var feedActions: FeedActions {
-        get { self[FeedActionsKey.self] }
-        set { self[FeedActionsKey.self] = newValue }
     }
 }

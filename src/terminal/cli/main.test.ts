@@ -172,7 +172,7 @@ test.skipIf(underBun)('init --yes puts no JSON log line on the screen: the check
 test('reload against a carrier that does not list it says it is too old, and exits 1', async () => {
   home = withAccounts(join(dir, 'ol'));
   mkdirSync(join(home, 'engine', 'state'), { recursive: true });
-  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 2, pid: 1, startedAt: 1, version: '0.1.0', capabilities: [] })}\n`));
+  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 3, pid: 1, startedAt: 1, version: '0.1.0', capabilities: [] })}\n`));
   await new Promise<void>((resolve) => server.listen(join(home, 'engine', 'state', 'control.sock'), resolve));
   try {
     const result = await new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
@@ -192,7 +192,7 @@ test('reload against a carrier that does not list it says it is too old, and exi
 test('status against a carrier that speaks another protocol exits 2 naming both', async () => {
   home = withAccounts(join(dir, 'sp'));
   mkdirSync(join(home, 'engine', 'state'), { recursive: true });
-  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 3, pid: 1, startedAt: 1, version: '9.0.0', capabilities: [] })}\n`));
+  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 4, pid: 1, startedAt: 1, version: '9.0.0', capabilities: [] })}\n`));
   await new Promise<void>((resolve) => server.listen(join(home, 'engine', 'state', 'control.sock'), resolve));
   try {
     const result = await new Promise<{ status: number | null; stderr: string }>((resolve) => {
@@ -202,7 +202,7 @@ test('status against a carrier that speaks another protocol exits 2 naming both'
       child.on('close', (status) => resolve({ status, stderr }));
     });
     expect(result.status).toBe(2);
-    expect(result.stderr).toMatch(/is newer than this carrier \(protocol 3, this carrier speaks 2\)/);
+    expect(result.stderr).toMatch(/is newer than this carrier \(protocol 4, this carrier speaks 3\)/);
   } finally {
     server.close();
   }
@@ -210,7 +210,7 @@ test('status against a carrier that speaks another protocol exits 2 naming both'
 test('a Carrier that speaks another protocol makes the commands exit 2', async () => {
   home = withAccounts(join(dir, 'p'));
   mkdirSync(join(home, 'engine', 'state'), { recursive: true });
-  const server = createServer((connection) => connection.write(`${JSON.stringify({ event: 'hello', protocol: 3 })}\n`));
+  const server = createServer((connection) => connection.write(`${JSON.stringify({ event: 'hello', protocol: 4 })}\n`));
   await new Promise<void>((resolve) => server.listen(join(home, 'engine', 'state', 'control.sock'), resolve));
   try {
     const result = await new Promise<{ status: number | null; stderr: string }>((resolve) => {

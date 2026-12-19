@@ -1249,6 +1249,24 @@ private let firstAnswered = [step(1, "agent", "done"), step(2, "message", "done"
     #expect(model.preparationRefusal == "This session is not being prepared, so there is nothing to cancel")
 }
 
+@MainActor @Test func aSessionTheHostDoesNotHaveIsGoneAndTheConversationStopsReadingIt() async {
+    let host = ScriptedHost()
+    host.events = [say(1)]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), sleep: { _ in }, log: { _ in })
+    await model.poll()
+    #expect(model.loaded && model.answered && model.gone == false && model.rows.count == 1)
+    // deleted from another device: what was held stays, the state says it is gone, and `run` ends instead of asking again
+    host.failing = ControlError.remote(Refusal(code: "session.unknown", text: "There is no such session"))
+    await model.run()
+    #expect(model.gone && model.rows.count == 1 && model.failure == "There is no such session")
+    let asked = host.tails.count + host.asked.count
+    // a host that does not answer is not a deleted session
+    let quiet = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    host.failing = ControlError.closed
+    await quiet.poll()
+    #expect(quiet.gone == false && quiet.failure != nil && asked > 0)
+}
+
 @MainActor @Test func cancelOfARestoreHasNoPlanAndIsNotARefusal() async {
     let host = ScriptedHost()
     host.preparation = .running
@@ -1460,7 +1478,7 @@ private final class Asked: @unchecked Sendable {
 private func eventsRequest() async throws -> String {
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":2,\"pid\":0,\"startedAt\":0}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":0,\"startedAt\":0}\n")
         guard let line = connection.readLine() else { return }
         asked.value = line
         connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":{\"id\":0,\"from\":0,\"text\":\"\"}}}\n")
@@ -2267,6 +2285,25 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     // the host said there is nothing older: the next scroll up asks nothing more and ends
     await model.loadOlder()
     #expect(model.hasOlder == false && host.tails.count == 1)
+}
+
+@MainActor @Test func olderEventsThatFailedToReadAreNotAskedAgainUntilTheirPauseHasPassed() async throws {
+    let host = ScriptedHost()
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    #expect(model.hasOlder)
+    let asked = host.tails.count
+    host.failing = ControlError.closed
+    #expect(await model.loadOlder() == false && host.tails.count == asked + 1)
+    // the feed asks again at each tick of the scroll: the host is not
+    for _ in 0..<5 { #expect(await model.loadOlder() == false) }
+    #expect(host.tails.count == asked + 1)
+    // after the pause it is asked again, and a read that works goes through
+    model.holds.olderPause = .milliseconds(20)
+    try await Task.sleep(for: .milliseconds(40))
+    host.failing = nil
+    #expect(await model.loadOlder() && host.tails.count == asked + 2)
 }
 
 @MainActor @Test func aCacheOfAnotherDatabaseIsDroppedAndTheSessionOpensAsOneNeverSeen() async throws {

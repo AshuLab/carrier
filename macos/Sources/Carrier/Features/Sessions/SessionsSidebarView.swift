@@ -7,7 +7,6 @@ import SwiftUI
 /// field under the row.
 struct SessionsRows: View {
     let sessions: Sessions
-    @AppStorage(Preference.sidebarPinned) private var pinnedStored
     /// The hosts folded to their header and the ones hidden from the sidebar, by host id (docs/adr/server/0078).
     @AppStorage(Preference.sidebarFoldedHosts) private var foldedStored
     @AppStorage(Preference.sidebarHiddenHosts) private var hiddenStored
@@ -203,7 +202,7 @@ struct SessionsRows: View {
     @ViewBuilder private var list: some View {
         if open {
             let layout = sidebarSessions(
-                sessions.rows, hosts: sessions.hosts, by: sort, query: query ?? "", filter: filter, pinned: pinnedKeys(pinnedStored), folded: hostIds(foldedStored),
+                sessions.rows, hosts: sessions.hosts, by: sort, query: query ?? "", filter: filter, folded: hostIds(foldedStored),
                 hidden: hostIds(hiddenStored), muted: hostIds(mutedStored), now: Date(), calendar: .current
             )
             let items = items(layout)

@@ -87,7 +87,9 @@ private func row(
         sessionGroups(states, by: .status, now: now, bundle: es.bundle, locale: es.locale).map(\.title)
             == ["Te necesita", "Sin leer", "Inactiva", "Dormida", "Trabajando"]
     )
-    #expect(sessionGroups(states, pinned: [SessionKey(thisMac: "a")], now: now, bundle: es.bundle, locale: es.locale).first?.title == "Fijadas")
+    var pinned = states
+    pinned[0].pinned = true
+    #expect(sessionGroups(pinned, now: now, bundle: es.bundle, locale: es.locale).first?.title == "Fijadas")
 }
 
 @Test func theSessionsPageSaysItsSubtitleInSpanishForEachShapeAndPlural() {

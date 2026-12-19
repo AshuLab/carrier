@@ -197,8 +197,8 @@ private let fixtures = testPaths().fixtures.path
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let rows = sessionRows(try await host.list(archived: false) + (try await host.list(archived: true)), bundle: english.bundle, locale: english.locale)
-    // the scratch session of the list is the Scratch group, first, and its row says Scratch where the others say their project
-    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["Scratch", "agent-forge", "carrier", "dev/web", "work/web"])
+    // the fixture's pinned session leaves its group for the Pinned one, and the scratch one is the Scratch group: both before the projects, and its row says Scratch where the others say their project
+    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["Pinned", "Scratch", "agent-forge", "carrier", "dev/web", "work/web"])
     #expect(rows.filter(\.scratch).map(\.workspace) == ["Scratch"])
     #expect(archivedCount(rows) == 2)
 }
@@ -247,6 +247,18 @@ private final class FakeHost: SessionsHost, @unchecked Sendable {
     }
     func close(_ id: String) async throws {
         changes.append("sleep \(id)")
+        if let error = refuse[id] { throw error }
+    }
+    func pin(_ id: String, _ pinned: Bool) async throws {
+        changes.append("\(pinned ? "pin" : "unpin") \(id)")
+        if let error = refuse[id] { throw error }
+    }
+    func snooze(_ id: String, until: Date?) async throws {
+        changes.append("snooze \(id) \(until.map { String($0.epochMilliseconds) } ?? "nil")")
+        if let error = refuse[id] { throw error }
+    }
+    func seen(_ id: String, at: Date) async throws {
+        changes.append("seen \(id) \(at.epochMilliseconds)")
         if let error = refuse[id] { throw error }
     }
     func delete(_ id: String) async throws {
@@ -453,6 +465,30 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     #expect(host.changes == ["archive a", "delete b", "delete c", "delete d"])
     #expect(removed.map(\.id) == ["a", "b", "c", "d"])
     #expect(seenKinds == [.archive, .delete, .clear, .archive, .delete, .clear])
+}
+
+@MainActor @Test func theMarksGoToTheHostThatOwnsTheSessionAndWhatItRefusesComesBackInWords() async {
+    let host = FakeHost()
+    host.refuse["old"] = ControlError.remote(.words("unknown request"))
+    var changed: [SessionKey] = []
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
+    actions.changed = { changed.append($0) }
+    let refusals = [
+        await actions.pin(key("a"), true), await actions.pin(key("a"), false), await actions.snooze(key("a"), until: Date(ms: 9000)), await actions.snooze(key("a"), until: nil),
+        await actions.seen(key("a"), at: Date(ms: 0)),
+    ]
+    #expect(refusals.allSatisfy { $0 == nil })
+    #expect(host.changes == ["pin a", "unpin a", "snooze a 9000", "snooze a nil", "seen a 0"])
+    #expect(changed.count == 5, "the lists are read again after each, which is how the change shows")
+    // a server too old to know the request refuses it in words, and nothing is said changed
+    changed = []
+    let refused = [await actions.pin(key("old"), true), await actions.snooze(key("old"), until: nil), await actions.seen(key("old"), at: Date(ms: 1))]
+    #expect(refused == ["unknown request", "unknown request", "unknown request"])
+    #expect(changed.isEmpty)
+    // a host that is gone is refused in words, and nothing is sent anywhere else
+    let gone = SessionActions(hosts: { _ in nil }, log: { _ in })
+    let missing = await gone.pin(key("a"), true)
+    #expect(missing != nil)
 }
 
 @MainActor @Test func anArchivedSessionIsDrawnArchivedAtOnceUntilTheHostListsItSoAndComesBackIfRefused() async {

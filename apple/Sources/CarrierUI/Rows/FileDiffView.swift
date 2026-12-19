@@ -1,7 +1,10 @@
-#if os(macOS) // macOS only: it draws its text with AppKit
-import AppKit
 import CarrierCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// The rows of one file's diff on the window's own surface: the removed lines in red and the added ones in green, a quiet row for each hunk's range, unified (one under the other)
 /// or split (removed and added side by side). Lines wrap, or scroll sideways, as the monospace settings say; a row is laid out only when it is on screen, and a selection stays within
@@ -111,4 +114,3 @@ public struct FileDiffView: View {
         }
     }
 }
-#endif

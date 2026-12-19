@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The app's host connections (docs/adr/server/0075): one `HostConnection` for each server the registry lists, This Mac's first, all held at the same time and kept in step with
+/// The app's host connections (docs/adr/server/0075): one `HostConnection` for each server the registry lists, This Mac's first (the iPhone's registry has none, and `thisMac` is then not one of the connections), all held at the same time and kept in step with
 /// the registry: a host that is added is connected, one that is edited (address, token, name, icon) is changed in place, one that is removed is dropped. It owns the lifecycle
 /// (`start` at launch, `stop` at quit). Whatever acts names its host (docs/adr/server/0080).
 @MainActor @Observable public final class HostConnections {
@@ -82,6 +82,11 @@ import Observation
     /// The client of the host `id`, bound to that host: what a session action, a chat or a New session is given for its host.
     public func host(for id: String) -> SessionsClient? { connection(for: id)?.client }
 
+    /// Hides a server from the sessions' list or shows it again, as the Servers view does; This Mac and a host the registry does not list are ignored.
+    public func setHidden(_ hidden: Bool, forHost id: String) {
+        if case .remote(let record)? = connection(for: id)?.choice { registry.setHidden(hidden, for: record) }
+    }
+
     /// The client of the host that owns a session, bound to that host; nil when that host is gone. What a session action is given, in the step that routes them (docs/adr/server/0077).
     public func client(for key: SessionKey) -> SessionsClient? { host(for: key.host) }
 
@@ -116,6 +121,13 @@ import Observation
         guard started else { return }
         started = false
         connections.forEach { $0.stop() }
+    }
+
+    /// The phone's scene: a WebSocket does not survive the background, so every host is let go only when the scene reaches `.background` (`active` false) and read again, at once, when it leaves it (`active` true).
+    /// The scene's `.inactive` (app switcher, Notification or Control Center, a call banner, the Face ID prompt) is not the background: the caller keeps `active` true there, so no socket drops and reconnects.
+    /// What the screens read is each connection's own state and `updates()`, never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
+    public func foreground(_ active: Bool) {
+        if active { start() } else { stop() }
     }
 
     /// Takes the registry's list: connections for the hosts that are new, the changes of the ones that stay, and the end of the ones that went.

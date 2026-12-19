@@ -11,10 +11,10 @@ private func snapshot(_ change: (inout PanelSnapshot) -> Void = { _ in }) throws
     return snapshot
 }
 
-private let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000}\n"
+private let hello = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000}\n"
 
 @Test func aCarrierOfAnotherProtocolGetsNoCommandAndTheSentenceSaysWhichSideToUpdate() {
-    for version in [1, 3] {
+    for version in [1, 4] {
         var asked = false
         let server = TestServer { connection in
             connection.send("{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n")
@@ -27,7 +27,7 @@ private let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\
 }
 
 @Test func aStopReachesACarrierOfAnotherProtocol() throws {
-    for version in [1, 3] {
+    for version in [1, 4] {
         var received: [String] = []
         let server = TestServer { connection in
             connection.send("{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n")

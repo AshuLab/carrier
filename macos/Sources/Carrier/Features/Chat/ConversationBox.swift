@@ -1,4 +1,5 @@
 import CarrierCore
+import CarrierUI
 import SwiftUI
 
 /// The box of an open session, in a view of its own: what is typed in it is `model.draft`, and a view that reads it is drawn again at every
@@ -28,7 +29,9 @@ struct ConversationBox: View {
             if let card = approvals.first {
                 Group {
                     if card.questions.isEmpty {
-                        ApprovalCardView(card: card, behind: approvals.count - 1) { approval, choice in Task { await model.answer(approval, choice: choice) } }
+                        ApprovalCardView(card: card, behind: approvals.count - 1, answer: { approval, choice in Task { await model.answer(approval, choice: choice) } }) { arg in
+                            CodeBlockView(language: card.tool, code: arg)
+                        }
                     } else {
                         QuestionCardView(card: card, behind: approvals.count - 1) { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
                             .id(card.approvalId)

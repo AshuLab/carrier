@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "tailnet name, no token",
+      "address": "mac.tail1.ts.net:47770",
+      "id": "0b9f2c1e-1d2a-4c3b-9a8e-123456789abc",
+      "token": null,
+      "link": "carrier://server?url=ws://mac.tail1.ts.net:47770&id=0b9f2c1e-1d2a-4c3b-9a8e-123456789abc"
+    },
+    {
+      "name": "tailnet name, with token",
+      "address": "mac.tail1.ts.net:47770",
+      "id": "0b9f2c1e-1d2a-4c3b-9a8e-123456789abc",
+      "token": "abababababababababababababababababababababababababababababababab",
+      "link": "carrier://server?url=ws://mac.tail1.ts.net:47770&id=0b9f2c1e-1d2a-4c3b-9a8e-123456789abc&token=abababababababababababababababababababababababababababababababab"
+    },
+    {
+      "name": "address only",
+      "address": "100.108.58.59:47770",
+      "id": "0b9f2c1e-1d2a-4c3b-9a8e-123456789abc",
+      "token": null,
+      "link": "carrier://server?url=ws://100.108.58.59:47770&id=0b9f2c1e-1d2a-4c3b-9a8e-123456789abc"
+    },
+    {
+      "name": "characters that need percent-encoding",
+      "address": "a&b#c:1",
+      "id": "x y=z",
+      "token": "t+/%!*'()~",
+      "link": "carrier://server?url=ws://a%26b%23c:1&id=x%20y%3Dz&token=t%2B/%25!*'()~"
+    }
+  ],
+  "refused": [
+    {
+      "name": "another scheme",
+      "link": "http://server?url=ws://mac:47770&id=abc"
+    },
+    {
+      "name": "another host",
+      "link": "carrier://session?url=ws://mac:47770&id=abc"
+    },
+    {
+      "name": "no url",
+      "link": "carrier://server?id=abc"
+    },
+    {
+      "name": "no id",
+      "link": "carrier://server?url=ws://mac:47770"
+    },
+    {
+      "name": "an url that is not a WebSocket",
+      "link": "carrier://server?url=http://mac:47770&id=abc"
+    },
+    {
+      "name": "not a link",
+      "link": "mac.tail1.ts.net:47770"
+    }
+  ]
+}

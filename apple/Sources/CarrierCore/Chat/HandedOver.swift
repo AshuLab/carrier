@@ -36,6 +36,9 @@ public struct HandedOverList: Equatable {
     /// Whether any waits for an approval or an answer.
     public var needsPerson: Bool { items.contains { $0.state == .needsYou } }
 
+    /// The ones that wait for an approval or an answer, in the order they were handed over.
+    public var waiting: [HandedOver] { items.filter { $0.state == .needsYou } }
+
     /// What VoiceOver and the tooltip say of a segment: "Provider runs, 2 running, 1 finished".
     func spoken(_ words: (Int, Int) -> String, bundle: Bundle?, locale: Locale) -> String {
         counts.spoken(words, bundle: bundle, locale: locale)

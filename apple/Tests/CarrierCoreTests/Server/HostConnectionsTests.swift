@@ -163,10 +163,94 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     defer { hosts.stop() }
     let casa = try #require(hosts.connection(for: record.id.uuidString))
     #expect(await until { casa.reach == .connected(version: "0.27.0") })
+    #expect(casa.answeredAt == nil)
     server.stop()
     #expect(await until { casa.reach == .unreachable })
     // the last sessions stay, marked as not read this time
     #expect(casa.sessions?.stale == true && casa.sessions?.active.map(\.id) == ["a"])
+    // the Servers view counts "not answering" from when it stopped
+    let stopped = try #require(casa.answeredAt)
+    #expect(abs(stopped.timeIntervalSinceNow) < 30)
+}
+
+@MainActor @Test func aServerHiddenFromSessionsSaysSoOnItsConnectionAndThisMacNever() throws {
+    let registry = registry()
+    let hosts = connections(registry)
+    let record = try registry.add(name: "Casa", address: "ws://127.0.0.1:1", token: "")
+    let casa = try #require(hosts.connection(for: record.id.uuidString))
+    #expect(casa.isHidden == false && hosts.thisMac.isHidden == false)
+    registry.setHidden(true, for: record)
+    #expect(casa.isHidden && hosts.thisMac.isHidden == false)
+    // it stays connected and listed: hiding is for the sessions' list to read
+    #expect(hosts.connections.count == 2)
+    registry.setHidden(false, for: record)
+    #expect(casa.isHidden == false)
+}
+
+// A server on a protocol the app does not speak is refused at its hello: nothing is asked of it, and no `/info` is read.
+
+@MainActor @Test(arguments: [(1, ProtocolMatch.carrierOlder), (4, ProtocolMatch.appOlder)])
+func aServerOnAnotherProtocolIsRefusedAtItsHelloAndAsksNothingMore(protocolVersion: Int, match: ProtocolMatch) async throws {
+    let server = try RemoteHostServer(.serving(version: "0.29.0"), sessions: ["lab-a"], protocolVersion: protocolVersion)
+    defer { server.stop() }
+    let front = try FixtureGate(behind: server.port, token: nil, serverId: "lab")
+    defer { front.stop() }
+    let registry = registry()
+    let hosts = connections(registry)
+    let record = try registry.add(name: "lab", address: "ws://127.0.0.1:\(front.port)", token: "")
+    hosts.start()
+    defer { hosts.stop() }
+    let lab = try #require(hosts.connection(for: record.id.uuidString))
+    #expect(await until { lab.reach == .differentVersion(match) })
+    // the standing and the label say which side to update, and the host stays out of the sessions
+    #expect(lab.versionCheck == .differentVersion(match, nil))
+    #expect(ServerStanding(of: lab) == .needsUpdate(match))
+    let all = AllSessions(connections: hosts)
+    #expect(all.labels.last?.problem == .needsUpdate(match) && all.labels.last?.status == .notAnswering)
+    #expect(all.active.isEmpty && lab.sessions?.active.isEmpty == true)
+    hosts.refreshSessions()
+    await lab.check()
+    try await Task.sleep(for: .milliseconds(150))
+    #expect(server.asks("list") == 0 && lab.reach == .differentVersion(match) && front.infoAsked == 0)
+    // updated since: Reconnect reads it from the hello on
+    server.set(protocolVersion: 3)
+    await lab.check()
+    #expect(await until { lab.versionCheck == nil && ids(lab) == ["lab-a"] })
+    #expect(lab.reach == .connected(version: "0.29.0") && front.infoAsked == 0)
+}
+
+@MainActor @Test func aServerOnTheProtocolOfTheAppIsReadWithNoLookAtItsInfo() async throws {
+    let server = try RemoteHostServer(.serving(version: "0.33.0"), sessions: ["a"])
+    defer { server.stop() }
+    let front = try FixtureGate(behind: server.port, token: nil, serverId: "casa")
+    defer { front.stop() }
+    let registry = registry()
+    let hosts = connections(registry)
+    let record = try registry.add(name: "Casa", address: "ws://127.0.0.1:\(front.port)", token: "")
+    hosts.start()
+    defer { hosts.stop() }
+    let connection = try #require(hosts.connection(for: record.id.uuidString))
+    #expect(await until { ids(connection) == ["a"] && connection.reach == .connected(version: "0.33.0") })
+    await connection.check()
+    #expect(connection.versionCheck == nil && front.infoAsked == 0)
+}
+
+@MainActor @Test func aServerThatWantsATokenSaysSoInItsLabelAndOneThatDoesNotAnswerDoesNot() async throws {
+    let refusing = try RemoteHostServer(.status(401))
+    defer { refusing.stop() }
+    let registry = registry()
+    let hosts = connections(registry)
+    let wants = try add(registry, refusing, name: "home")
+    let gone = try registry.add(name: "box", address: "ws://127.0.0.1:1", token: "")
+    hosts.start()
+    defer { hosts.stop() }
+    let all = AllSessions(connections: hosts)
+    let (home, box) = (wants.id.uuidString, gone.id.uuidString)
+    #expect(await until { all.labels.first { $0.id == home }?.problem == .needsToken && all.labels.first { $0.id == box }?.status == .notAnswering })
+    let labels = all.labels
+    #expect(labels.first { $0.id == home }?.phoneStatusText() == "Needs a token")
+    // plain "not answering" is what the Mac says too
+    #expect(labels.first { $0.id == box }?.problem == nil && labels.first { $0.id == box }?.phoneStatusText() == labels.first { $0.id == box }?.statusText())
 }
 
 // Add, edit, remove.

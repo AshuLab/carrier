@@ -380,6 +380,9 @@ extension FixtureServer {
             }
             if let refusal { return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"\(refusal)\"}") }
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
+        case "pin", "snooze", "seen":
+            guard let session = request?["sessionId"] as? String, let request else { break }
+            return markReply(id, session, request)
         case "deletePreview":
             guard let asked = request?["sessionIds"] as? [String] else { break }
             let listed = locked { Set(chatSessions.compactMap { $0["id"] as? String }) }

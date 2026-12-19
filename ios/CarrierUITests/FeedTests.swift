@@ -1,0 +1,371 @@
+import XCTest
+
+/// The taps of the iPhone's chat feed, walked on the fixture servers (`--fixture`, see `docs/ios/fixture-mode.md`): what the unit tests of `CarrierCore` cannot say, since only the app's own collection view scrolls, selects and opens.
+/// Each test launches the app on one fixture session and finds what it taps by its label, as VoiceOver does; the one identifier is the feed's own (`feed`). How to run it is in `ios/AGENTS.md` (UI tests).
+@MainActor final class FeedTests: XCTestCase {
+    private var app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// Launches the app on the session with that title; `options` are more fixture arguments (`--fixture-feed-up`, ...).
+    private func open(_ session: String, _ options: [String] = [], waitForMessages: Bool = true) {
+        app = XCUIApplication()
+        app.launchArguments = ["--fixture", "--fixture-session", session] + options
+        app.launch()
+        XCTAssertTrue(feed.waitForExistence(timeout: 20), "the chat of \(session) opens")
+        // its rows are in
+        guard waitForMessages else { return }
+        let until = Date().addingTimeInterval(15)
+        while shown.isEmpty, Date() < until { usleep(200_000) }
+        XCTAssertFalse(shown.isEmpty, "the chat shows its messages")
+    }
+
+    private var feed: XCUIElement { app.collectionViews["feed"] }
+
+    /// A message of the feed (the person's or the agent's) by the words it holds: VoiceOver's element, whose value is its text.
+    private func message(_ words: String) -> XCUIElement {
+        feed.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS %@", words)).firstMatch
+    }
+
+    /// The messages on screen, from the top, as the words they hold: the elements of the person and of the agent (VoiceOver's, by who wrote them).
+    private var shown: [String] {
+        feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex
+            .filter { $0.frame.intersects(feed.frame) }.sorted { $0.frame.minY < $1.frame.minY }.map { $0.value as? String ?? "" }
+    }
+
+    private var pill: XCUIElement { app.buttons.matching(NSPredicate(format: "label ENDSWITH ' new'")).firstMatch }
+
+    /// What the app copied last: pasted into the message box, since the test runs in another process and reading the pasteboard from it would ask the person.
+    private func pasted() -> String {
+        let box = app.textFields["Message"]
+        box.tap()
+        box.press(forDuration: 1.2)
+        let paste = app.menuItems["Paste"].exists ? app.menuItems["Paste"] : app.buttons["Paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5), "the box offers Paste")
+        paste.tap()
+        return box.value as? String ?? ""
+    }
+
+    private func scrollUp(until element: XCUIElement, swipes: Int = 12) {
+        var left = swipes
+        while element.exists == false || element.isHittable == false, left > 0 {
+            feed.swipeDown(velocity: .fast)
+            left -= 1
+        }
+    }
+
+    // MARK: following the end
+
+    func testThePillTakesThePersonToTheEnd() {
+        open("Streamed in a long conversation", ["--fixture-feed-up", "4000"], waitForMessages: false)
+        XCTAssertTrue(pill.waitForExistence(timeout: 30), "an answer came while the person read up")
+        pill.tap()
+        XCTAssertTrue(message("The end of the answer is a quote").waitForExistence(timeout: 5))
+        // the pill's eased scroll is not cut short: a second later the end is still what shows
+        sleep(1)
+        XCTAssertTrue(message("The end of the answer is a quote").isHittable)
+        XCTAssertFalse(pill.exists)
+    }
+
+    /// Where the feed is as its scroll bar says it: 100% at the end, 0% at the start.
+    private var place: Int {
+        let bar = feed.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Vertical scroll bar'")).firstMatch
+        return Int((bar.value as? String ?? "").dropLast()) ?? -1
+    }
+
+    func testAStatusBarTapGoesToTheTopAndStaysThere() {
+        open("Long conversation")
+        XCTAssertEqual(place, 100, "the feed opens at its end")
+        // the status bar is not an element on this iOS: the tap is on its place
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 10)).tap()
+        sleep(4)
+        // the older rows were read on the way (the conversation grew above the person), and it is at its top and does not go back
+        XCTAssertLessThan(place, 5, "the feed went to the top")
+        sleep(3)
+        XCTAssertLessThan(place, 5, "and stays there")
+    }
+
+    func testScrolledUpStaysPutWhileAnAnswerStreams() {
+        open("Streamed in a long conversation", ["--fixture-feed-up", "3000"], waitForMessages: false)
+        sleep(3)
+        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(feed.frame) }))
+        let (value, top) = (anchor.value as? String ?? "", anchor.frame.minY)
+        XCTAssertTrue(pill.waitForExistence(timeout: 30), "the answer came while the person was reading above it")
+        sleep(3)
+        let again = message(String(value.prefix(30)))
+        XCTAssertTrue(again.exists && again.frame.intersects(feed.frame))
+        XCTAssertEqual(again.frame.minY, top, accuracy: 1, "the row the person reads did not move")
+    }
+
+    // MARK: what the person writes and what the agent answers
+
+    func testALongPressOnABubbleCopiesIt() {
+        open("Feed tour")
+        let bubble = message("Go on.")
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        bubble.press(forDuration: 1.2)
+        // the menu's item (the buttons under the answers have no identifier, the menu's has its symbol's)
+        let copy = app.buttons["doc.on.doc"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "the long press offers Copy")
+        copy.tap()
+        XCTAssertEqual(pasted(), "Go on.")
+    }
+
+    func testCopyUnderAnAnswerCopiesIt() {
+        open("Feed tour")
+        let copy = app.buttons.matching(identifier: "Copy message").allElementsBoundByIndex.last(where: { $0.isHittable })
+        try! XCTUnwrap(copy).tap()
+        XCTAssertTrue(pasted().contains("The last answer of the tour"))
+    }
+
+    func testALinkInAnAnswerIsTapped() {
+        open("Feed tour")
+        let answer = message("Open the spec")
+        scrollUp(until: answer)
+        XCTAssertTrue(answer.isHittable, "the answer with the link is on screen")
+        // the link is the first words of the message: a tap on the start of its first line
+        answer.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 50, dy: 14)).tap()
+        let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 15), "the link opens in the browser")
+        app.activate()
+        XCTAssertTrue(feed.waitForExistence(timeout: 10), "and the chat is where it was")
+    }
+
+    func testTheTextOfAnAnswerCanBeSelected() {
+        open("Feed tour")
+        let answer = message("The last answer of the tour")
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        answer.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 30, dy: 14)).doubleTap()
+        let copy = app.menuItems["Copy"].exists ? app.menuItems["Copy"] : app.buttons["Copy"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "a double tap selects a word and offers Copy")
+    }
+
+    // MARK: the way out of a cut
+
+    func testContinueOnAStoppedTurn() {
+        open("Stopped turn")
+        let go = app.buttons["Continue"]
+        XCTAssertTrue(go.waitForExistence(timeout: 5))
+        go.tap()
+        XCTAssertTrue(message("Done. This is the answer of the fixture.").waitForExistence(timeout: 15), "the turn went on")
+        XCTAssertFalse(go.exists)
+    }
+
+    func testTryAgainOnAFailedTurn() {
+        open("Failed turn")
+        let again = app.buttons["Try again"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        again.tap()
+        XCTAssertTrue(message("Done. This is the answer of the fixture.").waitForExistence(timeout: 15), "the turn was sent again")
+        XCTAssertFalse(again.exists)
+    }
+
+    // MARK: under the feed
+
+    func testAnApprovalThatArrivesInALongConversationKeepsTheEndInView() {
+        open("Approval in a long conversation")
+        let yes = app.buttons["Yes"]
+        XCTAssertTrue(yes.waitForExistence(timeout: 20), "the approval arrived")
+        let last = message("I need your answer before I go on.")
+        XCTAssertTrue(last.isHittable, "the last message is in view")
+        XCTAssertLessThanOrEqual(last.frame.maxY, yes.frame.minY, "and above the card")
+    }
+
+    func testAWaitingRunsCardOpensTheRunAnswersItAndGoesBack() {
+        open("FoldCard unification")
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Check the auth migration'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the run waits above the box")
+        card.tap()
+        let yes = app.buttons["Yes"]
+        XCTAssertTrue(yes.waitForExistence(timeout: 10), "the run asks")
+        yes.tap()
+        XCTAssertFalse(yes.waitForExistence(timeout: 3) && yes.isHittable, "the answer went")
+        let back = app.buttons["Back to chat"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(feed.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["FoldCard unification"].waitForExistence(timeout: 5), "the chat of the session that started it")
+    }
+
+    // MARK: the agent's work
+
+    /// The line of a card or a step, by the words it starts with.
+    private func line(_ words: String) -> XCUIElement {
+        feed.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    func testARunAndAStepOpenInPlaceWithNothingCutAndFoldBack() {
+        open("Agent work")
+        let run = line("Worked")
+        scrollUp(until: run)
+        XCTAssertTrue(run.isHittable, "the run of the subagent is on screen")
+        let top = run.frame.minY
+        run.tap()
+        let step = line("WebSearch")
+        XCTAssertTrue(step.waitForExistence(timeout: 5), "the run opens to its steps")
+        sleep(1)
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the line that was touched stays where it is")
+        let next = message("Billing also reads it")
+        let last = line("Explore")
+        if next.exists, last.exists { XCTAssertGreaterThanOrEqual(next.frame.minY, last.frame.maxY, "the run is as tall as its steps") }
+        let stepTop = step.frame.minY
+        step.tap()
+        let output = feed.staticTexts.matching(NSPredicate(format: "label CONTAINS 'use a loop'")).firstMatch
+        XCTAssertTrue(output.waitForExistence(timeout: 5), "the step opens to its output")
+        sleep(1)
+        XCTAssertEqual(step.frame.minY, stepTop, accuracy: 1)
+        if last.exists { XCTAssertGreaterThanOrEqual(last.frame.minY, output.frame.maxY, "the output is not covered by the step under it") }
+        // opened, the line's element is as tall as the card: the tap goes to its first row
+        run.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 22)).tap()
+        XCTAssertTrue(step.waitForNonExistence(timeout: 5), "the run folds back")
+        sleep(1)
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1)
+    }
+
+    func testSeeAllOpensTheWholeOutputFindsInItAndGoesBackToTheSamePlace() {
+        open("Step detail", ["--fixture-feed-open", "steps"])
+        let buttons = feed.buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all'"))
+        func onScreen() -> XCUIElement? { buttons.allElementsBoundByIndex.first { $0.isHittable } }
+        var left = 12
+        while onScreen() == nil, left > 0 {
+            feed.swipeDown()
+            left -= 1
+        }
+        sleep(1)
+        guard let all = onScreen() else { return XCTFail("a long step offers See all") }
+        let label = all.label
+        let top = all.frame.minY
+        all.tap()
+        let find = app.navigationBars.buttons["Find"]
+        XCTAssertTrue(find.waitForExistence(timeout: 10), "the whole output opens")
+        XCTAssertTrue(app.navigationBars.buttons["Copy all"].exists)
+        find.tap()
+        let words = app.textFields["Find"]
+        XCTAssertTrue(words.waitForExistence(timeout: 5))
+        words.typeText("e")
+        let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9.,]+ of [0-9.,]+'")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 5), "the search counts its matches")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(feed.waitForExistence(timeout: 10))
+        let same = feed.buttons[label]
+        XCTAssertTrue(same.waitForExistence(timeout: 5), "the step is still open")
+        sleep(1)
+        XCTAssertEqual(same.frame.minY, top, accuracy: 1, "the feed is where it was")
+    }
+
+    // MARK: the box and the cards at the foot
+
+    func testWhileATurnIsOpenAMessageIsSentHeldAndStopComesBack() {
+        // this session waits for an approval: its turn is open
+        open("Run the integration tests")
+        let box = app.textFields["Message"]
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 20), "an empty box offers Stop while the turn is open")
+        box.tap()
+        box.typeText("Then run the lint")
+        XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 5), "with words in the box the button is Send")
+        XCTAssertFalse(app.buttons["Stop"].exists)
+        // the test types before the keyboard is up: once it is, the box has moved, and a tap made meanwhile would miss the button
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        sleep(1)
+        app.buttons["Send"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Sends when the turn ends"].waitForExistence(timeout: 10), "the message is held")
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5), "the box is empty and Stop is back")
+    }
+
+    func testASessionWhoseServerDoesNotAnswerSaysSoInsteadOfABlankScreen() {
+        app = XCUIApplication()
+        app.launchArguments = ["--fixture", "--fixture-session", "Run the integration tests", "--fixture-chat-down"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Couldn't read this session"].waitForExistence(timeout: 30), "what happened is shown")
+    }
+
+    func testEveryChoiceOfAnApprovalIsReachableAtTheLargestTextWithTheBoxInView() {
+        open("Run the integration tests", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], waitForMessages: false)
+        let box = app.textFields["Message"]
+        let no = app.buttons["No, and tell it what to do"]
+        XCTAssertTrue(no.waitForExistence(timeout: 20))
+        XCTAssertTrue(box.isHittable, "the message box is in view with the card")
+        var left = 6
+        while no.isHittable == false, left > 0 {
+            app.buttons["Yes"].swipeUp()
+            left -= 1
+        }
+        XCTAssertTrue(no.isHittable, "the last choice is reached by scrolling the card")
+        XCTAssertTrue(box.isHittable)
+    }
+
+    func testTheLockCoverKeepsUnlockReachableInLandscape() {
+        app = XCUIApplication()
+        app.launchArguments = ["--fixture", "--fixture-lock", "--fixture-lock-hold"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let unlock = app.buttons["Unlock"]
+        XCTAssertTrue(unlock.waitForExistence(timeout: 20))
+        var left = 4
+        while unlock.isHittable == false, left > 0 {
+            app.swipeUp()
+            left -= 1
+        }
+        XCTAssertTrue(unlock.isHittable, "Unlock is reached")
+    }
+
+    // MARK: the phone turns
+
+    func testTurningThePhoneKeepsTheRowTheReaderIsOn() {
+        open("Long conversation", ["--fixture-feed-up", "1500"], waitForMessages: false)
+        sleep(3)
+        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(feed.frame) && $0.frame.minY >= feed.frame.minY }))
+        let words = String((anchor.value as? String ?? "").prefix(24))
+        XCTAssertFalse(words.isEmpty)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        sleep(3)
+        let same = message(words)
+        XCTAssertTrue(same.exists && same.frame.intersects(feed.frame), "the row that was read is still on screen after turning")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        let back = message(words)
+        XCTAssertTrue(back.exists && back.frame.intersects(feed.frame), "and after turning back")
+    }
+
+    func testTurningThePhoneAtTheEndStaysAtTheEnd() {
+        open("Long conversation")
+        XCTAssertEqual(place, 100)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        sleep(3)
+        XCTAssertEqual(place, 100, "the feed is at its end in landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        XCTAssertEqual(place, 100, "and back")
+    }
+
+    // MARK: touch targets
+
+    /// The target is a finger's size (44 pt), and a tap near its bottom edge hits it.
+    private func tapNearItsBottomEdge(_ element: XCUIElement) {
+        XCTAssertGreaterThanOrEqual(element.frame.height, 43.5, "a finger's size")
+        element.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.width / 2, dy: element.frame.height - 3)).tap()
+    }
+
+    func testContinueIsAFingerSizedTarget() {
+        open("Stopped turn")
+        let go = app.buttons["Continue"]
+        XCTAssertTrue(go.waitForExistence(timeout: 5))
+        tapNearItsBottomEdge(go)
+        XCTAssertTrue(message("Done. This is the answer of the fixture.").waitForExistence(timeout: 15), "the turn went on")
+    }
+
+    func testTheServerMenuOfAHeaderIsAFingerSizedTarget() {
+        app = XCUIApplication()
+        app.launchArguments = ["--fixture"]
+        app.launch()
+        let more = app.buttons["More"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 20))
+        tapNearItsBottomEdge(more)
+        XCTAssertTrue(app.buttons["Reconnect"].waitForExistence(timeout: 5), "the menu opened")
+    }
+}

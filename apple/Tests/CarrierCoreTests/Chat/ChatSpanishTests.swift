@@ -63,7 +63,9 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.map { $0.map(\.title) } }
     #expect(titles(sessionMenu(row("a"), bundle: es.bundle, locale: es.locale)) == [["Fijar", "Posponer", "Mandar a dormir"], ["Renombrar…", "Regenerar título"], ["Abrir en Terminal", "Copiar"], ["Archivar", "Eliminar…"]])
     let context = SessionMenuContext(marksUnread: true, viewing: true, startsSessions: true, projectKnown: true)
-    let full = sessionMenu(row("a", state: .working, branch: "fix/x"), pinned: true, canFilter: true, context: context, bundle: es.bundle, locale: es.locale)
+    var pinnedRow = row("a", state: .working, branch: "fix/x")
+    pinnedRow.pinned = true
+    let full = sessionMenu(pinnedRow, canFilter: true, context: context, bundle: es.bundle, locale: es.locale)
     #expect(titles(full) == [
         ["Detener", "Desfijar", "Posponer", "Marcar como no leída"], ["Renombrar…", "Regenerar título"],
         ["Nueva sesión en fix/x", "Ajustes del proyecto…", "Abrir en Terminal", "Copiar", "Filtrar por «web»"], ["Archivar", "Eliminar…"],

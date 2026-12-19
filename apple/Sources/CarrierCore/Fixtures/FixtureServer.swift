@@ -63,11 +63,6 @@ public let fixtureForgeRegistry = """
 public final class FixtureServer {
     public let home: String
     /// A listed session with `fixtureRefuseSend` (a sentence) refuses its sends with it, so the refusal's banner can be looked at.
-    /// The sessions the list marks `fixtureUnread` and `fixturePinned`: the app, which keeps what the person has seen and pinned, starts with them so.
-    public let unreadSessionIds: [String]
-    public let pinnedSessionIds: [String]
-    /// Sessions marked `fixtureSnoozed`: put off for a while at the start.
-    public let snoozedSessionIds: [String]
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
     public var sessionsSocketPath: String { CarrierPlaces(folder: home).sessionsSocket }
 
@@ -201,9 +196,6 @@ public final class FixtureServer {
             let nowMs = Int(Date().timeIntervalSince1970 * 1000)
             // under `--fixture-hosts` this Mac holds sessions of its own besides the list's (`FixtureHosts.Plan.thisMac`)
             chatSessions = sessions.map { Self.relativeTimes($0, nowMs: nowMs) } + thisMacSessions
-            unreadSessionIds = chatSessions.filter { $0["fixtureUnread"] as? Bool == true }.compactMap { $0["id"] as? String }
-            pinnedSessionIds = chatSessions.filter { $0["fixturePinned"] as? Bool == true }.compactMap { $0["id"] as? String }
-            snoozedSessionIds = chatSessions.filter { $0["fixtureSnoozed"] as? Bool == true }.compactMap { $0["id"] as? String }
         } catch { throw FixtureError.unreadable("\(fixtures)/chat-agents.json or chat-list.json") }
         func golden<Value>(_ file: String, as _: Value.Type) throws -> Value {
             guard let value = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/" + file)))) as? Value else {
@@ -248,8 +240,8 @@ public final class FixtureServer {
         self.data = data
         let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
-        hello = Data("{\"event\":\"hello\",\"protocol\":2,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
-        sessionsHello = Data("{\"event\":\"hello\",\"protocol\":2,\"pid\":0,\"startedAt\":\(Int(Date().timeIntervalSince1970 - 2 * 86400) * 1000),\"version\":\"fixture\"}\n".utf8)
+        hello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
+        sessionsHello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":0,\"startedAt\":\(Int(Date().timeIntervalSince1970 - 2 * 86400) * 1000),\"version\":\"fixture\"}\n".utf8)
 
         // /tmp, not the default temp folder: a socket path holds 103 bytes and that folder takes about 70
         var template = Array("/tmp/carrier-fixture-XXXXXX".utf8CString)
@@ -370,9 +362,11 @@ extension FixtureServer {
     /// as they do live: `lastActiveAgo` sets `lastActiveAt`, `createdAgo` `createdAt`, and `startedAgo` the `startedAt` of a background task.
     static func relativeTimes(_ session: [String: Any], nowMs: Int) -> [String: Any] {
         var session = session
-        for (ago, field) in [("lastActiveAgo", "lastActiveAt"), ("createdAgo", "createdAt")] {
+        for (ago, field) in [("lastActiveAgo", "lastActiveAt"), ("createdAgo", "createdAt"), ("seenAgo", "seenAt")] {
             if let ms = session.removeValue(forKey: ago) as? Int { session[field] = nowMs - ms }
         }
+        // the marks a fixture session starts with are the server's own: a snooze that ends `snoozedIn` ms after the launch
+        if let ms = session.removeValue(forKey: "snoozedIn") as? Int { session["snoozedUntil"] = nowMs + ms }
         session["background"] = (session["background"] as? [[String: Any]])?.map { task in
             var task = task
             if let ms = task.removeValue(forKey: "startedAgo") as? Int { task["startedAt"] = nowMs - ms }

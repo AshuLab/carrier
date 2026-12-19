@@ -34,6 +34,9 @@ export const sessions = sqliteTable(
     createdAt: integer().notNull(), // ms since epoch
     lastActiveAt: integer().notNull(),
     archived: integer({ mode: 'boolean' }).notNull().default(false),
+    pinned: integer({ mode: 'boolean' }).notNull().default(false), // the person's marks on the session, one set per server (ADR 0103)
+    snoozedUntil: integer(), // ms since epoch: until when the person snoozed it; null when not snoozed
+    seenAt: integer(), // ms since epoch: when the person last saw it; null when never
     keptAt: integer(), // ms since epoch: when the clock's delete spared this archived session for unsaved work; null otherwise
     prRepo: text(), // `owner/name` of the pull request the session is linked to; the five below are null until one is found, and stay once it is
     prNumber: integer(),

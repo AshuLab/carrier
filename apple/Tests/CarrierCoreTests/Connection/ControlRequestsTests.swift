@@ -100,7 +100,7 @@ func aRepoThatIsNotOwnerSlashNameIsRefusedBeforeItIsSent(repo: String) throws {
 }
 
 @Test func anEngineThatSaysHelloAndThenLeavesIsOneThatDidNotAnswerAndIsNotTakenForOneThatApplied() {
-    let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"reload\"]}\n"
+    let hello = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"0.2.0\",\"capabilities\":[\"reload\"]}\n"
     let leaving = TestServer { $0.send(hello) }
     defer { leaving.stop() }
     #expect(reloadEngine(socketPath: leaving.path) == .noAnswer)

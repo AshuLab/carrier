@@ -1,7 +1,10 @@
-#if os(macOS) // macOS only: it draws its text with AppKit
-import AppKit
 import CarrierCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// The text of a file with its line numbers and the colours of code, a row at a time so only what is on screen is laid out. Lines wrap, or scroll sideways,
 /// as the monospace settings say; the numbers show whatever they say. A selection stays within its line.
@@ -148,9 +151,18 @@ private struct LineNumberButton: ViewModifier {
     let on: Bool
     let select: (Int, Bool) -> Void
 
+    /// ⇧ held for the click; a finger has no ⇧.
+    private var extending: Bool {
+        #if os(macOS)
+        (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.shift)
+        #else
+        false
+        #endif
+    }
+
     func body(content: Content) -> some View {
         if on, let number {
-            Button { select(number, (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.shift)) } label: { content.contentShape(Rectangle()) }
+            Button { select(number, extending) } label: { content.contentShape(Rectangle()) }
                 .buttonStyle(.plain).focusable(false)
                 .accessibilityLabel(Copy.explorerLineSelect(number: number))
                 .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -160,4 +172,3 @@ private struct LineNumberButton: ViewModifier {
         }
     }
 }
-#endif

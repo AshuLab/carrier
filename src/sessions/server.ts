@@ -150,6 +150,9 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('events'), sessionId, after: z.number().int().min(0).optional(), before: z.union([z.literal('end'), z.number().int().min(1)]).optional(), since: z.number().int().min(0).optional(), until: z.number().int().min(0).optional(), kinds: z.array(z.string().min(1)).min(1).max(32).optional(), limit: z.number().int().min(1).max(200), reasoning: z.boolean().optional(), lists: z.string().min(1).max(64).optional(), summary: z.string().min(1).max(64).optional(), streamed: z.strictObject({ id: z.number().int().min(0), length: z.number().int().min(0) }).optional() }),
   z.strictObject({ id, cmd: z.literal('close'), sessionId }),
   z.strictObject({ id, cmd: z.literal('archive'), sessionId, archived: z.boolean() }),
+  z.strictObject({ id, cmd: z.literal('pin'), sessionId, pinned: z.boolean() }),
+  z.strictObject({ id, cmd: z.literal('snooze'), sessionId, until: z.number().int().min(0).nullable() }),
+  z.strictObject({ id, cmd: z.literal('seen'), sessionId, at: z.number().int().min(0) }),
   z.strictObject({ id, cmd: z.literal('delete'), sessionId }),
   z.strictObject({ id, cmd: z.literal('rename'), sessionId, title: z.string().max(1000) }),
   z.strictObject({ id, cmd: z.literal('regenerateTitle'), sessionId }),
@@ -270,6 +273,12 @@ export type ChatControls = {
   events(args: Args<'events'>): unknown;
   close(args: Args<'close'>): Promise<unknown>;
   archive(args: Args<'archive'>): Promise<unknown>;
+  /** Pins or unpins the session; refused in words for one that is not there. */
+  pin(args: Args<'pin'>): unknown;
+  /** Snoozes the session until a time (ms), or clears the snooze with `null`; refused in words for one that is not there. */
+  snooze(args: Args<'snooze'>): unknown;
+  /** Marks the session seen at a time (ms); refused in words for one that is not there. */
+  seen(args: Args<'seen'>): unknown;
   delete(args: Args<'delete'>): Promise<unknown>;
   /** Sets the session's title, whatever its state; refused in words for an empty one. */
   rename(args: Args<'rename'>): unknown;
@@ -430,6 +439,12 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.close({ sessionId: request.sessionId });
     case 'archive':
       return controls.archive({ sessionId: request.sessionId, archived: request.archived });
+    case 'pin':
+      return controls.pin({ sessionId: request.sessionId, pinned: request.pinned });
+    case 'snooze':
+      return controls.snooze({ sessionId: request.sessionId, until: request.until });
+    case 'seen':
+      return controls.seen({ sessionId: request.sessionId, at: request.at });
     case 'delete':
       return controls.delete({ sessionId: request.sessionId });
     case 'rename':

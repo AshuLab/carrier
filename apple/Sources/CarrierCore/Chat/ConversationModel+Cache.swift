@@ -78,13 +78,15 @@ extension ConversationModel {
     /// True when it read events; false when none was read, or another read is in progress (it asks nothing more).
     @discardableResult
     public func loadOlder() async -> Bool {
-        guard hasOlder, olderRead == nil else { return false }
+        guard hasOlder, holds.olderRead == nil else { return false }
+        // a read that failed is not asked again at once: the feed asks at each scroll tick near its top
+        if let failed = holds.olderFailed, ContinuousClock.now - failed < holds.olderPause { return false }
         let read = Task {
             let read = await readOlder()
-            olderRead = nil
+            holds.olderRead = nil
             return read
         }
-        olderRead = read
+        holds.olderRead = read
         return await read.value
     }
 
@@ -126,6 +128,7 @@ extension ConversationModel {
             }
         } catch {
             log("session \(sessionId): older events were not read: \(Self.words(error))")
+            holds.olderFailed = .now
         }
         hasOlder = exhausted == false
         guard gathered.isEmpty == false else {
@@ -148,7 +151,7 @@ extension ConversationModel {
     /// The walk back through the messages sent reached the oldest held: reads older events (after the read that is in progress, if there is one), which bring at least one more message
     /// or all there is. False when nothing was read: there is nothing older, or the host did not answer.
     public func loadOlderMessages() async -> Bool {
-        if let running = olderRead { _ = await running.value }
+        if let running = holds.olderRead { _ = await running.value }
         guard hasOlder else { return false }
         return await loadOlder()
     }

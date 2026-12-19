@@ -38,6 +38,7 @@ extension WhileWorking: PreferenceValue {}
 extension MessageTimes: PreferenceValue {}
 extension ToolOutputMode: PreferenceValue {}
 extension DiffStyle: PreferenceValue {}
+extension LockDelay: PreferenceValue {}
 extension CleanupServer: PreferenceValue {}
 extension DictationActivation: PreferenceValue {}
 extension DictationWidgetStyle: PreferenceValue {}
@@ -110,6 +111,8 @@ public enum Preference {
     public static let chatOutputLength = PreferenceKey<Int>("chat.outputLength", default: 20)
     public static let chatShowReasoning = PreferenceKey<Bool>("chat.showReasoning", default: true)
     public static let chatConfirmDelete = PreferenceKey<Bool>("chat.confirmDelete", default: true)
+    public static let lockRequire = PreferenceKey<Bool>("lock.require", default: true)
+    public static let lockDelay = PreferenceKey<LockDelay>("lock.delay", default: LockDelay(rawValue: "oneMinute")!)
     public static let newSessionLastHost = PreferenceKey<String>("newSession.lastHost", default: "")
     public static let notifyNeedsYou = PreferenceKey<Bool>("notify.needsYou", default: true)
     public static let notifyReadyForTest = PreferenceKey<Bool>("notify.readyForTest", default: true)
@@ -325,8 +328,6 @@ public enum Preference {
     public static let sidebarSessionSort = PreferenceKey<SessionSort>("sidebar.sessionSort", default: SessionSort(rawValue: "workspace")!)
     public static let sidebarArchiveSort = PreferenceKey<ArchiveSort>("sidebar.archiveSort", default: ArchiveSort(rawValue: "dateArchived")!)
     public static let sidebarArchiveListSort = PreferenceKey<SessionSort>("sidebar.archiveListSort", default: SessionSort(rawValue: "age")!)
-    public static let sidebarPinned = PreferenceKey<String>("sidebar.pinned", default: "")
-    public static let sidebarSnoozed = PreferenceKey<String>("sidebar.snoozed", default: "")
     public static let sidebarFoldedHosts = PreferenceKey<String>("sidebar.foldedHosts", default: "")
     public static let sidebarHiddenHosts = PreferenceKey<String>("sidebar.hiddenHosts", default: "")
     public static let sidebarHostColors = PreferenceKey<String>("sidebar.hostColors", default: "")
@@ -340,7 +341,6 @@ public enum Preference {
     public static let sidebarOpen = PreferenceKey<String>("sidebar.open", default: "sessions")
     public static let sidebarSlotsTotal = OptionalPreferenceKey<Int>("sidebar.slotsTotal")
     public static let sidebarWidth = PreferenceKey<Double>("sidebar.width", default: 360)
-    public static let sessionsSeen = PreferenceKey<[String: Double]>("sessions.seen", default: [:])
     public static let inspectorTab = OptionalPreferenceKey<InspectorTab>("inspector.tab")
     public static let paletteRecent = PreferenceKey<String>("palette.recent", default: "")
     public static let paletteLastTerminalGroup = PreferenceKey<String>("palette.lastTerminalGroup", default: "")
@@ -392,6 +392,8 @@ public enum Preference {
         "chat.outputLength": 20,
         "chat.showReasoning": true,
         "chat.confirmDelete": true,
+        "lock.require": true,
+        "lock.delay": "oneMinute",
         "newSession.lastHost": "",
         "notify.needsYou": true,
         "notify.readyForTest": true,
@@ -560,8 +562,6 @@ public enum Preference {
         "sidebar.sessionSort": "workspace",
         "sidebar.archiveSort": "dateArchived",
         "sidebar.archiveListSort": "age",
-        "sidebar.pinned": "",
-        "sidebar.snoozed": "",
         "sidebar.foldedHosts": "",
         "sidebar.hiddenHosts": "",
         "sidebar.hostColors": "",

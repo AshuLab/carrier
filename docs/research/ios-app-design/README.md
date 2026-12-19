@@ -22,7 +22,8 @@ iOS 27, iPhone only; iPad comes later.
 - **A new session starts by choosing the project** from the projects of every server that answers, grouped by server: the project says where it runs. Then a write screen with the branch and the agent as chips inside the message box, defaults that can be changed. No GitHub repository and no folder browsing for now. Nothing exists until the first message is sent, as on the Mac.
 - **Around the chat behaves as on the Mac**: a message written while a turn is open is held and sent when it ends; the agent chip opens the agent, model, reasoning and access sheet; a failed preparation says where it failed, with Try again and Cancel; coming back to the app shows the last state at once and catches up.
 - **Inside the feed waits for the component unification** (FoldCard and the rest moving to `CarrierUI`): the iPhone feed is built from those pieces once they are there.
-- **Every approval kind is answered from the phone**: the generic permission with the provider's choices, `AskUserQuestion`, and a plan. A subagent's approvals are not, as on the Mac.
+- **Every approval kind is answered from the phone**: the generic permission with the provider's choices, `AskUserQuestion`, and a plan. A provider run's approval is answered too, in the run's own chat, as on the Mac.
+A subagent that is not a provider run has no approval of its own: what it asks, its session asks.
 - **Also in this version**: the detail of a step (output, diff), a Servers view (name, icon, address, how it gets in, version and protocol; reconnect, hide, remove; its + is the onboarding's server step as a full view), a host's ⋯ in Sessions (Reconnect, View server, Hide; no Mute while there are no notifications), Face ID on by default, the empty and error states (no sessions, no server answers, a different protocol version, a token asked, a session deleted elsewhere), and the long-press menu.
 
 ## What the server needs

@@ -106,7 +106,7 @@ One of more than 200 lines or 8,000 bytes is not drawn either (`isDrawableDiagra
 Nor is one with a shape MermaidKit crashes on (the same function lists them; check them when the library is bumped).
 The large view is a sheet of the window (`viewsDiagrams`), so it stays while the conversation scrolls on under it.
 A block with no language that draws with characters (boxes, a file tree) never wraps its lines.
-`CodeBlockView` draws fenced code with its language and a Copy button (`CopyButton`, the one of the console blocks).
+`CodeBlockView` draws fenced code with its language and a Copy button.
 A formula on lines of its own sits on a blackboard (the glass of the code blocks, tinted dark in either scheme); a formula is written with Unicode signs, not typeset, and only what has a command, a power or a braced index is taken for one, so a price or `$HOME` stays as written.
 Only `http` and `https` links open; a link to a file is its name drawn as code, and an image is never loaded (the agent wrote the address): it is a link with its host, to open.
 The text of paragraphs, headings and lists is one `MarkdownText` (`Carrier/Platform/MarkdownTextView.swift`, an `NSTextView`), so a drag selects across them, a line of a list that wraps hangs under its text and inline code, links and keys sit on boxes with round corners.
@@ -128,7 +128,7 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-What the agent then does with other sessions (`session_read`, `session_send`, `session_stop` and `session_list`) is a step of the run's tool group, each a row of the same `CallRowView` as any call (`ToolGroupSteps.swift`): the verb ("Read", "Send to", "Stop", "List sessions"), the other session's current title as a link that opens it (a list names none), how many messages or sessions it brought or that it failed, and a chevron that opens what was read, the message sent, the sessions listed with their state, or the host's reason when it failed (with the message it tried to send under it), in the same code block as another call's output, folded by the Output length setting.
+What the agent then does with other sessions (`session_read`, `session_send`, `session_stop` and `session_list`) is a step of the run's tool group, each a row of the same `CallRowView` as any call (`CarrierUI/Feed/ToolGroupSteps.swift`): the verb ("Read", "Send to", "Stop", "List sessions"), the other session's current title as a link that opens it (a list names none), how many messages or sessions it brought or that it failed, and a chevron that opens what was read, the message sent, the sessions listed with their state, or the host's reason when it failed (with the message it tried to send under it), in the same code block as another call's output, folded by the Output length setting.
 A lone one is a group of one, and thoughts or other calls between them do not split the run.
 The live line says "Reading", "Sending to" or "Stopping" with the title ("a session" when the window does not know it) or "Listing sessions", under the chip `Session`.
 The folded summary counts them ("3 sessions read", "2 messages sent", "1 session stopped", "1 session list"; one session read or stopped twice counts once, and a message or a stop that failed is not counted, only in the red "N failed"), the group reads Explored while it only reads, lists and searches and Worked once it sends or stops, and a failed call counts in the group's red "N failed".
@@ -162,7 +162,7 @@ Tested in `ChatConversationTests` (`aProviderRunKnowsItsParentAndAnyOtherSession
 A message another session sent here says so over its bubble ("Sent from …").
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
-The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
+The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`CarrierUI/Feed/ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
 Under `--fixture` the session "Reaching other sessions" has every one of these lines (the sessions it creates and the runs it starts draw as the cards above), and a last turn that reads three sessions (one gone) in one tool group.
 
 ### Replying to a part of the conversation

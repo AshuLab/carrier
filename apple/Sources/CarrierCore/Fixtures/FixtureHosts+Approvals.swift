@@ -1,7 +1,7 @@
 import Foundation
 
 // What a fixture host (FixtureHosts) asks the person in a session of `hosts.json` that has `fixtureApproval`: `permission` (a command, with the provider's choices), `question` (an `AskUserQuestion` of two questions, one pick and several),
-// `plan` (the plan to approve, with its text as the argument) or `subagent` (a permission asked by a run another session started: give the entry a `parentSessionId` too). The session waits for the answer; `answer` records it and the turn goes on (`FixtureChats`).
+// `plan` (the plan to approve, with its text as the argument) or `subagent` (a permission asked by a provider run, a session another one started: give the entry a `parentSessionId` too; the list leaves it out and its parent's `children` say it needs the person, as the real host's do, and the person answers it like any other). The session waits for the answer; `answer` records it and the turn goes on (`FixtureChats`).
 
 enum FixtureApprovals {
     /// The id of the approval these sessions ask, one at a time.

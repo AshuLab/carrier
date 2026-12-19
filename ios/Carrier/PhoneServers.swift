@@ -88,6 +88,8 @@ struct FixtureScript {
     private(set) var send = false
     /// `--fixture-session <title>` opens the chat of the session with that title, `--fixture-say <words>` writes a message in it and sends it (after `--fixture-say-delay <ms>`, 500 by default) and `--fixture-agent-sheet` opens the agent sheet, with no tapping.
     private(set) var session: String?
+    /// `--fixture-run <title>` goes on, from `--fixture-session`'s chat, into the provider run of that session with that title.
+    private(set) var run: String?
     private(set) var chatSay: String?
     private(set) var chatSayDelay = 500
     private(set) var chatAgentSheet = false
@@ -112,6 +114,7 @@ struct FixtureScript {
         worktree = arguments.contains("--fixture-worktree")
         send = arguments.contains("--fixture-send")
         session = value("--fixture-session")
+        run = value("--fixture-run")
         chatSay = value("--fixture-say")
         chatSayDelay = value("--fixture-say-delay").flatMap(Int.init) ?? 500
         chatAgentSheet = arguments.contains("--fixture-agent-sheet")

@@ -50,6 +50,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var answered = false
     /// The host says the session does not exist: it was deleted from another device. The conversation stops reading it, and what it holds stays as the last state.
     public internal(set) var gone = false
+
+    /// Whether another device deleted the session: the host says so (`gone`), or the server's list, read, does not have it any more. A provider run is never in that list, so the list judges only a session the host has answered for and
+    /// that is not a run (`parentId` comes with the first answer, and the cache does not hold it): until then a run would read as deleted.
+    public func deleted(in list: SessionsList) -> Bool { gone || (answered && parentId == nil && list.isGone(key)) }
     /// Whether the session has events older than the first one held (the cache's, or the host's): scrolling up reads them (`loadOlder`).
     public internal(set) var hasOlder = false
     /// The session's file in the cache and the database it belongs to; nil with no cache folder, or before the cache has anything of it.

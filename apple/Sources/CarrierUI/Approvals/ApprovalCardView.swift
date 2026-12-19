@@ -4,15 +4,14 @@ import SwiftUI
 /// An approval waiting for the person, over the message box in glass tinted with the attention orange: the question, the tool's argument
 /// (drawn by the caller: the Mac's code block, the iPhone's own) and one numbered line per choice the provider listed, in its order. The first is the one to press (it wears the accent),
 /// a choice that does not allow turns red under the pointer, and ⌥1, ⌥2… answer from the keyboard (a plain digit would be a character
-/// of the message being written). With more than one waiting, the others come after this one is answered. A card that is not `answerable` (a run's, on the
-/// iPhone) shows the choices dimmed and takes none of them. A plan is this same card with its text as the argument.
+/// of the message being written). With more than one waiting, the others come after this one is answered.
+/// A plan is this same card with its text as the argument.
 public struct ApprovalCardView<Argument: View>: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.alertSurface) private var surface
     let card: ApprovalCard
     /// How many more approvals wait behind this one.
     let behind: Int
-    let answerable: Bool
     let answer: (String, String) -> Void
     let argument: (String) -> Argument
     @State private var hovered: String?
@@ -20,10 +19,9 @@ public struct ApprovalCardView<Argument: View>: View {
     @State private var argHeight: CGFloat = 0
     @Environment(\.conversationHeight) private var paneHeight
 
-    public init(card: ApprovalCard, behind: Int, answerable: Bool = true, answer: @escaping (String, String) -> Void, @ViewBuilder argument: @escaping (String) -> Argument) {
+    public init(card: ApprovalCard, behind: Int, answer: @escaping (String, String) -> Void, @ViewBuilder argument: @escaping (String) -> Argument) {
         self.card = card
         self.behind = behind
-        self.answerable = answerable
         self.answer = answer
         self.argument = argument
     }
@@ -45,7 +43,6 @@ public struct ApprovalCardView<Argument: View>: View {
             VStack(spacing: Tokens.Space.s2) {
                 ForEach(Array(card.choices.enumerated()), id: \.element.id) { index, choice in row(index, choice) }
             }
-            .opacity(answerable ? 1 : 0.5)
         }
         .padding(Tokens.Space.s14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,7 +70,6 @@ public struct ApprovalCardView<Argument: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(answerable == false)
         .accessibilityLabel(choice.label)
         #if os(macOS) // macOS only: the pointer's hover, and ⌥1, ⌥2… from the keyboard
         let hovering = line.onHover { hovered = $0 ? choice.id : (hovered == choice.id ? nil : hovered) }

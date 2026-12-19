@@ -6,13 +6,14 @@ import SwiftUI
 struct ChatFooter: View {
     @Bindable var model: ConversationModel
     let list: SessionsList
-    /// The host's accounts, which name the agents and mark them.
-    let offers: HostOffers?
+    /// The server of the session: its accounts name the agents and mark them, and its list says which runs the session started wait for the person.
+    let connection: HostConnection?
     @Binding var choosingAgent: Bool
     let backToList: () -> Void
 
-    /// Another device deleted the session: the host says it does not have it, or its list does not any more.
-    private var deleted: Bool { model.gone || list.isGone(model.key) }
+    private var offers: HostOffers? { connection?.offers }
+    /// Another device deleted the session (a provider run is not judged by the list: `ConversationModel.deleted`).
+    private var deleted: Bool { model.deleted(in: list) }
 
     var body: some View {
         VStack(spacing: Tokens.Space.s8) {
@@ -22,12 +23,14 @@ struct ChatFooter: View {
             } else if model.loaded {
                 ChatApproval(model: model)
                 if model.takesMessages {
+                    WaitingRuns(parent: model.key, connection: connection)
                     notices
                     if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).transition(.move(edge: .bottom).combined(with: .opacity)) }
                     if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent) }
                 } else {
-                    // a run takes nothing from the person but the answer to what it asks, which is the card above
-                    RunReadOnlyNote()
+                    // a run takes nothing from the person but the answer to what it asks, which is the card above; what the host refused of that answer is said under it
+                    refusalNotice.padding(.horizontal, Tokens.Space.s12)
+                    RunReadOnlyNote(back: backToList)
                 }
             }
         }
@@ -48,12 +51,17 @@ struct ChatFooter: View {
             }
             if let failure = model.failure { AlertView(.warning, title: Copy.chatProblemReadFailed(), line: failure) }
             if let refusal = model.optionRefusal { AlertView(.warning, title: Copy.chatProblemFailed(), line: refusal) }
-            if let refusal = model.refusal {
-                let banner = refusalBanner(agent: offers?.shortName(of: model.agent) ?? model.agent, reason: refusal)
-                AlertView(banner.warns ? .warning : .error, title: banner.title, line: banner.detail, action: model.refusedText == nil ? nil : (Copy.pieceTryAgain(), { Task { await model.retry() } })).hint(banner.hint)
-            }
+            refusalNotice
         }
         .padding(.horizontal, Tokens.Space.s12)
+    }
+
+    /// What the host refused of the last thing asked: a failed message with Try again, or the words of a refusal (a failed answer to an approval too).
+    @ViewBuilder private var refusalNotice: some View {
+        if let refusal = model.refusal {
+            let banner = refusalBanner(agent: offers?.shortName(of: model.agent) ?? model.agent, reason: refusal)
+            AlertView(banner.warns ? .warning : .error, title: banner.title, line: banner.detail, action: model.refusedText == nil ? nil : (Copy.pieceTryAgain(), { Task { await model.retry() } })).hint(banner.hint)
+        }
     }
 
     private func resume() {

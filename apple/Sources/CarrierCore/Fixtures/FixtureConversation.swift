@@ -101,6 +101,108 @@ enum FixtureConversation {
         return events
     }
 
+    /// The conversations that show the agent's work (`fixtureWork` of an entry of `hosts.json`): `runs` has a run of every kind (explored, changed with a failed step, worked, thought), a subagent with steps under it, a hand over and what came back; `many` is one run of 200 steps;
+    /// `live` is a turn that has just begun, whose steps `live(from:)` plays one after the other.
+    static func work(_ kind: String, now: Int) -> [[String: Any]] {
+        var events: [[String: Any]] = []
+        // the live turn began now, so its timers read a run that goes; the others are history
+        let start = kind == "live" ? now - 2_000 : now - 600_000
+        func add(_ fields: [String: Any], after ms: Int = 2_000) {
+            var event = fields
+            event["id"] = events.count + 1
+            event["at"] = (events.last?["at"] as? Int ?? start) + ms
+            events.append(event)
+        }
+        func call(_ id: String, _ tool: String, _ arg: String, output: [String] = ["ok"], status: String = "ok", parent: String? = nil, took ms: Int = 900) {
+            var started: [String: Any] = ["kind": "tool_start", "callId": id, "tool": tool, "arg": arg]
+            var ended: [String: Any] = ["kind": "tool_end", "callId": id, "tool": tool, "status": status, "output": output]
+            if let parent { started["parentCallId"] = parent; ended["parentCallId"] = parent }
+            add(started)
+            add(ended, after: ms)
+        }
+        func end() { add(["kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": ["input_tokens": 3_100, "output_tokens": 640, "context_tokens": 31_000, "context_window": 200_000]]) }
+        let session = "src/login/session.ts"
+        add(["kind": "user", "text": kind == "many" ? "Go through every file of the login module and fix what the linter says." : "Fix the retry in the login session, then tell me how it went."])
+        switch kind {
+        case "many":
+            for step in 0..<200 {
+                if step % 10 == 0 { add(["kind": "reasoning", "text": "Next file: \(step / 10 + 1) of 20. I read it, check what the linter says and fix it."], after: 400) }
+                let file = "src/login/part-\(step / 4).ts"
+                switch step % 4 {
+                case 0: call("m\(step)", "Read", file, output: (1...40).map { "line \($0) of \(file)" }, took: 300)
+                case 1: call("m\(step)", "Grep", "retries src/login", output: ["\(file):12: retries: 3", "\(file):31: retries"], took: 300)
+                case 2: call("m\(step)", "Bash", "pnpm lint \(file)", output: (1...30).map { "\(file):\($0):1 warning no-unused-vars" }, status: step % 12 == 2 ? "err" : "ok", took: 1_500)
+                default: call("m\(step)", "Edit", file, output: ["--- a/\(file)", "+++ b/\(file)", "@@ -1,3 +1,4 @@", " import { open } from './session'", "-const retries = 1", "+const retries = 3", "+const delay = 200", " export {}"], took: 400)
+                }
+            }
+            add(["kind": "assistant", "text": "Done: the 20 files of the module pass the linter."])
+            end()
+        case "live":
+            break
+        default:
+            // a run that only explores
+            add(["kind": "reasoning", "text": "The test fails on the retry: I read the code first, then the tests, then change it. The retry count is read from the config and the config is read twice."])
+            call("a1", "Read", session, output: (1...45).map { "line \($0) of \(session)" })
+            call("a2", "Grep", "retries src/login", output: ["src/login/session.ts:12:  retries: 3", "src/login/config.ts:4:  retries: 1", "src/login/session.test.ts:30:  expect(retries).toBe(3)"])
+            call("a3", "Glob", "src/login/**/*.ts", output: ["src/login/session.ts", "src/login/config.ts", "src/login/session.test.ts"])
+            add(["kind": "assistant", "text": "The retry count comes from two places. I will change the config and run the tests."])
+            // a run that changes, with a failed step and a long command
+            add(["kind": "reasoning", "text": "Change the config, then run the tests with the verbose reporter."])
+            call("b1", "Edit", "src/login/config.ts", output: ["--- a/src/login/config.ts", "+++ b/src/login/config.ts", "@@ -1,6 +1,8 @@", " export const login = {", "-  retries: 1,", "+  retries: 3,", "+  delay: 200,", "   timeout: 5000,", " }", " ", " export function open() {", "+  return fetch(url, login)", " }"])
+            call("b2", "Bash", "pnpm test src/login --reporter verbose --run && pnpm lint --fix src/login/session.ts\npnpm typecheck", output: (1...28).map { $0 == 4 ? "FAIL src/login/session.test.ts > retries > waits between tries" : $0 == 5 ? "AssertionError: expected 200 to be 500" : "  line \($0) of the verbose reporter output" }, status: "err", took: 4_000)
+            call("b3", "Edit", "src/login/locked.ts", output: ["The file changed on disk since it was read."], status: "err", took: 300)
+            call("b4", "Bash", "pnpm test src/login", output: ["Tests  13 passed (13)", "Duration  1.2s"], took: 3_000)
+            add(["kind": "assistant", "text": "The tests pass now. One edit failed because the file had changed, and I did it again."])
+            end()
+            // a hand over and what came back
+            add(["kind": "user", "text": "Write the docs in another session, and ask a run to review the diff."])
+            add(["kind": "reasoning", "text": "Two things in parallel: a session for the docs and a run for the review."])
+            call("h1", "mcp__carrier-sessions__session_create", "{\"task\": \"Write the docs for the retry of the login session\"}", output: ["{\"sessionId\": \"c3000000-0000-4000-8000-000000000033\"}"], took: 500)
+            call("h2", "mcp__carrier-sessions__provider_run_start", "{\"task\": \"Review the diff and tell me the risks\", \"account\": \"codex\"}", output: ["{\"runId\": \"c3000000-0000-4000-8000-000000000044\"}"], took: 500)
+            add(["kind": "handback", "session": "c3000000-0000-4000-8000-000000000044", "title": "Review the diff and tell me the risks", "run": true, "outcome": "ok", "answer": "Two minor risks: the **migration** is not reversible, and the retry reuses a stale id."])
+            add(["kind": "handback", "session": "c3000000-0000-4000-8000-000000000033", "title": "Write the docs for the retry of the login session", "run": false, "outcome": "failed", "answer": "It stopped: not logged in"])
+            add(["kind": "assistant", "text": "The review is back; the docs session stopped."])
+            end()
+            // a subagent with its own steps, and a run of thoughts and other tools
+            add(["kind": "user", "text": "Find out who else reads the retry config."])
+            add(["kind": "reasoning", "text": "An explorer is cheaper than reading it all myself."])
+            add(["kind": "tool_start", "callId": "g1", "tool": "Agent", "arg": "{\"description\":\"Find readers of the retry config\",\"prompt\":\"Find every file that reads login.retries and say what it does with it.\"}"])
+            add(["kind": "task", "text": "Find readers of the retry config", "callId": "g1", "taskId": "t1", "state": "started", "agentType": "Explore", "background": false])
+            add(["kind": "reasoning", "text": "Search for the key first, then read the callers.", "parentCallId": "g1"])
+            call("g1a", "Grep", "login.retries", output: ["src/login/session.ts:12", "src/billing/retry.ts:8"], parent: "g1")
+            call("g1b", "Read", "src/billing/retry.ts", output: (1...20).map { "line \($0) of retry.ts" }, parent: "g1")
+            call("g1c", "Bash", "git log -3 --oneline src/billing/retry.ts", output: ["a1b2c3d billing: retry on 429", "9f8e7d6 billing: first version"], parent: "g1")
+            add(["kind": "assistant", "text": "Two readers: the login session and billing.", "parentCallId": "g1"])
+            add(["kind": "task", "callId": "g1", "taskId": "t1", "state": "completed", "tools": 3, "tokens": 1_900, "ms": 6_400, "summary": "Two files read login.retries: src/login/session.ts passes it to fetch and src/billing/retry.ts uses it as its own limit."])
+            add(["kind": "tool_end", "callId": "g1", "tool": "Agent", "status": "ok", "output": ["Two files read login.retries."]])
+            call("w1", "WebSearch", "fetch retry options", output: ["fetch has no retry option: use a loop"])
+            call("w2", "mcp__linear__create_issue", "{\"title\": \"Share the retry config\"}", output: ["{\"id\": \"ENG-212\"}"])
+            add(["kind": "assistant", "text": "Billing also reads it. I opened ENG-212 to share the config."])
+            add(["kind": "reasoning", "text": "Nothing else to do: one last thought with no step after it."])
+            add(["kind": "assistant", "text": "That is all."])
+            end()
+        }
+        return events
+    }
+
+    /// The steps of a `live` conversation after its first message: each fields and how long after the one before it comes, as a turn of the agent that takes about twenty seconds, several steps and one command that runs for six of them.
+    static let live: [(after: Double, fields: [String: Any])] = [
+        (0.8, ["kind": "reasoning", "text": "Let me look at the failing test first."]),
+        (1.2, ["kind": "tool_start", "callId": "l1", "tool": "Read", "arg": "src/login/session.ts"]),
+        (0.8, ["kind": "tool_end", "callId": "l1", "tool": "Read", "status": "ok", "output": ["export function open() {", "  return fetch(url)", "}"]]),
+        (0.8, ["kind": "tool_start", "callId": "l2", "tool": "Grep", "arg": "retries src/login"]),
+        (0.6, ["kind": "tool_end", "callId": "l2", "tool": "Grep", "status": "ok", "output": ["src/login/config.ts:4:  retries: 1"]]),
+        (1.0, ["kind": "tool_start", "callId": "l3", "tool": "Bash", "arg": "pnpm test login"]),
+        (6.0, ["kind": "tool_end", "callId": "l3", "tool": "Bash", "status": "ok", "output": ["Tests  12 passed (13)", "FAIL retries"]]),
+        (0.8, ["kind": "reasoning", "text": "The config says one retry: three are expected."]),
+        (0.6, ["kind": "tool_start", "callId": "l4", "tool": "Edit", "arg": "src/login/config.ts"]),
+        (1.0, ["kind": "tool_end", "callId": "l4", "tool": "Edit", "status": "ok", "output": ["--- a/src/login/config.ts", "+++ b/src/login/config.ts", "@@ -1,3 +1,3 @@", " export const login = {", "-  retries: 1,", "+  retries: 3,", " }"]]),
+        (1.0, ["kind": "tool_start", "callId": "l5", "tool": "Bash", "arg": "pnpm test login"]),
+        (4.0, ["kind": "tool_end", "callId": "l5", "tool": "Bash", "status": "ok", "output": ["Tests  13 passed (13)"]]),
+        (0.8, ["kind": "assistant", "text": "Fixed: the config asked for one retry and now it asks for three. The tests pass."]),
+        (0.4, ["kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": ["input_tokens": 2_100, "output_tokens": 240]]),
+    ]
+
     /// What the person writes in turn `turn`: short, long, with a quote, with code.
     private static func user(_ turn: Int) -> String {
         switch turn % 7 {

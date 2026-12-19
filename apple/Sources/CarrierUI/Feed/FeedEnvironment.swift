@@ -1,19 +1,6 @@
 import CarrierCore
 import SwiftUI
 
-/// What a run of the agent's work draws itself from: whether it is the one working now, whether an approval holds it, when the turn began.
-public struct WorkState: Equatable {
-    public let live: Bool
-    public let waiting: Bool
-    public let since: Int?
-
-    public init(live: Bool, waiting: Bool, since: Int?) {
-        self.live = live
-        self.waiting = waiting
-        self.since = since
-    }
-}
-
 /// What a row asks of the conversation (Continue, Try again, Fork), handed down the environment. It is the same value at every pass: it holds the
 /// model and two are equal when they hold the same one, where a closure made at each pass would differ every time and invalidate every row that
 /// reads it. Where a row is only shown (the Settings preview, the showcase) there is no model and the actions do nothing. What a tap on a session does

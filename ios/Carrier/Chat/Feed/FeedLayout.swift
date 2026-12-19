@@ -9,6 +9,12 @@ final class FeedLayout: UICollectionViewLayout {
     var estimate: (String, CGFloat) -> CGFloat = { _, _ in 80 }
     /// Told when a row is measured and what it was before (nil when it had only an estimate), for the numbers.
     var measured: ((String, CGFloat) -> Void)?
+    /// For how long a change of height of the touched row is the person's.
+    static let touchLasts: CFTimeInterval = 1.5
+    /// The row a person put a finger on, and when: a height that row takes within a moment is theirs (they opened or folded something in it), and what they touched stays where it is instead of the offset following the change.
+    var touched: (id: String, at: CFTimeInterval)?
+    /// Told when the touched row changes height, so the feed lets go of the end it follows.
+    var touchedResized: (() -> Void)?
     let gap: CGFloat
     let top: CGFloat
     let bottom: CGFloat
@@ -126,8 +132,13 @@ final class FeedLayout: UICollectionViewLayout {
         let height = ceil(preferred.size.height * view.traitCollection.displayScale) / view.traitCollection.displayScale
         let delta = height - original.size.height
         heights[id] = height
-        // the row starts above what the person sees: what they see is moved by what the row grew, and does not move
-        if tops[index] < view.contentOffset.y + view.adjustedContentInset.top { context.contentOffsetAdjustment.y += delta }
+        if let touched, touched.id == id, CACurrentMediaTime() - touched.at < Self.touchLasts {
+            // opened or folded by the person: the change is under the line they touched, which stays where it is
+            touchedResized?()
+        } else if tops[index] < view.contentOffset.y + view.adjustedContentInset.top {
+            // the row starts above what the person sees: what they see is moved by what the row grew, and does not move
+            context.contentOffsetAdjustment.y += delta
+        }
         measured?(id, delta)
         return context
     }

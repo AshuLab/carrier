@@ -30,6 +30,9 @@ public struct FoldCardRow<Detail: View>: View {
     private var subject: AnyView?
     private var rowAction: (name: String, perform: () -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var dynamicType
+    #endif
 
     public init(
         _ kind: Kind,
@@ -84,28 +87,58 @@ public struct FoldCardRow<Detail: View>: View {
         case .thought(let text):
             HStack(alignment: .top, spacing: Tokens.Space.s10) {
                 nodeView
-                Text(text).scaledFont(12.5).lineSpacing(2).foregroundStyle(.secondary).lineLimit(open ? nil : 2).multilineTextAlignment(.leading)
+                Text(text).foldFont(12.5).lineSpacing(2).foregroundStyle(.secondary).lineLimit(open ? nil : 2).multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: LogMetrics.node, alignment: .topLeading)
             }
             .padding(.vertical, Tokens.Space.s6).contentShape(Rectangle())
         case .call(let label, let subject):
-            HStack(spacing: Tokens.Space.s10) {
-                nodeView
-                Text(label).fontWeight(.medium)
-                if let custom = self.subject { custom } else { Text(subject).codeFont(12).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading) }
-                tail
-            }
-            .scaledFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary))
-            .foldHeight(Self.height).contentShape(Rectangle())
+            #if os(iOS) // iOS only: at the largest text sizes the subject and the result do not share a row, or they run into each other
+            if dynamicType.isAccessibilitySize { tallCall(label: label, subject: subject) } else { call(label: label, subject: subject) }
+            #else
+            call(label: label, subject: subject)
+            #endif
         case .step(let text):
             HStack(spacing: Tokens.Space.s10) {
                 nodeView
                 Text(text).fontWeight(.medium).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 tail
             }
-            .scaledFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary))
+            .foldFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary))
             .foldHeight(Self.height).contentShape(Rectangle())
         }
+    }
+
+    #if os(iOS)
+    /// A call at the largest text sizes: what it is and the chevron, then what it is on in two lines at most, then its result.
+    private func tallCall(label: String, subject: String) -> some View {
+        HStack(alignment: .top, spacing: Tokens.Space.s10) {
+            nodeView
+            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                Text(label).fontWeight(.medium)
+                if let custom = self.subject { custom } else if subject.isEmpty == false { Text(subject).foldCode(12).lineLimit(2).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading) }
+                if let result, result.isEmpty == false { Text(result).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            CardChevron(open: open).opacity(toggle != nil && Detail.self != EmptyView.self ? 1 : 0)
+        }
+        .foldFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary))
+        .foldHeight(Self.height).contentShape(Rectangle())
+    }
+    #endif
+
+    private func call(label: String, subject: String) -> some View {
+        HStack(spacing: Tokens.Space.s10) {
+            nodeView
+            #if os(iOS) // iOS only: what the call is never breaks in two, the words after it give way
+            Text(label).fontWeight(.medium).lineLimit(1).fixedSize()
+            #else
+            Text(label).fontWeight(.medium)
+            #endif
+            if let custom = self.subject { custom } else { Text(subject).foldCode(12).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading) }
+            tail
+        }
+        .foldFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary))
+        .foldHeight(Self.height).contentShape(Rectangle())
     }
 
     private static var height: CGFloat { FoldMetrics.row }
@@ -115,7 +148,11 @@ public struct FoldCardRow<Detail: View>: View {
     private var tail: some View {
         HStack(spacing: Tokens.Space.s8) {
             // the column is there before the result is, so the words are cut at the same place whether or not it shows
-            Text(result ?? "").scaledFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1).fixedSize().frame(minWidth: Self.resultColumn, alignment: .trailing)
+            #if os(iOS) // iOS only: a result that is words (a search's first line) is cut at a width, or it runs over what the call is on
+            Text(result ?? "").foldFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1).truncationMode(.tail).frame(minWidth: Self.resultColumn, maxWidth: 96, alignment: .trailing).fixedSize(horizontal: true, vertical: false)
+            #else
+            Text(result ?? "").foldFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1).fixedSize().frame(minWidth: Self.resultColumn, alignment: .trailing)
+            #endif
             CardChevron(open: open).opacity(toggle != nil && Detail.self != EmptyView.self ? 1 : 0)
         }
     }

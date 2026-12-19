@@ -188,4 +188,39 @@ import XCTest
         XCTAssertTrue(feed.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["FoldCard unification"].waitForExistence(timeout: 5), "the chat of the session that started it")
     }
+
+    // MARK: the agent's work
+
+    /// The line of a card or a step, by the words it starts with.
+    private func line(_ words: String) -> XCUIElement {
+        feed.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    func testARunAndAStepOpenInPlaceWithNothingCutAndFoldBack() {
+        open("Agent work")
+        let run = line("Worked")
+        scrollUp(until: run)
+        XCTAssertTrue(run.isHittable, "the run of the subagent is on screen")
+        let top = run.frame.minY
+        run.tap()
+        let step = line("WebSearch")
+        XCTAssertTrue(step.waitForExistence(timeout: 5), "the run opens to its steps")
+        sleep(1)
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the line that was touched stays where it is")
+        let next = message("Billing also reads it")
+        let last = line("Explore")
+        if next.exists, last.exists { XCTAssertGreaterThanOrEqual(next.frame.minY, last.frame.maxY, "the run is as tall as its steps") }
+        let stepTop = step.frame.minY
+        step.tap()
+        let output = feed.staticTexts.matching(NSPredicate(format: "label CONTAINS 'use a loop'")).firstMatch
+        XCTAssertTrue(output.waitForExistence(timeout: 5), "the step opens to its output")
+        sleep(1)
+        XCTAssertEqual(step.frame.minY, stepTop, accuracy: 1)
+        if last.exists { XCTAssertGreaterThanOrEqual(last.frame.minY, output.frame.maxY, "the output is not covered by the step under it") }
+        // opened, the line's element is as tall as the card: the tap goes to its first row
+        run.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 22)).tap()
+        XCTAssertTrue(step.waitForNonExistence(timeout: 5), "the run folds back")
+        sleep(1)
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1)
+    }
 }

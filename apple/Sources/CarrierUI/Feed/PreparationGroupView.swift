@@ -73,7 +73,7 @@ public struct PreparationGroupView: View {
         }
         if group.live, couldNot == false {
             card = card.foldAction {
-                Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()).fingerTall() }
+                Button(action: cancel) { Text(Copy.epicsCancel()).foldFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()).fingerTall() }
                     .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
             }
         }
@@ -95,16 +95,16 @@ public struct PreparationGroupView: View {
                     Text(Copy.epicsPrepStillWaiting(clock: clock(elapsed))).fontWeight(.semibold)
                     Text(Copy.epicsPrepSlowDetail())
                 }
-                .scaledFont(11.5).foregroundStyle(Color.slowCall)
+                .foldFont(11.5).foregroundStyle(Color.slowCall)
                 .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
                 .transition(.opacity)
             }
             // the host's reason sits under the failed row; a failure that left no reason says only that it stopped
             if couldNot, steps.contains(where: { $0.reason != nil }) == false {
-                Text(Copy.epicsPrepStopped()).scaledFont(11.5).foregroundStyle(.red).padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
+                Text(Copy.epicsPrepStopped()).foldFont(11.5).foregroundStyle(.red).padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
             if let refusal {
-                Text(refusal).scaledFont(11.5).foregroundStyle(.red).textSelection(.enabled)
+                Text(refusal).foldFont(11.5).foregroundStyle(.red).textSelection(.enabled)
                     .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
             if failed, group.live {
@@ -160,7 +160,7 @@ private struct StepRowView: View {
             if row.reason == nil, let fraction = progressFraction(detail) {
                 CloneProgressBar(fraction: fraction)
             }
-            Text(detail).scaledFont(11).monospacedDigit().foregroundStyle(row.reason == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.red)).textSelection(.enabled)
+            Text(detail).foldFont(11).monospacedDigit().foregroundStyle(row.reason == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.red)).textSelection(.enabled)
         }
         .padding(.trailing, Tokens.Space.s6)
     }

@@ -34,6 +34,9 @@ public struct FoldCard<Content: View>: View {
     private var action: AnyView?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var dynamicType
+    #endif
     /// What the lead shows once the run is not live and the caller gives no status: a tick for a moment, a red mark, nothing.
     @State private var finished = FoldStatus.none
     @State private var glowing = false
@@ -123,7 +126,75 @@ public struct FoldCard<Content: View>: View {
 
     // MARK: the line
 
-    private var line: some View {
+    @ViewBuilder private var line: some View {
+        #if os(iOS) // iOS only: at the largest text sizes the line has no room for all its parts in one row
+        if dynamicType.isAccessibilitySize { tallLine(compact: false) }
+        // what failed is never faded away: when it does not fit beside the rest, the card counts on a second row
+        else if alert != nil { ViewThatFits(in: .horizontal) { naturalLine; tallLine(compact: true) } }
+        else { wideLine }
+        #else
+        wideLine
+        #endif
+    }
+
+    #if os(iOS)
+    /// The line when all of it fits in one row; when it does not, `tallLine` gives each part its room (the phone does not fade away what failed).
+    private var naturalLine: some View {
+        HStack(spacing: Tokens.Space.s10) {
+            left.fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: Tokens.Space.none)
+            HStack(spacing: Tokens.Space.s8) {
+                if let trailing { trailing } else if let time { timeView(time) }
+                CardChevron(open: open).opacity(foldable ? 1 : 0)
+            }
+            .fixedSize()
+        }
+        .foldFont(12, weight: .medium).monospacedDigit()
+        .foldHeight(FoldMetrics.line)
+        .contentShape(Rectangle())
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: titleKey)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: lead)
+    }
+
+    /// The line when the text is too big for one row: the lead, the title and the time and chevron on top, and under them what the card counts (its kinds of step, its summary, what failed), each in a row of its own so none is cut away.
+    private func tallLine(compact: Bool) -> some View {
+        HStack(alignment: .top, spacing: Tokens.Space.s10) {
+            VStack(alignment: .leading, spacing: Tokens.Space.s4) {
+                HStack(spacing: Tokens.Space.s10) {
+                    if lead != .none { FoldStatusMark(status: lead).transition(.scale(scale: 0.5).combined(with: .opacity)) }
+                    ZStack(alignment: .leading) {
+                        words.id(titleKey).transition(.opacity)
+                    }
+                    .clipped()
+                }
+                if compact {
+                    HStack(spacing: Tokens.Space.s10) {
+                        if let accessory { accessory }
+                        if let summary { Text(summary).foldFont(12.5).foregroundStyle(.secondary).lineLimit(1) }
+                        if let alert { Text(alert).foldFont(12.5).foregroundStyle(.red).lineLimit(1) }
+                    }
+                } else {
+                    if let accessory { accessory.frame(maxWidth: .infinity, alignment: .leading) }
+                    if let summary { Text(summary).foldFont(12.5).foregroundStyle(.secondary) }
+                    if let alert { Text(alert).foldFont(12.5).foregroundStyle(.red) }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
+                CardChevron(open: open).opacity(foldable ? 1 : 0)
+                if let trailing { trailing } else if let time { timeView(time) }
+            }
+            .fixedSize()
+        }
+        .foldFont(12, weight: .medium).monospacedDigit()
+        .foldHeight(FoldMetrics.line)
+        .contentShape(Rectangle())
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: titleKey)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: lead)
+    }
+    #endif
+
+    private var wideLine: some View {
         HStack(spacing: Tokens.Space.s10) {
             // what does not fit fades out at the edge of its room instead of pushing the right side, which never moves or shrinks
             Color.clear.frame(maxWidth: .infinity).overlay(alignment: .leading) { left.fixedSize(horizontal: true, vertical: false) }
@@ -135,7 +206,7 @@ public struct FoldCard<Content: View>: View {
             }
             .fixedSize()
         }
-        .scaledFont(12, weight: .medium).monospacedDigit()
+        .foldFont(12, weight: .medium).monospacedDigit()
         .foldHeight(FoldMetrics.line)
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: titleKey)
@@ -151,8 +222,8 @@ public struct FoldCard<Content: View>: View {
             }
             .foldHeight(22).clipped()
             if let accessory { accessory }
-            if let summary { Text(summary).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1) }
-            if let alert { Text(alert).scaledFont(12.5).foregroundStyle(.red).lineLimit(1) }
+            if let summary { Text(summary).foldFont(12.5).foregroundStyle(.secondary).lineLimit(1) }
+            if let alert { Text(alert).foldFont(12.5).foregroundStyle(.red).lineLimit(1) }
         }
         .padding(.leading, lead == .none ? Tokens.Space.s4 : Tokens.Space.none)
     }
@@ -160,7 +231,7 @@ public struct FoldCard<Content: View>: View {
     @ViewBuilder private var words: some View {
         if let titleView { titleView } else if let titleText {
             let working = live != nil && live?.waiting == false
-            Text(titleText).scaledFont(12.5, weight: .semibold)
+            Text(titleText).foldFont(12.5, weight: .semibold)
                 .foregroundStyle(status == .failed ? AnyShapeStyle(Color.red) : working ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary)).lineLimit(1)
                 .modifier(Shimmer(active: working && reduceMotion == false))
         }
@@ -174,8 +245,10 @@ public struct FoldCard<Content: View>: View {
             TickingTimeline(every: 1) { context in
                 let timer = read(Int((clock ?? context.date).timeIntervalSince1970 * 1000))
                 HStack(spacing: Tokens.Space.s6) {
-                    if let turn = timer.turnMs { Text(formatCallDuration(turn)).scaledFont(11.5).foregroundStyle(.quaternary).lineLimit(1) }
-                    Text(formatCallDuration(timer.primaryMs)).scaledFont(12).foregroundStyle(timer.slow ? AnyShapeStyle(Color(Tokens.Status.slowCall)) : AnyShapeStyle(.tertiary)).lineLimit(1)
+                    #if os(macOS) // the phone has room for one time: the call's, or the turn's while no call goes
+                    if let turn = timer.turnMs { Text(formatCallDuration(turn)).foldFont(11.5).foregroundStyle(.quaternary).lineLimit(1) }
+                    #endif
+                    Text(formatCallDuration(timer.primaryMs)).foldFont(12).foregroundStyle(timer.slow ? AnyShapeStyle(Color(Tokens.Status.slowCall)) : AnyShapeStyle(.tertiary)).lineLimit(1)
                 }
                 .monospacedDigit().fixedSize()
             }

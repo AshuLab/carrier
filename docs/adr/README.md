@@ -68,6 +68,7 @@ A status that names a later record means that record changed part or all of this
 - [0100](sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md) - A created session starts at the higher of its creator's level and the person's default (accepted; amends [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md))
 - [0101](sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md) - The end of a provider run wakes its parent once (accepted; amends [0033](sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md))
 - [0103](sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md) - Pins, snoozes and what was seen are kept by the server (accepted) - one set per server, read and written by every front-end; the Mac stops keeping them
+- [0104](sessions/0104-an-agent-names-the-project-of-a-session-it-creates-from-the-registered-projects-only.md) - An agent names the project of a session it creates, from the registered projects only (proposed) - `project_list` and `session_create`'s `project`, never an arbitrary folder
 - [0105](sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md) - A scratch session works in a folder of its own that is never a project (proposed; narrows [0063](projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)) - deleted with its files, on its own shorter clock
 
 ## projects

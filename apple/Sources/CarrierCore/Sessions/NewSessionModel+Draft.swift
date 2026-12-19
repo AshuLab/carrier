@@ -71,7 +71,11 @@ extension NewSessionModel {
         case .newProject(let name): choose(newProject: name)
         }
         // the plan's text goes first and what was already written stays under it, as `editQueued` does; the files stay with their text
-        text = text.isEmpty ? plan.text : plan.text + "\n" + text
+        // a quote the message started with is the line over the box again, not raw `> ` lines in it
+        let split = splitQuote(plan.text)
+        let words = split.quote == nil || quote != nil ? plan.text : split.rest
+        if quote == nil, let quoted = split.quote { quote = quoted }
+        text = text.isEmpty ? words : words + "\n" + text
         if agents.contains(where: { $0.name == plan.agent && $0.available }) { agent = plan.agent }
         restoredOptions = plan.options
         if let wanted = plan.worktree {
@@ -99,6 +103,7 @@ extension NewSessionModel {
     public func blank() {
         reopen()
         text = ""
+        quote = nil
         files = []
         pickedReferences = []
     }

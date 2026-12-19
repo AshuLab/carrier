@@ -72,7 +72,7 @@ extension ConversationModel {
         } catch {
             refusal = report(error, "send the message")
             refusedText = text
-            if refill, draft.isEmpty { draft = text }
+            if refill, draft.isEmpty { putBack(text) }
             return false
         }
         clearRefusal()

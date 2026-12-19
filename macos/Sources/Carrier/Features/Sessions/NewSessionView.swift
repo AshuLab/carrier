@@ -219,9 +219,9 @@ struct NewSessionView: View {
     /// model, the reasoning and the access.
     private var box: some View {
         MessageBox(
-            text: $model.text, attachments: $model.files, placeholder: model.folder == nil ? Copy.newSessionPlaceholderNone() : Copy.newSessionPlaceholderWrite(),
+            text: $model.text, attachments: $model.files, placeholder: model.folder == nil ? Copy.newSessionPlaceholderNone() : model.quote == nil ? Copy.newSessionPlaceholderWrite() : Copy.chatReplyPlaceholder(),
             canSend: model.canSend, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
-            focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, send: send
+            focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, quote: $model.quote, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, send: send
         ) {
             ComposerMenuButton(
                 host: model.hostId,

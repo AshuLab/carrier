@@ -56,6 +56,7 @@ The code and the older decisions call it a child session, and the tools were `de
 _Avoid_: child session (the name in code), subagent (that is the provider's own), delegate, sub-session, worker, thread.
 
 **Created session** - A user session that an agent starts with the sessions MCP's `session_create`: it has no parent, is in the list under its host like any other, runs on the account and model the creator picks, and the person can go on with it once it is idle.
+It opens in the creator's repository, or in the registered project the creator names with `project` ([0104](../adr/sessions/0104-an-agent-names-the-project-of-a-session-it-creates-from-the-registered-projects-only.md)).
 It starts at the higher of its creator's permission level and the person's default ([0100](../adr/sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md)).
 When its first task ends it wakes its creator once.
 After that it is only a session.

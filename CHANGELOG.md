@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+The remote connection of this Mac (the one other devices connect to) is brought up to the installed version when the app opens with no session working, and when the Server page's Start follows a Stop; before, it could stay on an old version for days.
+
 ## [0.37.0] - 2026-12-19
 
 Carrier for iPhone follows and answers the sessions of your servers; you build it from `ios/`.

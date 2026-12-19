@@ -67,6 +67,15 @@ import Observation
         if let result = await run(["status", "--json"]), let decoded = decodeServerShare(result.output) { status = decoded }
     }
 
+    /// The remote connection that runs a version older than `installed` is turned off and on again, which starts the installed one where the same settings say; one that works for a person (`working`) is left.
+    func restartIfOlder(installed: String, working: Bool) async {
+        guard fixture == false else { return }
+        await refresh()
+        guard let version = status?.version, status?.running == true, hostReplacement(running: version, installed: installed, working: working) == .replace else { return }
+        await setSharing(false)
+        await setSharing(true)
+    }
+
     /// Makes the server start when the person logs in and again if it crashes (`carrier server install`, listening where `serverStartupListen` says), or stops doing that. Turning it off leaves
     /// the server running as it was, listening where it did: `uninstall` ends it, so it is started again by hand.
     func setStartup(_ on: Bool) async {

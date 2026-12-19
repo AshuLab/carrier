@@ -40,7 +40,25 @@ import Observation
     }
 
     /// The Server page's Start: This Mac's server, with the alert if it cannot be started.
-    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, alertOnFailure: true, startAllowed: true, done: done) }
+    /// The remote connection is brought up to the installed version too: the first check of a launch does it with the host's, a later Stop and Start does it here.
+    func startThisMac(done: @escaping (Bool) -> Void) {
+        let checkedBefore = versionChecked
+        run(alertWhenMissing: true, alertOnFailure: true, startAllowed: true) { started in
+            done(started)
+            if started, checkedBefore { self.updateRemoteServer() }
+        }
+    }
+
+    private func updateRemoteServer() {
+        guard CommandLine.arguments.contains("--fixture") == false else { return }
+        let carrier = SetupController.shared.carrier
+        guard let command = startSessionsHostCommand(settings: SetupController.shared.settings, carrier: carrier, environment: ProcessInfo.processInfo.environment) else { return }
+        let homebrews = carrier == homebrewCarrier
+        Task.detached {
+            guard let installed = await HostProbe.app.installedVersion(command, remembered: homebrews) else { return }
+            await self.replaceRemoteServerIfOlder(command, installed: installed)
+        }
+    }
 
     private func run(alertWhenMissing: Bool, alertOnFailure: Bool, startAllowed: Bool, done: @escaping (Bool) -> Void) {
         let settings = SetupController.shared.settings, carrier = SetupController.shared.carrier
@@ -151,8 +169,20 @@ import Observation
                 }
             }
             await self.replaceHostIfOlder(command, installed: installed)
+            await self.replaceRemoteServerIfOlder(command, installed: installed)
             await self.replaceEngineIfOlder(installed: installed)
         }
+    }
+
+    /// The remote connection (`carrier server`) is its own process and outlives the app, so it can be left on an old version for days: when it runs older than the installed `carrier`
+    /// and no session is working it is stopped and started again where it listened (the switch of the Server page, off and on). A session that is working leaves it alone until the next check.
+    private func replaceRemoteServerIfOlder(_ command: StartCommand, installed: String) async {
+        let sessions: [SessionRecord]
+        do { sessions = try await SessionsClient(socketPath: { command.socketPath }).list(archived: false) } catch {
+            FileHandle.standardError.write(Data("carrier: the remote connection was left alone, the sessions could not be listed: \(error)\n".utf8))
+            return
+        }
+        await ServerShareModel.shared.restartIfOlder(installed: installed, working: sessions.contains { $0.state != .idle })
     }
 
     /// The Updates page's button after a failure: looks at the installed `carrier` again and upgrades it if it is still older.

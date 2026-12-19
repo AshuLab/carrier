@@ -1,6 +1,6 @@
 # 0105 - The engine can be built as one executable with Bun AOT, while the release stays on Node
 
-- Status: accepted
+- Status: accepted; amended by [0106](0106-the-headless-server-ships-as-the-aot-executable-built-on-a-runner-of-each-platform.md): the release ships the executable as the headless server
 - Date: 2026-12-18
 
 ## Context

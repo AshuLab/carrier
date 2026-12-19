@@ -55,10 +55,10 @@ The token is full control of the machine and so is an own device: keep `server.t
 
 ## A server with no screen
 
-On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need [Node.js](https://nodejs.org) 22 or newer and one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.
-It holds the engine and a launcher, `bin/carrier`, and no Claude, Codex or Antigravity: install the ones the server will use on that machine and sign in to them.
-The launcher refuses with one line when `node` is missing or older than 22.
-Unpack it where it can stay (it runs from there), link `bin/carrier` onto your `PATH`, then:
+On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.
+It holds `bin/carrier`, one executable with the engine inside and no need for Node, and no Claude, Codex or Antigravity: install the ones the server will use on that machine and sign in to them.
+On a Mac the executable is signed ad hoc and not notarized: download the tarball with `curl` or `gh release download`, which leaves it unquarantined (one saved by a browser is quarantined, and macOS refuses it until `xattr -dr com.apple.quarantine carrier-server-<version>`).
+Unpack it where it can stay, link `bin/carrier` onto your `PATH`, then:
 
 ```
 tar -xzf carrier-server-<version>-darwin-arm64.tar.gz
@@ -70,7 +70,7 @@ carrier server logs -f                      # what it is doing
 
 On a Mac you can instead install Carrier with Homebrew (the command line is enough, [install](install.md)) and skip the tarball.
 To update a server from the tarball, unpack the new one beside the old, point the link at it and run `carrier server install` again.
-The tarball is made by `scripts/pack-server.sh` from the same engine folder that `Carrier.app` carries (`scripts/build-engine.sh`), and `scripts/check-engine.sh` runs it with a bare `PATH`.
+The executable is built with Bun's AOT compiler (`scripts/build-engine-aot.sh`, [ADR 0105](adr/release/0105-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md)) and packed by `scripts/pack-server.sh` ([ADR 0106](adr/release/0106-the-headless-server-ships-as-the-aot-executable-built-on-a-runner-of-each-platform.md)), and `scripts/check-engine-aot.sh` runs it on a `PATH` with no Node.
 
 Then add its address from another Mac, with the token if that Mac is not on the same Tailscale account.
 Mind that a Mac starts the job at *login*, not at boot: with no one logged in (after a reboot with no automatic login) nothing runs.

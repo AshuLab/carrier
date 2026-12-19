@@ -5441,6 +5441,73 @@ describe('reaching other sessions', () => {
     expect(created.folder).not.toBe(realpathSync(work));
   });
 
+  /** A creator that is a scratch session (ADR 0105), with its first message sent so its turn is the person's, and a registered project of its own when `repository` says it is one. */
+  async function fromScratch({ git = new FakeGit() } = {}) {
+    const s = delegation({ git, projects: fakeProjects(git, new FakeClock()) });
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ agent: 'careful' }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    return { s, me: session, row: (id: string) => s.db.select().from(schemaSessions).where(eq(schemaSessions.id, id)).get()!, folderOf: (id: string) => join(scratchDir(), id) };
+  }
+
+  test('a session created from a scratch session, with no project, is another scratch session with a folder of its own, and never a project', async () => {
+    const before = JSON.stringify({ projects: [{ path: work, origin: 'added' }] });
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    writeFileSync(join(dir, projectsFile), before);
+    const { s, me, row, folderOf } = await fromScratch();
+    const first = (await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous' })).sessionId;
+    const second = (await s.sessions.mcpView.createSession(me.id, { task: 'Write the tests' })).sessionId;
+    await vi.waitFor(() => expect(s.claude.conversations[2]?.sent).toHaveLength(1));
+    for (const id of [first, second]) {
+      expect(row(id)).toMatchObject({ scratch: true, folder: folderOf(id), workspaceKind: 'folder', worktreeBranch: null, worktreePath: null, worktreeBase: null, createdBySessionId: me.id });
+      expect(readdirSync(folderOf(id))).toEqual([]);
+      expect(s.sessions.list({}).sessions.find((found) => found.id === id)).toMatchObject({ scratch: true, folder: folderOf(id) });
+    }
+    expect(readdirSync(scratchDir()).sort()).toEqual([me.id, first, second].sort()); // its own folder each, not the creator's
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'default' });
+    expect(s.sessions.mcpView.related(me.id, first)).toBe(true);
+    expect(readFileSync(join(dir, projectsFile), 'utf8')).toBe(before);
+  });
+
+  test('a session created from a scratch session in a named project is in that project and is not scratch', async () => {
+    const git = new FakeGit();
+    const project = join(dir, 'project');
+    mkdirSync(join(project, '.git'), { recursive: true });
+    const real = realpathSync(project);
+    git.repos.set(real, { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'git@github.com:acme/project.git' });
+    const { s, me, row } = await fromScratch({ git });
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', projectFolder: () => real });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    expect(row(sessionId)).toMatchObject({ scratch: false, workspaceKind: 'worktree', worktreeBase: real, createdBySessionId: me.id });
+    expect(row(sessionId).folder).not.toContain(scratchDir());
+    expect(readdirSync(scratchDir())).toEqual([me.id]); // no scratch folder for it
+    expect(s.sessions.list({}).sessions.find((found) => found.id === sessionId)).toMatchObject({ scratch: false });
+  });
+
+  test('session_create through the real sessions MCP from a scratch session makes a scratch session with no project and one in the project with it', async () => {
+    const root = realpathSync(dir);
+    const project = join(root, 'project');
+    mkdirSync(project);
+    mkdirSync(join(root, 'home'), { recursive: true });
+    writeFileSync(join(root, projectsFile), JSON.stringify({ projects: [{ path: project, name: 'App', origin: 'added' }] }));
+    const registry = new McpSessionRegistry(new FakeClock());
+    let url = ENDPOINT;
+    const s = delegation({ mcp: { registry, url: () => url, tools: mcpTools.map((tool) => tool.name) } });
+    const server = await startMcpServer({ registry, sessions: s.sessions.mcpView, tools: mcpTools });
+    url = server.url;
+    try {
+      const { session } = await s.sessions.openPlan({ plan: scratchPlan({ agent: 'careful' }) });
+      await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+      const call = async (args: object) => ((await (await fetch(server.url, { method: 'POST', headers: { authorization: `Bearer ${s.claude.opened[0]!.mcp!.token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_create', arguments: { task: 'do it', ...args } } }) })).json()) as any).result;
+      const plain = JSON.parse((await call({})).content[0].text).sessionId as string;
+      const named = JSON.parse((await call({ project: 'App' })).content[0].text).sessionId as string;
+      const rowOf = (id: string) => s.sessions.list({}).sessions.find((found) => found.id === id)!;
+      expect(rowOf(plain)).toMatchObject({ scratch: true, folder: join(scratchDir(), plain) });
+      expect(rowOf(named)).toMatchObject({ scratch: false, folder: realpathSync(project) });
+    } finally {
+      await server.close();
+    }
+  });
+
   /** A creator in `work` and a registered project of its own, a repository or not. */
   async function inProject({ repository, actions }: { repository: boolean; actions?: Act[] }) {
     const git = new FakeGit();

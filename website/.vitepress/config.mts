@@ -12,7 +12,7 @@ export default defineConfig({
     logo: '/carrier-logo.png',
     siteTitle: false,
     nav: [
-      { text: 'Docs', link: '/get-started/what-is-carrier', activeMatch: '^/(get-started|sessions|conversation|message-box|files|terminal|projects|dictation|usage|fleet|server|agents|your-mac|settings|reference)/' },
+      { text: 'Docs', link: '/get-started/what-is-carrier', activeMatch: '^/(get-started|sessions|conversation|message-box|files|terminal|projects|dictation|usage|fleet|server|iphone|agents|your-mac|settings|reference)/' },
       { text: 'Features', link: '/features' },
       { text: 'Changelog', link: 'https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md' },
     ],
@@ -42,8 +42,9 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: 'Start a session', link: '/sessions/start/start-a-session' },
-              { text: 'Where a session works', link: '/sessions/start/start-a-session/where-a-session-works' },
-              { text: 'Permission levels', link: '/sessions/start/start-a-session/permission-levels' },
+              { text: 'Where a session works', link: '/sessions/start/where-a-session-works' },
+              { text: 'Scratch sessions', link: '/sessions/start/scratch-sessions' },
+              { text: 'Permission levels', link: '/sessions/start/permission-levels' },
             ],
           },
           {
@@ -88,6 +89,7 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: 'Stop, continue and try again', link: '/conversation/steer/stop-and-continue' },
+              { text: 'Reply to part of an answer', link: '/conversation/steer/reply' },
               { text: 'Move around a long conversation', link: '/conversation/steer/move-around' },
               { text: 'Files the agent names', link: '/conversation/steer/file-links' },
             ],
@@ -235,6 +237,7 @@ export default defineConfig({
             items: [
               { text: 'Your Mac\'s server', link: '/server/open-your-server/this-macs-server' },
               { text: 'Let other devices connect', link: '/server/open-your-server/let-devices-connect' },
+              { text: 'Connect a phone with the server code', link: '/server/open-your-server/server-code' },
               { text: 'Connect with Tailscale', link: '/server/open-your-server/tailscale' },
               { text: 'Connect with SSH', link: '/server/open-your-server/ssh' },
               { text: 'The access token', link: '/server/open-your-server/access-token' },
@@ -254,6 +257,49 @@ export default defineConfig({
             items: [
               { text: 'Run a headless server', link: '/server/run-it/headless-server' },
               { text: 'Keep it running', link: '/server/run-it/keep-it-running' },
+            ],
+          },
+        ],
+      },
+      {
+        text: 'Carrier for iPhone',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/iphone/' },
+          { text: 'What it does not do', link: '/iphone/limits' },
+          {
+            text: 'Get started',
+            collapsed: true,
+            items: [
+              { text: 'Build and install the app', link: '/iphone/start/install' },
+              { text: 'Set up on first launch', link: '/iphone/start/first-launch' },
+            ],
+          },
+          {
+            text: 'Servers and security',
+            collapsed: true,
+            items: [
+              { text: 'Add a server', link: '/iphone/servers/add-a-server' },
+              { text: 'Manage your servers', link: '/iphone/servers/manage-servers' },
+              { text: 'When a server does not connect', link: '/iphone/servers/when-a-server-wont-connect' },
+              { text: 'Lock with Face ID', link: '/iphone/servers/face-id' },
+            ],
+          },
+          {
+            text: 'Sessions',
+            collapsed: true,
+            items: [
+              { text: 'Find your sessions', link: '/iphone/sessions/your-sessions' },
+              { text: 'Start a session', link: '/iphone/sessions/start-a-session' },
+            ],
+          },
+          {
+            text: 'Chat',
+            collapsed: true,
+            items: [
+              { text: 'Read and write in a chat', link: '/iphone/chat/the-chat' },
+              { text: 'A step\'s whole output or diff', link: '/iphone/chat/step-detail' },
+              { text: 'Answer what a session waits for', link: '/iphone/chat/approvals' },
             ],
           },
         ],

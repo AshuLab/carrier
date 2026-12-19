@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-19
+
+Carrier for iPhone follows and answers the sessions of your servers; you build it from `ios/`.
+Scratch sessions work in a new empty folder of their own, with no project.
+Agents can start sessions in a project you name, wait for them and get their answers back, and the conversation shows each hand-over and what came back from it.
+Select words in an agent's answer to reply to them.
+Pins, snoozes and what you have read are kept by the server, so update the app and every server it connects to together: an app and a server on different sides of this change do not connect.
+
 ### Added
 
 - Carrier for iPhone (iOS 27): an app that follows and answers the sessions of your servers over Tailscale, and is never a server itself.

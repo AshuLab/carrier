@@ -51,7 +51,7 @@ As it lands the Archive's row takes the hit: a dip of 3 pt with a spring back, a
 A refusal of the host before the row is let go keeps the row where it was.
 Settings' preview draws the row without the buttons.
 Settings > Sidebar's preview shows three rows (idle, Done, Needs you); Reset of that page also clears the remembered width (`Preference.sidebarWidth`), which the window reads at launch.
-A "Base folder" session says it with a folder mark, as a worktree's branch has its own.
+A "Base folder" session says it with a folder mark, as a worktree's branch has its own. A scratch session says "Scratch folder" with the same mark, its `workspace` reads "Scratch" and, by workspace, its rows are a "Scratch" group first after Pinned (told apart from a project called Scratch by the row's `scratch` flag, `SessionGroup.scratch`, not by the title); by age and by state they mix with the rest. On the Archive page it is tagged "Scratch" and never "Kept because its worktree has unsaved work".
 
 A session whose turn ended and that the person has not opened since (`SessionRow.unread`, `SessionStatus.unread`) says "Done" in green, with how long ago it ended beside it in the colour of a time, in the place of the time (on the second line, as the word alone, when the time is switched off), as "Needs you" does in orange; opening it brings the time back.
 "Needs you" is for a permission or a question the agent is blocked on, "Done" for a turn that simply ended.

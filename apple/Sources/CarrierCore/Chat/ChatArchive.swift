@@ -17,17 +17,17 @@ public struct ArchivePage: Equatable {
     public var canClear: Bool
 }
 
-/// The line under an archived row: why a kept session is still there, else when the clock deletes it ("Deletes in 12 days", counted up
-/// to whole days from `now`, "Deletes soon" when it is due); nil when the host gave no date.
+/// The line under an archived row: why a kept session is still there (never a scratch session: its files are what goes), else when the clock deletes it
+/// ("Deletes in 12 days", counted up to whole days from `now`, "Deletes soon" when it is due); nil when the host gave no date.
 public func archiveNote(_ row: SessionRow, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    if row.kept { return Copy.archiveNoteKept(bundle: bundle, locale: locale) }
+    if row.kept, row.scratch == false { return Copy.archiveNoteKept(bundle: bundle, locale: locale) }
     guard let deleteAt = row.deleteAt else { return nil }
     let days = Int((deleteAt.timeIntervalSince(now) / 86400).rounded(.up))
     return days <= 0 ? Copy.archiveNoteDeletesSoon(bundle: bundle, locale: locale) : Copy.archiveNoteDeletesIn(days: days, bundle: bundle, locale: locale)
 }
 
 /// The archived rows only. By date archived: Last 30 days and Older (counted back from `now`); by project: one group per workspace
-/// ordered by name ignoring case; newest first inside a group. A non-empty `query` matches the title, the workspace and the agent
+/// ordered by name ignoring case, the scratch sessions in a group of their own first; newest first inside a group. A non-empty `query` matches the title, the workspace and the agent
 /// ignoring case and lists the matches, newest first, in one group. `notes` is `archiveNote` of each archived row. The subtitle is "5 sessions" ("2 results" while searching) and
 /// says nothing when nothing is archived; the page is "Nothing archived" then, "No sessions match" when a search finds none.
 public func archivePage(
@@ -50,8 +50,7 @@ public func archivePage(
                 group(Copy.sessionGroupOlder(bundle: bundle, locale: locale), archived.filter { $0.updatedAt < cutoff }),
             ].compactMap { $0 }
         case .project:
-            groups = Dictionary(grouping: archived, by: \.workspace).compactMap { group($0.key, $0.value) }
-                .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            groups = workspaceGroups(archived, by: newest, bundle: bundle, locale: locale)
         }
     }
     let shown = groups.reduce(0) { $0 + $1.rows.count }

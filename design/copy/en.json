@@ -764,6 +764,8 @@
   "sessionWorking": "Working…",
   "sessionNoReplyYet": "No reply yet",
   "sessionBaseFolder": "Base folder",
+  "sessionScratch": "Scratch",
+  "sessionScratchFolder": "Scratch folder",
   "sessionDiffSpoken": "{added, plural, one {# line added} other {# lines added}}, {removed} removed",
   "sessionPin": "Pin",
   "sessionUnpin": "Unpin",

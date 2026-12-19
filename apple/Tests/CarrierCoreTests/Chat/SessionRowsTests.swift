@@ -197,8 +197,9 @@ private let fixtures = testPaths().fixtures.path
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let rows = sessionRows(try await host.list(archived: false) + (try await host.list(archived: true)), bundle: english.bundle, locale: english.locale)
-    // the scratch session of the list is grouped by its folder until the list groups it by its flag
-    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["a3000000-0000-4000-8000-000000000001", "agent-forge", "carrier", "dev/web", "work/web"])
+    // the scratch session of the list is the Scratch group, first, and its row says Scratch where the others say their project
+    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["Scratch", "agent-forge", "carrier", "dev/web", "work/web"])
+    #expect(rows.filter(\.scratch).map(\.workspace) == ["Scratch"])
     #expect(archivedCount(rows) == 2)
 }
 
@@ -658,3 +659,49 @@ private func clockSession(_ extra: String) throws -> SessionRecord {
     #expect(archivePage(activeSample, now: now, bundle: english.bundle, locale: english.locale).notes.isEmpty)
 }
 
+
+// Archive tells a scratch session apart (story 10 of docs/specs/scratch-sessions.md): archived records as the host lists them, through `sessionRows`.
+
+private func archivedRecord(_ id: String, folder: String, scratch: Bool, extra: String = "", lastActiveAt: Int = 1_799_000_000_000) throws -> SessionRecord {
+    let json = """
+        {"id":"\(id)","agent":"claude","harness":"claude","folder":"\(folder)","title":"t\(id)","state":"idle","createdAt":1,"lastActiveAt":\(lastActiveAt),"archived":true,"live":false\(scratch ? ",\"scratch\":true" : "")\(extra)}
+        """
+    return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
+}
+
+private func deleteAt(days: Double) -> String { ",\"kept\":false,\"deleteAt\":\(Int((now.timeIntervalSince1970 + days * 86400) * 1000))" }
+
+@Test func anArchivedScratchRecordIsTaggedScratchCarriesWhenItIsDeletedAndNeverThatItIsKeptForUnsavedWork() throws {
+    let rows = sessionRows([
+        try archivedRecord("in", folder: "/w/scratch/a3000000-0000-4000-8000-000000000001", scratch: true, extra: deleteAt(days: 2)),
+        try archivedRecord("soon", folder: "/w/scratch/a3000000-0000-4000-8000-000000000002", scratch: true, extra: deleteAt(days: -0.1)),
+        // a host that said both: the scratch flag wins, since its files are what goes
+        try archivedRecord("kept", folder: "/w/scratch/a3000000-0000-4000-8000-000000000003", scratch: true, extra: ",\"kept\":true,\"deleteAt\":null"),
+        try archivedRecord("keptDated", folder: "/w/scratch/a3000000-0000-4000-8000-000000000004", scratch: true, extra: ",\"kept\":true" + String(deleteAt(days: 2).dropFirst(13))),
+        try archivedRecord("project", folder: "/w/api", scratch: false, extra: ",\"kept\":true,\"deleteAt\":null"),
+    ], bundle: english.bundle, locale: english.locale)
+    let page = archivePage(rows, now: now, bundle: english.bundle, locale: english.locale)
+    // the page's tag is the row's workspace (`RowTag`): Scratch for the scratch rows, the folder's name for the project's
+    #expect(rows.map(\.workspace) == ["Scratch", "Scratch", "Scratch", "Scratch", "api"])
+    #expect(page.notes == [
+        key("in"): "Deletes in 2 days", key("soon"): "Deletes soon", key("keptDated"): "Deletes in 2 days", key("project"): "Kept because its worktree has unsaved work",
+    ])
+    #expect(page.notes[key("kept")] == nil)
+}
+
+@Test func theArchiveGroupsAScratchRecordByTheFlagAndNotByTheTitleOfAProjectCalledScratch() throws {
+    let rows = sessionRows([
+        try archivedRecord("s", folder: "/w/scratch/a3000000-0000-4000-8000-000000000001", scratch: true, lastActiveAt: 1_798_000_000_000),
+        try archivedRecord("p", folder: "/w/Scratch", scratch: false, lastActiveAt: 1_799_000_000_000),
+        try archivedRecord("a", folder: "/w/api", scratch: false, lastActiveAt: 1_798_500_000_000),
+    ], bundle: english.bundle, locale: english.locale)
+    let byProject = archivePage(rows, by: .project, now: now, bundle: english.bundle, locale: english.locale).groups
+    #expect(byProject.map(\.scratch) == [true, false, false] && byProject.map { $0.rows.map(\.id) } == [["s"], ["a"], ["p"]])
+    // by date archived the rows mix, the groups are the age buckets
+    #expect(archivePage(rows, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Last 30 days"])
+    // `archivedGroups` of the shared list: by workspace the same two groups, by age one bucket with the three rows
+    let byWorkspace = archivedGroups(rows, by: .workspace, bundle: english.bundle, locale: english.locale)
+    #expect(byWorkspace.map(\.scratch) == [true, false, false] && byWorkspace.map { $0.rows.map(\.id) } == [["s"], ["a"], ["p"]])
+    let byAge = archivedGroups(rows, by: .age, now: now, bundle: english.bundle, locale: english.locale)
+    #expect(byAge.allSatisfy { $0.scratch == false } && byAge.flatMap(\.rows).count == 3)
+}

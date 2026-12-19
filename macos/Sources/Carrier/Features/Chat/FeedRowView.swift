@@ -212,7 +212,7 @@ extension FeedRowView {
             if asks {
                 Menu {
                     Button(Copy.chatCopyAsMarkdown()) { copy(text) }
-                    Button(Copy.chatCopyAsPlainText()) { copy(plainText(text)) }
+                    Button(Copy.chatCopyAsPlainText()) { copy(plainText(of: text)) }
                 } label: { label } primaryAction: { copy(text) }
                     .menuStyle(.button).menuIndicator(.hidden)
             } else {
@@ -255,12 +255,6 @@ extension FeedRowView {
             try? await Task.sleep(for: .seconds(1.5))
             state.copied = false
         }
-    }
-
-    /// The text with the inline marks (bold, links, code ticks) read and dropped; the line breaks and the code blocks stay as they are.
-    private func plainText(_ markdown: String) -> String {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: markdown, options: options)).map { String($0.characters) } ?? markdown
     }
 
     @ViewBuilder fileprivate func stamp(shown: Bool) -> some View {

@@ -19099,8 +19099,16 @@ public enum Copy {
         String(localized: "phoneChatWorking", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneChatFeedSoon(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneChatFeedSoon", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneChatYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatYou", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatNew(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatNew \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatNewHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatNewHint", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneChatDeletedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

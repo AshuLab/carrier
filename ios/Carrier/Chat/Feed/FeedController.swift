@@ -1,0 +1,283 @@
+import CarrierCore
+import CarrierUI
+import os
+import SwiftUI
+import UIKit
+
+/// The feed's list: one column of rows in a collection view with `FeedLayout`, each row a SwiftUI view in its cell. It is UIKit because the rest is the person's: the row they are reading stays where it is when older ones go in on top or a row
+/// above them is measured, the end is in view when it opens and follows what is written while they are at it, and none of that takes a pass of layout the person can see.
+@MainActor final class FeedController: UIViewController, UICollectionViewDataSource, UICollectionViewDelegate {
+    /// What the feed tells the screen about where the person is.
+    struct Report {
+        /// The last row, when the person is at the end of the feed.
+        var atEnd: ((Bool) -> Void)?
+        /// The person is near the top and older rows are to be read.
+        var nearTop: (() -> Void)?
+        /// Whether older rows are still to be read.
+        var hasOlder: () -> Bool = { false }
+    }
+
+    private let layout = FeedLayout(gap: Tokens.Space.s12, top: Tokens.Space.s12, bottom: Tokens.Space.s12)
+    private let collection: FeedCollectionView
+    private var order: [String] = []
+    private var items: [String: FeedItem] = [:]
+    private var latest: [FeedItem] = []
+    /// Whether the end follows what comes: set while the person is at the end, let go when they scroll away from it.
+    private(set) var following = true
+    private var placed = false
+    private var lastReportedAtEnd: Bool?
+    var report = Report()
+    /// The view of a row, given the row.
+    var content: (FeedItem) -> AnyView = { _ in AnyView(EmptyView()) }
+    let meter = FeedMeter()
+    private let signposts = OSSignposter(subsystem: "dev.ashulab.carrier.ios", category: "feed")
+
+    init() {
+        collection = FeedCollectionView(frame: .zero, collectionViewLayout: layout)
+        super.init(nibName: nil, bundle: nil)
+        layout.estimate = { [unowned self] id, width in estimate(id, width: width) }
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func loadView() {
+        collection.dataSource = self
+        collection.delegate = self
+        collection.backgroundColor = .clear
+        collection.contentInsetAdjustmentBehavior = .always
+        collection.keyboardDismissMode = .interactive
+        collection.alwaysBounceVertical = true
+        collection.showsHorizontalScrollIndicator = false
+        collection.isPrefetchingEnabled = true
+        collection.selfSizingInvalidation = .enabledIncludingConstraints
+        collection.afterLayout = { [unowned self] in stickIfFollowing() }
+        view = collection
+    }
+
+    private let registration = UICollectionView.CellRegistration<FeedCell, FeedCellContent> { cell, _, row in
+        cell.backgroundConfiguration = .clear()
+        cell.contentConfiguration = UIHostingConfiguration { row.view }.margins(.all, 0)
+    }
+
+    /// What a cell is made of: the view of its row.
+    struct FeedCellContent {
+        let view: AnyView
+    }
+
+    // MARK: rows
+
+    func update(items new: [FeedItem]) {
+        latest = new
+        applyLatest()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // the rows given before the view had a width are drawn now
+        if placed == false { applyLatest() }
+    }
+
+    private func applyLatest() {
+        guard view.bounds.width > 0 else { return }
+        let new = latest
+        let ids = new.map(\.id)
+        if placed == false {
+            guard new.isEmpty == false else { return }
+            // set first: laying the collection out asks the controller to lay out again
+            placed = true
+            let began = signposts.beginInterval("feed place", id: signposts.makeSignpostID())
+            order = ids
+            items = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+            layout.set(ids: ids)
+            UIView.performWithoutAnimation {
+                collection.reloadData()
+                following = true
+                // the rows at the end are measured as they are drawn and the end moves while they are: it is gone to again until it holds
+                for _ in 0..<3 {
+                    collection.layoutIfNeeded()
+                    stickIfFollowing()
+                }
+            }
+            signposts.endInterval("feed place", began, "\(ids.count) rows")
+            meter.placed(rows: ids.count)
+            reportEnd()
+            return
+        }
+        guard ids != order || new.contains(where: { items[$0.id] != $0 }) else { return }
+        let began = signposts.beginInterval("feed apply", id: signposts.makeSignpostID())
+        let started = CACurrentMediaTime()
+        defer { signposts.endInterval("feed apply", began, "\(ids.count) rows") }
+        // what the person looks at: the first row on screen, and how far under the top of the screen it starts
+        let anchor = anchorRow()
+        // the person sent a message: they are at the end of it, wherever they were reading
+        if let last = new.last(where: { $0.content != .working }), items[last.id] == nil, case .row(.user) = last.content { following = true }
+        let changed = new.filter { items[$0.id] != nil && items[$0.id] != $0 }.compactMap { row in order.firstIndex(of: row.id).map { (row.id, $0) } }
+        let difference = ids.difference(from: order)
+        let removals = difference.compactMap { change -> IndexPath? in if case .remove(let offset, _, _) = change { IndexPath(item: offset, section: 0) } else { nil } }
+        let insertions = difference.compactMap { change -> IndexPath? in if case .insert(let offset, _, _) = change { IndexPath(item: offset, section: 0) } else { nil } }
+        UIView.performWithoutAnimation {
+            collection.performBatchUpdates {
+                order = ids
+                items = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+                layout.set(ids: ids)
+                collection.deleteItems(at: removals)
+                collection.insertItems(at: insertions)
+            }
+            // a row that stays but says something else is drawn again where it is (an index of the new feed)
+            let moved = changed.compactMap { id, _ in ids.firstIndex(of: id).map { IndexPath(item: $0, section: 0) } }.filter { insertions.contains($0) == false }
+            if moved.isEmpty == false { collection.reconfigureItems(at: moved) }
+            collection.layoutIfNeeded()
+            if following {
+                stickIfFollowing()
+            } else if let anchor, let top = layout.offset(of: anchor.id) {
+                collection.contentOffset.y = top - anchor.distance
+            }
+            collection.layoutIfNeeded()
+            if following == false, let anchor { meter.kept(anchor, added: insertions.count, in: self, took: CACurrentMediaTime() - started) }
+        }
+        reportEnd()
+        if collection.contentOffset.y < collection.bounds.height { report.nearTop?() }
+    }
+
+    /// Where a row's top is from the top of what the person sees, for the meter.
+    func distance(of id: String) -> CGFloat? {
+        layout.offset(of: id).map { $0 - (collection.contentOffset.y + collection.adjustedContentInset.top) }
+    }
+
+    /// The first row that is on screen, with where its top is from the top of what the person sees.
+    private func anchorRow() -> (id: String, distance: CGFloat)? {
+        let visibleTop = collection.contentOffset.y + collection.adjustedContentInset.top
+        guard let first = collection.indexPathsForVisibleItems.min(), first.item < order.count, let top = layout.offset(of: order[first.item]) else { return nil }
+        return (order[first.item], top - visibleTop)
+    }
+
+    // MARK: following the end
+
+    var endOffset: CGFloat { max(-collection.adjustedContentInset.top, collection.contentSize.height + collection.adjustedContentInset.bottom - collection.bounds.height) }
+
+    var isAtEnd: Bool { collection.contentOffset.y >= endOffset - Tokens.Space.s24 }
+
+    /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed.
+    private func stickIfFollowing() {
+        guard following, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false else { return }
+        collection.contentOffset.y = endOffset
+    }
+
+    /// The pill: the end, eased.
+    func scrollToEnd(animated: Bool) {
+        following = true
+        collection.setContentOffset(CGPoint(x: 0, y: endOffset), animated: animated && UIAccessibility.isReduceMotionEnabled == false)
+        if animated == false || UIAccessibility.isReduceMotionEnabled { stickIfFollowing() }
+        reportEnd()
+    }
+
+    private func reportEnd() {
+        let atEnd = isAtEnd
+        guard atEnd != lastReportedAtEnd else { return }
+        lastReportedAtEnd = atEnd
+        // told after the pass that asked: the screen's state is not written while it draws
+        Task { @MainActor in report.atEnd?(atEnd) }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard placed else { return }
+        if scrollView.isDragging || scrollView.isDecelerating { following = isAtEnd }
+        reportEnd()
+        meter.scrolled()
+        if collection.contentOffset.y < collection.bounds.height { report.nearTop?() }
+    }
+
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        if following { stickIfFollowing() }
+    }
+
+    // MARK: cells
+
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int { order.count }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let began = signposts.beginInterval("feed cell", id: signposts.makeSignpostID())
+        defer { signposts.endInterval("feed cell", began) }
+        let item = items[order[indexPath.item]] ?? FeedItem(id: order[indexPath.item], content: .working)
+        meter.cell()
+        return collectionView.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: FeedCellContent(view: content(item)))
+    }
+
+    /// Fixture mode's `--fixture-feed-up <points>`: the feed is left that far above its end, as a person reading above it is.
+    func scrollUp(by points: CGFloat) {
+        following = false
+        collection.contentOffset.y = max(-collection.adjustedContentInset.top, endOffset - points)
+        reportEnd()
+    }
+
+    /// Fixture mode's `--fixture-feed-scroll <points a second>`: the feed is taken from its end to its start (reading older rows when it gets there) and back, as a thumb would, with the frames of each way recorded (`FeedMeter`).
+    func playScroll(speed: CGFloat, done: @escaping () -> Void) {
+        following = false
+        let top = { -self.collection.adjustedContentInset.top }
+        meter.record("up speed=\(Int(speed))", step: { [unowned self] dt in
+            let y = collection.contentOffset.y - speed * dt
+            if y <= top() {
+                // at the start of what is read: it waits for the older rows, and goes on when they are in
+                collection.contentOffset.y = top()
+                return report.hasOlder()
+            }
+            collection.contentOffset.y = y
+            return true
+        }, finished: { [unowned self] in
+            meter.record("down speed=\(Int(speed))", step: { [unowned self] dt in
+                let y = collection.contentOffset.y + speed * dt
+                if y >= endOffset {
+                    collection.contentOffset.y = endOffset
+                    return false
+                }
+                collection.contentOffset.y = y
+                return true
+            }, finished: { [unowned self] in
+                following = true
+                done()
+            })
+        })
+    }
+
+    /// A guess at how tall a row is before it is drawn: its lines at the width, by how many characters a line holds. Close enough that measuring it moves little.
+    private func estimate(_ id: String, width: CGFloat) -> CGFloat {
+        guard let item = items[id] else { return 60 }
+        let perLine = max(20, (width - Tokens.Space.s32) / 8)
+        func lines(_ text: String) -> CGFloat { CGFloat(text.split(separator: "\n", omittingEmptySubsequences: false).reduce(0) { $0 + max(1, Int(ceil(Double($1.count) / Double(perLine)))) }) }
+        switch item.content {
+        case .row(.user(_, let text)): return 28 + lines(text) * 22
+        case .row(.agent(_, let text, _)): return 56 + lines(text) * 24
+        case .row(.tools), .row(.line), .row(.handedOver), .row(.handedBack), .row(.turnEnd), .row(.decided): return 30
+        case .row: return 70
+        case .preparation: return 120
+        case .working: return 32
+        }
+    }
+}
+
+/// A cell as wide as the layout says and as tall as its row needs: the default asks the content for the width it would like, which for text is one long line.
+final class FeedCell: UICollectionViewCell {
+    override func preferredLayoutAttributesFitting(_ attributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
+        let size = contentView.systemLayoutSizeFitting(
+            CGSize(width: attributes.size.width, height: UIView.layoutFittingCompressedSize.height), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        let fitted = attributes.copy() as! UICollectionViewLayoutAttributes
+        fitted.size = CGSize(width: attributes.size.width, height: size.height)
+        return fitted
+    }
+}
+
+/// The collection that says when it laid itself out, so the feed can keep the end in view after each pass.
+final class FeedCollectionView: UICollectionView {
+    var afterLayout: (() -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        afterLayout?()
+    }
+
+    /// The keyboard came or went, or the box or an approval under the feed changed height: the room the rows have moved, and the end is gone to again when the person was at it.
+    override func adjustedContentInsetDidChange() {
+        super.adjustedContentInsetDidChange()
+        afterLayout?()
+    }
+}

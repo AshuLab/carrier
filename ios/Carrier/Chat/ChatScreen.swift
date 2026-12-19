@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An open session: the frame of the chat. The title and where it runs in the bar, the conversation where the feed will be (`ChatFeedPlaceholder`), the held message and the message box at the foot with the agent chip that opens the agent sheet.
+/// An open session: the frame of the chat. The title and where it runs in the bar, the conversation (`ChatFeed`), the held message and the message box at the foot with the agent chip that opens the agent sheet.
 /// The model is `CarrierCore`'s `ConversationModel`, the Mac's own: it draws what the app kept of the session at once (the cache) and catches up with the server, holds a message written while a turn is open and sends it when the turn ends, and
 /// says when the session was deleted from another device. Opening and leaving the session marks it seen (`SessionsList.open` and `leave`, the Mac's rules). A cancelled preparation gives the first message back to a new session's draft, which opens over this screen.
 struct ChatScreen: View {
@@ -38,10 +38,10 @@ struct ChatScreen: View {
     }
 
     var body: some View {
-        ChatFeedPlaceholder(model: model, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
+        ChatFeed(model: model, host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, backToList: { dismiss() })
+                ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
                     .environment(\.conversationHeight, paneHeight)
             }
             .overlay(alignment: .top) { CatchingUp(model: model) }
@@ -50,8 +50,10 @@ struct ChatScreen: View {
             .sheet(isPresented: $choosingAgent) { agentSheet.themed() }
             .sheet(item: $cancelled, onDismiss: { dismiss() }) { NewSessionFlow(servers: servers, restoring: (key.host, $0.plan)).themed() }
             .task {
+                if servers.fixtureMode { FeedMeter.opening = CACurrentMediaTime() }
                 list.open(key)
                 if servers.fixtureMode, servers.script.chatAgentSheet { choosingAgent = true }
+                if servers.fixtureMode, let draft = servers.script.chatDraft { model.draft = draft.replacingOccurrences(of: "\\n", with: "\n") }
                 async let played: Void = playFixture()
                 await model.run()
                 await played

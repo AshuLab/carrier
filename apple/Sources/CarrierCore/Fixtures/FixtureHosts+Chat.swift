@@ -3,7 +3,7 @@ import Foundation
 // What a fixture host (FixtureHosts) answers for a session's conversation, so the phone's chat frame can be walked with no server: `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation`. In memory and small: the
 // point is to see a turn open and end, a message held and sent, a preparation that runs, fails and is tried again, and a session another device deletes.
 // A session of `hosts.json` says what its chat does with the fields of its entry: `state` `working` is a turn that ends after `fixtureTurn` seconds (3 by default) from the first read of it; `preparation` `running` or `failed` is a session being prepared, the failed one
-// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`, a provider run: it is not in the list but in its parent's `children`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it.
+// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`, a provider run: it is not in the list but in its parent's `children`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it; `fixtureLong` is how many events a long idle conversation has (`FixtureConversation.long`) and `fixtureStream` the milliseconds between the steps of a long answer written live (`FixtureConversation.streamed`).
 
 final class FixtureChats: @unchecked Sendable {
     private struct Chat {
@@ -14,6 +14,8 @@ final class FixtureChats: @unchecked Sendable {
         var options: [String: String] = [:]
         /// The approval the session waits for, until `answer` records the choice.
         var pending: String?
+        /// The answer being written live (`fixtureStream`): what it holds so far.
+        var stream: String?
     }
 
     private let lock = NSLock()
@@ -67,7 +69,19 @@ final class FixtureChats: @unchecked Sendable {
             chat.progress = "Receiving objects:  63% (1234/1960)"
         default:
             chat.events = [Self.event([], ["kind": "user", "text": title])]
-            if let kind = listed["fixtureApproval"] as? String {
+            let long = (listed["fixtureLong"] as? NSNumber)?.intValue
+            if let long {
+                // a long conversation, whose last turn is the session's title
+                chat.events = FixtureConversation.long(events: max(long, 1), now: Self.now())
+            }
+            if let step = (listed["fixtureStream"] as? NSNumber)?.intValue {
+                // an answer written live, after the history there is
+                chat.turn = true
+                chat.stream = ""
+                stream(of: id, every: max(step, 10))
+            } else if long != nil {
+                // idle
+            } else if let kind = listed["fixtureApproval"] as? String {
                 chat.turn = true
                 chat.pending = FixtureApprovals.id
                 chat.events.append(Self.event(chat.events, ["kind": "assistant", "text": "I need your answer before I go on."]))
@@ -87,6 +101,34 @@ final class FixtureChats: @unchecked Sendable {
             }
         }
         return chat
+    }
+
+    /// The answer of a session of `fixtureStream` is written a few characters each `step` ms, and when it is whole it is the agent's message and the turn ends.
+    private func stream(of id: String, every step: Int) {
+        let text = Array(FixtureConversation.streamed.utf16)
+        let chunk = 48
+        func tick(_ shown: Int) {
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(shown == 0 ? 1_000 : step)) { [self] in
+                let next = min(shown + chunk, text.count)
+                let done = lock.withLock { () -> Bool in
+                    guard var held = chats[id], held.turn else { return true }
+                    if next < text.count {
+                        held.stream = String(decoding: text[..<next], as: UTF16.self)
+                    } else {
+                        held.stream = nil
+                        held.events.append(Self.event(held.events, ["kind": "assistant", "text": FixtureConversation.streamed]))
+                        held.events.append(Self.event(held.events, ["kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": ["input_tokens": 1_800, "output_tokens": 900]]))
+                        held.turn = false
+                    }
+                    chats[id] = held
+                    return next >= text.count
+                }
+                if done { update(id, ["state": "idle", "lastActiveAt": Self.now()]) }
+                told(id)
+                if done == false { tick(next) }
+            }
+        }
+        tick(0)
     }
 
     /// The turn closes `seconds` from now: the agent answers and the session is idle.
@@ -145,8 +187,11 @@ final class FixtureChats: @unchecked Sendable {
         }
         let eventId = { (event: [String: Any]) in event["id"] as? Int ?? 0 }
         let page: [[String: Any]]
+        var more = false
         if let before = request["before"] {
-            page = Array(held.events.filter { eventId($0) < (before as? Int ?? Int.max) }.suffix(limit))
+            let older = held.events.filter { eventId($0) < (before as? Int ?? Int.max) }
+            page = Array(older.suffix(limit))
+            more = older.count > page.count
         } else {
             page = Array(held.events.filter { eventId($0) > after }.prefix(limit))
         }
@@ -158,7 +203,7 @@ final class FixtureChats: @unchecked Sendable {
         if let parent = listed["parentSessionId"] as? String { summary["parentSessionId"] = parent }
         if let preparation = held.preparation { summary["preparation"] = preparation }
         var reply: [String: Any] = [
-            "events": page, "cursor": page.last.map(eventId) ?? after, "more": false, "dbId": "fixture-db", "streaming": ["id": 0, "from": 0, "text": ""] as [String: Any],
+            "events": page, "cursor": page.last.map(eventId) ?? after, "more": more, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": held.stream ?? ""] as [String: Any],
             "approvals": held.pending.map { [["approvalId": $0]] } ?? [[String: String]](), "options": options, "commands": [Any](), "session": summary,
         ]
         if let progress = held.progress, held.preparation == "running" { reply["progress"] = progress }

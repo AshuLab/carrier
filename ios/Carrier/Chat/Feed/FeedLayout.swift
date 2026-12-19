@@ -1,0 +1,132 @@
+import UIKit
+
+/// One column of rows, each as tall as it was measured. A row that is not measured yet has an estimate, and the first measure replaces it: when the row is above what the person sees, the offset moves by the difference in the same pass,
+/// so what they look at stays where it is. The layout is the feed's own and not a list's because a list cannot say, row by row, what a size that changes above the screen does to the offset.
+final class FeedLayout: UICollectionViewLayout {
+    /// The rows in order, set by the controller before the collection learns of them.
+    private(set) var ids: [String] = []
+    /// What an unmeasured row is taken to be, by id and width.
+    var estimate: (String, CGFloat) -> CGFloat = { _, _ in 80 }
+    /// Told when a row is measured and what it was before (nil when it had only an estimate), for the numbers.
+    var measured: ((String, CGFloat) -> Void)?
+    let gap: CGFloat
+    let top: CGFloat
+    let bottom: CGFloat
+
+    private var heights: [String: CGFloat] = [:]
+    private var tops: [CGFloat] = []
+    private var rowHeights: [CGFloat] = []
+    private var total: CGFloat = 0
+    private var width: CGFloat = 0
+    private var cached: [String: UICollectionViewLayoutAttributes] = [:]
+
+    init(gap: CGFloat, top: CGFloat, bottom: CGFloat) {
+        (self.gap, self.top, self.bottom) = (gap, top, bottom)
+        super.init()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    /// The rows now: what is kept of the heights is the rows' that are still there.
+    func set(ids new: [String]) {
+        ids = new
+        if heights.count > new.count * 2 {
+            let live = Set(new)
+            heights = heights.filter { live.contains($0.key) }
+        }
+    }
+
+    /// How many rows were measured, and how many only have an estimate, for the numbers.
+    var measuredCount: Int { ids.reduce(0) { $0 + (heights[$1] == nil ? 0 : 1) } }
+
+    func offset(of id: String) -> CGFloat? {
+        guard let index = ids.firstIndex(of: id), index < tops.count else { return nil }
+        return tops[index]
+    }
+
+    func height(of id: String) -> CGFloat? { heights[id] }
+
+    override func prepare() {
+        super.prepare()
+        width = collectionView?.bounds.width ?? 0
+        tops = []
+        rowHeights = []
+        tops.reserveCapacity(ids.count)
+        rowHeights.reserveCapacity(ids.count)
+        var y = top
+        for id in ids {
+            let height = heights[id] ?? estimate(id, width)
+            tops.append(y)
+            rowHeights.append(height)
+            y += height + gap
+        }
+        total = ids.isEmpty ? top + bottom : y - gap + bottom
+        cached = [:]
+    }
+
+    override var collectionViewContentSize: CGSize { CGSize(width: width, height: total) }
+
+    private func attributes(at index: Int) -> UICollectionViewLayoutAttributes {
+        let id = ids[index]
+        if let made = cached[id] { return made }
+        let made = UICollectionViewLayoutAttributes(forCellWith: IndexPath(item: index, section: 0))
+        made.frame = CGRect(x: 0, y: tops[index], width: width, height: rowHeights[index])
+        cached[id] = made
+        return made
+    }
+
+    override func layoutAttributesForElements(in rect: CGRect) -> [UICollectionViewLayoutAttributes]? {
+        guard tops.count == ids.count, ids.isEmpty == false else { return [] }
+        // the first row whose bottom is under the top of the rect
+        var low = 0, high = ids.count
+        while low < high {
+            let middle = (low + high) / 2
+            if tops[middle] + rowHeights[middle] < rect.minY { low = middle + 1 } else { high = middle }
+        }
+        var found: [UICollectionViewLayoutAttributes] = []
+        var index = low
+        while index < ids.count, tops[index] <= rect.maxY {
+            found.append(attributes(at: index))
+            index += 1
+        }
+        return found
+    }
+
+    override func layoutAttributesForItem(at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
+        guard tops.count == ids.count, indexPath.item < ids.count else { return nil }
+        return attributes(at: indexPath.item)
+    }
+
+    override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+        // a new width asks every row again; a scroll asks nothing
+        if newBounds.width != width {
+            heights = [:]
+            return true
+        }
+        return false
+    }
+
+    override func shouldInvalidateLayout(forPreferredLayoutAttributes preferred: UICollectionViewLayoutAttributes, withOriginalAttributes original: UICollectionViewLayoutAttributes) -> Bool {
+        abs(preferred.size.height - original.size.height) > 0.5
+    }
+
+    override func invalidationContext(forPreferredLayoutAttributes preferred: UICollectionViewLayoutAttributes, withOriginalAttributes original: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutInvalidationContext {
+        let context = super.invalidationContext(forPreferredLayoutAttributes: preferred, withOriginalAttributes: original)
+        let index = preferred.indexPath.item
+        guard index < ids.count, let view = collectionView else { return context }
+        let id = ids[index]
+        let height = ceil(preferred.size.height * view.traitCollection.displayScale) / view.traitCollection.displayScale
+        let delta = height - original.size.height
+        heights[id] = height
+        // the row starts above what the person sees: what they see is moved by what the row grew, and does not move
+        if tops[index] < view.contentOffset.y + view.adjustedContentInset.top { context.contentOffsetAdjustment.y += delta }
+        measured?(id, delta)
+        return context
+    }
+
+    /// Whether the row's height is a measure and not a guess.
+    func isMeasured(_ id: String) -> Bool { heights[id] != nil }
+
+    /// Takes the height a row has now as the guess to replace: a row whose content changed is measured again.
+    func forget(_ id: String) { heights[id] = nil }
+}

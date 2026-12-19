@@ -66,15 +66,8 @@ public struct ContextCutDivider: View {
 
     private var capsule: some View {
         HStack(spacing: Tokens.Space.s10) {
-            HStack(spacing: Tokens.Space.s10) {
-                Glyph(glyph, size: 12).foregroundStyle(tint ?? theme.accent).accessibilityHidden(true)
-                Text(title).scaledFont(12, weight: .semibold).foregroundStyle(tint == .red ? Color.red : Color.primary).lineLimit(1)
-                ForEach(notes, id: \.self) { note in
-                    bar
-                    Text(note).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            .accessibilityElement(children: .combine)
+            words
+                .accessibilityElement(children: .combine)
             if let offered {
                 bar
                 Button {
@@ -110,6 +103,40 @@ public struct ContextCutDivider: View {
         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
         .glassSurface(.regular, flat: Color.primary.opacity(0.07), in: Capsule())
         .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.85), value: pressed != nil)
+    }
+
+    private var titleText: some View {
+        Text(title).scaledFont(12, weight: .semibold).foregroundStyle(tint == .red ? Color.red : Color.primary)
+    }
+
+    private var mark: some View { Glyph(glyph, size: 12).foregroundStyle(tint ?? theme.accent).accessibilityHidden(true) }
+
+    /// The title and its notes on one line; on the phone, when they do not fit, the notes go under the title instead of being cut.
+    @ViewBuilder private var words: some View {
+        let line = HStack(spacing: Tokens.Space.s10) {
+            mark
+            titleText.lineLimit(1)
+            ForEach(notes, id: \.self) { note in
+                bar
+                Text(note).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+        #if os(iOS)
+        ViewThatFits(in: .horizontal) {
+            line
+            HStack(alignment: .top, spacing: Tokens.Space.s10) {
+                mark
+                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                    titleText
+                    ForEach(notes, id: \.self) { note in
+                        Text(note).scaledFont(11.5).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        #else
+        line
+        #endif
     }
 
     private var bar: some View { Rectangle().fill(Color.primary.opacity(0.2)).frame(width: 1, height: 12).accessibilityHidden(true) }

@@ -5441,7 +5441,7 @@ describe('reaching other sessions', () => {
     expect(created.folder).not.toBe(realpathSync(work));
   });
 
-  /** A creator that is a scratch session (ADR 0105), with its first message sent so its turn is the person's, and a registered project of its own when `repository` says it is one. */
+  /** A creator that is a scratch session (ADR 0105), with its first message sent so its turn is the person's. */
   async function fromScratch({ git = new FakeGit() } = {}) {
     const s = delegation({ git, projects: fakeProjects(git, new FakeClock()) });
     const { session } = await s.sessions.openPlan({ plan: scratchPlan({ agent: 'careful' }) });
@@ -5456,14 +5456,17 @@ describe('reaching other sessions', () => {
     const { s, me, row, folderOf } = await fromScratch();
     const first = (await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous' })).sessionId;
     const second = (await s.sessions.mcpView.createSession(me.id, { task: 'Write the tests' })).sessionId;
-    await vi.waitFor(() => expect(s.claude.conversations[2]?.sent).toHaveLength(1));
+    await vi.waitFor(() => expect(s.claude.opened).toHaveLength(3));
     for (const id of [first, second]) {
       expect(row(id)).toMatchObject({ scratch: true, folder: folderOf(id), workspaceKind: 'folder', worktreeBranch: null, worktreePath: null, worktreeBase: null, createdBySessionId: me.id });
       expect(readdirSync(folderOf(id))).toEqual([]);
       expect(s.sessions.list({}).sessions.find((found) => found.id === id)).toMatchObject({ scratch: true, folder: folderOf(id) });
     }
     expect(readdirSync(scratchDir()).sort()).toEqual([me.id, first, second].sort()); // its own folder each, not the creator's
-    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'default' });
+    // each starts at the higher of its creator's level (`default`) and the person's default for its agent: `auto` for the one that names autonomous, `default` for the one that names none
+    const openedFor = (id: string) => s.claude.opened.find((opened) => realpathSync(opened.folder) === realpathSync(folderOf(id)))!;
+    expect(openedFor(first).options).toMatchObject({ permissionMode: 'auto' });
+    expect(openedFor(second).options).toMatchObject({ permissionMode: 'default' });
     expect(s.sessions.mcpView.related(me.id, first)).toBe(true);
     expect(readFileSync(join(dir, projectsFile), 'utf8')).toBe(before);
   });
@@ -5500,9 +5503,12 @@ describe('reaching other sessions', () => {
       const call = async (args: object) => ((await (await fetch(server.url, { method: 'POST', headers: { authorization: `Bearer ${s.claude.opened[0]!.mcp!.token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_create', arguments: { task: 'do it', ...args } } }) })).json()) as any).result;
       const plain = JSON.parse((await call({})).content[0].text).sessionId as string;
       const named = JSON.parse((await call({ project: 'App' })).content[0].text).sessionId as string;
+      await vi.waitFor(() => expect(s.claude.opened).toHaveLength(3)); // both are prepared
       const rowOf = (id: string) => s.sessions.list({}).sessions.find((found) => found.id === id)!;
       expect(rowOf(plain)).toMatchObject({ scratch: true, folder: join(scratchDir(), plain) });
+      expect(readdirSync(join(scratchDir(), plain))).toEqual([]);
       expect(rowOf(named)).toMatchObject({ scratch: false, folder: realpathSync(project) });
+      expect(readdirSync(scratchDir()).sort()).toEqual([session.id, plain].sort()); // no scratch folder for the one in the project
     } finally {
       await server.close();
     }

@@ -1,5 +1,4 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// An `AskUserQuestion` waiting for the person, over the message box as an `AlertView`: the question as the title, what it is about and
@@ -8,7 +7,7 @@ import SwiftUI
 /// waits for Send); a question that takes several picks has Next or Send. ⌥1, ⌥2… pick from the keyboard and show on the rows while ⌥ is
 /// down or the pointer is over one; ⌘↩ sends and ⌥⎋ skips (never a bare Return or Escape: the message box under the card is still there).
 /// Options that do not fit scroll.
-struct QuestionCardView: View {
+public struct QuestionCardView: View {
     @Environment(\.pieceTheme) private var theme
     let card: ApprovalCard
     let behind: Int
@@ -26,10 +25,16 @@ struct QuestionCardView: View {
     @FocusState private var writing: Bool
     @Environment(\.conversationHeight) private var paneHeight
 
+    public init(card: ApprovalCard, behind: Int, answer: @escaping (String, String, [String: String]?) -> Void) {
+        self.card = card
+        self.behind = behind
+        self.answer = answer
+    }
+
     private var question: ChatQuestion { card.questions[min(step, card.questions.count - 1)] }
     private var last: Bool { step >= card.questions.count - 1 }
 
-    var body: some View {
+    public var body: some View {
         AlertView(
             .warning, icon: .question, title: question.question,
             line: [question.multiSelect ? Copy.chatQuestionChooseAny() : Copy.chatQuestionChooseOne(), behind > 0 ? Copy.chatApprovalMoreWaiting(count: behind) : nil].compactMap { $0 }.joined(separator: " · ")
@@ -37,8 +42,12 @@ struct QuestionCardView: View {
         .tagged(question.header)
         .actions {
             if card.questions.count > 1 { progress.padding(.trailing, Tokens.Space.s4) }
-            Button(Copy.chatQuestionSkip()) { answer(card.approvalId, declineId, nil) }.buttonStyle(CarrierButtonStyle(.ghost, danger: true))
-                .keyboardShortcut(.escape, modifiers: .option).help(Copy.chatQuestionSkipHelp())
+            let skip = Button { answer(card.approvalId, declineId, nil) } label: { Text(Copy.chatQuestionSkip()).fingerTall() }.buttonStyle(CarrierButtonStyle(.ghost, danger: true))
+            #if os(macOS) // macOS only: ⌥⎋ and the help of the pointer
+            skip.keyboardShortcut(.escape, modifiers: .option).help(Copy.chatQuestionSkipHelp())
+            #else
+            skip
+            #endif
         }
         .footer {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
@@ -59,6 +68,7 @@ struct QuestionCardView: View {
                 if picked.indices.contains(step), picked[step].contains(question.options.count) {
                     TextField(Copy.chatQuestionYourAnswer(), text: $own[step]).textFieldStyle(.plain).scaledFont(13).focused($writing)
                         .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
+                        .fingerTall()
                         .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
                         .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).strokeBorder(Color.primary.opacity(writing ? 0.3 : 0.12)))
                         .padding(.leading, Tokens.Space.s40).padding(.top, Tokens.Space.s4)
@@ -68,11 +78,15 @@ struct QuestionCardView: View {
                 if step > 0 || needsButton {
                     HStack(spacing: Tokens.Space.s4) {
                         Spacer(minLength: 0)
-                        if step > 0 { Button { go(step - 1) } label: { Label(Copy.chatQuestionBack(), icon: .chevronLeft) }.buttonStyle(CarrierButtonStyle(.ghost)) }
+                        if step > 0 { Button { go(step - 1) } label: { Label(Copy.chatQuestionBack(), icon: .chevronLeft).fingerTall() }.buttonStyle(CarrierButtonStyle(.ghost)) }
                         if needsButton {
-                            // ⌘↩ and not a plain Return: the message box under the card would lose its Return
-                            Button(last ? Copy.chatSend() : Copy.chatNext()) { next() }.buttonStyle(CarrierButtonStyle(.ghost, tint: theme.accent)).disabled(complete == false)
-                                .keyboardShortcut(.return, modifiers: .command).help(last ? Copy.chatQuestionSendHelp() : Copy.chatQuestionNextHelp())
+                            let forward = Button { next() } label: { Text(last ? Copy.chatSend() : Copy.chatNext()).fingerTall() }
+                                .buttonStyle(CarrierButtonStyle(.ghost, tint: theme.accent)).disabled(complete == false)
+                            #if os(macOS) // macOS only: ⌘↩ (and not a plain Return: the message box under the card would lose its Return) and the help of the pointer
+                            forward.keyboardShortcut(.return, modifiers: .command).help(last ? Copy.chatQuestionSendHelp() : Copy.chatQuestionNextHelp())
+                            #else
+                            forward
+                            #endif
                         }
                     }
                     .padding(.top, Tokens.Space.s4)
@@ -81,7 +95,7 @@ struct QuestionCardView: View {
             // the rows carry their own inset: their words line up with the title
             .padding(.leading, -Tokens.Space.s10)
         }
-        .onModifierKeysChanged(mask: .option) { _, now in optionDown = now.contains(.option) }
+        .modifier(OptionKey(down: $optionDown))
         .onAppear { setUp() }
         .onChange(of: card.approvalId) { _, _ in setUp() }
     }
@@ -179,10 +193,13 @@ struct QuestionCardView: View {
                     if let detail, detail.isEmpty == false { Text(detail).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
+                #if os(macOS) // macOS only: the hint of the keyboard shortcut below
                 Text("⌥\(index + 1)").scaledFont(11, design: .monospaced).foregroundStyle(.tertiary).opacity(hovered == index || optionDown ? 1 : 0).padding(.top, Tokens.Space.s2)
+                #endif
             }
             .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .fingerTall()
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(hovered == index ? 0.07 : 0)))
             // a hairline between the rows, gone beside the one under the pointer
             .overlay(alignment: .top) {
@@ -191,10 +208,26 @@ struct QuestionCardView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovered = $0 ? index : (hovered == index ? nil : hovered) }
         .accessibilityLabel(detail.map { "\(label). \($0)" } ?? label)
         .accessibilityAddTraits(chosen ? .isSelected : [])
-        return line.keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .option)
+        #if os(macOS) // macOS only: the pointer's hover, and ⌥1, ⌥2… from the keyboard
+        return line.onHover { hovered = $0 ? index : (hovered == index ? nil : hovered) }.keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .option)
+        #else
+        return line
+        #endif
+    }
+}
+
+/// Whether ⌥ is down, which shows the number of each option on its row.
+private struct OptionKey: ViewModifier {
+    @Binding var down: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS) // macOS only: a keyboard that tells its modifiers
+        content.onModifierKeysChanged(mask: .option) { _, now in down = now.contains(.option) }
+        #else
+        content
+        #endif
     }
 }
 

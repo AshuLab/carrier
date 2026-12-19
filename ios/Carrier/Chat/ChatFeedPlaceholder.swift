@@ -57,6 +57,8 @@ struct ChatFeedPlaceholder: View {
                 .frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, Tokens.Space.s40)
         case .agent(_, let text, false):
             Text(text).scaledFont(16).frame(maxWidth: .infinity, alignment: .leading)
+        case .decided(_, let text, let allow):
+            ApprovalDecidedView(text: text, allow: allow).frame(maxWidth: .infinity, alignment: .leading)
         case .error(_, let text):
             Text(text).scaledFont(14).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
         default:

@@ -106,7 +106,7 @@ enum FixtureConversation {
     static func work(_ kind: String, now: Int) -> [[String: Any]] {
         var events: [[String: Any]] = []
         // the live turn began now, so its timers read a run that goes; the others are history
-        let start = kind == "live" ? now - 2_000 : now - 600_000
+        let start = kind == "live" || kind == "detaillive" ? now - 2_000 : now - 600_000
         func add(_ fields: [String: Any], after ms: Int = 2_000) {
             var event = fields
             event["id"] = events.count + 1
@@ -139,6 +139,46 @@ enum FixtureConversation {
             end()
         case "live":
             break
+        case "detaillive":
+            // a command that is still going: its output comes when it ends (`detailLive`)
+            add(["kind": "tool_start", "callId": "d-live", "tool": "Bash", "arg": "pnpm build --verbose"], after: 500)
+        case "detail":
+            add(["kind": "reasoning", "text": "Run the whole suite first, then look at the bundle, then build."])
+            // 20,000 lines: "retry" is in one of seven and "Error" in one of fifty, so a find has thousands of matches to count and go through
+            call("d-big", "Bash", "pnpm test --reporter verbose", output: (1...20_000).map { number in
+                var line = "[\(number)/20000] \(number % 50 == 0 ? "Error:" : "PASS") src/module-\(number % 97)/file-\(number).test.ts (\(number % 13) tests, \(number % 7 == 0 ? "retry" : "once")) \(number % 40) ms"
+                if number % 500 == 0 { line += " at Object.<anonymous> (/Users/dev/carrier/src/module-\(number % 97)/file-\(number).test.ts:\(number % 90):\(number % 30)) at processTicksAndRejections (node:internal/process/task_queues:95:5) caused by a very long reason that goes on" }
+                return line
+            }, took: 4_200)
+            // lines too long for the phone: a minified bundle, a line of a hundred thousand columns and one with accents and wide characters
+            let bundle = (0..<400).map { "function f\($0)(a,b){return a+b*\($0)}" }.joined(separator: ";") + ";var needle=1;" + (0..<400).map { "var v\($0)=\($0);" }.joined()
+            let wide = String(repeating: "x", count: 100_000) + "<<end of a line of a hundred thousand columns>>"
+            call("d-long", "Bash", "cat dist/bundle.min.js", output: [
+                "// dist/bundle.min.js", bundle, "", "\tindented with a tab\tand another", wide, "Éxito: sí, ¡ya está! 日本語のテキストと絵文字 🎉 al final", "// end",
+            ], took: 600)
+            call("d-failed", "Bash", "swift build --product Carrier", output: [
+                "Building for debugging...", "[1/41] Write sources", "[3/41] Compiling CarrierUI FoldCard.swift",
+                "/Users/dev/carrier/apple/Sources/CarrierUI/Cards/FoldCard.swift:31:13: error: cannot find 'LogChevron' in scope", "            LogChevron(open: open)", "            ^~~~~~~~~~",
+                "[4/41] Compiling CarrierUI Reveal.swift", "[5/41] Compiling CarrierUI CardChevron.swift", "[6/41] Compiling CarrierUI Avatar.swift", "[7/41] Compiling CarrierUI Badge.swift",
+                "[8/41] Compiling CarrierUI Disc.swift", "[9/41] Compiling CarrierUI LeadView.swift", "[10/41] Compiling CarrierUI WorkCard.swift", "[11/41] Emitting module CarrierUI",
+                "error: fatalError",
+            ], status: "err", took: 14_000)
+            // what the server keeps of a long output: the first 2,046 characters, a line with "…" and the last 2,046
+            let log = (1...400).map { "[\($0)] compiled src/part-\($0).ts in \($0 % 90) ms" }.joined(separator: "\n")
+            let kept = String(log.prefix(2_046)) + "\n…\n" + String(log.suffix(2_046))
+            call("d-cut", "Bash", "pnpm lint", output: kept.components(separatedBy: "\n"), took: 3_000)
+            call("d-diff", "Edit", "apple/Sources/CarrierUI/Cards/FoldCard.swift", output: [
+                "--- a/apple/Sources/CarrierUI/Cards/FoldCard.swift", "+++ b/apple/Sources/CarrierUI/Cards/FoldCard.swift",
+                "@@ -12,8 +12,22 @@ struct FoldCard", "     let title: String", "-    var chevron: LogChevron", "+    var status: FoldStatus = .none", "+    var summary: String?", "+    var time: FoldTime?",
+                "     @ViewBuilder let content: Content", " ", "     var body: some View {", "-        HStack(spacing: 8) {", "+        HStack(spacing: Tokens.Space.s10) {", "+            FoldLead(status)",
+                "             Text(title).fontWeight(.semibold)", "+            if let summary { Text(summary) }", "             Spacer()",
+                "@@ -40,6 +54,12 @@", "+    private var chevron: some View {", "+        CardChevron(open: open, size: 16)", "+    }", "+", "     private var accessibilityText: String {",
+                "@@ -88,3 +102,5 @@ extension FoldCard", "-    // a line that is far too long for the width of a phone, to be read by scrolling it sideways: the card folds where the setting says and the numbers stay in view",
+                "+    // the same line, longer still, so the diff scrolls sideways with its numbers kept: the card folds where the setting says and the numbers stay in view while the line goes on and on to the right",
+                "+    static let folds = true", " }", "\\ No newline at end of file",
+            ], took: 300)
+            add(["kind": "assistant", "text": "The suite passes, the bundle is as it was, the build failed on `LogChevron`, and I changed the card."])
+            end()
         default:
             // a run that only explores
             add(["kind": "reasoning", "text": "The test fails on the retry: I read the code first, then the tests, then change it. The retry count is read from the config and the config is read twice."])
@@ -184,6 +224,13 @@ enum FixtureConversation {
         }
         return events
     }
+
+    /// The end of a command that was still going in a `detaillive` conversation: 300 lines of output a few seconds after the first read.
+    static let detailLive: [(after: Double, fields: [String: Any])] = [
+        (6.0, ["kind": "tool_end", "callId": "d-live", "tool": "Bash", "status": "ok", "output": (1...300).map { "[\($0)/300] built target-\($0 % 17) in \($0 % 60) ms" }]),
+        (0.8, ["kind": "assistant", "text": "The build is done."]),
+        (0.4, ["kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": ["input_tokens": 2_100, "output_tokens": 240]]),
+    ]
 
     /// The steps of a `live` conversation after its first message: each fields and how long after the one before it comes, as a turn of the agent that takes about twenty seconds, several steps and one command that runs for six of them.
     static let live: [(after: Double, fields: [String: Any])] = [

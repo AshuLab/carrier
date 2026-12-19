@@ -307,6 +307,8 @@ private struct RunRow: View {
         ChatToolGroupView(
             id: id, group: steps, live: work?.live == true || steps.runningSubagents > 0, waiting: work?.waiting ?? false, since: work?.since,
             flipped: Binding(get: { opened.keys(of: id) }, set: { opened.replace(row: id, with: $0) }))
+            // the steps open to the run they are in, for "See all" to find them again
+            .environment(\.feedRowId, id)
     }
 
     private var currentGroup: ToolGroup {

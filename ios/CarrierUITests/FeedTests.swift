@@ -223,4 +223,35 @@ import XCTest
         sleep(1)
         XCTAssertEqual(run.frame.minY, top, accuracy: 1)
     }
+
+    func testSeeAllOpensTheWholeOutputFindsInItAndGoesBackToTheSamePlace() {
+        open("Step detail", ["--fixture-feed-open", "steps"])
+        let buttons = feed.buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all'"))
+        func onScreen() -> XCUIElement? { buttons.allElementsBoundByIndex.first { $0.isHittable } }
+        var left = 12
+        while onScreen() == nil, left > 0 {
+            feed.swipeDown()
+            left -= 1
+        }
+        sleep(1)
+        guard let all = onScreen() else { return XCTFail("a long step offers See all") }
+        let label = all.label
+        let top = all.frame.minY
+        all.tap()
+        let find = app.navigationBars.buttons["Find"]
+        XCTAssertTrue(find.waitForExistence(timeout: 10), "the whole output opens")
+        XCTAssertTrue(app.navigationBars.buttons["Copy all"].exists)
+        find.tap()
+        let words = app.textFields["Find"]
+        XCTAssertTrue(words.waitForExistence(timeout: 5))
+        words.typeText("e")
+        let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9.,]+ of [0-9.,]+'")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 5), "the search counts its matches")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(feed.waitForExistence(timeout: 10))
+        let same = feed.buttons[label]
+        XCTAssertTrue(same.waitForExistence(timeout: 5), "the step is still open")
+        sleep(1)
+        XCTAssertEqual(same.frame.minY, top, accuracy: 1, "the feed is where it was")
+    }
 }

@@ -55,6 +55,7 @@ struct SessionsScreen: View {
     var body: some View {
         NavigationStack(path: $path) { screen }
             .environment(\.openSession, { path.append($0) })
+            .environment(\.openStep, { path.append($0) })
             .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
             .task { await openFixtureSession() }
             .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
@@ -88,6 +89,7 @@ struct SessionsScreen: View {
             }
         }
         .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list) }
+        .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0) }
         .navigationDestination(for: Folder.self) { folder in
             switch folder {
             case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, showServers: { openServers() }, open: { path.append($0) })

@@ -16,6 +16,7 @@ struct ChatFeed: View {
     @State private var seen: String?
     @State private var opened = FeedOpened()
     @Environment(\.openSession) private var openSession
+    @Environment(\.openStep) private var openStep
 
     var body: some View {
         let items = feedItems(
@@ -23,7 +24,7 @@ struct ChatFeed: View {
             waiting: pendingApprovals(model.rows).isEmpty == false, takesMessages: model.takesMessages, refused: model.refusedText != nil)
         ZStack {
             if model.loaded {
-                FeedRepresentable(items: items, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel)
+                FeedRepresentable(items: items, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
                     .accessibilityElement(children: .contain)
             } else if model.failure == nil {
@@ -62,6 +63,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     let commands: FeedCommands
     let opened: FeedOpened
     let openSession: (SessionKey) -> Void
+    let openStep: (StepRoute) -> Void
     @Binding var atEnd: Bool
     @Binding var seen: String?
     let retry: () -> Void
@@ -70,7 +72,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> FeedController {
         let controller = FeedController()
         commands.controller = controller
-        let model = model, host = host, opened = opened, openSession = openSession
+        let model = model, host = host, opened = opened, openSession = openSession, openStep = openStep
         let actions = FeedRowActions(
             retry: { Task { await model.retry() } }, continueTurn: { Task { await model.continueTurn() } }, retryPreparation: { Task { await model.retryPreparation() } },
             cancelPreparation: cancel, preparationFailed: { group in group.live && preparationFailed(group.steps, preparation: model.preparation) }, preparationRefusal: { model.preparationRefusal })
@@ -81,7 +83,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
                     .fixedSize(horizontal: false, vertical: true)
                     .environment(\.feedOpened, opened).environment(\.solidSurfaces, true)
                     // what the shared pieces of the agent's work read: what a tap on a session does (the same navigation as the list's rows), where it lives, and who looks (the glow, the shimmer and the rings stop when nobody does)
-                    .environment(\.feedActions, FeedActions(model: model, opens: { openSession(SessionKey(host: host, id: $0)) }))
+                    .environment(\.feedActions, FeedActions(model: model, opens: { openSession(SessionKey(host: host, id: $0)) }, seesAll: { row, call in openStep(StepRoute(model: model, row: row, call: call)) }))
                     .environment(\.workingHost, host).environment(Viewing.shared)
                     .themed())
         }

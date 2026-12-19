@@ -497,6 +497,40 @@
           "live": true,
           "createdAgo": 86400000,
           "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000fd",
+          "title": "Step detail",
+          "state": "idle",
+          "fixtureWork": "detail",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f8",
+          "title": "Step detail running",
+          "state": "working",
+          "fixtureWork": "detaillive",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
         }
       ],
       "projects": [

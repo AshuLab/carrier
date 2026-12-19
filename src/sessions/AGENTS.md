@@ -38,11 +38,9 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `references.ts`: the `@` tags.
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters.
-- `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (both refuse `sessions/scratch`) (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
+- `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
   A preparation that succeeded registers its folder in `projects.json` if a project can be there.
-  A scratch plan (`scratchKind`, ADR 0105) has its folder made by `makeScratchFolder`, `sessions/scratch/<session id>`, and is never registered; its row has `scratch` set.
-  Its session is never forked (`forkableEnds`), a folder under `sessions/scratch` is refused to a new session, a plan or an `open` (`checkNewSessionFolder`, on real paths in the case the disk has), and `applyClock` sweeps a scratch folder that no row names (plain files are left).
 - `disk.ts`: what a project takes on disk, behind `projects` ([how](../../docs/specs/sessions-service.md#refusals-and-config-requests-in-the-code)).
 - `browse.ts`: `hostInfo`, `listProjects` and `listDirectory`, what a front-end asks of the host's disk (same section).
 - `ChatRefused`, `project-edits.ts`, `providers-requests.ts`, `engine-reload.ts`: [refusals and config requests](../../docs/specs/sessions-service.md#refusals-and-config-requests-in-the-code).

@@ -126,7 +126,12 @@ extension ProjectIcon {
     }
 
     /// The icon of the project whose folder is `base` on the host `host`: what the person set on it in that host's projects, else made from `name` and `colorKey` as it was before projects.
-    @MainActor init(base: String, host: String, name: String, colorKey: String, working: Bool = false, background: Bool = false, finished: Bool = false) {
+    /// A `scratch` session is no project: its tile is the dashed scratch one, whatever its folder is.
+    @MainActor init(base: String, host: String, name: String, colorKey: String, working: Bool = false, background: Bool = false, finished: Bool = false, scratch: Bool = false) {
+        if scratch {
+            self.init(initials: "", color: Self.scratchColor, working: working, background: background, finished: finished, scratch: true)
+            return
+        }
         let projects = ProjectsHostsModel.shared
         let tile = projectTile(path: base, in: projects.rows(ofHost: host), fallback: projectTile(name: name, colorKey: colorKey))
         self.init(tile: tile, images: projects.existing(forHost: host)?.iconImages, working: working, background: background, finished: finished)

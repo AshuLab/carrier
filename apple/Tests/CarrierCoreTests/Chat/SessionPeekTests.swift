@@ -21,3 +21,12 @@ import Testing
     #expect(card.timeline == "updated 2 hours ago")
 }
 
+
+// the peek copies the row's scratch flag, which the card's tile reads
+@Test func aScratchSessionsPeekCarriesTheFlagOfItsRow() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    let scratch = SessionRow(id: "s1", title: "Review", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: now, scratch: true)
+    let project = SessionRow(id: "s2", title: "Review", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: now)
+    #expect(sessionPeek(scratch, now: now, bundle: english.bundle, locale: english.locale).scratch)
+    #expect(sessionPeek(project, now: now, bundle: english.bundle, locale: english.locale).scratch == false)
+}

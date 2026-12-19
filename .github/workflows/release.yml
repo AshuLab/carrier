@@ -153,7 +153,10 @@ jobs:
           bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v${{ steps.bun.outputs.version }}/bun-darwin-x64.zip
       - name: Rosetta
         if: matrix.target == 'darwin-x64'
-        run: softwareupdate --install-rosetta --agree-to-license
+        # The first x86_64 git of a fresh runner takes about 100 s to translate, longer than the 5 s the engine gives git to read a project's origin, so it is translated here once.
+        run: |
+          softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 /usr/bin/git --version
 
       # The tag is the version, in this runner's copy only (as in `pack`): the executable embeds package.json, so `carrier --version` prints it.
       - name: Compile the engine

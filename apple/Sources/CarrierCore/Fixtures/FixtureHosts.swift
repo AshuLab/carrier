@@ -17,7 +17,7 @@ public final class FixtureHosts: @unchecked Sendable {
     /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
     public struct Plan {
         public let thisMac: [[String: Any]]
-        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?)]
+        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?, book: [String: Any])]
 
         /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list.
         public init(fixtures: String, generated: Int = 0) throws {
@@ -30,7 +30,7 @@ public final class FixtureHosts: @unchecked Sendable {
                 guard let name = host["name"] as? String else { return nil }
                 let given = host["sessions"] as? [[String: Any]] ?? []
                 let sessions = (given + (host["access"] as? String == "down" ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String, host)
             }
         }
 
@@ -69,7 +69,7 @@ public final class FixtureHosts: @unchecked Sendable {
         for (index, host) in plan.hosts.enumerated() {
             var url = Self.nobody
             if host.access != "down" {
-                let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, name: host.name, serverId: host.serverId, helloDelay: reading && index == 1 ? 4 : 0)
+                let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, name: host.name, serverId: host.serverId, book: host.book, helloDelay: reading && index == 1 ? 4 : 0)
                 if let access = host.access { try server.placeGate(token: access == "token" ? Self.token : nil, serverId: host.serverId ?? "fixture-\(host.name)") }
                 servers.append(server)
                 url = server.url
@@ -113,6 +113,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var listeners: [NWConnection] = []
     /// The revision of the list: `subscribe` says 1, each mark makes the next.
     private var revision = 1
+    /// How many worktree names were suggested, so each ask is another name.
+    private var suggestions = 0
     /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out.
     private let offers: [String: Any]
     /// The models its CLI lists for a harness as a role names them (`hosts.json`'s `harnessModels`, by harness).
@@ -122,6 +124,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     /// What the host answers to `usage` for any filter (`hosts.json`'s `usage`: its own accounts' limits, not This Mac's); a host with none says it has no accounts.
     private let usage: [String: Any]
     private let helloDelay: TimeInterval
+    /// What the host's entry of `hosts.json` says of its projects and folders (`projects`, `workspaces`), which a new session reads (FixtureHosts+NewSession.swift).
+    private let book: [String: Any]
     private let name: String
     /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
     private let serverId: String?
@@ -129,8 +133,9 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var gate: FixtureGate?
     var url: String { "ws://127.0.0.1:\(gate?.port ?? listener.port?.rawValue ?? 0)" }
 
-    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, helloDelay: TimeInterval) throws {
+    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any], helloDelay: TimeInterval) throws {
         self.sessions = sessions
+        self.book = book
         self.name = name
         self.serverId = serverId
         self.usage = ["summary": ["tokens": [String: Int](), "costUsd": 0, "turns": 0] as [String: Any]].merging(usage) { $1 }
@@ -172,6 +177,22 @@ private final class FixtureHostServer: @unchecked Sendable {
         gate?.stop()
         listener.cancel()
         open.forEach { $0.cancel() }
+    }
+
+    private var agentList: [[String: Any]] { offers["agents"] as? [[String: Any]] ?? [] }
+
+    private func newSessionReply(_ command: String, id: Int, request: [String: Any]) -> String {
+        let suggested = lock.withLock { () -> Int in defer { suggestions += 1 }; return suggestions }
+        return FixtureNewSession.reply(command, id: id, request: request, book: book, agents: agentList, suggested: suggested)
+    }
+
+    /// `open`: the session of the plan joins the list at once, working with its first message, and the clients that follow the list are told it changed.
+    private func openSession(_ connection: NWConnection, id: Int, plan: [String: Any]?) {
+        let opened = FixtureNewSession.session(for: plan ?? [:], book: book, agents: agentList, id: id)
+        guard let session = opened.session else { return say(connection, opened.refusal) }
+        let (rev, told) = lock.withLock { () -> (Int, [NWConnection]) in sessions.insert(session, at: 0); revision += 1; return (revision, listeners) }
+        say(connection, FixtureNewSession.line(id, ["session": session, "options": [Any]()]))
+        for listener in told { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
     }
 
     private func say(_ connection: NWConnection, _ text: String) {
@@ -248,6 +269,10 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "hostInfo" where serverId != nil:
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
+                case "agents", "agentOptions", "listProjects", "workspace", "fetch", "suggestName", "checkName":
+                    say(connection, newSessionReply(command, id: id, request: request))
+                case "open":
+                    openSession(connection, id: id, plan: request["plan"] as? [String: Any])
                 case "events":
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":false,"dbId":"fixture-db","streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
                 default:

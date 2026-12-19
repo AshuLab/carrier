@@ -15,6 +15,7 @@ struct SessionsScreen: View {
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
+    @State private var newSession = false
 
     init(servers: PhoneServers) {
         self.servers = servers
@@ -33,6 +34,7 @@ struct SessionsScreen: View {
     var body: some View {
         NavigationStack { screen }
             .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
+            .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
             .sheet(isPresented: $showServers) { ServersView(servers: servers, opening: serverToOpen).themed() }
     }
 
@@ -57,6 +59,10 @@ struct SessionsScreen: View {
                 .accessibilityLabel(Copy.phoneSortFilterTitle())
                 .accessibilityValue(list.filter.count > 0 ? "\(list.filter.count)" : "")
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { newSession = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel(Copy.phoneNewSessionTitle())
+            }
         }
         .navigationDestination(for: Folder.self) { folder in
             switch folder {
@@ -67,6 +73,7 @@ struct SessionsScreen: View {
         .sheet(isPresented: $filtering) {
             SessionFilterSheet(list: list).themed()
         }
+        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers).themed() }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
         .onAppear { list.start(following: .shared) }

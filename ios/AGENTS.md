@@ -23,6 +23,19 @@ Swipes: leading pins, trailing archives (full swipe) and snoozes (a dialog of `s
 A row opens nothing yet (the chat comes later); the rows are solid and Liquid Glass stays on the bars, the search and the sheet's controls.
 New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
 
+## New session
+
+The `+` of the Sessions toolbar opens `NewSession/NewSessionFlow` as a sheet: the project picker, then the write screen, then the branch, one `NavigationStack`.
+The picker (`ProjectPickerView`, `CarrierCore`'s `NewSessionPicker`) lists the projects of every server that answers, grouped by server, most recent first, with a Recent section on top; a server that does not answer is dimmed, says so and cannot be tapped.
+Choosing a project makes a `NewSessionModel` (the Mac's own rules: the branch, the worktree, the name check, the warnings, `send()`), and nothing exists on the server until the first message is sent.
+`WriteView` is the project, a line, the notices (uncommitted files, a refusal) and the message box.
+A failure keeps the draft and says why; a send creates the session and closes the sheet, and the list shows it by the change notice.
+`BranchView` is the Mac's branch sheet as a screen: new worktree or current folder, the name, the branch to start from, fetch.
+`MessageBox/PhoneMessageBox` is the iPhone's message box (a glass field that grows, a send button that turns into stop, a slot for chips) and the chat reuses it; `BoxChip` is the chip inside it.
+`MessageBox/AgentSheet` is the agent chip's sheet (the server's agents as tabs, the models, reasoning and access from green to red), and takes what it shows from `CarrierCore`'s `AgentTab` and `ComposerMenu`.
+Fixture mode walks it with no tapping: `--fixture-new <picker|write|branch|agent>`, `--fixture-project <name>` (carrier by default), `--fixture-text <words>`, `--fixture-worktree` and `--fixture-send`.
+The fixture servers answer the projects, the workspace (branches, ahead and behind, fetch), the agents and their options, the worktree names and `open`; a project with `refuseOpen` in `hosts.json` refuses the session with that text (billing on Work Mac).
+
 ## Servers
 
 The phone has no This Mac: `PhoneServers` points `ServerRegistry.shared` at `servers.json` in the app's own Application Support (`Carrier/app/state/servers.json`) with each token in the Keychain (`KeychainTokenStore`, the Mac's too), and says `thisMac: false`, so the connections (`HostConnections.shared`) are the servers added and nothing else.
@@ -86,6 +99,6 @@ The release workflow does not build the iPhone app.
 
 ## Tree
 
-- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Sessions/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces, reached from the Servers view's last row), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Sessions/`, `NewSession/`, `MessageBox/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces, reached from the Servers view's last row), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

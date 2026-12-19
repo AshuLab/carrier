@@ -1298,3 +1298,50 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(down == .refused("Box b does not answer, so a session cannot start there. Try again when it is connected."))
     #expect(rig.chats["b"]?.plans.count == 1 && rig.chats[thisMac]?.plans.isEmpty == true)
 }
+
+// MARK: the phone's chips
+
+@MainActor @Test func theBranchChipSaysWhereTheSessionWorksAndIsAbsentWhereThereIsNoBranchToChoose() async {
+    let host = FakeChat()
+    host.workspaces["/w/plain"] = WorkspaceInfo(folder: "/w/plain", git: false)
+    let model = await draft(host)
+    #expect(model.branchChip == nil)
+    await model.choose(folder: "/w/plain")
+    #expect(model.branchChip == nil)
+    await model.choose(folder: "/w/api")
+    #expect(model.branchChip == BranchChip(title: "main", worktree: false))
+    // another branch for the folder is what the chip says, and the worktree is a start point of its own
+    model.choose(startBranch: "origin/main")
+    #expect(model.branchChip?.title == "origin/main")
+    await model.useWorktree(true)
+    #expect(model.branchChip == BranchChip(title: "Worktree · origin/main", worktree: true))
+}
+
+@MainActor @Test func theAgentChipIsTheModelThenTheReasoningAndThenTheAccessWhenItIsFreerThanTheCarefulDefault() async {
+    let host = FakeChat()
+    host.offered["claude"] = claudeOptions + [
+        ChatOption(id: "permissionMode", label: "Permissions", values: [.init(id: "default", label: "Ask"), .init(id: "acceptEdits", label: "Accept edits")], current: "default")
+    ]
+    let model = await draft(host)
+    // while the agent's options are not known, the chip says the agent
+    #expect(model.agentChip == ["claude"])
+    await model.loadOptions()
+    #expect(model.agentChip == ["Default", "High"])
+    model.choose(option: "model", value: "haiku")
+    model.choose(option: "effort", value: "low")
+    model.choose(option: "permissionMode", value: "acceptEdits")
+    #expect(model.agentChip == ["Haiku", "Low", "Accept edits"])
+}
+
+@Test func aModelRowSaysItsDescriptionElseItsExactNameWhenThatIsNotItsLabelAgain() {
+    #expect(OptionRow.Choice(id: "m", label: "Opus", detail: "Most capable", version: "claude-opus-5-5").line == "Most capable")
+    #expect(OptionRow.Choice(id: "m", label: "GPT-6-Luna", version: "gpt-6-luna").line == nil)
+    #expect(OptionRow.Choice(id: "m", label: "Haiku", version: "claude-haiku-5-5").line == "claude-haiku-5-5")
+}
+
+@Test func theAgentTabsAreNamedAsTheHostsAccountsNameThemAndAnAgentItDidNotFindSaysWhy() {
+    let offers = HostOffers(rev: "r", agents: [], accounts: ["claude": HostAccount(harness: "claude", displayName: "Claude Max", identity: ProviderIdentity(label: "Max"))])
+    let tabs = agentTabs(agentChoices([ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "agy", harness: "agy", found: false)]), offers: offers, bundle: english.bundle, locale: english.locale)
+    #expect(tabs.map(\.title) == ["Max", "agy"] && tabs.map(\.icon) == ["claude", "antigravity"])
+    #expect(tabs.map(\.available) == [true, false] && tabs.map(\.note) == [nil, "not installed"])
+}

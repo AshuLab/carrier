@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// What a row asks of the conversation: the way out a cut offers.
-struct FeedActions {
+struct FeedRowActions {
     let retry: () -> Void
     let continueTurn: () -> Void
     let retryPreparation: () -> Void
@@ -19,7 +19,7 @@ struct FeedItemView: View {
     let item: FeedItem
     let model: ConversationModel
     let host: String
-    let actions: FeedActions
+    let actions: FeedRowActions
 
     var body: some View {
         content.padding(.horizontal, Tokens.Space.s16)
@@ -83,7 +83,7 @@ struct FeedItemView: View {
             ContextCutDivider(
                 glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host), error: text).title, tint: .red,
                 action: item.offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text,
-                errorBlock: { AnyView(PhoneCodeBlock(language: Copy.chatCodeOutput(), file: nil, code: $0)) }, rowState: model.state(ofRow: id))
+                errorBlock: { AnyView(CodeBlockView(language: Copy.chatCodeOutput(), code: $0)) }, rowState: model.state(ofRow: id))
         case .stopped:
             ContextCutDivider(glyph: .stopFilled, title: Copy.chatStoppedTurn(), tint: .orange, action: item.offersWayOut ? CutAction(glyph: .playFilled, title: Copy.chatContinue(), run: actions.continueTurn) : nil)
         }
@@ -138,7 +138,7 @@ private struct UserMessage: View {
         case .pasted(let pasted):
             PastedText(id: "\(id)/\(index)", text: pasted)
         case .code(let language, let code):
-            PhoneCodeBlock(language: language, file: nil, code: code)
+            CodeBlockView(language: language, code: code)
         }
     }
 

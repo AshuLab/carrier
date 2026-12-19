@@ -66,15 +66,15 @@ private struct PhoneSegmentsView: View {
         case .text(let text):
             PhoneText(text: text)
         case .block(.code(let language, let file, let code, let level)):
-            PhoneCodeBlock(language: language, file: file, code: code).padding(.leading, CGFloat(level) * style.step)
+            CodeBlockView(language: language, file: file, code: code).padding(.leading, CGFloat(level) * style.step)
         case .block(.mermaid(let source, let level)):
             // a diagram shows its code
-            PhoneCodeBlock(language: "mermaid", file: nil, code: source).padding(.leading, CGFloat(level) * style.step)
+            CodeBlockView(language: "mermaid", code: source).padding(.leading, CGFloat(level) * style.step)
         case .block(.table(let table)):
-            PhoneTableView(table: table, size: style.size)
+            PhoneTableView(table: table)
         case .block(.math(let formula)):
             // a blackboard, with chalk on it
-            Text(formula).font(.system(size: style.size * 16 / 13, design: .serif)).italic().foregroundStyle(Color.white.opacity(0.92))
+            Text(formula).scaledFont(16 * 16 / 13, design: .serif).italic().foregroundStyle(Color.white.opacity(0.92))
                 .multilineTextAlignment(.center).textSelection(.enabled)
                 .frame(maxWidth: .infinity).padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s18)
                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color.black.opacity(scheme == .dark ? 0.5 : 0.82)))
@@ -149,7 +149,6 @@ private struct PhoneDetails: View {
 /// A table of pipes: a header row, a hairline between the rows and columns as wide as their longest cell, up to a limit that wraps; one that is wider than the screen scrolls sideways.
 struct PhoneTableView: View {
     let table: MarkdownTable
-    let size: CGFloat
     /// The widest a column grows before its cells wrap.
     private static let widest: CGFloat = 260
 
@@ -180,31 +179,12 @@ struct PhoneTableView: View {
         case .center: .center
         case .trailing: .trailing
         }
-        return Text(text).font(.system(size: size * 12.5 / 13, weight: header ? .semibold : .regular))
+        return Text(text).scaledFont(16 * 12.5 / 13, weight: header ? .semibold : .regular)
             .multilineTextAlignment(align == .trailing ? .trailing : align == .center ? .center : .leading)
             .frame(maxWidth: Self.widest, alignment: align)
             .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
             .background(header ? Color.primary.opacity(0.06) : .clear)
             .textSelection(.enabled)
-    }
-}
-
-/// A fenced block of code. Drawn as plain monospaced text until `CodeBlockView` is on the iPhone.
-public struct PhoneCodeBlock: View {
-    let language: String?
-    let file: String?
-    let code: String
-
-    public init(language: String?, file: String?, code: String) {
-        (self.language, self.file, self.code) = (language, file, code)
-    }
-
-    public var body: some View {
-        ScrollView(.horizontal) {
-            Text(code).codeFont(12).fixedSize().textSelection(.enabled).padding(Tokens.Space.s10)
-        }
-        .scrollIndicators(.hidden)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color(.secondarySystemBackground)))
     }
 }
 #endif

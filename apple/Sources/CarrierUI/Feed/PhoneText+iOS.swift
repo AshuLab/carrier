@@ -101,7 +101,7 @@ final class ChipFragment: NSTextLayoutFragment {
                 // a box a line, measured from the baseline by the letters in it: the line's own box has the room between lines, and none under a `g`
                 let baseline = line.typographicBounds.minY + line.glyphOrigin.y
                 let box = CGRect(x: point.x + line.typographicBounds.minX + from, y: point.y + baseline - font.ascender, width: to - from, height: font.ascender - font.descender + 2)
-                let path = UIBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0), cornerRadius: 5)
+                let path = UIBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0), cornerRadius: Tokens.Radius.small)
                 context.setFillColor(fill.cgColor)
                 context.addPath(path.cgPath)
                 context.fillPath()

@@ -69,11 +69,11 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
         let controller = FeedController()
         commands.controller = controller
         let model = model, host = host, opened = opened
-        let actions = FeedActions(
+        let actions = FeedRowActions(
             retry: { Task { await model.retry() } }, continueTurn: { Task { await model.continueTurn() } }, retryPreparation: { Task { await model.retryPreparation() } },
             cancelPreparation: cancel, preparationFailed: { group in group.live && preparationFailed(group.steps, preparation: model.preparation) }, preparationRefusal: { model.preparationRefusal })
         controller.content = { item in
-            AnyView(FeedItemView(item: item, model: model, host: host, actions: actions).environment(\.feedOpened, opened).themed())
+            AnyView(FeedItemView(item: item, model: model, host: host, actions: actions).environment(\.feedOpened, opened).environment(\.solidSurfaces, true).themed())
         }
         controller.report.hasOlder = { model.hasOlder }
         controller.report.nearTop = { if model.hasOlder { Task { _ = await model.loadOlder() } } }

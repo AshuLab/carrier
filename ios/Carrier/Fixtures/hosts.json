@@ -255,6 +255,75 @@
           "archived": false,
           "live": true,
           "fixtureDeleteAfter": 5
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000041",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Run the integration tests",
+          "nativeId": "p-0041",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 131000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "permission"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000042",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Decide the chevron of the cards",
+          "nativeId": "p-0042",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 132000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "question"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000043",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Plan the FoldCard migration",
+          "nativeId": "p-0043",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 133000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "plan"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000044",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Check the auth migration (a run)",
+          "nativeId": "p-0044",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 134000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "subagent",
+          "parentSessionId": "c3000000-0000-4000-8000-000000000006"
         }
       ],
       "projects": [

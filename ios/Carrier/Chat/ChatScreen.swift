@@ -11,6 +11,8 @@ struct ChatScreen: View {
     let list: SessionsList
     @State private var made: MadeOnce<ConversationModel>
     @State private var choosingAgent = false
+    /// The height of the conversation's pane, for the card over the message box to leave the box room (`cardRoom`).
+    @State private var paneHeight: CGFloat = 0
     @State private var cancelled: CancelledPlan?
     @Environment(\.dismiss) private var dismiss
 
@@ -37,8 +39,10 @@ struct ChatScreen: View {
 
     var body: some View {
         ChatFeedPlaceholder(model: model, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatFooter(model: model, list: list, offers: servers.connections.connection(for: key.host)?.offers, choosingAgent: $choosingAgent, backToList: { dismiss() })
+                    .environment(\.conversationHeight, paneHeight)
             }
             .overlay(alignment: .top) { CatchingUp(model: model) }
             .modifier(ChatHeader(key: key, list: list, model: model))
@@ -76,14 +80,22 @@ struct ChatScreen: View {
         }
     }
 
-    /// Fixture mode's `--fixture-say <words>`: writes the message and sends it as a person would, a moment after the session is read, with no tapping.
+    /// Fixture mode's `--fixture-say <words>`: writes the message and sends it as a person would, a moment after the session is read, with no tapping; `--fixture-answer <choice label>` answers the approval the same way.
     private func playFixture() async {
-        guard servers.fixtureMode, let words = servers.script.chatSay else { return }
-        while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
-        try? await Task.sleep(for: .milliseconds(servers.script.chatSayDelay))
-        guard Task.isCancelled == false else { return }
-        model.draft = words
-        await model.submit()
+        guard servers.fixtureMode else { return }
+        if let words = servers.script.chatSay {
+            while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
+            try? await Task.sleep(for: .milliseconds(servers.script.chatSayDelay))
+            guard Task.isCancelled == false else { return }
+            model.draft = words
+            await model.submit()
+        }
+        if let label = servers.script.chatAnswer {
+            while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
+            try? await Task.sleep(for: .milliseconds(servers.script.chatAnswerDelay))
+            guard Task.isCancelled == false, let card = pendingApprovals(model.rows).first, let choice = card.choices.first(where: { $0.label == label }) else { return }
+            await model.answer(card.approvalId, choice: choice.id, answers: card.questions.isEmpty ? nil : Dictionary(uniqueKeysWithValues: card.questions.map { ($0.question, $0.options.first?.label ?? "") }))
+        }
     }
 }
 

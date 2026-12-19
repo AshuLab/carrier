@@ -91,6 +91,9 @@ struct FixtureScript {
     private(set) var chatSay: String?
     private(set) var chatSayDelay = 500
     private(set) var chatAgentSheet = false
+    /// `--fixture-answer <choice label>` answers the approval the session waits for with that choice (a question gets its first option for each question), `--fixture-answer-delay <ms>` after the session is read (1500 by default), with no tapping.
+    private(set) var chatAnswer: String?
+    private(set) var chatAnswerDelay = 1500
     /// `--fixture-folder <snoozed|archive>` pushes that folder first, so `--fixture-session` opens the chat over it as a tap on its row does.
     private(set) var folder: String?
 
@@ -112,6 +115,8 @@ struct FixtureScript {
         chatSay = value("--fixture-say")
         chatSayDelay = value("--fixture-say-delay").flatMap(Int.init) ?? 500
         chatAgentSheet = arguments.contains("--fixture-agent-sheet")
+        chatAnswer = value("--fixture-answer")
+        chatAnswerDelay = value("--fixture-answer-delay").flatMap(Int.init) ?? 1500
         folder = value("--fixture-folder")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []

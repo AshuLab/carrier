@@ -1,9 +1,9 @@
 import Foundation
 
-// What a fixture host (FixtureHosts) answers for a session's conversation, so the phone's chat frame can be walked with no server: `events`, `send`, `interrupt`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation`. In memory and small: the
+// What a fixture host (FixtureHosts) answers for a session's conversation, so the phone's chat frame can be walked with no server: `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation`. In memory and small: the
 // point is to see a turn open and end, a message held and sent, a preparation that runs, fails and is tried again, and a session another device deletes.
 // A session of `hosts.json` says what its chat does with the fields of its entry: `state` `working` is a turn that ends after `fixtureTurn` seconds (3 by default) from the first read of it; `preparation` `running` or `failed` is a session being prepared, the failed one
-// at its worktree step; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it.
+// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it.
 
 final class FixtureChats: @unchecked Sendable {
     private struct Chat {
@@ -12,6 +12,8 @@ final class FixtureChats: @unchecked Sendable {
         var turn: Bool
         var progress: String?
         var options: [String: String] = [:]
+        /// The approval the session waits for, until `answer` records the choice.
+        var pending: String?
     }
 
     private let lock = NSLock()
@@ -65,7 +67,12 @@ final class FixtureChats: @unchecked Sendable {
             chat.progress = "Receiving objects:  63% (1234/1960)"
         default:
             chat.events = [Self.event([], ["kind": "user", "text": title])]
-            if listed["state"] as? String == "working" {
+            if let kind = listed["fixtureApproval"] as? String {
+                chat.turn = true
+                chat.pending = FixtureApprovals.id
+                chat.events.append(Self.event(chat.events, ["kind": "assistant", "text": "I need your answer before I go on."]))
+                chat.events.append(Self.event(chat.events, FixtureApprovals.event(kind)))
+            } else if listed["state"] as? String == "working" {
                 chat.turn = true
                 chat.events.append(Self.event(chat.events, ["kind": "assistant", "text": "I am reading the code first."]))
                 endTurn(of: id, after: Self.seconds(listed["fixtureTurn"]) ?? 3)
@@ -101,7 +108,7 @@ final class FixtureChats: @unchecked Sendable {
 
     /// The reply to a request of a conversation; nil for any other request.
     func reply(_ command: String, id requested: Int, request: [String: Any]) -> String? {
-        guard ["events", "send", "interrupt", "setOption", "switchAgent", "retryPreparation", "cancelPreparation"].contains(command) else { return nil }
+        guard ["events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation"].contains(command) else { return nil }
         guard let id = request["sessionId"] as? String, let listed = session(id) else { return FixtureNewSession.refused(requested, "session.unknown", "There is no such session") }
         switch command {
         case "events": return events(requested, id, listed, request)
@@ -110,6 +117,7 @@ final class FixtureChats: @unchecked Sendable {
             let was = lock.withLock { () -> Bool in
                 guard var held = chats[id], held.turn else { return false }
                 held.turn = false
+                held.pending = nil
                 chats[id] = held
                 return true
             }
@@ -118,6 +126,7 @@ final class FixtureChats: @unchecked Sendable {
                 told(id)
             }
             return FixtureNewSession.line(requested, [String: Any]())
+        case "answer": return answer(requested, id, listed, request)
         case "setOption": return setOption(requested, id, listed, request)
         case "switchAgent": return switchAgent(requested, id, listed, request["agent"] as? String ?? "")
         case "retryPreparation": return retry(requested, id)
@@ -146,10 +155,11 @@ final class FixtureChats: @unchecked Sendable {
         for at in options.indices { if let value = held.options[options[at]["id"] as? String ?? ""] { options[at]["current"] = value } }
         var summary: [String: Any] = ["state": listed["state"] as? String ?? "idle", "turn": held.turn || held.preparation != nil, "agent": agent, "live": listed["live"] as? Bool ?? true, "archived": listed["archived"] as? Bool ?? false, "title": listed["title"] as? String ?? ""]
         if let folder = listed["folder"] as? String { summary["folder"] = folder }
+        if let parent = listed["parentSessionId"] as? String { summary["parentSessionId"] = parent }
         if let preparation = held.preparation { summary["preparation"] = preparation }
         var reply: [String: Any] = [
             "events": page, "cursor": page.last.map(eventId) ?? after, "more": false, "dbId": "fixture-db", "streaming": ["id": 0, "from": 0, "text": ""] as [String: Any],
-            "approvals": [Any](), "options": options, "commands": [Any](), "session": summary,
+            "approvals": held.pending.map { [["approvalId": $0]] } ?? [[String: String]](), "options": options, "commands": [Any](), "session": summary,
         ]
         if let progress = held.progress, held.preparation == "running" { reply["progress"] = progress }
         return FixtureNewSession.line(requested, reply)
@@ -167,6 +177,26 @@ final class FixtureChats: @unchecked Sendable {
         update(id, ["state": "working", "lastActiveAt": Self.now()])
         told(id)
         endTurn(of: id, after: Self.seconds(listed["fixtureTurn"]) ?? 3)
+        return FixtureNewSession.line(requested, [String: Any]())
+    }
+
+    /// The person's choice: the approval is answered, the session works again and its turn ends a moment later. A choice that is not one of the approval's, or an approval that is not waiting, is refused.
+    private func answer(_ requested: Int, _ id: String, _ listed: [String: Any], _ request: [String: Any]) -> String {
+        let answered = lock.withLock { () -> Bool in
+            guard var held = chats[id], let pending = held.pending, request["approvalId"] as? String == pending, let choice = request["choiceId"] as? String,
+                let asked = held.events.last(where: { $0["kind"] as? String == "approval" }), (asked["choices"] as? [[String: Any]] ?? []).contains(where: { $0["id"] as? String == choice })
+            else { return false }
+            var event: [String: Any] = ["kind": "approval_answered", "approvalId": pending, "choiceId": choice]
+            if let answers = request["answers"] as? [String: String] { event["answers"] = answers }
+            held.events.append(Self.event(held.events, event))
+            held.pending = nil
+            chats[id] = held
+            return true
+        }
+        guard answered else { return FixtureNewSession.refused(requested, "approval.notPending", "That approval is not waiting any more") }
+        update(id, ["state": "working", "lastActiveAt": Self.now()])
+        told(id)
+        endTurn(of: id, after: 2, reply: "Thanks, I have your answer and I am going on.")
         return FixtureNewSession.line(requested, [String: Any]())
     }
 

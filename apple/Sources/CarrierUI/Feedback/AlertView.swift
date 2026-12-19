@@ -47,6 +47,7 @@ public struct AlertView: View {
     let other: (title: String, run: () -> Void)?
     let actionIcon: AppIcon?
     @Environment(\.alertSurface) private var surface
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var copied = false
     // what the modifiers below set
     private var mediaView: AnyView?
@@ -174,7 +175,8 @@ public struct AlertView: View {
         Group {
             if let tapRun { Button(action: tapRun) { text }.buttonStyle(.plain) } else { text }
         }
-        .frame(minWidth: 120, idealWidth: 180, maxWidth: .infinity, alignment: .leading)
+        // at an accessibility text size 120 pt is a word of a few letters a line: the buttons go under the words sooner
+        .frame(minWidth: typeSize.isAccessibilitySize ? 220 : 120, idealWidth: 180, maxWidth: .infinity, alignment: .leading)
     }
 
     private var text: some View {

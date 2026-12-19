@@ -3,7 +3,7 @@ import Foundation
 import Network
 import Synchronization
 
-/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json` (a conversation's `events`, `send`, `interrupt`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation` are `FixtureChats`), registered in the
+/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json` (a conversation's `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation` are `FixtureChats`), registered in the
 /// registry as remote hosts, so the window can be looked at with several hosts and no second Mac. `down` stops Mac Studio a few seconds after the launch, so its last rows stay on screen as a host that does not
 /// answer keeps them; `reading` makes build-box say hello only after a while, so the window shows it being read first. This Mac's own extra sessions are `thisMac`, for `FixtureServer`.
 /// A host with an `access` in `hosts.json` (the iPhone's, which has no This Mac) plays `carrier server`'s gateway as well, in front of its WebSocket: `"open"` answers `GET /info` and lets anyone in, `"token"` answers 401 to whoever does not send
@@ -316,7 +316,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, newSessionReply(command, id: id, request: request))
                 case "open":
                     openSession(connection, id: id, plan: request["plan"] as? [String: Any])
-                case "events", "send", "interrupt", "setOption", "switchAgent", "retryPreparation", "cancelPreparation":
+                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation":
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)

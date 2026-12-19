@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What stands under the conversation: the notices of how the session stands, the message held while a turn is open, and the message box with the agent chip. Nothing above it reads what is typed: the box is the only view the draft draws again.
+/// What stands under the conversation: the approval the session waits for, the notices of how the session stands, the message held while a turn is open, and the message box with the agent chip. Nothing above it reads what is typed: the box is the only view the draft draws again.
 struct ChatFooter: View {
     @Bindable var model: ConversationModel
     let list: SessionsList
@@ -19,14 +19,21 @@ struct ChatFooter: View {
             if deleted {
                 AlertView(.neutral, icon: .trash, title: Copy.phoneChatDeletedTitle(), line: Copy.phoneChatDeletedLine(), action: (Copy.phoneChatBack(), backToList))
                     .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
-            } else if model.loaded, model.takesMessages {
-                notices
-                if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent) }
+            } else if model.loaded {
+                ChatApproval(model: model)
+                if model.takesMessages {
+                    notices
+                    if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                    if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent) }
+                } else {
+                    // a run takes nothing from the person but the answer to what it asks, which is the card above
+                    RunReadOnlyNote()
+                }
             }
         }
         .animation(.smooth(duration: 0.25), value: model.queued)
         .animation(.smooth(duration: 0.25), value: deleted)
+        .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
     }
 
     /// How the session stands, as the Mac says it above its box, and what the host refused of the last thing asked.

@@ -30,6 +30,7 @@ struct SessionsScreen: View {
     /// Fixture mode's `--fixture-session <title>`: opens that session's chat once the list has it.
     private func openFixtureSession() async {
         guard servers.fixtureMode, let title = servers.script.session else { return }
+        switch servers.script.folder { case "snoozed": path.append(Folder.snoozed); case "archive": path.append(Folder.archive); default: break }
         for _ in 0..<100 where list.rows.contains(where: { $0.title == title }) == false && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
         if let row = list.rows.first(where: { $0.title == title }) { path.append(row.key) }
     }

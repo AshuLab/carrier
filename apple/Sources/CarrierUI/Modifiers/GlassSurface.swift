@@ -12,6 +12,7 @@ private struct GlassSurfaceModifier<S: InsettableShape>: ViewModifier {
     }
 
     @AppStorage(Preference.appearanceGlass) private var glassOn
+    @Environment(\.solidSurfaces) private var solid
     let made: Made
     let flat: Color
     /// The fine edge of the flat surface; off where the surface is a backdrop with no outline of its own.
@@ -21,7 +22,7 @@ private struct GlassSurfaceModifier<S: InsettableShape>: ViewModifier {
     let veil: Double
 
     public func body(content: Content) -> some View {
-        if glassOn {
+        if glassOn, solid == false {
             switch made {
             case .glass(let glass): content.background(shape.fill(Color.themeWindow.opacity(veil))).glassEffect(glass, in: shape)
             case .material(let material): content.background(material, in: shape)
@@ -34,6 +35,11 @@ private struct GlassSurfaceModifier<S: InsettableShape>: ViewModifier {
                 .overlay { if edge { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 1) } }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether every `glassSurface` inside is flat whatever the Glass setting says: the iPhone's feed sets it, where glass is for the controls only and a blur for each card costs frames as it scrolls.
+    @Entry public var solidSurfaces = false
 }
 
 extension View {

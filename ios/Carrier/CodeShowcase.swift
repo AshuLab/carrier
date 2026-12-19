@@ -89,6 +89,7 @@ struct CodeShowcase: View {
                 if let at = arguments.firstIndex(of: "--fixture-code-at"), arguments.indices.contains(at + 1) { proxy.scrollTo(arguments[at + 1], anchor: .top) }
             }
         }
+        .environment(\.solidSurfaces, true) // as in the chat's feed
         .themedWindowBackground()
         .navigationTitle("Code and diffs")
         .navigationBarTitleDisplayMode(.inline)

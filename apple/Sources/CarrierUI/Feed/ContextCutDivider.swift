@@ -1,11 +1,10 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// Where the conversation was cut, in the feed: a fine line across and on it a glass capsule with what happened and, after it, what that came to (tokens freed, the sizes
 /// before and after) or the way out (Continue, Try again); under it, quieter, what that means. The agent's context cut (`/clear`, `/compact`), a turn the person stopped, a
 /// turn that failed, a lost conversation and the start of a fork are all this, and it reads like `AgentSwitchDivider`.
-struct ContextCutDivider: View {
+public struct ContextCutDivider: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let glyph: AppIcon
@@ -19,6 +18,8 @@ struct ContextCutDivider: View {
     var action: CutAction?
     /// A failed turn's raw error: out of sight until the arrow in the capsule opens it under the line, in a code block with its Copy.
     var error: String?
+    /// The code block the error opens in (the area's own: its Copy and its folds are the area's), given the error's text.
+    var errorBlock: ((String) -> AnyView)?
     /// Whether it happened just now: it comes in (`CutEntrance`). One of the history is simply there.
     var arrives = false
     /// The way out that was pressed: its spinner stays at least while the light runs, though what it asked for was sent at once and the row may stop offering it before.
@@ -29,11 +30,24 @@ struct ContextCutDivider: View {
     @State private var local = FeedRowState()
     @State private var swept = false
 
+    public init(glyph: AppIcon, title: String, notes: [String] = [], detail: String? = nil, tint: Color? = nil, action: CutAction? = nil, error: String? = nil, errorBlock: ((String) -> AnyView)? = nil, arrives: Bool = false, rowState: FeedRowState? = nil) {
+        self.glyph = glyph
+        self.title = title
+        self.notes = notes
+        self.detail = detail
+        self.tint = tint
+        self.action = action
+        self.error = error
+        self.errorBlock = errorBlock
+        self.arrives = arrives
+        self.rowState = rowState
+    }
+
     private var held: FeedRowState { rowState ?? local }
     private var open: Bool { held.opened }
     private var offered: CutAction? { action ?? (lit ? pressed : nil) }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: Tokens.Space.s8) {
             HStack(spacing: Tokens.Space.s12) {
                 line(grows: .trailing)
@@ -42,7 +56,7 @@ struct ContextCutDivider: View {
                 line(grows: .leading)
             }
             if let detail { quiet(detail) }
-            if open, let error { CodeBlockView(language: Copy.chatCodeOutput(), code: error).transition(.opacity) }
+            if open, let error, let errorBlock { errorBlock(error).transition(.opacity) }
         }
         .padding(.vertical, Tokens.Space.s6)
         .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.85), value: offered == nil)
@@ -87,7 +101,7 @@ struct ContextCutDivider: View {
             }
             if error != nil {
                 bar
-                Button { flipCard { held.opened.toggle() } } label: {
+                Button { withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { held.opened.toggle() } } label: {
                     Glyph(open ? .chevronUp : .chevronDown, size: 10).foregroundStyle(.secondary).frame(width: 14, height: 14).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(Copy.chatErrorDetails()).accessibilityLabel(Copy.chatErrorDetails())
@@ -127,8 +141,14 @@ struct ContextCutDivider: View {
 }
 
 /// The way out a cut offers.
-struct CutAction {
+public struct CutAction {
     let glyph: AppIcon
     let title: String
     let run: () -> Void
+
+    public init(glyph: AppIcon, title: String, run: @escaping () -> Void) {
+        self.glyph = glyph
+        self.title = title
+        self.run = run
+    }
 }

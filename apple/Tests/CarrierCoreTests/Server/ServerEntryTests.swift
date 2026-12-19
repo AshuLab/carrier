@@ -98,6 +98,19 @@ private let homeId = "5e1f0000-0000-4000-8000-0000000000a4"
     #expect(registry.hasToken(for: second) && records(registry) == [second])
 }
 
+/// The id is what the server that answers says of itself: one that says another's id must not be handed the token kept for that one.
+@Test func aTokenKeptForAnAddressDoesNotGoToAnotherThatSaysTheSameId() async throws {
+    let mine = try FixtureGate(behind: 1, token: "my-token", serverId: "same-server")
+    let other = try FixtureGate(behind: 1, token: nil, serverId: "same-server")
+    defer { mine.stop(); other.stop() }
+    let registry = emptyRegistry()
+    let entry = ServerEntry(registry: registry)
+    guard case .added(let first) = await entry.enter("ws://127.0.0.1:\(mine.port)", token: "my-token") else { Issue.record("not added"); return }
+    #expect(registry.hasToken(for: first))
+    guard case .updated(let second) = await entry.enter(link(try #require(URL(string: "ws://127.0.0.1:\(other.port)")), id: "same-server")) else { Issue.record("not updated"); return }
+    #expect(second.url.port == Int(other.port) && registry.hasToken(for: second) == false)
+}
+
 @Test func aServerKeptBeforeItHadAnIdIsTheOneAtTheSameAddressAndGetsItsId() async throws {
     let rig = try PhoneFixtureHosts()
     defer { rig.stop() }
@@ -117,7 +130,7 @@ private let homeId = "5e1f0000-0000-4000-8000-0000000000a4"
     #expect(records(registry).isEmpty)
 }
 
-@Test(arguments: [(1, ProtocolMatch.carrierOlder), (3, .appOlder)])
+@Test(arguments: [(1, ProtocolMatch.carrierOlder), (4, .appOlder)])
 func aServerOnAnotherProtocolIsToldAsSuchAndIsNotKept(protocolVersion: Int, expected: ProtocolMatch) async throws {
     let gate = try FixtureGate(behind: 1, token: nil, protocolVersion: protocolVersion, serverId: "other", version: "9.9.9")
     defer { gate.stop() }

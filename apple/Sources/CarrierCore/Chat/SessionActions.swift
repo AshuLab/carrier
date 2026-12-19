@@ -78,6 +78,12 @@ public enum SessionRemovalKind: Sendable {
     /// Marks the session seen at `at`: the time of the activity read, and the epoch for Mark as unread.
     public func seen(_ key: SessionKey, at: Date) async -> String? { await run("mark as seen", key) { try await $0.seen(key.id, at: at) } }
 
+    /// The same when it is not the person's doing (`SeenMarks`): whether the host answered, kept or refused, so what could not be asked is asked again.
+    func markSeen(_ key: SessionKey, at: Date) async -> Bool {
+        if case .failure(let refusal) = await attempt("mark as seen", key, { try await $0.seen(key.id, at: at) }) { return refusal.answered }
+        return true
+    }
+
     /// Ends the turn that is in progress.
     public func stop(_ key: SessionKey) async -> String? { await run("stop", key) { try await $0.interrupt(key.id) } }
 
@@ -166,7 +172,11 @@ public enum SessionRemovalKind: Sendable {
         await didDeleteSession(key)
     }
 
-    private struct Refusal: Error { let words: String }
+    private struct Refusal: Error {
+        let words: String
+        /// Whether the host answered with a refusal; false when it could not be asked.
+        var answered = true
+    }
 
     /// What deleting `keys`, all of one host, would discard.
     private func preview(_ doing: String, _ keys: [SessionKey]) async -> Result<[SessionDeletePreview], Refusal> {
@@ -201,8 +211,9 @@ public enum SessionRemovalKind: Sendable {
         } catch {
             let words = ConversationModel.words(error)
             // a refusal is the host answering as it should; anything else is a failure to talk to it
-            if case ControlError.remote = error {} else { log("session \(key.stored): could not \(doing): \(words)") }
-            return .failure(Refusal(words: words))
+            if case ControlError.remote = error { return .failure(Refusal(words: words)) }
+            log("session \(key.stored): could not \(doing): \(words)")
+            return .failure(Refusal(words: words, answered: false))
         }
     }
 }

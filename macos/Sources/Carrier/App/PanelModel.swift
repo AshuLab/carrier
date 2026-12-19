@@ -73,10 +73,7 @@ import SwiftUI
     var filter = SessionFilter()
     /// Each host's list as the host gave it, with the marks its sessions carry (ADR 0103); a host is here once it answered a list.
     @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
-    /// The time last asked of the server as seen, for each session (ms): a `seen` is asked once, and a server that refuses it is not asked again.
-    @ObservationIgnored private var seenSent: [SessionKey: Int] = [:]
-    @ObservationIgnored private var owedSeen: [(key: SessionKey, at: Date)] = []
-    @ObservationIgnored private var seenDrain: Task<Void, Never>?
+    @ObservationIgnored @MainActor private lazy var seen = SeenMarks(actions: actions)
     /// Holds the place of the sessions that work, so the lists do not move them with each event of their agents (`WorkingOrder`).
     @ObservationIgnored private var workOrder = WorkingOrder()
 
@@ -200,7 +197,7 @@ import SwiftUI
     func setUnread(_ key: SessionKey, _ unread: Bool) {
         guard let row = hostRows[key.host]?.first(where: { $0.key == key }) else { return }
         let at = unread ? Date(timeIntervalSince1970: 0) : row.updatedAt
-        seenSent[key] = at.epochMilliseconds
+        MainActor.assumeIsolated { seen.marked(key, at: at) }
         mark(.seen(at), of: row) { await $0.seen(key, at: at) }
     }
 
@@ -248,26 +245,7 @@ import SwiftUI
 
     /// The `seen` the servers are owed (`seenToSend`): not the person's doing, so a refusal is not told.
     private func sendOwedSeen(_ rows: [SessionRow], viewing: SessionKey?, leaving: SessionKey? = nil) {
-        let present = Set(rows.map(\.key))
-        if seenSent.keys.contains(where: { present.contains($0) == false }) { seenSent = seenSent.filter { present.contains($0.key) } }
-        for (key, at) in seenToSend(rows, viewing: viewing, leaving: leaving, sent: seenSent) {
-            seenSent[key] = at.epochMilliseconds
-            show(.seen(at), on: key, redraw: false)
-            owedSeen.append((key, at))
-        }
-        drainSeen()
-    }
-
-    /// One at a time, so the first mark of every working session of a long list is not a burst of connections to the server.
-    private func drainSeen() {
-        guard seenDrain == nil, owedSeen.isEmpty == false else { return }
-        seenDrain = Task { @MainActor [weak self, actions] in
-            while let next = self?.owedSeen.first {
-                self?.owedSeen.removeFirst()
-                _ = await actions.seen(next.key, at: next.at)
-            }
-            self?.seenDrain = nil
-        }
+        for (key, at) in MainActor.assumeIsolated({ seen.send(rows, viewing: viewing, leaving: leaving) }) { show(.seen(at), on: key, redraw: false) }
     }
 
     /// New session on a branch, from a session's menu: the draft opens in the project, with a worktree cut from the branch when one is given.

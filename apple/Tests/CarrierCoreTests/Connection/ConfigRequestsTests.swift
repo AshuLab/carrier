@@ -8,7 +8,7 @@ import Testing
 private let fixtures = testPaths().fixtures
 
 private func hello() -> String {
-    "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
+    "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func golden() throws -> (request: [String: Any], reply: [String: Any]) {

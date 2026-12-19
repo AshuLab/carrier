@@ -18,7 +18,7 @@ final class FixtureGate: @unchecked Sendable {
     var infoAsked: Int { lock.withLock { infoReads } }
 
     /// `protocolVersion`, `serverId` and `version` are what `/info` answers; `behind` is the port of the fixture host's own WebSocket.
-    init(behind: UInt16, token: String?, protocolVersion: Int = 2, serverId: String, version: String = "fixture") throws {
+    init(behind: UInt16, token: String?, protocolVersion: Int = 3, serverId: String, version: String = "fixture") throws {
         guard let port = NWEndpoint.Port(rawValue: behind) else { throw ControlError.badLine }
         self.behind = port
         self.token = token

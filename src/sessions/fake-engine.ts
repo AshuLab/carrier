@@ -12,7 +12,7 @@ export async function fakeEngine(folder: string, answer: FakeEngineAnswer) {
   let reloads = 0;
   const server = createServer((socket) => {
     socket.setEncoding('utf8');
-    socket.write(`${JSON.stringify({ event: 'hello', protocol: 2, pid: process.pid, startedAt: 0, version: 'test', capabilities: ['reload'] })}\n`);
+    socket.write(`${JSON.stringify({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 0, version: 'test', capabilities: ['reload'] })}\n`);
     socket.on('data', (chunk: string) => {
       for (const line of chunk.split('\n').filter((text) => text !== '')) {
         const { id } = JSON.parse(line);

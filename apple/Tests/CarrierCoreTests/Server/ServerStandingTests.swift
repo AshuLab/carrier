@@ -5,7 +5,7 @@ import Testing
 
 // What the Servers view says of each server's state (story 5): the reach of its connection, and what a look at its /info found.
 
-private let info = ServerInfo(protocolVersion: 2, serverId: "id", version: "0.36.0")
+private let info = ServerInfo(protocolVersion: 3, serverId: "id", version: "0.36.0")
 
 @Test func aStateIsTheReachOfTheConnectionAndAProtocolMismatchTakesOverIt() {
     let since = Date(timeIntervalSince1970: 1000)

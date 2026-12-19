@@ -52,8 +52,9 @@ public struct ServerEntry: Sendable {
         case .differentVersion(let match, let info): return .differentVersion(match, info)
         case .answered(let info):
             do {
+                // the id is what the server that answered says of itself, so a token kept for another address never goes to this one: it let the app in with none
                 let existing = known.first { $0.serverId == info.serverId } ?? sameAddress
-                if let existing, try registry.update(existing, name: name.isEmpty ? existing.name : name, address: url.absoluteString, token: given, icon: icon ?? existing.icon) != nil {
+                if let existing, try registry.update(existing, name: name.isEmpty ? existing.name : name, address: url.absoluteString, token: given, icon: icon ?? existing.icon, keepsToken: existing.url == url) != nil {
                     registry.setServerId(info.serverId, for: existing)
                     if let kept = Self.records(registry).first(where: { $0.id == existing.id }) { return .updated(kept) }
                 }

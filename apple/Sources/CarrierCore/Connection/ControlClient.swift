@@ -9,9 +9,9 @@ public enum ControlError: Error, Equatable {
 
 /// The highest protocol this app speaks, and `lowestSupportedProtocol` the lowest; a hello's is compared with them only through `protocolMatch`.
 /// The Mac ships with its server and matches it exactly. The iPhone is its own build, so it states its own lowest: a server below it shows the "different version" state.
-public let supportedProtocol = 2
+public let supportedProtocol = 3
 #if os(iOS)
-public let lowestSupportedProtocol = 2
+public let lowestSupportedProtocol = 3
 #else
 public let lowestSupportedProtocol = supportedProtocol
 #endif

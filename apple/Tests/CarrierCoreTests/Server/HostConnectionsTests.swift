@@ -189,7 +189,7 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
 
 // A server on a protocol the app does not speak is refused at its hello: nothing is asked of it, and no `/info` is read.
 
-@MainActor @Test(arguments: [(1, ProtocolMatch.carrierOlder), (3, ProtocolMatch.appOlder)])
+@MainActor @Test(arguments: [(1, ProtocolMatch.carrierOlder), (4, ProtocolMatch.appOlder)])
 func aServerOnAnotherProtocolIsRefusedAtItsHelloAndAsksNothingMore(protocolVersion: Int, match: ProtocolMatch) async throws {
     let server = try RemoteHostServer(.serving(version: "0.29.0"), sessions: ["lab-a"], protocolVersion: protocolVersion)
     defer { server.stop() }
@@ -213,7 +213,7 @@ func aServerOnAnotherProtocolIsRefusedAtItsHelloAndAsksNothingMore(protocolVersi
     try await Task.sleep(for: .milliseconds(150))
     #expect(server.asks("list") == 0 && lab.reach == .differentVersion(match) && front.infoAsked == 0)
     // updated since: Reconnect reads it from the hello on
-    server.set(protocolVersion: 2)
+    server.set(protocolVersion: 3)
     await lab.check()
     #expect(await until { lab.versionCheck == nil && ids(lab) == ["lab-a"] })
     #expect(lab.reach == .connected(version: "0.29.0") && front.infoAsked == 0)

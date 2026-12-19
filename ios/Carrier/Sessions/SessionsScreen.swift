@@ -17,6 +17,7 @@ struct SessionsScreen: View {
     @State private var snoozing: SessionRow?
     @Environment(\.openURL) private var openURL
     @State private var newSession = false
+    @Environment(AppLock.self) private var lock
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
 
@@ -57,6 +58,7 @@ struct SessionsScreen: View {
             .environment(\.openSession, { path.append($0) })
             .environment(\.openStep, { path.append($0) })
             .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
+            .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
             .task { await openFixtureSession() }
             .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
             .sheet(isPresented: $showServers) { ServersView(servers: servers, opening: serverToOpen).themed() }

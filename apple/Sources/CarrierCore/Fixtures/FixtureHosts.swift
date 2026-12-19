@@ -184,7 +184,7 @@ private final class FixtureHostServer: @unchecked Sendable {
         if let (rev, listeners) = told { for listener in listeners { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) } }
     }
 
-    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 2) throws {
+    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 3) throws {
         self.sessions = sessions
         self.book = book
         self.name = name

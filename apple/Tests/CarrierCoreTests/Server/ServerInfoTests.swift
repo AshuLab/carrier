@@ -34,7 +34,7 @@ final class PhoneFixtureHosts {
     let rig = try PhoneFixtureHosts()
     defer { rig.stop() }
     let check = await checkServer(try #require(rig.urls["Mac Studio"]), token: "")
-    #expect(check == .answered(ServerInfo(protocolVersion: 2, serverId: "5e1f0000-0000-4000-8000-0000000000a1", version: "fixture")))
+    #expect(check == .answered(ServerInfo(protocolVersion: 3, serverId: "5e1f0000-0000-4000-8000-0000000000a1", version: "fixture")))
 }
 
 @Test func aServerThatWantsATokenIsToldAsSuchAndAcceptsTheRightOne() async throws {
@@ -43,7 +43,7 @@ final class PhoneFixtureHosts {
     let base = try #require(rig.urls["Home server"])
     #expect(await checkServer(base, token: "") == .needsToken)
     #expect(await checkServer(base, token: "wrong") == .needsToken)
-    #expect(await checkServer(base, token: FixtureHosts.token) == .answered(ServerInfo(protocolVersion: 2, serverId: "5e1f0000-0000-4000-8000-0000000000a4", version: "fixture")))
+    #expect(await checkServer(base, token: FixtureHosts.token) == .answered(ServerInfo(protocolVersion: 3, serverId: "5e1f0000-0000-4000-8000-0000000000a4", version: "fixture")))
 }
 
 @Test func aServerWithNobodyListeningDoesNotAnswer() async throws {
@@ -52,7 +52,7 @@ final class PhoneFixtureHosts {
     #expect(await checkServer(try #require(rig.urls["build-box"]), token: "", timeout: 2) == .noAnswer)
 }
 
-@Test(arguments: [(1, ProtocolMatch.carrierOlder), (3, .appOlder)])
+@Test(arguments: [(1, ProtocolMatch.carrierOlder), (4, .appOlder)])
 func aServerOnAProtocolTheAppDoesNotSpeakShowsTheDifferentVersionState(protocolVersion: Int, expected: ProtocolMatch) async throws {
     let gate = try FixtureGate(behind: 1, token: nil, protocolVersion: protocolVersion, serverId: "other", version: "9.9.9")
     defer { gate.stop() }

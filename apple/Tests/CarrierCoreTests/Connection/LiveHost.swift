@@ -31,7 +31,7 @@ final class LiveHost: @unchecked Sendable {
     private(set) var server: TestServer!
 
     init(path: String? = nil) {
-        let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
+        let hello = "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
         server = TestServer(path: path) { [self] connection in
             guard locked({ if stopped == false { connected += 1; open.append(connection) }; return stopped == false }) else { return }
             defer { locked { open.removeAll { $0.fd == connection.fd }; subscriptions[connection.fd] = nil; projectListeners.remove(connection.fd) } }

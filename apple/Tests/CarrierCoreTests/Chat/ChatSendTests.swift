@@ -186,7 +186,7 @@ private let asked = ChatEvent(
 @Test func theClientSendsTheTextInsideAJSONStringAndResumesAndInterruptsByTheSessionId() async throws {
     var lines: [String] = []
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":2,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         lines.append(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{}}\n")

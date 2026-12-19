@@ -44,7 +44,7 @@ test('the host starts from an empty Carrier folder: state is 0700 with a 0600 so
   expect(db.prepare("select name from sqlite_master where name = 'sessions'").all()).toHaveLength(1);
   db.close();
   const client = await connectControl(join(state, 'sessions.sock'));
-  expect(client.hello.protocol).toBe(2);
+  expect(client.hello.protocol).toBe(3);
   expect(await client.request('list')).toEqual({ sessions: [] });
   client.close();
   expect(readdirSync(root)).toEqual(['sessions']); // the folder is the only place touched

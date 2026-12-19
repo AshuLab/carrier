@@ -313,6 +313,39 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     #expect(rig.servers[studioId]?.told.last == "seen s1 \(epoch.addingTimeInterval(0).epochMilliseconds)")
 }
 
+@MainActor @Test func aSeenThatDidNotReachTheServerIsSentAgainWhenItsListIsRead() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    let read = row("s1", host: studioId, minutesAgo: 1, seenAgo: 5)
+    rig.servers[studioId]?.refuses = true // the connection drops
+    rig.answer([studio, box], [studioId: [read], boxId: []])
+    let key = SessionKey(host: studioId, id: "s1")
+    rig.list.open(key)
+    #expect(await settle { rig.servers[studioId]?.told.count == 1 })
+    rig.list.leave(key)
+    try? await Task.sleep(for: .milliseconds(50))
+    rig.servers[studioId]?.refuses = false
+    let before = rig.servers[studioId]?.told.count ?? 0
+    rig.list.adopt(change(studioId, [read]))
+    #expect(await settle { rig.servers[studioId]?.told.count == before + 1 }, "it is still owed, though the session is closed")
+    rig.list.adopt(change(studioId, [read]))
+    try? await Task.sleep(for: .milliseconds(50))
+    #expect(rig.servers[studioId]?.told.count == before + 1, "and once it arrived it is not asked again")
+}
+
+@MainActor @Test func nothingIsMarkedAsSeenUnderTheLock() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId, state: .working, minutesAgo: 2, seenAgo: 5)], boxId: []])
+    rig.list.open(SessionKey(host: studioId, id: "s1"))
+    rig.list.covered = true
+    rig.list.adopt(change(studioId, [row("s1", host: studioId, minutesAgo: 1, seenAgo: 5)]))
+    try? await Task.sleep(for: .milliseconds(50))
+    #expect(rig.servers[studioId]?.told.isEmpty == true)
+    rig.list.covered = false
+    #expect(await settle { rig.servers[studioId]?.told.count == 1 })
+}
+
 @MainActor @Test func aSessionTheServersListDoesNotHaveAnyMoreIsGoneButOnlyOnceTheListWasRead() {
     let rig = Rig()
     defer { rig.clean() }

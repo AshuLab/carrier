@@ -45,6 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Pins, snoozes and what you have read are kept by the server of each session, so every Mac and iPhone connected to it shows the same.
   The ones kept on the Mac until now are not carried over.
+  The app and the servers it connects to have to be updated together: one on the other side of this change shows as a different version.
 - Every call an agent makes on another session (a read, a message, a stop and the list of sessions) is a step of its tool group, with the session's title as a link that opens it and a chevron that opens what was read, sent or listed.
   The lines "Message sent to …" and "Stopped …" and the card of the sessions that are working are gone, and a lone read is a group of one.
   The live line says "Sending to …", "Stopping …" or "Listing sessions", the summary counts them, and a call that failed counts in the group's "N failed".

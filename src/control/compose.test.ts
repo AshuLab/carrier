@@ -77,7 +77,7 @@ test('startCarrier opens the socket, serves the panel\'s snapshot, and close rem
   closers.push(() => app.close());
 
   const [hello, reply] = (await ask()).map((line) => JSON.parse(line));
-  expect(hello).toMatchObject({ event: 'hello', protocol: 2, pid: process.pid });
+  expect(hello).toMatchObject({ event: 'hello', protocol: 3, pid: process.pid });
   expect(reply).toMatchObject({ id: 1, ok: true, data: { repos: 1, slots: { busy: 0, total: 3 }, queue: [], epics: [], paused: false } });
 
   // the engine's database, socket and lock are in the folder's engine/state/, and nothing is outside engine/

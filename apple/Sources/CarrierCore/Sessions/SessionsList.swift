@@ -55,12 +55,13 @@ public struct SessionQuestion: Identifiable {
     /// Each server's list as it gave it, with the marks its sessions carry; a server is here once it answered a list.
     @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
     @ObservationIgnored private var workOrder = WorkingOrder()
-    /// The time last asked of the server as seen, for each session (ms): a `seen` is asked once, and a server that refuses it is not asked again.
-    @ObservationIgnored private var seenSent: [SessionKey: Int] = [:]
+    @ObservationIgnored private let seen: SeenMarks
     /// The session open on screen (`open`): read as it moves, so it is seen once its turn ended and never reads unread meanwhile.
     @ObservationIgnored private var viewing: SessionKey?
-    @ObservationIgnored private var owedSeen: [(key: SessionKey, at: Date)] = []
-    @ObservationIgnored private var seenDrain: Task<Void, Never>?
+    /// The lock covers the app: the session that stays open under it is not being read, so nothing of it is marked as seen until it opens.
+    @ObservationIgnored public var covered = false {
+        didSet { if oldValue, covered == false { refresh() } }
+    }
     @ObservationIgnored private var wake: Task<Void, Never>?
     @ObservationIgnored private var feed: Task<Void, Never>?
 
@@ -68,6 +69,7 @@ public struct SessionQuestion: Identifiable {
         actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }, hiding: @escaping @MainActor (String, Bool) -> Void = { _, _ in }
     ) {
         self.actions = actions
+        seen = SeenMarks(actions: actions)
         self.store = store
         self.clock = clock
         setHidden = hiding
@@ -169,7 +171,7 @@ public struct SessionQuestion: Identifiable {
     public func setUnread(_ key: SessionKey, _ unread: Bool) {
         guard let row = held(key) else { return }
         let at = unread ? Date(timeIntervalSince1970: 0) : row.updatedAt
-        seenSent[key] = at.epochMilliseconds
+        seen.marked(key, at: at)
         mark(.seen(at), of: row) { await $0.seen(key, at: at) }
     }
 
@@ -267,26 +269,7 @@ public struct SessionQuestion: Identifiable {
 
     /// The `seen` the servers are owed (`seenToSend`): not the person's doing, so a refusal is not told.
     private func sendOwedSeen(_ rows: [SessionRow], leaving: SessionKey? = nil) {
-        let present = Set(rows.map(\.key))
-        if seenSent.keys.contains(where: { present.contains($0) == false }) { seenSent = seenSent.filter { present.contains($0.key) } }
-        for (key, at) in seenToSend(rows, viewing: viewing, leaving: leaving, sent: seenSent) {
-            seenSent[key] = at.epochMilliseconds
-            show(.seen(at), on: key, redraw: false)
-            owedSeen.append((key, at))
-        }
-        drainSeen()
-    }
-
-    /// One at a time, so the first mark of every working session of a long list is not a burst of requests to the server.
-    private func drainSeen() {
-        guard seenDrain == nil, owedSeen.isEmpty == false else { return }
-        seenDrain = Task { [weak self, actions] in
-            while let next = self?.owedSeen.first {
-                self?.owedSeen.removeFirst()
-                _ = await actions.seen(next.key, at: next.at)
-            }
-            self?.seenDrain = nil
-        }
+        for (key, at) in seen.send(rows, viewing: covered ? nil : viewing, leaving: leaving) { show(.seen(at), on: key, redraw: false) }
     }
 
     // MARK: - What the list shows

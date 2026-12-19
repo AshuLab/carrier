@@ -14,7 +14,7 @@ const log = createScopedLogger('gateway');
 // A client on the same machine never comes through here: it opens the Unix socket itself. What flows after the join is that service's protocol, untouched:
 // one JSON message per text frame here, one line on the socket.
 //
-//   GET  /info              the server's identity: {"protocol":2,"serverId":"...","version":"...","services":{"engine":true,"sessions":false}}
+//   GET  /info              the server's identity: {"protocol":3,"serverId":"...","version":"...","services":{"engine":true,"sessions":false}}
 //   GET  /engine or /sessions  upgrades to a WebSocket joined to that service; its own hello is the first message
 //
 // Every request carries `Authorization: Bearer <token>`. A wrong or missing token is a 401 with no body, whatever else is wrong with the request;

@@ -4,7 +4,7 @@ import type { TextParams } from '../orchestration/text-params.ts';
 // Nothing in here knows a service's requests or how a message travels; the engine and the sessions service each add their own requests on top.
 
 /** The number every hello and the gateway's info announce and every front-end speaks; it rises with any change of a request or a reply, because Carrier keeps no compatibility between versions. */
-export const protocolVersion = 2;
+export const protocolVersion = 3;
 
 /** The first message of a connection: who answers and which version. A front-end that reads another protocol or version does not talk to it. */
 export type Hello = { event: 'hello'; protocol: typeof protocolVersion; pid: number; startedAt: number; version: string };

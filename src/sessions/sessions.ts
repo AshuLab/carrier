@@ -2855,10 +2855,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return {};
     },
 
-    /** Marks the session seen at a time in ms. */
+    /** Marks the session seen at a time in ms; 0 marks it unread. What was seen never goes back otherwise: a client that read an older list does not undo what another one saw. */
     seen({ sessionId, at }: { sessionId: string; at: number }) {
-      row(sessionId);
-      updateRow(sessionId, { seenAt: at });
+      const { seenAt } = row(sessionId);
+      updateRow(sessionId, { seenAt: at === 0 ? 0 : Math.max(seenAt ?? 0, at) });
       return {};
     },
 

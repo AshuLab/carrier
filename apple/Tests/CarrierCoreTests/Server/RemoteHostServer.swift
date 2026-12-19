@@ -45,7 +45,7 @@ final class RemoteHostServer: @unchecked Sendable {
 
     /// `subscribe` is answered (what each connection subscribed to is kept) and `notifySessions` pushes; `events` answers a session with nothing yet. Any other request is answered with an empty reply, and `deletePreview` with no previews;
     /// `requests` says what was asked of the session ids. `offers` is answered with what `setOffers` was given, its revision a digest of it; `subscribe` with `offers` is kept and `notifyOffers` pushes.
-    init(_ answer: RemoteHostAnswer, sessions: [String] = [], protocolVersion: Int = 2) throws {
+    init(_ answer: RemoteHostAnswer, sessions: [String] = [], protocolVersion: Int = 3) throws {
         activeIds = sessions
         speaks = protocolVersion
         let parameters: NWParameters

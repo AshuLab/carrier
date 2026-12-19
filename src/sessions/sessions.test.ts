@@ -1153,6 +1153,11 @@ test('pin, snooze and seen are kept per session: the list and the events carry t
   s.sessions.snooze({ sessionId: a.id, until: null });
   s.sessions.pin({ sessionId: a.id, pinned: false });
   expect(marks()).toMatchObject({ pinned: false, snoozedUntil: null, seenAt: 5_000 });
+  s.sessions.seen({ sessionId: a.id, at: 4_000 }); // a client that read an older list
+  expect(marks()).toMatchObject({ seenAt: 5_000 });
+  s.sessions.seen({ sessionId: a.id, at: 0 }); // Mark as unread
+  expect(marks()).toMatchObject({ seenAt: 0 });
+  s.sessions.seen({ sessionId: a.id, at: 5_000 });
   const gone = '00000000-0000-4000-8000-000000000000';
   for (const refused of [() => s.sessions.pin({ sessionId: gone, pinned: true }), () => s.sessions.snooze({ sessionId: gone, until: 1 }), () => s.sessions.seen({ sessionId: gone, at: 1 })]) expect(refused).toThrow(ChatRefused);
   // the marks are columns of the row: a service opened again on the same database reads them back

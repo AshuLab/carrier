@@ -28,11 +28,10 @@ public struct KeychainTokenStore: TokenStore {
     }
 
     public func set(_ token: String, for id: UUID) throws {
-        SecItemDelete(query(id) as CFDictionary)
-        var item = query(id)
-        item[kSecValueData as String] = Data(token.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        let status = SecItemAdd(item as CFDictionary, nil)
+        let value: [String: Any] = [kSecValueData as String: Data(token.utf8), kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        // changed in place, so the token kept is not lost when the Keychain refuses the new one
+        var status = SecItemUpdate(query(id) as CFDictionary, value as CFDictionary)
+        if status == errSecItemNotFound { status = SecItemAdd(query(id).merging(value) { $1 } as CFDictionary, nil) }
         guard status == errSecSuccess else { throw Failure(status: status) }
     }
 

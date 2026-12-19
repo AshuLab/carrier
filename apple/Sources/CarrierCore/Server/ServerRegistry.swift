@@ -160,17 +160,17 @@ public final class ServerRegistry: Sendable {
     /// Whether the Keychain has a token for `record`.
     public func hasToken(for record: ServerRecord) -> Bool { backing.withLock { $0.tokens.token(for: record.id) != nil } }
 
-    /// Changes what a server added is called, where it is and its icon; a `token` that is not empty replaces the one kept, an empty one keeps it. An empty name is the host
+    /// Changes what a server added is called, where it is and its icon; a `token` that is not empty replaces the one kept, an empty one keeps it (or forgets it, without `keepsToken`). An empty name is the host
     /// of the address, as in `add`. Throws what `add` throws, and changes nothing then. A server that is not in the list is ignored.
     @discardableResult
-    public func update(_ record: ServerRecord, name: String, address: String, token: String, icon: HostIcon) throws -> ServerRecord? {
+    public func update(_ record: ServerRecord, name: String, address: String, token: String, icon: HostIcon, keepsToken: Bool = true) throws -> ServerRecord? {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
         let url = try serverURL(address).get()
         let kept = try backing.withLock { backing in
             guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return nil as ServerRecord? }
-            if token.isEmpty == false { try backing.tokens.set(token, for: record.id) }
+            if token.isEmpty == false { try backing.tokens.set(token, for: record.id) } else if keepsToken == false { backing.tokens.remove(record.id) }
             backing.state.servers[index].name = typed.isEmpty ? (url.host ?? address) : typed
             backing.state.servers[index].url = url
             backing.state.servers[index].icon = icon

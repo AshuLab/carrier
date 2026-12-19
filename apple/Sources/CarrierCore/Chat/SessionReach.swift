@@ -12,6 +12,8 @@ public struct SessionReach: Equatable {
     public let agent: String?
     public let model: String?
     public let effort: String?
+    /// The project a created session was asked to work in, as the call passed it; nil when the call named none (or not as text).
+    public let project: String?
     /// The task, or the host's reason when the call failed.
     public internal(set) var detail: String?
     /// The child a delegation started, which says whether it is still working.
@@ -35,6 +37,7 @@ public struct SessionReach: Equatable {
         agent = jsonField("account", in: arg)
         model = jsonField("model", in: arg)
         effort = jsonField("effort", in: arg)
+        project = jsonField("project", in: arg).flatMap { $0.isEmpty ? nil : $0 }
         detail = jsonField("task", in: arg)
     }
 

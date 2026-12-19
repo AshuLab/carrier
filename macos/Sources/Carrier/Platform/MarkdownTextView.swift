@@ -20,13 +20,19 @@ struct MarkdownText: NSViewRepresentable {
     var openSession: (String) -> Void = { _ in }
     /// Told the name of a file the text names that was clicked, and the keys held.
     var openFile: (String, FileLinkClick) -> Void = { _, _ in }
+    /// Words of the text to point out for a moment (a click on a quote that was taken from here).
+    var flash: QuoteFlash?
+    /// Told what is selected when the selection is done (nil when there is none); the Reply pill of the agent's text reads it.
+    var onSelect: ((SelectedWords?) -> Void)?
 
     func makeNSView(context: Context) -> MarkdownTextView { .make() }
 
     func updateNSView(_ view: MarkdownTextView, context: Context) {
         view.openSession = openSession
         view.openFile = openFile
+        view.onSelect = onSelect
         view.show(text)
+        view.flash(flash)
     }
 
     /// All the width offered, and the height the text takes in it; with none offered (a table asking how wide a cell is) the width of its longest line.
@@ -44,6 +50,9 @@ final class MarkdownTextView: NSTextView {
     private var measured: (width: CGFloat?, size: CGSize)?
     var openSession: (String) -> Void = { _ in }
     var openFile: (String, FileLinkClick) -> Void = { _, _ in }
+    var onSelect: ((SelectedWords?) -> Void)?
+    /// The last flash this view lit, so an update that carries the same one does not light it again.
+    private var flashed: UUID?
 
     static func make() -> MarkdownTextView {
         let storage = NSTextStorage()
@@ -68,6 +77,18 @@ final class MarkdownTextView: NSTextView {
         storage.setAttributedString(text)
         (layoutManager as? ChipLayoutManager)?.hovered = nil
         measured = nil
+    }
+
+    /// Points the quoted words out with the system's own find indicator (the bubble Find draws, always yellow), once per flash; nothing when this text does not hold them.
+    func flash(_ flash: QuoteFlash?) {
+        guard let flash, flash.token != flashed else { return }
+        flashed = flash.token
+        guard let range = findQuote(flash.quote, in: string) else { return }
+        // after the update that made this view: the rows around it are being laid out
+        DispatchQueue.main.async { [weak self] in
+            guard let self, NSMaxRange(range) <= (string as NSString).length else { return }
+            showFindIndicator(for: range)
+        }
     }
 
     func fitting(width: CGFloat?) -> CGSize {
@@ -105,6 +126,49 @@ final class MarkdownTextView: NSTextView {
             }
         }
         return words.replacingOccurrences(of: "\u{2028}", with: "\n")
+    }
+
+    /// Whether the mouse is dragging a selection: the pill waits for the pointer to be up, so it stands where the person let go and not at the start of the selection,
+    /// which a long one can leave out of the window.
+    private var dragging = false
+
+    override func mouseDown(with event: NSEvent) {
+        dragging = true
+        super.mouseDown(with: event)
+        dragging = false
+        announceSelection(pointer: window.map { convert($0.mouseLocationOutsideOfEventStream, from: nil) })
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        guard dragging == false else { return }
+        // a selection made with the keyboard or by the program has no pointer to stand at
+        announceSelection(pointer: nil, still: stillSelecting)
+    }
+
+    private func announceSelection(pointer: CGPoint?, still: Bool = false) {
+        guard let onSelect else { return }
+        let range = selectedRange()
+        guard still == false, range.length > 0, let layoutManager, let textContainer else { return onSelect(nil) }
+        let words = selectedWords.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard words.isEmpty == false else { return onSelect(nil) }
+        let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        let first = layoutManager.lineFragmentUsedRect(forGlyphAt: glyphs.location, effectiveRange: nil)
+        let last = layoutManager.lineFragmentUsedRect(forGlyphAt: max(glyphs.location, NSMaxRange(glyphs) - 1), effectiveRange: nil)
+        let start = layoutManager.boundingRect(forGlyphRange: NSRange(location: glyphs.location, length: 1), in: textContainer)
+        // one line: over its start. Several: where the pointer was let go, below the last line when it ended there, over the first when the drag went up
+        guard first.minY != last.minY, let pointer else {
+            return onSelect(selected(words, x: start.minX, y: first.minY, below: false))
+        }
+        let endedBelow = pointer.y >= (first.maxY + last.minY) / 2
+        onSelect(selected(words, x: pointer.x - 60, y: endedBelow ? last.maxY : first.minY, below: endedBelow))
+    }
+
+    /// The words with where the pill stands, in the scroll view's content, where the feed draws the pill over everything (no selection to report outside a scroll view).
+    private func selected(_ words: String, x: CGFloat, y: CGFloat, below: Bool) -> SelectedWords? {
+        guard let document = enclosingScrollView?.documentView else { return nil }
+        let point = convert(CGPoint(x: x, y: y), to: document)
+        return SelectedWords(text: words, at: CGPoint(x: point.x, y: document.isFlipped ? point.y : document.bounds.height - point.y), below: below)
     }
 
     override func writeSelection(to pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {

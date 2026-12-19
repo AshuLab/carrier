@@ -32,6 +32,26 @@ test('an agent is told to wait for sessions with session_wait and runs with prov
   expect(create.description).toContain('session_wait');
 });
 
+test('the instructions name project_list, the registered projects of the host', () => {
+  expect(chatInstructions({ mcp: true })).toContain('`project_list`: the projects registered on this host');
+});
+
+test('the instructions say when to pass project, to find it with project_list, and to tell a refusal to the person', () => {
+  const text = chatInstructions({ mcp: true });
+  expect(text).toContain('`project` of `session_create` only when the person names a project');
+  expect(text).toContain('find its name with `project_list`');
+  for (const words of ['the project is not registered', 'two projects share its name', 'its folder is gone']) expect(text).toContain(words);
+  expect(text).toContain('tell the person and do not work around it');
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('`project`');
+});
+
+test('session_create opens in the named project, or as before when none is named, and no longer says in this repository', () => {
+  const create = mcpTools.find((tool) => tool.name === 'session_create')!;
+  expect(create.description).not.toContain('in this repository');
+  expect(create.description).toContain('in the project project names or else in this session\'s repository');
+  expect(create.description).toContain('the folder itself when it is not');
+});
+
 test('the instructions name none of the old tools', () => {
   const old = ['delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel', '`agents`', '`sessions`'];
   for (const text of [chatInstructions({ mcp: true }), chatInstructions({ mcp: true, child: true })]) for (const name of old) expect(text).not.toContain(name);

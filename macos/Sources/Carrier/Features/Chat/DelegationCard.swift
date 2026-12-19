@@ -25,7 +25,7 @@ struct DelegationCard: View {
     var body: some View {
         let badge = badge
         var card = FoldCard(
-            label: [reach.kindWords(), reach.firstLine, badge?.words, reach.whereWords()].compactMap { $0 }.joined(separator: ", "),
+            label: [reach.kindWords(), reach.firstLine, badge?.words, reach.problem == nil ? reach.whereWords() : nil].compactMap { $0 }.joined(separator: ", "),
             open: open, toggle: toggle,
             status: .mark(reach.action == .created ? .messages : .cpu, .quiet), summary: reach.firstLine,
             title: reach.kindWords()

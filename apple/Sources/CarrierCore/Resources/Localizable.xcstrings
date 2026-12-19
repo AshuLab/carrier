@@ -8172,6 +8172,23 @@
         }
       }
     },
+    "chatHandOverWhereProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In project %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el proyecto %1$@"
+          }
+        }
+      }
+    },
     "chatHandOverWhereRun": {
       "extractionState": "manual",
       "localizations": {
@@ -10306,6 +10323,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin título"
+          }
+        }
+      }
+    },
+    "chatReply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder"
+          }
+        }
+      }
+    },
+    "chatReplyAskAgent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask another agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar a otro agente"
+          }
+        }
+      }
+    },
+    "chatReplyDiscard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard the quote"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar la cita"
+          }
+        }
+      }
+    },
+    "chatReplyGoToQuote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to the quoted text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir al texto citado"
+          }
+        }
+      }
+    },
+    "chatReplyMore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More ways to reply"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más formas de responder"
+          }
+        }
+      }
+    },
+    "chatReplyNewSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask in a new session…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar en una sesión nueva…"
+          }
+        }
+      }
+    },
+    "chatReplyNoAgent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No other agent can take it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún otro agente puede tomarla"
+          }
+        }
+      }
+    },
+    "chatReplyPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write your reply…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe tu respuesta…"
+          }
+        }
+      }
+    },
+    "chatReplyQuoted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quoted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cita"
+          }
+        }
+      }
+    },
+    "chatReplyToMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply to this message"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder a este mensaje"
           }
         }
       }
@@ -89455,6 +89642,23 @@
         }
       }
     },
+    "text.project.ambiguous %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several projects are named \"%1$@\"; repeat the call with the folder of one as project: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varios proyectos se llaman \"%1$@\"; repite la llamada con la carpeta de uno como project: %2$@"
+          }
+        }
+      }
+    },
     "text.project.cancelled.clone": {
       "extractionState": "manual",
       "localizations": {
@@ -89621,6 +89825,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo escribir projects.json"
+          }
+        }
+      }
+    },
+    "text.project.folderGone %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder of the project \"%1$@\" is gone: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta del proyecto \"%1$@\" ya no existe: %2$@"
           }
         }
       }
@@ -90063,6 +90284,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "La operación tardó más de diez minutos y se detuvo"
+          }
+        }
+      }
+    },
+    "text.project.unknown %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no registered project named or located at \"%1$@\"; list them with project_list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ningún proyecto registrado con el nombre o la carpeta \"%1$@\"; lístalos con project_list"
           }
         }
       }

@@ -60,6 +60,9 @@ public enum FeedRow: Equatable, Identifiable {
     public var copied = false
     public var overCopy = false
     public var overFork = false
+    public var overReply = false
+    /// A quote to light up in this row, for a moment: the person clicked a reply that quotes it.
+    public var flash: QuoteFlash?
     /// Whether the row's own fold is open: the error of a cut, the detail of a reach.
     public var opened = false
     /// What the person chose for a fold that opens and closes by itself (a delegation card): nil while they have not.

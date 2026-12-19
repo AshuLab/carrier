@@ -50,9 +50,10 @@ extension SessionReach {
         ([agent ?? own] + [model, effort]).compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
-    /// Where it works: a created session in a worktree of its own, a provider run in the folder of the chat that started it.
+    /// Where it works: a created session in the project its call named, or in a worktree of its own, a provider run in the folder of the chat that started it.
     public func whereWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        action == .created ? Copy.chatHandOverWhereSession(bundle: bundle, locale: locale) : Copy.chatHandOverWhereRun(bundle: bundle, locale: locale)
+        if action == .created, let project { return Copy.chatHandOverWhereProject(name: project, bundle: bundle, locale: locale) }
+        return action == .created ? Copy.chatHandOverWhereSession(bundle: bundle, locale: locale) : Copy.chatHandOverWhereRun(bundle: bundle, locale: locale)
     }
 
     /// The permissions it starts with.

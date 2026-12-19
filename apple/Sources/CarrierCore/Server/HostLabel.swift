@@ -15,9 +15,11 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
     public var status: HostStatus
     /// When the rows it holds were read; nil while none was.
     public var answeredAt: Date?
+    /// The person hid this server from the sessions' list (`ServerRecord.hidden`); its connection stays.
+    public var hidden: Bool
 
-    public init(id: String, name: String, icon: HostIcon = .carrier, status: HostStatus = .connected, answeredAt: Date? = nil) {
-        (self.id, self.name, self.icon, self.status, self.answeredAt) = (id, name, icon, status, answeredAt)
+    public init(id: String, name: String, icon: HostIcon = .carrier, status: HostStatus = .connected, answeredAt: Date? = nil, hidden: Bool = false) {
+        (self.id, self.name, self.icon, self.status, self.answeredAt, self.hidden) = (id, name, icon, status, answeredAt, hidden)
     }
 
     /// This Mac, where the person is: its rows carry no pill.

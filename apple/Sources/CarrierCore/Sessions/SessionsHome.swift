@@ -90,22 +90,23 @@ public func sessionsPage(
     let shown = groups.reduce(0) { $0 + $1.rows.count }
     // a host that does not answer is no news: what it last said is not counted as waiting
     let waiting = active.filter { $0.state == .waiting && $0.stale == false }.count
-    let subtitle: String
-    if searching {
-        subtitle = Copy.sessionsResultCount(count: shown, bundle: bundle, locale: locale)
-    } else if active.isEmpty {
-        subtitle = ""
-    } else if filter.count == 0 {
-        subtitle = waiting == 0
-            ? Copy.sessionsSubtitleActive(active: active.count, bundle: bundle, locale: locale)
-            : Copy.sessionsSubtitleActiveWaiting(active: active.count, waiting: waiting, bundle: bundle, locale: locale)
-    } else {
-        subtitle = waiting == 0
-            ? Copy.sessionsSubtitleFiltered(shown: shown, active: active.count, bundle: bundle, locale: locale)
-            : Copy.sessionsSubtitleFilteredWaiting(shown: shown, active: active.count, waiting: waiting, bundle: bundle, locale: locale)
-    }
+    let subtitle = sessionsSubtitle(active: active.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching, bundle: bundle, locale: locale)
     let empty: EmptyState? = groups.isEmpty ? (searching == false && active.isEmpty ? .noSessions : .noSessionsMatch) : nil
     return SessionsPage(subtitle: subtitle, groups: groups, emptyState: empty)
+}
+
+/// The line under the title of a list of sessions: "5 active · 1 waits for you", "1 of 5 · …" with a filter on, "2 results" with a search; nothing while there are no active sessions.
+public func sessionsSubtitle(active: Int, waiting: Int, shown: Int, filtered: Bool, searching: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    if searching { return Copy.sessionsResultCount(count: shown, bundle: bundle, locale: locale) }
+    if active == 0 { return "" }
+    if filtered == false {
+        return waiting == 0
+            ? Copy.sessionsSubtitleActive(active: active, bundle: bundle, locale: locale)
+            : Copy.sessionsSubtitleActiveWaiting(active: active, waiting: waiting, bundle: bundle, locale: locale)
+    }
+    return waiting == 0
+        ? Copy.sessionsSubtitleFiltered(shown: shown, active: active, bundle: bundle, locale: locale)
+        : Copy.sessionsSubtitleFilteredWaiting(shown: shown, active: active, waiting: waiting, bundle: bundle, locale: locale)
 }
 
 /// A search on the home is one group, "Results": the active matches newest first and then the archived ones newest first.

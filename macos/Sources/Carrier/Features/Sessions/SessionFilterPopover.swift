@@ -85,23 +85,3 @@ struct SessionFilterChips: View {
         }
     }
 }
-
-extension SessionSort {
-    var title: String {
-        switch self {
-        case .host: Copy.sessionSortHost()
-        case .workspace: Copy.sessionSortWorkspace()
-        case .age: Copy.sessionSortAge()
-        case .status: Copy.sessionSortStatus()
-        }
-    }
-
-    var menuTitle: String {
-        switch self {
-        case .host: Copy.sessionSortByHost()
-        case .workspace: Copy.sessionSortByWorkspace()
-        case .age: Copy.sessionSortByAge()
-        case .status: Copy.sessionSortByState()
-        }
-    }
-}

@@ -101,7 +101,7 @@
           "lastActiveAgo": 120000,
           "archived": false,
           "live": true,
-          "fixtureTurn": 8
+          "fixtureTurn": 3600
         },
         {
           "id": "c3000000-0000-4000-8000-000000000007",

@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// What the session waits for, over the message box as on the Mac: the first approval in the order it was asked (a permission with the provider's choices, an `AskUserQuestion`, a plan, which is the permission card with its text as the argument), and a count of the ones behind it.
-/// A run another session started takes nothing from the person (`ConversationModel.takesMessages`), so its approval is shown and not answerable, with the note that says so where the message box would be.
+/// A provider run's approval (`ConversationModel.takesMessages` is false) is the same card, answered the same way: the run waits for it and so does the session that started it.
 /// An answer goes to the host once: the card is disabled until the host answers, so a second tap cannot ask a refusal of what the first one did.
 struct ChatApproval: View {
     let model: ConversationModel
@@ -13,36 +13,17 @@ struct ChatApproval: View {
         let approvals = pendingApprovals(model.rows)
         if let card = approvals.first {
             Group {
-                if model.takesMessages {
-                    answerable(card, behind: approvals.count - 1)
+                if card.questions.isEmpty {
+                    ApprovalCardView(card: card, behind: approvals.count - 1, answer: { approval, choice in send { await model.answer(approval, choice: choice) } }) { ApprovalArgumentView(text: $0) }
                 } else {
-                    readOnly(card)
+                    QuestionCardView(card: card, behind: approvals.count - 1) { approval, choice, answers in send { await model.answer(approval, choice: choice, answers: answers) } }
+                        .id(card.approvalId)
                 }
             }
+            .disabled(sending)
+            .opacity(sending ? 0.6 : 1)
             .padding(.horizontal, Tokens.Space.s12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
-    }
-
-    @ViewBuilder private func answerable(_ card: ApprovalCard, behind: Int) -> some View {
-        Group {
-            if card.questions.isEmpty {
-                ApprovalCardView(card: card, behind: behind, answer: { approval, choice in send { await model.answer(approval, choice: choice) } }) { ApprovalArgumentView(text: $0) }
-            } else {
-                QuestionCardView(card: card, behind: behind) { approval, choice, answers in send { await model.answer(approval, choice: choice, answers: answers) } }
-                    .id(card.approvalId)
-            }
-        }
-        .disabled(sending)
-        .opacity(sending ? 0.6 : 1)
-    }
-
-    /// A run's approval: the card with its choices dimmed, or for a question its text and options in a line.
-    @ViewBuilder private func readOnly(_ card: ApprovalCard) -> some View {
-        if let first = card.questions.first {
-            AlertView(.warning, icon: .question, title: first.question, line: first.options.map(\.label).joined(separator: " · "))
-        } else {
-            ApprovalCardView(card: card, behind: 0, answerable: false, answer: { _, _ in }) { ApprovalArgumentView(text: $0) }
         }
     }
 
@@ -77,17 +58,12 @@ struct ApprovalArgumentView: View {
     }
 }
 
-/// Where the message box would be in a run: it takes nothing from the person.
+/// Where the message box would be in a run: it takes nothing from the person but the answer to what it asks, which is the card above. The way back is the session that started it.
 struct RunReadOnlyNote: View {
+    let back: () -> Void
+
     var body: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            Glyph(.lock, size: 14).foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(Copy.chatRunReadOnly()).scaledFont(14).foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Tokens.Space.s14).frame(minHeight: 44)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).fill(Color(.secondarySystemBackground)))
-        .padding(.horizontal, Tokens.Space.s12)
-        .accessibilityElement(children: .combine)
+        AlertView(icon: .lock, title: Copy.chatRunReadOnly(), action: (Copy.chatSubagentBackToChat(), back), actionIcon: .chevronLeft)
+            .padding(.horizontal, Tokens.Space.s12)
     }
 }

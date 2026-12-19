@@ -4,7 +4,7 @@ import Testing
 @testable import CarrierCore
 
 // The approvals answered from the phone, on the fixture servers of the iPhone app (`ios/Carrier/Fixtures/hosts.json`) read through the same connections the app holds: `ConversationModel.answer` is the Mac's own, and the fixture host answers `answer` in memory,
-// so a permission, an `AskUserQuestion` and a plan are answered and the session goes on, and the approval of a run (a session another one started) is not the person's to answer.
+// so a permission, an `AskUserQuestion` and a plan are answered and the session goes on, and the approval of a provider run (a session another one started, which is not in the server's list but in its parent's `children`) is answered like any other.
 
 private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier/Fixtures").path
 
@@ -117,10 +117,49 @@ private final class Readers: @unchecked Sendable {
     #expect(model.refusal != nil && pendingApprovals(model.rows).count == 1)
 }
 
-@MainActor @Test func theApprovalOfARunIsShownAndTheSessionTakesNothingFromThePerson() async throws {
+@MainActor @Test func theApprovalOfARunIsAnsweredLikeAnyOtherAndTheRunGoesOn() async throws {
     let rig = try Rig()
     defer { rig.stop() }
-    let model = try await rig.conversation("Check the auth migration (a run)")
-    #expect(model.parentId == "c3000000-0000-4000-8000-000000000006" && model.takesMessages == false)
-    #expect(pendingApprovals(model.rows).count == 1)
+    let parent = "c3000000-0000-4000-8000-000000000006"
+    // the run is no row of the server's list: its parent says it waits for the person, and the person finds it there
+    let all = AllSessions(connections: rig.hosts)
+    #expect(await until { all.active.contains { $0.title == "FoldCard unification" } })
+    #expect(all.active.contains { $0.title == "Check the auth migration (a run)" } == false)
+    let studio = try #require(rig.hosts.connections.first { $0.name == "Mac Studio" })
+    let waiting = HandedOverLists(of: parent, in: studio.sessions?.active ?? []).runs.waiting
+    #expect(waiting.map(\.title) == ["Check the auth migration (a run)"])
+    let run = try #require(waiting.first)
+    let list = SessionsList(connections: rig.hosts)
+    list.start(following: all)
+    #expect(await until { list.rows.contains { $0.id == parent } })
+    let host = try #require(list.rows.first { $0.id == parent }).host
+    // the list does not have the run: it is not a session that was deleted, before the host says it is a run and after
+    let model = ConversationModel(hosts: { [hosts = rig.hosts] in hosts.client(for: $0) }, key: SessionKey(host: host, id: run.id), log: { _ in })
+    #expect(list.isGone(model.key) && model.deleted(in: list) == false)
+    await model.poll()
+    #expect(model.parentId == parent && model.takesMessages == false && list.isGone(model.key) && model.deleted(in: list) == false)
+    // the same card as any session's, answered with the provider's choice
+    let card = try #require(pendingApprovals(model.rows).first)
+    await model.answer(card.approvalId, choice: card.choices[0].id)
+    #expect(model.refusal == nil && pendingApprovals(model.rows).isEmpty)
+    #expect(model.rows.contains { if case .decided(_, _, let allow) = $0 { allow } else { false } })
+    // the run goes on, and its parent no longer lists it as waiting
+    #expect(await until { HandedOverLists(of: parent, in: studio.sessions?.active ?? []).runs.waiting.isEmpty })
+    #expect(HandedOverLists(of: parent, in: studio.sessions?.active ?? []).runs.items.map(\.state) == [.working])
+}
+
+@MainActor @Test func aSessionTheListDoesNotHaveIsDeletedOnceTheHostHasAnsweredForItAndIsNotARun() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    let model = try await rig.conversation("Run the integration tests")
+    let all = AllSessions(connections: rig.hosts)
+    let list = SessionsList(connections: rig.hosts)
+    list.start(following: all)
+    #expect(await until { list.rows.contains { $0.key == model.key } })
+    #expect(model.deleted(in: list) == false)
+    // the list stops holding it, and the answered session is judged by it
+    let other = ConversationModel(hosts: { [hosts = rig.hosts] in hosts.client(for: $0) }, key: SessionKey(host: model.key.host, id: "gone"), log: { _ in })
+    #expect(list.isGone(other.key) && other.deleted(in: list) == false, "the host has not answered for it yet")
+    other.answered = true
+    #expect(other.deleted(in: list), "answered, not a run, and the list does not have it")
 }

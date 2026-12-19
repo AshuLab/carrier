@@ -3,7 +3,7 @@ import Foundation
 // What a fixture host (FixtureHosts) answers for a session's conversation, so the phone's chat frame can be walked with no server: `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation`. In memory and small: the
 // point is to see a turn open and end, a message held and sent, a preparation that runs, fails and is tried again, and a session another device deletes.
 // A session of `hosts.json` says what its chat does with the fields of its entry: `state` `working` is a turn that ends after `fixtureTurn` seconds (3 by default) from the first read of it; `preparation` `running` or `failed` is a session being prepared, the failed one
-// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it.
+// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`, a provider run: it is not in the list but in its parent's `children`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it.
 
 final class FixtureChats: @unchecked Sendable {
     private struct Chat {

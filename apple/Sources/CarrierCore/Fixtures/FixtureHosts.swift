@@ -161,6 +161,19 @@ private final class FixtureHostServer: @unchecked Sendable {
 
     private func session(id: String) -> [String: Any]? { lock.withLock { sessions.first { $0["id"] as? String == id } } }
 
+    /// What `list` says: a session with a `parentSessionId` is a provider run and the list leaves it out, as the real host's does; its parent says it in `children`, which wait for the person while the run waits for its answer.
+    private static func listed(_ sessions: [[String: Any]], archived: Bool) -> [[String: Any]] {
+        sessions.filter { ($0["archived"] as? Bool ?? false) == archived && $0["parentSessionId"] == nil }.map { parent in
+            let runs = sessions.filter { $0["parentSessionId"] as? String == parent["id"] as? String }
+            guard runs.isEmpty == false else { return parent }
+            var listed = parent
+            listed["children"] = runs.map { run in
+                ["id": run["id"] ?? "", "agent": run["agent"] ?? "claude", "harness": run["harness"] ?? "claude", "state": run["state"] ?? "idle", "title": run["title"] ?? "", "needsPerson": run["state"] as? String == "waiting_approval"] as [String: Any]
+            }
+            return listed
+        }
+    }
+
     /// Runs `change` under the lock and, when it changed the list, says so to the connections that follow it.
     private func changed(_ change: () -> Bool) {
         let told = lock.withLock { () -> (Int, [NWConnection])? in
@@ -247,7 +260,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                 switch command {
                 case "list":
                     let archived = request["archived"] as? Bool ?? false
-                    let rows = lock.withLock { sessions.filter { ($0["archived"] as? Bool ?? false) == archived } }
+                    let rows = lock.withLock { Self.listed(sessions, archived: archived) }
                     let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "subscribe":

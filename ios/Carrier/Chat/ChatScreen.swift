@@ -41,7 +41,7 @@ struct ChatScreen: View {
         ChatFeedPlaceholder(model: model, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                ChatFooter(model: model, list: list, offers: servers.connections.connection(for: key.host)?.offers, choosingAgent: $choosingAgent, backToList: { dismiss() })
+                ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, backToList: { dismiss() })
                     .environment(\.conversationHeight, paneHeight)
             }
             .overlay(alignment: .top) { CatchingUp(model: model) }

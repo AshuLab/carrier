@@ -32,7 +32,17 @@ struct SessionsScreen: View {
         guard servers.fixtureMode, let title = servers.script.session else { return }
         switch servers.script.folder { case "snoozed": path.append(Folder.snoozed); case "archive": path.append(Folder.archive); default: break }
         for _ in 0..<100 where list.rows.contains(where: { $0.title == title }) == false && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
-        if let row = list.rows.first(where: { $0.title == title }) { path.append(row.key) }
+        guard let row = list.rows.first(where: { $0.title == title }) else { return }
+        path.append(row.key)
+        // `--fixture-run <title>` goes on into that provider run of the session, as the tap on it above the message box does
+        guard let runTitle = servers.script.run, let connection = servers.connections.connection(for: row.host) else { return }
+        for _ in 0..<100 where Task.isCancelled == false {
+            if let run = HandedOverLists(of: row.id, in: connection.sessions?.active ?? []).runs.items.first(where: { $0.title == runTitle }) {
+                path.append(SessionKey(host: row.host, id: run.id))
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }

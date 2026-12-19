@@ -33,9 +33,9 @@ Face ID;
 the empty and error states;
 and last, the permissions, the privacy manifest and an archive ready for TestFlight.
 
-**The chat's feed comes last**, drawn with the pieces the component unification is moving into `CarrierUI` (FoldCard and its family), together with the detail of a step (its output, its diff).
-Its tickets are cut when the Mac's chat draws with those pieces on main: main is merged into the epic branch then, and the feed's tickets are added to this epic.
-Until then the chat screen has the frame and the approvals, and the feed area says the feed is coming.
+**The chat's feed comes last**, drawn with the pieces the component unification moved into `CarrierUI` (FoldCard and its family), together with the detail of a step (its output, its diff).
+That unification is on main and merged into the epic branch; the views that assemble the feed (a run of work, its steps, a hand over, a preparation, a cut) move from the Mac into `CarrierUI`, so both apps draw the same ones.
+The text of a message is the one part with a side for each platform: `CarrierCore` already parses the markdown, the Mac lays it out with AppKit and the iPhone with UIKit.
 
 What makes the phone a client is already in `CarrierCore` (the WebSocket transport, the sessions and engine requests, the session state); what the phone adds that is not a view (the list of servers, the server code's link, the protocol check, the lock) goes into `CarrierCore` too, where it is tested on both platforms; the views are SwiftUI in `ios/` and in `CarrierUI` when the Mac could use them too.
 The app has a fixture mode like the Mac's `--fixture`, on `CarrierCore`'s `FixtureServer`, so every area is opened in the simulator with no server.
@@ -57,7 +57,9 @@ Builds go to TestFlight by hand, apart from the release workflow, which keeps bu
 10. Face ID - done when the app locks when it comes back after the time chosen in the Servers view (Require Face ID, after 1 minute by default), its content is covered in the app switcher, Face ID (or the passcode) opens it, it is on by default and the permission is asked the first time it locks - seam: `CarrierCore`'s lock rule (when to lock) in `CarrierCoreTests`; the prompt no tests.
 11. The empty and error states - done when no server, no sessions, no server answers, a different protocol version, and a token asked each show their state from the prototype - no tests: each is a view over a state the earlier stories already test; checked in fixture mode.
 12. Ready for TestFlight - done when the app asks for the camera when Scan code is tapped and nothing at launch, declares Face ID, has the App Transport Security exception it needs, a privacy manifest, `ITSAppUsesNonExemptEncryption = NO`, an icon, and a script archives and exports a signed build that the person uploads to TestFlight - no tests: checked by the archive and by the person's first build on an iPhone.
-13. The chat's feed (cut later) - done when the feed draws with the unification's pieces in `CarrierUI` and a step opens its detail (output, diff) - seam: decided when its tickets are cut.
+13. The chat's feed - done when a session shows its whole conversation: messages with their markdown and code, the answer as it is written, the cuts of the context, older messages read on the way up, and the end in view on opening - seam: `CarrierCore`'s feed rows and windows (already tested for the Mac) and the iPhone's text of a message; the screens no tests.
+14. The agent's work in the feed - done when a run of steps, a hand over, what came back and a preparation draw as on the Mac with the same pieces, the run in progress is live, and a step opens in place with the first lines of its output or its diff - seam: the moved views' logic in `CarrierCore`; the screens no tests.
+15. A step's whole detail - done when See all opens the whole output (numbered, long lines not cut, search inside, copy all) or the whole diff (the file, what it added and removed, sideways scroll) - seam: the search in an output, in `CarrierCore`; the screens no tests.
 
 ## Decisions
 
@@ -77,7 +79,8 @@ Builds go to TestFlight by hand, apart from the release workflow, which keeps bu
 - The app states the lowest protocol it speaks and refuses a server below it with the "different version" state.
 - Each permission is asked when it is needed, never at launch; the local network permission is added only if a real iPhone asks for it.
 - TestFlight by hand: a script makes the signed archive; the upload, App Store Connect and the internal testers are the person's.
-- The feed's ticket is published held (no `solve:refined`, so no run takes it) and is refined when the Mac's chat draws with the unification's pieces on main.
+- On the iPhone a file named in a message is text and not a link, because the app does not read files; a Mermaid diagram shows its code; a quoted reply is shown but not written from the phone.
+- What the Mac shows on hover (copy, the time, the turn's summary) is always there under an answer on the iPhone, and in a long press menu on what the person wrote.
 
 **Lost:**
 
@@ -94,7 +97,7 @@ Builds go to TestFlight by hand, apart from the release workflow, which keeps bu
 ## Out of scope
 
 Notifications and Live Activities, iPad, the App Store and anyone but the person (TestFlight only, internal), a terminal, the engine and epics, Settings of a server (each server is configured on itself), adding a GitHub repository or browsing a folder in a new session, attachments, the list of all the provider runs of a session (only the ones that wait for the person show above its message box), and Handoff or widgets.
-The content inside the chat's feed is designed with the component unification, not here.
+New pieces for the chat's feed: it draws the ones the component unification left in `CarrierUI`.
 The locale mix-up of formatted strings under parallel iOS tests (#2029) is its own issue.
 
 ## Open questions

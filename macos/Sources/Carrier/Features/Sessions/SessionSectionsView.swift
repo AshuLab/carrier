@@ -120,7 +120,7 @@ struct ResultCardView: View {
 
     var body: some View {
         var fold = FoldCard(
-            label: resultAccessibilityLabel(card, open: open), open: open, foldable: card.hasDetails, toggle: toggle,
+            label: resultAccessibilityLabel(card), open: open, foldable: card.hasDetails, toggle: toggle,
             status: .mark(icon, tone), summary: verdict.map { "· \($0)" }, alert: alert, title: card.outcome
         ) {
             if let ci = card.ci { EvidenceBlock(text: ci.evidence) }

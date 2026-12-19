@@ -36,15 +36,12 @@ struct PreparationGroupView: View {
     private var key: String { current?.id ?? "" }
 
     var body: some View {
-        if group.live {
-            TickingTimeline(every: 1) { context in
-                card(elapsed: context.date.timeIntervalSince(since))
-            }
-            .onChange(of: key, initial: true) { since = Date() }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
-        } else {
-            card(elapsed: 0)
+        // one view for every state, so the card that ends does not start over: it folds where it stood (the clock only ticks while it goes)
+        TickingTimeline(every: group.live ? 1 : 3600) { context in
+            card(elapsed: group.live ? context.date.timeIntervalSince(since) : 0)
         }
+        .onChange(of: key, initial: true) { since = Date() }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
     }
 
     /// One card for every state: open and with a Cancel while the preparation goes, open with the reason when it could not be done, and one line that opens to
@@ -73,7 +70,14 @@ struct PreparationGroupView: View {
                     .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
             }
         }
-        return card.foldFooter { notices(elapsed: elapsed) }
+        // a footer only when there is something in it: an empty one still leaves its margin under the line
+        return hasNotices(elapsed: elapsed) ? card.foldFooter { notices(elapsed: elapsed) } : card
+    }
+
+    private func hasNotices(elapsed: TimeInterval) -> Bool {
+        let slow = group.live && current.map { stepSlow($0.step, $0.status, elapsed: elapsed) } == true
+        let stopped = couldNot && steps.contains(where: { $0.reason != nil }) == false
+        return slow || stopped || refusal != nil || (failed && group.live)
     }
 
     /// Under the rows: the amber notice when the agent is slow, why it stopped, what the host refused, and Try again.

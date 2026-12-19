@@ -28,6 +28,8 @@ public struct FoldCardRow<Detail: View>: View {
     let spoken: String?
     let detail: Detail
     private var subject: AnyView?
+    private var rowAction: (name: String, perform: () -> Void)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         _ kind: Kind,
@@ -43,6 +45,9 @@ public struct FoldCardRow<Detail: View>: View {
         (self.open, self.toggle, self.spoken, self.detail) = (open, toggle, spoken, detail())
     }
 
+    /// A named action of the row for VoiceOver (Open session), for what a link inside it does.
+    public func foldRowAction(_ name: String, perform: @escaping () -> Void) -> Self { var copy = self; copy.rowAction = (name, perform); return copy }
+
     /// In the place of what a call is on: a link, when the subject is a session.
     public func foldRowSubject<V: View>(@ViewBuilder _ view: () -> V) -> Self { var copy = self; copy.subject = AnyView(view()); return copy }
 
@@ -50,7 +55,7 @@ public struct FoldCardRow<Detail: View>: View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             row
             if Detail.self != EmptyView.self {
-                Unfold(open: open) { detail.padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6) }
+                Unfold(open: open) { VStack(alignment: .leading, spacing: Tokens.Space.none) { detail }.padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6) }
             }
         }
     }
@@ -58,13 +63,14 @@ public struct FoldCardRow<Detail: View>: View {
     /// A row that opens is a button, but a thought is the one whose words can be selected, so it takes the tap and says it is a button.
     @ViewBuilder private var row: some View {
         if let toggle {
-            let flip = { withAnimation(.smooth(duration: 0.3), toggle) }
+            let flip = { withAnimation(reduceMotion ? nil : .smooth(duration: 0.3), toggle) }
             if case .thought = kind {
                 line.textSelection(.enabled).onTapGesture(perform: flip)
                     .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).modifier(Said(spoken: spoken))
             } else {
                 Button(action: flip) { line }.buttonStyle(.plain)
                     .modifier(Said(spoken: spoken))
+                    .modifier(Acting(action: rowAction))
                     .accessibilityValue(Detail.self == EmptyView.self ? "" : (open ? Copy.chatReachOpened() : Copy.chatReachFolded()))
             }
         } else {
@@ -102,12 +108,14 @@ public struct FoldCardRow<Detail: View>: View {
         }
     }
 
-    private static var height: CGFloat { 26 }
+    private static var height: CGFloat { FoldMetrics.row }
+    private static var resultColumn: CGFloat { 44 }
 
     /// What is at the right of a row: its result, and the chevron in the same column as the card's own.
     private var tail: some View {
         HStack(spacing: Tokens.Space.s8) {
-            if let result { Text(result).scaledFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1).fixedSize() }
+            // the column is there before the result is, so the words are cut at the same place whether or not it shows
+            Text(result ?? "").scaledFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1).fixedSize().frame(minWidth: Self.resultColumn, alignment: .trailing)
             CardChevron(open: open).opacity(toggle != nil && Detail.self != EmptyView.self ? 1 : 0)
         }
     }
@@ -144,5 +152,14 @@ private struct Said: ViewModifier {
 
     @ViewBuilder func body(content: Content) -> some View {
         if let spoken { content.accessibilityLabel(spoken) } else { content }
+    }
+}
+
+/// The one named action a row has, for VoiceOver.
+private struct Acting: ViewModifier {
+    let action: (name: String, perform: () -> Void)?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let action { content.accessibilityAction(named: action.name, action.perform) } else { content }
     }
 }

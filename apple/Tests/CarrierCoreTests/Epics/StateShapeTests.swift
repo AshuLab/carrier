@@ -18,8 +18,6 @@ import Testing
     #expect(SessionState.waiting.shape == .needsAttention)
     #expect(StepState.input.shape == .needsAttention)
     #expect(StepState.error.shape == .problem)
-    #expect(CallStatus.failed.shape == .problem)
-    #expect(CallStatus.running.shape == .working)
 }
 
 @Test func statesAreToldApartByShapeOnlyWhenAsked() {

@@ -48,14 +48,14 @@ struct CallRowView: View {
             spoken: spoken(subject: subject, result: result), open: open, toggle: { flip(key, in: $flipped) }
         ) { CallDetailView(call: call) }
         if let title, let id = sessionId {
-            row = row.foldRowSubject {
+            row = row.foldRowAction(Copy.chatReferenceOpen()) { actions.open(id) }.foldRowSubject {
                 Button { actions.open(id) } label: { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
                     .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         // the link inside the row is not an element of its own: opening the session is a named action of the row
-        return row.accessibilityActions { if let id = sessionId { Button(Copy.chatReferenceOpen()) { actions.open(id) } } }
+        return row
     }
 
     /// The row as it is spoken: a call with no subject (a list of sessions) does not leave a gap before the comma.

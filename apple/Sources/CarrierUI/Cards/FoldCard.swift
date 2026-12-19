@@ -2,7 +2,7 @@ import CarrierCore
 import SwiftUI
 
 /// A card of the feed made of one 30 pt line that folds and opens what is under it: the tool group, a delegation, the preparation of a session, a
-/// result. It is a `.workCard()`; the line is the whole button; the content comes in as `.reveal`.
+/// result. It is a `.workCard()`; the line is the whole button; the content comes in with `Unfold`.
 ///
 /// The line has its parts in a fixed order, so that no card draws them its own way: the lead (`status`), the title, an accessory (avatars, a badge), the
 /// summary ("8 steps"), the alert ("1 failed", in red), then at the right either the time or a `foldTrailing` view (a Cancel button) and the chevron.
@@ -99,15 +99,17 @@ public struct FoldCard<Content: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             HStack(spacing: Tokens.Space.s10) {
-                Button(action: toggle) { line }
+                // with nothing to open it is words for VoiceOver, not a dimmed button; it stays a Button for the view's sake, so the line is the same one when the first step arrives
+                Button(action: foldable ? toggle : {}) { line }
                     .buttonStyle(.plain)
-                    .disabled(foldable == false)
+                    .accessibilityRemoveTraits(foldable ? [] : .isButton)
                     .accessibilityLabel(label)
                     .accessibilityValue(foldable ? (open ? Copy.chatReachOpened() : Copy.chatReachFolded()) : "")
                 if let action { action }
             }
             Unfold(open: open) {
-                content.padding(.bottom, footer == nil ? Tokens.Space.s8 : Tokens.Space.none)
+                // the rows are one block, whatever the caller put in `content` (a layout places only the first child it is given)
+                VStack(alignment: .leading, spacing: Tokens.Space.none) { content }.padding(.bottom, footer == nil ? Tokens.Space.s8 : Tokens.Space.none)
             }
             if let footer { footer.padding(.bottom, Tokens.Space.s8) }
         }
@@ -134,7 +136,7 @@ public struct FoldCard<Content: View>: View {
             .fixedSize()
         }
         .scaledFont(12, weight: .medium).monospacedDigit()
-        .frame(height: 30)
+        .frame(height: FoldMetrics.line)
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: titleKey)
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: lead)

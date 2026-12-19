@@ -15672,14 +15672,6 @@ public enum Copy {
         String(localized: "logCiOther \(verdict)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func logResultOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "logResultOpen", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func logResultClosed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "logResultClosed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func choiceWorkInBase(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceWorkInBase", bundle: bundle ?? carrierResources, locale: locale)
     }

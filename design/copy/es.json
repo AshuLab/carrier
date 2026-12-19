@@ -4115,8 +4115,6 @@
   "logCiPassed": "CI correcta",
   "logCiAbsent": "Sin CI",
   "logCiOther": "CI {verdict}",
-  "logResultOpen": "abierto",
-  "logResultClosed": "cerrado",
   "choiceWorkInBase": "La carpeta base",
   "choiceWorkInWorktree": "Un worktree nuevo",
   "choiceSchemeSystem": "Sistema",

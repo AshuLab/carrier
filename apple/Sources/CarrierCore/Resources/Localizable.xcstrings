@@ -38793,40 +38793,6 @@
         }
       }
     },
-    "logResultClosed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "closed"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cerrado"
-          }
-        }
-      }
-    },
-    "logResultOpen": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "open"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "abierto"
-          }
-        }
-      }
-    },
     "logSpokenHours %lld": {
       "extractionState": "manual",
       "localizations": {

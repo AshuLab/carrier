@@ -2287,6 +2287,25 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     #expect(model.hasOlder == false && host.tails.count == 1)
 }
 
+@MainActor @Test func olderEventsThatFailedToReadAreNotAskedAgainUntilTheirPauseHasPassed() async throws {
+    let host = ScriptedHost()
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    #expect(model.hasOlder)
+    let asked = host.tails.count
+    host.failing = ControlError.closed
+    #expect(await model.loadOlder() == false && host.tails.count == asked + 1)
+    // the feed asks again at each tick of the scroll: the host is not
+    for _ in 0..<5 { #expect(await model.loadOlder() == false) }
+    #expect(host.tails.count == asked + 1)
+    // after the pause it is asked again, and a read that works goes through
+    model.holds.olderPause = .milliseconds(20)
+    try await Task.sleep(for: .milliseconds(40))
+    host.failing = nil
+    #expect(await model.loadOlder() && host.tails.count == asked + 2)
+}
+
 @MainActor @Test func aCacheOfAnotherDatabaseIsDroppedAndTheSessionOpensAsOneNeverSeen() async throws {
     let root = cacheFolder()
     defer { try? FileManager.default.removeItem(at: root) }

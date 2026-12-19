@@ -180,9 +180,13 @@ public enum ModelState: Equatable, Sendable {
 
     /// What the volume that holds `url` has free for the person's use, from the nearest folder that exists.
     public nonisolated static func availableBytes(at url: URL) -> Int64? {
+        #if os(macOS) // macOS only: speech models are downloaded on the Mac; the iPhone app asks the disk nothing, so its privacy manifest declares no disk-space API
         var folder = url
         while FileManager.default.fileExists(atPath: folder.path) == false, folder.pathComponents.count > 1 { folder = folder.deletingLastPathComponent() }
         return (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+        #else
+        return nil
+        #endif
     }
 
     private func progressed(_ id: String, _ fraction: Double) {

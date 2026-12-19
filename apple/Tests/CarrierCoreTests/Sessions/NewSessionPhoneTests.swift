@@ -121,3 +121,27 @@ private final class Readers: @unchecked Sendable {
     #expect(draft.refusal?.shown(bundle: english.bundle, locale: english.locale).contains("cannot be read") == true)
     #expect(draft.text == "Fix the invoice rounding" && draft.sending == false)
 }
+
+@MainActor @Test func aMessageKeptByThePickerStartsTheNextDraftOnceAndWhateverTheyLeftEmptyKeepsNothing() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let billing = try rig.project("billing", on: "Work Mac")
+    // the person went back from the write screen, or a cancelled preparation lost its project: the words go to the project picked next, on whichever server
+    rig.picker.keep("Check why the feed jumps")
+    let first = try #require(rig.picker.draft(for: billing))
+    await first.load()
+    #expect(first.text == "Check why the feed jumps")
+    // handed over once: another draft starts clean
+    let second = try #require(rig.picker.draft(for: carrier))
+    await second.load()
+    #expect(second.text == "")
+    // a message erased down to nothing is nothing to keep
+    rig.picker.keep("first")
+    rig.picker.keep("  \n")
+    let third = try #require(rig.picker.draft(for: carrier))
+    await third.load()
+    #expect(third.text == "")
+}

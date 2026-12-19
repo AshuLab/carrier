@@ -246,9 +246,13 @@ private actor Gate {
     #expect(ModelDownloadFailure(DictationFailure("boom")) == nil)
 }
 
-@Test func theFreeSpaceIsReadFromTheNearestFolderThatExists() throws {
+@Test func theFreeSpaceIsReadFromTheNearestFolderThatExistsOnTheMacAndAskedOfNobodyOnThePhone() throws {
     let missing = FileManager.default.temporaryDirectory.appending(path: "carrier-nothing-\(UUID().uuidString)/app/models")
+    #if os(macOS)
     #expect(try #require(ModelStore.availableBytes(at: missing)) > 0)
+    #else
+    #expect(ModelStore.availableBytes(at: missing) == nil)
+    #endif
 }
 
 // MARK: in Spanish

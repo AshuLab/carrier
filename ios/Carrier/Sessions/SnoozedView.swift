@@ -42,7 +42,7 @@ struct SnoozedView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .animation(.smooth(duration: 0.25), value: groups.map(\.rows.count))
+            .smoothly(value: groups.map(\.rows.count))
         }
         .navigationTitle(Copy.snoozedTitle())
         .searchable(text: $query, prompt: Copy.sessionsSearch())

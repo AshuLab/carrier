@@ -41,7 +41,7 @@ struct BranchView: View {
         .navigationSubtitle(model.folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: Copy.newSessionBranchSearch())
-        .animation(.smooth(duration: 0.2), value: model.worktree)
+        .smoothly(0.2, value: model.worktree)
     }
 
     // MARK: where

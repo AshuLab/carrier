@@ -39,7 +39,7 @@ private struct Root: View {
     var body: some View {
         Group {
             if onboarding {
-                OnboardingView(servers: servers) { withAnimation(.smooth) { onboarding = false } }
+                OnboardingView(servers: servers) { withSmooth(0.35) { onboarding = false } }
             } else {
                 SessionsScreen(servers: servers)
             }

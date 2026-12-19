@@ -81,6 +81,8 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
 /// notices it pushes; a server that does not answer is not asked.
 @MainActor @Observable public final class NewSessionPicker {
     public var query = ""
+    /// A first message with no project yet (a cancelled preparation gave it back, or the person went back from the write screen): the next draft starts with it.
+    @ObservationIgnored private var kept = ""
     @ObservationIgnored private let connections: HostConnections
     @ObservationIgnored private var models: [String: ProjectsModel] = [:]
     @ObservationIgnored private let log: (String) -> Void
@@ -133,6 +135,9 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     /// Stops following the servers' notices: the picker is closed.
     public func stop() { models.values.forEach { $0.stopFollowing() } }
 
+    /// Keeps `text` for the next project picked while this picker lives; an empty one lets go of what was kept.
+    public func keep(_ text: String) { kept = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : text }
+
     /// The draft of a new session in `project`, on the server it is on: the project chosen as the Mac's `+` of a workspace does, so its agent, where it works and its base branch are what the project says. `load` and `loadOptions` make it ready.
     public func draft(for project: PickerProject) -> NewSessionModel? {
         guard let connection = connections.connection(for: project.host) else { return nil }
@@ -140,6 +145,10 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
             host: connection.client, hostId: connection.id, offers: .shared, ensureHost: { [weak connection] in connection?.reach.answers == true }, log: log,
             defaults: .shared, projects: model(for: connection), bundle: bundle, locale: locale)
         model.start(in: project.row.path, host: connection.id)
+        if kept.isEmpty == false {
+            model.text = kept
+            kept = ""
+        }
         model.opened(from: .sessions)
         return model
     }

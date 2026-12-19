@@ -67,7 +67,7 @@ public struct PreparationGroupView: View {
                     StepRowView(row: row, open: row.openable && folded.contains(row.id) == false, time: group.live && row.id == current?.id && stepTimerShown(row.status, elapsed: elapsed) ? clock(elapsed) : nil) {
                         if folded.remove(row.id) == nil { folded.insert(row.id) }
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
         }
@@ -170,6 +170,7 @@ private struct StepRowView: View {
 private struct CloneProgressBar: View {
     let fraction: Double
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geometry in
@@ -180,6 +181,6 @@ private struct CloneProgressBar: View {
             }
             .clipShape(Capsule())
         }
-        .frame(height: 4).animation(.easeOut(duration: 0.25), value: fraction).accessibilityHidden(true)
+        .frame(height: 4).animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: fraction).accessibilityHidden(true)
     }
 }

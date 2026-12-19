@@ -121,9 +121,9 @@ struct SessionsScreen: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
-        .animation(.smooth(duration: 0.25), value: list.sidebar)
-        .animation(.smooth(duration: 0.25), value: list.found)
-        .animation(.smooth(duration: 0.25), value: list.place)
+        .smoothly(value: list.sidebar)
+        .smoothly(value: list.found)
+        .smoothly(value: list.place)
     }
 
     /// Every server was hidden from Sessions: the list says so, and the way back is the Servers view.
@@ -188,7 +188,7 @@ struct SessionsScreen: View {
     @ViewBuilder private func hostSection(_ section: HostSection, now: Date) -> some View {
         let header = HostHeaderView(
             section: section, color: servers.hostColors[section.host.id],
-            fold: { withAnimation(.smooth(duration: 0.25)) { list.fold(section.id) } },
+            fold: { withSmooth { list.fold(section.id) } },
             reconnect: { Task { await servers.connections.connection(for: section.id)?.check() } },
             viewServer: { openServers(section.id) },
             hide: { list.hide(section.id) })

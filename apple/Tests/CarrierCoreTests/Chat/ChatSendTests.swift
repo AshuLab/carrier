@@ -26,6 +26,10 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     var records = false
     /// Runs when the host has answered an interrupt.
     var afterInterrupt: (() -> Void)?
+    /// Runs in `send` before the host answers: a second tap can come while the first send is on its way.
+    var beforeSend: (() async -> Void)?
+    /// Whether an answer leaves the approval pending in the record, as a round that was already reading when it came does.
+    var staleAnswers = false
     /// Runs in `events` after its reply is built and before it is returned: a poll that is already on its way when something else happens.
     var afterReply: (() async -> Void)?
 
@@ -52,6 +56,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     }
     func send(_ id: String, _ text: String) async throws {
         calls.append("send \(text)")
+        await beforeSend?()
         if let error = refuse["send"] { throw error }
         record("user", text: text)
         state = .working
@@ -68,6 +73,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {
         calls.append("answer \(approval) \(choice)")
         if let error = refuse["answer"] { throw error }
+        if staleAnswers { return }
         pending.remove(approval)
         events.append(ChatEvent(id: events.count + 1, at: 0, kind: "approval_answered", approvalId: approval, choiceId: choice))
         state = .working
@@ -179,6 +185,51 @@ private let asked = ChatEvent(
     host.refuse["answer"] = nil
     await chat.answer("p", choice: "allow")
     #expect(chat.refusal == nil)
+}
+
+@MainActor @Test func anApprovalAnsweredStaysAnsweringWhileItIsStillPendingAndNotWhenItIsGoneOrTheAnswerWasRefused() async {
+    let host = FakeChat()
+    host.events = [asked]
+    host.pending = ["p"]
+    host.state = .waitingApproval
+    let chat = model(host)
+    await chat.poll()
+    #expect(chat.isAnswering("p") == false)
+    // the answer went but the rows still have the card (a round that was running did not read it back)
+    host.staleAnswers = true
+    await chat.answer("p", choice: "allow")
+    #expect(host.calls == ["answer p allow"] && pendingApprovals(chat.rows).count == 1 && chat.isAnswering("p"))
+    // the host records it: the next round has no card, and nothing is waiting any more
+    host.staleAnswers = false
+    await chat.answer("p", choice: "allow")
+    #expect(pendingApprovals(chat.rows).isEmpty && chat.isAnswering("p") == false)
+    // a refused answer leaves the card answerable again
+    let again = model(host)
+    host.events = [asked]
+    host.pending = ["p"]
+    await again.poll()
+    host.refuse["answer"] = ControlError.remote(.words("not pending"))
+    await again.answer("p", choice: "allow")
+    #expect(pendingApprovals(again.rows).count == 1 && again.isAnswering("p") == false)
+}
+
+@MainActor @Test func twoTapsOnTryAgainSendTheRefusedMessageOnce() async {
+    let host = FakeChat()
+    let chat = model(host)
+    host.refuse["send"] = ControlError.remote(.words("This session is closed"))
+    chat.draft = "hello"
+    await chat.submit()
+    #expect(chat.refusedText == "hello")
+    host.refuse["send"] = nil
+    host.beforeSend = { try? await Task.sleep(for: .milliseconds(50)) }
+    async let first: Void = chat.retry()
+    async let second: Void = chat.retry()
+    _ = await (first, second)
+    #expect(host.calls == ["send hello", "send hello"] && chat.refusal == nil)
+    // once it is done a later Try again works as before
+    chat.refusedText = "hello"
+    await chat.retry()
+    #expect(host.calls.count == 3)
 }
 
 // MARK: the real client

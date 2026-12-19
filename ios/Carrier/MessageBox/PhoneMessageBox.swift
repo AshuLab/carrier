@@ -3,14 +3,14 @@ import CarrierUI
 import SwiftUI
 
 /// The iPhone's message box, one piece for the new session and the chat: a field that grows with what is written (up to eight lines, then it scrolls), the chips of what runs the message (`chips`: where it works, which agent) and
-/// the one round button at the right: send, a spinner while the message is on its way, or stop while a turn is open (`running`). It is the layer of controls, so it is glass; it sits at the foot of its screen, over the keyboard when it is up.
+/// the one round button at the right: send, a spinner while the message is on its way, or stop while a turn is open (`running`) and nothing is written. It is the layer of controls, so it is glass; it sits at the foot of its screen, over the keyboard when it is up.
 /// The words it says and what the chips open are the caller's: the box owns the field and the button.
 struct PhoneMessageBox<Chips: View>: View {
     @Binding var text: String
     let placeholder: String
     /// The message can be sent now (words, a place, an agent); the button is off otherwise.
     let canSend: Bool
-    /// A turn is open: the button stops it, and the box stays open for the next message.
+    /// A turn is open: with nothing written the button stops it, and with a message written it sends (the model holds it until the turn ends); the box stays open for the next message.
     var running = false
     /// The message is on its way: the button turns, and a second tap does nothing.
     var sending = false
@@ -42,7 +42,7 @@ struct PhoneMessageBox<Chips: View>: View {
     }
 
     @ViewBuilder private var button: some View {
-        if running {
+        if running, canSend == false {
             Button(action: stop) { round(systemImage: "stop.fill", on: true) }
                 .accessibilityLabel(Copy.phoneMessageStop())
         } else if sending {
@@ -51,6 +51,8 @@ struct PhoneMessageBox<Chips: View>: View {
             Button(action: send) { round(systemImage: "arrow.up", on: canSend) }
                 .disabled(canSend == false)
                 .accessibilityLabel(Copy.newSessionSend())
+                // while a turn is open the message is held, and says so
+                .accessibilityHint(running ? Copy.phoneChatQueued() : "")
         }
     }
 

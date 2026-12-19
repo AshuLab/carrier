@@ -55,14 +55,15 @@ struct HostHeaderView: View {
                 Button(action: viewServer) { Label(Copy.phoneHostViewServer(), systemImage: "server.rack") }
                 Button(action: hide) { Label(Copy.phoneHostHide(), systemImage: "eye.slash") }
             } label: {
-                Glyph(.dots, size: 16).foregroundStyle(.secondary).frame(width: 36, height: 36).contentShape(Rectangle())
+                Glyph(.dots, size: 16).foregroundStyle(.secondary).frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel(Copy.hostMore())
             Button(action: fold) {
-                Glyph(.chevronRight, size: 14).foregroundStyle(.secondary).rotationEffect(.degrees(section.folded ? 0 : 90)).frame(width: 28, height: 36).contentShape(Rectangle())
+                Glyph(.chevronRight, size: 14).foregroundStyle(.secondary).rotationEffect(.degrees(section.folded ? 0 : 90)).frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(section.folded ? Copy.hostUnfold(name: host.name) : Copy.hostFold(name: host.name))
+            // the name's own button folds the same: one stop for VoiceOver, the chevron is for the finger
+            .accessibilityHidden(true)
         }
         .textCase(nil)
         .foregroundStyle(.primary)

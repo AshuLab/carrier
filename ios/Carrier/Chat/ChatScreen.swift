@@ -13,6 +13,8 @@ struct ChatScreen: View {
     @State private var choosingAgent = false
     /// The height of the conversation's pane, for the card over the message box to leave the box room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
+    /// The height of the whole screen of the chat, under what covers it included (`chatHeight`).
+    @State private var screenHeight: CGFloat = 0
     @State private var cancelled: CancelledPlan?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openStep) private var openStep
@@ -43,8 +45,9 @@ struct ChatScreen: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
-                    .environment(\.conversationHeight, paneHeight)
+                    .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
             .overlay(alignment: .top) { CatchingUp(model: model) }
             .modifier(ChatHeader(key: key, list: list, model: model))
             .navigationBarTitleDisplayMode(.inline)
@@ -55,6 +58,9 @@ struct ChatScreen: View {
                 list.open(key)
                 if servers.fixtureMode, servers.script.chatAgentSheet { choosingAgent = true }
                 if servers.fixtureMode, let draft = servers.script.chatDraft { model.draft = draft.replacingOccurrences(of: "\\n", with: "\n") }
+                // the person's first message shows while the host prepares the session, until it records it
+                if let first = servers.takeFirstMessage(of: key) { model.show(firstMessage: first) }
+                if servers.fixtureMode, servers.script.chatHostDown { servers.stopFixtureHosts() }
                 async let played: Void = playFixture()
                 await model.run()
                 await played

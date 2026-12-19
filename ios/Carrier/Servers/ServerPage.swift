@@ -75,7 +75,7 @@ struct ServerPage: View {
         case .needsToken:
             Section { TokenCard(record: record) }.listRowBackground(Color.clear)
         case .needsUpdate(let match):
-            let info: ServerInfo? = if case .differentVersion(_, let said)? = connection.versionCheck ?? checks.latest[connection.id] { said } else { nil }
+            let info: ServerInfo? = if case .differentVersion(_, let said)? = checks.latest[connection.id] { said } else { nil }
             Section { VersionNeededCard(name: record.name, match: match, info: info) }.listRowBackground(Color.clear)
         default:
             EmptyView()

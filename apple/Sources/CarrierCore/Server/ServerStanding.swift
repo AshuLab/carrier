@@ -25,12 +25,13 @@ public enum ServerStanding: Equatable, Sendable {
         case .unreachable: self = .notAnswering(since: since())
         case .refused: self = .needsToken
         case .sessionsDown: self = .sessionsDown
+        case .differentVersion(let match): self = .needsUpdate(match)
         }
     }
 
-    /// The standing of a connection: its reach, with the look at its `/info` that made the connection refuse to talk to the server (`HostConnection.versionCheck`) before `check`, the one a screen made.
+    /// The standing of a connection: its reach (a hello on another protocol is `.needsUpdate` there), and the look a screen made at its `/info`.
     @MainActor public init(of connection: HostConnection, check: ServerCheck? = nil) {
-        self.init(reach: connection.reach, check: connection.versionCheck ?? check, since: connection.answeredAt)
+        self.init(reach: connection.reach, check: check, since: connection.answeredAt)
     }
 
     /// Something the person has to do or wait for: the line is drawn as a warning and not as a fact.
@@ -59,7 +60,7 @@ public enum ServerStanding: Equatable, Sendable {
 }
 
 /// A look at the server `record` is, with the token the Keychain keeps for it: what the Servers view and a server's page read its protocol and Carrier version from.
-public func checkServer(_ record: ServerRecord, registry: ServerRegistry = .shared, timeout: TimeInterval = 5) async -> ServerCheck {
+public func checkServer(_ record: ServerRecord, registry: ServerRegistry = .shared) async -> ServerCheck {
     guard case .webSocket(_, let token) = registry.address(of: record, for: .sessions) else { return .noAnswer }
-    return await checkServer(record.url, token: token, timeout: timeout)
+    return await checkServer(record.url, token: token)
 }

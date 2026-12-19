@@ -51,20 +51,6 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     return false
 }
 
-/// What the look at `/info` answers, in the test's hands.
-private final class Looking: @unchecked Sendable {
-    private let lock = NSLock()
-    private var found: ServerCheck
-    private var looks = 0
-    init(_ found: ServerCheck) { self.found = found }
-    func set(_ next: ServerCheck) { lock.withLock { found = next } }
-    var count: Int { lock.withLock { looks } }
-    func look() -> ServerCheck { lock.withLock { looks += 1; return found } }
-}
-
-private let labOlder = ServerCheck.differentVersion(.carrierOlder, ServerInfo(protocolVersion: 1, serverId: "lab", version: "0.29.0"))
-private let labCurrent = ServerCheck.answered(ServerInfo(protocolVersion: 2, serverId: "lab", version: "0.33.0"))
-
 @MainActor private func ids(_ connection: HostConnection) -> [String] { (connection.sessions?.active ?? []).map(\.id) }
 
 @MainActor private func add(_ registry: ServerRegistry, _ server: RemoteHostServer, name: String = "Casa") throws -> ServerRecord {
@@ -201,51 +187,52 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     #expect(casa.isHidden == false)
 }
 
-// A server on a protocol the app does not speak is not talked to (the iPhone looks at its /info first).
+// A server on a protocol the app does not speak is refused at its hello: nothing is asked of it, and no `/info` is read.
 
-@MainActor @Test func aServerOnAnotherProtocolIsNeverTalkedToAndOneThatWasUpdatedIsReadAfterReconnect() async throws {
-    let server = try RemoteHostServer(.serving(version: "0.29.0"), sessions: ["lab-a"])
+@MainActor @Test(arguments: [(1, ProtocolMatch.carrierOlder), (3, ProtocolMatch.appOlder)])
+func aServerOnAnotherProtocolIsRefusedAtItsHelloAndAsksNothingMore(protocolVersion: Int, match: ProtocolMatch) async throws {
+    let server = try RemoteHostServer(.serving(version: "0.29.0"), sessions: ["lab-a"], protocolVersion: protocolVersion)
     defer { server.stop() }
+    let front = try FixtureGate(behind: server.port, token: nil, serverId: "lab")
+    defer { front.stop() }
     let registry = registry()
     let hosts = connections(registry)
-    let looking = Looking(labOlder)
-    hosts.gate = { _ in looking.look() }
-    let record = try add(registry, server, name: "lab")
+    let record = try registry.add(name: "lab", address: "ws://127.0.0.1:\(front.port)", token: "")
     hosts.start()
     defer { hosts.stop() }
     let lab = try #require(hosts.connection(for: record.id.uuidString))
-    #expect(await until { lab.versionCheck == labOlder })
-    // the standing and the label say why, and nothing was opened: no WebSocket, no list
-    #expect(ServerStanding(of: lab) == .needsUpdate(.carrierOlder))
-    #expect(AllSessions(connections: hosts).labels.last?.problem == .needsUpdate(.carrierOlder))
-    #expect(AllSessions(connections: hosts).labels.last?.status == .notAnswering)
-    await lab.check()
+    #expect(await until { lab.reach == .differentVersion(match) })
+    // the standing and the label say which side to update, and the host stays out of the sessions
+    #expect(lab.versionCheck == .differentVersion(match, nil))
+    #expect(ServerStanding(of: lab) == .needsUpdate(match))
+    let all = AllSessions(connections: hosts)
+    #expect(all.labels.last?.problem == .needsUpdate(match) && all.labels.last?.status == .notAnswering)
+    #expect(all.active.isEmpty && lab.sessions?.active.isEmpty == true)
     hosts.refreshSessions()
+    await lab.check()
     try await Task.sleep(for: .milliseconds(150))
-    #expect(server.accepted == 0 && server.asks("list") == 0 && lab.sessions == nil && lab.reach == .reading)
-    // updated since: Reconnect looks again and reads from the start
-    looking.set(labCurrent)
+    #expect(server.asks("list") == 0 && lab.reach == .differentVersion(match) && front.infoAsked == 0)
+    // updated since: Reconnect reads it from the hello on
+    server.set(protocolVersion: 2)
     await lab.check()
     #expect(await until { lab.versionCheck == nil && ids(lab) == ["lab-a"] })
-    #expect(lab.reach == .connected(version: "0.29.0"))
+    #expect(lab.reach == .connected(version: "0.29.0") && front.infoAsked == 0)
 }
 
-@MainActor @Test func aServerThatAnswersTheLookWithAnythingElseIsTalkedToAsBefore() async throws {
+@MainActor @Test func aServerOnTheProtocolOfTheAppIsReadWithNoLookAtItsInfo() async throws {
     let server = try RemoteHostServer(.serving(version: "0.33.0"), sessions: ["a"])
     defer { server.stop() }
+    let front = try FixtureGate(behind: server.port, token: nil, serverId: "casa")
+    defer { front.stop() }
     let registry = registry()
     let hosts = connections(registry)
-    // the look found a token wanted, nobody, or a good one: reading says what it is, as it always did
-    let looking = Looking(.noAnswer)
-    hosts.gate = { _ in looking.look() }
-    let record = try add(registry, server)
+    let record = try registry.add(name: "Casa", address: "ws://127.0.0.1:\(front.port)", token: "")
     hosts.start()
     defer { hosts.stop() }
     let connection = try #require(hosts.connection(for: record.id.uuidString))
-    #expect(await until { ids(connection) == ["a"] })
-    #expect(connection.versionCheck == nil && looking.count >= 1)
-    // This Mac is never looked at: its server ships with the app
-    #expect(hosts.thisMac.versionCheck == nil)
+    #expect(await until { ids(connection) == ["a"] && connection.reach == .connected(version: "0.33.0") })
+    await connection.check()
+    #expect(connection.versionCheck == nil && front.infoAsked == 0)
 }
 
 @MainActor @Test func aServerThatWantsATokenSaysSoInItsLabelAndOneThatDoesNotAnswerDoesNot() async throws {

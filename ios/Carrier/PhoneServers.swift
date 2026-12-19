@@ -20,8 +20,6 @@ import Observation
 
     init() {
         let registry = ServerRegistry.shared
-        // a server on a protocol the app does not speak is looked at before it is talked to, and is not talked to (`HostConnection.versionCheck`); the look is short, so one that does not answer is told soon
-        connections.gate = { await checkServer($0, timeout: 3) }
         guard fixtureMode else {
             let places = CarrierPlaces(folder: URL.applicationSupportDirectory.appendingPathComponent("Carrier").path)
             registry.use(file: StateFile(fileURL: URL(fileURLWithPath: places.servers), label: "servers"), tokens: KeychainTokenStore(), thisMac: false)

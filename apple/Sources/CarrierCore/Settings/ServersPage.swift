@@ -11,6 +11,16 @@ public enum HostReach: Equatable, Sendable {
     case refused
     /// It answered and is up, but its sessions service is not running.
     case sessionsDown
+    /// It answered its hello with a protocol the app does not speak, and was asked nothing more: `match` says which side to update.
+    case differentVersion(ProtocolMatch)
+
+    /// The host did not answer at all, or answered with a protocol the app does not speak: nothing can be asked of it.
+    public var isSilent: Bool {
+        switch self {
+        case .unreachable, .differentVersion: true
+        default: false
+        }
+    }
 
     /// The host answered its sessions service: a New session can start on it.
     public var answers: Bool {
@@ -24,6 +34,8 @@ public func hostReach(failedWith error: any Error) -> HostReach {
     guard case ControlError.remote(let refusal) = error else { return .unreachable }
     if refusal == .serverUnauthorized { return .refused }
     if refusal == .serverServiceDown { return .sessionsDown }
+    if refusal == .carrierOlder { return .differentVersion(.carrierOlder) }
+    if refusal == .appOlder { return .differentVersion(.appOlder) }
     return .unreachable
 }
 
@@ -35,7 +47,8 @@ public enum HostState: Equatable, Sendable {
 public func hostState(_ reach: HostReach, appVersion: String = "") -> HostState {
     switch reach {
     case .reading: .checking
-    case .unreachable: .unreachable
+    // the Mac's page keeps saying "not answering" for a protocol that differs
+    case .unreachable, .differentVersion: .unreachable
     case .refused: .refused
     case .sessionsDown: .sessionsDown
     case .connected(let version): serverCompatibility(hostVersion: version, appVersion: appVersion) == .older ? .older : .connected

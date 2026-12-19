@@ -89,8 +89,7 @@ public struct HostSessions: Equatable {
             default: nil
             }
             return HostLabel(
-                id: connection.id, name: connection.name, icon: connection.icon, status: connection.versionCheck == nil ? HostLabel.status(reach: connection.reach, stale: held.stale) : .notAnswering,
-                answeredAt: held.answeredAt, hidden: connection.isHidden, problem: problem
+                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt, hidden: connection.isHidden, problem: problem
             )
         }
     }

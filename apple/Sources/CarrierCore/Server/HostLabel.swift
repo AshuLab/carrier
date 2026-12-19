@@ -74,7 +74,7 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
         switch reach {
         case .connected: return .connected
         case .reading: return .reading
-        case .unreachable, .refused, .sessionsDown: return .notAnswering
+        case .unreachable, .refused, .sessionsDown, .differentVersion: return .notAnswering
         }
     }
 }

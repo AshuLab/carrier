@@ -36,11 +36,13 @@ The WebSocket does not survive the background: the app calls `HostConnections.fo
 Screens read each connection's own state and `updates()` and never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
 
 The Servers view (`Servers/`, `ServersView`) lists every connection with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name, address, version or what is wrong, a swipe that removes after a confirmation, the + (`AddServerView`: `ServerStep` with `heading: false` as a full view) and the app's version at the end.
-The state is `CarrierCore`'s `ServerStanding` (the connection's reach, a look at `/info` for a protocol the app does not speak, `HostConnection.answeredAt` for "Not answering · 2 min ago").
+The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
 A server opens `ServerPage`: name, icon and color (`ServerIconColorPicker`, kept as they are tapped), address, how it gets in (a token kept in the Keychain, or "Your device"), Carrier's version and protocol read from `/info` when the page opens, Reconnect, Hide from Sessions and Remove server (its token goes with it).
 Hide from Sessions is `ServerRecord.hidden`, kept in `servers.json` on the device: the server stays connected and listed here, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
 A server that wants a token (401, for example a rotated one) shows `TokenCard` first on its page: the field and Connect, through `ServerEntry.give(token:to:)`, which keeps the token in the Keychain only when the server accepts it and reads the connection again.
-A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to: `PhoneServers` sets `HostConnections.gate`, a look at `/info` that each remote connection makes before it connects, so `HostConnection.versionCheck` keeps it out of the sessions (no WebSocket, no list, no check) until Reconnect or the next foreground finds it updated.
+A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to beyond its hello.
+`ServiceConnection.open` refuses a hello whose protocol `protocolMatch` rejects before anything is asked, so the connection's reach is `HostReach.differentVersion` (`HostConnection.versionCheck`) with no `/info` look and no extra round trip when the app comes back.
+The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Servers view, a server's page) and fills in the versions.
 The Security group of Face ID goes between the servers and the version.
 
 ## Fixture mode

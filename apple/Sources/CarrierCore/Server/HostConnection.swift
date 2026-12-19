@@ -42,11 +42,11 @@ final class HostAddress: Sendable {
     /// What the host says it offers: its chat agents and its accounts with the name and look each has (docs/adr/server/0079). Asked when the host connects, when it says they changed and on a slow safety read;
     /// the last answer stays while the host does not answer, and it is nil until it has. It is what the app draws a session of this host from, never another host's.
     public private(set) var offers: HostOffers?
-    /// The look at the server's `/info` that said its protocol is not one the app speaks (`ServerCheck.differentVersion`), nil otherwise. While it is set the connection talks to nothing of the server:
-    /// no WebSocket, no list, no check, and the screens say "needs an update" and not "not answering".
-    public private(set) var versionCheck: ServerCheck?
-    /// Looks at the server's `/info` before this connection talks to it, so a server on a protocol the app does not speak is never talked to. Nil (the Mac's: its server ships with it, This Mac never) talks at once.
-    @ObservationIgnored var gate: (@Sendable (ServerRecord) async -> ServerCheck)?
+    /// What the server's hello said when its protocol is not one the app speaks (`ServiceConnection.open` refuses it before anything is asked), nil otherwise: the screens say "needs an update" and not "not answering",
+    /// and the connection asks the server nothing but that hello, which is read again at each wait of the reader. No `/info` is read for it: the hello is the first message of the connection that is opened anyway.
+    public var versionCheck: ServerCheck? {
+        if case .differentVersion(let match) = reach { .differentVersion(match, nil) } else { nil }
+    }
     /// The client of this host's sessions service: it talks to this host and no other.
     @ObservationIgnored public let client: SessionsClient
     /// What this host's `usage` last answered: its accounts' limits and its consumption. The context button of a session of this host reads this one and no other host's (docs/adr/server/0080).
@@ -118,7 +118,6 @@ final class HostAddress: Sendable {
         guard reading == nil else { return }
         let client = client
         reading = Task { [weak self] in
-            guard await self?.speaksProtocol() == true else { return }
             for await update in await client.sessionUpdates() {
                 guard let self else { return }
                 await apply(update)
@@ -143,13 +142,6 @@ final class HostAddress: Sendable {
 
     /// Looks at the host again now, showing it as being read meanwhile: what Check again asks. The host answers a list, so this is a real round trip and not the hello kept from before.
     public func check() async {
-        let held = versionCheck != nil
-        guard await speaksProtocol() else { return }
-        // the server was updated since: its sessions are read again from the start
-        if held, started {
-            stop()
-            start()
-        }
         let target = address.current
         if reach.answers { answeredAt = Date() }
         reach = .reading
@@ -161,19 +153,6 @@ final class HostAddress: Sendable {
             askOffers()
         }
         client.refreshSessions(archived: false)
-    }
-
-    /// Whether the server speaks a protocol the app does, by a look at its `/info` (`gate`); one that does not is kept in `versionCheck` and not talked to. A server that does not answer the look is talked to as before: reading says why.
-    private func speaksProtocol() async -> Bool {
-        guard let gate, case .remote(let record) = choice else { return true }
-        let found = await gate(record)
-        guard Task.isCancelled == false else { return false }
-        if case .differentVersion = found {
-            versionCheck = found
-            return false
-        }
-        versionCheck = nil
-        return true
     }
 
     private func look() async -> HostReach {
@@ -192,7 +171,6 @@ final class HostAddress: Sendable {
         address.set(remote: remote)
         addressEpoch += 1
         reach = .reading
-        versionCheck = nil
         sessions = nil
         serverId = nil
         answeredAt = nil

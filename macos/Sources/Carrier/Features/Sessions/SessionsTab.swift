@@ -108,11 +108,14 @@ struct SessionsTabView: View {
                 row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsDeleteAfterDetail(), .delete, off: deleteAgeOffReason(draft), age: $draft.delete, fallback: defaultDeleteAfterDays)
             }
             .problem(failed(.ages))
-            SettingsGroup(id: "scratch-sessions", title: Copy.sessionsSettingsScratch(), footer: scratchFooter) {
-                row(id: "archive-after", Copy.sessionsSettingsArchiveAfter(), Copy.sessionsSettingsScratchArchiveAfterDetail(), .archive, off: nil, first: true, age: $scratchDraft.archive, fallback: defaultScratchArchiveAfterDays, scratch: true)
-                row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsScratchDeleteAfterDetail(), .delete, off: deleteAgeOffReason(scratchDraft), age: $scratchDraft.delete, fallback: defaultScratchDeleteAfterDays, scratch: true)
+            // only for a host that has scratch sessions: an older one's `sessions.json` refuses their keys
+            if HostConnections.shared.thisMacOffersScratch {
+                SettingsGroup(id: "scratch-sessions", title: Copy.sessionsSettingsScratch(), footer: scratchFooter) {
+                    row(id: "archive-after", Copy.sessionsSettingsArchiveAfter(), Copy.sessionsSettingsScratchArchiveAfterDetail(), .archive, off: nil, first: true, age: $scratchDraft.archive, fallback: defaultScratchArchiveAfterDays, scratch: true)
+                    row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsScratchDeleteAfterDetail(), .delete, off: deleteAgeOffReason(scratchDraft), age: $scratchDraft.delete, fallback: defaultScratchDeleteAfterDays, scratch: true)
+                }
+                .problem(failed(.scratchAges))
             }
-            .problem(failed(.scratchAges))
         }
         .task { await load() }
         .onChange(of: draft) { save() }

@@ -50,7 +50,8 @@ struct SettingsSidebar: View {
 
     /// What the search found, under the pages it is in; choosing one opens the page and shows the row.
     @ViewBuilder private var results: some View {
-        let all = settingsResults(query, in: settingsIndex + rolesEntries + providersEntries)
+        let offered = HostConnections.shared.thisMacOffersScratch
+        let all = settingsResults(query, in: settingsIndex + rolesEntries + providersEntries).filter { scratchResultIsListed($0, offered: offered) }
         let hidden = terminalHiddenCauses(style: terminalStyle, integration: terminalIntegration)
         // the rows of a screen that is hidden are not listed, and the list says so
         let found = all.filter { terminalResultIsListed($0, hidden: hidden) }

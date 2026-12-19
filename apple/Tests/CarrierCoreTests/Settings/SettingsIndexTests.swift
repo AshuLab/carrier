@@ -148,3 +148,11 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     }
 }
 
+
+@Test func theScratchGroupIsSearchedForOnlyWhenThisMacsHostHasScratchSessions() {
+    let scratch = englishIndex.filter { $0.page == .sessions && $0.groupID == "scratch-sessions" }
+    #expect(scratch.isEmpty == false)
+    for entry in scratch { #expect(scratchResultIsListed(entry, offered: true) && scratchResultIsListed(entry, offered: false) == false) }
+    // every other place is listed either way
+    for entry in englishIndex where scratch.contains(entry) == false { #expect(scratchResultIsListed(entry, offered: false)) }
+}

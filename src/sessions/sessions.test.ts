@@ -1,5 +1,5 @@
 import { chatInstructions } from './instructions.ts';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -2437,6 +2437,73 @@ describe('a scratch session', () => {
     s.db.update(schemaSessions).set({ folder: elsewhere }).where(eq(schemaSessions.id, session.id)).run();
     await s.sessions.delete({ sessionId: session.id });
     expect(existsSync(join(elsewhere, 'mine.txt'))).toBe(true);
+  });
+
+  test('removes only `sessions/scratch/<its own id>`: a row that points at another scratch folder leaves that folder', async () => {
+    const s = setup();
+    const first = (await s.sessions.openPlan({ plan: scratchPlan() })).session;
+    const second = (await s.sessions.openPlan({ plan: scratchPlan() })).session;
+    await vi.waitFor(() => expect(stepsOf(s, second.id).at(-1)).toBe('message:running'));
+    await vi.waitFor(() => expect(stepsOf(s, first.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: first.id });
+    s.db.update(schemaSessions).set({ folder: join(scratchDir(), second.id) }).where(eq(schemaSessions.id, first.id)).run();
+    await s.sessions.delete({ sessionId: first.id });
+    expect(existsSync(join(scratchDir(), second.id))).toBe(true);
+  });
+
+  test('is never forked, so no second session works in its folder: no turn is marked forkable and a fork is refused', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    s.claude.conversations[0]!.emit({ kind: 'assistant', text: 'Done.' }, { kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' });
+    const ends = () => (s.sessions.events({ sessionId: session.id, limit: 50 }).events as any[]).filter((e) => e.kind === 'turn_end');
+    await vi.waitFor(() => expect(ends()).toHaveLength(1));
+    await new Promise((resolve) => setImmediate(resolve)); // the snapshot is tried and finds nothing to keep
+    expect(ends()[0]).not.toHaveProperty('forkable');
+    await expect(s.sessions.fork({ sessionId: session.id, eventId: ends()[0].id })).rejects.toMatchObject({ code: 'session.fork.notForkable' });
+    expect(sessionIds(s)).toEqual([session.id]);
+  });
+
+  test('its folder is given to no other session: a plan that works in sessions/scratch, or in a path that resolves there, is refused', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const refused = (folder: string) => expect(s.sessions.openPlan({ plan: planFor({ workspace: { kind: 'folder', folder } }) })).rejects.toMatchObject({ code: 'folder.insideCarrier', params: { folder: 'sessions/scratch' } });
+    await refused(join(scratchDir(), session.id));
+    await refused(join(scratchDir(), 'elsewhere', '..', session.id));
+    await refused(scratchDir());
+    expect(sessionIds(s)).toEqual([session.id]);
+  });
+
+  test('a pass removes a folder in sessions/scratch that no session points at, keeps the ones a row points at, unlinks a stray link without following it and goes on past one it cannot remove', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const orphan = join(scratchDir(), 'orphan');
+    mkdirSync(join(orphan, 'deep'), { recursive: true });
+    writeFileSync(join(orphan, 'deep', 'left.txt'), 'x');
+    const target = join(dir, 'link-target');
+    mkdirSync(target);
+    writeFileSync(join(target, 'mine.txt'), 'x');
+    const link = join(scratchDir(), 'link');
+    symlinkSync(target, link);
+    const stuck = join(scratchDir(), 'stuck');
+    mkdirSync(join(stuck, 'locked'), { recursive: true });
+    writeFileSync(join(stuck, 'locked', 'file.txt'), 'x');
+    chmodSync(join(stuck, 'locked'), 0o500); // a read-only folder: the file in it cannot be unlinked
+    try {
+      await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30 });
+      expect(existsSync(orphan)).toBe(false);
+      expect(() => lstatSync(link)).toThrow(); // gone
+      expect(existsSync(join(target, 'mine.txt'))).toBe(true); // what it pointed at is untouched
+      expect(existsSync(join(scratchDir(), session.id))).toBe(true);
+      expect(existsSync(join(stuck, 'locked', 'file.txt'))).toBe(true);
+      expect(errors).toHaveBeenCalled();
+      expect(sessionIds(s)).toEqual([session.id]);
+    } finally {
+      chmodSync(join(stuck, 'locked'), 0o700);
+    }
   });
 
   test('gets its title from the text generator after its first reply', async () => {

@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, readdirSync, realpathSync, rmSync, statSync, unlinkSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 import { hostname, tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ import { type ChatAgent, scratchAges, type SessionsSettings, type WorktreeCleanu
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { SessionsDb } from './db.ts';
-import { checkFolder, checkProjectFolder } from './folder.ts';
+import { checkFolder, checkNewSessionFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff, wakeText } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
@@ -728,9 +728,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const dbId = identity.id;
   // The `turn_end` events whose `forkable` mark waits for a snapshot: `events` holds them back, since a client reads each event once.
   const unmarked = new Set<number>();
-  /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's. */
+  /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's, and none of a scratch session's, whose folder is its own and goes with it (ADR 0105). */
   const forkableEnds = (found: typeof sessions.$inferSelect, ids: number[]) => {
-    if (found.parentSessionId !== null || ids.length === 0) return new Set<number>();
+    if (found.parentSessionId !== null || found.scratch || ids.length === 0) return new Set<number>();
     const turns = db.select({ end: chatTurns.endEventId, snapshot: chatTurns.snapshot, noCommit: chatTurns.noCommit }).from(chatTurns).where(and(eq(chatTurns.sessionId, found.id), inArray(chatTurns.endEventId, ids), eq(chatTurns.outcome, 'ok'), isNotNull(chatTurns.providerTurnId))).all();
     // a worktree needs one whether or not its folder is there (a cleanup may have taken it); any other folder is forked without files when there was nothing to snapshot
     let repository: boolean | undefined;
@@ -1214,6 +1214,29 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return openConversation(launch, { ...args, ...(nativeId !== null && { resume: nativeId }), ...(instructions !== undefined && { instructions }) });
   }
 
+  /** Removes what is in `sessions/scratch` and no row points at: a folder whose delete failed or was cut short by a crash. A link is unlinked, never followed; a failure is logged and the rest go on. */
+  const sweepScratch = () => {
+    const root = sessionsPlacesOf(carrierHome()).scratch;
+    let names: string[];
+    try {
+      names = readdirSync(root);
+    } catch {
+      return; // no scratch session was ever made
+    }
+    const kept = new Set(db.select({ folder: sessions.folder }).from(sessions).all().map((found) => found.folder));
+    for (const name of names) {
+      const path = join(root, name);
+      if (kept.has(path)) continue;
+      try {
+        const found = lstatSync(path);
+        if (found.isSymbolicLink()) unlinkSync(path);
+        else if (found.isDirectory()) rmSync(path, { recursive: true, force: true });
+      } catch (error) {
+        log.error('a leftover scratch folder could not be removed', error, { path });
+      }
+    }
+  };
+
   /** Removes the session with all its events and turns. A live idle session is closed first; a working or waiting one is refused. */
   async function deleteSession({ sessionId }: { sessionId: string }) {
     // marked before the first await, so a resume that comes in meanwhile is refused
@@ -1244,8 +1267,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
           log.error('the folder of a deleted session could not be removed', error, { sessionId: id });
         }
       }
-      // a scratch session's folder goes with it and with whatever it holds, unsaved work too (ADR 0105); only one made under `sessions/scratch`, whatever the row says
-      if (scratch && dirname(folder) === sessionsPlacesOf(carrierHome()).scratch) {
+      // a scratch session's folder goes with it and with whatever it holds, unsaved work too (ADR 0105); only the one made for it, `sessions/scratch/<its id>`, whatever the row says
+      if (scratch && folder === join(sessionsPlacesOf(carrierHome()).scratch, sessionId)) {
         try {
           rmSync(folder, { recursive: true, force: true });
         } catch (error) {
@@ -1624,7 +1647,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const targetOf = (plan: Plan, sessionId: string) => {
     const chosen = listed().find((candidate) => candidate.name === plan.agent);
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${plan.agent}"`, { agent: plan.agent });
-    return { launch: launchOf(chosen), folder: plan.workspace.kind === newProjectKind ? projectFolder(plan.workspace.name) : plan.workspace.kind === 'repo' ? projects.repoFolder(plan.workspace.repo) : plan.workspace.kind === scratchKind ? join(sessionsPlacesOf(carrierHome()).scratch, sessionId) : checkFolder(plan.workspace.folder, carrierHome()) };
+    return { launch: launchOf(chosen), folder: plan.workspace.kind === newProjectKind ? projectFolder(plan.workspace.name) : plan.workspace.kind === 'repo' ? projects.repoFolder(plan.workspace.repo) : plan.workspace.kind === scratchKind ? join(sessionsPlacesOf(carrierHome()).scratch, sessionId) : checkNewSessionFolder(plan.workspace.folder, carrierHome()) };
   };
   /** Runs the steps of a plan in the background. */
   const begin = (sessionId: string, { launch, folder }: ReturnType<typeof targetOf>, plan: Plan) => {
@@ -2941,6 +2964,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      */
     async applyClock(settings: LiveSettings) {
       const { worktreeCleanup } = settings;
+      sweepScratch();
       const now = clock.now();
       for (const found of db.select().from(sessions).where(and(eq(sessions.archived, false), isNull(sessions.parentSessionId))).all()) {
         if (switching.has(found.id)) continue; // a switch is opening its new conversation; the next pass looks again

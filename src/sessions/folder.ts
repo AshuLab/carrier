@@ -32,6 +32,14 @@ export function checkFolder(folder: string, home: string): string {
   return real;
 }
 
+/** `checkFolder` for a folder a new session is asked to work in: never `sessions/scratch` or what is under it, since a scratch folder is its session's alone (ADR 0105). */
+export function checkNewSessionFolder(folder: string, home: string): string {
+  const real = checkFolder(folder, home);
+  const inside = insideCarrier(real, home, (carrier) => [sessionsPlacesOf(carrier).scratch]);
+  if (inside !== undefined) throw new ChatRefused('folder.insideCarrier', `That folder is inside Carrier's own ${inside} folder; a chat never works there`, { folder: inside });
+  return real;
+}
+
 /** The Carrier folder (relative to the home) that `real` lies in, if any. */
 function insideCarrier(real: string, home: string, folders: (home: string) => string[]): string | undefined {
   const realHome = realOfNearest(home);

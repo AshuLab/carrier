@@ -47,12 +47,3 @@ extension StepState {
     }
 }
 
-extension CallStatus {
-    public var shape: StateShape? {
-        switch self {
-        case .running: .working
-        case .failed: .problem
-        case .ok, .stopped: nil
-        }
-    }
-}

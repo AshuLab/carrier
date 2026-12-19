@@ -12,11 +12,6 @@ public enum LogMetrics {
     public static let nodeGlyph: CGFloat = 10
     public static let gap: CGFloat = 8
 
-    // columns from the trailing edge, reserved on every row
-    public static let durationColumn: CGFloat = 44
-    public static let statusColumn: CGFloat = 14
-    public static let chevronColumn: CGFloat = 10
-
     // heights
     public static let skillRow: CGFloat = 30
 

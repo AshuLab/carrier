@@ -29,17 +29,6 @@ public struct FoldLive: Equatable, Sendable {
 public enum FoldTime {
     case fixed(ms: Int)
     case live((_ now: Int) -> LiveTimer)
-
-    /// The turn's time with the one of what it waits on beside it while that is shorter, or the turn's alone when `since` is nil. A call that has run for
-    /// more than `slowAfterMs` is slow (exactly that is not), and a card says it in amber. Every time is in milliseconds since the epoch.
-    public static func running(since: Int?, turnSince: Int, slowAfterMs: Int? = nil) -> FoldTime {
-        .live { now in
-            let turn = max(0, now - turnSince)
-            guard let since else { return LiveTimer(primaryMs: turn, turnMs: nil, slow: false) }
-            let own = max(0, now - since)
-            return LiveTimer(primaryMs: own, turnMs: turn > own ? turn : nil, slow: slowAfterMs.map { own > $0 } ?? false)
-        }
-    }
 }
 
 /// What the lead of a line shows when a live run has just ended, and for how long what it leaves stays.

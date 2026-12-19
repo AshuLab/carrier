@@ -39,7 +39,7 @@ struct ServersView: View {
                     }
                 }
                 .listRowBackground(Self.card)
-                // the Security group (Face ID) goes here, between the servers and the version
+                SecurityGroup()
                 if servers.fixtureMode {
                     Section { NavigationLink("Showcase (fixture mode)") { Showcase() } }.listRowBackground(Self.card)
                 }

@@ -19198,4 +19198,64 @@ public enum Copy {
     public static func phoneAppVersion(version: String, build: String, os: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAppVersion \(version) \(build) \(os)", bundle: bundle ?? carrierResources, locale: locale)
     }
+
+    public static func phoneSecurityTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSecurityTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockRequire(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockRequire", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockAfter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockAfter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockAfterNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockAfterNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockNoPasscode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockNoPasscode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockDelayImmediately(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockDelayImmediately", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockDelayOneMinute(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockDelayOneMinute", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockDelayFiveMinutes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockDelayFiveMinutes", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockDelayFifteenMinutes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockDelayFifteenMinutes", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockDelayOneHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockDelayOneHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockUnlock(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockUnlock", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockReasonOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockReasonOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneLockReasonTurnOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockReasonTurnOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
 }

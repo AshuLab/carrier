@@ -4975,5 +4975,20 @@
   "phoneUpdateAppLine": "It runs Carrier {version} (protocol {theirs}), newer than this app speaks (up to protocol {highest}). Update the app from TestFlight.",
   "phoneServerTokenTitle": "{name} asks for a token",
   "phoneTokenConnect": "Connect",
-  "phoneAppVersion": "Carrier {version} ({build}) · iOS {os}"
+  "phoneAppVersion": "Carrier {version} ({build}) · iOS {os}",
+  "phoneSecurityTitle": "Security",
+  "phoneLockRequire": "Require Face ID",
+  "phoneLockAfter": "After",
+  "phoneLockAfterNote": "With the app closed or in the background longer than that, it asks for Face ID on return.",
+  "phoneLockNoPasscode": "This iPhone has no passcode, so Carrier cannot lock. Set one in Settings to use this.",
+  "phoneLockDelayImmediately": "Immediately",
+  "phoneLockDelayOneMinute": "1 minute",
+  "phoneLockDelayFiveMinutes": "5 minutes",
+  "phoneLockDelayFifteenMinutes": "15 minutes",
+  "phoneLockDelayOneHour": "1 hour",
+  "phoneLockTitle": "Carrier is locked",
+  "phoneLockLine": "Your servers let you in without a token from this iPhone.",
+  "phoneLockUnlock": "Unlock",
+  "phoneLockReasonOpen": "Open Carrier",
+  "phoneLockReasonTurnOff": "Turn off the lock"
 }

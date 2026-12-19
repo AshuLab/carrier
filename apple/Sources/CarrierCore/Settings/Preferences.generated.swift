@@ -38,6 +38,7 @@ extension WhileWorking: PreferenceValue {}
 extension MessageTimes: PreferenceValue {}
 extension ToolOutputMode: PreferenceValue {}
 extension DiffStyle: PreferenceValue {}
+extension LockDelay: PreferenceValue {}
 extension CleanupServer: PreferenceValue {}
 extension DictationActivation: PreferenceValue {}
 extension DictationWidgetStyle: PreferenceValue {}
@@ -110,6 +111,8 @@ public enum Preference {
     public static let chatOutputLength = PreferenceKey<Int>("chat.outputLength", default: 20)
     public static let chatShowReasoning = PreferenceKey<Bool>("chat.showReasoning", default: true)
     public static let chatConfirmDelete = PreferenceKey<Bool>("chat.confirmDelete", default: true)
+    public static let lockRequire = PreferenceKey<Bool>("lock.require", default: true)
+    public static let lockDelay = PreferenceKey<LockDelay>("lock.delay", default: LockDelay(rawValue: "oneMinute")!)
     public static let newSessionLastHost = PreferenceKey<String>("newSession.lastHost", default: "")
     public static let notifyNeedsYou = PreferenceKey<Bool>("notify.needsYou", default: true)
     public static let notifyReadyForTest = PreferenceKey<Bool>("notify.readyForTest", default: true)
@@ -389,6 +392,8 @@ public enum Preference {
         "chat.outputLength": 20,
         "chat.showReasoning": true,
         "chat.confirmDelete": true,
+        "lock.require": true,
+        "lock.delay": "oneMinute",
         "newSession.lastHost": "",
         "notify.needsYou": true,
         "notify.readyForTest": true,

@@ -3,7 +3,7 @@
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
 It opens on the onboarding with no server and on the sessions screen with one, whose server icon opens the Servers view, and has no tests of its own (its build and the Simulator are the check; what is not a view is tested in `CarrierCoreTests`).
 The only permission it asks for at use is the camera, when Scan code is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings), never at launch.
-Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`) for the lock that is still to come.
+Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`), asked the first time the lock asks (see Lock).
 
 ## Onboarding
 
@@ -43,7 +43,18 @@ A server that wants a token (401, for example a rotated one) shows `TokenCard` f
 A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to beyond its hello.
 `ServiceConnection.open` refuses a hello whose protocol `protocolMatch` rejects before anything is asked, so the connection's reach is `HostReach.differentVersion` (`HostConnection.versionCheck`) with no `/info` look and no extra round trip when the app comes back.
 The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Servers view, a server's page) and fills in the versions.
-The Security group of Face ID goes between the servers and the version.
+The Security group (`SecurityGroup`: Require Face ID and After, with a line under) goes between the servers and the version; turning Require Face ID off asks for Face ID first.
+
+## Lock
+
+`Lock/`: the app locks when it comes back after the time chosen in the Security group (on by default, after 1 minute; `lock.require` and `lock.delay` in `design/preferences.json`, read as `AppPreferences.lockRequired` and `lockDelay`).
+`CarrierCore`'s `LockRule` (the setting, whether the app keeps a server (with none, the onboarding is up and nothing locks), when the app left, now: a cold launch locks, a clock that went back locks) and `LockGate` (what the scene's changes leave: only a return from the *background* can lock, and the automatic ask is spent once, so the scene turning active after the Face ID sheet closed cannot loop) are the tested part; `AppLock` only feeds them the scene's notifications and `LAContext`.
+`AppLock` listens to `UIScene`'s own notifications, not `scenePhase`: they arrive synchronously on leaving, so the cover is up before the app switcher's picture.
+The cover is a window of its own (`LockWindow`, above alerts, opaque, modal for VoiceOver), because a sheet such as the Servers view is not under a SwiftUI overlay; it shows only the mark while the app is away and the title, a line and Unlock while locked, and the root draws nothing while locked.
+The prompt is `LAContext.evaluatePolicy(.deviceOwnerAuthentication)`: Face ID with the passcode as fallback, asked once on return and by the button, never while one is open.
+An iPhone with no passcode cannot ask, so it never locks and the group says so: nobody is shut out.
+In fixture mode the app never locks unless `--fixture-lock` is given (so the other screens' screenshots stay open); `--fixture-lock-hold` also keeps the prompt from opening on its own, to photograph the Locked screen.
+In the Simulator, `xcrun simctl spawn <udid> notifyutil -s com.apple.BiometricKit.enrollmentChanged 1` then `-p` on the same name enrolls Face ID, and `notifyutil -p com.apple.BiometricKit_Sim.pearl.match` (or `.nomatch`) answers the prompt.
 
 ## Fixture mode
 
@@ -96,6 +107,6 @@ The release workflow does not build the iPhone app.
 
 ## Tree
 
-- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Sessions/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces, reached from the Servers view's last row), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Lock/`, `Sessions/`, `Showcase.swift` for fixture mode's showcase of the `CarrierUI` pieces, reached from the Servers view's last row), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

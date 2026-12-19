@@ -101,7 +101,7 @@ import UIKit
     }
 }
 
-/// What fixture mode's launch arguments ask of the step's view, with no tapping (documented in `ios/AGENTS.md`):
+/// What fixture mode's launch arguments ask of the step's view, with no tapping (documented in `docs/ios/chat.md`):
 /// `--fixture-detail <big|long|failed|cut|diff|live>` opens that step of the session "Step detail"; `--fixture-detail-find <text>` writes it in the find bar, `--fixture-detail-next <n>` goes to the next match n times;
 /// `--fixture-detail-line <n>` scrolls to line n; `--fixture-detail-scroll <points a second>` takes the text from its top to its end and back and records the frames; `--fixture-detail-grow` shows a text that grows by itself, like a step that is still writing.
 struct StepFixture {

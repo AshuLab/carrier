@@ -1,6 +1,6 @@
 import XCTest
 
-/// The taps of the iPhone's chat feed, walked on the fixture servers (`--fixture`, see `ios/AGENTS.md`): what the unit tests of `CarrierCore` cannot say, since only the app's own collection view scrolls, selects and opens.
+/// The taps of the iPhone's chat feed, walked on the fixture servers (`--fixture`, see `docs/ios/fixture-mode.md`): what the unit tests of `CarrierCore` cannot say, since only the app's own collection view scrolls, selects and opens.
 /// Each test launches the app on one fixture session and finds what it taps by its label, as VoiceOver does; the one identifier is the feed's own (`feed`). How to run it is in `ios/AGENTS.md` (UI tests).
 @MainActor final class FeedTests: XCTestCase {
     private var app = XCUIApplication()

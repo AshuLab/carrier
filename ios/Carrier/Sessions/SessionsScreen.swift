@@ -15,6 +15,7 @@ struct SessionsScreen: View {
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
+    @Environment(\.openURL) private var openURL
 
     init(servers: PhoneServers) {
         self.servers = servers
@@ -74,26 +75,54 @@ struct SessionsScreen: View {
 
     @ViewBuilder private func content(now: Date) -> some View {
         List {
-            if list.reading {
+            switch list.place {
+            case .reading:
                 Section { ForEach(0..<6, id: \.self) { _ in SkeletonRow() } }
                     .accessibilityLabel(Copy.phoneSessionsReading())
-            } else if searching {
-                results(now: now)
-            } else {
-                browse(now: now)
+            case .everyServerHidden:
+                Section { allHidden }.listRowBackground(Color.clear)
+            default:
+                if searching { results(now: now) } else { browse(now: now) }
             }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
         .animation(.smooth(duration: 0.25), value: list.sidebar)
         .animation(.smooth(duration: 0.25), value: list.found)
+        .animation(.smooth(duration: 0.25), value: list.place)
+    }
+
+    /// Every server was hidden from Sessions: the list says so, and the way back is the Servers view.
+    private var allHidden: some View {
+        EmptyStateView(
+            icon: .eyeOff, title: Copy.phoneHiddenTitle(count: list.hosts.count), line: Copy.phoneHiddenLine(count: list.hosts.count),
+            action: (Copy.phoneHiddenAction(), { openServers() }), actionStyle: .glass
+        )
+        .frame(maxWidth: .infinity)
+    }
+
+    /// No server answers: the question to ask first (is Tailscale on?) and the two things to do, with what each last said below.
+    private var noServerAnswers: some View {
+        EmptyStateView(
+            icon: .cloudOff, title: Copy.phoneNoServerAnswersTitle(count: list.hosts.count), line: Copy.phoneNoServerAnswersLine(),
+            action: (Copy.phoneTryAgain(), { reconnectAll() }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }), actionIcon: .refresh, actionStyle: .glass, size: .compact, tint: Color(Tokens.Status.attention)
+        )
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Looks at every server again, at once.
+    private func reconnectAll() {
+        for connection in servers.connections.connections { Task { await connection.check() } }
     }
 
     // MARK: - By host, by workspace, by age, by state
 
     @ViewBuilder private func browse(now: Date) -> some View {
         let sidebar = list.sidebar
-        if sidebar.shown == 0 {
+        if list.place == .noServerAnswers {
+            Section { noServerAnswers }.listRowBackground(Color.clear)
+        }
+        if list.place == .noSessions {
             Section { empty(.noSessions, searched: list.filter.count > 0) }
                 .listRowBackground(Color.clear)
         }
@@ -113,10 +142,10 @@ struct SessionsScreen: View {
                 Text(group.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
             }
         }
-        // the servers that do not answer, where no section says it
-        ForEach(sidebar.notAnswering) { host in
-            Section {
-                Label(host.stripText(now: now), systemImage: "exclamationmark.triangle").scaledFont(13).foregroundStyle(Color(Tokens.Status.attention))
+        // the servers that do not answer, where no section says it (the card above says it when none does)
+        if list.place != .noServerAnswers {
+            ForEach(sidebar.notAnswering) { host in
+                Section { HostProblemRow(host: host, now: now) { openServers(host.id) } }
             }
         }
         foot(now: now)
@@ -216,7 +245,7 @@ struct SessionsScreen: View {
 
     private func empty(_ state: EmptyState, searched: Bool) -> some View {
         let shown = searched && state == .noSessions ? EmptyState.noSessionsMatch : state
-        return EmptyStateView(icon: shown.icon, title: shown.title(), line: shown.line()).frame(maxWidth: .infinity)
+        return EmptyStateView(icon: shown.icon, title: shown.title(), line: shown == .noSessions ? Copy.phoneNoSessionsLine() : shown.line()).frame(maxWidth: .infinity)
     }
 }
 

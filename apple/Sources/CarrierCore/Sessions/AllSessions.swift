@@ -82,8 +82,15 @@ public struct HostSessions: Equatable {
     public var labels: [HostLabel] {
         connections.shown.map { connection in
             let held = state(of: connection)
+            // a server the app does not talk to (its protocol) or that wants a token does not answer, and says why
+            let standing = ServerStanding(of: connection)
+            let problem: ServerStanding? = switch standing {
+            case .needsToken, .needsUpdate: standing
+            default: nil
+            }
             return HostLabel(
-                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt, hidden: connection.isHidden
+                id: connection.id, name: connection.name, icon: connection.icon, status: connection.versionCheck == nil ? HostLabel.status(reach: connection.reach, stale: held.stale) : .notAnswering,
+                answeredAt: held.answeredAt, hidden: connection.isHidden, problem: problem
             )
         }
     }

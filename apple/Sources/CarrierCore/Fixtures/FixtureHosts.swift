@@ -19,8 +19,8 @@ public final class FixtureHosts: @unchecked Sendable {
         public let thisMac: [[String: Any]]
         let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?)]
 
-        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list.
-        public init(fixtures: String, generated: Int = 0) throws {
+        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list; `empty` leaves every host with none, for the empty list.
+        public init(fixtures: String, generated: Int = 0, empty: Bool = false) throws {
             let path = fixtures + "/hosts.json"
             guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
             else { throw FixtureError.unreadable(path) }
@@ -28,8 +28,8 @@ public final class FixtureHosts: @unchecked Sendable {
             thisMac = (file["thisMac"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
-                let given = host["sessions"] as? [[String: Any]] ?? []
-                let sessions = (given + (host["access"] as? String == "down" ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
+                let given = empty ? [] : host["sessions"] as? [[String: Any]] ?? []
+                let sessions = (given + (host["access"] as? String == "down" || empty ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
                 return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String)
             }
         }
@@ -94,6 +94,9 @@ public final class FixtureHosts: @unchecked Sendable {
         guard let url = URL(string: "ws://127.0.0.1:\(gate.port)") else { throw ControlError.badLine }
         return url
     }
+
+    /// Every host that answered goes quiet at once: nothing answers any more, and the last rows stay.
+    public func stopAll() { servers.forEach { $0.stop() } }
 
     /// Mac Studio goes quiet at once (what `down` does after a while).
     public func stopFirst() { servers.first?.stop() }

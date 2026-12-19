@@ -46048,6 +46048,162 @@
         }
       }
     },
+    "phoneHiddenAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Servers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Servidores"
+          }
+        }
+      }
+    },
+    "phoneHiddenLine %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Its sessions are left out of this list. Show it in the Servers view."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Their sessions are left out of this list. Show one in the Servers view."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Sus sesiones quedan fuera de esta lista. Muéstralo en la vista Servidores."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Sus sesiones quedan fuera de esta lista. Muestra uno en la vista Servidores."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phoneHiddenTitle %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Your server is hidden"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Your servers are hidden"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Tu servidor está oculto"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Tus servidores están ocultos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phoneHostEnterToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter token…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingresar token…"
+          }
+        }
+      }
+    },
     "phoneHostHide": {
       "extractionState": "manual",
       "localizations": {
@@ -46061,6 +46217,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar de Sesiones"
+          }
+        }
+      }
+    },
+    "phoneHostHowToUpdate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to update"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo actualizar"
+          }
+        }
+      }
+    },
+    "phoneHostProblem %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
           }
         }
       }
@@ -46333,6 +46523,101 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Tailscale está activado?"
+          }
+        }
+      }
+    },
+    "phoneNoServerAnswersLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is Tailscale on? Check that it is turned on in this iPhone and that the servers are running."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Tailscale está activado? Revisa que lo esté en este iPhone y que los servidores estén corriendo."
+          }
+        }
+      }
+    },
+    "phoneNoServerAnswersTitle %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Your server is not answering"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Your servers are not answering"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Tu servidor no responde"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Tus servidores no responden"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phoneNoSessionsLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start one on any of your servers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza una en cualquiera de tus servidores."
           }
         }
       }
@@ -47034,6 +47319,23 @@
         }
       }
     },
+    "phoneServerTokenTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ asks for a token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ pide un token"
+          }
+        }
+      }
+    },
     "phoneServerVersionProtocol %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -47136,6 +47438,23 @@
         }
       }
     },
+    "phoneTokenConnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        }
+      }
+    },
     "phoneTokenDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -47204,6 +47523,23 @@
         }
       }
     },
+    "phoneTryAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
+          }
+        }
+      }
+    },
     "phoneUnexpectedStatus %@": {
       "extractionState": "manual",
       "localizations": {
@@ -47234,6 +47570,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servidor respondió con un error"
+          }
+        }
+      }
+    },
+    "phoneUpdateAppLine %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It runs Carrier %1$@ (protocol %2$@), newer than this app speaks (up to protocol %3$@). Update the app from TestFlight."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corre Carrier %1$@ (protocolo %2$@), más nuevo de lo que esta app habla (hasta el protocolo %3$@). Actualiza la app desde TestFlight."
+          }
+        }
+      }
+    },
+    "phoneUpdateServerLine %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It runs Carrier %1$@ (protocol %2$@). This app needs protocol %3$@ or newer. Update Carrier on the server, then reconnect."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corre Carrier %1$@ (protocolo %2$@). Esta app necesita el protocolo %3$@ o uno más nuevo. Actualiza Carrier en el servidor y reconecta."
+          }
+        }
+      }
+    },
+    "phoneUpdateServerTooOld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is older than this app can talk to. Update Carrier on the server, then reconnect."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es más viejo de lo que esta app puede hablar. Actualiza Carrier en el servidor y reconecta."
+          }
+        }
+      }
+    },
+    "phoneUpdateTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ needs an update"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ necesita una actualización"
           }
         }
       }

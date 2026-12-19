@@ -12,6 +12,10 @@ import Observation
     /// This Mac, then each remote host in the order they were added.
     public private(set) var connections: [HostConnection] = []
 
+    /// The look at a server's `/info` each remote connection makes before it talks to the server: a protocol the app does not speak is then never talked to (`HostConnection.versionCheck`). Nil asks nothing, as the Mac does.
+    @ObservationIgnored public var gate: (@Sendable (ServerRecord) async -> ServerCheck)? {
+        didSet { connections.forEach { $0.gate = gate } }
+    }
     @ObservationIgnored private let registry: ServerRegistry
     @ObservationIgnored private let links: @Sendable (ServiceAddress) -> SessionsLink
     @ObservationIgnored private let offerStore: AgentOfferStore
@@ -103,7 +107,7 @@ import Observation
 
     /// Reads every host's sessions list now and not at the end of the wait.
     public func refreshSessions() {
-        for connection in connections { connection.client.refreshSessions(archived: false) }
+        for connection in connections where connection.versionCheck == nil { connection.client.refreshSessions(archived: false) }
     }
 
     /// Begins reading every host, and each one added from now on. A second call does nothing.
@@ -139,6 +143,7 @@ import Observation
             } else if case .remote = choice, let remote {
                 let made = HostConnection(
                     choice: choice, address: HostAddress(remote: remote, local: { remote }), links: links, offerStore: offerStore, offersSafety: offersSafety)
+                made.gate = gate
                 if started { made.start() }
                 next.append(made)
             }

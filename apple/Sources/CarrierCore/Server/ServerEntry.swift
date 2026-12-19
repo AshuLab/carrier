@@ -66,6 +66,11 @@ public struct ServerEntry: Sendable {
         }
     }
 
+    /// The token of a server the app already has (a 401 from a kept server: it was rotated): the same entry with the server's own address, name and icon, so the server is updated, never added twice, and the token is kept in the Keychain only when the server accepts it.
+    public func give(token: String, to record: ServerRecord) async -> ServerEntryResult {
+        await enter(record.url.absoluteString, token: token, name: record.name, icon: record.icon)
+    }
+
     private static func records(_ registry: ServerRegistry) -> [ServerRecord] {
         registry.choices.compactMap { choice in
             if case .remote(let record) = choice { record } else { nil }

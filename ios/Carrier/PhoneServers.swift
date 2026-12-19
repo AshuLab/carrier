@@ -20,6 +20,8 @@ import Observation
 
     init() {
         let registry = ServerRegistry.shared
+        // a server on a protocol the app does not speak is looked at before it is talked to, and is not talked to (`HostConnection.versionCheck`); the look is short, so one that does not answer is told soon
+        connections.gate = { await checkServer($0, timeout: 3) }
         guard fixtureMode else {
             let places = CarrierPlaces(folder: URL.applicationSupportDirectory.appendingPathComponent("Carrier").path)
             registry.use(file: StateFile(fileURL: URL(fileURLWithPath: places.servers), label: "servers"), tokens: KeychainTokenStore(), thisMac: false)
@@ -37,12 +39,20 @@ import Observation
             let arguments = CommandLine.arguments
             let many = arguments.firstIndex(of: "--fixture-many").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil } ?? 0
             fixtureHosts = try FixtureHosts(
-                plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path, generated: many), registry: registry, down: arguments.contains("--fixture-host-down"), reading: false)
+                plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path, generated: many, empty: arguments.contains("--fixture-no-sessions")), registry: registry,
+                down: arguments.contains("--fixture-host-down"), reading: false)
             let older = try fixtureHosts?.serverOnProtocol(1, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
             script = FixtureScript(hosts: hosts, registry: registry, older: older)
-            // `--fixture-hidden <name>` hides that server from Sessions, as its page's "Hide from Sessions" does
+            // `--fixture-hidden <name>` hides that server from Sessions, as its page's "Hide from Sessions" does, and `--fixture-hidden all` every one (a comma-separated list hides several)
             if let at = arguments.firstIndex(of: "--fixture-hidden"), arguments.indices.contains(at + 1) {
-                for choice in registry.choices { if case .remote(let record) = choice, record.name == arguments[at + 1] { registry.setHidden(true, for: record) } }
+                for choice in registry.choices { if case .remote(let record) = choice, arguments[at + 1] == "all" || arguments[at + 1].split(separator: ",").contains(Substring(record.name)) { registry.setHidden(true, for: record) } }
+            }
+            // `--fixture-all-down`: every server answers (the one that asks for a token is given it) and 8 seconds in all of them stop, so the rows stay and no server answers
+            if arguments.contains("--fixture-all-down") {
+                for choice in registry.choices {
+                    if case .remote(let record) = choice, record.name == "Home server" { _ = try? registry.update(record, name: record.name, address: record.url.absoluteString, token: FixtureHosts.token, icon: record.icon) }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [fixtureHosts] in fixtureHosts?.stopAll() }
             }
             if CommandLine.arguments.contains("--fixture-empty") {
                 for choice in registry.choices { if case .remote(let record) = choice { registry.remove(record) } }

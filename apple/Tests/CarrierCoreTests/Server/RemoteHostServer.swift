@@ -136,6 +136,8 @@ final class RemoteHostServer: @unchecked Sendable {
     func ids(of command: String) -> [String] { lock.withLock { received.filter { $0.cmd == command }.flatMap(\.ids) } }
     func asks(_ command: String) -> Int { lock.withLock { asked[command, default: 0] } }
     /// How many connections have asked something: every request, `hostInfo` that says the server's id included, counts.
+    /// How many connections it accepted: a server the app does not talk to has none.
+    var accepted: Int { lock.withLock { connections.count } }
     var connectionsAsking: Int { lock.withLock { askers.count } }
 
     func stop() {

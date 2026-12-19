@@ -93,7 +93,7 @@ private struct ServerRow: View {
     let check: ServerCheck?
 
     var body: some View {
-        let standing = ServerStanding(reach: connection.reach, check: check, since: connection.answeredAt)
+        let standing = ServerStanding(of: connection, check: check)
         HStack(spacing: Tokens.Space.s12) {
             ServerTile(icon: record.icon, color: record.color, dot: standing.dot)
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {

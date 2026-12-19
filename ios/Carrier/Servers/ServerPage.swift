@@ -17,9 +17,10 @@ struct ServerPage: View {
     var body: some View {
         // the record is the registry's as it is now: a new name or icon reaches the connection in place
         if case .remote(let record) = connection.choice {
-            let standing = ServerStanding(reach: connection.reach, check: checks.latest[connection.id], since: connection.answeredAt)
+            let standing = ServerStanding(of: connection, check: checks.latest[connection.id])
             List {
                 header(record, standing)
+                state(record, standing)
                 Section {
                     LabeledContent(Copy.phoneServerName()) {
                         TextField(record.shownAddress, text: $draft)
@@ -65,6 +66,19 @@ struct ServerPage: View {
             .task(id: connection.reach) { await checks.look(connection) }
             .sensoryFeedback(.success, trigger: reconnects)
             .removeConfirmation($removing) { dismiss() }
+        }
+    }
+
+    /// What the person has to do about the server, as a state of its own: a token to give, or which side to update.
+    @ViewBuilder private func state(_ record: ServerRecord, _ standing: ServerStanding) -> some View {
+        switch standing {
+        case .needsToken:
+            Section { TokenCard(record: record) }.listRowBackground(Color.clear)
+        case .needsUpdate(let match):
+            let info: ServerInfo? = if case .differentVersion(_, let said)? = connection.versionCheck ?? checks.latest[connection.id] { said } else { nil }
+            Section { VersionNeededCard(name: record.name, match: match, info: info) }.listRowBackground(Color.clear)
+        default:
+            EmptyView()
         }
     }
 

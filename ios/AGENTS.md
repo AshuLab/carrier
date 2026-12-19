@@ -23,6 +23,11 @@ Swipes: leading pins, trailing archives (full swipe) and snoozes (a dialog of `s
 A row opens nothing yet (the chat comes later); the rows are solid and Liquid Glass stays on the bars, the search and the sheet's controls.
 New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
 
+The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
+no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Servers, the way back).
+No server at all is the onboarding's, not a state of this list.
+A server that wants a token or speaks another protocol is never "not answering": its header (`HostHeaderView`, with an action in its menu) or, where the list has no header, `HostProblemRow` says "Needs a token" or "Server needs an update" and opens its page.
+
 ## Servers
 
 The phone has no This Mac: `PhoneServers` points `ServerRegistry.shared` at `servers.json` in the app's own Application Support (`Carrier/app/state/servers.json`) with each token in the Keychain (`KeychainTokenStore`, the Mac's too), and says `thisMac: false`, so the connections (`HostConnections.shared`) are the servers added and nothing else.
@@ -34,6 +39,8 @@ The Servers view (`Servers/`, `ServersView`) lists every connection with its til
 The state is `CarrierCore`'s `ServerStanding` (the connection's reach, a look at `/info` for a protocol the app does not speak, `HostConnection.answeredAt` for "Not answering · 2 min ago").
 A server opens `ServerPage`: name, icon and color (`ServerIconColorPicker`, kept as they are tapped), address, how it gets in (a token kept in the Keychain, or "Your device"), Carrier's version and protocol read from `/info` when the page opens, Reconnect, Hide from Sessions and Remove server (its token goes with it).
 Hide from Sessions is `ServerRecord.hidden`, kept in `servers.json` on the device: the server stays connected and listed here, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
+A server that wants a token (401, for example a rotated one) shows `TokenCard` first on its page: the field and Connect, through `ServerEntry.give(token:to:)`, which keeps the token in the Keychain only when the server accepts it and reads the connection again.
+A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to: `PhoneServers` sets `HostConnections.gate`, a look at `/info` that each remote connection makes before it connects, so `HostConnection.versionCheck` keeps it out of the sessions (no WebSocket, no list, no check) until Reconnect or the next foreground finds it updated.
 The Security group of Face ID goes between the servers and the version.
 
 ## Fixture mode
@@ -53,6 +60,7 @@ The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneSe
 - `--fixture-empty`: the fake servers run but none is added, so the app opens on the onboarding.
   The server step lists each as a chip whose tap plays scanning its code (`Home server + token` is the code with the token, `lab (older)` a server on protocol 1 for the "different version" state, `build-box` the one that does not answer).
 - `--fixture-many <n>` gives each answering server n more generated sessions (12 projects, every state, agents, worktrees, pins, snoozes, archived), to scroll a long list; `--fixture-host-down` stops the first server 8 seconds in, so its rows stay, dimmed; `--fixture-hidden <name>` hides that server from Sessions, as its page's "Hide from Sessions" does.
+- `--fixture-no-sessions` gives every server no sessions (the empty list), `--fixture-all-down` stops every server 8 seconds in (Home server is given its token first), so no server answers and the last rows stay, and `--fixture-hidden all` (or a comma-separated list of names) hides them.
 - `--fixture-step <welcome|needs|server|done>` opens the onboarding on that step.
 - `--fixture-older` adds `lab`, a server on protocol 1, so the Servers view shows "needs an update"; `--fixture-open <servers|server|icon|add|remove>` (with `--fixture-server <name>` for which server) opens the Servers view on that screen, with no tapping.
 - `--fixture-enter "<chip name>"` fills the server step as that scan would and tries it; `--fixture-token <token>` adds a token (`fixture-token` is the right one).

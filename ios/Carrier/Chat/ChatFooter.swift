@@ -9,6 +9,8 @@ struct ChatFooter: View {
     /// The server of the session: its accounts name the agents and mark them, and its list says which runs the session started wait for the person.
     let connection: HostConnection?
     @Binding var choosingAgent: Bool
+    /// Fixture mode's `--fixture-focus`: the box takes the keyboard.
+    var autofocus = false
     let backToList: () -> Void
 
     private var offers: HostOffers? { connection?.offers }
@@ -26,7 +28,7 @@ struct ChatFooter: View {
                     WaitingRuns(parent: model.key, connection: connection)
                     notices
                     if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).transition(.move(edge: .bottom).combined(with: .opacity)) }
-                    if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent) }
+                    if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
                 } else {
                     // a run takes nothing from the person but the answer to what it asks, which is the card above; what the host refused of that answer is said under it
                     refusalNotice.padding(.horizontal, Tokens.Space.s12)
@@ -74,10 +76,11 @@ private struct ChatComposer: View {
     @Bindable var model: ConversationModel
     let offers: HostOffers?
     @Binding var choosingAgent: Bool
+    let autofocus: Bool
 
     var body: some View {
         PhoneMessageBox(
-            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, running: model.busy && model.preparation != .failed,
+            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, running: model.busy && model.preparation != .failed, autofocus: autofocus,
             send: { Task { await model.submit() } }, stop: { Task { await model.stop() } }
         ) {
             AgentChip(model: model, offers: offers) { choosingAgent = true }

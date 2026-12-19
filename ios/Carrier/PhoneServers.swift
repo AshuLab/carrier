@@ -98,6 +98,13 @@ struct FixtureScript {
     private(set) var chatAnswerDelay = 1500
     /// `--fixture-folder <snoozed|archive>` pushes that folder first, so `--fixture-session` opens the chat over it as a tap on its row does.
     private(set) var folder: String?
+    /// `--fixture-feed-scroll <points a second>` takes the open session's feed from its end to its start and back by itself, and records the frames (`FeedMeter`), with no touching.
+    private(set) var feedScroll: CGFloat?
+    /// `--fixture-feed-up <points>` scrolls the open session's feed up by that much, once it is open (and leaves it there), to see what the feed does under a person who is reading above the end.
+    private(set) var feedUp: CGFloat?
+    /// `--fixture-focus` gives the chat's message box the keyboard and `--fixture-draft <words>` writes into it, so the feed's end can be watched as the keyboard comes and the box grows, with no tapping.
+    private(set) var chatFocus = false
+    private(set) var chatDraft: String?
 
     init() { enter = nil }
 
@@ -121,6 +128,10 @@ struct FixtureScript {
         chatAnswer = value("--fixture-answer")
         chatAnswerDelay = value("--fixture-answer-delay").flatMap(Int.init) ?? 1500
         folder = value("--fixture-folder")
+        feedScroll = value("--fixture-feed-scroll").flatMap(Double.init).map { CGFloat($0) }
+        feedUp = value("--fixture-feed-up").flatMap(Double.init).map { CGFloat($0) }
+        chatFocus = arguments.contains("--fixture-focus")
+        chatDraft = value("--fixture-draft")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []
         let urls = Dictionary(registry.choices.compactMap { choice -> (String, URL)? in

@@ -168,12 +168,19 @@ describe('release.yml, the two architectures', () => {
     expect(check).toContain('com.apple.security.cs.');
   });
 
-  it('packs the server tarballs for the four platform and architecture pairs, and checks them', () => {
+  it('builds a server tarball on a runner of each platform and architecture (AOT does not cross-compile), packs it and checks it', () => {
     const server = jobs['server'];
-    const pack = (server?.steps ?? []).find((step) => step.name === 'Pack')?.text ?? '';
-    expect(pack).toContain('for TARGET in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do');
-    expect(pack).toContain('scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"');
-    expect((server?.steps ?? []).map((step) => step.name)).toContain('Check the tarballs');
+    const steps = server?.steps ?? [];
+    for (const leg of ['{ target: darwin-arm64, os: macos-26 }', '{ target: darwin-x64, os: macos-26 }', '{ target: linux-x64, os: ubuntu-latest }', '{ target: linux-arm64, os: ubuntu-24.04-arm }']) {
+      expect(workflow).toContain(`- ${leg}`);
+    }
+    const compile = steps.find((step) => step.name === 'Compile the engine')?.text ?? '';
+    expect(compile, 'the Intel Mac executable is made by an x64 Bun under Rosetta').toContain('if [ "$TARGET" = darwin-x64 ]; then export CARRIER_BUN="arch -x86_64 bun"; fi');
+    expect(compile).toContain('scripts/build-engine-aot.sh --out "$RUNNER_TEMP/engine"');
+    const pack = steps.find((step) => step.name === 'Pack')?.text ?? '';
+    expect(pack).toContain('scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --engine "$RUNNER_TEMP/engine" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"');
+    expect(steps.find((step) => step.name === 'Check the tarball')?.text).toContain('scripts/check-engine-aot.sh --exe "$PWD/$ROOT/bin/carrier"');
+    expect(steps.map((step) => step.name)).toEqual(expect.arrayContaining(['Bun', 'Bun for Intel', 'Rosetta']));
     expect(server?.needs).toEqual(['pack']);
   });
 

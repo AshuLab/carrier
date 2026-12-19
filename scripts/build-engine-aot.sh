@@ -3,6 +3,7 @@
 # Usage: scripts/build-engine-aot.sh --out <dir>
 # <dir> must not exist or must be empty. It ends up holding carrier (the executable), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.
+# The one exception is an Apple Silicon Mac making the Intel executable: CARRIER_BUN="arch -x86_64 /path/to/bun-darwin-x64/bun" runs an x64 Bun under Rosetta, and it builds for x64 (the way the app's Intel build is made on the same runner).
 # It needs `pnpm install --frozen-lockfile` done (the compile type-checks the program and reads the dependencies from node_modules) and the Bun of .bun-version on PATH.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -24,9 +25,12 @@ if [ -e "$OUT" ]; then
 fi
 
 cd "$ROOT"
-command -v bun >/dev/null 2>&1 || { echo "error: bun is not on PATH (version $(cat .bun-version), https://bun.com/docs/installation)" >&2; exit 1; }
+# the command that runs Bun, as words: a plain `bun`, or a prefix and a path
+read -r -a BUN <<< "${CARRIER_BUN:-bun}"
+command -v "${BUN[0]}" >/dev/null 2>&1 || { echo "error: ${BUN[0]} is not on PATH (Bun $(cat .bun-version), https://bun.com/docs/installation)" >&2; exit 1; }
 WANT_BUN="$(cat .bun-version)"
-[ "$(bun --version)" = "$WANT_BUN" ] || { echo "error: bun $(bun --version) is on PATH, .bun-version says $WANT_BUN" >&2; exit 1; }
+HAVE_BUN="$("${BUN[@]}" --version)"
+[ "$HAVE_BUN" = "$WANT_BUN" ] || { echo "error: Bun $HAVE_BUN runs here, .bun-version says $WANT_BUN" >&2; exit 1; }
 [ -d node_modules ] || { echo "error: node_modules is missing: run pnpm install --frozen-lockfile first" >&2; exit 1; }
 VERSION="$(node -p "require('./package.json').version")"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: version '$VERSION' is not X.Y.Z" >&2; exit 1; }
@@ -40,7 +44,7 @@ trap cleanup EXIT
 
 # package.json is what `carrier --version` reads; the two migrations folders keep their relative paths inside the executable, which is where each database finds its own.
 # --no-script: a "compile" script in package.json would replace this command.
-bun compile --no-script src/terminal/cli/main.ts \
+"${BUN[@]}" compile --no-script src/terminal/cli/main.ts \
   --asset package.json --asset src/storage/migrations --asset src/sessions/migrations \
   --outfile "$OUT/carrier" >&2
 [ -x "$OUT/carrier" ] || { echo "error: bun compile left no executable in $OUT" >&2; exit 1; }

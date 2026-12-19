@@ -2,7 +2,7 @@
 # The versions stay in sync (one tag), but the work is split in jobs that run side by side:
 #   pack (the tarball)  ->  formula (tried in a throwaway tap)  ->  npm (which also waits for verify, the engine checks)
 #   pack  ->  app (check, build with the engine inside, sign with the Developer ID, disk image, notarize and staple, appcast; once for Apple Silicon and once for Intel), and app-tests (the app's unit tests, the ones a PR runs) on their own
-#   server (the engine without Node as a tarball for darwin and linux, arm64 and x64), on its own
+#   server (the engine as one executable with no Node, as a tarball for darwin and linux, arm64 and x64), one runner each
 # The macOS jobs do not wait for verify: macOS runners queue (10 minutes in the run of 0.19.0), so they start at once and the queue overlaps verify.
 # verify gates what publishes (npm, and `release` below); a macOS job that runs while it fails only wastes minutes.
 #   release (the cask, the Release as a draft, the tap, the appcasts, publish) waits for all of them.
@@ -41,7 +41,7 @@ env:
   HOMEBREW_NO_INSTALL_FROM_API: "1"
 
 jobs:
-  # The same checks a pull request ran, on Linux, except the AOT executable's: the release ships none (ADR 0104).
+  # The same checks a pull request ran, on Linux, except the AOT executable's: each server tarball checks its own on its own runner.
   verify:
     name: Verify
     uses: ./.github/workflows/_engine.yml
@@ -111,16 +111,24 @@ jobs:
           # "Re-run all jobs" uploads again to a run that already has the artifact.
           overwrite: true
 
-  # The headless server: the same engine as the app's, without Node, as one tarball for each platform and architecture, packed from one compile (ADR 0086).
-  # It runs on Linux for all four: the engine is JavaScript and its one native module, better-sqlite3, ships a prebuilt file for each platform (build-engine.sh picks it).
+  # The headless server: the engine as one AOT executable with no Node (ADR 0104, 0105), as a tarball for each platform and architecture.
+  # AOT builds for the machine it runs on, so each tarball is built on a runner of its kind. The Intel Mac one is built on the Apple Silicon runner, with an x64 Bun under Rosetta, the way the app's Intel build is made on that runner.
   server:
-    name: Server tarballs
+    name: Server tarball (${{ matrix.target }})
     needs: pack
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: darwin-arm64, os: macos-26 }
+          - { target: darwin-x64, os: macos-26 }
+          - { target: linux-x64, os: ubuntu-latest }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
     env:
       VERSION: ${{ needs.pack.outputs.version }}
-      CARRIER_REUSE_DIST: "1"
+      TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -129,7 +137,25 @@ jobs:
           node-version: 26
           cache: pnpm
 
-      # The tag is the version, in this runner's copy only (as in `pack`): the tarballs are named and stamped with package.json's.
+      - name: Bun version
+        id: bun
+        run: echo "version=$(cat .bun-version)" >> "$GITHUB_OUTPUT"
+      - name: Bun
+        if: matrix.target != 'darwin-x64'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      # the x64 Bun of the same version, to run under Rosetta on the Apple Silicon runner
+      - name: Bun for Intel
+        if: matrix.target == 'darwin-x64'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v${{ steps.bun.outputs.version }}/bun-darwin-x64.zip
+      - name: Rosetta
+        if: matrix.target == 'darwin-x64'
+        run: softwareupdate --install-rosetta --agree-to-license
+
+      # The tag is the version, in this runner's copy only (as in `pack`): the executable embeds package.json, so `carrier --version` prints it.
       - name: Compile the engine
         run: |
           VERSION="$VERSION" node -e "
@@ -139,37 +165,29 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
           pnpm install --frozen-lockfile
-          pnpm build
+          if [ "$TARGET" = darwin-x64 ]; then export CARRIER_BUN="arch -x86_64 bun"; fi
+          scripts/build-engine-aot.sh --out "$RUNNER_TEMP/engine"
 
       - name: Pack
         run: |
           mkdir -p out
-          for TARGET in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
-            scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"
-          done
-          (cd out && for FILE in carrier-server-*.tar.gz; do sha256sum "$FILE" > "$FILE.sha256"; done)
+          scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --engine "$RUNNER_TEMP/engine" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"
+          (cd out && shasum -a 256 "carrier-server-$VERSION-$TARGET.tar.gz" > "carrier-server-$VERSION-$TARGET.tar.gz.sha256")
 
-      # Each tarball holds its own platform's native module and no Node; the one for this runner runs.
-      - name: Check the tarballs
-        env:
-          CARRIER_HOME: ${{ runner.temp }}/carrier-home
+      # The tarball is unpacked and its executable run as a person would: this runner runs every one of the four (the Intel Mac one through Rosetta).
+      - name: Check the tarball
         run: |
-          for TARGET in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
-            mkdir -p "run/$TARGET"
-            tar -xzf "out/carrier-server-$VERSION-$TARGET.tar.gz" -C "run/$TARGET"
-            ROOT="run/$TARGET/carrier-server-$VERSION"
-            test -x "$ROOT/bin/carrier" || { echo "the $TARGET tarball has no bin/carrier" >&2; exit 1; }
-            test -f "$ROOT/dist/terminal/cli/main.js" || { echo "the $TARGET tarball has no dist/terminal/cli/main.js" >&2; exit 1; }
-            test -z "$(find "$ROOT" -name 'claude-agent-sdk-*')" || { echo "the $TARGET tarball holds a platform package of the claude-agent-sdk" >&2; exit 1; }
-            test -z "$(find "$ROOT" -type f -name node -size +10M)" || { echo "the $TARGET tarball holds a Node binary: Node is the person's own" >&2; exit 1; }
-            PREBUILDS="$(ls "$ROOT/node_modules/better-sqlite3/prebuilds")"
-            test "$PREBUILDS" = "$TARGET.node" || { echo "the $TARGET tarball has the prebuilds '$PREBUILDS', expected only $TARGET.node" >&2; exit 1; }
-          done
-          test "$(run/linux-x64/carrier-server-$VERSION/bin/carrier --version)" = "$VERSION" || { echo "the linux-x64 tarball's carrier --version did not print $VERSION" >&2; exit 1; }
+          mkdir run
+          tar -xzf "out/carrier-server-$VERSION-$TARGET.tar.gz" -C run
+          ROOT="run/carrier-server-$VERSION"
+          test -x "$ROOT/bin/carrier" || { echo "the $TARGET tarball has no bin/carrier" >&2; exit 1; }
+          test -z "$(find "$ROOT" -name 'claude-agent-sdk-*')" || { echo "the $TARGET tarball holds a platform package of the claude-agent-sdk" >&2; exit 1; }
+          test "$(CARRIER_HOME="$RUNNER_TEMP/carrier-home" "$ROOT/bin/carrier" --version)" = "$VERSION" || { echo "the $TARGET tarball's carrier --version did not print $VERSION" >&2; exit 1; }
+          scripts/check-engine-aot.sh --exe "$PWD/$ROOT/bin/carrier"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: server
+          name: server-${{ matrix.target }}
           path: out
           retention-days: 7
           # "Re-run all jobs" uploads again to a run that already has the artifact.
@@ -541,7 +559,8 @@ jobs:
       # the server tarballs and their checksums, next to the app's files (their names never meet: carrier-server-*)
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: server
+          pattern: server-*
+          merge-multiple: true
           path: out
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

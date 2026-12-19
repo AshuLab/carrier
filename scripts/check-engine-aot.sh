@@ -1,17 +1,27 @@
 #!/bin/bash
 # Builds the engine with build-engine-aot.sh and proves the executable does what the Node one does, on a PATH with no Node.
-# Usage: scripts/check-engine-aot.sh
+# Usage: scripts/check-engine-aot.sh [--exe <path>]
+# --exe checks an executable that is already built (the release checks the one it just unpacked from the tarball) instead of building one.
 # It compares `--version`, `--help` and `schema` with what the repo's own source prints under Node, then runs the lifecycle (the sessions service and the engine start detached, answer, stop) with a gh that answers every read with an empty list, so no epic is ever found and no agent starts.
 # Everything happens in a scratch folder under /tmp with its own CARRIER_HOME (never ~/.carrier); the only processes stopped are the ones these runs started, which `carrier stop` and `carrier chat --stop` reach through the sockets of that folder.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 ROOT="$(dirname "$HERE")"
-# a measured budget in KB: 83 MB at 0.36.0 with Bun 1.5.0; a leaked platform package of the claude-agent-sdk alone is 393 MB
-BUDGET_KB=130000
+# a budget in KB: 83 MB measured at 0.36.0 on macOS with Bun 1.5.0, more on Linux; a leaked platform package of the claude-agent-sdk alone is 393 MB
+BUDGET_KB=170000
+EXE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --exe)
+      [ $# -ge 2 ] || { echo "error: --exe needs a value" >&2; exit 1; }
+      EXE="$2"; shift 2 ;;
+    *) echo "usage: $0 [--exe <path>]" >&2; exit 1 ;;
+  esac
+done
 # a short path: a Unix socket path is limited to about 100 bytes
 WORK="$(mktemp -d /tmp/carrier-aot.XXXXXX)"
 HOME_DIR="$WORK/home"
-CARRIER="$WORK/engine/carrier"
+CARRIER="${EXE:-$WORK/engine/carrier}"
 BARE_PATH="$WORK/shim:/usr/bin:/bin"
 run() { env -i HOME="$WORK/home-os" PATH="$BARE_PATH" CARRIER_HOME="$HOME_DIR" "$CARRIER" "$@"; }
 cleanup() {
@@ -25,10 +35,15 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-"$HERE/build-engine-aot.sh" --out "$WORK/engine"
 WANT="$(node -p "require('$ROOT/package.json').version")"
-[ "$(cat "$WORK/engine/VERSION")" = "$WANT" ] || fail "VERSION is $(cat "$WORK/engine/VERSION"), package.json says $WANT"
-[ "$(du -sk "$WORK/engine" | cut -f1)" -le "$BUDGET_KB" ] || fail "the engine folder is $(du -sh "$WORK/engine" | cut -f1), over the $((BUDGET_KB / 1000)) MB budget"
+if [ -z "$EXE" ]; then
+  "$HERE/build-engine-aot.sh" --out "$WORK/engine"
+  [ "$(cat "$WORK/engine/VERSION")" = "$WANT" ] || fail "VERSION is $(cat "$WORK/engine/VERSION"), package.json says $WANT"
+else
+  case "$EXE" in /*) ;; *) fail "--exe must be an absolute path" ;; esac
+fi
+[ -x "$CARRIER" ] || fail "$CARRIER is not an executable"
+[ "$(du -k "$CARRIER" | cut -f1)" -le "$BUDGET_KB" ] || fail "the executable is $(du -h "$CARRIER" | cut -f1), over the $((BUDGET_KB / 1000)) MB budget"
 
 # a stand-in gh: every read is an empty list and every write succeeds, with the headers `gh api -i` prints
 mkdir "$WORK/shim"

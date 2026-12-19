@@ -28,6 +28,8 @@ struct MessageBox<Selects: View>: View {
     var commands: [ChatCommand] = []
     /// What was picked from the `@` list; nil for a box that takes none.
     var picked: Binding<[MessageReference]>?
+    /// What the message replies to: one line inside the box with a way to let go of it; nil for a box that takes none.
+    var quote: Binding<String?>?
     /// What a file explorer attached to the text (`src/a.ts:36-38`): where the text names one it is drawn as a pill, and it is sent as the words it is.
     var chips: [String] = []
     /// The session being written, which the `@` list leaves out, and its repository's folder, whose sessions it lists first.
@@ -147,6 +149,10 @@ struct MessageBox<Selects: View>: View {
                 if referenceRows.isEmpty == false {
                     referenceList
                     Divider()
+                }
+                if let quote, let words = quote.wrappedValue {
+                    QuoteLine(text: words) { withAnimation(.smooth(duration: 0.2)) { quote.wrappedValue = nil } }
+                        .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                 }
                 if attachments.isEmpty == false {
                     FlowLayout(spacing: Tokens.Space.s8) {

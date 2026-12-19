@@ -97,6 +97,15 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
     /// The chips a file explorer put in the box (`attach(chip:)`): the box draws the ones its text still holds as pills. Not kept with the draft, so a restored one is plain text.
     public internal(set) var lineChips: [String] = []
+    /// What the next message replies to (a selection or a message of the feed): a line in the box, sent as `> ` lines at the start of the message (`replyMessage`). Not kept with the draft.
+    public var quote: String?
+    /// Counts the sends the person asked for (Enter, the button): the view takes the feed to its end, wherever it was, so the message is seen going.
+    public internal(set) var submits = 0
+    /// Counts the clicks on a quote that found its source, and the row it is in: the view scrolls there.
+    public internal(set) var jumps = 0
+    public internal(set) var jumpRow: String?
+    /// The task that lights up the words of the last quote clicked: a newer click takes its place.
+    @ObservationIgnored var flashing: Task<Void, Never>?
     /// What the messages and notices name, by the id of their row.
     public internal(set) var mentions: [String: RowMention] = [:]
     /// The tags of the message sent last, which its row shows until the host's event brings them (the row of a switch's message is renamed meanwhile).
@@ -252,14 +261,14 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// What each agent offers, kept by the app: the panel lists the picked agent's from it.
     @ObservationIgnored let offers: AgentOfferStore
     /// Replaces the wait between two rounds (the tests'); without it the model waits in `nap`, which a change of who looks and a send cut short.
-    @ObservationIgnored private let sleep: ((Duration) async throws -> Void)?
+    @ObservationIgnored let sleep: ((Duration) async throws -> Void)?
     @ObservationIgnored let nap = PollNap()
     /// The wait between two reads of a host that pushes (`PollPace.safetySeconds`, for whether someone can see the window): the tests bring their own.
-    @ObservationIgnored private let safety: (Bool) -> TimeInterval
+    @ObservationIgnored let safety: (Bool) -> TimeInterval
     /// Whether the host pushes this session's changes (its `liveEvents` stream is open): the model then reads when one is announced, and otherwise only on the slow safety wait.
     @ObservationIgnored var pushed = false
     @ObservationIgnored private var following: Task<Void, Never>?
-    @ObservationIgnored private let viewing: Viewing
+    @ObservationIgnored let viewing: Viewing
     /// The rounds in a row that failed, for the wait to grow while the host does not answer.
     @ObservationIgnored var failures = 0
     @ObservationIgnored let log: (String) -> Void
@@ -354,22 +363,6 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     }
 
     @ObservationIgnored var running = false
-
-    /// Waits until the next round is due; false when the task was cancelled.
-    func rest() async -> Bool {
-        let active = busy || working || streaming.isEmpty == false || preparation == .running
-        let seconds = pushed && failures == 0 ? safety(viewing.state.canBeSeen) : conversationWait(state: viewing.state, turnRunning: active, failures: failures) ?? conversationPause
-        do {
-            if let sleep {
-                try await sleep(.seconds(seconds))
-            } else {
-                // the nap waits on a task of its own, which does not hear a cancellation: cutting it short ends the wait with the task
-                await withTaskCancellationHandler { await nap.sleep(seconds: seconds) } onCancel: { nap.wake() }
-                try Task.checkCancellation()
-            }
-        } catch { return false }
-        return true
-    }
 
     /// A change of who is looking (the window shows, hides, the Mac sleeps) cuts the wait short, so the model asks at the new pace at once.
     private func watchViewing() {

@@ -34,9 +34,9 @@ public func callAccessibilityLabel(_ call: ToolCall, bundle: Bundle? = nil, loca
     return parts.joined(separator: ", ")
 }
 
-/// The closing row of a session: "Completed, CI passed, closed"; "Needs a human" says nothing of open or closed, there is nothing behind it.
+/// The closing row of a session: "Completed, CI passed". Whether it is open is the fold card's own value.
 /// The outcome is the card's own words, said in its language already.
-public func resultAccessibilityLabel(_ card: ResultCard, open: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+public func resultAccessibilityLabel(_ card: ResultCard, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     let verdict = card.ci.map { ci -> String in
         switch ci.verdict {
         case "passed": Copy.logCiPassed(bundle: bundle, locale: locale)
@@ -44,6 +44,5 @@ public func resultAccessibilityLabel(_ card: ResultCard, open: Bool, bundle: Bun
         default: Copy.logCiOther(verdict: ci.verdict, bundle: bundle, locale: locale)
         }
     }
-    let state = open ? Copy.logResultOpen(bundle: bundle, locale: locale) : Copy.logResultClosed(bundle: bundle, locale: locale)
-    return [card.outcome, verdict, card.hasDetails ? state : nil].compactMap { $0 }.joined(separator: ", ")
+    return [card.outcome, verdict].compactMap { $0 }.joined(separator: ", ")
 }

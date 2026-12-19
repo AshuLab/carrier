@@ -5,7 +5,7 @@ import Foundation
 
 /// Whether the text has `chip` as a word of its own: whitespace or the edge of the text on both sides. `a.ts:3` is not in `a.ts:3-5`, and `src/a.ts` is not in `src/a.ts:3-5`
 /// (`tokenSpans` ends a word more loosely, for drawing a pill, and would say it is).
-func holdsChip(_ chip: String, in text: String) -> Bool {
+public func holdsChip(_ chip: String, in text: String) -> Bool {
     guard chip.isEmpty == false else { return false }
     let ns = text as NSString
     var from = 0

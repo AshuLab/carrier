@@ -93,6 +93,26 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     #expect(list[1].permissionWords(bundle: spanish.bundle, locale: spanish.locale) == "El nivel de este chat")
 }
 
+@Test func aCreatedSessionThatNamesAProjectSaysItAndNothingAboutAWorktree() {
+    let list = handOvers(chatFeed([
+        start(1, "a", "session_create", #"{"task":"A","project":"Optyra Web"}"#),
+        start(2, "b", "provider_run_start", #"{"task":"B","account":"codex","project":"Optyra Web"}"#),
+    ]))
+    #expect(list[0].whereWords(bundle: english.bundle, locale: english.locale) == "In project Optyra Web")
+    #expect(list[0].whereWords(bundle: spanish.bundle, locale: spanish.locale) == "En el proyecto Optyra Web")
+    // a provider run works in the folder of the chat, whatever its call carries
+    #expect(list[1].whereWords(bundle: english.bundle, locale: english.locale) == "In the folder of this chat, and it ends with this chat")
+}
+
+@Test func aCreatedSessionWhoseProjectIsMissingEmptyOrNotTextReadsAsToday() {
+    let calls = [#"{"task":"A"}"#, #"{"task":"A","project":""}"#, #"{"task":"A","project":7}"#, #"{"task":"A","project":null}"#, #"{"task":"A","project":["web"]}"#]
+    for (i, arg) in calls.enumerated() {
+        let reach = handOvers(chatFeed([start(i + 1, "a", "session_create", arg)]))[0]
+        #expect(reach.whereWords(bundle: english.bundle, locale: english.locale) == "In this repository, in a worktree of its own", "\(arg)")
+        #expect(reach.whereWords(bundle: spanish.bundle, locale: spanish.locale) == "En este repositorio, en un worktree propio", "\(arg)")
+    }
+}
+
 @Test func aSessionWaitIsNoLine() {
     let rows = chatFeed([
         start(1, "w", "session_wait", #"{"sessionIds":["s2"]}"#),

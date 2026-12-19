@@ -122,4 +122,20 @@ extension ConversationModel {
             await deliver(next)
         }
     }
+
+    /// Waits until the next round is due; false when the task was cancelled.
+    func rest() async -> Bool {
+        let active = busy || working || streaming.isEmpty == false || preparation == .running
+        let seconds = pushed && failures == 0 ? safety(viewing.state.canBeSeen) : conversationWait(state: viewing.state, turnRunning: active, failures: failures) ?? conversationPause
+        do {
+            if let sleep {
+                try await sleep(.seconds(seconds))
+            } else {
+                // the nap waits on a task of its own, which does not hear a cancellation: cutting it short ends the wait with the task
+                await withTaskCancellationHandler { await nap.sleep(seconds: seconds) } onCancel: { nap.wake() }
+                try Task.checkCancellation()
+            }
+        } catch { return false }
+        return true
+    }
 }

@@ -60,6 +60,8 @@ public struct Unfold<Content: View>: View {
 
     @State private var progress: CGFloat
     @State private var mounted: Bool
+    /// Counts the changes of `open`: what an animation or a pass that began for an earlier one finds out of date does nothing.
+    @State private var turn = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(open: Bool, @ViewBuilder content: () -> Content) {
@@ -74,12 +76,14 @@ public struct Unfold<Content: View>: View {
             if mounted { content.modifier(Reveal(progress: progress)) }
         }
         .onChange(of: open) { _, now in
+            turn += 1
+            let mine = turn
             if now {
                 mounted = true
                 // one pass at 0, so there is a height to grow from
-                Task { @MainActor in move(to: 1) }
+                Task { @MainActor in if turn == mine { move(to: 1) } }
             } else {
-                move(to: 0) { if open == false { mounted = false } }
+                move(to: 0) { if turn == mine { mounted = false } }
             }
         }
     }

@@ -731,7 +731,7 @@ test('the host serves the sessions MCP to the conversation it opened: capabiliti
   const mcp = claude.opened[0]!.mcp!;
   expect(mcp).toMatchObject({ serverName: 'carrier-sessions', url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/) });
   const listed = (await (await callMcp(mcp, 'tools/list')).json()) as any;
-  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'session_create', 'session_send', 'session_stop', 'session_wait']); // a conversation in any mode may delegate
+  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait']); // a conversation in any mode may delegate
   const called = (await (await callMcp(mcp, 'tools/call', { name: 'capabilities' })).json()) as any;
   expect(called.result.isError).toBe(false);
   expect(JSON.parse(called.result.content[0].text).session).toMatchObject({ id: session.id, agent: 'claude' });

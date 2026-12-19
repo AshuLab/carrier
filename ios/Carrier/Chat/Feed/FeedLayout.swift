@@ -9,6 +9,8 @@ final class FeedLayout: UICollectionViewLayout {
     var estimate: (String, CGFloat) -> CGFloat = { _, _ in 80 }
     /// Told when a row is measured and what it was before (nil when it had only an estimate), for the numbers.
     var measured: ((String, CGFloat) -> Void)?
+    /// For how long a change of height of the touched row is the person's.
+    static let touchLasts: CFTimeInterval = 1.5
     /// The row a person put a finger on, and when: a height that row takes within a moment is theirs (they opened or folded something in it), and what they touched stays where it is instead of the offset following the change.
     var touched: (id: String, at: CFTimeInterval)?
     /// Told when the touched row changes height, so the feed lets go of the end it follows.
@@ -23,6 +25,9 @@ final class FeedLayout: UICollectionViewLayout {
     private var total: CGFloat = 0
     private var width: CGFloat = 0
     private var cached: [String: UICollectionViewLayoutAttributes] = [:]
+    /// The row the next pass of layout keeps where it is: its top stays `distance` under the top of what the person sees. Rows go in above it, and the offset is moved in the pass itself, before any cell is made for it:
+    /// made after, the cells of the rows that came in would be drawn at the old offset and thrown away.
+    var keeping: (id: String, distance: CGFloat)?
 
     init(gap: CGFloat, top: CGFloat, bottom: CGFloat) {
         (self.gap, self.top, self.bottom) = (gap, top, bottom)
@@ -66,6 +71,11 @@ final class FeedLayout: UICollectionViewLayout {
         }
         total = ids.isEmpty ? top + bottom : y - gap + bottom
         cached = [:]
+        if let keep = keeping, let view = collectionView, let index = ids.firstIndex(of: keep.id) {
+            keeping = nil
+            let target = tops[index] - keep.distance - view.adjustedContentInset.top
+            if abs(view.contentOffset.y - target) > 0.5 { view.contentOffset.y = target }
+        }
     }
 
     override var collectionViewContentSize: CGSize { CGSize(width: width, height: total) }
@@ -122,7 +132,7 @@ final class FeedLayout: UICollectionViewLayout {
         let height = ceil(preferred.size.height * view.traitCollection.displayScale) / view.traitCollection.displayScale
         let delta = height - original.size.height
         heights[id] = height
-        if let touched, touched.id == id, CACurrentMediaTime() - touched.at < 1.5 {
+        if let touched, touched.id == id, CACurrentMediaTime() - touched.at < Self.touchLasts {
             // opened or folded by the person: the change is under the line they touched, which stays where it is
             touchedResized?()
         } else if tops[index] < view.contentOffset.y + view.adjustedContentInset.top {
@@ -131,6 +141,12 @@ final class FeedLayout: UICollectionViewLayout {
         }
         measured?(id, delta)
         return context
+    }
+
+    /// Every height is asked again: the text got another size.
+    func resetHeights() {
+        heights = [:]
+        invalidateLayout()
     }
 
     /// Whether the row's height is a measure and not a guess.

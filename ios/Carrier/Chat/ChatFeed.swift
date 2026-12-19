@@ -25,7 +25,7 @@ struct ChatFeed: View {
         ZStack {
             if model.loaded {
                 FeedRepresentable(items: items, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel)
-                    .onChange(of: items.last(where: { $0.comesAndGoes == false })?.id, initial: true) { _, last in if atEnd { seen = last } }
+                    .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
                     .accessibilityElement(children: .contain)
             } else if model.failure == nil {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, Tokens.Space.s40).accessibilityLabel(Copy.phoneChatReading())
@@ -99,7 +99,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
         atEnd = end
         model.atEnd = end
         // the line of the agent at work goes when the answer comes: it is not a row to count from
-        if end { seen = items.last(where: { $0.comesAndGoes == false })?.id }
+        if end { seen = lastSeenRow(in: items) }
     }
 
     func updateUIViewController(_ controller: FeedController, context: Context) {

@@ -100,6 +100,7 @@ struct StepDetailScreen: View {
     }
 
     /// The conversation under this view is not read while this one covers it, so a step that is still running asks the host for what happened until it ends.
+    // shortcut: asks every 2 s instead of following the host's notices, because two `run()` of one model at once (this one and the chat's, while the push or the pop slides) undo each other's subscription; give the model one counted reader if more views need it
     private func keepReading() async {
         while call.status == .running, Task.isCancelled == false {
             try? await Task.sleep(for: .seconds(2))

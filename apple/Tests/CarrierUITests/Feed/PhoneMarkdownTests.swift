@@ -66,6 +66,21 @@ import UIKit
         #expect(font.fontDescriptor.symbolicTraits.contains(.traitMonoSpace))
     }
 
+    @Test func a_chip_is_one_box_with_its_air_and_arrow_and_two_chips_are_two() {
+        let made = text("a `one` b [two](https://example.com) `three`")
+        func box(of word: String) -> Int? {
+            made.attribute(.chipBox, at: (made.string as NSString).range(of: word).location, effectiveRange: nil) as? Int
+        }
+        // the air before a chip, its words and what follows them are the same box: the one drawn
+        var range = NSRange()
+        let at = (made.string as NSString).range(of: "one").location
+        _ = made.attribute(.chipBox, at: at, longestEffectiveRange: &range, in: NSRange(location: 0, length: made.length))
+        #expect(made.attributedSubstring(from: range).string.trimmingCharacters(in: CharacterSet(charactersIn: "\u{00A0}")) == "one")
+        #expect(box(of: "one") != nil && box(of: "one") != box(of: "two") && box(of: "two") != box(of: "three"))
+        // the text between chips is no box
+        #expect(made.attribute(.chipBox, at: (made.string as NSString).range(of: " b ").location + 1, effectiveRange: nil) == nil)
+    }
+
     @Test func a_footnote_is_numbered_and_smaller() throws {
         let made = text("body[^1]\n\n[^1]: the note", last: true)
         let note = (made.string as NSString).range(of: "1. the note")

@@ -9,10 +9,12 @@ extension NSAttributedString.Key {
     static let chipStroke = NSAttributedString.Key("carrier.chipStroke")
     /// Drawn and not written by the agent (an icon, the air of a box): a copy leaves it out.
     static let ornament = NSAttributedString.Key("carrier.ornament")
+    /// Which chip a run belongs to (its air, its words, its arrow): one chip is one box on each line, whatever fonts it holds.
+    static let chipBox = NSAttributedString.Key("carrier.chipBox")
 }
 
 /// What an agent's text is drawn with: the same values give the same text, so it is made once and kept (`PhoneMarkdownMemory`).
-public struct PhoneMarkdownStyle: Hashable {
+public struct PhoneMarkdownStyle: Hashable, Sendable {
     /// The size of a message's text, already scaled by the phone's text size; every other size keeps its proportion to it at 13.
     public var size: CGFloat
     /// The accent as numbers, for the inks of code and links.
@@ -55,6 +57,7 @@ public struct PhoneMarkdownStyle: Hashable {
     public func inline(_ text: AttributedString, points: CGFloat? = nil, weight: UIFont.Weight = .regular, color: UIColor? = nil) -> NSMutableAttributedString {
         let points = points ?? size
         let out = NSMutableAttributedString()
+        var chips = 0
         for run in text.runs {
             // a line break inside a paragraph keeps the paragraph's indentation
             var piece = String(text[run.range].characters).replacingOccurrences(of: "\n", with: "\u{2028}")
@@ -85,6 +88,8 @@ public struct PhoneMarkdownStyle: Hashable {
                 continue
             }
             // the air at both ends of a box, in the text's font: in the code's, where every character is as wide, it is a whole letter
+            chips += 1
+            attributes[.chipBox] = chips
             var pad = attributes
             pad[.font] = UIFont.chat(points * 0.8)
             pad[.ornament] = true
@@ -181,7 +186,7 @@ public struct PhoneMarkdownStyle: Hashable {
 }
 
 /// What a message is drawn as: the stretches of text that run together (so a drag selects across them) and the blocks that are views of their own between them.
-public indirect enum PhoneMarkdownSegment {
+public indirect enum PhoneMarkdownSegment: @unchecked Sendable {
     case text(NSAttributedString)
     /// A code block, a diagram, a table, a formula or a rule: drawn by a view of its own.
     case block(MarkdownBlock)

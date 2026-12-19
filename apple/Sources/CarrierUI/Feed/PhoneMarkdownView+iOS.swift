@@ -46,6 +46,22 @@ public struct PhoneMarkdownView: View {
         (self.text, self.key, self.dim, self.ended) = (text, key, dim, ended)
     }
 
+    /// Makes the segments of messages about to come on screen, off the main thread, and measures their text at `width` between frames, so drawing one finds it done. What `PhoneMarkdownMemory` holds is what the view asks for, so a message made here is not made again.
+    @MainActor public static func prefetch(_ texts: [String], width: CGFloat, dark: Bool) {
+        let style = PhoneMarkdownStyle(size: points, accent: AppTheme.shared.surfaces.accent ?? PieceTheme.systemAccent(dark ? .dark : .light), dark: dark)
+        Task.detached(priority: .utility) {
+            for text in texts {
+                let segments = PhoneMarkdownMemory.shared.segments(of: text, ended: true, style: style)
+                await measure(segments, width: width)
+            }
+        }
+        ChipTextViewPool.warm()
+    }
+
+    @MainActor private static func measure(_ segments: [PhoneMarkdownSegment], width: CGFloat) {
+        for case .text(let text) in segments { _ = TextMeasure.height(of: text, width: width) }
+    }
+
     /// The size of a message's text: 16 points, scaled by the person's text size and the phone's.
     static var points: CGFloat { TextSize.shared.scale.dynamicSize(16) }
 

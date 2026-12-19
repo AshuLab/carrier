@@ -19111,6 +19111,10 @@ public enum Copy {
         String(localized: "phoneChatNewHint", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneChatOpenLink(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatOpenLink \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneChatDeletedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneChatDeletedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

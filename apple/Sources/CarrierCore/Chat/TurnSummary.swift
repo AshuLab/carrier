@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Observation
 
 /// How full a session's context is: what its last turn ended with and the size of the model's window, when the host said both.
@@ -39,7 +40,7 @@ public func contextUse(_ rows: [FeedRow]) -> ContextUse? {
 
 /// "claude-sonnet-5-5 · 12s · 1.8k in · 436 out": each part only when the host or the provider gave it.
 /// What closes a turn: the model, how long it took and the tokens the provider reported. `text` is all of it as one line.
-public struct TurnSummary: Equatable {
+public struct TurnSummary: Hashable {
     public var model: String?
     public var duration: String?
     /// What the model read: the new input and what came from the cache (most of it once a session has a history).
@@ -110,8 +111,25 @@ public struct TurnSummary: Equatable {
     public static func tokens(_ count: Double) -> String { count < 1000 ? "\(Int(count))" : String(format: "%.1fk", count / 1000) }
 
     public func text(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        [shortModel, duration, contextText(bundle: bundle, locale: locale), outText(bundle: bundle, locale: locale)].compactMap { $0 }.joined(separator: " · ")
+        // the phone's feed asks for it each time a row is drawn, and finding the words in the bundle is not free
+        let key = TextKey(summary: self, locale: locale.identifier)
+        if bundle == nil, let known = Self.texts.withLock({ $0[key] }) { return known }
+        let made = [shortModel, duration, contextText(bundle: bundle, locale: locale), outText(bundle: bundle, locale: locale)].compactMap { $0 }.joined(separator: " · ")
+        if bundle == nil {
+            Self.texts.withLock {
+                if $0.count > 500 { $0.removeAll() }
+                $0[key] = made
+            }
+        }
+        return made
     }
+
+    private struct TextKey: Hashable {
+        let summary: TurnSummary
+        let locale: String
+    }
+
+    private static let texts = OSAllocatedUnfairLock(initialState: [TextKey: String]())
 
     /// The model as a person says it: `claude-haiku-5-5` is `haiku 5.5`, and a dated one (`claude-opus-4-1-20250805`) loses its date. A name
     /// that is not Claude's, or not in that shape, stays as it came.

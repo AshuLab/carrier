@@ -38,6 +38,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The headless server's tarball (`carrier-server-X.Y.Z-<platform>-<arch>.tar.gz`) is one executable and needs no Node.js.
+  It is built with Bun 1.5.0 (AOT) on a machine of each platform and checked unpacked; on a Mac it is signed ad hoc and not notarized, so download it with `curl` or `gh`.
 - Every call an agent makes on another session (a read, a message, a stop and the list of sessions) is a step of its tool group, with the session's title as a link that opens it and a chevron that opens what was read, sent or listed.
   The lines "Message sent to …" and "Stopped …" and the card of the sessions that are working are gone, and a lone read is a group of one.
   The live line says "Sending to …", "Stopping …" or "Listing sessions", the summary counts them, and a call that failed counts in the group's "N failed".

@@ -101,6 +101,7 @@ A status that names a later record means that record changed part or all of this
 - [0022](release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md) - The app updates itself with Sparkle, and the app brings the engine up to date through Homebrew (accepted)
 - [0051](release/0051-the-app-also-ships-as-an-intel-build-with-its-own-zip-and-feed.md) - The app also ships as an Intel build, with its own zip and feed (proposed; amended by [0086](app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md): the artifact is a dmg)
 - [0105](release/0105-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) - The engine can be built as one executable with Bun AOT, while the release stays on Node (accepted) - `pnpm build:aot`, checked on Linux and macOS; the app, the formula and the release do not change
+- [0106](release/0106-the-headless-server-ships-as-the-aot-executable-built-on-a-runner-of-each-platform.md) - The headless server ships as the AOT executable, built on a runner of each platform (accepted; amends [0105](release/0105-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md) and, for the server tarball, [0086](app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md))
 
 ## app
 

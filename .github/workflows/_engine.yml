@@ -5,7 +5,7 @@ name: Carrier Engine
 on:
   workflow_call:
     inputs:
-      # the executable of ADR 0105 is not released, so the release does not run its check
+      # the release checks the executable of each server tarball in its own job (ADR 0106), on the runner it was built on
       aot:
         type: boolean
         default: true

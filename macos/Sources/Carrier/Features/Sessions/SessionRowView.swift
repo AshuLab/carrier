@@ -162,7 +162,7 @@ struct SessionRowView: View {
             if content.showsIcon {
                 ProjectIcon(
                     base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false,
-                    finished: ringKept && !row.isWorking
+                    finished: ringKept && !row.isWorking, scratch: row.scratch
                 )
             }
             VStack(alignment: .leading, spacing: roomy ? density.sessionLineGap : SidebarMetrics.lineGap) {

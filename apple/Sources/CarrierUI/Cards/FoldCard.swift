@@ -136,7 +136,7 @@ public struct FoldCard<Content: View>: View {
             .fixedSize()
         }
         .scaledFont(12, weight: .medium).monospacedDigit()
-        .frame(height: FoldMetrics.line)
+        .foldHeight(FoldMetrics.line)
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: titleKey)
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: lead)
@@ -149,7 +149,7 @@ public struct FoldCard<Content: View>: View {
             ZStack(alignment: .leading) {
                 words.id(titleKey).transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .move(edge: .top).combined(with: .opacity)))
             }
-            .frame(height: 22).clipped()
+            .foldHeight(22).clipped()
             if let accessory { accessory }
             if let summary { Text(summary).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1) }
             if let alert { Text(alert).scaledFont(12.5).foregroundStyle(.red).lineLimit(1) }

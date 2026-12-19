@@ -1,18 +1,26 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// What came back from a session this chat created or a provider run it started, as another row of the card's own pieces (`DelegationCard`): `.workCard()` and its 30 pt line, with the state's mark (`FoldStatusMark`), what happened
 /// ("Answered", "Failed" or "Needs you"), the title of the session, the link and the chevron. Opened, which it is until the person folds it, it shows the answer, the failure in red or what the session asks for, and a Secondary button that
 /// says where it goes: "Open session" opens the created session as any conversation, "View run" opens the provider run read-only. It stands where the event falls, and VoiceOver announces it when it arrives.
-struct HandBackRow: View {
+public struct HandBackRow: View {
     let back: HandBack
     let rowId: String
     /// Whether the event is of this moment: the history, and a row scrolled back to, is simply there.
     let arrives: Bool
+    /// The answer as the area draws its markdown (the Mac with AppKit, the iPhone with UIKit): given the text, which is ended.
+    let markdown: (String) -> AnyView
     @Environment(\.feedActions) private var actions
     @State private var local = FeedRowState()
     @Environment(\.pieceTheme) private var theme
+
+    public init(back: HandBack, rowId: String, arrives: Bool, markdown: @escaping (String) -> AnyView) {
+        self.back = back
+        self.rowId = rowId
+        self.arrives = arrives
+        self.markdown = markdown
+    }
 
     private var open: Bool { actions.model?.state(ofRow: rowId).choice ?? local.choice ?? true }
 
@@ -26,7 +34,7 @@ struct HandBackRow: View {
 
     private var title: String { back.title.isEmpty ? Copy.chatReferenceUntitled() : back.title }
 
-    var body: some View {
+    public var body: some View {
         FoldCard(label: back.spoken(), open: open, toggle: toggle, status: status, summary: title, title: back.words()) { detail }
             .foldAction { IconButton(icon: .arrowUpRight, name: "\(back.openWords()), \(title)", size: .mini) { actions.open(back.session) } }
             .onAppear { if arrives { AccessibilityNotification.Announcement(back.spoken()).post() } }
@@ -38,8 +46,8 @@ struct HandBackRow: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             if back.answer.isEmpty == false {
                 switch back.outcome {
-                case .answered: MarkdownView(text: back.answer, ended: true)
-                case .failed: MarkdownView(text: back.answer, ended: true).foregroundStyle(.red)
+                case .answered: markdown(back.answer)
+                case .failed: markdown(back.answer).foregroundStyle(.red)
                 case .needsYou:
                     VStack(alignment: .leading, spacing: Tokens.Space.s4) {
                         Text(Copy.chatDelegationAsks()).sectionLabel()
@@ -66,7 +74,7 @@ struct HandBackRow: View {
 
     private var openButton: some View {
         Button { actions.open(back.session) } label: { Label(back.openWords(), icon: .arrowUpRight) }
-            .buttonStyle(.carrier(.secondary, size: .small))
+            .buttonStyle(.carrier(.secondary, size: .small)).fingerTall()
     }
 
     /// Whether this chat has the answer: words, or the button when nobody told the agent and the chat can take a message.
@@ -76,7 +84,7 @@ struct HandBackRow: View {
         } else if back.reading == .unread {
             if actions.model?.takesMessages == true, actions.model?.archived != true {
                 Button(action: read) { Text(back.readWords()) }
-                    .buttonStyle(.carrier(.secondary, size: .small))
+                    .buttonStyle(.carrier(.secondary, size: .small)).fingerTall()
                     .disabled(actions.model?.busy == true)
                     .tooltip(actions.model?.busy == true ? Copy.chatHandBackReadItBusy() : "")
                     .accessibilityLabel("\(back.readWords()), \(title)")

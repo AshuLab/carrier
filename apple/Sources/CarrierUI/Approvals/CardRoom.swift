@@ -16,6 +16,15 @@ extension EnvironmentValues {
 public func cardRoom(in paneHeight: CGFloat) -> CGFloat { paneHeight > 0 ? max(120, paneHeight / 3) : 300 }
 
 extension View {
+    /// A 44 pt square to a finger on the iPhone around what is drawn smaller; the Mac's pointer needs nothing more than the mark.
+    func fingerSquare() -> some View {
+        #if os(iOS) // iOS only: the least a finger hits well
+        frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        #else
+        self
+        #endif
+    }
+
     /// At least 44 pt tall to a finger on the iPhone, where the Mac's pointer needs nothing more than the row.
     func fingerTall() -> some View {
         #if os(iOS) // iOS only: the least a finger hits well

@@ -22,7 +22,7 @@ struct ServersView: View {
     static let card = Color.primary.opacity(0.06)
 
     /// The screens fixture mode opens on at launch (`--fixture-open`), for a screenshot.
-    enum Screen: String { case servers, server, icon, add, remove }
+    enum Screen: String { case servers, server, icon, add, remove, code, feed }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -41,7 +41,12 @@ struct ServersView: View {
                 .listRowBackground(Self.card)
                 SecurityGroup()
                 if servers.fixtureMode {
-                    Section { NavigationLink("Showcase (fixture mode)") { Showcase() } }.listRowBackground(Self.card)
+                    Section {
+                        NavigationLink("Showcase (fixture mode)") { Showcase() }
+                        NavigationLink("Code and diffs (fixture mode)", value: CodeShowcase.Route())
+                        NavigationLink("The feed's work (fixture mode)", value: FeedShowcase.Route())
+                    }
+                    .listRowBackground(Self.card)
                 }
                 Section {} footer: {
                     Text(AppVersion.line()).scaledFont(12).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.top, Tokens.Space.s8)
@@ -54,6 +59,8 @@ struct ServersView: View {
             .navigationDestination(for: String.self) { id in
                 if let connection = servers.connections.connection(for: id) { ServerPage(connection: connection, checks: checks) }
             }
+            .navigationDestination(for: CodeShowcase.Route.self) { _ in CodeShowcase() }
+            .navigationDestination(for: FeedShowcase.Route.self) { _ in FeedShowcase() }
             .navigationDestination(for: ServerIconColorPicker.Route.self) { route in
                 if let connection = servers.connections.connection(for: route.id), case .remote(let record) = connection.choice { ServerIconColorPicker(record: record) }
             }
@@ -78,6 +85,8 @@ struct ServersView: View {
         guard let connection, case .remote(let record) = connection.choice else { return }
         switch screen {
         case .servers: break
+        case .code: path.append(CodeShowcase.Route())
+        case .feed: path.append(FeedShowcase.Route())
         case .server: path.append(connection.id)
         case .icon: path.append(connection.id); path.append(ServerIconColorPicker.Route(id: connection.id))
         case .add: adding = true

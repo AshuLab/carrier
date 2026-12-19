@@ -1,17 +1,22 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// What the agent handed over, one card for each `session_create` and each `provider_run_start`, drawn with the pieces of the tool group: `.workCard()` and its 30 pt line. The line says the kind ("New session" or
 /// "Run on"), the agent when it is not the chat's own (its provider and model in a `Badge`), the first line of the task, a link to where it runs and the chevron; it never changes afterwards, so it has no state mark and
 /// no timer. Opened it shows the task, what it runs on, where it works and its permissions; what came back is another row (`HandBackRow`).
-struct DelegationCard: View {
+public struct DelegationCard: View {
     let reach: SessionReach
     /// The host of the session that handed it over: the agent and the session are that host's.
     let host: String
     let rowId: String
     @Environment(\.feedActions) private var actions
     @State private var local = FeedRowState()
+
+    public init(reach: SessionReach, host: String, rowId: String) {
+        self.reach = reach
+        self.host = host
+        self.rowId = rowId
+    }
 
     private var open: Bool { actions.model?.state(ofRow: rowId).choice ?? local.choice ?? false }
 
@@ -22,7 +27,7 @@ struct DelegationCard: View {
 
     private var badge: (account: String, words: String)? { reach.badge(own: own) { ProviderIdentityStore.shared.harness(of: $0, host: host) } }
 
-    var body: some View {
+    public var body: some View {
         let badge = badge
         var card = FoldCard(
             label: [reach.kindWords(), reach.firstLine, badge?.words, reach.problem == nil ? reach.whereWords() : nil].compactMap { $0 }.joined(separator: ", "),

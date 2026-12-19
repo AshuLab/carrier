@@ -1,5 +1,4 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// What the agent did in one run, as one glass card (docs/research/macos-app-design/explorations/reasoning-card-states.html): a single line
@@ -10,7 +9,7 @@ import SwiftUI
 /// the summary and a tick bounces once and gives its place back. With Reduce Motion the effects stop; the icon and the words still tell it.
 /// Open or folded is kept in `flipped` by id so a row the lazy feed recycles keeps its state. A session's conversation and the epic's Agent
 /// output both draw their runs with it.
-struct ChatToolGroupView: View {
+public struct ChatToolGroupView: View {
     let id: String
     let group: ToolGroup
     /// Whether the agent is working in this run now (`workInProgress`).
@@ -27,10 +26,21 @@ struct ChatToolGroupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.workingHost) private var host
 
+    public init(id: String, group: ToolGroup, live: Bool = false, waiting: Bool = false, since: Int? = nil, startsOpen: Bool = false, clock: Date? = nil, flipped: Binding<Set<String>>) {
+        self.id = id
+        self.group = group
+        self.live = live
+        self.waiting = waiting
+        self.since = since
+        self.startsOpen = startsOpen
+        self.clock = clock
+        _flipped = flipped
+    }
+
     private var steps: [WorkStep] { group.steps }
     private var open: Bool { startsOpen != flipped.contains(id) && steps.isEmpty == false }
 
-    var body: some View { card }
+    public var body: some View { card }
 
     /// Always the one `FoldCard` (the same instance when the run goes live and when it ends), so the finish of a run (the glow that fades, the tick
     /// that bounces and gives its place back) is not lost to a view that changes type.
@@ -130,7 +140,7 @@ struct ChatToolGroupView: View {
             if live, all.count > 4 {
                 Button { toggle("\(id)/earlier") } label: {
                     Text(capped ? Copy.chatToolEarlierSteps(count: all.count - 4) : Copy.chatToolHideEarlier()).scaledFont(11.5).foregroundStyle(.tertiary)
-                        .padding(.leading, Tokens.Space.s24).frame(height: 22).contentShape(Rectangle())
+                        .padding(.leading, Tokens.Space.s24).frame(height: 22).contentShape(Rectangle()).fingerTall()
                 }
                 .buttonStyle(.plain)
             }

@@ -9,6 +9,8 @@
 # The engine goes inside the app, in Contents/Resources/engine, built by ../scripts/build-engine.sh for the app's architecture and with no Node.js (the person's own, 22 or newer, runs it).
 # A release build always has it; a dev build only with CARRIER_EMBED_ENGINE=1, so the build of every day stays fast (and finds `carrier` as before: Homebrew's, or the one chosen in Settings).
 # CARRIER_ENGINE_DIR=<folder> bundles a folder build-engine.sh already made instead of building one (check-app.sh and the release build many bundles from one engine).
+# CARRIER_ENGINE_AOT=1 bundles the engine as one executable (../scripts/build-engine-aot.sh, ADR 0105) instead of that folder: Resources/engine/carrier, which runs with no Node.js at all.
+#   It embeds the engine like CARRIER_EMBED_ENGINE=1, and CARRIER_ENGINE_DIR then names a folder build-engine-aot.sh made. The executable is built for the machine's architecture (CARRIER_BUN covers Intel under Rosetta), and this refuses one of another architecture than CARRIER_ARCH.
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION=0.1.0
@@ -62,7 +64,7 @@ MSG
 esac
 # the engine comes before the compile: a missing pnpm or a broken install shows in seconds, not after minutes of Swift
 EMBED=false
-if [ "$GIVEN" = true ] || [ "${CARRIER_EMBED_ENGINE:-}" = 1 ]; then
+if [ "$GIVEN" = true ] || [ "${CARRIER_EMBED_ENGINE:-}" = 1 ] || [ "${CARRIER_ENGINE_AOT:-}" = 1 ]; then
   EMBED=true
   case "${CARRIER_ARCH:-}" in x86_64) ENGINE_ARCH=x64 ;; *) ENGINE_ARCH=arm64 ;; esac
   if [ -n "${CARRIER_ENGINE_DIR:-}" ]; then
@@ -71,11 +73,22 @@ if [ "$GIVEN" = true ] || [ "${CARRIER_EMBED_ENGINE:-}" = 1 ]; then
     ENGINE_TMP="$(mktemp -d)"
     trap 'rm -rf "$ENGINE_TMP"' EXIT
     ENGINE_SRC="$ENGINE_TMP/engine"
-    ../scripts/build-engine.sh --platform darwin --arch "$ENGINE_ARCH" --out "$ENGINE_SRC"
+    if [ "${CARRIER_ENGINE_AOT:-}" = 1 ]; then
+      ../scripts/build-engine-aot.sh --out "$ENGINE_SRC"
+    else
+      ../scripts/build-engine.sh --platform darwin --arch "$ENGINE_ARCH" --out "$ENGINE_SRC"
+    fi
   fi
-  [ -f "$ENGINE_SRC/dist/terminal/cli/main.js" ] || { echo "error: the engine folder $ENGINE_SRC has no dist/terminal/cli/main.js" >&2; exit 1; }
-  # one native addon, the app's own architecture: an engine of the other one would load nothing at the first start
-  [ "$(ls "$ENGINE_SRC/node_modules/better-sqlite3/prebuilds")" = "darwin-$ENGINE_ARCH.node" ] || { echo "error: the engine folder's better-sqlite3 does not hold darwin-$ENGINE_ARCH.node alone" >&2; exit 1; }
+  if [ "${CARRIER_ENGINE_AOT:-}" = 1 ]; then
+    [ -x "$ENGINE_SRC/carrier" ] || { echo "error: the engine folder $ENGINE_SRC has no executable carrier" >&2; exit 1; }
+    # the executable is not universal: one of the other architecture would not start at all
+    case "$ENGINE_ARCH" in x64) WANT_LIPO=x86_64 ;; *) WANT_LIPO=arm64 ;; esac
+    [ "$(lipo -archs "$ENGINE_SRC/carrier")" = "$WANT_LIPO" ] || { echo "error: $ENGINE_SRC/carrier is $(lipo -archs "$ENGINE_SRC/carrier"), the app is $WANT_LIPO" >&2; exit 1; }
+  else
+    [ -f "$ENGINE_SRC/dist/terminal/cli/main.js" ] || { echo "error: the engine folder $ENGINE_SRC has no dist/terminal/cli/main.js" >&2; exit 1; }
+    # one native addon, the app's own architecture: an engine of the other one would load nothing at the first start
+    [ "$(ls "$ENGINE_SRC/node_modules/better-sqlite3/prebuilds")" = "darwin-$ENGINE_ARCH.node" ] || { echo "error: the engine folder's better-sqlite3 does not hold darwin-$ENGINE_ARCH.node alone" >&2; exit 1; }
+  fi
 fi
 # libghostty-vt (the terminal package's engine) is not in git: this downloads it with its sha256 checked, and does nothing when it is already there
 terminal/fetch-vt.sh

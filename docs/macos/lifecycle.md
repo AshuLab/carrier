@@ -8,7 +8,8 @@ How the app finds `carrier`, `node` and the `PATH` is on the [Server page](setti
 `carrierPath` looks in this order and takes the first that is there: the "use this carrier" value the person chose, **the engine inside the app**, then Homebrew's.
 The engine inside the app is `Contents/Resources/engine/dist/terminal/cli/main.js` (`embeddedCarrierPath`, given `Bundle.main.resourceURL` by `SetupController.bundledCarrier`, and nil when the file is not there, so a dev build made without it falls through to Homebrew's).
 `build-app.sh` puts it there for every release build, and for a dev build only with `CARRIER_EMBED_ENGINE=1`; the folder is made by `scripts/build-engine.sh` and has no Node.js.
-It is a `.js` file, so every start runs it as `node <main.js> …` with the `node` the app found (`carrierNeedsNode`, `carrierProgram`): the engine, the sessions service, `carrier config` and `carrier server` all do.
+Built with `CARRIER_ENGINE_AOT=1` it is instead one executable, `Contents/Resources/engine/carrier` (`embeddedCarrierPath` takes it before the folder), which `carrierProgram` runs as it is, with no `node` to find, check or pass on (`carrierIsEmbeddedExecutable`).
+The folder's entry is a `.js` file, so every start runs it as `node <main.js> …` with the `node` the app found (`carrierNeedsNode`, `carrierProgram`): the engine, the sessions service, `carrier config` and `carrier server` all do.
 `CarrierSource` says which of the three it is (`carrierSource`, `SetupController.source`): `own`, `embedded` or `homebrew`.
 
 The engine inside the app is the app's own version, so it is never upgraded by itself:

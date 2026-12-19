@@ -62,7 +62,7 @@ struct DelegationCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel([reach.kindWords(), reach.firstLine, badge?.words, reach.whereWords()].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityLabel([reach.kindWords(), reach.firstLine, badge?.words, reach.problem == nil ? reach.whereWords() : nil].compactMap { $0 }.joined(separator: ", "))
             .accessibilityValue(open ? Copy.chatReachOpened() : Copy.chatReachFolded())
             .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
             if let id = reach.action == .created ? reach.sessionId : reach.childId {

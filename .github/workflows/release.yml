@@ -41,7 +41,7 @@ env:
   HOMEBREW_NO_INSTALL_FROM_API: "1"
 
 jobs:
-  # The same checks a pull request ran, on Linux, except the AOT executable's: the release ships none (ADR 0104).
+  # The same checks a pull request ran, on Linux, except the AOT executable's: the release ships none (ADR 0105).
   verify:
     name: Verify
     uses: ./.github/workflows/_engine.yml

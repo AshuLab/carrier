@@ -1,4 +1,4 @@
-# 0104 - The engine can be built as one executable with Bun AOT, while the release stays on Node
+# 0105 - The engine can be built as one executable with Bun AOT, while the release stays on Node
 
 - Status: accepted
 - Date: 2026-12-18

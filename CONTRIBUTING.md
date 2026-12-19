@@ -66,7 +66,7 @@ Run `pnpm typecheck` and `pnpm test` before opening a PR. `pnpm test:integration
 | Command | What it does |
 |---------|--------------|
 | `pnpm build` | Compile to `dist/` (what gets published) |
-| `pnpm build:aot` | The engine as one executable with Bun AOT, `dist-aot/carrier`, for the machine you run it on ([ADR 0104](docs/adr/release/0104-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md)); needs the Bun of `.bun-version`, and `scripts/check-engine-aot.sh` proves it |
+| `pnpm build:aot` | The engine as one executable with Bun AOT, `dist-aot/carrier`, for the machine you run it on ([ADR 0105](docs/adr/release/0105-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md)); needs the Bun of `.bun-version`, and `scripts/check-engine-aot.sh` proves it |
 | `pnpm typecheck` | Type-check the project |
 | `pnpm test` | Full unit suite — fakes and a temp SQLite, no network and no real agents |
 | `pnpm test:integration` | Integration tests with real tools; they skip with a clear message unless their environment variables are set |

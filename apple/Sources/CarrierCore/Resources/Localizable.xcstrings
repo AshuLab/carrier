@@ -8284,6 +8284,23 @@
         }
       }
     },
+    "chatHandOverWhereProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In project %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el proyecto %1$@"
+          }
+        }
+      }
+    },
     "chatHandOverWhereRun": {
       "extractionState": "manual",
       "localizations": {
@@ -89839,6 +89856,23 @@
         }
       }
     },
+    "text.project.ambiguous %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several projects are named \"%1$@\"; repeat the call with the folder of one as project: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varios proyectos se llaman \"%1$@\"; repite la llamada con la carpeta de uno como project: %2$@"
+          }
+        }
+      }
+    },
     "text.project.cancelled.clone": {
       "extractionState": "manual",
       "localizations": {
@@ -90005,6 +90039,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo escribir projects.json"
+          }
+        }
+      }
+    },
+    "text.project.folderGone %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder of the project \"%1$@\" is gone: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta del proyecto \"%1$@\" ya no existe: %2$@"
           }
         }
       }
@@ -90447,6 +90498,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "La operación tardó más de diez minutos y se detuvo"
+          }
+        }
+      }
+    },
+    "text.project.unknown %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no registered project named or located at \"%1$@\"; list them with project_list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ningún proyecto registrado con el nombre o la carpeta \"%1$@\"; lístalos con project_list"
           }
         }
       }

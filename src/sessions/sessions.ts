@@ -2117,7 +2117,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return harness;
   };
 
-  /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it) with a worktree of its own when that is a repository with a branch to cut from (else the folder itself), on its agent or the one named, at the higher of its level and the person's default for that agent. */
+  /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it; another scratch session when the caller is one and names none) with a worktree of its own when that is a repository with a branch to cut from (else the folder itself), on its agent or the one named, at the higher of its level and the person's default for that agent. */
   async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
@@ -2133,9 +2133,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (listAgents().find((candidate) => candidate.name === name)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${name}" is not found on this machine`, { agent: name });
     if (model !== undefined) await checkModel(name, model);
     if (effort !== undefined) await checkEffort(name, effort);
+    // a scratch session has no repository to share: with no project named the created one is another scratch session with a folder of its own (ADR 0105)
+    const inScratch = caller.scratch && projectDir === undefined;
     const folder = projectDir ?? caller.worktreeBase ?? caller.folder;
     // its own worktree, cut from the default branch like one the person opens; a folder with no branch to cut from is shared
-    const repository = inRepository(folder) ? await inspectFolder(git, folder) : undefined;
+    const repository = !inScratch && inRepository(folder) ? await inspectFolder(git, folder) : undefined;
     const branch = repository?.defaultBranch ?? repository?.branch ?? undefined;
 
     // no await from here until the session has its row, so two calls cannot both take the last place
@@ -2145,7 +2147,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (working >= MAX_RUNNING_CREATED) throw new ChatRefused('session.createdLimit', `This session already has ${MAX_RUNNING_CREATED} sessions it created working, waiting or stuck in their preparation; create another when one of them has finished`, { limit: MAX_RUNNING_CREATED });
     const options = { ...createdOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const { session } = await api.openPlan(
-      { plan: { workspace: { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
+      { plan: { workspace: inScratch ? { kind: scratchKind } : { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
       { createdBySessionId: callerId, creatorRequestId: requestId ?? null },
     );
     reach(callerId, [session.id]);

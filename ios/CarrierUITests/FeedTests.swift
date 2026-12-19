@@ -266,13 +266,10 @@ import XCTest
         box.typeText("Then run the lint")
         XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 5), "with words in the box the button is Send")
         XCTAssertFalse(app.buttons["Stop"].exists)
-        // the first tap can land while the keyboard's suggestions are still settling: tapped again until the box is empty
-        var taps = 0
-        while (box.value as? String) == "Then run the lint", taps < 3 {
-            app.buttons["Send"].firstMatch.tap()
-            taps += 1
-            sleep(1)
-        }
+        // the test types before the keyboard is up: once it is, the box has moved, and a tap made meanwhile would miss the button
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        sleep(1)
+        app.buttons["Send"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Sends when the turn ends"].waitForExistence(timeout: 10), "the message is held")
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5), "the box is empty and Stop is back")
     }

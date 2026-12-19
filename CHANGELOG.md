@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Carrier for iPhone (iOS 27): an app that follows and answers the sessions of your servers over Tailscale, and is never a server itself.
+  You add a server by scanning its code or typing its address, see the sessions of every server in one list, start a new one, and read and answer a chat with the agent's work, its steps and their whole output or diff.
+  Permissions, questions, plans and the approvals of provider runs are answered from the phone.
+  Face ID locks the app when you come back after a minute, or the time you choose.
+  It is not in the App Store: you build it from `ios/`.
+- The server code: `carrier server status` prints a QR that a phone scans to add the server, and Settings › Server shows the same one.
+  It has no token unless you ask for it, with `--with-token` or the Include the token switch.
 - An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
   A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.
   The card of a created session says which project it works in.
@@ -36,6 +43,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Pins, snoozes and what you have read are kept by the server of each session, so every Mac and iPhone connected to it shows the same.
+  The ones kept on the Mac until now are not carried over.
 - Every call an agent makes on another session (a read, a message, a stop and the list of sessions) is a step of its tool group, with the session's title as a link that opens it and a chevron that opens what was read, sent or listed.
   The lines "Message sent to …" and "Stopped …" and the card of the sessions that are working are gone, and a lone read is a group of one.
   The live line says "Sending to …", "Stopping …" or "Listing sessions", the summary counts them, and a call that failed counts in the group's "N failed".

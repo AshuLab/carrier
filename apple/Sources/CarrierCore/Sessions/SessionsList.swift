@@ -30,6 +30,8 @@ public struct SessionQuestion: Identifiable {
     public private(set) var archivedCount = 0
     /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
     public private(set) var reading = true
+    /// What the list is about: reading, nothing shown (every server hidden, none answers, no sessions), or the sessions.
+    public private(set) var place = SessionsPlace.reading
     /// The servers the person hid from the list (`ServerRecord.hidden`, the Servers view's "Hide from Sessions"), by server id; their sessions are left out.
     public var hidden: Set<String> { Set(hosts.filter(\.hidden).map(\.id)) }
     /// What the person has folded: kept on the device, by server id.
@@ -299,6 +301,7 @@ public struct SessionQuestion: Identifiable {
         let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         found = searching ? sessionsPage(visible, by: sort, query: query, filter: filter, hosts: hosts, now: now) : SessionsPage(subtitle: "", groups: [], emptyState: nil)
         let shown = searching ? found.groups.reduce(0) { $0 + $1.rows.count } : sidebar.shown
+        place = sessionsPlace(hosts: hosts, reading: reading, shown: sidebar.shown)
         subtitle = sessionsSubtitle(active: visible.filter { $0.archived == false }.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching)
     }
 

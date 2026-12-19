@@ -19,8 +19,8 @@ public final class FixtureHosts: @unchecked Sendable {
         public let thisMac: [[String: Any]]
         let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?, book: [String: Any])]
 
-        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list.
-        public init(fixtures: String, generated: Int = 0) throws {
+        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list; `empty` leaves every host with none, for the empty list.
+        public init(fixtures: String, generated: Int = 0, empty: Bool = false) throws {
             let path = fixtures + "/hosts.json"
             guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
             else { throw FixtureError.unreadable(path) }
@@ -28,8 +28,8 @@ public final class FixtureHosts: @unchecked Sendable {
             thisMac = (file["thisMac"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
-                let given = host["sessions"] as? [[String: Any]] ?? []
-                let sessions = (given + (host["access"] as? String == "down" ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
+                let given = empty ? [] : host["sessions"] as? [[String: Any]] ?? []
+                let sessions = (given + (host["access"] as? String == "down" || empty ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
                 return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String, host)
             }
         }
@@ -61,7 +61,7 @@ public final class FixtureHosts: @unchecked Sendable {
     public private(set) var colors: [String: HostColor] = [:]
 
     private let servers: [FixtureHostServer]
-    private let extras = Mutex<[FixtureGate]>([])
+    private let extras = Mutex<[FixtureHostServer]>([])
 
     /// Starts each host's server and adds it to `registry`; throws when one cannot listen.
     public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
@@ -87,13 +87,17 @@ public final class FixtureHosts: @unchecked Sendable {
         extras.withLock { $0.forEach { $0.stop() } }
     }
 
-    /// A server that answers `GET /info` with a protocol the app does not speak and has nothing behind it, for the onboarding's "different version" state; it is not in the registry. Its address, `ws://127.0.0.1:<port>`.
+    /// A server that says `protocolVersion`, a protocol the app does not speak, in its hello and in its `GET /info`, and lists nothing, for the "different version" state; it is not in the registry. Its address, `ws://127.0.0.1:<port>`.
     public func serverOnProtocol(_ protocolVersion: Int, serverId: String) throws -> URL {
-        let gate = try FixtureGate(behind: 1, token: nil, protocolVersion: protocolVersion, serverId: serverId, version: "0.1.0")
-        extras.withLock { $0.append(gate) }
-        guard let url = URL(string: "ws://127.0.0.1:\(gate.port)") else { throw ControlError.badLine }
+        let server = try FixtureHostServer(sessions: [], offers: [:], harnessModels: [:], settings: [:], usage: [:], name: "older", serverId: serverId, helloDelay: 0, protocolVersion: protocolVersion)
+        try server.placeGate(token: nil, serverId: serverId, version: "0.1.0")
+        extras.withLock { $0.append(server) }
+        guard let url = URL(string: server.url) else { throw ControlError.badLine }
         return url
     }
+
+    /// Every host that answered goes quiet at once: nothing answers any more, and the last rows stay.
+    public func stopAll() { servers.forEach { $0.stop() } }
 
     /// Mac Studio goes quiet at once (what `down` does after a while).
     public func stopFirst() { servers.first?.stop() }
@@ -131,9 +135,11 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let serverId: String?
     /// The gateway in front of it, when the host plays one (`FixtureHosts`' `access`): clients come to it and not to the listener.
     private var gate: FixtureGate?
+    /// The protocol its hello and its gate's `/info` say.
+    private let protocolVersion: Int
     var url: String { "ws://127.0.0.1:\(gate?.port ?? listener.port?.rawValue ?? 0)" }
 
-    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any], helloDelay: TimeInterval) throws {
+    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 2) throws {
         self.sessions = sessions
         self.book = book
         self.name = name
@@ -145,6 +151,7 @@ private final class FixtureHostServer: @unchecked Sendable {
         let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)) ?? Data()
         self.offers = offers.merging(["rev": SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()]) { _, rev in rev }
         self.helloDelay = helloDelay
+        self.protocolVersion = protocolVersion
         let options = NWProtocolWebSocket.Options()
         options.autoReplyPing = true
         let parameters = NWParameters.tcp
@@ -155,7 +162,7 @@ private final class FixtureHostServer: @unchecked Sendable {
             guard lock.withLock({ if stopped == false { connections.append(connection) }; return stopped == false }) else { return connection.cancel() }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + helloDelay) { [self] in
-                say(connection, #"{"event":"hello","protocol":2,"version":"fixture"}"#)
+                say(connection, #"{"event":"hello","protocol":\#(protocolVersion),"version":"fixture"}"#)
                 receive(connection)
             }
         }
@@ -165,8 +172,8 @@ private final class FixtureHostServer: @unchecked Sendable {
         guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
     }
 
-    func placeGate(token: String?, serverId: String) throws {
-        gate = try FixtureGate(behind: listener.port?.rawValue ?? 0, token: token, serverId: serverId)
+    func placeGate(token: String?, serverId: String, version: String = "fixture") throws {
+        gate = try FixtureGate(behind: listener.port?.rawValue ?? 0, token: token, protocolVersion: protocolVersion, serverId: serverId, version: version)
     }
 
     func stop() {

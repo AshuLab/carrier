@@ -25,7 +25,13 @@ public enum ServerStanding: Equatable, Sendable {
         case .unreachable: self = .notAnswering(since: since())
         case .refused: self = .needsToken
         case .sessionsDown: self = .sessionsDown
+        case .differentVersion(let match): self = .needsUpdate(match)
         }
+    }
+
+    /// The standing of a connection: its reach (a hello on another protocol is `.needsUpdate` there), and the look a screen made at its `/info`.
+    @MainActor public init(of connection: HostConnection, check: ServerCheck? = nil) {
+        self.init(reach: connection.reach, check: check, since: connection.answeredAt)
     }
 
     /// Something the person has to do or wait for: the line is drawn as a warning and not as a fact.

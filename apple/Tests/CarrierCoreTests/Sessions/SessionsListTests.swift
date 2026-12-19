@@ -349,3 +349,55 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     rig.list.adopt(change(studioId, []))
     #expect(rig.list.reading == false)
 }
+
+// MARK: what the list is about when it shows nothing
+
+private func hostLabel(_ id: String, _ status: HostStatus, hidden: Bool = false, problem: ServerStanding? = nil) -> HostLabel {
+    HostLabel(id: id, name: id, icon: .desktop, status: status, answeredAt: epoch, hidden: hidden, problem: problem)
+}
+
+@Test func theListSaysWhatIsWrongWhenNoServerAnswers() {
+    let down = hostLabel("a", .notAnswering), alsoDown = hostLabel("b", .notAnswering)
+    #expect(sessionsPlace(hosts: [down, alsoDown], reading: false, shown: 0) == .noServerAnswers)
+    // what each last said stays below the card
+    #expect(sessionsPlace(hosts: [down, alsoDown], reading: false, shown: 5) == .noServerAnswers)
+    // one that answers is enough: the others are told in their header
+    #expect(sessionsPlace(hosts: [down, hostLabel("b", .connected)], reading: false, shown: 3) == .sessions)
+    // a server that wants a token or speaks another protocol says so itself: "is Tailscale on?" would be wrong for it
+    #expect(sessionsPlace(hosts: [down, hostLabel("b", .notAnswering, problem: .needsToken)], reading: false, shown: 0) == .sessions)
+    #expect(sessionsPlace(hosts: [hostLabel("b", .notAnswering, problem: .needsUpdate(.carrierOlder))], reading: false, shown: 0) == .sessions)
+}
+
+@Test func aListWithNoSessionsIsEmptyOnlyWhenAServerAnswered() {
+    #expect(sessionsPlace(hosts: [hostLabel("a", .connected)], reading: false, shown: 0) == .noSessions)
+    #expect(sessionsPlace(hosts: [hostLabel("a", .connected), hostLabel("b", .notAnswering)], reading: false, shown: 0) == .noSessions)
+    #expect(sessionsPlace(hosts: [hostLabel("a", .connected)], reading: false, shown: 1) == .sessions)
+    // nothing was read yet: the list is being read, not empty
+    #expect(sessionsPlace(hosts: [hostLabel("a", .reading)], reading: true, shown: 0) == .reading)
+    // one server still being read does not make the others "not answering"
+    #expect(sessionsPlace(hosts: [hostLabel("a", .reading), hostLabel("b", .notAnswering)], reading: false, shown: 0) == .sessions)
+}
+
+@Test func everyServerHiddenIsItsOwnStateWhateverTheyAreDoing() {
+    #expect(sessionsPlace(hosts: [hostLabel("a", .connected, hidden: true)], reading: false, shown: 3) == .everyServerHidden)
+    #expect(sessionsPlace(hosts: [hostLabel("a", .notAnswering, hidden: true), hostLabel("b", .connected, hidden: true)], reading: true, shown: 0) == .everyServerHidden)
+    // one still shown is a list
+    #expect(sessionsPlace(hosts: [hostLabel("a", .connected, hidden: true), hostLabel("b", .connected)], reading: false, shown: 1) == .sessions)
+    // no server at all is the onboarding's, not a state of this list
+    #expect(sessionsPlace(hosts: [], reading: false, shown: 0) == .sessions)
+}
+
+@MainActor @Test func theListFollowsHidingTheOnlyServerAndShowingItAgain() {
+    let rig = Rig([studioId])
+    defer { rig.clean() }
+    rig.answer([studio], [studioId: [row("s1", host: studioId)]])
+    #expect(rig.list.place == .sessions)
+    rig.list.hide(studioId)
+    #expect(rig.list.place == .everyServerHidden)
+    rig.list.show(host: studioId)
+    #expect(rig.list.place == .sessions)
+    rig.answer([studio], [studioId: []])
+    #expect(rig.list.place == .noSessions)
+    rig.answer([label(studioId, "Mac Studio", .notAnswering)], [:])
+    #expect(rig.list.place == .noServerAnswers)
+}

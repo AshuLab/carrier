@@ -154,3 +154,24 @@ private struct KeychainRefuses: TokenStore {
     let result = await ServerEntry(registry: registry).enter(try #require(rig.urls["Home server"]).absoluteString, token: FixtureHosts.token)
     #expect(result == .notKept && records(registry).isEmpty)
 }
+
+@Test func aTokenGivenToAKeptServerIsKeptOnlyWhenTheServerAcceptsItAndNothingIsAddedTwice() async throws {
+    let rig = try PhoneFixtureHosts()
+    defer { rig.stop() }
+    let registry = emptyRegistry()
+    let entry = ServerEntry(registry: registry)
+    let home = try #require(rig.urls["Home server"])
+    // the server was kept with a token that is no longer the right one (it was rotated)
+    let kept = try registry.add(name: "home", address: home.absoluteString, token: "old", icon: .cloud, serverId: homeId)
+    #expect(await entry.give(token: "wrong", to: kept) == .needsToken)
+    #expect(await entry.give(token: "   ", to: kept) == .needsToken)
+    guard case .updated(let record) = await entry.give(token: " \(FixtureHosts.token) ", to: kept) else { Issue.record("not updated"); return }
+    #expect(record.id == kept.id && record.name == "home" && record.icon == .cloud && records(registry) == [record])
+    guard case .remote(let choice)? = registry.choices.first, case .webSocket(_, let token) = registry.address(of: choice, for: .sessions) else { Issue.record("no address"); return }
+    #expect(token == FixtureHosts.token)
+    // a server nobody answers for keeps what it had
+    let down = try registry.add(name: "box", address: "ws://127.0.0.1:1", token: "kept")
+    #expect(await entry.give(token: "new", to: down) == .noAnswer)
+    guard case .webSocket(_, let still) = registry.address(of: down, for: .sessions) else { Issue.record("no address"); return }
+    #expect(still == "kept")
+}

@@ -30,7 +30,7 @@ extension ProjectsModel {
         if let known = models[choice.id] { return known }
         let made = ProjectsModel(
             host: HostConnections.shared.client(for: choice), isLocal: { false }, name: { choice.displayName() },
-            reachable: { HostConnections.shared.connection(for: choice.id)?.reach != .unreachable })
+            reachable: { HostConnections.shared.connection(for: choice.id)?.reach.isSilent != true })
         models[choice.id] = made
         return made
     }
@@ -54,7 +54,7 @@ extension ProjectsModel {
         reading = reading.filter { ids.contains($0) }
         var asked: [(id: String, model: ProjectsModel)] = []
         for choice in remotes {
-            if HostConnections.shared.connection(for: choice.id)?.reach == .unreachable { continue }
+            if HostConnections.shared.connection(for: choice.id)?.reach.isSilent == true { continue }
             asked.append((choice.id, model(for: choice)))
         }
         reading.formUnion(asked.map(\.id))

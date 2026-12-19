@@ -35,7 +35,7 @@ struct HostHeaderView: View {
                         }
                         .accessibilityHidden(true)
                     Text(host.name).scaledFont(15, weight: .bold).foregroundStyle(.primary).lineLimit(1)
-                    if let status = host.statusText() {
+                    if let status = host.phoneStatusText() {
                         Text(status).scaledFont(12, weight: .medium).foregroundStyle(host.notAnswering ? Self.attention : .secondary).lineLimit(1)
                     }
                     Spacer(minLength: Tokens.Space.s4)
@@ -44,10 +44,13 @@ struct HostHeaderView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel([host.name, host.statusText()].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityLabel([host.name, host.phoneStatusText()].compactMap { $0 }.joined(separator: ", "))
             .accessibilityValue(section.attention ? Copy.hostAttention() : "")
             .accessibilityHint(section.folded ? Copy.hostUnfold(name: host.name) : Copy.hostFold(name: host.name))
             Menu {
+                if let problem = host.problem {
+                    Button(action: viewServer) { Label(problem.actionTitle, systemImage: problem == .needsToken ? "key" : "arrow.down.circle") }
+                }
                 Button(action: reconnect) { Label(Copy.hostReconnect(), systemImage: "arrow.clockwise") }
                 Button(action: viewServer) { Label(Copy.phoneHostViewServer(), systemImage: "server.rack") }
                 Button(action: hide) { Label(Copy.phoneHostHide(), systemImage: "eye.slash") }

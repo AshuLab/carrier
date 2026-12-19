@@ -19199,6 +19199,70 @@ public enum Copy {
         String(localized: "phoneServerHideNote", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneNoSessionsLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNoSessionsLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNoServerAnswersTitle(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNoServerAnswersTitle \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNoServerAnswersLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNoServerAnswersLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTryAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTryAgain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHiddenTitle(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHiddenTitle \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHiddenLine(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHiddenLine \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHiddenAction(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHiddenAction", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHostProblem(name: String, problem: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHostProblem \(name) \(problem)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHostEnterToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHostEnterToken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHostHowToUpdate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHostHowToUpdate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneUpdateTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUpdateTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneUpdateServerLine(version: String, theirs: String, lowest: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUpdateServerLine \(version) \(theirs) \(lowest)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneUpdateServerTooOld(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUpdateServerTooOld", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneUpdateAppLine(version: String, theirs: String, highest: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUpdateAppLine \(version) \(theirs) \(highest)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServerTokenTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServerTokenTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTokenConnect(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTokenConnect", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneAppVersion(version: String, build: String, os: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAppVersion \(version) \(build) \(os)", bundle: bundle ?? carrierResources, locale: locale)
     }

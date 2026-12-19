@@ -9,6 +9,7 @@ import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
 import { CliError } from '../cli-error.ts';
+import { selfCommand } from '../self-command.ts';
 import { serverStatusLines, supervised } from './server-status.ts';
 import type { Flags } from '../args.ts';
 
@@ -39,7 +40,8 @@ export async function serverStart(folder: string, flags: Flags): Promise<number>
   mkdirSync(dirname(logPath), { recursive: true, mode: 0o700 });
   const logFd = openSync(logPath, 'w');
   let exited = false;
-  const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, 'server', '--listen', flags.listen ?? defaultListen], { detached: true, stdio: ['ignore', logFd, logFd] });
+  const [program, ...programArgs] = selfCommand(['server', '--listen', flags.listen ?? defaultListen]);
+  const child = spawn(program!, programArgs, { detached: true, stdio: ['ignore', logFd, logFd] });
   closeSync(logFd);
   child.on('exit', () => (exited = true));
   child.unref();
@@ -88,7 +90,7 @@ export async function serverInstall(folder: string, flags: Flags): Promise<numbe
   // a server run by hand holds the port the job's would take: it is ended first, and the job starts the one that stays
   if (running !== undefined) await serverStop(folder);
   try {
-    await installAgent({ program: [process.execPath, ...process.execArgv, process.argv[1]!, 'server', '--listen', listen], environment, logPath: agentLogPathOf(statePath) });
+    await installAgent({ program: selfCommand(['server', '--listen', listen]), environment, logPath: agentLogPathOf(statePath) });
   } catch (error) {
     throw new CliError(1, `could not load the launchd job: ${error instanceof Error ? error.message : String(error)}`);
   }

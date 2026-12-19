@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The engine can be built as one executable with Bun 1.5.0 (AOT, `pnpm build:aot`) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
+  It is experimental and opt in: the app, the formula and the npm package are unchanged, and the executable can be chosen as `carrier` in Settings.
 - An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
   A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.
   The card of a created session says which project it works in.

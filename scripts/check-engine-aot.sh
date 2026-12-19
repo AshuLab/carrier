@@ -1,0 +1,69 @@
+#!/bin/bash
+# Builds the engine with build-engine-aot.sh and proves the executable does what the Node one does, on a PATH with no Node.
+# Usage: scripts/check-engine-aot.sh
+# It compares `--version`, `--help` and `schema` with what the repo's own source prints under Node, then runs the lifecycle (the sessions service and the engine start detached, answer, stop) with a gh that answers every read with an empty list, so no epic is ever found and no agent starts.
+# Everything happens in a scratch folder under /tmp with its own CARRIER_HOME (never ~/.carrier); the only processes stopped are the ones these runs started, which `carrier stop` and `carrier chat --stop` reach through the sockets of that folder.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd -P)"
+ROOT="$(dirname "$HERE")"
+# a measured budget in KB: 83 MB at 0.36.0 with Bun 1.5.0; a leaked platform package of the claude-agent-sdk alone is 393 MB
+BUDGET_KB=130000
+# a short path: a Unix socket path is limited to about 100 bytes
+WORK="$(mktemp -d /tmp/carrier-aot.XXXXXX)"
+HOME_DIR="$WORK/home"
+CARRIER="$WORK/engine/carrier"
+BARE_PATH="$WORK/shim:/usr/bin:/bin"
+run() { env -i HOME="$WORK/home-os" PATH="$BARE_PATH" CARRIER_HOME="$HOME_DIR" "$CARRIER" "$@"; }
+cleanup() {
+  # a failure can leave the sessions service or the engine running: both are asked to stop through the sockets of this scratch folder
+  if [ -x "$CARRIER" ]; then
+    run stop >/dev/null 2>&1 || true
+    run chat --stop >/dev/null 2>&1 || true
+  fi
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+"$HERE/build-engine-aot.sh" --out "$WORK/engine"
+WANT="$(node -p "require('$ROOT/package.json').version")"
+[ "$(cat "$WORK/engine/VERSION")" = "$WANT" ] || fail "VERSION is $(cat "$WORK/engine/VERSION"), package.json says $WANT"
+[ "$(du -sk "$WORK/engine" | cut -f1)" -le "$BUDGET_KB" ] || fail "the engine folder is $(du -sh "$WORK/engine" | cut -f1), over the $((BUDGET_KB / 1000)) MB budget"
+
+# a stand-in gh: every read is an empty list and every write succeeds, with the headers `gh api -i` prints
+mkdir "$WORK/shim"
+cat > "$WORK/shim/gh" <<'SHIM'
+#!/bin/sh
+body='[]'
+for a in "$@"; do case "$a" in POST|DELETE) body='{}' ;; esac; done
+printf 'HTTP/2.0 200 OK\r\nx-ratelimit-limit: 5000\r\nx-ratelimit-remaining: 4999\r\nx-ratelimit-reset: 9999999999\r\n\r\n%s' "$body"
+SHIM
+chmod 755 "$WORK/shim/gh"
+# the one watched repo must be a project whose origin is that repository
+mkdir -p "$HOME_DIR" "$WORK/project"
+git -C "$WORK/project" init -q -b main
+git -C "$WORK/project" remote add origin https://github.com/acme/demo.git
+printf '{"projects":[{"path":"%s","origin":"added"}]}' "$WORK/project" > "$HOME_DIR/projects.json"
+cat > "$HOME_DIR/engine.json" <<'CONFIG'
+{"pollIntervalMinutes":0.1,"repos":[{"name":"acme/demo"}],"profiles":{"me":{"kind":"gh"}},"agents":{"author":{"profile":"me","provider":"claude","model":"sonnet"},"reviewer":{"profile":"me","provider":"claude","model":"sonnet"}}}
+CONFIG
+
+if PATH="$BARE_PATH" command -v node >/dev/null 2>&1; then echo "warning: node is on $BARE_PATH, so this run does not prove the executable needs none" >&2; fi
+reference() { (cd "$ROOT" && env -i HOME="$WORK/home-os" PATH="$PATH" CARRIER_HOME="$HOME_DIR" node src/terminal/cli/main.ts "$@"); }
+mkdir -p "$WORK/home-os"
+
+[ "$(run --version)" = "$WANT" ] || fail "--version is not $WANT"
+for args in "--help" "schema"; do
+  [ "$(run $args)" = "$(reference $args)" ] || fail "'carrier $args' prints something else than it does under Node"
+done
+
+# the sessions service starts detached, answers, and stops
+[ "$(run chat --list)" = "No chat sessions." ] || fail "chat --list did not start the sessions service and answer"
+[ -S "$HOME_DIR/sessions/state/sessions.sock" ] || fail "no sessions socket after chat --list"
+[ "$(run chat --stop)" = "Sessions service stopped" ] || fail "chat --stop did not stop the sessions service"
+
+# the engine starts detached, polls the stand-in gh, answers on its socket, and stops
+run start --config "$HOME_DIR/engine.json" >/dev/null || fail "carrier start failed: $(cat "$HOME_DIR/engine/logs/start.log" 2>/dev/null)"
+run status | grep -q "watching 1 repo" || fail "carrier status does not show the watched repo"
+[ "$(run stop)" = "Carrier stopped" ] || fail "carrier stop did not stop the engine"
+echo "ok: the executable matches Node on --version, --help and schema, and its sessions service and engine start, answer and stop, with no Node on PATH" >&2

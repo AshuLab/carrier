@@ -126,7 +126,7 @@ extension WindowController {
         }
         parts.append("Dock \((NSApp.delegate as? AppDelegate)?.dockMenu().items.map(\.title) ?? [])")
         let status = NSMenu()
-        let anchor = NSMenuItem(title: "anchor", action: nil, keyEquivalent: "")
+        let anchor = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         anchor.tag = StatusMenuGroups.anchorTag
         status.addItem(anchor)
         StatusMenuGroups.shared.rebuild(status)

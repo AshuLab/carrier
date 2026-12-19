@@ -6,10 +6,16 @@ extension NewSessionModel {
 
     /// Whether everything but the text is ready.
     public var canSendWithText: Bool {
-        guard folder != nil, noHostAnswers == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
+        guard hasWorkspace, noHostAnswers == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
         guard worktree else { return true }
         if case .problem = nameState { return false }
         return startPoint != nil && (worktreeName.isEmpty == false || toClone)
+    }
+
+    /// Where the plan works, nil while nothing is chosen. Scratch goes only to a host that offers it, and none that does not.
+    var planWorkspace: PlanWorkspace? {
+        if scratch { return inScratch ? .scratch : nil }
+        return folder.map { newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder($0) }
     }
 
     /// What `send` asks `open` for: nil in the base folder.
@@ -24,7 +30,7 @@ extension NewSessionModel {
     /// `open` was refused or was not made (the draft keeps the text and says why). The host prepares the session in the background and its
     /// conversation shows the steps; the message is kept in `takeFirstMessage` for it.
     public func send() async -> String? {
-        guard canSend, let folder, let agent else { return nil }
+        guard canSend, let place = planWorkspace, let agent else { return nil }
         let message = replyMessage(quote: quote, text: text.trimmingCharacters(in: .whitespacesAndNewlines), among: agentCommands)
         sending = true
         refusal = nil
@@ -35,7 +41,7 @@ extension NewSessionModel {
         }
         let id: String
         do {
-            var plan = SessionPlan(agent: agent, workspace: newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder(folder), branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message)
+            var plan = SessionPlan(agent: agent, workspace: place, branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message)
             plan.references = sentReferences(in: message, picked: pickedReferences)
             id = try await host.open(plan: plan)
         } catch {

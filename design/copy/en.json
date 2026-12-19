@@ -1937,6 +1937,7 @@
   "newSessionNoProvider": "No provider can start a session: {reasons}.",
   "newSessionBranchChangeWarning": "{count, plural, one {# uncommitted file} other {# uncommitted files}} in the folder, so changing its branch will fail and it keeps the branch it is on. Save the work first, or use a worktree.",
   "newSessionProjectNote": "{folder} will be created, with git ready, when the message is sent.",
+  "newSessionScratchNote": "A new empty folder, not a project, kept for a few days.",
   "newSessionStepDownload": "Download the repository",
   "newSessionStepDownloadText": "When you send, Carrier downloads {repo} from GitHub into {folder}. Only this first time: later sessions reuse that copy.",
   "newSessionStepUpdate": "Update the repository",

@@ -1937,6 +1937,7 @@
   "newSessionNoProvider": "Ningún proveedor puede iniciar una sesión: {reasons}.",
   "newSessionBranchChangeWarning": "{count, plural, one {# archivo sin confirmar} other {# archivos sin confirmar}} en la carpeta, así que cambiar su rama fallará y se queda en la rama en la que está. Guarda el trabajo primero o usa un worktree.",
   "newSessionProjectNote": "{folder} se creará, con git listo, cuando se envíe el mensaje.",
+  "newSessionScratchNote": "Una carpeta nueva y vacía, no un proyecto, que se conserva unos días.",
   "newSessionStepDownload": "Descargar el repositorio",
   "newSessionStepDownloadText": "Al enviar, Carrier descarga {repo} de GitHub en {folder}. Solo esta primera vez: las sesiones siguientes reutilizan esa copia.",
   "newSessionStepUpdate": "Actualizar el repositorio",

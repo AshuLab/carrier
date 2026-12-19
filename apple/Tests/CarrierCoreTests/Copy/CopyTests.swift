@@ -86,3 +86,12 @@ extension Copy.EpicsByState {
         }
     }
 }
+
+// New session's Scratch (docs/adr/sessions/0105): the sentence reuses the group's name ("Scratch", "Borrador"), and the line under it is one key of its own.
+@Test func newSessionSaysWorkInScratchAndTheNoteOfTheNewEmptyFolderInBothLanguages() {
+    func say(_ language: (bundle: Bundle, locale: Locale)) -> (head: String, note: String) {
+        (Copy.newSessionWorkHead(name: Copy.sessionScratch(bundle: language.bundle, locale: language.locale), bundle: language.bundle, locale: language.locale), Copy.newSessionScratchNote(bundle: language.bundle, locale: language.locale))
+    }
+    #expect(say(english).head == "Work in Scratch" && say(english).note == "A new empty folder, not a project, kept for a few days.")
+    #expect(say(spanish).head == "Trabaja en Borrador" && say(spanish).note == "Una carpeta nueva y vacía, no un proyecto, que se conserva unos días.")
+}

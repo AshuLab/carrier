@@ -41569,6 +41569,23 @@
         }
       }
     },
+    "newSessionScratchNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new empty folder, not a project, kept for a few days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una carpeta nueva y vacía, no un proyecto, que se conserva unos días."
+          }
+        }
+      }
+    },
     "newSessionSearchBoth": {
       "extractionState": "manual",
       "localizations": {

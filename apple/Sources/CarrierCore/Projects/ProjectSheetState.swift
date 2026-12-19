@@ -23,12 +23,14 @@ public struct ProjectSheetState: Equatable, Sendable {
 
 /// Computes the sheet's sections and rows from `mode`, `query` and `projects` (docs/specs/one-clone-per-project.md, "The sheet that chooses where to work"):
 /// the projects that are not hidden, then the person's repositories that are not projects, and no folder used lately. `time` says how the last activity reads.
+/// New session's chooser lists Scratch before them all (`offersScratch`: the host the sheet acts on says it has scratch sessions), for an empty query or one that matches its name.
 public func projectSheetState(
     mode: ProjectSheetMode,
     query: String,
     projects: [ProjectRow],
     github: ProjectSheetGithub? = nil,
     home: String,
+    offersScratch: Bool = false,
     now: Date = Date(),
     time: TimeFormat = .stored(),
     bundle: Bundle? = nil,
@@ -141,6 +143,15 @@ public func projectSheetState(
         }
         sections.append(ProjectSheetSection(id: "path", title: nil, items: [pathResult]))
     } else {
+        if mode == .newSession, offersScratch {
+            let title = Copy.sessionScratch(bundle: bundle, locale: locale)
+            if trimmed.isEmpty || title.localizedCaseInsensitiveContains(trimmed) {
+                let scratch = ProjectSheetResult(
+                    id: "scratch", kind: .scratch, title: title, detail: Copy.newSessionScratchNote(bundle: bundle, locale: locale),
+                    actionTitle: Copy.projectsSheetUse(bundle: bundle, locale: locale), tile: projectTile(name: title, colorKey: "scratch"))
+                sections.append(ProjectSheetSection(id: "scratch", title: nil, items: [scratch]))
+            }
+        }
         // a pasted address of a repository that is a project: that project first, with its folder, and it is not listed again below
         let pasted = projectOfRepo(trimmed)
         if let pasted { sections.append(ProjectSheetSection(id: "path", title: nil, items: [alreadyResult(pasted)])) }

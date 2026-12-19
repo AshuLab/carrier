@@ -119,56 +119,46 @@ struct ResultCardView: View {
     let toggle: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            if card.hasDetails {
-                Button(action: toggle) { line }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(resultAccessibilityLabel(card, open: open))
-                    .accessibilityHint(open ? Copy.sessionHintEvidenceHide() : Copy.sessionHintEvidenceShow())
-            } else {
-                line.accessibilityElement(children: .ignore).accessibilityLabel(resultAccessibilityLabel(card, open: open))
-            }
-            if let reason = card.reason {
+        var fold = FoldCard(
+            label: resultAccessibilityLabel(card), open: open, foldable: card.hasDetails, toggle: toggle,
+            status: .mark(icon, tone), summary: verdict.map { "· \($0)" }, alert: alert, title: card.outcome
+        ) {
+            if let ci = card.ci { EvidenceBlock(text: ci.evidence) }
+        }
+        // a stop's reason is drawn under the row, never behind a click
+        if let reason = card.reason {
+            fold = fold.foldFooter {
                 Text(linkedText(reason)).scaledFont(12).foregroundStyle(tint).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(tint.opacity(0.14)))
-                    .padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s8)
+                    .padding(.horizontal, Tokens.Space.s8)
             }
-            if open, let ci = card.ci { EvidenceBlock(text: ci.evidence) }
         }
-        .workCard()
-        .padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s4)
-        .sessionRow()
+        return fold
+            .padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s4)
+            .sessionRow()
     }
 
-    /// The card's line, as every card of the feed has one: the tone's mark, how it ended in bold, the CI verdict, and the chevron when
-    /// there is evidence to open.
-    private var line: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            Glyph(icon, size: 13).foregroundStyle(tint).frame(width: 16, height: 16)
-            Text(card.outcome).fontWeight(.semibold)
-            if let ci = card.ci { Text("· \(ciVerdictText(ci.verdict))").foregroundStyle(verdictColor(ci.verdict)) }
-            Spacer(minLength: 8)
-            if card.hasDetails { CardChevron(open: open) }
-        }
-        .scaledFont(12.5).lineLimit(1)
-        .padding(.horizontal, Tokens.Space.s10).frame(height: 30)
-        .contentShape(Rectangle())
-    }
+    /// The CI verdict beside the outcome while it is fine, and in the alert's place (in red) when it is not.
+    private var verdict: String? { card.ci.flatMap { verdictIsFine($0.verdict) ? ciVerdictText($0.verdict) : nil } }
+    private var alert: String? { card.ci.flatMap { verdictIsFine($0.verdict) ? nil : ciVerdictText($0.verdict) } }
 
-    private func verdictColor(_ word: String) -> Color {
-        switch word {
-        case "passed", "absent": .secondary
-        default: .orange
-        }
-    }
+    private func verdictIsFine(_ word: String) -> Bool { word == "passed" || word == "absent" }
 
     private var icon: AppIcon {
         switch card.tone {
         case .good: .checkCircle
         case .warning: .warning
         case .stop: .user
+        }
+    }
+
+    private var tone: FoldTone {
+        switch card.tone {
+        case .good: .good
+        case .warning: .warning
+        case .stop: .bad
         }
     }
 

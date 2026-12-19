@@ -96,7 +96,7 @@ public struct FoldCardRow<Detail: View>: View {
                 tail
             }
             .scaledFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary))
-            .frame(height: Self.height).contentShape(Rectangle())
+            .foldHeight(Self.height).contentShape(Rectangle())
         case .step(let text):
             HStack(spacing: Tokens.Space.s10) {
                 nodeView
@@ -104,7 +104,7 @@ public struct FoldCardRow<Detail: View>: View {
                 tail
             }
             .scaledFont(12).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary))
-            .frame(height: Self.height).contentShape(Rectangle())
+            .foldHeight(Self.height).contentShape(Rectangle())
         }
     }
 

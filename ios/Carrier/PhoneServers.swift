@@ -66,7 +66,7 @@ import Observation
 }
 
 /// Fixture mode's help for walking the onboarding without a camera. Each fixture server is a chip that plays what scanning its code gives; the launch arguments `--fixture-step <welcome|needs|server|done>`,
-/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|icon|add|remove|code>` (the Servers view's screens) put a screen or a state on the Simulator without tapping, for a screenshot.
+/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|icon|add|remove|code|feed>` (the Servers view's screens) put a screen or a state on the Simulator without tapping, for a screenshot.
 struct FixtureScript {
     struct Chip {
         let name: String
@@ -76,7 +76,7 @@ struct FixtureScript {
     var chips: [Chip] = []
     private(set) var step: OnboardingView.Step?
     private let enter: String?
-    /// `--fixture-open <servers|server|icon|add|remove|code>` opens the Servers view on that screen, `--fixture-server <name>` says which server's page (the first by default).
+    /// `--fixture-open <servers|server|icon|add|remove|code|feed>` opens the Servers view on that screen, `--fixture-server <name>` says which server's page (the first by default).
     private(set) var open: ServersView.Screen?
     private(set) var openName: String?
     /// `--fixture-new <picker|write|branch|agent>` opens New session on that screen over the list, `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,

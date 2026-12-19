@@ -1,0 +1,22 @@
+import Foundation
+
+// The person's marks on a session, which the session's server keeps (ADR 0103).
+extension SessionsClient {
+    public func pin(_ id: String, _ pinned: Bool) async throws {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\",\"pinned\":\(pinned)"
+        let target = address()
+        let _: AnyReply = try await sessionsRequest(target, "pin", fields: fields)
+    }
+
+    public func snooze(_ id: String, until: Date?) async throws {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\",\"until\":" + (until.map { String($0.epochMilliseconds) } ?? "null")
+        let target = address()
+        let _: AnyReply = try await sessionsRequest(target, "snooze", fields: fields)
+    }
+
+    public func seen(_ id: String, at: Date) async throws {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\",\"at\":\(max(0, at.epochMilliseconds))"
+        let target = address()
+        let _: AnyReply = try await sessionsRequest(target, "seen", fields: fields)
+    }
+}

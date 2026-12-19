@@ -30,6 +30,8 @@ struct SidebarView: View {
     let openSettings: () -> Void
     /// The + of a workspace's header: a new session in that folder.
     let newSessionIn: (String, String) -> Void
+    /// The ways into a scratch session.
+    let scratch: ScratchStart
     let newTerminal: () -> Void
     let closeTerminal: (UUID) -> Void
     let closeGroup: (UUID) -> Void
@@ -84,7 +86,7 @@ struct SidebarView: View {
                 select: { selection = .sessions },
                 // Archive and Snoozed are panels under the list, not a replacement for it: the sessions stay unfolded while one is open
                 open: Binding(get: { open == .sessions || open == .archive || open == .snoozed }, set: { open = $0 ? .sessions : nil }), pinHeader: pinned,
-                searchRequest: searchRequest, newSession: { selection = .newSession }, newSessionIn: newSessionIn
+                searchRequest: searchRequest, newSession: { selection = .newSession }, newSessionIn: newSessionIn, scratch: scratch
             )
         case .terminal:
             TerminalRows(

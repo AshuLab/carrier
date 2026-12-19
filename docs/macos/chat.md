@@ -106,7 +106,7 @@ One of more than 200 lines or 8,000 bytes is not drawn either (`isDrawableDiagra
 Nor is one with a shape MermaidKit crashes on (the same function lists them; check them when the library is bumped).
 The large view is a sheet of the window (`viewsDiagrams`), so it stays while the conversation scrolls on under it.
 A block with no language that draws with characters (boxes, a file tree) never wraps its lines.
-`CodeBlockView` draws fenced code with its language and a Copy button (`CopyButton`, the one of the console blocks).
+`CodeBlockView` draws fenced code with its language and a Copy button.
 A formula on lines of its own sits on a blackboard (the glass of the code blocks, tinted dark in either scheme); a formula is written with Unicode signs, not typeset, and only what has a command, a power or a braced index is taken for one, so a price or `$HOME` stays as written.
 Only `http` and `https` links open; a link to a file is its name drawn as code, and an image is never loaded (the agent wrote the address): it is a link with its host, to open.
 The text of paragraphs, headings and lists is one `MarkdownText` (`Carrier/Platform/MarkdownTextView.swift`, an `NSTextView`), so a drag selects across them, a line of a list that wraps hangs under its text and inline code, links and keys sit on boxes with round corners.
@@ -128,7 +128,7 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-What the agent then does with other sessions (`session_read`, `session_send`, `session_stop` and `session_list`) is a step of the run's tool group, each a row of the same `CallRowView` as any call (`ToolGroupSteps.swift`): the verb ("Read", "Send to", "Stop", "List sessions"), the other session's current title as a link that opens it (a list names none), how many messages or sessions it brought or that it failed, and a chevron that opens what was read, the message sent, the sessions listed with their state, or the host's reason when it failed (with the message it tried to send under it), in the same code block as another call's output, folded by the Output length setting.
+What the agent then does with other sessions (`session_read`, `session_send`, `session_stop` and `session_list`) is a step of the run's tool group, each a row of the same `CallRowView` as any call (`CarrierUI/Feed/ToolGroupSteps.swift`): the verb ("Read", "Send to", "Stop", "List sessions"), the other session's current title as a link that opens it (a list names none), how many messages or sessions it brought or that it failed, and a chevron that opens what was read, the message sent, the sessions listed with their state, or the host's reason when it failed (with the message it tried to send under it), in the same code block as another call's output, folded by the Output length setting.
 A lone one is a group of one, and thoughts or other calls between them do not split the run.
 The live line says "Reading", "Sending to" or "Stopping" with the title ("a session" when the window does not know it) or "Listing sessions", under the chip `Session`.
 The folded summary counts them ("3 sessions read", "2 messages sent", "1 session stopped", "1 session list"; one session read or stopped twice counts once, and a message or a stop that failed is not counted, only in the red "N failed"), the group reads Explored while it only reads, lists and searches and Worked once it sends or stops, and a failed call counts in the group's red "N failed".
@@ -136,7 +136,7 @@ With Tool output set to Hidden in Settings these calls are hidden too, like ever
 What the agent hands over with `session_create` and `provider_run_start` is a card for each call (`DelegationCard`, `FeedRow.handedOver`), built from the tool group's pieces, and it never changes afterwards: no state mark, no timer, no live fill.
 Its 30 pt line says the kind ("New session" or "Run on"), the agent in a badge with its mark, provider and model ("Claude Code · Opus · high") only when the agent is not the chat's own (the call named another account, or a model or effort; never an account name, which reads as a person), the first line of the task, a link to the created session or the run and the chevron.
 Several calls are several cards, in the order they were made; there is no summary card.
-Opened it shows the task, "Runs on" with the account and what the call chose, where it works (a created session in a worktree of its own, a provider run in the folder of this chat) and its permissions, and nothing else: the answer is not in the card.
+Opened it shows the task, "Runs on" with the account and what the call chose, where it works (a created session in a worktree of its own, or "In project <name>" with the name as the call passed it, when its `project` is non-empty text and nothing about a worktree, since that depends on whether the project is a repository; a provider run in the folder of this chat) and its permissions, and nothing else: the answer is not in the card.
 What comes back is another row, put in the conversation where it happened (`HandBackRow`, `FeedRow.handedBack`, from the host's `handback` event, `HandBack` in `CarrierCore/Chat/HandBack.swift`): "Answered" or "Failed" when the first task of a created session or the provider run ends, and "Needs you" each time one of them starts waiting for the person (once for approvals that wait together), with what it asks.
 The host leaves the event in the creator or the parent at that moment, before the wake that opens its turn, so two sessions that answer in reverse order show in that order and a chat that is busy has the row at once, though its turn comes later; the answer is cut at 4000 characters.
 The row is open until folded and shows the answer (markdown), the failure in red or what it waits for, and a button that says where it goes: "Open session" opens the created session as any conversation and "View run" opens the provider run read-only.
@@ -151,6 +151,7 @@ The words are `SessionReach.kindWords`, `badge`, `runsOn`, `whereWords` and `per
 `provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` are not drawn as calls (one that fails is): what they answer is the row above.
 A transcript written before those names (`delegate_*`, `sessions`) keeps them, and the app draws those calls as plain tool calls, with no card and no line.
 The link of a created session opens it as any conversation, with its message box.
+A created session works in the project its creator named with `project` (one of the registered projects, which `project_list` lists), or in the creator's repository when none is named.
 The link of a provider run opens the run (a child session, which the list leaves out: the summary of its `events` names `parentSessionId`, `SessionFacts`, `ConversationModel.parentId`) as a conversation with its whole transcript, and where the message box would be a `ReadOnlyNote`: "This run is read-only." and a ‹ Back to chat button, which opens the session that started it.
 Nothing can be typed to a run, but an approval it waits for is the card above that note, answered as in any session.
 The window's header names the run by its task (the title of its summary, "Run" with none) with the title of the session that started it under it, and offers no Archive or Rename (`WindowShell.run`, `runHeader`).
@@ -161,8 +162,39 @@ Tested in `ChatConversationTests` (`aProviderRunKnowsItsParentAndAnyOtherSession
 A message another session sent here says so over its bubble ("Sent from …").
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
-The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
+The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`CarrierUI/Feed/ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
 Under `--fixture` the session "Reaching other sessions" has every one of these lines (the sessions it creates and the runs it starts draw as the cards above), and a last turn that reads three sessions (one gone) in one tool group.
+
+### Replying to a part of the conversation
+
+Selecting words in the agent's text floats a pill where the pointer was let go (over the first line when it is one; below the last line of several, or over the first when the drag went up) (`ReplyableText`, `Carrier/Features/Chat/ReplyQuote.swift`): **Reply**, **Copy** and **⋯**.
+One pill at a time, over the last selection that ended; a click anywhere but on it, a key or Escape lets go of it (`ReplyPill`).
+The footer of a message has a Reply button beside Copy and Fork, which quotes the start of the whole message (600 characters at most; a selection goes whole, up to 4,000).
+Reply puts the words as one line inside the message box, above the chips and the text (`QuoteLine`, with a ✕), puts the caret in the box and changes its placeholder to "Write your reply…".
+The line is not kept with the draft.
+
+The message goes with the quote as Markdown blockquote lines at its start, a blank line, then what was written (`replyMessage`, `CarrierCore/Chat/QuotedReply.swift`); the agent reads it as the quote it is and the host knows nothing of it.
+The conversation reads the same lines back and draws the quote inside the first bubble of words, over them (`QuoteInset`); a message that starts with a pasted text or a block of code gives it a bubble of its own.
+A text that invokes a `/command` is sent as it is, with no quote: a command is read only at the start of a message.
+A message that comes back to the box (the queued one taken back, one the host refused) gets its quote back as the line over the box (`putBack`); the queued card and the walk with Up show the words and the lines as written.
+Attachments stay after the words, so the order is quote, words, files.
+Sending takes the feed to its end wherever the person was reading (`ConversationModel.submits`), so a reply written from an old message is seen going.
+
+A click on the quote of a sent reply goes to where its words were taken from and lights them up for a moment (`QuoteInset`, `ConversationModel.jumpToQuote`, `CarrierCore/Chat/QuoteSource.swift`).
+The message carries only the words, so the source is found by looking for them: in the rows before the reply, nearest first, comparing them as the eye reads them (Markdown marks, bullets and white space left out); a quote cut with an ellipsis is found by its start.
+The feed glides to the row (0.45 s, `ScrollState.glide`, `ScrollsToQuote`): the lazy stack knows a row's height only once it is drawn, so from far away (more than 8 rows) it first hops, without easing, to three rows short of the place, where the rows are drawn and measured, and glides the rest, then corrects without easing (it moves nothing when the place was right); with Reduce Motion it is the jump.
+Then the text that holds the words points them out with the system find indicator, the bubble Find draws (`MarkdownTextView.flash`, from the row's `FeedRowState.flash`).
+Sending a message glides the feed to its end the same way (`ScrollsToEnd`, `ConversationModel.submits`), at once when it is already there.
+When no row before holds them (the quote came from another session, or from messages not read yet) the click does nothing.
+A message the person typed that starts with `>` lines and has words after them is drawn as a quote too: it is the same Markdown.
+
+**⋯** has two ways to take the words elsewhere:
+
+- **Ask in a new session…** opens the draft of a new session in this one's project with a worktree cut from the session's branch when it works in one (the sidebar's "New session on <branch>"), the words as the line over its box and a tag of this session in its text (`PanelModel.startNewSession(quoting:from:)`), so the agent of the new session can read this one if it needs to ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+  Nothing is sent: the person writes the question and picks the agent and model in the draft.
+- **Ask another agent ▸** lists the host's agents that can take a delegation, other than the session's own (`ConversationModel.agentsToAsk`, Antigravity has no permission levels and is not listed).
+  It puts the words as the line over the box and the agent's tag first in the text, as if it had been picked from `@`; what is typed after the tag says what to do.
+  The message goes to the session's own agent, which may start a provider run for the tag, and the answer comes back to the chat as the rows of any provider run.
 
 ### What is left in the box
 

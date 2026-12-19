@@ -6,8 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-19
+
+Carrier for iPhone follows and answers the sessions of your servers; you build it from `ios/`.
+Scratch sessions work in a new empty folder of their own, with no project.
+Agents can start sessions in a project you name, wait for them and get their answers back, and the conversation shows each hand-over and what came back from it.
+Select words in an agent's answer to reply to them.
+Pins, snoozes and what you have read are kept by the server, so update the app and every server it connects to together: an app and a server on different sides of this change do not connect.
+
 ### Added
 
+- Carrier for iPhone (iOS 27): an app that follows and answers the sessions of your servers over Tailscale, and is never a server itself.
+  You add a server by scanning its code or typing its address, see the sessions of every server in one list, start a new one, and read and answer a chat with the agent's work, its steps and their whole output or diff.
+  Permissions, questions, plans and the approvals of provider runs are answered from the phone.
+  Face ID locks the app when you come back after a minute, or the time you choose.
+  It is not in the App Store: you build it from `ios/`.
+- The server code: `carrier server status` prints a QR that a phone scans to add the server, and Settings › Server shows the same one.
+  It has no token unless you ask for it, with `--with-token` or the Include the token switch.
+- Scratch sessions: a session that works in a new empty folder of its own, which is no project.
+  Start one from New session by choosing Scratch, from the pencil in the sidebar's Sessions row or the Sessions page's header, from the + of the Scratch group, or with ⌥⌘N, the File menu, the Dock menu and the menu bar item (⌘N still starts a session in a project).
+  They show only for a host that has scratch sessions, Settings › Sessions included.
+  Reply's ⋯ in a scratch session asks in a new scratch session.
+  A scratch session has a dashed tile with a pencil in the sidebar, the Sessions page and the Archive.
+  It is archived and deleted on its own clock, a few days after you stop, and is never kept for unsaved work.
+  Archiving or deleting one never asks, one by one or with Clear sessions.
+  Settings › Sessions has its two ages, Archive after and Delete after, in a Scratch sessions group (3 and 7 days).
+- An agent can list the projects registered on the host with `project_list` and start a session in a named project with `session_create`'s new `project`, and is told to pass it only when you name a project.
+  A name that matches no project, one that two projects share, or a project whose folder is gone is refused, and the agent tells you.
+  The card of a created session says which project it works in.
+- Reply: a selection in the agent's text floats a pill with Reply, Copy and ⋯, and a message's footer has a Reply button beside Copy and Fork.
+  The quote is one line in the message box, goes at the start of the message as Markdown quote lines and is drawn inside the bubble.
+  ⋯ opens a new session in the same project with the words quoted and a tag of the session, or asks another agent about them.
+  A click on the quote in a sent message glides to where the words were said and points them out.
+  Sending a message takes the chat to its end, wherever you were reading.
 - An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
 - When a session an agent created ends its first task, the agent that created it gets one turn with the answer, and is never woken again by that session.
   A creator closed for being idle is reopened for it.
@@ -28,6 +59,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Pins, snoozes and what you have read are kept by the server of each session, so every Mac and iPhone connected to it shows the same.
+  The ones kept on the Mac until now are not carried over.
+  The app and the servers it connects to have to be updated together: one on the other side of this change shows as a different version.
 - Every call an agent makes on another session (a read, a message, a stop and the list of sessions) is a step of its tool group, with the session's title as a link that opens it and a chevron that opens what was read, sent or listed.
   The lines "Message sent to …" and "Stopped …" and the card of the sessions that are working are gone, and a lone read is a group of one.
   The live line says "Sending to …", "Stopping …" or "Listing sessions", the summary counts them, and a call that failed counts in the group's "N failed".
@@ -45,6 +79,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   A `session_wait` cut off by the end of its turn leaves the answers it had not returned as wakes, and the answer row no longer says they were read in that chat.
 - What the sessions service refuses about a provider run says "provider run", in English and Spanish, and no longer "child session" or "children".
 - The avatars of a group (the kinds of step in a tool group) open on hover with a short spring, one after the other, and what sits beside them moves with them instead of jumping.
+- The cards of the conversation that fold (a tool group, a hand-over, what came back from it, the preparation of a session and a session's result) are drawn by one component, so they open and close the same way: the card and its rows move together, and the chevron, the time and the marks are in the same places.
+  A call that failed counts as "N failed" in red text with no icon, a CI verdict that did not pass is red and not orange, and VoiceOver says Opened or Folded where it said Shows or Hides.
+  The note of a refused hand-over is under the card's line, folded or not.
 
 ## [0.36.0] - 2026-12-17
 

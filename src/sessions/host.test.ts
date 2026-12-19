@@ -44,7 +44,7 @@ test('the host starts from an empty Carrier folder: state is 0700 with a 0600 so
   expect(db.prepare("select name from sqlite_master where name = 'sessions'").all()).toHaveLength(1);
   db.close();
   const client = await connectControl(join(state, 'sessions.sock'));
-  expect(client.hello.protocol).toBe(2);
+  expect(client.hello.protocol).toBe(3);
   expect(await client.request('list')).toEqual({ sessions: [] });
   client.close();
   expect(readdirSync(root)).toEqual(['sessions']); // the folder is the only place touched
@@ -600,6 +600,30 @@ test('the pass reads sessions.json each time: a change is used by the next pass 
   errors.mockRestore();
 });
 
+test('the pass reads the scratch keys of sessions.json each time too: a scratch session goes by them, with its folder, and a session that is not scratch keeps the common ones', async () => {
+  const clock = new FakeClock();
+  const scratch = await leaveIdleSession(clock);
+  const folder = join(root, 'sessions', 'scratch', scratch);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'draft.md'), 'unsaved');
+  const raw = new Database(join(root, 'sessions', 'state', 'sessions.db'));
+  raw.prepare('update sessions set scratch = 1, folder = ? where id = ?').run(folder, scratch);
+  raw.close();
+  const plain = await leaveIdleSession(clock);
+  const config = (text: string) => writeFileSync(join(root, 'sessions.json'), text);
+  clock.time = 4 * DAY;
+  await host(clock); // no keys: 3 and 7 days for a scratch session
+  expect(await archivedIds()).toEqual([scratch]);
+  config('{"scratchDeleteAfterDays":20}');
+  await clock.advance(60 * 60_000);
+  expect(existsSync(folder)).toBe(true);
+  config('{"scratchDeleteAfterDays":4}');
+  await clock.advance(60 * 60_000);
+  expect(existsSync(folder)).toBe(false);
+  expect(sessionRows()).toEqual([plain]);
+  expect(await archivedIds()).toEqual([]);
+});
+
 test('the host deletes at its start what is due for deletion, and again after an hour of its clock', async () => {
   const clock = new FakeClock();
   const first = await leaveIdleSession(clock);
@@ -731,7 +755,7 @@ test('the host serves the sessions MCP to the conversation it opened: capabiliti
   const mcp = claude.opened[0]!.mcp!;
   expect(mcp).toMatchObject({ serverName: 'carrier-sessions', url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/) });
   const listed = (await (await callMcp(mcp, 'tools/list')).json()) as any;
-  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'session_create', 'session_send', 'session_stop', 'session_wait']); // a conversation in any mode may delegate
+  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait']); // a conversation in any mode may delegate
   const called = (await (await callMcp(mcp, 'tools/call', { name: 'capabilities' })).json()) as any;
   expect(called.result.isError).toBe(false);
   expect(JSON.parse(called.result.content[0].text).session).toMatchObject({ id: session.id, agent: 'claude' });

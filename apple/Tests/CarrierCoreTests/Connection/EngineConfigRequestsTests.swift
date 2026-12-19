@@ -1,0 +1,297 @@
+import Foundation
+import Testing
+@testable import CarrierCore
+
+// `setWatchedRepos`, `editBehavior`, the role requests (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): each request is what its golden file says
+// (written by `UPDATE_FIXTURES=1 pnpm test`, where Node's schema accepts it), it goes to the host's socket, and goes to `carrier config` (through a `ProcessRunner`) when no host answers.
+
+private let fixtures = testPaths().fixtures
+
+private func golden(_ name: String) throws -> (request: [String: Any], reply: [String: Any]) {
+    let file = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixtures.appendingPathComponent(name))) as? [String: Any])
+    return (try #require(file["request"] as? [String: Any]), try #require(file["reply"] as? [String: Any]))
+}
+
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":3,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
+}
+
+private func object(_ data: Data) throws -> NSDictionary { try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary) }
+
+/// What the Behavior page builds for the golden: a poll every 2.5 minutes, debug logs, the default window and limits except 8 reviews, 4 lead rounds and no limit on the run time.
+func goldenBehavior() -> EngineConfig {
+    var config = EngineConfig()
+    config.pollIntervalMinutes = 2.5
+    config.logLevel = "debug"
+    config.maxReviews = 8
+    config.maxLeadRounds = 4
+    config.maxExecutionHours = nil
+    return config
+}
+
+/// What the Roles page builds for the goldens of the role requests.
+let goldenRoleChanges: [(String, EngineConfigChange)] = [
+    ("engine-edit-role.json", .role(.reviewer, [.bot("nova"), .provider("codex"), .model("gpt-5"), .effort(nil)])),
+    ("engine-edit-repo-role.json", .repoRole(repo: "acme/web", role: .reviewer, fields: RoleFields(profile: "author-bot", model: "qwen3-coder", effort: "high", persona: RolePersona(name: "Rex")))),
+    ("engine-edit-persona.json", .persona(role: .author, name: "Ada", prompt: nil)),
+    ("engine-edit-failover.json", .failover(role: .author, first: FailoverStep(provider: "codex", model: "gpt-5", effort: "high"), second: FailoverStep(provider: "agy"))),
+    ("engine-edit-skills.json", .skills(role: .author, [.ship: "/my-ship", .fix: "my-fix"])),
+    ("engine-set-lead-reviewer.json", .leadReviewer(goldenLead())),
+    ("engine-set-lead-reviewer-off.json", .leadReviewer(nil)),
+    ("engine-set-orchestrator-profile.json", .orchestratorProfile("author-bot")),
+    ("engine-add-extra-reviewer.json", .addExtraReviewer(ExtraReviewerDraft(name: "Seguridad API", type: "security", identity: .bot("nova"), provider: "claude", model: "sonnet", effort: "high"))),
+    ("engine-edit-extra-reviewer-role.json", .extraReviewerRole(key: "seguridad-api", name: "Seguridad del front", type: "frontend-security", [.bot("nova"), .provider("codex"), .model("gpt-5-codex"), .effort(nil)])),
+    ("engine-edit-extra-reviewer-persona.json", .extraReviewerPersona(key: "seguridad-api", name: "Centinela", prompt: nil)),
+    ("engine-edit-extra-reviewer-failover.json", .extraReviewerFailover(key: "seguridad-api", first: FailoverStep(provider: "agy", model: "gemini", effort: "low"), second: nil)),
+    ("engine-remove-extra-reviewer.json", .removeExtraReviewer(key: "seguridad-api")),
+    ("engine-set-repo-extra-reviewers.json", .repoExtraReviewers(repo: "acme/web", [
+        RepoExtraReviewer(key: "seguridad-api", type: "security", name: "Seguridad API", profile: "author-bot", provider: "claude", model: "sonnet", effort: "high"),
+        RepoExtraReviewer(key: "usabilidad", type: "ux", name: "Usabilidad", profile: "reviewer-bot", provider: "codex", model: "gpt-5"),
+    ])),
+    ("engine-set-repo-extra-reviewers-none.json", .repoExtraReviewers(repo: "acme/web", [])),
+    ("engine-set-repo-extra-reviewers-global.json", .repoExtraReviewers(repo: "acme/web", nil)),
+]
+
+func goldenLead() -> LeadReviewerDraft {
+    var draft = LeadReviewerDraft()
+    [RoleChange.gh, .provider("claude"), .model("opus"), .effort("max")].forEach { draft.apply($0) }
+    return draft
+}
+
+let goldenRepos = EngineConfigChange.watchedRepos(["acme/web", "AshuLab/carrier", "new/one"])
+
+private final class Asked: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lines: [String] = []
+    func add(_ line: String) { lock.withLock { lines.append(line) } }
+    var all: [String] { lock.withLock { lines } }
+}
+
+private final class FakeRunner: ProcessRunner, @unchecked Sendable {
+    private let lock = NSLock()
+    private var commands: [ProcessCommand] = []
+    private let result: Result<ProcessResult, Error>
+    init(_ result: Result<ProcessResult, Error>) { self.result = result }
+    var ran: [ProcessCommand] { lock.withLock { commands } }
+    func run(_ command: ProcessCommand) async throws -> ProcessResult {
+        lock.withLock { commands.append(command) }
+        return try result.get()
+    }
+    func spawnDetached(_ command: ProcessCommand, log: String) throws -> any SpawnedProcess { throw ControlError.closed }
+    func detectShell() async -> Detection? { nil }
+}
+
+private let launched = ProcessCommand(program: "/usr/local/bin/carrier", arguments: ["config"], environment: ["CARRIER_HOME": "/scratch"], limit: 30)
+private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierConfigLauncher(runner: runner) { launched } }
+
+@Test func eachRequestTheAppBuildsEncodesAsItsGoldenSaysWithoutItsId() throws {
+    for (name, change) in [("engine-set-watched-repos.json", goldenRepos), ("engine-edit-behavior.json", EngineConfigChange.behavior(goldenBehavior()))] + goldenRoleChanges {
+        let (request, _) = try golden(name)
+        #expect(try object(change.request) == request as NSDictionary, Comment(rawValue: name))
+        // one line, which is what `carrier config` reads
+        #expect(String(decoding: change.request, as: UTF8.self).filter { $0 == "\n" }.count == 1)
+    }
+}
+
+@Test func theGoldenRepliesDecodeIntoWhatTheEngineDid() throws {
+    for name in ["engine-set-watched-repos.json", "engine-edit-behavior.json"] + goldenRoleChanges.map(\.0) {
+        let data = try #require(try golden(name).reply["data"])
+        let reply = try JSONDecoder().decode(EngineConfigReply.self, from: JSONSerialization.data(withJSONObject: data))
+        #expect(reply.engine == .applied && reply.outcome == .applied && reply.reason == nil)
+    }
+}
+
+@Test func theThreeAnswersOfTheEngineAreWhatThePagesShowOfAReload() throws {
+    func decode(_ json: String) throws -> EngineConfigReply { try JSONDecoder().decode(EngineConfigReply.self, from: Data(json.utf8)) }
+    #expect(try decode(#"{"saved":{},"engine":"notRunning"}"#).outcome == .nobody)
+    let refused = try decode(#"{"saved":{"repos":[]},"engine":"refused","reason":{"code":"config.problem","params":{"path":"repos[2]","problem":"notARepo"},"error":"repos.2.name: must be owner/name"}}"#)
+    #expect(refused.outcome == .refused(Refusal(code: "config.problem", params: ["path": "repos[2]", "problem": "notARepo"], text: "repos.2.name: must be owner/name")))
+    // the host asked the engine to reload and it was there and did not answer
+    let silent = try decode(#"{"saved":{},"engine":"refused","reason":{"code":"providers.engineNoAnswer","params":{},"error":"Fleet did not answer, so it may not have applied the change"}}"#)
+    #expect(silent.outcome == .noAnswer)
+}
+
+@Test func theBehaviorValuesAreAllSentAndNodeTakesOutTheDefaults() throws {
+    let changes = try #require(try object(EngineConfigChange.behavior(EngineConfig()).request)["changes"] as? NSDictionary)
+    #expect(changes == ["pollIntervalMinutes": 5, "logLevel": "info", "finishedWindowDays": 15, "limits": ["maxConcurrentEpics": 3, "maxReviews": 5, "maxLeadRounds": 3, "maxExecutionRetries": 3, "maxExecutionHours": 4, "githubCallTimeoutSeconds": 30]] as NSDictionary)
+    var config = EngineConfig()
+    config.pollIntervalMinutes = .nan
+    #expect(EngineConfigChange.behavior(config).fields == "")
+}
+
+@Test func aPickOfTheRolesPageIsOneRoleRequestWithTheIdentityAsTheProfileMeansItAndNullForNoEffort() throws {
+    let changes = try #require(try object(EngineConfigChange.role(.author, [.gh, .provider("codex"), .model(" gpt-5 "), .effort("low"), .effort(nil)]).request)["changes"] as? NSDictionary)
+    #expect(changes == ["identity": ["kind": "gh"], "provider": "codex", "model": " gpt-5 ", "effort": NSNull()] as NSDictionary)
+    #expect(try object(EngineConfigChange.role(.leadReviewer, [.bot("nova")]).request) == ["cmd": "editRole", "role": "leadReviewer", "changes": ["identity": ["kind": "forge", "agent": "nova"]]] as NSDictionary)
+}
+
+@Test func theLeadReviewerDraftIsSentAsItStandsAndAnIncompleteOneIsLeftToTheEngineToRefuse() throws {
+    var draft = LeadReviewerDraft()
+    draft.apply(.provider("codex"))
+    #expect(try object(EngineConfigChange.leadReviewer(draft).request) == ["cmd": "setLeadReviewer", "draft": ["provider": "codex", "model": ""]] as NSDictionary)
+    #expect(try object(EngineConfigChange.orchestratorProfile(nil).request) == ["cmd": "setOrchestratorProfile", "name": NSNull()] as NSDictionary)
+}
+
+@MainActor @Test func aChangeBuiltInTheQueueStartsFromWhatTheOnesBeforeItLeft() async {
+    // the file, as the engine leaves it: each change adds its name to the list, so a change built from a list read earlier would overwrite the one before it
+    final class File: @unchecked Sendable {
+        let lock = NSLock()
+        var names: [String] = []
+        func send(_ change: EngineConfigChange) async throws -> EngineConfigReply {
+            if case .persona(_, let name?, _) = change { try? await Task.sleep(for: .milliseconds(40)); lock.withLock { names.append(name) } }
+            return EngineConfigReply(engine: .applied)
+        }
+        var read: [String] { lock.withLock { names } }
+    }
+    let file = File()
+    let queue = EngineConfigQueue()
+    let status = ReloadStatus(reload: { .nobody })
+    var built: [[String]] = []
+    // the second is asked while the first is still in flight; it is built only when the first has been written
+    let first = Task { @MainActor in await queue.save(building: { built.append(file.read); return .persona(role: .author, name: "a", prompt: nil) }, send: file.send, status: status) }
+    let second = Task { @MainActor in await queue.save(building: { built.append(file.read); return .persona(role: .author, name: "b", prompt: nil) }, send: file.send, status: status) }
+    let nothing = Task { @MainActor in await queue.save(building: { nil }, send: file.send, status: status) }
+    #expect(await [first.value, second.value, nothing.value] == [.saved, .saved, nil])
+    #expect(built == [[], ["a"]] && file.read == ["a", "b"])
+}
+
+@Test func theHostGetsTheGoldenRequestWithAnId() async throws {
+    let (request, reply) = try golden("engine-set-watched-repos.json")
+    let asked = Asked()
+    let server = TestServer { connection in
+        connection.send(hello())
+        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
+        asked.add(line)
+        var answer = reply
+        answer["id"] = id
+        connection.send(String(decoding: (try? JSONSerialization.data(withJSONObject: answer)) ?? Data(), as: UTF8.self) + "\n")
+    }
+    defer { server.stop() }
+    let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
+    let answer = try await EngineConfigSender(hostAddress: { .unix(path: server.path) }, launcher: launcher(runner)).send(goldenRepos)
+    let line = try #require(asked.all.first)
+    var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+    #expect(sent.removeValue(forKey: "id") != nil)
+    #expect(sent as NSDictionary == request as NSDictionary)
+    #expect(answer.outcome == .applied && runner.ran.isEmpty)
+}
+
+@Test func withNoHostAnsweringCarrierConfigGetsTheRequestAndItsNotRunningIsNobodyToAsk() async throws {
+    let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"repos\":[]},\"engine\":\"notRunning\"}}\n", status: 0)))
+    let sender = EngineConfigSender(hostAddress: { .unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }, launcher: launcher(runner))
+    let answer = try await sender.send(.watchedRepos([]))
+    #expect(answer.outcome == .nobody && runner.ran.count == 1)
+}
+
+@Test func aRefusalOfTheSocketOrOfCarrierConfigKeepsItsCodeAndTheKeyPathAndKind() async throws {
+    let words = "nope must be owner/name"
+    let refusal = Refusal(code: "config.problem", params: ["path": "repos[1]", "problem": "notARepo"], text: words)
+    let server = TestServer { connection in
+        connection.send(hello())
+        guard let id = connection.readRequestId() else { return }
+        connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"\(words)\",\"code\":\"config.problem\",\"params\":{\"path\":\"repos[1]\",\"problem\":\"notARepo\"}}\n")
+    }
+    defer { server.stop() }
+    await #expect(throws: ControlError.remote(refusal)) { _ = try await EngineConfigSender(hostAddress: { .unix(path: server.path) }).send(.watchedRepos(["a/b", "nope"])) }
+    let printed = "{\"ok\":false,\"error\":\"\(words)\",\"code\":\"config.problem\",\"params\":{\"path\":\"repos[1]\",\"problem\":\"notARepo\"}}\n"
+    let none = { ServiceAddress.unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }
+    await #expect(throws: ControlError.remote(refusal)) {
+        _ = try await EngineConfigSender(hostAddress: none, launcher: launcher(FakeRunner(.success(ProcessResult(output: printed, status: 1))))).send(.watchedRepos(["a/b", "nope"]))
+    }
+    // no carrier to run, a program that could not start, and a sender with no way to run `carrier`
+    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await EngineConfigSender(hostAddress: none).send(.watchedRepos([])) }
+    await #expect(throws: ControlError.remote(.configNotRun)) {
+        _ = try await EngineConfigSender(hostAddress: none, launcher: launcher(FakeRunner(.failure(CocoaError(.fileNoSuchFile))))).send(.watchedRepos([]))
+    }
+}
+
+@MainActor @Test func aSaveKeepsWhatTheEngineAnsweredAndSaysWhyItWasRefused() async {
+    let status = ReloadStatus(reload: { .nobody })
+    let engine = FakeEngineConfig()
+    engine.reply = EngineConfigReply(engine: .notRunning)
+    #expect(await saveEngineConfig(.behavior(EngineConfig()), send: engine.send, status: status) == .saved)
+    #expect(status.outcome == .nobody && engine.sent == [.behavior(EngineConfig())])
+    engine.failure = ControlError.remote(Refusal(code: "config.problem", params: ["path": "limits.maxReviews", "problem": "tooSmall"], text: "Must be 1 or more"))
+    #expect(await saveEngineConfig(.behavior(EngineConfig()), send: engine.send, status: status, bundle: english.bundle, locale: english.locale) == .refused("There is a problem in limits.maxReviews"))
+    engine.failure = ControlError.timeout
+    #expect(await saveEngineConfig(.behavior(EngineConfig()), send: engine.send, status: status).problem != nil)
+    #expect(status.outcome == .nobody)
+}
+
+@Test func aRoleRequestGoesToTheHostAsItsGoldenSays() async throws {
+    let (request, reply) = try golden("engine-edit-role.json")
+    let change = try #require(goldenRoleChanges.first { $0.0 == "engine-edit-role.json" }?.1)
+    let asked = Asked()
+    let server = TestServer { connection in
+        connection.send(hello())
+        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
+        asked.add(line)
+        var answer = reply
+        answer["id"] = id
+        connection.send(String(decoding: (try? JSONSerialization.data(withJSONObject: answer)) ?? Data(), as: UTF8.self) + "\n")
+    }
+    defer { server.stop() }
+    let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
+    #expect(try await EngineConfigSender(hostAddress: { .unix(path: server.path) }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty)
+    let line = try #require(asked.all.first)
+    var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+    #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary)
+}
+
+@Test func aChangePendingAtQuitGoesThroughCarrierConfigOnlyWhenNoHostAnswers() async throws {
+    let change = goldenRepos
+    let none = { ServiceAddress.unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }
+    let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
+    // no host answers: the change is left to `carrier config`, with the request on its input
+    let command = try #require(await offThePool { EngineConfigSender(hostAddress: none, launcher: launcher(runner)).commandBeforeQuit(change) })
+    #expect(command.program == launched.program && command.input == change.request)
+
+    // a host answers: nothing is written through `carrier config` beside it
+    let running = TestServer { $0.send(hello()) }
+    defer { running.stop() }
+    #expect(await offThePool { EngineConfigSender(hostAddress: { .unix(path: running.path) }, launcher: launcher(runner)).commandBeforeQuit(change) } == nil)
+    #expect(runner.ran.isEmpty)
+}
+
+/// A remote host that nobody answers for: the app never runs `carrier config` on This Mac in its place (docs/adr/server/0079).
+private let silentRemote = { ServiceAddress.webSocket(url: URL(string: "ws://127.0.0.1:1/sessions")!, token: "t") }
+
+@Test func aRemoteHostThatDoesNotAnswerIsRefusedInWordsAndCarrierConfigNeverRunsOnThisMac() async throws {
+    let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"repos\":[]},\"engine\":\"notRunning\"}}\n", status: 0)))
+    let sender = EngineConfigSender(hostAddress: silentRemote, launcher: launcher(runner))
+    // Watching, Behavior, and every role-shaped change (Roles, Identities, the Engine page's GitHub identity) go through the same `send`
+    for (name, change) in [("watching", goldenRepos), ("behavior", EngineConfigChange.behavior(goldenBehavior()))] + goldenRoleChanges {
+        await #expect(throws: ControlError.remote(.hostNotAnswering), Comment(rawValue: name)) { _ = try await sender.send(change) }
+    }
+    #expect(runner.ran.isEmpty)
+    #expect(Refusal.hostNotAnswering.shown(bundle: english.bundle, locale: english.locale) == "The sessions service is not answering")
+}
+
+@Test func aChangePendingAtQuitIsNotLeftToCarrierConfigWhenTheHostIsRemoteAndDoesNotAnswer() async {
+    let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
+    #expect(await offThePool { EngineConfigSender(hostAddress: silentRemote, launcher: launcher(runner)).commandBeforeQuit(goldenRepos) } == nil)
+    #expect(runner.ran.isEmpty)
+}
+
+@Test func everyRoleRequestGoesToTheHostAsItsGoldenSays() async throws {
+    for (name, change) in goldenRoleChanges {
+        let (request, reply) = try golden(name)
+        let asked = Asked()
+        let host = TestServer { connection in
+            connection.send(hello())
+            guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
+            asked.add(line)
+            var answer = reply
+            answer["id"] = id
+            connection.send(String(decoding: (try? JSONSerialization.data(withJSONObject: answer)) ?? Data(), as: UTF8.self) + "\n")
+        }
+        defer { host.stop() }
+        let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
+        // the engine's socket is not asked: the reviewers are the host's
+        #expect(try await EngineConfigSender(hostAddress: { .unix(path: host.path) }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty, Comment(rawValue: name))
+        let line = try #require(asked.all.first)
+        var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+        #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary, Comment(rawValue: name))
+    }
+}
+

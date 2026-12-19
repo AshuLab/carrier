@@ -70,6 +70,9 @@ The app keeps one connection open for what it reads again and again (`list`, `ev
 { cmd: 'agentOptions'; agent: string }   // what an agent offers before a session exists: it is started in a folder of nobody's, read and ended; kept ten minutes
 { cmd: 'close'; sessionId: string }
 { cmd: 'archive'; sessionId: string; archived: boolean }
+{ cmd: 'pin'; sessionId: string; pinned: boolean }              // the person's marks on a session, one set per server, never per device ([0103](../adr/sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md)): `list` and the `session` of `events` carry `pinned` (false when unset), `snoozedUntil` and `seenAt` (ms since the epoch; null when unset); each request answers `{}`, is a `sessions` notice like archive and is refused with `session.unknown` for a session that is not there. They work on a child too, which no list shows
+{ cmd: 'snooze'; sessionId: string; until: number | null }    // until a time in ms (0 or more), `null` clears it; the service does not wake it, the client reads the time against the host's clock
+{ cmd: 'seen'; sessionId: string; at: number }                 // when the person last saw it, in ms (0 or more); the last request wins, even an older time
 { cmd: 'delete'; sessionId: string }
 { cmd: 'events'; sessionId: string; after?: number; before?: number | 'end'; since?: number; until?: number; kinds?: string[]; limit: number; lists?: string; summary?: string; streamed?: { id: number; length: number } }   // limit 1..200; `after` and `before` together are refused (`events.rangeConflict`); `since` (inclusive) and `until` (exclusive) are ms since the epoch; `kinds` is 1..32 kinds the service stores (`user`, `assistant`, `reasoning`, `tool_start`, `tool_end`, `task`, `process`, `approval`, `approval_answered`, `option`, `turn_end`, `compact`, `error`, `notice`, `step`), any other is refused (`events.unknownKind`)
 { cmd: 'sessionRoot'; sessionId: string }   // the folder the file explorer shows ([spec](file-explorer.md)): `{ name, path, branch, git, tracked }`; `branch` is null with no git or a detached HEAD, `tracked` false while the session has no starting state. It reads a live or a closed session, wakes no agent and renews no idle time; refused with `session.preparationUnfinished` before the folder is prepared and `folder.missing` when it is gone
@@ -174,16 +177,17 @@ What a host offers is its own, and the client asks it, never a file of the machi
 ```ts
 { cmd: 'offers' }
 // reply data
-{ rev: string; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
+{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
 { cmd: 'subscribe'; offers?: boolean; ... }                       // off when left out, like the other fields; alone it is enough
 { event: 'changed'; topic: 'offers'; rev: string }                // no data: a client that holds `rev` reads nothing
 ```
 
-`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found and, when the file is wrong, its errors.
+`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions and, when the file is wrong, its errors.
+A host that gains scratch sessions with an update says another revision, so a client that kept its offers asks again; a client reads a host whose offers have no `scratch` as having none.
 It is a digest of content, so it survives a restart of the host when nothing changed.
 The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAccount` and `setTextGenerator` write the file, coalesced like the other notices; a hand edit is found by the client's safety read.
 A host whose `providers.json` is invalid refuses `offers` as it refuses `agents`.
-The golden is `macos/Tests/Fixtures/chat-offers.json`.
+The golden is `apple/Tests/Fixtures/chat-offers.json`.
 
 ### Projects notices
 
@@ -275,8 +279,8 @@ An icon image is a PNG or JPEG of at most 32 KiB (the remote gateway's frame is 
 `getProjectIconImage { path }` (`projectIcons`) answers `{ image: { mime, data } | null }`.
 `project-delete.ts` and `deleteProjectFolder { path }` (`sessions.ts`, behind `deleteProjectFolder`): only a project of origin `cloned` or `created`, whose folder is a real directory (not a link) inside the projects folder, is deleted; the root, the home folder or one that holds it, the projects folder and a folder that holds another project are refused first, each with its own code.
 A main clone or worktree with uncommitted changes or unpushed commits, or a worktree whose session is open, stops it with `{ deleted: false, blockers }` and nothing changes; otherwise the session worktrees outside the folder are removed, the folder is deleted, the entry leaves `projects.json` and the reply is `{ deleted: true, path, removedWorktrees, leftWorktrees }`.
-`editSessionsSettings { changes }` (`editSessionsSettings` of `config.ts`) changes `archiveAfterDays`, `deleteAfterDays`, `worktreeStart`, `idleCloseMinutes` and `newSession` of `sessions.json`, and `null` removes a key; `newSession` is replaced whole and every field of it is checked.
-`getSessionsSettings` (`getSessionsSettings` of `config.ts`, golden `chat-sessions-settings.json`) answers `{ settings: { archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, newSession } }` as the host reads the file (a wrong value is the built-in default), and refuses `config.problem` when the file is not valid at all.
+`editSessionsSettings { changes }` (`editSessionsSettings` of `config.ts`) changes `archiveAfterDays`, `deleteAfterDays`, `scratchArchiveAfterDays`, `scratchDeleteAfterDays`, `worktreeStart`, `idleCloseMinutes` and `newSession` of `sessions.json`, and `null` removes a key; `newSession` is replaced whole and every field of it is checked.
+`getSessionsSettings` (`getSessionsSettings` of `config.ts`, golden `chat-sessions-settings.json`) answers `{ settings: { archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession } }` as the host reads the file (a wrong value is the built-in default), and refuses `config.problem` when the file is not valid at all.
 `getEngineConfig` (`readEngineConfig` of `config/engine-read.ts`, golden `engine-get-config.json`) answers `{ rev, exists, config }`: `engine.json` as the engine loads it (its schema over the defaults, with `providers.json` and `projects.json`), without `providers`.
 With no file it is `exists: false` and the built-in defaults; a file the engine would not load, that is not JSON or an object, or is over 1 MiB, is refused `config.problem` with its `path` and `problem`, and nothing is given a default.
 `listForgeAgents` (golden `engine-list-forge-agents.json`) answers `{ agents: { name, label?, appId? }[], registry: 'found' | 'none' | 'unreadable' }`, the bots of the host's Agent Forge registry, by an allowlist of those three fields.
@@ -338,7 +342,7 @@ Every tool is handed to the adapters by name (`tools` of `ChatRunner.open`) and 
 `projects.ts` brings projects onto the Mac with the person's `gh` login ([0015](../adr/projects/0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md)), under the projects folder.
 `cloneRepo` shares one clone between its waiters, stops it when nobody waits and passes progress lines on, one a second; the clone step of a plan runs it and it is no request of its own.
 The other reads are `githubRepos` and `repoBranches`.
-A preparation that succeeded registers its folder in `projects.json` if a project can be there (`register`, `checkProjectFolder`, else a notice); `bring` fetches a repository that is a project already, and the origin is `created`, `cloned` or `added` ([0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
+A preparation that succeeded registers its folder in `projects.json` if a project can be there (`register`, `checkProjectFolder`, else a notice), except a scratch session's, which makes `<Carrier folder>/sessions/scratch/<its id>` first (empty, no git, no step of its own) and is never registered ([0105](../adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)); `bring` fetches a repository that is a project already, and the origin is `created`, `cloned` or `added` ([0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
 `cloneProject` clones in the background into `<parent or projects folder>/<owner>/<name>`, answers at once and registers it; for a repository that is a project already (`projectOfRepository`) it answers `alreadyProject` with its folder.
 `newProject` makes `<parent or projects folder>/local/<name>` with `git init -b main` and origin `created`.
 Both refuse a taken name, a parent inside Carrier's folders and a mismatched `projects.json`.

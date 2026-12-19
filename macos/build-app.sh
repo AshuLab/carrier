@@ -107,15 +107,15 @@ mkdir -p "$APP/Contents/Frameworks"
 ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
 # the golden files `--fixture` serves
 mkdir -p "$APP/Contents/Resources"
-cp -R Tests/Fixtures "$APP/Contents/Resources/Fixtures"
-# what `--fixture` shows is AppFixture's (no sessions, no epics, yet), not the tests' set (those stay in Tests/Fixtures)
+cp -R ../apple/Tests/Fixtures "$APP/Contents/Resources/Fixtures"
+# what `--fixture` shows is AppFixture's (no sessions, no epics, yet), not the tests' set (those stay in apple/Tests/Fixtures)
 rm "$APP"/Contents/Resources/Fixtures/chat-events-*.json
 cp AppFixture/*.json "$APP/Contents/Resources/Fixtures/"
 # the app's icon of its channel, compiled from Resources/AppIcon.icon or AppIconDev.icon (the one with the pink mark) by scripts/make-icon.sh:
 # Assets.car is the layered icon of macOS 26 and the .icns is for what reads the file. It is not compiled here: see make-icon.sh
 cp "Resources/Compiled/$ICON/Assets.car" "Resources/Compiled/$ICON/$ICON.icns" "$APP/Contents/Resources/"
-# SwiftPM's resource bundle of CarrierCore: the file icons and the licence text that goes with them, and the factory backgrounds
-cp -R "$BIN/Carrier_CarrierCore.bundle" "$APP/Contents/Resources/"
+# SwiftPM's resource bundle of CarrierCore (the package in ../apple, so `Apple_CarrierCore`): the file icons and the licence text that goes with them, and the factory backgrounds
+cp -R "$BIN/Apple_CarrierCore.bundle" "$APP/Contents/Resources/"
 # the licences of what is linked in: FluidAudio (Apache-2.0) with the notices of what it vendors (NemoTextProcessing, fastcluster, ...),
 # argmax-oss-swift (MIT) with its NOTICES (swift-transformers, Apache-2.0), MermaidKit (MIT), libghostty-vt (Ghostty, MIT; the download carries no licence file, so the package keeps its copy), and the repository's own notices file
 LICENSES="$APP/Contents/Resources/Licenses"
@@ -158,31 +158,31 @@ PLIST
 # the icons and their licence must be in the app: every icon of the source folder, and the upstream MIT text
 # (the bundle's layout depends on the toolchain: Swift 6.4 nests Contents/Resources, 6.3 does not)
 for set in FileIcons CatppuccinIcons SymbolsIcons CharmedIcons; do
-  ICONS="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name "$set" | head -n 1)"
-  [ -n "$ICONS" ] || { echo "error: $APP has no $set folder; its bundle holds:" >&2; find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -maxdepth 3 >&2; exit 1; }
-  for svg in "Sources/CarrierCore/Resources/$set"/*.svg; do
+  ICONS="$(find "$APP/Contents/Resources/Apple_CarrierCore.bundle" -type d -name "$set" | head -n 1)"
+  [ -n "$ICONS" ] || { echo "error: $APP has no $set folder; its bundle holds:" >&2; find "$APP/Contents/Resources/Apple_CarrierCore.bundle" -maxdepth 3 >&2; exit 1; }
+  for svg in "../apple/Sources/CarrierCore/Resources/$set"/*.svg; do
     [ -f "$ICONS/$(basename "$svg")" ] || { echo "error: $APP lacks the icon $set/$(basename "$svg")" >&2; exit 1; }
   done
   [ -f "$ICONS/icons.json" ] || { echo "error: $APP lacks the table of $set, icons.json" >&2; exit 1; }
   grep -q "Permission is hereby granted" "$ICONS/LICENSE" || { echo "error: $APP lacks the licence text of $set" >&2; exit 1; }
 done
 # the same for the interface's own icon sets: Tabler (an outline and a filled folder, MIT) and Lucide (ISC), each with its upstream licence text
-TABLER="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name TablerIcons | head -n 1)"
+TABLER="$(find "$APP/Contents/Resources/Apple_CarrierCore.bundle" -type d -name TablerIcons | head -n 1)"
 [ -n "$TABLER" ] || { echo "error: $APP has no TablerIcons folder" >&2; exit 1; }
-for svg in Sources/CarrierCore/Resources/TablerIcons/*/*.svg; do
+for svg in ../apple/Sources/CarrierCore/Resources/TablerIcons/*/*.svg; do
   [ -f "$TABLER/$(basename "$(dirname "$svg")")/$(basename "$svg")" ] || { echo "error: $APP lacks the icon $(basename "$svg")" >&2; exit 1; }
 done
 grep -q "Permission is hereby granted" "$TABLER/LICENSE" || { echo "error: $APP lacks the Tabler Icons licence text" >&2; exit 1; }
-LUCIDE="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name LucideIcons | head -n 1)"
+LUCIDE="$(find "$APP/Contents/Resources/Apple_CarrierCore.bundle" -type d -name LucideIcons | head -n 1)"
 [ -n "$LUCIDE" ] || { echo "error: $APP has no LucideIcons folder" >&2; exit 1; }
-for svg in Sources/CarrierCore/Resources/LucideIcons/*.svg; do
+for svg in ../apple/Sources/CarrierCore/Resources/LucideIcons/*.svg; do
   [ -f "$LUCIDE/$(basename "$svg")" ] || { echo "error: $APP lacks the icon $(basename "$svg")" >&2; exit 1; }
 done
 grep -q "Permission to use, copy, modify" "$LUCIDE/LICENSE" || { echo "error: $APP lacks the Lucide licence text" >&2; exit 1; }
 # the twelve factory backgrounds: every JPEG of the source folder
-PRESETS="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name BackgroundPresets | head -n 1)"
+PRESETS="$(find "$APP/Contents/Resources/Apple_CarrierCore.bundle" -type d -name BackgroundPresets | head -n 1)"
 [ -n "$PRESETS" ] || { echo "error: $APP has no BackgroundPresets folder" >&2; exit 1; }
-for jpg in Sources/CarrierCore/Resources/BackgroundPresets/*.jpg; do
+for jpg in ../apple/Sources/CarrierCore/Resources/BackgroundPresets/*.jpg; do
   [ -f "$PRESETS/$(basename "$jpg")" ] || { echo "error: $APP lacks the background $(basename "$jpg")" >&2; exit 1; }
 done
 # the licence texts must be in the app: the ones the libraries ask to be kept with a binary distribution

@@ -55,7 +55,7 @@
    "lastActiveAgo": 3600000,
    "archived": false,
    "live": true,
-   "fixtureUnread": true
+   "seenAgo": 86400000
   },
   {
    "id": "c1000000-0000-4000-8000-000000000004",
@@ -76,7 +76,7 @@
    "lastActiveAgo": 10800000,
    "archived": false,
    "live": true,
-   "fixturePinned": true
+   "pinned": true
   },
   {
    "id": "c1000000-0000-4000-8000-000000000005",
@@ -113,7 +113,7 @@
    "lastActiveAgo": 180000000,
    "archived": false,
    "live": true,
-   "fixtureSnoozed": true
+   "snoozedIn": 7200000
   }
  ],
  "hosts": [
@@ -122,6 +122,7 @@
    "icon": "desktop",
    "color": "purple",
    "offers": {
+    "scratch": true,
     "agents": [
      { "name": "claude", "harness": "claude", "account": "studio-work", "found": true },
      { "name": "codex", "harness": "codex", "account": "codex", "found": true }
@@ -238,7 +239,7 @@
      "lastActiveAgo": 1500000,
      "archived": false,
      "live": true,
-     "fixtureUnread": true
+     "seenAgo": 86400000
     },
     {
      "id": "c2000000-0000-4000-8000-000000000005",
@@ -255,7 +256,7 @@
      "lastActiveAgo": 18000000,
      "archived": false,
      "live": true,
-     "fixturePinned": true
+     "pinned": true
     }
    ]
   },

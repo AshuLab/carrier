@@ -1,0 +1,109 @@
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// A new session, as a sheet over the sessions' list: the project first (`ProjectPickerView`), then the first message with its chips (`WriteView`), and the branch from its chip (`BranchView`). The draft is made when a project is picked and dropped when the person
+/// comes back to the projects, so another project starts clean; the one server it is on is the project's. Sending closes the sheet, and the list shows the new session when its server says it changed.
+struct NewSessionFlow: View {
+    let servers: PhoneServers
+    /// A cancelled preparation gave its plan back: the flow opens on the write screen of that project with the message and the choices of the plan, as the Mac's draft takes it back.
+    let restoring: (host: String, plan: SessionPlan)?
+    /// The flow waits for the project of the plan to be found.
+    @State private var resuming: Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var picker: NewSessionPicker
+    @State private var path: [Step] = []
+    @State private var draft: NewSessionModel?
+    @State private var project: PickerProject?
+    @State private var agentSheet = false
+
+    enum Step: Hashable { case write, branch }
+
+    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil) {
+        self.servers = servers
+        self.restoring = restoring
+        _resuming = State(initialValue: restoring?.plan.folder != nil)
+        let picker = NewSessionPicker(connections: servers.connections)
+        // a plan with no folder (a repository, a new project) has no project to open: the person picks one, and the message goes with it
+        if let plan = restoring?.plan, plan.folder == nil { picker.keep(plan.text) }
+        _picker = State(initialValue: picker)
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ProjectPickerView(picker: picker, colors: servers.hostColors, pick: { open($0) }, close: { dismiss() })
+                .navigationDestination(for: Step.self) { step in
+                    if let draft, let project {
+                        switch step {
+                        case .write:
+                            WriteView(model: draft, project: project, offers: servers.connections.connection(for: project.host)?.offers, openBranch: { path.append(.branch) }, sent: { id, first in
+                                servers.keepFirstMessage(first, of: SessionKey(host: project.host, id: id))
+                                dismiss()
+                            }, choosingAgent: $agentSheet)
+                        case .branch:
+                            BranchView(model: draft)
+                        }
+                    }
+                }
+        }
+        // back on the projects: nothing was made, so the draft is only dropped, and what was written waits for the project picked next
+        .onChange(of: path.isEmpty) { _, none in
+            guard none, let draft else { return }
+            picker.keep(draft.text)
+            self.draft = nil
+        }
+        // the project of the plan is found as the picker reads the servers: until then nothing is drawn but the wait
+        .overlay { if resuming, draft == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.systemBackground)) } }
+        .onDisappear { picker.stop() }
+        .task { await playFixture() }
+        .task { await resume() }
+    }
+
+    /// Fixture mode's `--fixture-new ...`: walks the flow to the screen asked for, and writes and sends, as a person would, so each screen can be looked at with no tapping.
+    private func playFixture() async {
+        let script = servers.script
+        guard servers.fixtureMode, let step = script.newSession, step != "picker" else { return }
+        // the fixture servers connect a moment after launch; the picker reads them as they do
+        func find() -> PickerProject? { picker.sections.flatMap(\.projects).first(where: { $0.row.name == (script.project ?? "carrier") }) }
+        for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        guard let found = find() else { return }
+        open(found)
+        guard let made = draft else { return }
+        // the write screen loads the draft; what the script does waits for it
+        while made.workspace == nil, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
+        if script.worktree { await made.useWorktree(true) }
+        if let text = script.text { made.text = text }
+        switch step {
+        case "branch": path.append(.branch)
+        case "agent": agentSheet = true
+        default: break
+        }
+        if script.send {
+            try? await Task.sleep(for: .milliseconds(500))
+            if let id = await made.send() {
+                servers.keepFirstMessage(made.takeFirstMessage(of: id), of: SessionKey(host: found.host, id: id))
+                dismiss()
+            }
+        }
+    }
+
+    /// Opens the write screen of the plan's project, with the plan's message in the draft; a project the servers do not list any more (or none that answers) leaves the picker, with nothing lost to the person but the choice.
+    private func resume() async {
+        guard let (host, plan) = restoring, let folder = plan.folder else { return }
+        func find() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.host == host && $0.row.path == folder } }
+        for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        guard let found = find() else {
+            // the project is gone or did not answer in time: the picker, with the message kept for the one picked
+            picker.keep(plan.text)
+            return resuming = false
+        }
+        open(found, plan: plan)
+    }
+
+    private func open(_ picked: PickerProject, plan: SessionPlan? = nil) {
+        guard let made = picker.draft(for: picked) else { return }
+        if let plan { made.restore(plan) }
+        (project, draft) = (picked, made)
+        path = [.write]
+    }
+}

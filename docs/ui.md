@@ -1,7 +1,7 @@
 # The look of Carrier
 
 How the pieces of Carrier are drawn, so that a new screen or a change reuses what is there and looks like the rest, on the Mac now and in any front-end after it.
-It was written down while polishing Settings (Providers and Repos first); the pieces live in `macos/Sources/CarrierUI/`.
+It was written down while polishing Settings (Providers and Repos first); the pieces live in `apple/Sources/CarrierUI/`.
 **Before adding a button, a field, a select, a row or a line, look at the catalog below, then at the file it names, and reuse it.
 Do not draw a new one, and do not use the system's plain control where a piece exists.**
 When a piece is missing, add it next to the others, with its catalog entry, in the same change.
@@ -47,7 +47,7 @@ How a screen reads a text, so every area does it the same way.
 - A model never lets a front-end choose by the words of a label: what a view tells apart (the icon of a Details row) is an identifier the model carries (`DetailsRow.field`).
 - A list of whole phrases, each its own key, may be joined with `, `, `. ` or ` · ` (a VoiceOver label of several facts, a line of counts); a sentence is never built by joining its words.
 - A pure function of `CarrierCore` that builds a sentence takes `bundle: Bundle? = nil, locale: Locale = .current` last and hands both to `Copy`; a function a view reads as a property becomes a method for it.
-- A test asserts English with `english` and Spanish with `spanish` (`Tests/CarrierCoreTests/Copy/Languages.swift`: `Copy.bundle("en")` and `en_US`, `Copy.bundle("es")` and `es_AR`), passing `bundle: spanish.bundle, locale: spanish.locale`; every plural a function uses has its Spanish case asserted.
+- A test asserts English with `english` and Spanish with `spanish` (`apple/Tests/CarrierCoreTests/Copy/Languages.swift`: `Copy.bundle("en")` and `en_US`, `Copy.bundle("es")` and `es_AR`), passing `bundle: spanish.bundle, locale: spanish.locale`; every plural a function uses has its Spanish case asserted.
 - A text Node sends (a preparation step's detail, a refusal's words) is shown through its text code and is not a key of the area.
 - A value never keeps a sentence it built in English: it keeps the data, and a method that takes `bundle:` and `locale:` says the words (`ToolCall.result`, `Subagent.words`), or the function that builds the value takes them (`chatFeed`).
 - What a provider or the host says in its own words (a model's label, a call's summary, a tool's output) is shown as it came, in its language.
@@ -137,181 +137,181 @@ A piece is a reusable building block of the look, named here and drawn once.
 ## The Components window
 
 Carrier Dev (`./build-app.sh` with no version, [CONTRIBUTING](../CONTRIBUTING.md#developing-against-a-throwaway-folder)) has it in the Window menu: Components.
-It draws the variants of the components listed in [`CarrierUI/COMPONENTS.md`](../macos/Sources/CarrierUI/COMPONENTS.md), with made-up words and a Light and Dark switch; a release build does not have it.
+It draws the variants of the components listed in [`CarrierUI/COMPONENTS.md`](../apple/Sources/CarrierUI/COMPONENTS.md), with made-up words and a Light and Dark switch; a release build does not have it.
 Its pages are `Carrier/Features/Components/`.
 
 ## The catalog
 
-The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../macos/Sources/CarrierUI/COMPONENTS.md), and not here: `CarrierButtonStyle`, `CarrierButtonGroup`, `EmptyStateView`, `EmptyLine`, `AlertView`.
+The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../apple/Sources/CarrierUI/COMPONENTS.md), and not here: `CarrierButtonStyle`, `CarrierButtonGroup`, `EmptyStateView`, `EmptyLine`, `AlertView`.
 
 One entry per piece: every type declared at the top level of a file under `CarrierUI/`, outside `Tokens/` and `Modifiers/`, and the pieces that are modifiers (`SettingsField`, `HoverCard`, `WorkCard`) or families of one file.
 `Kind` is the folder, `File` is where it lives, `Web` is its name in a web front-end, `Takes` is its API, `States` are the ones it has (hover and pressed are the live piece's, where a piece has them).
 Detail on how a screen uses a piece is in the sections after the catalog.
 
 ### SeparatedButtons
-Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/CarrierButtonGroup.swift` · Web: `<SeparatedButtons>`
+Kind: Buttons · File: `apple/Sources/CarrierUI/Buttons/CarrierButtonGroup.swift` · Web: `<SeparatedButtons>`
 Takes: `height` (of the hairline, 16), its buttons as content (each child is a segment; one that is not there leaves no line).
 States: at rest (a hairline between each two); the pointer over a segment (the one or two hairlines beside it at 0 opacity, same size, no layout shift, 0.12 s, none with Reduce Motion).
 Use for: buttons that sit side by side with a hairline between them: ‹ › of the header, the Subagents and Processes capsule of a session's header and its Terminal and Files capsule. Not for: a separator that is part of a menu or a list (that is a `Divider`).
 
 ### ToolbarSearchField
-Kind: Buttons · File: `macos/Sources/CarrierUI/Fields/ToolbarSearchField.swift` · Web: `<ToolbarSearchField>`
+Kind: Buttons · File: `apple/Sources/CarrierUI/Fields/ToolbarSearchField.swift` · Web: `<ToolbarSearchField>`
 Takes: `query` (nil while closed), `placeholder`, `focused`, `onDismiss`.
 States: closed (the Search pill); open (the field and its close button).
 Use for: the search of a toolbar, which opens in place into a 220 pt pill: the button's width grows to the field's in 0.25 s while the two cross-fade, and what is beside it moves with it (the width is the view's own, so the row follows it). Not for: a field of a form (that is `SettingsField`).
 
 ### OverviewCard
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/OverviewCard.swift` · Web: `<OverviewCard>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/OverviewCard.swift` · Web: `<OverviewCard>`
 Takes: `fullWidthDividers`, its rows as content.
 States: normal; with dividers across the whole width.
 Use for: the card of a Carrier home section: rows divided by hairlines. Not for: Settings groups (that is `SettingsGroup`).
 
 ### OverviewLinkRow
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/OverviewLinkRow.swift` · Web: `<OverviewLinkRow>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/OverviewLinkRow.swift` · Web: `<OverviewLinkRow>`
 Takes: `action` (nil makes it a plain row), its content.
 States: with an action (a chevron); plain.
 Use for: a row of an `OverviewCard` that goes somewhere. Not for: a row of Settings (that is `NavigationRow`).
 
 ### OverviewTitle
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/OverviewTitle.swift` · Web: `<OverviewTitle>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/OverviewTitle.swift` · Web: `<OverviewTitle>`
 Takes: `title`, `detail`.
 States: normal; with detail.
 Use for: the title of a Carrier home section, above its card. Not for: a group of Settings (that is `SettingsGroup`).
 
 ### SkillGuideBoxes
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SkillGuideBoxes.swift` · Web: `<SkillGuideBoxes>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/SkillGuideBoxes.swift` · Web: `<SkillGuideBoxes>`
 Takes: `boxes` (`SkillGuideBox`: a kind, a title and its lines, from `SkillStage.guideBoxes`).
 States: ship; fix; review; post (each its three boxes: what Carrier gives the agent, what the skill does and what Carrier expects back).
 Use for: the first step of the screen a stage's info button opens: three groups of Settings (`SettingsGroup`, with its title and a `Badge` at the end: In, You write this, Out), each a `SettingsTabCard` of 13 pt lines split by `SettingsDivider`, the middle one (the part the person writes) with the accent's edge at 60 %; each is read by VoiceOver as one thing and its text can be selected. Not for: a list of settings (that is `SettingsGroup`).
 
 ### SettingsGroup
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SettingsGroup.swift` · Web: `<SettingsGroup>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/SettingsGroup.swift` · Web: `<SettingsGroup>`
 Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content, `.icon(image)` (a mark before the title: a host's icon over its projects), `.below { }` (an action under the card and outside it: Add Remote Host under its list; in a form it is at the right of the footer's line), and `.problem(text)` (what went wrong with the group as a whole, a refused save, over that line).
 States: normal; with a footer; with an icon; with an accessory; without the card; with an action below; with a problem.
 Use for: a group of rows of a Settings page: a small uppercase title over a card, or a section of a form. A row's content that scrolls sideways takes `settingsFlushSides()`: no room at its sides, so it is cut at the card's edge (it keeps that room at the ends by reading `\.settingsFlushInset`). Not for: a card inside another card (pass `card: false`), and a list of things that open a screen of their own (that is a card of `NavigationRow`).
 
 ### SettingsTabCard
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SettingsTabCard.swift` · Web: `<SettingsTabCard>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/SettingsTabCard.swift` · Web: `<SettingsTabCard>`
 Takes: Its rows as content.
 States: normal (drawn inside `SettingsGroup`, and alone under Rows).
 Use for: the card every group of rows sits on, rounded 14. Not for: a card in the feed (that is `WorkCard`).
 
 ### CardFactsGrid
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CardFactsGrid.swift` · Web: `<CardFactsGrid>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/CardFactsGrid.swift` · Web: `<CardFactsGrid>`
 Takes: `facts` (label, value, kind: text, path, branch or account, and a detail line), `extra` (more rows, a slot).
 States: each kind of fact; with extra rows.
 Use for: the facts of a card that opens on a row: a path or branch cut in the middle on one line. Not for: the rows of a form (that is `SettingsTabRow`).
 
 ### CodeBlockView
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CodeBlockView.swift` · Web: `<CodeBlockView>`
-Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`, `diagram` (`.image(NSImage, expand: () -> Void)` when drawn, or `.failed(String)` when not).
-States: normal; a diff; folded (a long block under Show more lines); with a drawing (Diagram or Code, and Expand; the drawing shrinks to fit, 360 pt tall at most); a drawing that failed (the code, and why); hover (Copy shows, live).
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/CodeBlockView.swift` · Web: `<CodeBlockView>`
+Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`, `diagram` (`.image(PlatformImage, expand: () -> Void)` when drawn, or `.failed(String)` when not).
+States: normal; a diff; folded (a long block under Show more lines); with a drawing (Diagram or Code, and Expand; the drawing shrinks to fit, 360 pt tall at most); a drawing that failed (the code, and why); hover (Copy shows, live); on the iPhone Copy is always in view with a 44 pt target and Show more lines is as tall as a finger.
 Use for: a fenced block of an agent's message, coloured by what each piece of code is, and the raw text of a tool or of a failed turn. Not for: a line of output (that is `MonoLines`).
 
 ### HoverCard
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/HoverCard.swift` · Web: `<HoverCard>` around a row
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/HoverCard.swift` · Web: `<HoverCard>` around a row
 Takes: `.hoverCard(enabled:) { card }` on a view: the card to open, and whether it may (false for a row that is dragged or renamed: it closes and does not open; it also stays shut while any menu is open).
 States: normal (point at the row and rest; the card opens beside it).
 Use for: a card that opens beside a row when the pointer rests on it. Not for: a menu (that is the system's).
 
 ### WorkCard
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/WorkCard.swift` · Web: `<WorkCard>`
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/WorkCard.swift` · Web: `<WorkCard>`
 Takes: `.workCard()` on a view.
 States: normal.
 Use for: the shell of a card in the feed: a fill and glass, rounded 12 (the tool group, the epic's slices). Not for: a notice (that is `AlertView`).
 
 ### Badge
-Kind: Chips · File: `macos/Sources/CarrierUI/Chips/Badge.swift` (tones: `CarrierCore/Theme/BadgeTone.swift`) · Web: `<Badge>`
+Kind: Chips · File: `apple/Sources/CarrierUI/Chips/Badge.swift` (tones: `CarrierCore/Theme/BadgeTone.swift`) · Web: `<Badge>`
 Takes: `Badge("Word", tone:, icon:, trailingIcon:, dot:, style:, size:)` or `Badge(tone:, style:, size:) { content }` for content of its own. `tone` is a `BadgeTone` (neutral, accent, success, warning, danger, info, merged, or `.color(RGBA)` for a colour that is data); `style` is `soft` (a fill: a state), `outline` (an edge: a tag), `solid` (the tone deepened under a white word: a count over an icon, a filter that is on, a hint to press), `subtle` or `ghost` (grey that follows the row's `rowState`, the second with no fill at rest: the pieces of a sidebar row); `size` is `regular` (11 pt) or `small` (10 pt).
 States: one per tone in each style; with an icon, a dot or an arrow; with content of its own; long (one line, cut at the end).
 Use for: every capsule with a word, a count or a tag in it. It replaces `StatusChip`, the icon badge and the capsules each view drew by hand: a new one is not drawn, it is a `Badge`. Not for: a pull request in a line (`PullRequestChip`) or a button on glass (`ToolbarPillButton`).
 
 ### CheckMarkBox
-Kind: Chips · File: `macos/Sources/CarrierUI/Chips/CheckMarkBox.swift` · Web: none yet
+Kind: Chips · File: `apple/Sources/CarrierUI/Chips/CheckMarkBox.swift` · Web: none yet
 Takes: `on`.
 States: chosen; not chosen. The row or button around it gives it its name, its disabled look and its selected trait.
 Use for: a row that is one of several to choose: a repository of Fleet's setup, a worktree or branch to remove. Not for: a setting (that is a `Toggle`) nor the one chosen of a list (that is `ChosenMark`).
 
 ### ChosenMark
-Kind: Chips · File: `macos/Sources/CarrierUI/Chips/ChosenMark.swift` · Web: `<ChosenMark>`
+Kind: Chips · File: `apple/Sources/CarrierUI/Chips/ChosenMark.swift` · Web: `<ChosenMark>`
 Takes: Nothing.
 States: selected.
 Use for: the mark of the chosen row of a list: a white tick on the accent. Not for: a switch (that is a `Toggle`).
 
 ### HostPill
-Kind: Chips · File: `macos/Sources/CarrierUI/Chips/HostPill.swift` · Web: `<HostPill>`
+Kind: Chips · File: `apple/Sources/CarrierUI/Chips/HostPill.swift` · Web: `<HostPill>`
 Takes: `icon` (an image, a host's icon at 10 pt), `name`, `answering` (false wears the name in the attention colour). Its fill follows the row's state (`rowState`) as `SessionProcessMark`'s does.
 States: normal; warning (the host does not answer); long (the name ends in an ellipsis past 96 pt).
 Use for: the host a session lives on, in a small grey capsule after the place on a row's second line, in any order that mixes hosts; This Mac's rows have none. Not for: a section that already says the host (the By host order) nor for a state in words (that is `Badge`).
 
 ### PullRequestChip
-Kind: Chips · File: `macos/Sources/CarrierUI/Chips/PullRequestChip.swift` · Web: `<PullRequestChip>`
+Kind: Chips · File: `apple/Sources/CarrierUI/Chips/PullRequestChip.swift` · Web: `<PullRequestChip>`
 Takes: `number`, `dot` (the state's colour), `link`.
 States: plain; with a state dot; with a link (an arrow, opens GitHub).
 Use for: "PR #736" with a dot for its state. Not for: a state in words (that is `Badge`).
 
 ### SkeletonRow
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
 Takes: `variant` (the lines' lengths, so rows in a column do not look stamped). `SkeletonBar` takes `width`, `height` and `radius`.
 States: loading (a light sweeps over the grey bars, moved by Core Animation; still with Reduce Motion).
 Use for: the shape of a project's row (a tile and three lines) while the list it belongs to is first read, so the card keeps its height when the rows arrive; `SkeletonBar` alone for a line of text that is on its way. Not for: a screen with nothing yet to shape (that is `EmptyStateView`'s loading) or a list that is being read again (it keeps its rows).
 
 ### FloatingActionBar
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/FloatingActionBar.swift` · Web: none yet
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/FloatingActionBar.swift` · Web: none yet
 Takes: `title` (what is selected, in words), `name` (what VoiceOver calls the bar), `actions` (`FloatingActionBar.Action`: a title, an `icon` when the word is not enough, and a closure; the last one is the main one), `closeName`, `close` (both optional: with no `close` there is nothing to let go of).
 States: with actions (the words, a quiet capsule button for each action but the last, the last in the accent, and a button that lets go); one action; no actions and no close (a count of what is under way). Its buttons keep their words whole. Floated at the foot of a Settings page, it goes in the `SettingsFootKey` preference (`CarrierUI/Modifiers/SettingsFoot.swift`), never in an overlay of the page: the page scrolls, and the window draws the foot outside the scroll, with room under the last row.
 Use for: what can be done to a selection, floated at the foot of what it is a selection of: the lines of a file (Copy, Attach to message). It sits on glass over the content and moves nothing. Not for: a notice (that is `AlertView`) or a word that says something was done (that is `Toast`).
 
 ### Twinkle
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: none
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle+macOS.swift` · Web: none
 Takes: nothing.
 States: working (the spark turns a little and dims, 2.4 s a turn); still (a hidden window, Reduce Motion).
 Use for: the spark of thinking at the head of a tool group's line. One Core Animation animation on a layer (`SparkGlyph`). Not for: a spinner (that is `SpinningRing`).
 
 ### SparkGlyph
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: part of `Twinkle`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle+macOS.swift` · Web: part of `Twinkle`
 Takes: `icon`, `size` (at the default text size: it follows the person's setting), `color`, `looking`.
 States: drawn with `Twinkle`.
 Use for: the glyph that turns a little and dims, as a layer drawn in `color`. Not for: an icon that does not move (that is `Glyph`).
 
 ### SparkView
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: part of `Twinkle`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle+macOS.swift` · Web: part of `Twinkle`
 Takes: `size`; `reduceMotion`, `looking`.
 States: drawn with `SparkGlyph`.
 Use for: the AppKit view that holds the spark's layer and stops it by the rings' rule. Not for: a view (that is `Twinkle`).
 
 ### Toast
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Toast.swift` · Web: none yet
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Toast.swift` · Web: none yet
 Takes: `text`.
 States: normal; long (two lines at most).
 Use for: a short word, on glass, that floats over the content for a moment to say that what the person asked for is done and nothing else on screen shows it (Attached to the message, Path copied). It takes no clicks. The owner puts it up and takes it down after about two seconds, and tells VoiceOver (`NSAccessibility.post(.announcementRequested)`), which does not read what appears. Not for: a problem (that is `AlertView`) or a choice (that is a notice with actions).
 
 ### GlowEdge
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: `<GlowEdge>`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge+macOS.swift` · Web: `<GlowEdge>`
 Takes: `color`, `waiting`, `moves`, `cornerRadius`.
 States: working (an arc goes round); waiting (the edge breathes); still (no motion).
 Use for: the glow on a card's edge while an agent works or waits. Both motions are Core Animation layers that the render server runs (`GlowEdgeView`: a conic gradient that turns inside a mask of the edge's stroke, or the stroke breathing), so nothing in the app ticks them; they stop by the rule of the rings (a hidden window, `Viewing`, Reduce Motion). Not for: a progress bar (that is `SegmentedProgress`).
 
 ### ProblemLine
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/ProblemLine.swift` · Web: `<ProblemLine>`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/ProblemLine.swift` · Web: `<ProblemLine>`
 Takes: `text`, `size`, `announces` (says it to VoiceOver when it appears or changes).
 States: error.
 Use for: a line that says what went wrong, in orange. Not for: a problem of the whole page (that is `AlertView`).
 
 ### RollingTitle
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/RollingTitle.swift` · Web: `<RollingTitle>`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/RollingTitle.swift` · Web: `<RollingTitle>`
 Takes: `text`, `waiting`.
 States: normal; waiting (quiet, with a shimmer); the roll when the text changes (live).
 Use for: a session's title in the sidebar, which rolls when it changes. Not for: a title that never changes.
 
 ### Shimmer
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Shimmer.swift` · Web: `<Shimmer>` around a text
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Shimmer+macOS.swift` · Web: `<Shimmer>` around a text
 Takes: `active`.
 States: normal; working (a light sweeps over the text).
 Use for: a light over a text that is being written. The light is a layer that Core Animation moves (`Sweep`), masked by the text; still, it rests outside the text. Not for: a spinner.
 
 ### Sweep
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Sweep.swift` · Web: none
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Sweep+macOS.swift` · Web: none
 Takes: `tint`, `period`, `span`, `from`, `to` (the band's width and where its middle starts and ends, as parts of the width).
 States: sweeping; still (it rests at `from`, outside, so it shows nothing).
 Use for: a band of light that goes across what it is masked or clipped by (`Shimmer`, `SkeletonBar`), as one Core Animation animation of `SweepView`.
@@ -319,307 +319,310 @@ It reads `Viewing` in its body and passes it down, because an update of an `NSVi
 Not for: a light that follows live values (that is `DictationIndicator`, which draws it each frame).
 
 ### SweepView
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Sweep.swift` · Web: part of `Sweep`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Sweep+macOS.swift` · Web: part of `Sweep`
 Takes: the same as `Sweep`; `tint`, `reduceMotion`, `looking`.
 States: drawn with `Sweep`.
 Use for: the AppKit view that holds the light, keeps its place in the cycle when the width changes and stops by the rings' rule. Not for: a view (that is `Sweep`).
 
 ### GlowEdgeView
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: part of `<GlowEdge>`
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge+macOS.swift` · Web: part of `<GlowEdge>`
 Takes: `tint`, `cornerRadius`, `waiting`; `reduceMotion`, `looking`.
 States: drawn with `GlowEdge`.
 Use for: the AppKit view that holds the arc and the breathing edge and stops them by the rings' rule. Not for: a view (that is `GlowEdge`).
 
 ### NumberField
-Kind: Fields · File: `macos/Sources/CarrierUI/Fields/NumberField.swift` · Web: `<NumberField>`
+Kind: Fields · File: `apple/Sources/CarrierUI/Fields/NumberField.swift` · Web: `<NumberField>`
 Takes: `key`, `value` and `unparsable` (bindings), `parse`, `format`, `step`.
 States: normal; error (an orange ring, from the row's `problem`); focus (live).
 Use for: a number with minus and plus buttons that Save follows as it is typed; the field is one line, 24 pt tall like the buttons and as wide as the digits typed need (at least 42 pt), so a long number is not cut. Not for: a text (that is `SettingsField`).
 
 ### SettingsField
-Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SettingsField.swift` · Web: `<TextField>`
+Kind: Fields · File: `apple/Sources/CarrierUI/Fields/SettingsField.swift` · Web: `<TextField>`
 Takes: `.settingsField(width:icon:focused:)` on a `TextField`.
 States: empty; with text; with an icon; error (an orange ring); focus (live).
 Use for: a text field of a form: a quiet fill and the accent as its ring. Not for: a search of a sidebar (that is `SidebarSearchField`).
 
 ### GlassSearchField
-Kind: Fields · File: `macos/Sources/CarrierUI/Fields/GlassSearchField.swift` · Web: `<SearchField>`
+Kind: Fields · File: `apple/Sources/CarrierUI/Fields/GlassSearchField.swift` · Web: `<SearchField>`
 Takes: `text` (a binding) and `prompt`.
 States: empty; with text (the clear button); focus (live: the system's focus colour as the ring).
 Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name at the top of its tree's column: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
 
 ### FindBar
-Kind: Fields · File: `macos/Sources/CarrierUI/Fields/FindBar.swift` · Web: `<FindBar>` (`role="search"`)
+Kind: Fields · File: `apple/Sources/CarrierUI/Fields/FindBar.swift` · Web: `<FindBar>` (`role="search"`)
 Takes: `placeholder` ("Find in README.md"), `query`, `count` (what it says of the matches), `hasMatches`, `focus` (held by the caller, which gives the keyboard to the field when the bar opens), `previous`, `next`, `close`.
 States: empty (nothing typed, no count, the move buttons off); with matches ("2 of 5", the move buttons on; Return goes to the next and ⇧Return to the previous); no results ("No results", the move buttons off). Esc runs `close`.
 Use for: finding a word in what is open, a bar of its own under the tabs of the explorer's preview; it counts and moves, the caller draws the matches (`CodeView`'s `matches`). The count is read to VoiceOver as it changes. Not for: the search of a sidebar section (that is `SidebarSearchField`) or of a Settings list (that is `GlassSearchField`).
 
 ### SidebarSearchField
-Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · Web: `<SidebarSearchField>`
+Kind: Fields · File: `apple/Sources/CarrierUI/Fields/SidebarSearch.swift` · Web: `<SidebarSearchField>`
 Takes: `placeholder`, `text`, `focus`, `close`.
 States: empty; with text (a clear button).
 Use for: the search of a sidebar section, a row of its own. Not for: a toolbar search (that is `ToolbarSearchField`).
 
 ### CodeView
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<CodeView>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<CodeView>`
 Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap), `focus` (a `LineFocus`: the line a link of the conversation asked for, with a count that moves each time one asks), `matches` (`FindMatch`: a row and where in it, from `findMatches`), `current` (the index of the one the person is on), `selection` (a `LineSelection`: the lines the person selected), `select` (the number of a line and whether ⇧ was held; nil leaves the numbers as text), `move` (an arrow, and whether ⇧ was held), `clear` and `confirm` (Escape and Return).
 States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number); at a line (`focus`: the line is scrolled to the middle and drawn on a fill of the accent, as are the rows a long line goes on in; a line the text does not have draws and scrolls nothing); with matches (each drawn on a quiet fill of the accent and the current one on a stronger one, scrolled to the middle each time it changes); a selection (the number of a line is a button, ⇧ goes on from the last one as a range, and the selected lines are drawn on a stronger fill of the accent, a line that went on in rows as a whole; once the text has the keyboard the arrows move the selection, ⇧ extends it, Return confirms it and Escape lets go of it, and a click on the text lets go of it).
 Use for: the text of a file beside its tree, a row at a time so only what is on screen is laid out; with `select` each number is read by VoiceOver as "Select line N", with an action to select up to it, and without it the numbers are not read; a selection of the text stays within its line. Not for: a block of an agent's message (that is `CodeBlockView`) or a line of output (that is `MonoLines`).
 
 ### FileList
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileList.swift` · Web: `<FileList>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/FileList.swift` · Web: `<FileList>`
 Takes: `entries` (`SessionEntry`, folders first as the host sends them), `open` (an entry).
 States: normal (icon and name, size and date); long (a name too long for its width is cut in the middle, and the date column then the size column go before the name does); an ignored file is dimmed; hover (live).
 Use for: the entries of a folder when it is the open item of the explorer: a click opens a folder in the tree and a file in the preview; a folder has no size, since its directory's says nothing. VoiceOver reads the name and its kind. Not for: the folders and files of a tree (that is `FileTree`).
 
 ### FileDiffView
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileDiffView.swift` · Web: `<FileDiffView>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/FileDiffView.swift` · Web: `<FileDiffView>`
 Takes: `rows` (`DiffRow`: its sign and text, from `cardDiff`), `style` (`DiffStyle`: unified or split), `monospace` (the monospace settings: font, line height, wrap).
 States: normal (unified: removed lines in the failed colour and added ones in the done colour, each over a quiet tint of it, and a quiet row with each hunk's range); split (removed on the left and added on the right, paired in order, a hunk across both); long (a line that scrolls sideways when the settings say not to wrap).
 Use for: the diff of one file beside its tree, a row at a time so only what is on screen is laid out; the sign is a column of its own, so a selection copies only the text and stays within its line. A change is said to VoiceOver by its word ("added", "deleted") and not by the colour alone. Not for: an edit's lines in the conversation's console (that is `DiffView`) or the files of an epic with their counts (a changed-files row).
 
 ### FileTree
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)
 Takes: `rows` (`FileTreeRow`: path, depth, kind, whether git ignores it, its change mark, whether a folder holds changes and the folder of a row of a flat list, from `fileTreeRows`, `changedFileRows` or `fileSearchRows`), `selected`, `menu` (optional: the groups of `FileTree.Action` a row offers, as its context menu), `click` (a row) and `press` (a `FileTreeKey`; the owner answers with the rows and the selection, `fileTreeStep`).
 States: normal (closed and open folders, a file, a link, an ignored one dimmed); hover; chosen (a quiet fill, and an accent ring while the tree has the keyboard); a folder on its way (`SkeletonBar` rows); a folder cut (a plain `AlertView` at its end); a long name (cut in the middle); changed (a letter at the right, M in the attention colour, A and U in the done colour, D in the failed one; a folder with changes inside has a dot in the attention colour); a flat list (each name with its folder after it, cut at the front, and a plain `AlertView` at its end when cut); the files a search found (the same list, in the host's order, with the note "only the best 50 matches are shown" at its end); a context menu (live, with `menu`: the owner says when it opens the groups of actions the row offers, a divider between groups).
 Use for: folders and files that open in place. A row is 24 pt and grows with the text, indented by its level; VoiceOver reads the name, the kind, open or closed and the level. A change is said by its letter and, to VoiceOver, by its word, never by the colour alone. Not for: the changed files of an epic, with their counts (a changed-files row).
 
 ### ImagePreview
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/ImagePreview.swift` · Web: `<ImagePreview>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/ImagePreview.swift` · Web: `<ImagePreview>`
 Takes: `image` (`FileImage`: the bytes the host sent, their pixels and their size in bytes, from `fileImage`), `name` (the file's, for VoiceOver).
 States: image (at its own size on a quiet tile, with "W × H px · size" under it); long (narrower than the picture: it shrinks to the room and never grows past its own size).
 Use for: a picture of the explorer's preview, decoded once when it arrives. Not for: a picture the app draws itself (an icon, a project's picture).
 
 ### Glyph
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Icons.swift` · Web: `<Icon>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/Icons.swift` · Web: `<Icon>`
 Takes: `icon` (an `AppIcon`), `size`, `bold`, `label` (for an icon that is a state on its own); `Label(_:icon:)`; the effects `glyphSpinning`, `glyphBouncing`, `glyphKick`, `glyphPulsing`.
 States: normal; large; bold (a white mark on a colour); working (turning); each icon set (Tabler, Lucide, SF Symbols).
 Use for: an icon of the interface in the set the person chose. Not for: an icon the system draws (a menu's keeps its SF Symbol).
 
 ### IconImages
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Icons.swift` · Web: the icon set's own image lookup
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/Icons.swift` · Web: the icon set's own image lookup
 Takes: `image(_:set:weight:bold:pointSize:)`, `inline(_:side:set:weight:)`.
 States: each icon set (drawn with `Glyph`).
 Use for: the image of an icon where a view cannot go: an attachment, a layer, an inline text. Not for: a view (that is `Glyph`).
 
 ### FileIconImages
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/FileIconImages.swift` · Web: the file icon theme's own image lookup
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/FileIconImages.swift` · Web: the file icon theme's own image lookup
 Takes: `image(_:)` with the URL `fileIcon(_:in:)` gives; a view reads the set from `pieceTheme.fileIconSet`.
 States: each file icon set (Material, Catppuccin, Symbols, Charmed), files and folders, in its own colours, with its light variant on a light appearance where the set has one.
 Use for: the icon of a file's type or of a folder. Not for: an icon of the interface (that is `Glyph`).
 
 ### FileIconView
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/FileIconView.swift` · Web: the file icon theme's `<img>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/FileIconView.swift` · Web: the file icon theme's `<img>`
 Takes: `path` (one that ends in `/` is a folder), `size`; the set is `pieceTheme.fileIconSet`.
 States: each file icon set, a file and a folder.
 Use for: a file's or a folder's icon in a row. Not for: an icon of the interface (that is `Glyph`).
 
 ### Avatar
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Avatar.swift` · Web: `<Avatar>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/Avatar.swift` · Web: `<Avatar>`
 Takes: `Avatar(size:, shape:, fill:, badge:) { side in face }`, or `Avatar(initials:, color:, image:, mark:, size:, shape:, badge:)` for a coloured one that shows the photo, else the mark, else the letters (so a photo that has not arrived leaves the letters). `size` is `.xs` 14, `.sm` 22, `.md` 32, `.lg` 38 or `.xl` 72 (an `AvatarSize(n)` for the odd one); `shape` is `.tile` (a rounded square whose corner is the tile radius at 32 and a fixed part of the side at any other size) or `.circle`; `fill` is `.neutral` (a quiet grey, the mark in the text colour), `.color(c)` (white on `c`), `.tone(t)` (a `BadgeTone`'s soft fill and word, kept at 4.5:1), `.soft(c, opacity:)` (a colour under a face that has its own), `.glass(c?)` (the app's glass, tinted with `c` and white on it; flat with Glass off) or `.clear`; `badge` is `.dot(color)`, `.disc { account's mark }` or `.view(side:) { … }`, centred on the edge of the shape at its lower right (a circle's rim, a tile's rounded corner, never the empty corner of a circle's box).
 States: each size in both shapes; each fill; with a photo, a mark, letters; with each badge.
 Use for: who or what a thing is, standing alone: a project, a bot or a role, an account, a provider, a server, a session's profile, the tile at the left of a row. A mark in a line of text or a menu is an `AccountMark`, not an avatar. Not for: a file's type (that is `FileIconView`), a state (that is `Disc` or `StateMark`) or a word (that is `Badge`).
 
 ### AvatarGroup
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Avatar.swift` · Web: `<AvatarGroup>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/Avatar.swift` · Web: `<AvatarGroup>`
 Takes: the items, `id`, `max` (3), `size`, `shape`, `label` (what VoiceOver reads for the whole group), `fill` (of the "+n"), `expandsOnHover` (true), and the item's avatar.
 States: all of them; more than `max` ("+n", one more of the same size); one over `max` (that one is drawn, not counted: `AvatarGroupLayout`); under the pointer (the avatars spread and the hidden ones come in, with a spring; instant with Reduce Motion).
 Use for: several things that are one (the providers a session worked with, the earlier sessions of an epic, the kinds of step of a folded tool group, as 18 pt circles (`LogMetrics.node`) drawn like the nodes of its rows, four before the "+n"). Each avatar is cut where the next covers it, so the overlap shows the background of any row, selected or not, and not a ring of a colour. In a row of the sidebar it widens to the left under the pointer and the text beside it gives way. Not for: a list the person reads one by one.
 
 ### AccountMark
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/AccountMark.swift` · Web: `<AccountMark>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/AccountMark.swift` · Web: `<AccountMark>`
 Takes: `symbol`, `initials`, `tool`, `tint`, `size`.
 States: with a symbol; with initials; with the tool's mark.
 Use for: the mark of an account in a line of text, a menu or a button, and the face of an `Avatar` that stands for one. Not for: a provider (that is `ProviderMark`) or an account on its own (that is an `Avatar`).
 
 ### BrandLogo
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/BrandLogo.swift` · Web: `<BrandLogo>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/BrandLogo.swift` · Web: `<BrandLogo>`
 Takes: Nothing; a dev build draws it in pink with a DEV MODE badge.
 States: normal.
 Use for: the logo in the sidebar's top row, at its natural size (the row, `SidebarTopRow`, centres it in the sidebar's width, and keeps it clear of the window's buttons, the sidebar's button and the update pill, which the window puts over the row). Not for: anywhere else.
 
 ### CardChevron
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/CardChevron.swift` · Web: `<CardChevron>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/CardChevron.swift` · Web: `<CardChevron>`
 Takes: `open`, `width`.
 States: folded; open.
 Use for: the chevron at the end of a card's line, right when folded and down when open. Not for: a row that opens a screen (that is the chevron of `NavigationRow`).
 
 ### Disc
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Disc.swift` · Web: `<Disc>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/Disc.swift` · Web: `<Disc>`
 Takes: `color`, `mark`, `symbol`, `size`.
 States: normal; told apart by shape (the symbol in its colour).
 Use for: a state's disc: a filled circle with a white mark. Not for: a state with a word (that is `Badge`).
 
 ### ProjectIcon
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/ProjectIcon.swift` · Web: `<ProjectIcon>`
-Takes: `initials`, `color`, `mark`, `image`, `working`, `background`, `finished`, `side` (32 by default, `ProjectIcon.heroSize`, 72, at the head of a project's page: the corner, the mark and the letters grow with it).
-States: initials; a mark; an image; large; working (an arc goes round); waiting (cyan); finished (green).
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/ProjectIcon.swift` · Web: `<ProjectIcon>`
+Takes: `initials`, `color`, `mark`, `image`, `working`, `background`, `finished`, `scratch`, `side` (32 by default, `ProjectIcon.heroSize`, 72, at the head of a project's page: the corner, the mark and the letters grow with it).
+States: initials; a mark; an image; large; working (an arc goes round); waiting (cyan); finished (green); scratch (a dashed outline round the pencil, neutral grey when active).
 Use for: a project's icon: an `Avatar` of glass tinted with its colour (its colour as a flat fill with Glass off), with the working ring over it. Not for: an account (that is an `Avatar` with an `AccountMark`).
+A scratch session's tile (`scratch: true`, from the row's flag, ADR 0105) is its own and never a project colour: a dashed 1.5 pt outline (`strokeBorder` with a dashed `StrokeStyle`, drawn by the tile in plain SwiftUI on both platforms; an SVG would lose its dashes on the iPhone) round `ProjectIcon.scratchMark` (the pencil), the outline at the secondary colour at 0.6 opacity and the glyph in secondary at rest, and when the row is hovered or selected the glass tinted `ProjectIcon.scratchColor` (the grey of the palette's hues) with a white glyph and outline.
+It ignores `color`, `image`, `mark` and `initials`.
+On the Mac `ProjectIcon(base:host:name:colorKey:scratch:)` takes the row's flag and then looks no project up; the session row, the Sessions page row, the Archive row and the hover card pass it.
 
 ### ProviderMark
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/ProviderMark.swift` · Web: `<ProviderMark>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/ProviderMark.swift` · Web: `<ProviderMark>`
 Takes: `name` (the tool), `size`.
 States: each tool's mark; a tool with none (its first letter).
 Use for: the mark of a provider in the text colour, centred by where its drawing is (Codex's sits high in its box, so it is moved), as a face of an `Avatar`. Not for: an account's own mark (that is `AccountMark`).
 
 ### StateGlyph
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/StateGlyph.swift` · Web: `<StateGlyph>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/StateGlyph.swift` · Web: `<StateGlyph>`
 Takes: `look` (ring, disc or hollow), `label`.
 States: working (a turning ring); done and error (a disc with a mark); waiting (a hollow circle).
 Use for: the glyph of an epic's state, 20 points square. Not for: a one-off status (that is `StatusMark`).
 
 ### StateMark
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/StateMark.swift` · Web: `<StateMark>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/StateMark.swift` · Web: `<StateMark>`
 Takes: `text`, `symbol`, `size`, `weight`.
 States: normal (its text); told apart by shape (its symbol).
 Use for: what a state wears inside its glyph. Not for: a mark on its own.
 
 ### StatusMark
-Kind: Icons · File: `macos/Sources/CarrierUI/Icons/StatusMark.swift` · Web: `<StatusMark>`
+Kind: Icons · File: `apple/Sources/CarrierUI/Icons/StatusMark.swift` · Web: `<StatusMark>`
 Takes: `symbol`, `color`, `label`.
 States: done; warning; failed.
 Use for: a state as a 16 pt round mark with a white symbol. Not for: a state of an epic (that is `StateGlyph`).
 
 ### FlowLayout
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FlowLayout.swift` · Web: `<Flow>` (flex wrap)
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/FlowLayout.swift` · Web: `<Flow>` (flex wrap)
 Takes: `spacing`.
 States: normal (a row that wraps).
 Use for: chips of different widths that start a new row when the next does not fit. Not for: columns of equal width (that is `EqualWidthRow`).
 
 ### EqualWidthRow
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/EqualWidthRow.swift` · Web: `<EqualWidthRow>` (grid of equal columns)
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/EqualWidthRow.swift` · Web: `<EqualWidthRow>` (grid of equal columns)
 Takes: Its children.
 States: normal.
 Use for: children side by side, each as wide as the widest, or with `fills` sharing the width given. Not for: chips that wrap (that is `FlowLayout`).
 
 ### TickingTimeline
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: `useTicker(every)`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: `useTicker(every)`
 Takes: `every` (seconds), `content`.
 States: working (a clock that ticks); still (nobody looks: only its first tick).
 Use for: a clock ("Working for 1m 23s") that stops while nobody can see the window. Not for: an animation (that is `MovingTimeline`).
 
 ### MovingTimeline
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: `useFrames()`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: `useFrames()`
 Takes: `content`.
 States: working (a moving dot).
 Use for: an animation at most 30 frames a second that stops while nobody can see the window, when it draws something SwiftUI must compute each frame: today only `DictationIndicator`, whose width follows the voice. A motion that only repeats (a light that goes round, a sweep, a spark) is a Core Animation layer instead (`GlowEdge`, `Shimmer`, `Twinkle`, `SkeletonBar`, the rings): it costs the app nothing per frame. Not for: a clock (that is `TickingTimeline`).
 
 ### LookingSchedule
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: part of `useTicker`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: part of `useTicker`
 Takes: `period`, `paused`.
 States: drawn with `TickingTimeline`.
 Use for: the schedule `TickingTimeline` runs on. Not for: a `TimelineView` of your own, which would keep drawing in a hidden window.
 
 ### SettingsDivider
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SettingsDivider.swift` · Web: `<Divider>`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/SettingsDivider.swift` · Web: `<Divider>`
 Takes: `vertical`.
 States: horizontal; vertical.
 Use for: the line between two rows: one whole point, quiet. Not for: the system's `Divider`, a grey hairline that stands out on dark themes.
 
 ### SettingsPageBody
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SettingsPageBody.swift` · Web: `<SettingsPage>`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/SettingsPageBody.swift` · Web: `<SettingsPage>`
 Takes: `reset` (what the toolbar's menu runs after asking), its groups as content.
 States: normal (a column of cards here; a native form on a page that is one).
 Use for: what a Settings page is made of. Not for: a screen of its own.
 
 ### SettingsPreview
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SettingsPreview.swift` · Web: `<SettingsPreview>`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/SettingsPreview.swift` · Web: `<SettingsPreview>`
 Takes: Its sample as content.
 States: normal.
 Use for: a sample of what the rows around it change, inside their group. Not for: a card on its own.
 
 ### LayoutPreview
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LayoutPreview.swift` · Web: none
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/LayoutPreview.swift` · Web: none
 Takes: `layout` (`LayoutMetrics` of `CarrierCore/Theme`: cards and border; the radius is a fixed 12 and the gap a fixed 8) and `glass`; it reads no preference, so a page can show a choice before it is saved.
 States: normal (cards with a border, glass); no border; no cards (the panel rests flat on the window and follows its rounded corner at the bottom and the right); flat (the message box a quiet fill and a fine edge); in light and dark.
 Use for: the picture of the window's layout at the top of Appearance's Layout group, inside `SettingsPreview`: a miniature of the window, 360 by 220 pt: the rounded window with its three traffic lights, the sidebar (a few rows, the first selected, no block behind the others, as the real one does), the toolbar over the panel (a navigation pill, the title, two round buttons) and the panel with a message, two lines of reply and its message box. Three levels over the window's colour (a fill, a line, the accent for the message); the corners, the gap and the card's inset are drawn at 0.6 of their size, so the card has the window's own corner (the radius is the window's 12); the message's corner is concentric with the card's (`LayoutMetrics.innerRadius`). It has no text, and VoiceOver reads one line. Not for: a screen of the app (it is a sketch) or a place that needs the live preferences (the message box is drawn glass or flat from `glass`, not from `glassSurface`).
 
 ### WindowHeader
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/WindowHeader.swift` · Web: none (a flex row 52 px tall)
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/WindowHeader.swift` · Web: none (a flex row 52 px tall)
 Takes: `leadingInset` (how far the first item is from the left: `HeaderMetrics.leadingInset(sidebarShown:fullScreen:)`, an `edge` with the sidebar shown, and with it hidden room for the window's three buttons and the sidebar's button, which are not in the header), `leading` (‹ › and the title: cut, never wrapped, to make room) and `trailing` (what the page contributes: keeps its size). Sizes and places are `HeaderMetrics` (`CarrierCore/Theme`): 52 pt tall, items 8 pt from the sides and the top (the 36 pt capsules leave 8 below too) and 8 apart.
 States: normal (sidebar shown); sidebar hidden, with room for the buttons, and a long title (cut).
 Use for: the top row of the main window's detail column, in place of a system toolbar: inside the card with Cards on, on the window's surface with Cards off, flat (no glass; a page's glass items bring their own). It is a place to drag the window by and to double-click as the Mac is set to (`windowDragArea`); the buttons in it still get their clicks. Not for: Settings' window (that keeps its native toolbar).
 
 ### SidebarSplit
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SidebarSplit.swift` · Web: none (a flex row with a resizable first column)
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/SidebarSplit.swift` · Web: none (a flex row with a resizable first column)
 Takes: `shown` (the sidebar in or out of the window), `width` (what the sidebar opens at, kept inside `SidebarStore.widthRange`), `resized` (told the width once, when a drag of the divider ends, to keep it) and the `sidebar` and `detail` views, one view each. It reads no preference.
 States: normal (the gap between the sidebar and the card is the divider, nothing drawn in it); closed (only the detail, the sidebar invisible under it).
 Use for: the main window's two columns (`PanelView`), in place of `NavigationSplitView`, whose sidebar paints its own glass and leaves a seam. It draws no surface: the window's one surface (`PanelBackground`) is under both columns. The sidebar is laid out at its final width and never moves, so its rows are not laid out at each step: hiding it, it fades out, shrinks to 90% and blurs 16 pt in 0.15 s while the detail grows over it (one animated value, `reveal`, `.smooth(duration: 0.25)`; none of it with Reduce Motion); the detail takes the whole width and keeps 560 pt in a narrow window (`SidebarStore.shownWidth`; the sidebar never goes under 280). The divider is the 8 pt gap at the sidebar's right edge: the resize cursor, a drag that follows the pointer, and for VoiceOver an adjustable value (20 pt a step); it takes no pointer while the sidebar is hidden. A sidebar that is out for good takes no focus and is hidden from VoiceOver; in the tree it is labelled "Sidebar". Not for: Settings' window, which keeps its `NavigationSplitView`.
 
 ### PanelCard
-Kind: Layout (a modifier, `.panelCard(_:)`) · File: `macos/Sources/CarrierUI/Modifiers/PanelCard.swift` · Web: none (a card with a radius and an optional border)
+Kind: Layout (a modifier, `.panelCard(_:)`) · File: `apple/Sources/CarrierUI/Modifiers/PanelCard.swift` · Web: none (a card with a radius and an optional border)
 Takes: `layout` (`LayoutMetrics`: cards, border; `radius` is its fixed 12 and `gap` its fixed 8). It reads `appearance.glass` itself.
 States: normal (a card with a border); no border; no cards (nothing drawn, the content rests on the window and is still clipped to the radius); Glass off makes the base solid.
 Use for: every panel of the main window's detail column: the page, the terminal drawer and the epic's inspector (`PanelView`). With Glass on the card is the system's glass (`glassSurface` with `veil: CardGlass.veil`: the regular glass with the window's color laid over it, not under it, at 80 % (the glass's own tint is mixed into its render and barely darkens a surface this big), so a panel this big keeps the glass's rim of light and lensing and does not read as a bright, opaque sheet; `CardGlass.veil` is the one number that makes the cards darker or lighter); with Glass off it is a 4.5 % `primary` lift over the window's solid color; the edge is a hairline, 1 pt `primary` at 10 %, only when `layout.bordered`; the content is clipped to `RoundedRectangle(layout.radius)` (the terminal drawer, `clipsWithoutCards: false`, is square with no cards, resting flat on the window under a 1 pt hairline). The card holds the page's header (`WindowHeader`) at its top; a page that scrolls runs under it and is blurred there only while content is under the header. Not for: a card inside a page (`workCard`, `glassSurface`) or a Settings group.
 
 ### BackgroundImageLayer
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/BackgroundImageLayer.swift` · Web: a `background-image` with `filter: blur() saturate()` and a veil
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/BackgroundImageLayer.swift` · Web: a `background-image` with `filter: blur() saturate()` and a veil
 Takes: `image` (a `CGImage`) and `look` (`BackgroundLook` of `CarrierCore/Background`: blur, veil and saturation inside their ranges, with the least blur and veil that keep the text readable over this picture, and the window's solid color the veil is made of). It reads no preference.
 States: normal (blur 12, veil 35 %); plain (no blur, no veil); quiet (blur 24, veil 80 %, saturation 50 %).
 Use for: the picture behind the whole main window, drawn once by `PanelBackground` (`Carrier/Features/Epics`) under the sidebar and the cards: scaled to fill, blurred with `shownBlur` (opaque, so its edges do not fade), `saturation`, and the window's color over it at `shownVeil`. The window does not draw it while the system's Reduce Transparency is on, and with a picture the window is not translucent (see The window). Not for: a place that is not the window's background: it fills the room it is given and is hidden from VoiceOver.
 
 ### SectionScreen
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
 Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset` (the page's Reset), `restore` (what takes the screen's own rows back to their defaults); both are in the toolbar's ⋯ menu, named for what they reset, and the screen has no footer or button for them. Its groups are the content.
 States: normal.
 Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back is the window's own ‹, the screen sets no toolbar button for it. Not for: a page's first screen (that is `SettingsPageBody`). A sample of what a screen's rows change is one more block among its groups (a `SettingsGroup` headed "Preview"; Terminal's is `TerminalScenePreview`), never pinned above them, collapsible or given controls.
 
 ### FineTuning
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
 Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`, and opens it for a row a search chose, as Colors › Search, Text › Line height and styles, Cursor › Shape, six of Blocks' subsections, three of Command line's and Alerts and safety › Bell do), its rows as content.
 States: closed (the default); open. VoiceOver reads the line as expanded or collapsed.
 Use for: the rows of a subsection that most people never touch, folded at its end and opened in place. In a form the line and the rows are rows of their own (the piece is a `Group`, not a stack), which is what lets a search scroll to a fine row. Not for: a group of rows that opens a screen (that is `NavigationRow`).
 
 ### UnderlineTabs
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/UnderlineTabs.swift` · Web: `<Tabs>`
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/UnderlineTabs.swift` · Web: `<Tabs>`
 Takes: `items` (id, title, icon, count, count colour), `selection`, `fill`.
 States: normal; with icons and counts; filling the width.
 Use for: a row of tabs with no box and a line under the chosen one. The explorer's preview has two for a changed file, File and Changes, and for a Markdown file Preview and Source. Not for: a few choices that exclude each other (that is `SegmentedChoice`).
 
 ### Breadcrumb
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/Breadcrumb.swift` · Web: `<Breadcrumb>` (`<nav>`)
+Kind: Layout · File: `apple/Sources/CarrierUI/Layout/Breadcrumb.swift` · Web: `<Breadcrumb>` (`<nav>`)
 Takes: `crumbs` (`Crumb`: path and title, from `breadcrumbs(path:root:)`, the session's folder first and the open item last), `go` (a folder step).
 States: normal (every step fits); long (the first, a "…" menu with the folders in between, and the last ones, from `collapseCrumbs`); small (the open item is cut in the middle too).
 Use for: where the open item is, in the header of the explorer's preview. Each folder is a button that goes to it; the open item is text, a heading to VoiceOver. It collapses to fit with `ViewThatFits`, trying every step, then five, four and three. Not for: a title that only says where a page is (that is `Text`).
 
 ### QuotaBar
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/QuotaBar.swift` · Web: `<QuotaBar>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/QuotaBar.swift` · Web: `<QuotaBar>`
 Takes: `solid`, `hatched`, `height`.
 States: empty; normal (solid and hatched); high (orange from 90 %).
 Use for: a quota's track: the use that stays is solid, the use the next reset gives back is hatched. Not for: parts of one whole (that is a disk bar).
 
 ### QuotaPercent
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/QuotaPercent.swift` · Web: `<QuotaPercent>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/QuotaPercent.swift` · Web: `<QuotaPercent>`
 Takes: `used` (0 to 1).
 States: normal; high (orange from 90 %).
 Use for: the number of a quota, beside its bar. Not for: any other percent.
 
 ### SegmentedProgress
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/SegmentedProgress.swift` · Web: `<SegmentedProgress>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SegmentedProgress.swift` · Web: `<SegmentedProgress>`
 Takes: `done`, `total`, `tint`.
 States: some done; all done; more than 20 steps (it stays at 20 segments).
 Use for: a progress bar of separate steps. Not for: a quota (that is `QuotaBar`).
 
 ### SpinningRing
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: `<SpinningRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: `<SpinningRing>`
 Takes: `diameter`, `lineWidth`, `color`; `RingLayer` and `RingHostView` are the layer and the AppKit view it is drawn with.
 States: working (the arc turns, still under Reduce Motion or a hidden window); another colour.
 Use for: a ring that turns by one Core Animation animation, for something that runs. Not for: a bar that fills.
 
 ### RingLayer
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: part of `<SpinningRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: part of `<SpinningRing>`
 Takes: `diameter`, `lineWidth`, `color`, `animate` (`RingLayer.make`).
 States: drawn with `SpinningRing`.
 Use for: the Core Animation layer of a ring: a faint track and an arc that turns with one animation. Not for: a view (that is `SpinningRing`).
 
 ### RingHostView
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: part of `<SpinningRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: part of `<SpinningRing>`
 Takes: `diameter`, `lineWidth`, `color` or a `symbol`; `reduceMotion`.
 States: drawn with `SpinningRing` and `SpinningGlyph`.
 Use for: the AppKit view that holds a `RingLayer` and stops it while nobody can see the window or Reduce Motion is on. Not for: a view (that is `SpinningRing`).
 
 ### LoopHostView
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/LoopHostView.swift` · Web: none
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/LoopHostView+macOS.swift` · Web: none
 Takes: `windowVisible`, `reduceMotion`, `looking` (what `Viewing` says); a subclass says `setRunning` and `resolveColors`.
 States: running (the window can be seen, someone looks, Reduce Motion is off); still.
 Use for: the base of the AppKit views of a motion that loops (`GlowEdgeView`, `SweepView`, `SparkView`): the rule of the rings plus `Viewing`, the layers that take no clicks, and the loops that the self-test counts.
@@ -627,146 +630,146 @@ The rings (`RingHostView`, `WorkingRingHostView`) are public and keep their own 
 Not for: a motion that SwiftUI must compute each frame (that is `MovingTimeline`).
 
 ### WindowVisibility
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/WindowVisibility.swift` · Web: none
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WindowVisibility.swift` · Web: none
 Takes: a window and a closure told whether it can be seen.
 States: none.
 Use for: the one place that watches a window's occlusion and closing for a view that loops (the rings and `LoopHostView`).
 Not for: deciding whether to animate (that is `ringAnimates`).
 
 ### SpinningGlyph
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: `<SpinningGlyph>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SpinningRing+macOS.swift` · Web: `<SpinningGlyph>`
 Takes: `symbol`, `diameter`.
 States: working.
 Use for: an icon that turns by the ring's rule. Not for: an icon that does not move (that is `Glyph`).
 
 ### WorkingRing
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/WorkingRing.swift` · Web: `<WorkingRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WorkingRing+macOS.swift` · Web: `<WorkingRing>`
 Takes: `finished`, `background`, `size`, `radius` (a project icon's by default, a smaller one for a Small terminal row); `WorkingRingHostView` is the AppKit view it is drawn with.
 States: working; waiting (cyan); finished (green).
 Use for: the arc that goes round a project icon while an agent works. Not for: a ring on its own (that is `SpinningRing`).
 
 ### WorkingRingHostView
-Kind: Meters · File: `macos/Sources/CarrierUI/Meters/WorkingRing.swift` · Web: part of `<WorkingRing>`
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WorkingRing+macOS.swift` · Web: part of `<WorkingRing>`
 Takes: `size`, `radius`; `reduceMotion`, `background`, `finished`.
 States: drawn with `WorkingRing`.
 Use for: the AppKit view that draws the arc round a project icon and stops it by the rings' rule. Not for: a view (that is `WorkingRing`).
 
 ### HoverRow
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/HoverRow.swift` · Web: `<HoverRow>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/HoverRow.swift` · Web: `<HoverRow>`
 Takes: `action`, `fill`, `content` (it is told whether the pointer is over).
 States: normal; selected (`fill`); disabled; hover (live).
 Use for: a row that is a button. Not for: a row of Settings (that is `SettingsTabRow`).
 
 ### MonoLines
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/MonoLines.swift` · Web: `<MonoLines>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/MonoLines.swift` · Web: `<MonoLines>`
 Takes: `lines`, `redFirst`, `monospace` (wrap, line numbers).
 States: wrapped; scrolling with line numbers; the first line red.
 Use for: lines of output as the monospace settings draw them. Not for: a block of code (that is `CodeBlockView`).
 
 ### NavigationRow
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/NavigationRow.swift` · Web: `<NavigationRow>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/NavigationRow.swift` · Web: `<NavigationRow>`
 Takes: `title`, `detail`, `leading`, `first`, `note` (a third line in mono, for a path), `titleAccessory` (chips beside the title, which stay whole while the title is cut), `problem`, `action`, `trailing` (a slot).
 States: normal; with a tile before the title and a value at the end; error (`problem` replaces the detail, in orange, as `SettingsTabRow`'s does); hover (live).
 Use for: a row that opens a screen, a chevron at its end and clickable all over. Not for: a row with a control (that is `SettingsTabRow`).
 
 ### RestoreIcon
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/RestoreIcon.swift` · Web: `<RestoreIcon>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/RestoreIcon.swift` · Web: `<RestoreIcon>`
 Takes: nothing of its own: a page puts a `SettingsRowRestore` (is the row with this `id` modified, and take it back) in `\.settingsRestore`, and every `SettingsTabRow` and `SettingsStackedRow` with an `id` below it asks.
 States: normal (no icon: the row is as its default says); with changes (an icon-only ↺ in a round accent-tinted container, right after the title, named "Restore" and the row's title; it shows only while the pointer is over the row, `restoreHover`, and takes the room it needs always so the title does not move; it comes and goes as the preferences change). Pressed dims it.
 Use for: the way back from one setting that differs from its default (Settings › Terminal). Not for: a page's whole Reset (that is the toolbar's) or a section's (that is `SectionScreen`'s `restore`).
 
 ### SettingsStackedRow
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/SettingsStackedRow.swift` · Web: `<SettingsStackedRow>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/SettingsStackedRow.swift` · Web: `<SettingsStackedRow>`
 Takes: `id`, `title`, `detail`, `first`, `control` (a slot).
 States: normal.
 Use for: a row whose control is wide: title and detail on top, the control under them. Not for: a row with a short control.
 
 ### ServerBlock
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/ServerBlock.swift` · Web: `<ServerBlock>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/ServerBlock.swift` · Web: `<ServerBlock>`
 Takes: `title`, `detail`, `dot` (the state's colour).
 States: running (green dot); starting or stopping (orange); stopped (red). The dot is never alone: `detail` says the state in words.
 Use for: the first row of Settings' sidebar, the server: the Carrier mark on a 36 pt tile of the accent, its name and under it a dot and one line ("Running · 0.26.0"). Not for: any other row of the sidebar (that is a `Label` with a `SettingsTile`).
 
 ### SettingsTabRow
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/SettingsTabRow.swift` · Web: `<SettingsRow>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/SettingsTabRow.swift` · Web: `<SettingsRow>`
 Takes: `id`, `title`, `detail`, `first`, `mono`, `roomy`, `note`, `problem`, `wrapsDetail`, `leading`, `titleAccessory`, `below` (a slot: a line of its own under the detail), `control` (a slot).
 States: normal; with a note; with a tile; with an info button; error (`problem` replaces the detail, in orange); disabled.
 Use for: a row of a Settings card: title and detail at the left, the control at the right. Not for: a row that opens a screen (that is `NavigationRow`).
 
 ### SidebarSectionRow
-Kind: Rows · File: `macos/Sources/CarrierUI/Rows/SidebarSectionRow.swift` · Web: `<SidebarSectionRow>`
+Kind: Rows · File: `apple/Sources/CarrierUI/Rows/SidebarSectionRow.swift` · Web: `<SidebarSectionRow>`
 Takes: `title`, `icon`, `selected`, `keepActions`, `action`, `actions`, `hoverActions` and `below` (slots).
 States: normal; selected; with actions (always there) and hover actions (kept while `keepActions`); hover (live).
 Use for: a sidebar section: an icon, a title and its actions. Not for: a session row.
 
 ### SelectMenu
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
 Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `selection` (an index).
 States: normal; with icons (in the menu and on the face); with an action; disabled; open (the system's menu, live).
 Use for: a choice among a few words, the app's one select. Not for: a few choices at once (that is `SegmentedChoice`).
 
 ### ChoicePopUp
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
 Takes: `label`, `options` (value and title), `icons` and `action` (as `SelectMenu`), `selection` (the value).
 States: normal; with icons; disabled.
 Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: an index.
 
 ### SegmentedChoice
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SegmentedChoice.swift` · Web: `<SegmentedChoice>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SegmentedChoice.swift` · Web: `<SegmentedChoice>`
 Takes: `options` (value, title, icon), `selection`, `tint` (nil is the glass piece), `fills` (the choices share the width given, in smaller type).
 States: normal; with icons; selected (tinted and filling: the model panel's rows, a soft fill of the colour with an edge of it and the chosen word in the colour lifted or deepened to keep 4.5:1 over the fill); pressed (live: the piece swells into a bubble; a tinted one only follows the pointer). It has no hover effect.
 Use for: a few choices that exclude each other in one capsule: the chosen one is a single piece of system glass (`glassSurface(.regular.interactive())`, a quiet fill with Glass off) that, while pressed, swells into a bubble of clear glass (20% wider, 40% taller, drawn at that size so its ends stay round), follows the pointer and settles on the nearest choice with a spring; a click chooses too. It takes a color only through `tint` (an `RGBA`), where the color says the value (the accent for reasoning, green to red for access, `riskTint`). The word is never a fixed white: `SoftPill` (`CarrierCore/Theme/SoftPill.swift`) gives the fill (the color at 28 % over the capsule, less when a very light color would make the fill too light for any word), the word (the color moved toward white in dark or black in light until it keeps 4.8:1 over the fill, so 4.5:1 holds over any panel) and the edge (3:1 over the panel); `SoftPillTests` checks it for every accent, theme accent, risk color and a grid of the whole cube, so any color the person picks reads. Not for: a filter that grows with the data.
 
 ### ValueSlider
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ValueSlider.swift` · Web: none
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/ValueSlider.swift` · Web: none
 Takes: `value`, `range`, `step` (nil to move smoothly), `shown` (the value as it reads at the right), `name`, `spoken`.
 States: normal (7 values, a mark under the track at each); long (33 values, three marks); plain (smooth, three marks).
 Use for: every slider of a settings row. The value is always at the right; a mark under the track (the system's `Slider` with `ticks`) for each value when the step gives from 2 to 20 of them, and for more (or a smooth slider) three: the first, the middle and the last. Not for: a choice among a few words (that is `SegmentedChoice`).
 
 ### SelectButtonStyle
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`
 Takes: Nothing.
 States: normal; disabled; hover and pressed (live).
 Use for: the face of a button that opens a choice: its words and `SelectChevron`, a box only under the pointer. Not for: a select in a form (that is `SelectMenu`).
 
 ### SelectChevron
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectChevron.swift` · Web: `<SelectChevron>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectChevron.swift` · Web: `<SelectChevron>`
 Takes: Nothing.
 States: normal.
 Use for: the up and down chevrons of a select in their small circle. Not for: a row that opens a screen.
 
 ### BackgroundPresetGrid
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/BackgroundPresetGrid.swift` · Web: `<BackgroundPresetGrid>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/BackgroundPresetGrid.swift` · Web: `<BackgroundPresetGrid>`
 Takes: `tone` (the dark six or the light six, by the appearance in use), `chosen` (the id of the preset marked, or nil), `none` (no background: marks the first box), `action` (the `BackgroundPreset` picked) and `clear` ("No background"); the presets themselves are `BackgroundPreset.all` of `CarrierCore/Background`; a preset of the other tone is swapped for its counterpart when the scheme changes (`BackgroundPresetFollower`), so the box of the active one is always in the grid.
 States: normal (none marked); empty ("No background" marked); selected (the accent's ring 2 pt wide and 2 pt off the thumbnail's edge, the name in medium weight); focus (live: the system's ring around the thumbnail's button).
 Use for: choosing one of the factory backgrounds: a "No background" box and the 16:10 thumbnails of the six presets of the appearance in use (the dark six or the light six, seven to a row), with the name under each. Every thumbnail is a button with the name as its label and `.isSelected` on the marked one. The thumbnails are ImageIO thumbnails (480 pt longest side) decoded together once off the main thread and kept, so a view body never decodes a 2560 by 1600 picture, and a box with a faint fill stands in until they are ready. It reads no preference: the Background group stores the choice. Not for: a few words to choose from (`SegmentedChoice`) or themes (`ThemeGallery`).
 
 ### SwatchGrid
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SwatchGrid.swift` · Web: `<SwatchGrid>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SwatchGrid.swift` · Web: `<SwatchGrid>`
 Takes: `swatches` (`SwatchGrid.Swatch`: an id the search finds it by, the name VoiceOver says, its colour, whether it `changed`), `columns`, `popover` (the content of a swatch's popover, given its index).
 States: normal; with changes (a small accent marker at the corner of each changed swatch); a swatch opens its popover when pressed (live).
 Use for: many colours that are one setting (the terminal's sixteen ANSI colours, 8 by 2), in a row of their own: the page puts the one ↺ for all of them in that row's title (`RestoreIcon`, with a row that has the sixteen keys), and the popover is the caller's, with its own icon-only ↺ shown only for a changed colour. Not for: one colour (that is two `ColorDisc`s) or a choice of one among a few (that is `SegmentedChoice`).
 
 ### ThemeTile
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ThemeTile.swift` · Web: `<ThemeTile>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/ThemeTile.swift` · Web: `<ThemeTile>`
 Takes: `theme` and `scheme` (the version of the theme to draw), or `colors` (`ThemeTileColors`, what `themeTileColors(_:scheme:)` of `CarrierCore/Theme` makes: the window, the sidebar and the accent, the text over each and over the selection, and the terminal's sixteen colours); it takes its width from the room it is given.
 States: normal (a theme with an accent of its own); plain (Carrier's own, which draws the Mac's accent); in light and dark.
 Use for: the picture of a theme wherever one is shown, the gallery of themes first. It draws on the window's colour "Aa" with its "a" selected (the selection colour of the terminal, the accent over the window), a prompt `~/` on the sidebar's colour with the terminal's block cursor in the accent, the accent as a hexagon and, under them, the terminal's sixteen colours as a honeycomb of two rows, the eight normal ones and the eight bright ones, with a gap wide enough to show the window's colour between hexagons whose corners are rounded (`0.22` of their width). Every size inside is a share of the width, so the card is the same drawing at any width; "Aa" is the copy key `pieceThemeSample`. A hairline around each hexagon keeps the black of a dark window and the white of a light one from vanishing. Hidden from VoiceOver: whatever holds it names the theme. Not for: a place that needs the theme's name (it draws none; the gallery puts it under the tile).
 
 ### ThemeGallery
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ThemeGallery.swift` · Web: `<ThemeGallery>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/ThemeGallery.swift` · Web: `<ThemeGallery>`
 Takes: `cells` (`ThemeCell`: an id, the name it goes by and the theme drawn), `chosen` (a cell's id), `action` (the id picked).
 States: normal (the chosen cell with the accent's edge and a tick before its name, and a ring inside the edge while the gallery has the keyboard); long (forty cells: three rows, half a column cut at the right edge, the forward arrow); at the end (the last column whole, the back arrow only); with a leading cell (the terminal's: the first cell draws a theme under "Same as app" and is the chosen one); hover and focus (live).
 Use for: choosing one theme among many: cells of the theme's tile (`ThemeTile`, in the version the window shows) with the name under it, in three fixed rows that fill column by column and scroll sideways, so the page's height does not change with the number of themes; the arrows at the sides (36 pt glass circles) scroll by three columns and hide at the ends; in a card it takes `settingsFlushSides()`, so cells are cut at the card's edge; up and down move a cell inside a column and left and right one column (`themeGalleryMove`), choosing as they go and scrolling until the cell is whole. The piece draws the cells it is given, so a leading cell is only a cell the caller puts first: the terminal's page builds its list with `terminalThemeCells` (`CarrierCore/Theme`), whose first cell is the app's theme with the words "Same as app" and which is the chosen one while the terminal has no theme of its own. Not for: a choice among a few words (that is `SelectMenu` or `SegmentedChoice`).
 
 ### SkillPicker
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SkillPicker.swift` · Web: `<SkillPicker>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SkillPicker.swift` · Web: `<SkillPicker>`
 Takes: `list` (`SkillListState`: the account's skills, being read or not readable), `stage` (a `ResolvedStage`: what the stage runs now and Solve's default for it), `which` (the `SkillStage`, since only a publish stage may be none), `label` (its name for VoiceOver), `pick` (what the chosen row writes) and `create` (what Create “name” and New skill do; nil leaves them out) and `footer` (a `SkillPickerFooter`: the line that says whose list it is, how many skills and when it was read, and the Refresh that reads it again, off while it is read; nil leaves it out).
 States: normal; disabled; open (`SkillPickerPanel` in a popover, live).
 Use for: the skill of a stage chosen from the skills the account's harness lists: the name in the monospaced face and `SelectChevron` after it, in the face of `SelectButtonStyle`, cut in the middle at 190 pt with the whole name in its tip. Not for: a choice among a few words (that is `SelectMenu`) or a name with no list to pick from (that is `CommitField`).
 
 ### SkillPickerPanel
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SkillPicker.swift` · Web: `<SkillPickerPanel>`
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SkillPicker.swift` · Web: `<SkillPickerPanel>`
 Takes: the same as `SkillPicker` without `label`, `query` (what the filter starts with), `choose` (what the row writes) and `create` (what Create and New skill do: open the sheet, nil when the engine cannot create skills, which leaves both rows out).
 States: normal (Solve's default and none on a publish stage, then the skills by origin: Solve's, Your own, Plugins, claude.ai, each by name; the chosen row filled with the accent at 18 % and `ChosenMark`; a skill that is off drawn at half strength with an Off chip and out of the keyboard's reach); long (forty skills with a name cut in the middle and a description cut at two lines, the list scrolling at 380 pt); no results (a typed name that is not on the list: "Use “name”" and, when a skill may be called that, "Create “name”" under the count "0 of N skills"); empty (the two ways and "This account has no skills."); approximate (a note under the count: the harness did not answer, the list was read from folders and nothing on it says a skill is missing); loading (a spinner and "Reading the skill list…"); failed ("The skill list could not be read. You can still type a name."); disabled (the button).
 Use for: what `SkillPicker` opens: a filter that narrows by name and by description as it is typed, the footer under the rows (the list's line, `Claude Code · work: 24 skills, read 2 minutes ago`, and a small Secondary Refresh at its end, over a `SettingsDivider`; the count `n of N skills` is above the rows only while something is typed), and rows of 13 pt medium over an 11.5 pt description. The filter has the keyboard when it opens; Up and Down move a faint fill through the rows that can be chosen, Return chooses the one it is on (the first skill the filter leads to, or the typed name) and Escape closes it. What each row writes is `SkillPickerMenu` (`CarrierCore/Settings/Roles/SkillPicker.swift`, `SkillPickerTests`): a skill its full name as the list gives it, Solve's default and the skill that is it the default's name (so the engine clears the entry), none `none`, a typed name the name with a leading `/` or `$` dropped; Create and New skill write nothing (`create`/`new`: the sheet opens), and New skill is the last row whenever the engine can create. VoiceOver reads each row as its name, where it comes from, "off" when it is, then its description, and the group names are headings. Not for: a list that is not a choice of one name.
@@ -803,7 +806,7 @@ A sidebar row's mark is the system's `.badge` count: the Server's is what Carrie
 | `.settingsCard()` | The card's background as a modifier (rounded 14, `secondary` at 7 %), for a list, a note or a card that is not a group of rows. Never write the fill out again. |
 | `.sectionLabel()` | The type and colour of the small uppercase title (`caption2`, semibold, `secondary`, upper case by `textCase`), for a title that cannot be a `SettingsGroup` (a list's label, the owners of a picker). The caller adds the padding its place needs; write the text as a normal sentence, not in capitals. |
 | `SettingsDivider` | The line between two rows: 1 pt, `primary` at 7 %. `SettingsDivider(vertical: true)` is the line between two columns (Usage's four figures); give their `HStack` `.fixedSize(horizontal: false, vertical: true)` so the line takes the height of the tallest. |
-| `EmptyStateView` | Nothing to show, or its content on its way ([components](../macos/Sources/CarrierUI/COMPONENTS.md#emptystateview)). |
+| `EmptyStateView` | Nothing to show, or its content on its way ([components](../apple/Sources/CarrierUI/COMPONENTS.md#emptystateview)). |
 | `ShortcutRecorderRow` | A row to record a global shortcut (`GlobalDictationGroup.swift`, used by Dictation's and Keep awake's pages): the keys in a cap, Record (Esc cancels) and, with `emptyText`, Clear. Every parameter that belongs to a consumer is required (`current`, `save`, `taken`, its words), so a new consumer cannot write over Dictation's by leaving one out; `problem` is why a recorded shortcut is not registered and `taken` refuses keys another feature has. While it listens it lets go of both global shortcuts, or pressing the old keys would run them instead of recording. |
 | `SettingsPreview` | A sample of what the rows around it change, inside their group (the time format's, Dictation's widget style). |
 | `LayoutPreview` | The sketch of the window that Appearance's Layout group shows above its rows (cards, border, glass). |
@@ -879,18 +882,18 @@ It takes any shape that is insettable (`.capsule`, `.circle`, `.rect(cornerRadiu
 `edge: false` is for a backdrop that has no outline of its own (the sidebar's fallback under a pinned header).
 Terminal translucency (`appearance.translucent`, `terminal.opacity`) is a different thing and stays separate: a terminal pane is always a card of its own, even with Cards off (`terminalSurfaceCard`, shared with the Settings previews), and it obeys Glass through `glassSurface` with the same `CardGlass.veil` as the page's card: Glass off is the theme's opaque colour under a 1 pt hairline; Glass on is the system's glass (its rim of light) with the pane painting the theme's colour at the person's opacity over it, so nothing blurs over the text; the pane is kept 2 pt in from the card's edge (`TerminalSurfaceCard.rim`) so its tone does not hide the glass's rim. The tab strip and the Terminal page's header rest on the window, not on the terminal's tone, and the card starts 8 pt below the header's row so the header's buttons have as much room under them as over them.
 The message box's flat fill is a notch darker than the window in the dark scheme (black at 22 %), not a lighter one.
-Work the agent did (calls, thoughts, messages, an error) is drawn with the chat's views (`ChatToolGroupView`, `MarkdownView`, `FailureBannerView`) wherever it shows; do not draw a second tool card. In the conversation itself a failed turn is a cut, not a banner.
+Work the agent did (calls, thoughts, messages, an error) is drawn with the chat's views (`ChatToolGroupView`, `MarkdownView`, `FailureBannerView`) wherever it shows; do not draw a second tool card. The tool group, its kind chip, the hand over, what came back, the preparation, the diff and the failed turn's banner live in `CarrierUI/Feed/` and draw on the iPhone too: there a line that opens is at least 44 pt and grows with the text size, an action is always in view (never only on hover), and the feed sets `solidSurfaces`. In the conversation itself a failed turn is a cut, not a banner.
 
-- **The line on top is 30 pt**: a 16 pt lead (`Disc`: green tick, orange or red "!", a turning ring, a hollow ring), a bold title, a quiet summary (12.5 pt, `secondary`; a finished tool group puts an `AvatarGroup` of its kinds of step before "N steps"), what is at the right that never moves (a time in `tertiary`, a `PullRequestChip`) and a `CardChevron` (9 pt, right when folded, 90° when open).
+- **The card and its line are `FoldCard`, and its rows `FoldCardRow`** (rules in `apple/Sources/CarrierUI/COMPONENTS.md`): a tool group, a delegation, the preparation of a session and a session's result are one card each, never a card drawn by hand; the lead, the summary (a finished tool group puts an `AvatarGroup` of its kinds of step before "N steps"), the time and the chevron are its slots.
 - **Kind chip (`KindChipView`)**: a small capsule on the live line of a call group (`ChatToolGroupView`) that names what the agent is waiting on (Thinking, Read, Search, Edit, Shell, an MCP server's name, subagents, or Needs you).
   Thinking uses the thought tint; Read, Search and Edit share the files tint; Shell, MCP, subagents and Needs you each take their own colour, and a long server name is cut on one line so the line stays 30 pt.
 - **Two timers on the live line, and the slow call**: the timer at the right is the running call's own (`ToolGroup.liveTimer`), and the turn's time stands beside it in `quaternary` while it is longer; while no call runs (the agent is thinking) it is the turn's alone.
   A Shell or MCP call that has run for more than 30 seconds (`slowCallMs`; exactly 30 is not slow) draws its timer in amber (`Color.slowCall`) until it ends, and a Read, Search or Edit never does; nothing else of the line changes, and both timers are fixed-size so the line stays 30 pt at every width.
-- **Every call on another session is a step of the tool group, not a line or a card of its own** (`CallRowView` in `ToolGroupSteps.swift`, the same row as any call): `session_read`, `session_send`, `session_stop` and `session_list` are calls of the run like any other, so thoughts and other calls between them do not split it, a lone one is a group of one, and the run keeps its live line (chip `Session`, "Reading", "Sending to", "Stopping" or "Listing" and the title), step count, timer, red "N failed" and the Tool output setting.
+- **Every call on another session is a step of the tool group, not a line or a card of its own** (`CallRowView` in `CarrierUI/Feed/ToolGroupSteps.swift`, the same row as any call): `session_read`, `session_send`, `session_stop` and `session_list` are calls of the run like any other, so thoughts and other calls between them do not split it, a lone one is a group of one, and the run keeps its live line (chip `Session`, "Reading", "Sending to", "Stopping" or "Listing" and the title), step count, timer, red "N failed" and the Tool output setting.
   The row is a call's row, never a copy of it: the node (`message`, `send`, `stopCircle` or `list`), the verb in the infinitive like the chip ("Read", "Send to", "Stop", "List sessions"), the session's title as a link that opens it (`Button` `.carrier(.link)` in the subject's place; none for a list), what it brought on the right ("3 messages", "2 sessions", "done", "failed") and the chevron, which opens a `CallDetailView` (what was read, the message sent, the sessions listed, or the host's reason with the message it tried to send under it) in a `CodeBlockView` that folds by the Output length setting.
   VoiceOver reads it as one button and adds "Open session" as an action only when the row names a session (not for a list).
   Its folded line counts the distinct sessions read, once each however many times they were read ("Explored · 3 sessions read", the `message` icon among the kinds of step); a read opens to the person's messages with a `>` before them.
-  VoiceOver reads the folded line as the title, the summary and "N failed" with the Show/Hide hint, and a row as "Read <title>, 2 messages" (failed or stopped in its place), with the same hint on its chevron.
+  VoiceOver reads the folded line as the title, the summary and "N failed" with Opened or Folded as its value, and a row as "Read <title>, 2 messages" (failed or stopped in its place) with the same value.
 - **Read-only note (`ReadOnlyNote`, in `SubagentView.swift`)**: what stands in the message box's place when nothing can be typed: a `workCard()` with a line ("Subagent work is read-only.", "This run is read-only.") and a ‹ Back to chat button (‹ Back to Agent output from a slice card; for a provider run, the session that started it).
   The subagent view and the conversation of a provider run share it; for a run an approval it waits for stays the card above the note, a refusal of its answer is the notice between them, and neither the composer nor the note is drawn until the first reply says whether it is a run.
 - **Subagent view (`SubagentView`)**: what replaces the conversation when a row of the Subagents list is tapped, one component that takes `SubagentWork` (header description, brief and flow items) and so serves the epic's slice card (`SliceCardView`, a row that opens it) unchanged.
@@ -911,7 +914,7 @@ Work the agent did (calls, thoughts, messages, an error) is drawn with the chat'
 - **Provider runs and Sessions segments (`BackgroundSegment`) and their list (`HandedOverListPopover`)**: two more segments of the header's capsule, between Subagents and Processes, for what the open chat handed to other sessions (the child sessions it started and the sessions it created).
   The segment is the Subagents one (`Glyph(.cpu, size: 12)` for provider runs, `.messages` for sessions; the number running, a check and the number finished, the accent while any runs, grey otherwise, the red dot after a failure) and is there only while one of that kind works, is preparing or needs the person (when all finished it goes, and the finished live on in the conversation); it never turns the capsule's arc, which is for the chat's own subagents; VoiceOver reads "Provider runs, 2 running, 1 finished" and "Sessions, ...".
   Its popover is 480 pt wide (capped at 400 pt tall and by the window, scrolling) with "Running · N" and "Finished · N" lines made by `BackgroundSectionLine` and no link in them, because the host owns the state (no Stop, no Clear).
-  A row is 30 pt, a `HoverRow` with a `LeadView` for the state (ring while it works, the attention dot when it needs the person, a tick, the failure mark or the stop square), `AccountMark`, the title or task (12.5 pt semibold, bold while it runs, cut at the end), the state in words only where the mark is not enough (a `Badge` "Needs you" in `.warning`, "Failed" in red, "Interrupted" in grey), and the `CardChevron`; a finished row's title is `secondary` and its marks keep their colour, never dimmed with an opacity that lowers the contrast of the words, and a running one has `LiveRowFill`.
+  A row is 30 pt, a `HoverRow` with a `FoldStatusMark` for the state (ring while it works, the attention dot when it needs the person, a tick, the failure mark or the stop square), `AccountMark`, the title or task (12.5 pt semibold, bold while it runs, cut at the end), the state in words only where the mark is not enough (a `Badge` "Needs you" in `.warning`, "Failed" in red, "Interrupted" in grey), and the `CardChevron`; a finished row's title is `secondary` and its marks keep their colour, never dimmed with an opacity that lowers the contrast of the words, and a running one has `LiveRowFill`.
   Its words are `DelegationState.words()`, so a state reads the same in the list and in the delegation card.
 - **Rows hang under the line** behind a `SettingsDivider`, edge to edge.
 - **A row that opens or links is one click target as a whole**: a 4 % fill under the pointer, and no lone small icon as the only way in.
@@ -946,14 +949,15 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
 - **What ends the feed of an epic (a stop that needs a person) is an `AlertView` as its last element**, never pinned: a warning for what needs a person and an error for what failed.
 - **A row of a session's feed (`FeedRowView`) is `Equatable` and its `==` lists everything it draws**: a new input goes into `==`, or its change is not drawn.
   What a row asks of the conversation (Continue, Try again) comes from `\.feedActions`, a value that is equal at every pass, never from a closure made in the parent's body: a different closure each pass draws every row again.
-- **What the person is told is an `AlertView`** ([components](../macos/Sources/CarrierUI/COMPONENTS.md#alertview)): its variant says what it is about, and only the ones over the message box are glass. Never a plain coloured line under the box.
+- **A quote (Reply) is a bar in the accent and the words**: one line inside the message box (`QuoteLine`) and, in the sent message, inside the first bubble of words over them, two lines at most (`QuoteInset`); a message that starts with pasted text or code gives it a bubble of its own above them. Its pill (Reply, Copy, ⋯) floats over the selection on glass and is one for the whole window.
+- **What the person is told is an `AlertView`** ([components](../apple/Sources/CarrierUI/COMPONENTS.md#alertview)): its variant says what it is about, and only the ones over the message box are glass. Never a plain coloured line under the box.
 - **A problem the person is told of in a session or in a new one is `ProblemNotice`** (a warning for what is theirs to solve: a refusal of the host, a name that cannot be used, no provider ready, a host older than the app (also over every page of Settings); an error for what failed: a session that could not be read, a dictation, a folder), or `FailureBannerView` for a refused send (it adds Try again and the line that says where to sign in).
   Something that happened to the conversation (a context cut, a stopped turn, a failed one, a lost conversation, a fork) is a cut, `ContextCutDivider`: a line across with a glass capsule, its way out (Continue, Try again) inside the capsule; every other message of the conversation that is not a message is one `AlertView`.
   A cut that happens while it is watched comes in with `CutEntrance` (as the switch of agent does), never one of the history, and not with Reduce Motion. `splitNotice` breaks a sentence into title and detail.
   What is left as a line on purpose: Settings' `ProblemLine`, the dictation widget's own notices, the sidebar's blocks (a narrow column) and the text inside a row of a list.
-- **What the agent handed to another session or account is `DelegationCard`** (`Carrier/Features/Chat/DelegationCard.swift`), one card for each call, drawn with the tool group's own pieces: `.workCard()`, the 30 pt line, a 12 pt glyph for the kind (`.messages` for a session, `.cpu` for a run, the header's own), a `Badge` with the account's mark and "provider · model · effort" only for an agent that is not the chat's own, the link as an `.arrowUpRight` glyph and the chevron.
+- **What the agent handed to another session or account is `DelegationCard`** (`CarrierUI/Feed/DelegationCard.swift`), one card for each call, a `FoldCard`: its 30 pt line, a 12 pt glyph for the kind (`.mark`) (`.messages` for a session, `.cpu` for a run, the header's own), a `Badge` with the account's mark and "provider · model · effort" only for an agent that is not the chat's own, the link as an `.arrowUpRight` glyph and the chevron.
   It is static: no state mark, no timer, no coloured bar and no status dot, so a new row for the answer is another card and not a change of this one.
-- **What came back from one of them is `HandBackRow`** (`Carrier/Features/Chat/HandBackRow.swift`), another row of the same pieces, put where the host's `handback` event falls: `.workCard()`, the 30 pt line with the state's mark (`LeadView`: the tick for "Answered", the failure mark for "Failed", the attention dot for "Needs you"), the word in 12.5 pt semibold, the title of the session in secondary, the `.arrowUpRight` link and the chevron.
+- **What came back from one of them is `HandBackRow`** (`CarrierUI/Feed/HandBackRow.swift`), another `FoldCard`, put where the host's `handback` event falls: its 30 pt line with the state's mark (`FoldStatus`: the tick for "Answered", the failure mark for "Failed", the attention dot for "Needs you"), the word in 12.5 pt semibold, the title of the session in secondary, the `.arrowUpRight` link and the chevron.
   It is open until the person folds it (the choice is kept like the card's): the answer as `MarkdownView`, a failure in red, or "Wants to run" with what it asks in code type, and under it one small Secondary button that says where it goes, "Open session" for a created session and "View run" for a provider run (read-only, with a way back), the same words as the link's tooltip.
   VoiceOver reads the line as "Answered, <title>" with the card's folded/opened value and hint, and announces that same phrase when the row arrives (an event of the last three seconds), never for the history.
   Under the opened row, at the right of that button, one quiet line says whether this chat has the answer: a check and "Read in this chat" (11.5 pt, secondary) once the agent got it, from the wake or from a wait, and "This chat is waiting for it" in the accent while a `session_wait` or `provider_run_wait` of this chat still holds it.
@@ -963,14 +967,14 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
   VoiceOver reads the button as "Read it in this chat, <title>"; the line is read as its words, and the folded line says them after "Folded".
   The line goes under "Open session" when the two do not fit side by side.
   A row for each end and for each time an approval starts waiting, so a session that asks twice has two; the host's wake (the turn it opens in the creator) and its notices of the end draw no line of their own, since the row is what says it.
-- **The preparation of a new session is `PreparationGroupView`** (`Carrier/Features/Chat/PreparationGroupView.swift`), a group of the log and not a card of its own: `.workCard()` with the 30 pt line ("Preparing the session…", an 18 pt ring in the node column, Cancel at the right) and a 26 pt row for each step that has started, never one ahead of it (the node of a call: a ring while it runs and the step's icon when it ended, no tick; the words in `primary`, the time of the running step in the 44 pt column at the right once it has run 5 seconds, and the chevron column, shown only on a row that opens).
+- **The preparation of a new session is `PreparationGroupView`** (`CarrierUI/Feed/PreparationGroupView.swift`), a group of the log and not a card of its own: one `FoldCard` (not foldable while it goes) with its 30 pt line ("Preparing the session…", the running ring as the lead, Cancel as the `foldAction` at the right) and a `FoldCardRow` for each step that has started, never one ahead of it (the node of a call: a ring while it runs and the step's icon when it ended, no tick; the words in `primary`, the time of the running step in the result column at the right once it has run 5 seconds, and the chevron, shown only on a row that opens).
   It stands right under the person's first message (`preparationGroupPlace`), not above the list; a fork's group is at the top of its conversation, with no first message, and a restore's right under the message that brought the folder back.
   A row opens only while it has a progress line or a reason: a running clone to git's percentage with a thin 4 pt capsule in the theme's accent (`QuotaBar`'s track and gradient, without its orange from 90 %) and its line, an action to the last line it wrote; a finished step shows no chevron and opens to nothing.
   A slow answer is a line under the rows in amber (`Color.slowCall`, "Still waiting for the agent · 0:25" and what it usually means) after 20 seconds in the step that waits for the agent; neither the time nor the notice shows for a failed or finished step.
-  A step that fails stops the preparation and the group says so where it happened (`preparationFailed`: the host says the preparation failed, or says nothing of it and a step failed; while the host says it runs again after Try again the old failed step is not a failure): the header is "Could not prepare the session" in red with a red `exclamation` in the node column and no Cancel; the failed row has a red cross on its node and opens by itself to the reason in words in red (a failure with no reason says "The preparation stopped." under the rows), no step is listed after it, and Try again (`.carrier(.glass)`) sits under the rows, in the chevron-less column of their text.
+  A step that fails stops the preparation and the group says so where it happened (`preparationFailed`: the host says the preparation failed, or says nothing of it and a step failed; while the host says it runs again after Try again the old failed step is not a failure): the header is "Could not prepare the session" in red with the failed lead (`FoldStatus.failed`) and no Cancel; the failed row has a red cross on its node and opens by itself to the reason in words in red (a failure with no reason says "The preparation stopped." under the rows), no step is listed after it, and Try again (`.carrier(.glass)`) sits under the rows, in the chevron-less column of their text.
   The refusal of the host to Try again or to Cancel is said under the rows in red, above Try again. With no first message in the feed the group stands at the top (`PreparationGroupPlace.top`).
   A restore's group lists only the steps that are the restore's (`preparationSteps(restoring:)`); nothing else draws the steps of a preparation.
-  When the agent answers the group folds into one line in the same card (`PreparationGroup.live` is false): "Prepared the session" in 12.5 `semibold`, how long the preparation took at the right (`formatCallDuration`, `tertiary`) and a `LogChevron` in the 16 pt column, with no node, no Cancel and no time; opened (`reveal`) it lists the same 26 pt rows, and a row with a reason still opens by itself.
+  When the agent answers the group folds into one line in the same card (`PreparationGroup.live` is false): "Prepared the session" in 12.5 `semibold`, how long the preparation took at the right (`formatCallDuration`, `tertiary`) and the card's chevron, with no node, no Cancel and no time; opened it lists the same 26 pt rows, and a row with a reason still opens by itself.
   A group the host is not on that never finished (a restore that failed or was cancelled: `PreparationGroup.stopped`) is not folded as prepared: it is drawn open as the failed one is, the step it was running as a failed row, with the same red header and no Cancel and no Try again (reopening the session goes on from where it stopped).
   The rows with nothing to open are plain text, not buttons.
   The time on the folded line is that of the last attempt, from the first step after the last one that failed.
@@ -984,7 +988,10 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
   The popover never opens by itself when one starts. What it shows (the counts, whether Stop is offered, when it is gone) is `ProcessesCard` in `CarrierCore`, which the conversation hands to the window (`WindowShell.processes`); `--fixture` has it in the session "Wait for CI on the release" (two processes; stopping one leaves it under Ended), in "Add dark mode to the landing page" (one), in "Every tool, one turn each" (eight, one of them a 120-character command, so the list scrolls and the names are cut in the middle) and in "Two launches with nested subagents" (the main agent's: one running and two ended, completed and failed; open its running subagent "Review the migration diff" for its own subagents and processes, which are different).
 - **The header's terminal button is `AppIcon.squareTerminal`** (a square with a prompt: it opens the session's terminal drawer), so it is not read as the Processes button next to it, whose glyph is the bare prompt (`AppIcon.terminal`, which also stands for a shell command everywhere else).
 - **Links in a header are `ToolbarPillButton`s on one glass capsule** (Settings' toolbar: the item hides the toolbar's own glass, `sharedBackgroundVisibility(.hidden)`).
-- **The header's glass is capsules, not the system's toolbar.** ‹ › (or a subagent view's ‹ Back), the Subagents and Processes segments (one capsule) and the terminal button each sit in a `.glassSurface(in: .capsule)` of the same height; the sidebar's and the inspector's buttons are `IconButton`s with no glass under them. Settings' toolbar wears the same ‹ › capsule.
+- **The header's glass is capsules, not the system's toolbar.** ‹ › (or a subagent view's ‹ Back), the Subagents and Processes segments (one capsule), the terminal button and the Sessions page's scratch button (an `IconButton(size: .toolbar)` with the pencil `ProjectIcon.scratchMark`, only for a host that has scratch sessions, between Filter and New session) each sit in a `.glassSurface(in: .capsule)` of the same height; the sidebar's and the inspector's buttons are `IconButton`s with no glass under them.
+  Settings' toolbar wears the same ‹ › capsule.
+- **A way into a scratch session is an existing button with the pencil, never a new style, and shows only for a host that has them.** In the sidebar's Sessions row it is an `IconButton(icon: ProjectIcon.scratchMark)` among the hover actions, before the + ("New scratch session", the tooltip says ⌥⌘N); in the Sessions page's header an `IconButton(size: .toolbar)` on a `.glassSurface(in: .capsule)` between Filter and New session; the Scratch group's header has the group's `+` replaced by one that says "New session in Scratch" and starts a scratch session, not one in the scratch folder.
+  A page's header items must not read the hosts' state themselves (a read of an observable inside what a page puts in `windowHeaderTrailing` left the items on the header after the page was gone): the value is worked out where the page is made (the code map of the ways in is in [macos/AGENTS.md](../macos/AGENTS.md#new-session)).
 - **A screen with several actions puts them in the toolbar through `SettingsHeaderButtons`** (`settingsHeaderButtons` in the environment: `set(owner, [(button, run)])` when it appears and whenever a button's state changes, `clear(owner)` when it goes), which draws a `ToolbarPillButton` on its own glass capsule for each (Watching's Check now and Watch a project…; a project's page has Pin, a toggle whose icon takes the accent while it is on, and New session here, the screen's one main action, `primary`, on accent glass); a single toggle is `SettingsHeaderAction` (the Projects list's Add project). Not buttons in the page's first row.
 
 ## Lines
@@ -1032,7 +1039,7 @@ Keep the sets few, since every new icon of the app has to be found in each.
 
 ## Buttons
 
-Every button wears `CarrierButtonStyle` ([components](../macos/Sources/CarrierUI/COMPONENTS.md#carrierbuttonstyle-and-carrierbuttongroup)).
+Every button wears `CarrierButtonStyle` ([components](../apple/Sources/CarrierUI/COMPONENTS.md#carrierbuttonstyle-and-carrierbuttongroup)).
 Built on it: `IconButton` (an icon with its name), `ToolbarPillButton` (a word on a glass pill of the toolbar) and `CheckButton` (Check again).
 These draw their own face on purpose, because what they draw is the control: `DictationButton`, `ContextUsageButton`, the key cap of `KeybindingsTab`, the theme tiles (`OnboardingThemeStrip`, `ThemeGallery`), `SelectButtonStyle`, `RestoreButton`, the header's counts (`BackgroundSegment`) and its Subagents and Processes capsule (`SessionHeaderCluster`).
 Here are only the rules of use.
@@ -1101,7 +1108,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
   Choosing an agent opens `ReferenceTuningPanel` (model and reasoning, starting on the account's defaults), and a click on the tag opens the same panel.
 - **A terminal's icon is what it runs** (`TerminalProcess`, `TerminalProcessIcon`): the program in the foreground, read from the tty (`TerminalProcessModel.kind`), else the command or title the shell sets. Claude, Codex, Antigravity and Ollama wear their provider's mark (the bundled `ProviderIcons`, in the text colour), Node, Python, Swift, Go, Rust, Docker and the databases the icon of their language or tool (`FileIcons`, in its own colours) and package managers, other command-line agents, make, git, editors, ssh and logs a symbol; a shell at its prompt is the terminal glyph. A terminal or tab with splits shows their icons together, and under the pointer the chevron takes the icons' place (a click opens or closes the splits).
 - A row of a form that opens a screen (a provider, an account, a screen of Dictation, with what it holds at the right) is a `NavigationRow`: the whole row is a button with a chevron at its end, and the state it says goes before the chevron; an account's row (`AccountRow`) puts its usage at the right and, when that does not fit, under its text. A list of things to choose from (the repos) is a card with rows of 8 pt side and 6 pt top padding, a rounded 9 fill for the chosen one (`secondary` at 18 %), and a dot or a mark at the right for its state. A last row of the same shape, with a dashed tile and a plus, adds one (`AddRepoRow`).
-- A tile for a thing is its mark in a rounded square: the project's `ProjectIcon` (32 pt, radius 9, its chosen image when the host has one (`ProjectIconImages` asks the project's host with `getProjectIconImage`, once for each project and image name), else its chosen colour and `AppIcon` mark when set, or its initials on a colour made from the name) for a repo or project (`ProjectIcon(base:host:name:colorKey:)` from a session's base folder and host looks the project up in that host's projects, and `ProjectIcon(repo:name:colorKey:)` from an epic's repository in This Mac's (`projectTile`), so every place that draws a project's icon draws the same one, and what is not a project draws from `name` and `colorKey` as it did before; `ProjectIcon(tile:)` is for a row of the project list itself), `ProviderMark(name:)` for a provider (its bundled icon in the text colour; `accountIcons` in `RepoRoleSave.swift` gives each account its provider's icon).
+- A tile for a thing is its mark in a rounded square: the project's `ProjectIcon` (32 pt, radius 9, its chosen image when the host has one (`ProjectIconImages` asks the project's host with `getProjectIconImage`, once for each project and image name), else its chosen colour and `AppIcon` mark when set, or its initials on a colour made from the name) for a repo or project (`ProjectIcon(base:host:name:colorKey:)` from a session's base folder and host looks the project up in that host's projects, and `ProjectIcon(repo:name:colorKey:)` from an epic's repository in This Mac's (`projectTile`), so every place that draws a project's icon draws the same one, and what is not a project draws from `name` and `colorKey` as it did before; `ProjectIcon(tile:)` is for a row of the project list itself, and a scratch session's row passes `scratch: row.scratch` to draw the dashed scratch tile, which belongs to no project), `ProviderMark(name:)` for a provider (its bundled icon in the text colour; `accountIcons` in `RepoRoleSave.swift` gives each account its provider's icon).
 - **On the Roles page a role is its identity's picture, `RoleAvatar`** (`RoleAvatar.swift`; the Identities page draws the identity itself with it, 38 pt in its list and 64 pt on its screen, with no account in the corner): the bot's own logo (a rounded square of radius 28 % of its side, 38 pt in the rail, 64 pt on a role's screen) or its initials on a color made from its name, with the mark of the account the role runs on in the corner (`AccountMark` in a circle of the window's color and a 1 pt edge, as `AgentAvatar` has it); a person is a person symbol and an identity that is not there a dashed square with a question mark.
   The picture is only help, so a picture that cannot be fetched is never an error: the initials stay.
 - **The roles of an epic are `EpicRail`** (`RolesParts.swift`): one row of the form, the roles as buttons (a 5 % fill under the pointer) and between them a 2 pt line through the middle of the avatars' column with what passes on written beside it (dashed while the Lead reviewer is off).

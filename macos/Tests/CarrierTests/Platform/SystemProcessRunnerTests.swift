@@ -19,7 +19,7 @@ import Testing
 }
 
 @Test func theCoreDoesNotNameTheRunnerThatImplementsTheProtocol() throws {
-    let core = testPaths().sources.appendingPathComponent("CarrierCore")
+    let core = testPaths().appleSources.appendingPathComponent("CarrierCore")
     let enumerator = try #require(FileManager.default.enumerator(at: core, includingPropertiesForKeys: nil))
     for case let file as URL in enumerator where file.pathExtension == "swift" {
         #expect(try String(contentsOf: file, encoding: .utf8).contains("SystemProcessRunner") == false, Comment(rawValue: file.lastPathComponent))

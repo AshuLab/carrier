@@ -113,7 +113,7 @@ The page's Sessions group has one row, "Ask before deleting a session" (`chat.co
 ## Sessions page
 
 Settings has a Sessions page (`Carrier/Features/Sessions/SessionsTab.swift`, `SettingsPage.sessions`, in the Work group after Providers, "New sessions, sleep and cleanup") with everything a person sets about how a session starts and ages; the Chat page keeps the message box, the conversation and whether deleting a session asks first.
-Its groups are New sessions ("Starts with", the provider, model, reasoning and access a new session opens with, picked from This Mac's models (`ModelCatalog.catalog(forHost:)`), "Work in", the base folder or a new worktree, and "Start from", where a new worktree is cut), Idle sessions, Archive and delete, and Reset.
+Its groups are New sessions ("Starts with", the provider, model, reasoning and access a new session opens with, picked from This Mac's models (`ModelCatalog.catalog(forHost:)`), "Work in", the base folder or a new worktree, and "Start from", where a new worktree is cut), Idle sessions, Archive and delete, Scratch sessions, and Reset.
 Everything on this page is the server of This Mac's, in its `<carrier folder>/sessions.json`, and none of it is an app preference (ADR 0080, step 4): a session started without the app (`carrier chat`, a web client, another machine) starts with the same choices.
 "Starts with" and "Work in" are the file's `newSession` object (`agent`, `model`, `effort`, `access`, `workIn`); "Start from" is `worktreeStart`: Remote branch (latest), which is what the row shows when the file does not say, or Local branch.
 The page reads all of it back from the host (`getSessionsSettings`, `SessionsHost.sessionsSettings()`, decoded as `SessionsSettingsRead`) each time it opens, and its rows are off, with "Could not read this Mac's session settings" in a warning at the top, while that fails.
@@ -130,7 +130,10 @@ Archive and delete has the session clock's two ages, `archiveAfterDays` and `del
 A change of an age is saved as it is made (the `editSessionsSettings` request, as the start is: the file's other keys are kept, an age equal to its default is left out, a file that is not a JSON object is never overwritten); the host reads the file each pass, so nothing is restarted.
 Delete is off, with the reason, while archive is Never, and an age that breaks the host's rule (a number under 1, or delete not greater than archive) is not saved and the field says why (`sessionAgeProblems`, `deleteAgeOffReason`).
 The footer of Archive and delete says in dates what the ages do to a session left alone from today (`sessionAgesLine` in `CarrierCore/Sessions/SessionAges.swift`, given the date of the day: "A session you stop using today is archived on Nov 28 and deleted on Dec 13.", with the year only for a date that is not in this year; never archived or deleted with Archive at Never; archived and never deleted with Delete at Never; left out while an age is refused) and then, unless Archive is Never, that a session that is working, waiting for you or open is skipped, and that one with uncommitted changes or unpushed commits is not deleted.
-Reset (the toolbar's, with its question) puts back "Starts with" and "Work in" (the `newSession` object leaves `sessions.json`), "Start from" (to Remote, in `sessions.json`), "Sleep after" (to 10 minutes, in `sessions.json`) and the two ages to 15 and 30 days in `sessions.json`; the Reset of Chat does not touch them, and the delete question is Chat's.
+Scratch sessions is the same pair for a scratch session ([ADR 0105](../adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)): `scratchArchiveAfterDays` and `scratchDeleteAfterDays`, 3 and 7 days when the file has none, edited by the same rows (`row(…, scratch: true)`), saved through the same `editSessionsSettings` request (`SessionsSettingChanges.scratchAges`) and applied with no restart.
+The two pairs do not judge each other: each has its own rule, and a refusal of the host (`scratchDeleteAfterDays: must be greater than scratchArchiveAfterDays`) is shown on its own group.
+Its footer says in dates what the pair does to a scratch session left alone from today, then that deleting one removes its folder with everything in it, unsaved work included.
+Reset (the toolbar's, with its question) puts back "Starts with" and "Work in" (the `newSession` object leaves `sessions.json`), "Start from" (to Remote, in `sessions.json`), "Sleep after" (to 10 minutes, in `sessions.json`) and the two ages to 15 and 30 days and the scratch pair to 3 and 7 days in `sessions.json`; the Reset of Chat does not touch them, and the delete question is Chat's.
 The app keeps no copy: the New session draft and the command palette read the same values from each host (`SessionsDefaultsStore`), so a draft on another host starts with that host's.
 
 ## Projects page
@@ -153,9 +156,9 @@ The rows are `providersPage(_:)` (the reply of `providers`, whose accounts carry
 
 ### The projects file
 
-`projects.json` is read and checked by `CarrierCore/Projects/ProjectsFile.swift` (`ProjectsFileTests`, `ProjectsListTests`) and written by Node: `ProjectsModel` sends each change as a request of `CarrierCore/Connection/ProjectsRequests.swift` (`ProjectsRequestsTests`) and waits for the answer; the same rules as `src/config/projects.ts` are run over `Tests/Fixtures/projects.json` by `ContractTests`.
+`projects.json` is read and checked by `CarrierCore/Projects/ProjectsFile.swift` (`ProjectsFileTests`, `ProjectsListTests`) and written by Node: `ProjectsModel` sends each change as a request of `CarrierCore/Connection/ProjectsRequests.swift` (`ProjectsRequestsTests`) and waits for the answer; the same rules as `src/config/projects.ts` are run over `apple/Tests/Fixtures/projects.json` by `ContractTests`.
 
-The app writes no config file: `ContractTests` lists the requests of the sessions service that change one (`Tests/Fixtures/config-requests.json`, written by `src/sessions/config-requests.test.ts`) and checks that each one the app builds is encoded as its golden says. Only `FixtureServer` writes the scratch Carrier folder of `--fixture` (`FixtureServer+Projects`, `+Providers`, `+EngineConfig`), answering the requests like the real ones.
+The app writes no config file: `ContractTests` lists the requests of the sessions service that change one (`apple/Tests/Fixtures/config-requests.json`, written by `src/sessions/config-requests.test.ts`) and checks that each one the app builds is encoded as its golden says. Only `FixtureServer` writes the scratch Carrier folder of `--fixture` (`FixtureServer+Projects`, `+Providers`, `+EngineConfig`), answering the requests like the real ones.
 
 ### Projects
 
@@ -165,7 +168,7 @@ Gotchas:
 - An edit changes only its own key: `setDefault` writes `defaults` (the `updateProjectDefaults` request, read by `NewSessionModel.projectDefaults`), `setHidden` `hidden`, `locate` only `path`, `remove` only the entry (the host deletes the image it keeps).
 - The Carrier switch asks the project's host (`watchProject` and `unwatchProject`, and `listWatchedRepos` to read; `ProjectsModel.setWatching`, `refreshWatched`), so it works on any host; the Watching page keeps `setWatchedRepos` and `saveEngineConfig`.
 - Deleting what Carrier made goes to the Trash (`moveProjectToTrash`, tried by hand) after `projectDeletionCheck`.
-- `projectFolderRefusal` shares `Tests/Fixtures/project-folder.json` with `src/sessions/folder.ts`.
+- `projectFolderRefusal` shares `apple/Tests/Fixtures/project-folder.json` with `src/sessions/folder.ts`.
 - `projectIdentity`/`projectTile` (`CarrierCore/Projects/ProjectIcon.swift`) give the tile and title wherever a project shows; `retitled(_:projects:)` (`SessionRows.swift`) does it for the sidebar.
 - The host requests (`SessionsHost.swift`, `SessionsHostTests`); the fixture host answers with the `chat-new-project.json` and `chat-project-*.json` goldens, and `--fixture` writes its projects in `FixtureServer.writeProjects`.
 - The sheet's New session mode (`ProjectSheetMode.newSession`) only fills the plan (`NewSessionModel.choose(_:)`).

@@ -51,6 +51,8 @@ struct ConversationView: View {
     private let cancelled: (SessionPlan) -> Void
     /// Told the key of the session a fork of this one made (on the same host).
     private let forked: (SessionKey) -> Void
+    /// Opens a new session of this one's project with the words quoted in it (Reply's ⋯).
+    private let newSession: (SessionKey, String) -> Void
     /// The last shortcut that asked something of the conversation (focus the box, the latest message, fold the tools, copy the answer).
     private let request: ConversationRequest?
     /// The subagent views open over the conversation, the window's (`WindowShell.subagents`): the last one is shown. The header says of it
@@ -65,7 +67,7 @@ struct ConversationView: View {
 
     init(
         key: SessionKey, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
-        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), run: Binding<OpenRun?> = .constant(nil), forked: @escaping (SessionKey) -> Void = { _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
+        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), run: Binding<OpenRun?> = .constant(nil), forked: @escaping (SessionKey) -> Void = { _ in }, newSession: @escaping (SessionKey, String) -> Void = { _, _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
     ) {
         self.draft = draft
         self.request = request
@@ -76,6 +78,7 @@ struct ConversationView: View {
         _run = run
         self.cancelled = cancelled
         self.forked = forked
+        self.newSession = newSession
         // a `State` takes its first value at every pass over the parent's body and keeps the first: what is made here is made again and thrown away, so only the holder is
         _made = State(initialValue: MadeOnce { Self.makeModel(key: key) })
     }
@@ -111,7 +114,7 @@ struct ConversationView: View {
                     .background(Color.themeWindow)
                 }
             }
-            .environment(\.feedActions, FeedActions(model: model, opens: { forked(SessionKey(host: model.key.host, id: $0)) }))
+            .environment(\.feedActions, FeedActions(model: model, opens: { forked(SessionKey(host: model.key.host, id: $0)) }, opensNew: { newSession(model.key, $0) }))
             .environment(\.workingFolder, model.folder)
             .environment(\.workingHost, model.key.host)
             .onChange(of: subagents, initial: true) { before, stack in
@@ -154,6 +157,7 @@ struct ConversationView: View {
         // derived once per evaluation: the feed the tools' mode and the reasoning setting leave, with the closing lines folded into their messages
         let evaluation = Signposts.render.beginInterval("conversation body", id: Signposts.render.makeSignpostID())
         let shown = foldingClosingLines(visibleFeed(model.rows, mode: toolOutput, showsReasoning: showsReasoning))
+        let ids = shown.rows.map(\.id)
         Signposts.render.endInterval("conversation body", evaluation, "\(model.rows.count) rows")
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
@@ -179,16 +183,14 @@ struct ConversationView: View {
                         return feed[index...].contains(where: { if case .agent(_, _, true) = $0 { true } else { false } }) ? nil : feed[index].id
                     }()
                     // the run the agent is working in, whether an approval holds it and when the turn began
-                    let working = model.busy ? workInProgress(in: feed) : nil
-                    let waiting = pendingApprovals(model.rows).isEmpty == false
-                    let began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { model.times[$0.id] }
+                    let working = FeedWorking(feed: feed, times: model.times, waiting: pendingApprovals(model.rows).isEmpty == false, busy: model.busy, preparing: model.preparing)
                     let agents = rowAgents(feed, now: model.agent)
                     let forks = model.offeredForks
                     let _ = Signposts.render.endInterval("conversation rows", derived, "\(feed.count) rows")
                     ForEach(feed) { row in
                         FeedRowView(
                             row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, host: model.key.host, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil && model.takesMessages,
-                            work: WorkState(live: row.id == working, waiting: waiting, since: began), forkAt: forks[row.id],
+                            work: WorkState(live: row.id == working.run, waiting: working.waiting, since: working.began), forkAt: forks[row.id],
                             // the message just sent has its tags before the host's event comes with them
                             mention: model.mentions[row.id] ?? (row.id == "outgoing" || row.id == "first-message" ? RowMention(references: model.sentTags) : nil)
                         )
@@ -197,8 +199,8 @@ struct ConversationView: View {
                         ForEach(places.filter { $0.place == .after(row.id) }, id: \.group.id) { groupView($0.group) }
                     }
                     // between Enter and the first thing the agent does: the card of its work already, so the first step takes its place unseen
-                    if model.busy, model.preparing == false, case .user = feed.last {
-                        ChatToolGroupView(id: "thinking", group: ToolGroup(calls: []), live: true, waiting: waiting, since: began, flipped: $flipped)
+                    if working.thinking {
+                        ChatToolGroupView(id: FeedItem.thinkingId, group: ToolGroup(calls: []), live: true, waiting: working.waiting, since: working.began, flipped: $flipped)
                             // gone at once when the answer or the first step takes its place: left to fade with the rows' animation it stays under the answer's first line
                             .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.linear(duration: 0.01))))
                     }
@@ -211,6 +213,8 @@ struct ConversationView: View {
             .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s16)
             .frame(maxWidth: messageWidth.points, alignment: .leading)
             .frame(maxWidth: .infinity)
+            // the Reply pill is drawn over the rows, not by the text it is for (a footer or a card after it would cover it)
+            .modifier(RepliesOverRows())
             // the count and whether the agent is busy (the dots of Thinking come and go with it)
             .animation(animatesRows && reduceMotion == false ? .smooth(duration: 0.28) : nil, value: [shown.rows.count, model.busy ? 1 : 0])
             .opacity(model.loaded == false || positioned ? 1 : 0)
@@ -241,7 +245,8 @@ struct ConversationView: View {
         // markers are rebuilt when the feed gains or loses a row, not at each token of the answer in progress nor at each scroll
         .onChange(of: shown.rows.count, initial: true) { markers = turnMarkers(in: shown.rows) }
         // eased like the rows that come in, so the two do not move against each other; it reads `scrolls` in a modifier of its own, as the model counts one for each update of the message being written
-        .modifier(ScrollsToEnd(model: model, scroll: scroll, positioned: positioned))
+        .modifier(ScrollsToEnd(model: model, scroll: scroll, ids: ids, positioned: positioned))
+        .modifier(ScrollsToQuote(model: model, scroll: scroll, ids: ids))
         .onChange(of: request) { if let request { perform(request.action) } }
         .onChange(of: model.loaded) { _, loaded in
             guard loaded else { return }

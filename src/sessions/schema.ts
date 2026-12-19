@@ -17,6 +17,7 @@ export const sessions = sqliteTable(
     harness: text({ enum: ['claude', 'codex', 'agy'] }).notNull(),
     folder: text().notNull(), // where the agent runs: the base folder, or the worktree when there is one
     workspaceKind: text({ enum: ['folder', 'worktree'] }).notNull().default('folder'),
+    scratch: integer({ mode: 'boolean' }).notNull().default(false), // a scratch session (ADR 0105): its folder is its own, made at the first message, and never a project; its workspace is still a plain folder
     worktreeBranch: text(), // the four below are set for a worktree session only
     worktreeFrom: text(), // the branch it was cut from, as `workspace` listed it
     worktreeBase: text(), // the folder it was made from
@@ -33,6 +34,9 @@ export const sessions = sqliteTable(
     createdAt: integer().notNull(), // ms since epoch
     lastActiveAt: integer().notNull(),
     archived: integer({ mode: 'boolean' }).notNull().default(false),
+    pinned: integer({ mode: 'boolean' }).notNull().default(false), // the person's marks on the session, one set per server (ADR 0103)
+    snoozedUntil: integer(), // ms since epoch: until when the person snoozed it; null when not snoozed
+    seenAt: integer(), // ms since epoch: when the person last saw it; null when never
     keptAt: integer(), // ms since epoch: when the clock's delete spared this archived session for unsaved work; null otherwise
     prRepo: text(), // `owner/name` of the pull request the session is linked to; the five below are null until one is found, and stay once it is
     prNumber: integer(),

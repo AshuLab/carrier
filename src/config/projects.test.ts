@@ -19,7 +19,7 @@ const full = {
 };
 const minimal = { path: '/Users/ana/notes', origin: 'added' };
 
-// The table the Swift side repeats: `macos/Tests/Fixtures/projects.json` is written from it (UPDATE_FIXTURES=1) and read by ContractTests.swift.
+// The table the Swift side repeats: `apple/Tests/Fixtures/projects.json` is written from it (UPDATE_FIXTURES=1) and read by ContractTests.swift.
 const valid: { name: string; file: unknown }[] = [
   { name: 'no projects', file: {} },
   { name: 'an empty list', file: { projects: [] } },
@@ -78,7 +78,7 @@ describe('the schema of projects.json', () => {
   });
 
   test('the fixture of the Swift contract equals this table', () => {
-    const fixture = fileURLToPath(new URL('../../macos/Tests/Fixtures/projects.json', import.meta.url));
+    const fixture = fileURLToPath(new URL('../../apple/Tests/Fixtures/projects.json', import.meta.url));
     const json = `${JSON.stringify({ valid: valid.map(({ name, file }) => ({ name, file, entries: entriesOf(file) })), invalid }, null, 2)}\n`;
     if (process.env.UPDATE_FIXTURES === '1') writeFileSync(fixture, json);
     expect(json).toBe(readFileSync(fixture, 'utf8'));

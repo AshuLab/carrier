@@ -11,18 +11,19 @@ struct SessionsHomeView: View {
     /// Shared with the sidebar's Filter (`PanelModel.filter`): the same state while the app runs.
     @Binding var filter: SessionFilter
     let newSession: () -> Void
+    /// The scratch session's button between Filter and New session, only while a host offers scratch.
+    let scratch: ScratchStart
     let select: (SessionKey) -> Void
     /// The search field's text while it is open, nil while it is closed.
     @State private var query: String?
     @State private var filterOpen = false
-    @AppStorage(Preference.sidebarPinned) private var pinnedStored
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     /// The row the arrow keys are on, by id; Return opens it.
     @State private var highlighted: SessionKey?
 
     var body: some View {
-        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, pinned: pinnedKeys(pinnedStored), hosts: sessions.hosts)
+        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, hosts: sessions.hosts)
         let searched = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         VStack(spacing: Tokens.Space.none) {
             if SessionsHostStarter.shared.restartAdvised {
@@ -50,12 +51,12 @@ struct SessionsHomeView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
                             if filter.count > 0 { chips.padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s8) }
-                            ForEach(page.groups, id: \.title) { group in
+                            ForEach(page.groups) { group in
                                 if searched == false { groupHeader(group) }
                                 ForEach(group.rows, id: \.key) { row in
                                     SessionHomeRow(
                                         row: row, showsWorkspace: searched || sort != .workspace, host: sort == .host && searched == false ? nil : sessions.pill(for: row), highlighted: highlighted == row.key && listFocused,
-                                        filterWorkspace: { filter.workspaces.insert($0) }
+                                        filterWorkspace: { filter.tick(workspaceOf: $0) }
                                     ) { select(row.key) }
                                     .id(row.key)
                                 }
@@ -94,11 +95,15 @@ struct SessionsHomeView: View {
         filter = SessionFilter()
     }
 
-    /// What the header carries (the window's title and count are `PanelView`'s): Search and Filter, New session as the primary action.
+    /// What the header carries (the window's title and count are `PanelView`'s): Search and Filter, the scratch session's button where a host offers it, New session as the primary action.
     @ViewBuilder private var headerItems: some View {
         HStack(spacing: HeaderMetrics.itemGap) {
             searchItem
             filterItem
+        }
+        if scratch.available {
+            IconButton(icon: ProjectIcon.scratchMark, name: Copy.sessionsNewScratch(), shortcut: ScratchStart.shortcut, size: .toolbar) { scratch.start(nil) }
+                .glassSurface(in: .capsule)
         }
         Button(action: newSession) { buttonWords(Copy.sessionsNew(), icon: .plus, size: 11) }.buttonStyle(.carrier(.glass, size: .regular))
             .help(Copy.sessionsNew())
@@ -145,24 +150,22 @@ struct SessionHomeRow: View {
     /// The host to say after the place: a remote host's, outside the By host order; nil where the section already says it.
     let host: HostLabel?
     let highlighted: Bool
-    let filterWorkspace: (String) -> Void
+    let filterWorkspace: (SessionRow) -> Void
     let open: () -> Void
     @State private var hovered = false
     /// The Snooze button's popover is open: its buttons stay while the pointer is in it, and not on the row.
     @State private var snoozing = false
     @Environment(SessionActions.self) private var actions
-    @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
     @Environment(\.textScale) private var textScale
     @Environment(\.pieceTheme) private var theme
-    @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
-    private var pinned: Bool { pinnedKeys(pinnedStored).contains(row.key) }
+    private var pinned: Bool { row.pinned }
 
     var body: some View {
         let active = hovered || highlighted || snoozing
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
             // a host that does not answer keeps the row's last state, with no motion
-            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working)
+            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working, scratch: row.scratch)
                 .environment(\.rowActive, active)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(spacing: Tokens.Space.s6) {
@@ -238,7 +241,7 @@ struct SessionHomeRow: View {
                         Text(branch).font(textScale.font(11, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                     }
                 } else {
-                    Label(Copy.sessionBaseFolder(), icon: .folder).labelStyle(.titleAndIcon).lineLimit(1)
+                    Label(row.place.folderWords() ?? "", icon: .folder).labelStyle(.titleAndIcon).lineLimit(1)
                 }
                 if row.turns > 0 { Text("·"); Text(Copy.sessionTurns(count: row.turns)) }
                 if let model = TurnSummary(model: row.model).shortModel { Text("·"); Text(model) }
@@ -254,20 +257,19 @@ struct SessionHomeRow: View {
     private var actionButtons: some View {
         HStack(spacing: Tokens.Space.s4) {
             IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), pressed: pinned, filled: true) {
-                let ids = pinnedKeys(pinnedStored)
-                pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
+                WindowController.shared.pin(row.key, pinned == false)
             }
             if row.archived {
                 IconButton(icon: .undo, name: Copy.sessionRestore(), filled: true) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
             } else {
                 if row.snoozedUntil != nil {
-                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), filled: true) { snoozes?.wake(row.key) }
+                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), filled: true) { WindowController.shared.snooze(row.key, until: nil) }
                 } else {
                     IconButton(icon: .clock, name: Copy.sessionSnooze(), enabled: snoozeBlock(row) == nil, why: snoozeBlock(row), filled: true) { snoozing = true }
                         .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                             SnoozeMenu { date in
                                 snoozing = false
-                                snoozes?.snooze(row.key, until: date)
+                                WindowController.shared.snooze(row.key, until: date)
                             }
                         }
                 }

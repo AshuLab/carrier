@@ -151,7 +151,7 @@ struct PanelView: View {
             SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path, host in
                 model.newSession.start(in: path, host: host)
                 shell.selection = .newSession
-            }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
+            }, scratch: model.scratchStart, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
                 .environment(model.flights)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
@@ -188,7 +188,7 @@ struct PanelView: View {
                             )
                                 .id("\(epic.subject.repo)#\(epic.subject.issue)")
                         } else if shell.selection == .sessions {
-                            SessionsHomeView(sessions: model.sessions, sort: sortChoice, filter: sessionFilter, newSession: { shell.selection = .newSession }) { shell.selection = .session($0) }
+                            SessionsHomeView(sessions: model.sessions, sort: sortChoice, filter: sessionFilter, newSession: { shell.selection = .newSession }, scratch: model.scratchStart) { shell.selection = .session($0) }
                         } else if shell.selection == .terminals {
                             TerminalsHomeView(
                                 store: terminalStore,
@@ -211,7 +211,7 @@ struct PanelView: View {
                         } else if shell.selection == .newSession {
                             NewSessionView(model: model.newSession, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
                         } else if case .session(let key) = shell.selection {
-                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run, forked: { shell.selection = .session($0) }) { plan in
+                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run, forked: { shell.selection = .session($0) }, newSession: { model.startNewSession(quoting: $1, from: $0) }) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(key)
@@ -335,7 +335,6 @@ struct PanelView: View {
         .themed()
         .environment(model.actions)
         // the Snooze of a row's context menu is also asked on the Sessions home, which is not under the sidebar
-        .environment(model.snoozes)
         .onChange(of: focus, initial: true) { model.epics.poller.show(focus) }
         .onChange(of: shell.archiveRequest) {
             guard let key = shell.archiveRequest?.session else { return }

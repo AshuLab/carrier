@@ -30,7 +30,7 @@ async function fakeCarrier(capabilities: string[], reply: (request: any) => unkn
   mkdirSync(join(folder, 'engine', 'state'), { recursive: true });
   const requests: any[] = [];
   server = createServer((connection) => {
-    connection.write(`${JSON.stringify({ event: 'hello', protocol: 2, pid: 1, startedAt: 0, version: 'x', capabilities })}\n`);
+    connection.write(`${JSON.stringify({ event: 'hello', protocol: 3, pid: 1, startedAt: 0, version: 'x', capabilities })}\n`);
     connection.on('data', (chunk) => {
       for (const line of String(chunk).split('\n').filter(Boolean)) {
         const request = JSON.parse(line);
@@ -161,6 +161,6 @@ test('a refusal without a code is printed with its words', async () => {
 });
 
 test('every code the table is keyed by is in the golden list of text codes', () => {
-  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../macos/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
+  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../apple/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
   expect(Object.keys(refusals).filter((code) => codes.includes(code) === false)).toEqual([]);
 });

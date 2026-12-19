@@ -49,7 +49,7 @@ const harness = () => createSkills({ home: userHome(), folder: home(), now: () =
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
-  offers: () => ({ rev: offersRevNow, agents: [], accounts: [] }),
+  offers: () => ({ rev: offersRevNow, scratch: true, agents: [], accounts: [] }),
   harnessModels: async ({ harness }) => {
     if (harness === 'agy' && modelsRefusal) throw new ChatRefused(modelsRefusal, 'The models of agy could not be listed', { harness });
     return { harness, models: [{ id: 'fam-low', label: 'Fam (Low)' }] };
@@ -86,6 +86,9 @@ const controls = (): ChatControls => ({
   archive: async ({ archived }) => ({ archived }),
   delete: async () => ({}),
   rename: ({ title }) => ({ title }),
+  pin: () => ({}),
+  snooze: () => ({}),
+  seen: () => ({}),
   regenerateTitle: async ({ sessionId }) => {
     if (sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('title.noGenerator', 'Could not write a title: no text generator is chosen; choose one in Providers');
     return { title: 'A generated title' };
@@ -243,7 +246,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 2, pid: process.pid, startedAt: 1234 });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234 });
   expect(c.hello).not.toHaveProperty('capabilities');
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
@@ -389,6 +392,33 @@ test('archive takes a session and a boolean, delete a session, both strict', asy
   expect(await c.ask(`{"id":2,"cmd":"archive","sessionId":"${uuid}"}`)).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
   expect(await c.ask(`{"id":3,"cmd":"delete","sessionId":"${uuid}"}`)).toEqual({ id: 3, ok: true, data: {} });
   expect(await c.ask(`{"id":4,"cmd":"delete","sessionId":"${uuid}","archived":true}`)).toEqual({ id: 4, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+});
+
+test('pin, snooze and seen take a session and one typed field each, strict, and their requests and a list carrying the marks are the golden file', async () => {
+  const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
+  const row = (id: string, marks: object) => ({ id, agent: 'claude', harness: 'claude', folder: '/Users/dev/carrier', workspace: { kind: 'folder' }, title: 'Add a retry', state: 'idle', createdAt: 1792000000000, lastActiveAt: 1792003600000, archived: false, live: false, children: [], providers: ['claude'], ...marks });
+  const list = { sessions: [row(uuid, { pinned: true, snoozedUntil: 1792090000000, seenAt: 1792003700000 }), row('8a2e4b6d-1c3f-4d57-8e9a-0b1c2d3e4f02', { pinned: false, snoozedUntil: null, seenAt: null })] };
+  await open({ list: () => list });
+  const c = await client();
+  const requests = [
+    { cmd: 'pin', sessionId: uuid, pinned: true },
+    { cmd: 'snooze', sessionId: uuid, until: 1792090000000 },
+    { cmd: 'snooze', sessionId: uuid, until: null },
+    { cmd: 'seen', sessionId: uuid, at: 1792003700000 },
+  ];
+  for (const request of requests) expect(await c.ask(JSON.stringify({ id: 1, ...request })), JSON.stringify(request)).toEqual({ id: 1, ok: true, data: {} });
+  for (const fields of ['"cmd":"pin","sessionId":"UUID"', '"cmd":"pin","sessionId":"UUID","pinned":"yes"', '"cmd":"pin","sessionId":"../x","pinned":true', '"cmd":"pin","sessionId":"UUID","pinned":true,"until":1',
+    '"cmd":"snooze","sessionId":"UUID"', '"cmd":"snooze","sessionId":"UUID","until":"soon"', '"cmd":"snooze","sessionId":"UUID","until":-1', '"cmd":"snooze","sessionId":"UUID","until":1.5',
+    '"cmd":"seen","sessionId":"UUID"', '"cmd":"seen","sessionId":"UUID","at":null', '"cmd":"seen","sessionId":"UUID","at":"now"', '"cmd":"seen","sessionId":"UUID","at":-1']) {
+    expect(await c.ask(`{"id":2,${fields.replace('UUID', uuid)}}`), fields).toEqual({ id: 2, ...invalid });
+  }
+  const { id, ...reply } = await c.ask('{"id":3,"cmd":"list"}');
+  // what the app decodes (apple/Tests/CarrierCoreTests/Connection/SessionMarksTests.swift); UPDATE_FIXTURES=1 rewrites it
+  const json = `${JSON.stringify({ requests, reply }, null, 2)}\n`;
+  const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-session-marks.json', import.meta.url));
+  if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
+  expect(json).toBe(readFileSync(file, 'utf8'));
+  expect(id).toBe(3);
 });
 
 test('fork takes a session and the id of an event, strict, and a refusal reaches the client with its code', async () => {
@@ -723,6 +753,8 @@ const edit = async (changes: object) => {
 
 test.each([
   [{ deleteAfterDays: 10 }, 'deleteAfterDays', 'custom'],
+  [{ scratchDeleteAfterDays: 3 }, 'scratchDeleteAfterDays', 'custom'],
+  [{ scratchArchiveAfterDays: 0 }, 'scratchArchiveAfterDays', 'too_small'],
   [{ newSession: { workIn: 'elsewhere' } }, 'newSession.workIn', 'invalid_value'],
 ])('editSessionsSettings refuses %o with the key path and kind, and leaves the file as it was', async (changes, path, problem) => {
   const text = '{ "agents": {},\n  "archiveAfterDays": 20 }\n';
@@ -739,16 +771,26 @@ test.each([['"text"', 'notAnObject'], ['{ not json', 'notJson']])('editSessionsS
   expect(readFileSync(settingsFile(), 'utf8')).toBe(text);
 });
 
+test('editSessionsSettings changes the scratch keys and getSessionsSettings says them, defaults in', async () => {
+  seed('{ "agents": {} }');
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: true, data: { settings: { scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, archiveAfterDays: 15, deleteAfterDays: 30 } } });
+  expect(await c.ask('{"id":2,"cmd":"editSessionsSettings","changes":{"scratchArchiveAfterDays":1,"scratchDeleteAfterDays":"never"}}')).toMatchObject({ ok: true, data: { saved: { scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never' } } });
+  expect(JSON.parse(readFileSync(settingsFile(), 'utf8'))).toEqual({ agents: {}, scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never' });
+  expect(await c.ask('{"id":3,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: true, data: { settings: { scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never', archiveAfterDays: 15 } } }); // read at once, no restart
+});
+
 test('editSessionsSettings takes only the settings it lists, and its request and reply are the golden files', async () => {
   await open();
   const c = await client();
   expect(await c.ask('{"id":1,"cmd":"editSessionsSettings","changes":{"projectsFolder":"/x"}}')).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(await c.ask('{"id":2,"cmd":"editSessionsSettings"}')).toMatchObject({ ok: false, code: 'request.invalid' });
-  // what the app sends and the host answers (macos/Tests/CarrierCoreTests/Connection/SessionsHostTests.swift); UPDATE_FIXTURES=1 rewrites it
+  // what the app sends and the host answers (apple/Tests/CarrierCoreTests/Connection/SessionsHostTests.swift); UPDATE_FIXTURES=1 rewrites it
   const request = { cmd: 'editSessionsSettings', changes: { archiveAfterDays: 7, deleteAfterDays: 'never', worktreeStart: 'local', idleCloseMinutes: null, newSession: { agent: 'claude', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } } };
   const { id, ...reply } = await c.ask(JSON.stringify({ id: 3, ...request }));
   const json = `${JSON.stringify({ request, reply }, null, 2)}\n`;
-  const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-edit-settings.json', import.meta.url));
+  const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-edit-settings.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
   expect(json).toBe(readFileSync(file, 'utf8'));
   expect(id).toBe(3);
@@ -762,9 +804,9 @@ test('getSessionsSettings answers the settings the host reads, defaults in, and 
   const request = { cmd: 'getSessionsSettings' };
   const { id, ...reply } = await c.ask(JSON.stringify({ id: 2, ...request }));
   expect(reply.data.settings).toMatchObject({ deleteAfterDays: 60, newSession: { agent: 'claude', workIn: 'newWorktree' } });
-  // what the app decodes (macos/Tests/CarrierCoreTests/Sessions/SessionsDefaultsTests.swift); UPDATE_FIXTURES=1 rewrites it
+  // what the app decodes (apple/Tests/CarrierCoreTests/Sessions/SessionsDefaultsTests.swift); UPDATE_FIXTURES=1 rewrites it
   const json = `${JSON.stringify({ request, reply }, null, 2)}\n`;
-  const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-sessions-settings.json', import.meta.url));
+  const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-sessions-settings.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
   expect(json).toBe(readFileSync(file, 'utf8'));
   expect(id).toBe(2);
@@ -850,11 +892,11 @@ test('a removal names who uses the account in engine.json, and a sessions.json t
 });
 
 test('the five requests and their replies are the golden files', async () => {
-  const goldenFile = (name: string) => fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url));
+  const goldenFile = (name: string) => fileURLToPath(new URL(`../../apple/Tests/Fixtures/${name}.json`, import.meta.url));
   const check = async (name: string, request: object) => {
     const { id, ...reply } = await ask(request);
     const json = `${JSON.stringify({ request, reply }, null, 2)}\n`;
-    // what the app sends and the host answers (macos/Tests/CarrierCoreTests/Connection/ProvidersRequestsTests.swift); UPDATE_FIXTURES=1 rewrites it
+    // what the app sends and the host answers (apple/Tests/CarrierCoreTests/Connection/ProvidersRequestsTests.swift); UPDATE_FIXTURES=1 rewrites it
     if (process.env.UPDATE_FIXTURES === '1') writeFileSync(goldenFile(name), json);
     expect(json).toBe(readFileSync(goldenFile(name), 'utf8'));
   };
@@ -959,7 +1001,7 @@ test('the reply of each is the one the engine gave: the same golden files carry 
   closers.push(engine.close);
   for (const name of ['engine-set-watched-repos', 'engine-edit-behavior', 'engine-edit-role', 'engine-edit-repo-role', 'engine-edit-persona', 'engine-edit-failover', 'engine-set-lead-reviewer', 'engine-set-lead-reviewer-off', 'engine-set-orchestrator-profile']) {
     seedEngine();
-    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
+    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../apple/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
     const { id, ...reply } = await ask({ ...golden.request });
     expect(reply, name).toEqual(golden.reply);
   }
@@ -1003,7 +1045,7 @@ test('the reply of editSkills is the one the engine gave: the same golden file c
   seedEngine();
   const engine = await fakeEngine(home(), 'applied');
   closers.push(engine.close);
-  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-edit-skills.json', import.meta.url)), 'utf8'));
+  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/engine-edit-skills.json', import.meta.url)), 'utf8'));
   const { id, ...reply } = await ask({ ...golden.request });
   expect(reply).toEqual(golden.reply);
 });
@@ -1030,7 +1072,7 @@ test('the reply of each is the one the engine gave: the same golden files carry 
   };
   for (const name of ['engine-add-extra-reviewer', 'engine-remove-extra-reviewer', 'engine-set-repo-extra-reviewers', 'engine-set-repo-extra-reviewers-none', 'engine-set-repo-extra-reviewers-global']) {
     seedEngine(seeds[name]);
-    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
+    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../apple/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
     const { id, ...reply } = await ask({ ...golden.request });
     expect(reply).toEqual(golden.reply);
   }
@@ -1091,9 +1133,9 @@ test('the project requests and their replies are the golden file', async () => {
     // the name the service gives an image is random: the golden holds the shape of one
     golden[name] = { request, reply: JSON.parse(JSON.stringify(reply).replace(generated, (found) => `00000000-0000-4000-8000-000000000000.${found.slice(-3).replace('.', '')}`)) };
   }
-  // what the app sends and the host answers (macos/Tests/CarrierCoreTests/Connection/ProjectsRequestsTests.swift); UPDATE_FIXTURES=1 rewrites it
+  // what the app sends and the host answers (apple/Tests/CarrierCoreTests/Connection/ProjectsRequestsTests.swift); UPDATE_FIXTURES=1 rewrites it
   const json = `${JSON.stringify(golden, null, 2)}\n`;
-  const path = fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-edit-projects.json', import.meta.url));
+  const path = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-edit-projects.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(path, json);
   expect(json).toBe(readFileSync(path, 'utf8'));
   expect(JSON.parse(readFileSync(sessionsConfigPathOf(home()), 'utf8'))).toEqual({ archiveAfterDays: 20, projectsFolder: '/Users/example/projects' });
@@ -1150,7 +1192,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
-    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', agents: [], accounts: [] } });
+    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, agents: [], accounts: [] } });
     expect(await c.ask('{"id":2,"cmd":"subscribe","offers":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
     offersRevNow = 'r2';
     hub.offersChanged();
@@ -1194,12 +1236,13 @@ describe('subscribe and the notices (ADR 0076)', () => {
     expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
   });
 
-  test('macos/Tests/Fixtures/chat-offers.json is what the service says: the request is valid, the reply has the keys of OffersReply and the notice the shape of the types', async () => {
-    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
+  test('apple/Tests/Fixtures/chat-offers.json is what the service says: the request is valid, the reply has the keys of OffersReply and the notice the shape of the types', async () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
     expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
     expect(sessionsRequest.safeParse(fixture.subscribe).success).toBe(true);
-    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'rev']);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'rev', 'scratch']);
     expect(typeof fixture.reply.data.rev).toBe('string');
+    expect(fixture.reply.data.scratch).toBe(true);
     for (const agent of fixture.reply.data.agents) expect(Object.keys(agent).every((key) => ['name', 'harness', 'account', 'model', 'found'].includes(key))).toBe(true);
     for (const account of fixture.reply.data.accounts) expect(Object.keys(account).every((key) => ['name', 'harness', 'found', 'displayName', 'label', 'icon', 'color'].includes(key))).toBe(true);
     expect(Object.keys(fixture.notice).sort()).toEqual(['event', 'rev', 'topic']);
@@ -1213,16 +1256,16 @@ describe('subscribe and the notices (ADR 0076)', () => {
     expect(await c.ask('{"id":2,"cmd":"harnessModels","harness":"agy"}')).toMatchObject({ id: 2, ok: false, code: 'models.timedOut', params: { harness: 'agy' } });
   });
 
-  test('macos/Tests/Fixtures/chat-harness-models.json is what the service says: the request is valid and the reply and the refusals have the keys the app reads', async () => {
-    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-harness-models.json', import.meta.url)), 'utf8'));
+  test('apple/Tests/Fixtures/chat-harness-models.json is what the service says: the request is valid and the reply and the refusals have the keys the app reads', async () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-harness-models.json', import.meta.url)), 'utf8'));
     expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
     expect(Object.keys(fixture.reply.data).sort()).toEqual(['harness', 'models']);
     for (const model of fixture.reply.data.models) expect(Object.keys(model).sort()).toEqual(['id', 'label']);
     for (const refusal of fixture.refusals) expect(Object.keys(refusal).sort()).toEqual(['code', 'error', 'id', 'ok', 'params']);
   });
 
-  test('macos/Tests/Fixtures/chat-events-hand-backs.json is what the service stores: each handback is the bounded event of its fields, an answer is at most 4000 characters, a wake carries what it has and the notice of an end a wait answered says so', () => {
-    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-events-hand-backs.json', import.meta.url)), 'utf8'));
+  test('apple/Tests/Fixtures/chat-events-hand-backs.json is what the service stores: each handback is the bounded event of its fields, an answer is at most 4000 characters, a wake carries what it has and the notice of an end a wait answered says so', () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-events-hand-backs.json', import.meta.url)), 'utf8'));
     const backs = fixture.events.filter((event: { kind: string }) => event.kind === 'handback');
     expect(backs.map((event: { outcome: string }) => event.outcome)).toEqual(['ok', 'needs_you', 'ok', 'failed', 'ok']);
     for (const { id, at, ...event } of backs) {
@@ -1239,8 +1282,8 @@ describe('subscribe and the notices (ADR 0076)', () => {
     expect(stored.waited).toBe(true);
   });
 
-  test('macos/Tests/Fixtures/chat-live-updates.json is what the service says: its requests are valid and its replies and notices have the shapes of the types', async () => {
-    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-live-updates.json', import.meta.url)), 'utf8'));
+  test('apple/Tests/Fixtures/chat-live-updates.json is what the service says: its requests are valid and its replies and notices have the shapes of the types', async () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-live-updates.json', import.meta.url)), 'utf8'));
     for (const { request, reply } of [fixture.subscribe, fixture.unsubscribeAll, fixture.subscribeFiles]) {
       expect(sessionsRequest.safeParse(request).success).toBe(true);
       expect(Object.keys(reply.data).sort()).toEqual(['cursors', 'rev']);

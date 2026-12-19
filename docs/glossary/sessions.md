@@ -19,7 +19,7 @@ _Avoid_: agent event (the epic executions' events), message, log line.
 _Avoid_: chat, thread.
 
 **New session draft** - What the app shows in New session before the first message: a plan (a folder, a repository to clone or a new project; the branch, worktree and its name; the agent and its options; the text). Choosing or changing any of it does nothing on the machine, and it is blank every time New session opens and after a send ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)).
-The plan's workspace is one of three kinds: a `folder` that exists, a `repo` to clone or fetch, or a new project (`newProject` in Swift and `newProjectKind` in TypeScript, `project` on the wire), an empty folder the host makes with `git init`.
+The plan's workspace is one of four kinds: a `folder` that exists, a `repo` to clone or fetch, a new project (`newProject` in Swift and `newProjectKind` in TypeScript, `project` on the wire), an empty folder the host makes with `git init`, or `scratch` (`scratchKind`), which names no folder and takes no branch and no worktree: the host makes its folder when the message is sent.
 _Avoid_: new chat, new session (the session does not exist yet), form, wizard.
 
 **Preparation** - What the sessions service does after the first message is sent, in the background and in order, only the steps the plan needs: `clone` (or `fetch`) or `project`, `worktree` or `checkout`, the project's `actions`, `agent`, `message`. The session is `preparing` and the conversation shows it as a group of its log under the first message, with a row for each step as it starts; the group folds when the agent answers and stays as "Prepared the session" ([0098](../adr/app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md)); a failed step stops it and opens its row with the reason in words, and Try again repeats what did not finish, while Cancel stops the running step and deletes the session (a finished clone stays in the projects folder). A repository to watch is added to the engine's `repos` only after the agent has answered.
@@ -56,6 +56,7 @@ The code and the older decisions call it a child session, and the tools were `de
 _Avoid_: child session (the name in code), subagent (that is the provider's own), delegate, sub-session, worker, thread.
 
 **Created session** - A user session that an agent starts with the sessions MCP's `session_create`: it has no parent, is in the list under its host like any other, runs on the account and model the creator picks, and the person can go on with it once it is idle.
+It opens in the creator's repository, or in the registered project the creator names with `project` ([0104](../adr/sessions/0104-an-agent-names-the-project-of-a-session-it-creates-from-the-registered-projects-only.md)).
 It starts at the higher of its creator's permission level and the person's default ([0100](../adr/sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md)).
 When its first task ends it wakes its creator once.
 After that it is only a session.
@@ -108,3 +109,11 @@ _Avoid_: last page, latest messages, head (the oldest end).
 It is the app's and nothing else reads it, it holds one unbroken stretch of the transcript, it goes with the session, and it can be deleted at any time because the service still has everything ([0094](../adr/sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)).
 _Avoid_: transcript copy, offline store, history database.
 
+**Session marks** - What the person marks on a session: pinned, snoozed until a time, and what of it was seen (a turn not seen yet reads "Done"). The sessions service keeps them with the session, one set per server, and every front-end reads and writes them there ([0103](../adr/sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md)).
+_Avoid_: preferences (they are not the app's), flags, labels (those are GitHub's).
+
+**Scratch session** - A user session that works in a folder of its own, made for it and never a project: the host takes a new empty `<Carrier folder>/sessions/scratch/<uuid>` when the first message is sent, never reopens it for another session, and deletes it with the session, files included ([0105](../adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)).
+It shows its states and subagents like any session, has the sessions MCP, and is archived and deleted by the clock on shorter ages of its own (3 and 7 days by default).
+A session an agent creates from a scratch session is another scratch session.
+It is not a New session draft, which is the plan the app shows before a first message, and it never enters `projects.json`.
+_Avoid_: draft (taken by New session draft), throwaway session, session without a project, sandbox (it isolates nothing).

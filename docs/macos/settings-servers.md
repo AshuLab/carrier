@@ -45,7 +45,7 @@ The registry is `ServerRegistry.shared`, which the app points at `servers.json` 
 ## Where it lives in the code
 
 - `CarrierCore/Settings/ServersPage.swift`: `remoteHostRows(records:reach:appVersion:sameAs:)` (the page's rows: words, dot, what to do), `hostReach(failedWith:)` (a failed look into a state), `serverRows(...)` (the project sheet's host menu) and `serverAddProblem(_:)` (a `ServerProblem`, or any other error as the Keychain's, into words), tested in `ServersPageTests` in both languages.
-- `CarrierCore/Server/ServerRegistry.swift` and `ServerAddress.swift`: what is kept and the rules for what is typed; `Carrier/Platform/KeychainTokenStore.swift`: the Keychain.
+- `CarrierCore/Server/ServerRegistry.swift` and `ServerAddress.swift`: what is kept and the rules for what is typed; `CarrierCore/Server/KeychainTokenStore.swift`: the Keychain, which the iPhone uses too.
 - `Carrier/Features/Settings/ServersTab.swift`: the page, thin; `AddRemoteHostSheet.swift` and `HostSheet.swift`: the Add and View sheets (the View sheet has the notify switch; `HostSheetMuteTests` reads its source); `RemoteHostsModel.swift`: whether each server answers and its id, from the host connections (`CarrierCore/Server/HostConnection.swift`, `HostConnections.swift`); `ServerTile.swift`: the mark and dot of a row; `SettingsPage.servers` (`CarrierCore/Settings/SettingsPage.swift`, the sidebar tile in `SettingsSidebar.swift`, the dispatch in `SettingsPages.swift`).
 - Its words are the `servers*` copy keys and `settingsPageServers*`.
 

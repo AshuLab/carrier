@@ -6,7 +6,7 @@ extension View {
     /// The session's context menu (`sessionMenu`), drawn by `nativeContextMenu`.
     /// `filterWorkspace` is only given by the Sessions home.
     /// `inWindow` is for the lists of the main window (the sidebar and the home): they can mark unread and start a session on the branch; the Archive cannot.
-    func sessionContextMenu(_ row: SessionRow, filterWorkspace: ((String) -> Void)? = nil, inWindow: Bool = false) -> some View {
+    func sessionContextMenu(_ row: SessionRow, filterWorkspace: ((SessionRow) -> Void)? = nil, inWindow: Bool = false) -> some View {
         modifier(SessionContextMenu(row: row, filterWorkspace: filterWorkspace, inWindow: inWindow))
     }
 }
@@ -14,11 +14,9 @@ extension View {
 /// What the host refuses (an archive of a session that is working, a title it cannot write) is told in an alert.
 private struct SessionContextMenu: ViewModifier {
     let row: SessionRow
-    let filterWorkspace: ((String) -> Void)?
+    let filterWorkspace: ((SessionRow) -> Void)?
     let inWindow: Bool
     @Environment(SessionActions.self) private var actions
-    @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
-    @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
     func body(content: Content) -> some View {
         content.nativeContextMenu(sections)
@@ -28,7 +26,7 @@ private struct SessionContextMenu: ViewModifier {
         let context = SessionMenuContext(
             marksUnread: inWindow, viewing: WindowController.shared.viewingSession == row.key, startsSessions: inWindow,
             projectKnown: ProjectsHostsModel.shared.rows(ofHost: row.host).contains { $0.path == row.base })
-        let sections = sessionMenu(row, pinned: pinnedKeys(pinnedStored).contains(row.key), canFilter: filterWorkspace != nil, context: context)
+        let sections = sessionMenu(row, canFilter: filterWorkspace != nil, context: context)
         return sections.map { $0.map(nativeItem) }
     }
 
@@ -42,17 +40,17 @@ private struct SessionContextMenu: ViewModifier {
         switch action {
         case .stop: refuse { await actions.stop(row.key) }
         case .sleep: refuse { await actions.sleep(row.key) }
-        case .pin: pinnedStored = storedPins(pinnedKeys(pinnedStored).union([row.key]))
-        case .unpin: pinnedStored = storedPins(pinnedKeys(pinnedStored).subtracting([row.key]))
+        case .pin: WindowController.shared.pin(row.key, true)
+        case .unpin: WindowController.shared.pin(row.key, false)
         case .rename:
             if let title = askTitle(row.title) { refuse { await actions.rename(row.key, title) } }
         case .regenerateTitle: refuse { await TitleRegeneration.shared.regenerate(row.key, showing: row.title) { await actions.regeneratedTitle(row.key) } }
         case .openInTerminal(let path): openInTerminal(path)
-        case .filterWorkspace(let name): filterWorkspace?(name)
+        case .filterWorkspace, .filterScratch: filterWorkspace?(row)
         case .archive: refuse { await archiveAsking(row, actions) }
         case .restore: refuse { await actions.restore(row.key) }
-        case .snooze(let date): snoozes?.snooze(row.key, until: date)
-        case .unsnooze: snoozes?.wake(row.key)
+        case .snooze(let date): WindowController.shared.snooze(row.key, until: date)
+        case .unsnooze: WindowController.shared.snooze(row.key, until: nil)
         case .delete: deleteArchived(row, actions)
         case .markUnread: WindowController.shared.setUnread(row.key, true)
         case .markRead: WindowController.shared.setUnread(row.key, false)

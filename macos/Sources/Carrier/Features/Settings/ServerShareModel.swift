@@ -17,10 +17,14 @@ import Observation
     /// The status could not be asked: `carrier` or `node` is missing.
     private(set) var unavailable = false
     private(set) var token: String?
+    /// The token while the server code carries it (the Include token switch of the Server code group); nil, and off, until the person turns it on, and again when the page goes.
+    private(set) var codeToken: String?
     /// Whether macOS's Remote Login (`sshd`) is on, which an SSH tunnel to this Mac needs; nil until it was asked.
     private(set) var remoteLogin: Bool?
 
     private let fixture = CommandLine.arguments.contains("--fixture")
+    private static let fixtureServerId = "0b9f2c1e-1d2a-4c3b-9a8e-123456789abc"
+    private static let fixtureToken = "fixture-token-4f1c9a7e2b5d8a60c3e1f9b7d2a4c6e8"
     private static let sample = ServerShareStatus.Tailscale(installed: true, state: "Running", ips: ["100.101.102.103"], dnsName: "mac-casa.tail1234.ts.net")
 
     var running: Bool { status?.running == true }
@@ -48,7 +52,9 @@ import Observation
         defer { busy = false }
         if fixture {
             let listen = on ? ServerShareStatus.Listen(host: current.tailscale.address ?? "127.0.0.1", port: 47770) : nil
-            status = ServerShareStatus(running: on, listen: listen, pid: on ? 4242 : nil, startedAt: on ? Date().timeIntervalSince1970 * 1000 : nil, version: on ? "0.27.0" : nil, startup: current.startup, tokenFile: "", tailscale: current.tailscale)
+            let address = "mac-casa.tail1234.ts.net:47770"
+            let code = on ? ServerShareStatus.Code(address: address, link: ServerCode(url: "ws://" + address, id: Self.fixtureServerId).link) : nil
+            status = ServerShareStatus(running: on, listen: listen, pid: on ? 4242 : nil, startedAt: on ? Date().timeIntervalSince1970 * 1000 : nil, serverId: on ? Self.fixtureServerId : nil, version: on ? "0.27.0" : nil, startup: current.startup, tokenFile: "", tailscale: current.tailscale, code: code)
             return
         }
         let arguments = on ? serverShareStartArguments(current) : ["stop"]
@@ -88,16 +94,18 @@ import Observation
     }
 
     /// Reads the token from its file (this Mac's own); nil when it cannot be read.
-    func loadToken() {
-        guard let file = status?.tokenFile else { return }
-        if fixture {
-            token = "fixture-token-4f1c9a7e2b5d8a60c3e1f9b7d2a4c6e8"
-            return
-        }
-        token = (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func readToken() -> String? {
+        guard let file = status?.tokenFile else { return nil }
+        if fixture { return Self.fixtureToken }
+        return (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    func loadToken() { token = readToken() }
+
     func hideToken() { token = nil }
+
+    /// Puts the token in the server code, or takes it out: it is read from its file only while the switch is on.
+    func setIncludesToken(_ on: Bool) { codeToken = on ? readToken() : nil }
 
     /// The token for a copy: read from its file only now, and hidden again if it was hidden.
     func tokenForCopy() -> String? {

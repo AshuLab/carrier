@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` ADD `scratch` integer DEFAULT false NOT NULL;

@@ -108,7 +108,7 @@ struct ComposerMenuButton: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                 ForEach(shown) { model in
                     let ticked = model.id == chosen
-                    ModelRow(title: model.label, hint: modelLine(model), ticked: ticked) { pendingModel = model.id; choose("model", model.id) }
+                    ModelRow(title: model.label, hint: model.line, ticked: ticked) { pendingModel = model.id; choose("model", model.id) }
                     .id(model.id)
                 }
                 if shown.isEmpty { EmptyLine(Copy.chatComposerNoMatch()) }
@@ -125,12 +125,5 @@ struct ComposerMenuButton: View {
             try? await Task.sleep(for: .seconds(2))
             pendingModel = nil
         }
-    }
-
-    /// The model's description, else its exact name when that is not the label said again ("GPT-6-Luna" and "gpt-6-luna" are one thing).
-    private func modelLine(_ model: OptionRow.Choice) -> String? {
-        if let detail = model.detail { return detail }
-        guard let version = model.version, version.lowercased() != model.label.lowercased() else { return nil }
-        return version
     }
 }

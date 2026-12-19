@@ -11,7 +11,7 @@ Read this index, then open only the topic that holds the term.
 
 **config** ([glossary/config.md](glossary/config.md)): Carrier folder, Config level, Config owner
 
-**sessions** ([glossary/sessions.md](glossary/sessions.md)): Session, Sessions service, Chat runner, Chat event, User session, New session draft, Preparation, Session lifecycle, Sessions MCP, Toolkit, Tool access level, MCP token, Agent switch, Handoff, Subagent, Provider run, Created session, Creator wake-up, Delegation, Session reference, Permission level, Turn, Background task, Agent work, Background process, Fork, Turn snapshot, Tail, Session cache
+**sessions** ([glossary/sessions.md](glossary/sessions.md)): Session, Sessions service, Chat runner, Chat event, User session, New session draft, Preparation, Session lifecycle, Sessions MCP, Toolkit, Tool access level, MCP token, Agent switch, Handoff, Subagent, Provider run, Created session, Creator wake-up, Delegation, Session reference, Permission level, Turn, Background task, Agent work, Background process, Fork, Turn snapshot, Tail, Session cache, Session marks, Scratch session
 
 **projects** ([glossary/projects.md](glossary/projects.md)): Workspace, Projects folder, Project, Project action, Base folder, Session worktree, Worktree integration, In main, Start point
 
@@ -25,4 +25,4 @@ Read this index, then open only the topic that holds the term.
 
 **design** ([glossary/design.md](glossary/design.md)): Front-end, App area, Piece, Platform adapter, Design token, Copy key, Text code, Theme, Theme gallery
 
-**server** ([glossary/server.md](glossary/server.md)): Server, Service, Connection type, Local connection, Remote connection, Transport, Service connection, Host connection, This Mac's server, Session key, Offers, Host color, Host problem card, This Mac, Remote host, Folder browser, Own device, Login job
+**server** ([glossary/server.md](glossary/server.md)): Server, Service, Connection type, Local connection, Remote connection, Transport, Service connection, Host connection, This Mac's server, Session key, Offers, Host color, Host problem card, This Mac, Remote host, Folder browser, Own device, Login job, Server code

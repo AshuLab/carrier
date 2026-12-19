@@ -22,7 +22,7 @@ const refusal = (words: string, code?: string) => Object.assign(new Error(words)
 const code = (error: Error) => (error as Error & { code?: string }).code;
 
 // A stand-in for a running Carrier: says hello with `capabilities`, records each request and answers `reply(request)`; an Error refuses it.
-async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined, protocol = 2) {
+async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined, protocol = 3) {
   folder = mkdtempSync(join(tmpdir(), 'rc-')); // short: a socket path holds 103 bytes
   folders.push(folder);
   mkdirSync(join(folder, 'engine', 'state'), { recursive: true });
@@ -90,7 +90,7 @@ test('a refusal without a code is printed with its words', async () => {
 });
 
 test('every code the table is keyed by is in the golden list of text codes', () => {
-  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../macos/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
+  const codes = Object.keys(JSON.parse(readFileSync(fileURLToPath(new URL('../../../../apple/Tests/Fixtures/text-codes.json', import.meta.url)), 'utf8')));
   expect(Object.keys(refusals).filter((code) => codes.includes(code) === false)).toEqual([]);
 });
 

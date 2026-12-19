@@ -50,8 +50,16 @@ The token is full control of the machine and so is an own device: keep `server.t
 ## Looking at it
 
 - `carrier server status` says whether it runs, for how long, where, whether the login job keeps the process (`Supervised: yes`) or it was started by hand, the job, the token file, Tailscale and the log. It exits 1 when the server is not running; `--json` always exits 0 and is what the app reads.
+- `carrier server status` also prints the **server code**: a QR in the terminal and, under it, the link it holds, `carrier://server?url=ws://<address>&id=<server id>`.
+  A phone running Carrier scans it to add this server.
+  The address is the one a phone reaches: the Tailscale name and port when the server listens on Tailscale, else the address it listens on.
+  A server that listens only on this machine has no code, and the line says a phone cannot reach it.
+  The link has no token, so a device that is not on your Tailscale account is asked for it; `carrier server status --with-token` puts it in the code.
+  Whoever sees a code with the token can use the server, so show it only to the device you mean.
+  `--json` carries the link as `code: { address, link }`, never with the token.
+  The values of the link are percent-encoded (`:` and `/` stay as they are), and the token is read from `server.token` only when `--with-token` is given and never written to a log.
 - `carrier server logs` prints the last 50 lines of `server.log` as time, level and message; `-n 200` for more and `-f` to follow it.
-- Settings › Server shows the state, how long it has been up (and an ⓘ with the process, version, address, id and log), the Startup switch and, once sharing is on, Tailscale, SSH and the token.
+- Settings › Server shows the state, how long it has been up (and an ⓘ with the process, version, address, id and log), the Startup switch and, once sharing is on, Tailscale, the server code (the QR and its link, with an Include token switch that is off), SSH and the token.
 
 ## A server with no screen
 

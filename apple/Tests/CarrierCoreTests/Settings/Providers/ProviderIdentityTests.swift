@@ -1,0 +1,61 @@
+import Foundation
+import Testing
+@testable import CarrierCore
+
+// The icon, color and label of an account: read from providers.json (a value the engine would refuse reads as absent), edited with the other
+// fields of the account and written back, or removed when emptied.
+
+private let file = Data(#"""
+{"providers":{
+  "claude":{"harness":"claude"},
+  "claude-pro":{"harness":"claude","label":" Pro ","color":"orange","icon":"bolt"},
+  "claude-teams":{"harness":"claude","label":"Teams","color":"blue","icon":"people","launchArgs":["--chrome"]},
+  "odd":{"harness":"codex","label":"far too long a label","color":"mauve","icon":"banana"}
+}}
+"""#.utf8)
+
+@Test func theIdentityOfAnAccountIsReadFromWhatTheHostSaysAndAValueTheAppDoesNotKnowReadsAsNone() {
+    #expect(ProviderIdentity(icon: "bolt", color: "orange", label: " Pro ") == ProviderIdentity(icon: .bolt, color: .orange, label: "Pro"))
+    #expect(ProviderIdentity(icon: "banana", color: "mauve", label: "far too long a label") == .none)
+    #expect(ProviderIdentity(icon: nil as String?, color: nil as String?, label: "  ") == .none)
+}
+
+@Test func everyColorAndIconOfTheSchemaIsKnownAndOnlyLetterHasNoSymbol() {
+    #expect(AccountColor.allCases.map(\.rawValue) == ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "mint", "cyan", "indigo", "brown", "gray"])
+    #expect(AccountIcon.allCases.map(\.rawValue) == [
+        "bolt", "star", "briefcase", "person", "people", "code", "flask", "leaf", "moon", "heart", "cube", "letter",
+        "flame", "sparkles", "paperplane", "globe", "shield", "key", "house", "book", "hammer", "cloud", "bell",
+    ])
+    #expect(AccountIcon.allCases.filter { $0.symbol == nil } == [.letter])
+}
+
+@Test func aLabelLongerThanTheLimitOrOfSeveralLinesIsRefusedByItsKey() {
+    var draft = AccountDraft()
+    draft.label = String(repeating: "x", count: ProviderIdentity.labelLimit)
+    #expect(draftProblems(draft, harness: "claude")["label"] == nil)
+    draft.label += "x"
+    #expect(draftProblems(draft, harness: "claude")["label"] != nil)
+    draft.label = "a\nb"
+    #expect(draftProblems(draft, harness: "claude")["label"] != nil)
+}
+
+@Test func everyGlyphIsASymbolThisSystemHasAndALaterValueTheHostSaysIsRead() {
+    // every glyph is a symbol this system has; only the letter has none
+    #expect(AccountIcon.allCases.filter { $0.symbol == nil } == [.letter])
+    #expect(AccountIcon.allCases.compactMap(\.symbol).allSatisfy { hasSymbol($0) })
+    // a later value the host says is read, so a session drawn from it shows it
+    #expect(ProviderIdentity(icon: "flame", color: "indigo", label: nil) == ProviderIdentity(icon: .flame, color: .indigo))
+}
+
+@Test func theMarkOfAnAccountIsItsGlyphItsLetterOrItsToolsMarkInItsColor() {
+    let offers = HostOffers(
+        rev: "",
+        agents: [ChatAgent(name: "claude-pro", harness: "claude", found: true, account: "claude-pro")],
+        accounts: ["claude-pro": HostAccount(harness: "claude", identity: ProviderIdentity(icon: .bolt, color: .orange, label: "Pro")), "teams": HostAccount(harness: "claude", identity: ProviderIdentity(icon: .letter, color: .blue))])
+    #expect(offers.markLook(of: "claude-pro") == AccountMarkLook(symbol: "bolt", initials: "", tool: "claude", color: .orange))
+    let letter = offers.markLook(of: "teams")
+    #expect(letter.symbol == nil && letter.initials == "T" && letter.color == .blue)
+    // an account with no icon wears its tool's mark: the one asked for when given, else the agent's harness
+    #expect(offers.markLook(of: "acct", icon: "codex") == AccountMarkLook(symbol: nil, initials: "", tool: "codex", color: nil))
+    #expect(accountMarkLook(of: "acct", identity: .none, tool: "codex") == AccountMarkLook(symbol: nil, initials: "", tool: "codex", color: nil))
+}

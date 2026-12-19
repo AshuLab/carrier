@@ -6,7 +6,7 @@ import { efforts, type Config } from './schema.ts';
 import { resolveReviewSkills, resolveSkills, typedSkill } from './skills.ts';
 
 // The writes of `engine.json` the Roles page, a repo's role screens and the Engine page ask for (ADR 0053): the roles, their persona and failover, the lead reviewer and the orchestrator's profile.
-// Same way as `engine-edit.ts` (read again, changed, checked whole, renamed); the words of each refusal are the ones `macos/Sources/CarrierCore` used before it asked for these.
+// Same way as `engine-edit.ts` (read again, changed, checked whole, renamed); the words of each refusal are the ones `apple/Sources/CarrierCore` used before it asked for these.
 
 export type Role = 'author' | 'reviewer' | 'leadReviewer';
 /** What `editRole`, `editPersona` and `editFailover` point at: a role, or an extra reviewer by its key. */

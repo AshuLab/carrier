@@ -49,7 +49,7 @@ public struct DelegationCard: View {
         // a refused call says so under the line, folded or not
         if let problem = reach.problem, problem.isEmpty == false {
             card = card.foldFooter {
-                Text(problem).scaledFont(12).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(problem).foldFont(12).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, Tokens.Space.s28)
             }
         }
@@ -69,7 +69,7 @@ public struct DelegationCard: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s4) {
             if let task = reach.detail, task.isEmpty == false {
                 Text(Copy.chatDelegationTask()).sectionLabel()
-                Text(task).scaledFont(12).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(task).foldFont(12).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
             section(Copy.chatHandOverRunsOn(), reach.runsOn(own: own))
             // a refused call never ran: where it would work and its permissions would say what did not happen
@@ -85,7 +85,7 @@ public struct DelegationCard: View {
     @ViewBuilder private func section(_ title: String, _ words: String) -> some View {
         if words.isEmpty == false {
             Text(title).sectionLabel().padding(.top, Tokens.Space.s4)
-            Text(words).scaledFont(12).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            Text(words).foldFont(12).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

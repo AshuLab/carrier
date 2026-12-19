@@ -376,6 +376,57 @@
           "live": true,
           "createdAgo": 86400000,
           "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f4",
+          "title": "Agent work",
+          "state": "idle",
+          "fixtureWork": "runs",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f5",
+          "title": "Agent work: 200 steps",
+          "state": "idle",
+          "fixtureWork": "many",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-0000000000f6",
+          "title": "Agent work live",
+          "state": "working",
+          "fixtureWork": "live",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
         }
       ],
       "projects": [

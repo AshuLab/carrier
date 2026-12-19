@@ -38,7 +38,16 @@ public struct ChatToolGroupView: View {
     }
 
     private var steps: [WorkStep] { group.steps }
-    private var open: Bool { startsOpen != flipped.contains(id) && steps.isEmpty == false }
+    /// Whether there is anything to open: steps, and on the phone the subagents too, which the Mac lists in a view of their own.
+    private var hasContent: Bool {
+        #if os(iOS)
+        steps.isEmpty == false || group.subagents.isEmpty == false
+        #else
+        steps.isEmpty == false
+        #endif
+    }
+
+    private var open: Bool { startsOpen != flipped.contains(id) && hasContent }
 
     public var body: some View { card }
 
@@ -46,13 +55,15 @@ public struct ChatToolGroupView: View {
     /// that bounces and gives its place back) is not lost to a view that changes type.
     private var card: FoldCard<some View> {
         var card = FoldCard(
-            label: spoken, open: open, foldable: steps.isEmpty == false, toggle: { toggle(id) },
+            label: spoken, open: open, foldable: hasContent, toggle: { toggle(id) },
             status: status,
             summary: live ? Copy.chatToolStep(count: max(1, steps.count)) : Copy.chatSummarySteps(count: group.stepCount),
             alert: group.failed > 0 ? Copy.chatToolFailedCount(count: group.failed) : nil,
             time: time, live: live ? FoldLive(waiting: waiting, erred: group.erred) : nil, titleKey: key, clock: clock,
             titleView: { words }, content: { timeline })
         if live == false { card = card.foldAccessory { summaryIcons } }
+        // the phone's line has no room for the lines added and removed beside the time and the count of what failed: they are in the steps
+        #if os(macOS)
         if live == false, group.added > 0 || group.removed > 0 {
             card = card.foldTrailing {
                 HStack(spacing: Tokens.Space.s8) {
@@ -62,6 +73,7 @@ public struct ChatToolGroupView: View {
                 }
             }
         }
+        #endif
         return card
     }
 
@@ -108,12 +120,12 @@ public struct ChatToolGroupView: View {
             HStack(spacing: Tokens.Space.s8) {
                 if let chip = group.chip(waiting: waiting) { KindChipView(chip: chip) }
                 if showsLabel {
-                    Text(liveLabel).scaledFont(12.5, weight: .semibold).foregroundStyle(.secondary).lineLimit(1)
+                    Text(liveLabel).foldFont(12.5, weight: .semibold).foregroundStyle(.secondary).lineLimit(1)
                         .modifier(Shimmer(active: reduceMotion == false))
                 }
             }
         } else {
-            Text(group.title()).scaledFont(12.5, weight: .semibold).foregroundStyle(group.erred ? Color.red : .primary).lineLimit(1)
+            Text(group.title()).foldFont(12.5, weight: .semibold).foregroundStyle(group.erred ? Color.red : .primary).lineLimit(1)
         }
     }
 
@@ -139,7 +151,7 @@ public struct ChatToolGroupView: View {
         return VStack(alignment: .leading, spacing: Tokens.Space.none) {
             if live, all.count > 4 {
                 Button { toggle("\(id)/earlier") } label: {
-                    Text(capped ? Copy.chatToolEarlierSteps(count: all.count - 4) : Copy.chatToolHideEarlier()).scaledFont(11.5).foregroundStyle(.tertiary)
+                    Text(capped ? Copy.chatToolEarlierSteps(count: all.count - 4) : Copy.chatToolHideEarlier()).foldFont(11.5).foregroundStyle(.tertiary)
                         .padding(.leading, Tokens.Space.s24).frame(height: 22).contentShape(Rectangle()).fingerTall()
                 }
                 .buttonStyle(.plain)
@@ -150,6 +162,9 @@ public struct ChatToolGroupView: View {
                 case .call(let call): CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
                 }
             }
+            #if os(iOS) // the subagents the run launched, with their steps under them (the Mac opens each in a view of its own)
+            ForEach(group.subagents) { subagent in SubagentRowView(key: "\(id)/\(subagent.id)", subagent: subagent, flipped: $flipped) }
+            #endif
         }
     }
 

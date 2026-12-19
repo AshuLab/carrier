@@ -48,6 +48,8 @@ public struct CodeBlockView: View {
     /// fold of a few lines; a tool's output folds where the person's Output length setting says).
     var foldAfter = 25
     var spare = 4
+    /// Only this many lines are drawn, with a quiet note of how many more there are and no way to open them here (the first lines of a step's output in the phone's feed; Copy still takes it all).
+    var preview: Int?
     /// What the code draws, or why it could not; nil for plain code.
     var diagram: Diagram?
 
@@ -62,6 +64,7 @@ public struct CodeBlockView: View {
         monospace: MonospaceSettings,
         foldAfter: Int = 25,
         spare: Int = 4,
+        preview: Int? = nil,
         diagram: Diagram? = nil
     ) {
         self.name = name
@@ -74,6 +77,7 @@ public struct CodeBlockView: View {
         self.monospace = monospace
         self.foldAfter = foldAfter
         self.spare = spare
+        self.preview = preview
         self.diagram = diagram
     }
 
@@ -92,9 +96,11 @@ public struct CodeBlockView: View {
     private var wrapped: Bool { monospace.wrapLongLines }
     private var lines: [String] { code.components(separatedBy: "\n") }
     /// A fold hiding two lines is not worth a button.
-    private var foldable: Bool { lines.count > foldAfter + spare }
+    private var foldable: Bool { preview == nil && lines.count > foldAfter + spare }
     private var folds: Bool { foldable && expanded == false }
-    private var shownLines: [String] { folds ? Array(lines.prefix(foldAfter)) : lines }
+    private var shownLines: [String] { preview.map { Array(lines.prefix($0)) } ?? (folds ? Array(lines.prefix(foldAfter)) : lines) }
+    /// How many lines the preview leaves out.
+    private var cutLines: Int { preview.map { max(0, lines.count - $0) } ?? 0 }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
@@ -105,6 +111,7 @@ public struct CodeBlockView: View {
                 // a horizontal scroll offers its content no width to wrap at, so a block that wraps has none: the text takes the width of the card
                 if wrapped { content } else { ScrollView(.horizontal) { content } }
                 if foldable { foldButton }
+                if cutLines > 0 { moreNote }
             }
         }
         // the header and the fold are tints inside the shape; glass draws the edge, so there is no border to meet the corners badly
@@ -233,6 +240,13 @@ public struct CodeBlockView: View {
             text.append(piece)
         }
         return layered(text, rows: shownLines, numbered: false, tint: kinds.map(tint), bar: kinds.map(bar))
+    }
+
+    /// Where the way to the rest will be: it says how many lines there are, and does nothing yet.
+    private var moreNote: some View {
+        Text(Copy.phoneStepMoreLines(count: cutLines))
+            .foldFont(11.5).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Tokens.Space.s14).padding(.bottom, Tokens.Space.s10)
     }
 
     private var foldButton: some View {

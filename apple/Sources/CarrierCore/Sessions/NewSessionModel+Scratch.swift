@@ -16,6 +16,11 @@ extension NewSessionModel {
     /// Chooses Scratch as the workspace, starting over like any choice (a folder's branch, worktree and name are not Scratch's); a host that does not offer it leaves the draft as it was.
     public func chooseScratch() {
         guard offersScratch else { return }
+        keepScratch()
+    }
+
+    /// Scratch as the choice, whether or not the host's offers are known yet: a restored plan keeps it, and `inScratch` still gates what the draft shows and sends.
+    func keepScratch() {
         reset(folder: nil)
         scratch = true
     }

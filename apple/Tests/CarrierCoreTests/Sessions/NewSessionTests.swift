@@ -1303,7 +1303,7 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
 
 // MARK: Scratch (docs/adr/sessions/0105)
 
-@MainActor private func scratchDraft(offering: Set<String> = [thisMac], projects: [ProjectRow] = []) async -> (rig: HostRig, draft: NewSessionModel) {
+@MainActor private func scratchDraft(offering: Set<String> = [thisMac]) async -> (rig: HostRig, draft: NewSessionModel) {
     let rig = HostRig()
     rig.scratch = offering
     let draft = rig.draft()
@@ -1327,19 +1327,26 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     // a typed path or a name that is not Scratch's leaves it out; its own name finds it
     #expect(listed("/w/api", offers: true).items.contains { $0.kind == .scratch } == false && listed("api", offers: true).items.contains { $0.kind == .scratch } == false)
     #expect(listed("scra", offers: true).items.map(\.kind) == [.scratch])
+    // only the start of its name finds it: a letter inside it does not, so Enter on "a" for the api project never chooses Scratch
+    for letter in ["a", "ra", "tch"] { #expect(listed(letter, offers: true).items.contains { $0.kind == .scratch } == false) }
+    #expect(listed("A", offers: true).firstResult?.kind != .scratch && listed("SCRA", offers: true).firstResult?.kind == .scratch)
     // and in Spanish it is the Borrador that the lists call it
     let es = projectSheetState(mode: .newSession, query: "", projects: [], home: "/", offersScratch: true, bundle: spanish.bundle, locale: spanish.locale)
     #expect(es.items.first?.title == "Borrador" && es.items.first?.detail == "Una carpeta nueva y vacía, no un proyecto, que se conserva unos días.")
+    func spanishListed(_ query: String) -> ProjectSheetState {
+        projectSheetState(mode: .newSession, query: query, projects: [], home: "/", offersScratch: true, bundle: spanish.bundle, locale: spanish.locale)
+    }
+    #expect(spanishListed("bor").items.map(\.kind) == [.scratch] && spanishListed("B").items.map(\.kind) == [.scratch])
+    for inside in ["o", "r", "rra"] { #expect(spanishListed(inside).items.isEmpty) }
 }
 
 @MainActor @Test func theDraftsHostOffersScratchByItsOffersAndAHostThatSaysNothingHasNone() async {
-    let (rig, draft) = await scratchDraft(offering: [thisMac])
+    let (_, draft) = await scratchDraft(offering: [thisMac])
     #expect(draft.offersScratch)
     draft.choose(host: "b")
     #expect(draft.offersScratch == false)
     // a draft with no hosts to ask has none
     #expect(await chosenDraft(FakeChat()).offersScratch == false)
-    _ = rig
 }
 
 @MainActor @Test func choosingScratchFillsThePlanWithNoFolderNoBranchAndNoWorktreeAndSendingMakesTheScratchPlan() async {
@@ -1406,4 +1413,18 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     await draft.load()
     #expect(draft.inScratch && draft.text == "again")
     _ = rig
+}
+
+@MainActor @Test func aCancelledScratchPlanIsKeptWhenTheHostsOffersLoadAfterTheDraft() async {
+    let (rig, draft) = await scratchDraft(offering: [])
+    draft.restore(SessionPlan(agent: "claude", workspace: .scratch, text: "again"))
+    await draft.load()
+    // the offers are not in yet: the choice is kept, but nothing says Scratch is the workspace nor sends it
+    #expect(draft.scratch && draft.inScratch == false && draft.text == "again")
+    draft.text = "again"
+    #expect(draft.canSend == false)
+    rig.scratch = [thisMac]
+    #expect(draft.inScratch && draft.hasWorkspace && draft.canSend)
+    #expect(await draft.send() == opened)
+    #expect(rig.chats[thisMac]?.plans == [SessionPlan(agent: "claude", workspace: .scratch, text: "again")])
 }

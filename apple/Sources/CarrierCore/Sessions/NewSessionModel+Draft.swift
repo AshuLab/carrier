@@ -20,6 +20,7 @@ extension NewSessionModel {
         pickAvailableAgent()
         if let plan = restoring {
             restoring = nil
+            startsScratch = false
             await apply(plan)
         } else if let path = startFolder {
             startFolder = nil

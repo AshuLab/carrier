@@ -73,7 +73,6 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     #expect(KeyCombo(key: KeyCombo.upArrow, modifiers: [.command, .option])?.text == "⌥⌘↑")
 }
 
-
 @Test func optionCommandNStartsAScratchSessionAndCommandNStillStartsASession() {
     let (table, _) = freshTable()
     #expect(ShortcutCommand.newScratch.defaultCombo?.text == "⌥⌘N" && ShortcutCommand.newScratch.group == .sessions)

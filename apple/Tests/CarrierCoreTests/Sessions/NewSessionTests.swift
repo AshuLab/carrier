@@ -1415,6 +1415,17 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     _ = rig
 }
 
+@MainActor @Test func aPendingScratchAskDoesNotSurviveARestoredPlan() async {
+    let (_, draft) = await scratchDraft()
+    #expect(draft.startScratch(on: thisMac))
+    draft.restore(SessionPlan(agent: "claude", folder: "/w/api", text: "again"))
+    await draft.load()
+    #expect(draft.folder == "/w/api" && draft.inScratch == false)
+    // the ask was spent by the restore: the next load keeps the project
+    await draft.load()
+    #expect(draft.folder == "/w/api" && draft.inScratch == false)
+}
+
 // MARK: the ways into Scratch (docs/adr/sessions/0105)
 
 @MainActor @Test func aWayIntoScratchStartsOnTheHostTheRuleChoosesWhenItOffersScratchAndElseOnAnotherThatDoes() async {

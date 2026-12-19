@@ -723,6 +723,8 @@ const edit = async (changes: object) => {
 
 test.each([
   [{ deleteAfterDays: 10 }, 'deleteAfterDays', 'custom'],
+  [{ scratchDeleteAfterDays: 3 }, 'scratchDeleteAfterDays', 'custom'],
+  [{ scratchArchiveAfterDays: 0 }, 'scratchArchiveAfterDays', 'too_small'],
   [{ newSession: { workIn: 'elsewhere' } }, 'newSession.workIn', 'invalid_value'],
 ])('editSessionsSettings refuses %o with the key path and kind, and leaves the file as it was', async (changes, path, problem) => {
   const text = '{ "agents": {},\n  "archiveAfterDays": 20 }\n';
@@ -737,6 +739,16 @@ test.each([['"text"', 'notAnObject'], ['{ not json', 'notJson']])('editSessionsS
   seed(text);
   expect(await edit({ archiveAfterDays: 7 })).toMatchObject({ ok: false, code: 'config.problem', params: { path: '(file)', problem } });
   expect(readFileSync(settingsFile(), 'utf8')).toBe(text);
+});
+
+test('editSessionsSettings changes the scratch keys and getSessionsSettings says them, defaults in', async () => {
+  seed('{ "agents": {} }');
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: true, data: { settings: { scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, archiveAfterDays: 15, deleteAfterDays: 30 } } });
+  expect(await c.ask('{"id":2,"cmd":"editSessionsSettings","changes":{"scratchArchiveAfterDays":1,"scratchDeleteAfterDays":"never"}}')).toMatchObject({ ok: true, data: { saved: { scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never' } } });
+  expect(JSON.parse(readFileSync(settingsFile(), 'utf8'))).toEqual({ agents: {}, scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never' });
+  expect(await c.ask('{"id":3,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: true, data: { settings: { scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 'never', archiveAfterDays: 15 } } }); // read at once, no restart
 });
 
 test('editSessionsSettings takes only the settings it lists, and its request and reply are the golden files', async () => {

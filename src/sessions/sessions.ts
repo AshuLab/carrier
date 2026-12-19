@@ -1,6 +1,6 @@
 import { accessSync, constants, existsSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
-import { basename, join, sep } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import { hostname, tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
@@ -10,7 +10,7 @@ import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
 import { readProvidersFile, type Providers } from '../config/providers.ts';
 import { claimAttachments, releaseAttachments, sessionFolder } from './attachments.ts';
-import type { ChatAgent, SessionsSettings, WorktreeCleanup } from './config.ts';
+import { type ChatAgent, scratchAges, type SessionsSettings, type WorktreeCleanup } from './config.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { SessionsDb } from './db.ts';
@@ -91,7 +91,12 @@ const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
 const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
-export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
+export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
+/** The two ages that rule a session: a scratch session's own (ADR 0105), or the common pair; settings that name no scratch ages have the defaults. */
+const agesOf = (scratch: boolean, settings: LiveSettings) =>
+  scratch
+    ? { archive: settings.scratchArchiveAfterDays ?? scratchAges.archive, delete: settings.scratchDeleteAfterDays ?? scratchAges.delete }
+    : { archive: settings.archiveAfterDays, delete: settings.deleteAfterDays };
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
 
 type Harness = (typeof sessions.$inferSelect)['harness'];
@@ -1217,7 +1222,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // a fork reads its source's snapshot until it has its worktree and its agent, a Try again included
       if (db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.forkedFromSessionId, sessionId), isNotNull(sessions.plan))).get() !== undefined) throw new ChatRefused('session.fork.unprepared', 'A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one');
       await settle(sessionId, 'delete');
-      const { folder, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
+      const { folder, scratch, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
       const family = [...kidsOf(sessionId), sessionId]; // the children first: they reference the parent
       await Promise.all(family.map((id) => snapshotting.get(id))); // git is not removing a folder another git reads
       // The worktree goes first: one that cannot be removed stops the deletion and the session stays.
@@ -1237,6 +1242,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
           rmSync(sessionFolder(id), { recursive: true, force: true }); // its attached files
         } catch (error) {
           log.error('the folder of a deleted session could not be removed', error, { sessionId: id });
+        }
+      }
+      // a scratch session's folder goes with it and with whatever it holds, unsaved work too (ADR 0105); only one made under `sessions/scratch`, whatever the row says
+      if (scratch && dirname(folder) === sessionsPlacesOf(carrierHome()).scratch) {
+        try {
+          rmSync(folder, { recursive: true, force: true });
+        } catch (error) {
+          log.error('the folder of a deleted scratch session could not be removed', error, { sessionId });
         }
       }
     } finally {
@@ -2393,7 +2406,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
     /** The rows, each with `lastMessage`, `turns`, `model` and `lastOutcome` (see `activity`), `diff` (lines added and removed, null when none or not yet read) and `background` (what the agent waits for after its turn ended: `{ id, kind, description, startedAt }` each; empty when nothing) and `pr` (its pull request: `repo`, `number`, `url`, `state` and `checks`; null while none is known; see `session-data.ts`), `kept` (spared by the clock for unsaved work, only while it is due under the current ages) and `deleteAt` (when the clock deletes it, in ms; null unless archived, with both ages set and not kept). */
     list: ({ archived = false }: { archived?: boolean }) => {
-      const { archiveAfterDays, deleteAfterDays } = ages();
+      const settings = ages();
       const found = db.select().from(sessions).where(and(eq(sessions.archived, archived), isNull(sessions.parentSessionId))).orderBy(desc(sessions.lastActiveAt)).all();
       if (archived === false) data.kick(found);
       // Who each session has run a turn on, in the order it first used them: a session that changed agent has more than one.
@@ -2420,7 +2433,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             if (marks.has(key) === false) marks.set(key, account === undefined ? harness : agent!);
           }
           const providers = [...marks.values()];
-          const dueAt = found.archived && archiveAfterDays !== 'never' && deleteAfterDays !== 'never' ? familyClock(found).lastActiveAt + deleteAfterDays * DAY : null;
+          const { archive, delete: deleteAfter } = agesOf(found.scratch, settings);
+          const dueAt = found.archived && archive !== 'never' && deleteAfter !== 'never' ? familyClock(found).lastActiveAt + deleteAfter * DAY : null;
           const kept = found.keptAt !== null && dueAt !== null && clock.now() >= dueAt; // a session the clock no longer considers (ages raised or never) is not kept
           const { branch, ...view } = data.view(found);
           const row = summary(found);
@@ -2923,15 +2937,15 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      * The clock's pass: archives each session left alone for `archiveAfterDays`, then deletes each archived one left alone for `deleteAfterDays`, sparing
      * (marking `keptAt`) one whose worktree holds unsaved work. A working, waiting or live one is looked at again on the next pass.
      */
-    async applyClock({ archiveAfterDays, deleteAfterDays, worktreeCleanup }: LiveSettings) {
+    async applyClock(settings: LiveSettings) {
+      const { worktreeCleanup } = settings;
       const now = clock.now();
       for (const found of db.select().from(sessions).where(and(eq(sessions.archived, false), isNull(sessions.parentSessionId))).all()) {
         if (switching.has(found.id)) continue; // a switch is opening its new conversation; the next pass looks again
         const { lastActiveAt, live } = familyClock(found);
-        if (idleFor({ state: found.state, lastActiveAt }, live, now, archiveAfterDays)) updateRow(found.id, { archived: true });
+        if (idleFor({ state: found.state, lastActiveAt }, live, now, agesOf(found.scratch, settings).archive)) updateRow(found.id, { archived: true });
       }
       if (worktreeCleanup !== undefined) await cleanWorktrees(worktreeCleanup, now);
-      if (archiveAfterDays === 'never') return;
       for (const { id } of db.select().from(sessions).where(and(eq(sessions.archived, true), isNull(sessions.parentSessionId))).all()) {
         if (closed) return;
         try {
@@ -2940,8 +2954,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             if (closed) return undefined;
             const found = db.select().from(sessions).where(eq(sessions.id, id)).get();
             if (found?.archived !== true) return undefined;
+            const { archive, delete: deleteAfter } = agesOf(found.scratch, settings);
+            if (archive === 'never') return undefined; // with no archiving of its kind, nothing of it is deleted by the clock whatever the delete age says
             const { lastActiveAt, live } = familyClock(found);
-            return idleFor({ state: found.state, lastActiveAt }, live, now, deleteAfterDays) ? found : undefined;
+            return idleFor({ state: found.state, lastActiveAt }, live, now, deleteAfter) ? found : undefined;
           };
           const found = due();
           if (found === undefined) continue;

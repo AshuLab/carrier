@@ -2312,6 +2312,121 @@ describe('a scratch session', () => {
     expect(s.sessions.list({}).sessions.find((row) => row.id === plain.session.id)).toMatchObject({ scratch: false });
   });
 
+  test('goes on its own clock: the scratch ages archive and delete it and only it, and the other sessions keep theirs', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const plain = (await s.sessions.open({ agent: 'claude', folder: work })).session;
+    await s.sessions.close({ sessionId: plain.id });
+    const common = { archiveAfterDays: 15, deleteAfterDays: 30 };
+    s.clock.time = 3 * DAY;
+    await s.sessions.applyClock({ ...common, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 });
+    expect(archivedIds(s)).toEqual([session.id]); // the plain one is only 3 days old of 15
+    s.clock.time = 7 * DAY;
+    await s.sessions.applyClock({ ...common, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 });
+    expect(sessionIds(s)).toEqual([plain.id]);
+    // a session that is not scratch is not touched by the scratch ages even when they are the shorter ones
+    s.clock.time = 14 * DAY;
+    await s.sessions.applyClock({ ...common, scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 2 });
+    expect(archivedIds(s)).toEqual([]);
+    s.clock.time = 15 * DAY;
+    await s.sessions.applyClock(common);
+    expect(archivedIds(s)).toEqual([plain.id]);
+  });
+
+  test('has the defaults, 3 and 7 days, when the settings name none, and never is each key\'s own: scratch archiving off deletes no scratch session, whatever the common ones say', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    s.clock.time = 3 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 'never', deleteAfterDays: 'never' });
+    expect(archivedIds(s)).toEqual([session.id]);
+    s.clock.time = 1000 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 'never', scratchDeleteAfterDays: 7 });
+    expect(sessionIds(s)).toEqual([session.id]);
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 'never' });
+    expect(sessionIds(s)).toEqual([session.id]);
+    await s.sessions.applyClock({ archiveAfterDays: 'never', deleteAfterDays: 'never' });
+    expect(sessionIds(s)).toEqual([]); // the common keys at never do not hold a scratch session back
+  });
+
+  test('says in its row when the clock deletes it by the scratch keys, read now from the host\'s settings', async () => {
+    let live: LiveSettings = { archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 };
+    const s = setup(undefined, { ages: () => live });
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const plain = (await s.sessions.open({ agent: 'claude', folder: work })).session;
+    await s.sessions.close({ sessionId: plain.id });
+    await s.sessions.archive({ sessionId: session.id, archived: true });
+    await s.sessions.archive({ sessionId: plain.id, archived: true });
+    const deleteAt = () => Object.fromEntries(s.sessions.list({ archived: true }).sessions.map((row) => [row.id, row.deleteAt]));
+    expect(deleteAt()).toEqual({ [session.id]: 7 * DAY, [plain.id]: 30 * DAY });
+    live = { ...live, scratchDeleteAfterDays: 9 }; // a settings request changes it with no restart
+    expect(deleteAt()).toEqual({ [session.id]: 9 * DAY, [plain.id]: 30 * DAY });
+    live = { ...live, scratchDeleteAfterDays: 'never' };
+    expect(deleteAt()).toEqual({ [session.id]: null, [plain.id]: 30 * DAY });
+  });
+
+  test('is deleted with its folder and every file in it, unsaved work too, by the person, by the clock and by a cancelled preparation, and a delete asks nothing', async () => {
+    const s = setup();
+    const folderOf = (id: string) => join(scratchDir(), id);
+    const made = async () => {
+      const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+      await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+      mkdirSync(join(folderOf(session.id), 'notes', 'deep'), { recursive: true });
+      writeFileSync(join(folderOf(session.id), 'notes', 'deep', 'draft.md'), 'not saved anywhere else');
+      writeFileSync(join(folderOf(session.id), '.env'), 'SECRET=1');
+      return session.id;
+    };
+    const byPerson = await made();
+    const byClock = await made();
+    const kept = await made();
+    expect(await s.sessions.deletePreview({ sessionIds: [byPerson] })).toEqual({ sessions: [{ sessionId: byPerson, worktree: null }] }); // nothing to ask
+    await s.sessions.close({ sessionId: byPerson });
+    await s.sessions.archive({ sessionId: byPerson, archived: true });
+    await s.sessions.delete({ sessionId: byPerson });
+    expect(existsSync(folderOf(byPerson))).toBe(false);
+    expect(readdirSync(scratchDir()).sort()).toEqual([byClock, kept].sort());
+    await s.sessions.close({ sessionId: byClock });
+    s.clock.time = 7 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 }); // archives it, and the live one stays
+    s.clock.time = 10 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 });
+    expect(existsSync(folderOf(byClock))).toBe(false);
+    expect(sessionIds(s)).toEqual([kept]);
+    expect(existsSync(join(folderOf(kept), '.env'))).toBe(true); // a live session's folder is not touched
+    // a plan that is sent and cancelled while it prepares: its folder is made first, with a file in it, and goes with the cancel
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const open = s.claude.open.bind(s.claude);
+    s.claude.open = async (args) => (await gate, open(args));
+    const sending = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, sending.session.id).at(-1)).toBe('agent:running')); // held at the agent: the folder is already there
+    expect(existsSync(folderOf(sending.session.id))).toBe(true);
+    writeFileSync(join(folderOf(sending.session.id), 'half-done.txt'), 'x');
+    const cancelling = s.sessions.cancelPreparation({ sessionId: sending.session.id });
+    release();
+    await cancelling;
+    expect(existsSync(folderOf(sending.session.id))).toBe(false);
+    expect(sessionIds(s)).toEqual([kept]);
+  });
+
+  test('never removes a folder it did not make: a scratch row that points outside sessions/scratch keeps its folder when it is deleted', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    const elsewhere = join(dir, 'elsewhere');
+    mkdirSync(elsewhere);
+    writeFileSync(join(elsewhere, 'mine.txt'), 'x');
+    s.db.update(schemaSessions).set({ folder: elsewhere }).where(eq(schemaSessions.id, session.id)).run();
+    await s.sessions.delete({ sessionId: session.id });
+    expect(existsSync(join(elsewhere, 'mine.txt'))).toBe(true);
+  });
+
   test('gets its title from the text generator after its first reply', async () => {
     const generator = new FakeTextGenerator();
     generator.answer = 'Reviewing a patch';

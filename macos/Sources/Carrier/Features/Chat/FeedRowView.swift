@@ -148,7 +148,7 @@ struct FeedRowView: View, Equatable {
                               detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host)), tint: cut.error == nil ? nil : .red, arrives: arrives)
         case .error(_, let text):
             ContextCutDivider(glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host), error: text).title, tint: .red,
-                              action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, arrives: arrives, rowState: state)
+                              action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, errorBlock: { AnyView(CodeBlockView(language: Copy.chatCodeOutput(), code: $0)) }, arrives: arrives, rowState: state)
         case .stopped:
             ContextCutDivider(glyph: .stopFilled, title: Copy.chatStoppedTurn(), tint: .orange,
                               action: offersWayOut ? CutAction(glyph: .playFilled, title: Copy.chatContinue(), run: actions.continueTurn) : nil, arrives: arrives)

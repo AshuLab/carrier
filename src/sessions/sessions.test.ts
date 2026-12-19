@@ -1,5 +1,5 @@
 import { chatInstructions } from './instructions.ts';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -2145,6 +2145,127 @@ test('a retry after the project was made does not make it twice', async () => {
   expect(git.calls.filter((call) => call.args[0] === 'init')).toHaveLength(1);
   expect(s.claude.opened.at(-1)).toMatchObject({ folder: join(projectsDir(), 'my-app') });
   expect(stepsOf(s, id).filter((step) => step.startsWith('project'))).toEqual(['project:running', 'project:done']);
+});
+
+// A plan for a scratch session (ADR 0105): the host makes a folder of its own when the first message is sent, and it is never a project.
+const scratchPlan = (extra: object = {}) => planFor({ workspace: { kind: 'scratch' as const }, ...extra });
+const scratchDir = () => join(dir, 'home', 'sessions', 'scratch');
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+describe('a scratch session', () => {
+  test('is given an empty folder with no git under sessions/scratch when the first message is sent, works there with no branch and no worktree, and the next one gets another', async () => {
+    const git = new FakeGit();
+    const s = { ...setup(undefined, { git }), git };
+    expect(existsSync(scratchDir())).toBe(false); // a plan that is never sent leaves nothing: it is no session, and nothing was made
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const folder = join(scratchDir(), session.id);
+    expect(session.id).toMatch(UUID_V4);
+    expect(stepsOf(s, session.id)).toEqual(['agent:running', 'agent:done', 'message:running']); // no clone, project, worktree or checkout
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
+    expect(readdirSync(folder)).toEqual([]); // empty, and so no .git
+    expect(s.claude.opened[0]).toMatchObject({ folder });
+    expect(rows('sessions')[0]).toMatchObject({ id: session.id, folder, scratch: 1, workspaceKind: 'folder', worktreeBranch: null, worktreePath: null });
+    expect(s.git.calls.filter((call) => call.args[0] === 'init' || call.args[0] === 'worktree' || call.args[0] === 'checkout')).toEqual([]);
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ id: session.id, folder, scratch: true, workspace: { kind: 'folder' } });
+
+    const other = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, other.session.id).at(-1)).toBe('message:running'));
+    expect(other.session.id).not.toBe(session.id);
+    expect(readdirSync(scratchDir()).sort()).toEqual([session.id, other.session.id].sort());
+    expect(s.claude.opened[1]).toMatchObject({ folder: join(scratchDir(), other.session.id) });
+  });
+
+  test('is never a project: projects.json stays as it was, and the preparation says nothing about a project it did not add', async () => {
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    const before = JSON.stringify({ projects: [{ path: work, origin: 'added' }] });
+    writeFileSync(join(dir, projectsFile), before);
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    await s.sessions.close({ sessionId: session.id });
+    expect(readFileSync(join(dir, projectsFile), 'utf8')).toBe(before);
+    expect((s.sessions.events({ sessionId: session.id, limit: 50 }).events as any[]).filter((e) => e.kind === 'notice')).toEqual([]);
+
+    const fresh = setup();
+    rmSync(join(dir, projectsFile));
+    const second = await fresh.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(fresh, second.session.id).at(-1)).toBe('message:running'));
+    expect(existsSync(join(dir, projectsFile))).toBe(false);
+  });
+
+  test('a retry after a failed agent goes on in the same folder and makes no second one', async () => {
+    const s = setup();
+    s.claude.refuseWith = 'claude is not logged in';
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(s.sessions.list({}).sessions[0]).toMatchObject({ state: 'idle', preparation: 'failed' }));
+    s.claude.refuseWith = undefined;
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
+    expect(s.claude.opened.at(-1)).toMatchObject({ folder: join(scratchDir(), session.id) });
+  });
+
+  test('a folder that cannot be made fails the preparation in words, before any agent starts, and a retry makes it once it can', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mkdirSync(join(dir, 'home', 'sessions'), { recursive: true });
+    writeFileSync(scratchDir(), 'in the way'); // a file where the folder of scratch sessions must be
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id)).toEqual(['project:failed:The scratch folder could not be made']));
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ state: 'idle', preparation: 'failed', live: false });
+    expect(s.claude.opened).toEqual([]);
+    rmSync(scratchDir());
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(readdirSync(scratchDir())).toEqual([session.id]);
+  });
+
+  test('shows the working, waiting and subagent states like any session', async () => {
+    const s = setup();
+    s.claude.setup = (conversation) => void (conversation.reply = () => {});
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    const conversation = s.claude.conversations[0]!;
+    expect(stateOf(s, session.id)).toBe('preparing');
+    conversation.emit({ kind: 'assistant', text: 'On it.' });
+    expect(stateOf(s, session.id)).toBe('working');
+    conversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', arg: 'ls', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
+    expect(stateOf(s, session.id)).toBe('waiting_approval');
+    s.sessions.answer({ sessionId: session.id, approvalId: 'a1', choiceId: 'allow' });
+    expect(stateOf(s, session.id)).toBe('working');
+    conversation.emit(task('slow', 'started'), { kind: 'turn_end', outcome: 'ok' });
+    expect(stateOf(s, session.id)).toBe('working'); // a subagent is still running
+    conversation.emit(task('slow', 'completed'), { kind: 'turn_start' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(stateOf(s, session.id)).toBe('idle');
+  });
+
+  test('takes the permission levels the plan chose, keeps them for the next open, and the sessions MCP with its tools pre-approved', async () => {
+    const { registry, extra } = withMcp();
+    const s = setup({ agents: { claude: { account: 'claude', model: 'haiku' } } }, extra);
+    s.claude.setup = (conversation) => {
+      offering(['model', ['haiku'], 'haiku'], ['mode', ['default', 'plan'], 'default'])(conversation);
+      conversation.reply = () => conversation.emit({ kind: 'assistant', text: 'ok' }, { kind: 'turn_end', outcome: 'ok' });
+    };
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ options: { mode: 'plan' } }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:done'));
+    expect(s.claude.opened[0]).toMatchObject({ options: { model: 'haiku', mode: 'plan' }, mcp: { serverName: 'carrier-sessions', tools: ['account_list'] } });
+    expect(registry.lookup(s.claude.opened[0]!.mcp!.token)).toMatchObject({ sessionId: session.id, capabilities: new Set(['read', 'act']) }); // no parent: it may act, as any session
+    expect(s.sessions.mcpView.snapshot(session.id)).toMatchObject({ id: session.id, folder: join(scratchDir(), session.id) }); // what `capabilities` tells it
+    expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, session.id)).get()!.options).toEqual({ model: 'haiku', mode: 'plan' });
+    await s.sessions.close({ sessionId: session.id });
+    await s.sessions.resume({ sessionId: session.id });
+    expect(s.claude.opened[1]).toMatchObject({ folder: realpathSync(join(scratchDir(), session.id)), options: { mode: 'plan' } }); // a wake reads the folder through checkFolder
+  });
+
+  test('gets its title from the text generator after its first reply', async () => {
+    const generator = new FakeTextGenerator();
+    generator.answer = 'Reviewing a patch';
+    const s = setup(undefined, { textGenerator: generator });
+    s.claude.setup = (conversation) => void (conversation.reply = () => conversation.emit({ kind: 'assistant', text: 'Looks fine.' }, { kind: 'turn_end', outcome: 'ok' }));
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ text: 'review this patch' }) });
+    await vi.waitFor(() => expect(storedTitle(s, session.id)).toEqual({ title: 'Reviewing a patch', titleSource: 'generated' }));
+  });
 });
 
 // A plan for a repository: the `clone` step (or `fetch`) comes first, then the rest as for a folder.

@@ -32,6 +32,27 @@ test('the worktree migration leaves every existing session a folder session', ()
   db.$client.close();
 });
 
+test('the scratch migration is additive: a database from before opens and its sessions read as not scratch', () => {
+  const before = join(dir, 'migrations');
+  cpSync(join(import.meta.dirname, 'migrations'), before, { recursive: true });
+  const journalPath = join(before, 'meta', '_journal.json');
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
+  const last = journal.entries.findIndex((entry) => entry.tag.includes('scratch'));
+  expect(last).toBeGreaterThan(0);
+  journal.entries = journal.entries.slice(0, last);
+  writeFileSync(journalPath, JSON.stringify(journal));
+  const file = join(dir, 'sessions.db');
+  const old = new Database(file);
+  migrate(drizzle(old), { migrationsFolder: before });
+  expect(old.prepare('select name from pragma_table_info(\'sessions\')').all()).not.toContainEqual({ name: 'scratch' });
+  old.prepare("insert into sessions (id, agent, harness, folder, createdAt, lastActiveAt) values ('s1', 'claude', 'claude', '/work', 1, 2)").run();
+  old.close();
+
+  const db = openSessionsDatabase(file);
+  expect(db.$client.prepare('select id, folder, scratch from sessions').get()).toEqual({ id: 's1', folder: '/work', scratch: 0 });
+  db.$client.close();
+});
+
 test('the sessions database is opened in WAL', () => {
   const db = openSessionsDatabase(join(dir, 'sessions.db'));
   expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal');

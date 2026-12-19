@@ -76,13 +76,13 @@ private func realOfNearest(_ path: String) -> String {
 /// Carrier's own folders under `carrierFolder`; `real` resolves the symlinks of this Mac's disk first (the check of a folder that is on it), else the paths are only tidied.
 private func ownCarrierFolders(carrierFolder: String, real: Bool = true) -> [(name: String, path: String)] {
     let places = CarrierPlaces(folder: real ? realOfNearest(carrierFolder) : (carrierFolder as NSString).standardizingPath)
-    return [places.engine, places.sessionsState, places.sessionsLogs, places.sessionsWorktrees, places.sessionsPending, places.sessionsData].map { own in
+    return [places.engine, places.sessionsState, places.sessionsLogs, places.sessionsWorktrees, places.sessionsScratch, places.sessionsPending, places.sessionsData].map { own in
         (name: String(own.dropFirst(places.folder.count + 1)), path: own)
     }
 }
 
 /// Why `folder` cannot be the projects folder, in words; nil when it can. The host's own rule (src/sessions/folder.ts): an absolute path
-/// that is not the Carrier folder's `engine` or the sessions service's own `state`, `logs`, `worktrees`, `pending` or `data`, or inside one. `carrierFolder` is the host's, and the paths are
+/// that is not the Carrier folder's `engine` or the sessions service's own `state`, `logs`, `worktrees`, `scratch`, `pending` or `data`, or inside one. `carrierFolder` is the host's, and the paths are
 /// compared as written, tidied of `.` and `..` and with no disk read: the host resolves symlinks when it is asked to clone or make something there, and refuses the same way.
 public func projectsFolderRefusal(_ folder: String, carrierFolder: String) -> Refusal? {
     guard folder.hasPrefix("/") else { return Refusal(code: "folder.projectsNotAbsolute", text: "The projects folder must be an absolute path") }
@@ -152,7 +152,7 @@ public func projectFolderRefusal(_ folder: String, carrierFolder: String) -> Ref
     return nil
 }
 
-/// Why a folder cannot be a project by where it is, in words; nil when it can: it is not an absolute path, or it is Carrier's own `engine`, `state`, `logs`, `worktrees`, `pending` or `data` folder under the host's
+/// Why a folder cannot be a project by where it is, in words; nil when it can: it is not an absolute path, or it is Carrier's own `engine`, `state`, `logs`, `worktrees`, `scratch`, `pending` or `data` folder under the host's
 /// `carrierFolder`, or inside one. Compared as written with no disk read; the host's `workspace` says the rest (that it is there, a folder, readable, a worktree linked to another project).
 public func projectPlaceRefusal(_ folder: String, carrierFolder: String) -> Refusal? {
     guard folder.hasPrefix("/") else { return Refusal(code: "folder.notAbsolute", text: "The folder must be an absolute path") }

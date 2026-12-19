@@ -555,6 +555,7 @@
   "text.session.step.interrupted": "Carrier se detuvo mientras se ejecutaba este paso",
   "text.session.step.messageNotDelivered": "No se pudo entregar el mensaje al agente",
   "text.session.step.projectNotMade": "No se pudo crear el proyecto",
+  "text.session.step.scratchFolderNotMade": "No se pudo crear la carpeta del borrador",
   "text.session.step.worktreeNotBack": "No se pudo recuperar el worktree",
   "text.session.switchAgent.archived": "Esta sesión está archivada; restáurala primero y luego cambia su agente",
   "text.session.switchAgent.archivedMeanwhile": "Esta sesión se archivó mientras tanto; restáurala primero y luego cambia su agente",

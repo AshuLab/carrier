@@ -555,6 +555,7 @@
   "text.session.step.interrupted": "Carrier stopped while this step was running",
   "text.session.step.messageNotDelivered": "The message could not be delivered to the agent",
   "text.session.step.projectNotMade": "The project could not be made",
+  "text.session.step.scratchFolderNotMade": "The scratch folder could not be made",
   "text.session.step.worktreeNotBack": "The worktree could not be brought back",
   "text.session.switchAgent.archived": "This session is archived; restore it first, then switch its agent",
   "text.session.switchAgent.archivedMeanwhile": "This session was archived meanwhile; restore it first, then switch its agent",

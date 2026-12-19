@@ -1482,6 +1482,25 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(draft.inScratch == false && draft.folder == "/w/api")
 }
 
+@MainActor @Test func askingInANewSessionFromAScratchSessionStartsScratchNotItsFolderAndFromAProjectSessionItsFolder() async {
+    let (rig, draft) = await scratchDraft(offering: [thisMac])
+    rig.chats[thisMac]?.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branches: [])
+    let when = Date(timeIntervalSince1970: 0)
+    let scratch = SessionRow(id: "s", title: "t", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: when, folder: "/home/sessions/scratch/s", scratch: true)
+    #expect(draft.start(askingAbout: scratch))
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch && draft.folder == nil)
+    let project = SessionRow(id: "p", title: "t", workspace: "api", agent: "claude", state: .idle, updatedAt: when, folder: "/w/api")
+    #expect(draft.start(askingAbout: project))
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch == false && draft.folder == "/w/api")
+    // a host that does not offer scratch any more is no way in
+    rig.scratch = []
+    #expect(draft.start(askingAbout: scratch) == false)
+}
+
 @MainActor @Test func aCancelledScratchPlanIsKeptWhenTheHostsOffersLoadAfterTheDraft() async {
     let (rig, draft) = await scratchDraft(offering: [])
     draft.restore(SessionPlan(agent: "claude", workspace: .scratch, text: "again"))

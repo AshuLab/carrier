@@ -227,7 +227,8 @@ import SwiftUI
     /// of the session in its text, so the new one can read the old one if it needs to (it reads no session that was not named, ADR 0089).
     @MainActor func startNewSession(quoting words: String, from key: SessionKey) {
         guard let row = hostRows[key.host]?.first(where: { $0.key == key }) else { return }
-        startNewSession(in: row.base, host: key.host, branch: row.branch)
+        guard newSession.start(askingAbout: row) else { return }
+        shell.selection = .newSession
         newSession.quote = words
         let reference = MessageReference.session(key.id, token: referenceToken(name: row.title, target: key.id, among: newSession.pickedReferences))
         newSession.pickedReferences = newSession.pickedReferences.filter { $0.token != reference.token } + [reference]

@@ -30,7 +30,7 @@ public struct ProjectIcon: View {
         scratch: Bool = false,
         side: CGFloat = ProjectIcon.size
     ) {
-        self.initials = initials
+        self.initials = scratch ? "" : initials
         self.color = color
         self.mark = scratch ? Self.scratchMark : mark
         self.image = scratch ? nil : image
@@ -62,11 +62,16 @@ public struct ProjectIcon: View {
 
     public var body: some View {
         // glass tinted with the colour while the row is active, clear glass (a quiet fill with Glass off) while it is not
-        Avatar(size: AvatarSize(side), shape: .tile, fill: .glass(Self.tint(color, scratch: scratch, hasImage: image != nil, active: active))) { _ in face }
+        Avatar(size: AvatarSize(side), shape: .tile, fill: Self.fill(color, scratch: scratch, hasImage: image != nil, active: active)) { _ in face }
             .overlay { if scratch { outline } }
             .animation(.easeOut(duration: 0.15), value: active)
             .overlay { if working || finished { WorkingRing(finished: finished && working == false, background: background).transition(.opacity) } }
             .animation(.easeOut(duration: 0.3), value: finished)
+    }
+
+    /// The avatar's fill: glass tinted by `tint`, so a scratch tile never gets the project's `color`.
+    static func fill(_ color: Color, scratch: Bool, hasImage: Bool, active: Bool) -> AvatarFill {
+        .glass(tint(color, scratch: scratch, hasImage: hasImage, active: active))
     }
 
     /// The colour the glass is tinted with: the project's while the row is active and the tile has no picture; a scratch tile's is the neutral grey, whatever

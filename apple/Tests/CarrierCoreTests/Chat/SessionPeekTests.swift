@@ -22,7 +22,7 @@ import Testing
 }
 
 
-// the card draws the scratch tile for a scratch session, from the row's flag
+// the peek copies the row's scratch flag, which the card's tile reads
 @Test func aScratchSessionsPeekCarriesTheFlagOfItsRow() {
     let now = Date(timeIntervalSince1970: 1_000_000)
     let scratch = SessionRow(id: "s1", title: "Review", workspace: "Scratch", agent: "claude", state: .idle, updatedAt: now, scratch: true)

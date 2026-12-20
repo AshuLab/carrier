@@ -19224,6 +19224,42 @@ public enum Copy {
         String(localized: "phoneChatMenu", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneBackgroundSubagents(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundSubagents", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundRuns(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundRuns", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundCreated(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundCreated", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundProcesses(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundProcesses", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundRunning(title: String, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundRunning \(title) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundNothingRunning(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundNothingRunning \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundStarted(project: String, ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundStarted \(project) \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundStartedAlone(ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundStartedAlone \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundSubagentLine(type: String, words: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundSubagentLine \(type) \(words)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneInfoIdle(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneInfoIdle \(time)", bundle: bundle ?? carrierResources, locale: locale)
     }

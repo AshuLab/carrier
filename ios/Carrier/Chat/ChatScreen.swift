@@ -11,6 +11,8 @@ struct ChatScreen: View {
     let list: SessionsList
     @State private var made: MadeOnce<ConversationModel>
     @State private var choosingAgent = false
+    /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
+    @State private var openedFixtureBackground = false
     /// The height of the conversation's pane, for the card over the message box to leave the box room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
     /// The height of the whole screen of the chat, under what covers it included (`chatHeight`).
@@ -18,6 +20,8 @@ struct ChatScreen: View {
     @State private var cancelled: CancelledPlan?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openStep) private var openStep
+    @Environment(\.openBackground) private var openBackground
+    @Environment(\.openSubagent) private var openSubagent
 
     /// The plan a cancelled preparation gave back, for the draft that opens over this screen.
     struct CancelledPlan: Identifiable {
@@ -108,10 +112,24 @@ struct ChatScreen: View {
         }
     }
 
+    /// Fixture mode's `--fixture-bg-page <subagents|runs|created|processes>` and `--fixture-bg-subagent <title>`: the page, and the subagent's view over it, as the taps on the capsule and on the row would open them.
+    private func openFixtureBackground() async {
+        guard openedFixtureBackground == false, let page = servers.script.bgPage.flatMap(BackgroundKind.init(rawValue:)) ?? (servers.script.bgSubagent == nil ? nil : .subagents) else { return }
+        openedFixtureBackground = true
+        while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .milliseconds(600))
+        guard Task.isCancelled == false else { return }
+        openBackground(BackgroundRoute(model: model, kind: page, levels: 1))
+        guard let title = servers.script.bgSubagent, let subagent = model.subagents.subagents.first(where: { $0.name == title }) else { return }
+        try? await Task.sleep(for: .milliseconds(600))
+        openSubagent(SubagentRoute(model: model, call: subagent.id, levels: 2))
+    }
+
     /// Fixture mode's `--fixture-say <words>`: writes the message and sends it as a person would, a moment after the session is read, with no tapping; `--fixture-answer <choice label>` answers the approval the same way.
     private func playFixture() async {
         guard servers.fixtureMode else { return }
         if let name = StepFixture.current?.detail { await openFixtureStep(name) }
+        await openFixtureBackground()
         if let words = servers.script.chatSay {
             while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
             try? await Task.sleep(for: .milliseconds(servers.script.chatSayDelay))

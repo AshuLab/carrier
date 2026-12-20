@@ -79,6 +79,13 @@ struct SessionRowView: View {
                 placeView(place)
             }
             if let host { HostPill(icon: HostGlyph(icon: host.icon, size: 10), name: host.name, answering: host.notAnswering == false).layoutPriority(2) }
+            // the still mark of the background processes (never a spinner: a process is no work of the model), with their names where there is room and else their count
+            if row.processes.isEmpty == false {
+                ViewThatFits(in: .horizontal) {
+                    SessionProcessMark(count: row.processes.count, names: row.processNames()).fixedSize(horizontal: true, vertical: false)
+                    SessionProcessMark(count: row.processes.count).fixedSize(horizontal: true, vertical: false)
+                }
+            }
         }
         .scaledFont(12).foregroundStyle(.secondary)
     }

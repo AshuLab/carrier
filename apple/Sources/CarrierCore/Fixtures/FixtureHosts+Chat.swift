@@ -83,6 +83,10 @@ final class FixtureChats: @unchecked Sendable {
             } else if long != nil, let kind = listed["fixtureApproval"] as? String {
                 // idle, and a moment after it is read the agent asks (`fixtureApprovalAfter` seconds, 2 by default): the approval of a long conversation arrives while it is open
                 askLater(of: id, kind, after: Self.seconds(listed["fixtureApprovalAfter"]) ?? 2)
+            } else if let work = listed["fixtureWork"] as? String, work.hasPrefix("bg") {
+                // the background work (`FixtureConversation.background`): subagents that run are the work of an open turn, and the turn stays open while the session works
+                chat.events = FixtureConversation.background(work, now: Self.now())
+                chat.turn = listed["state"] as? String == "working"
             } else if let work = listed["fixtureWork"] as? String {
                 // the agent's work (`FixtureConversation.work`); `live` goes on in front of whoever reads it
                 chat.events = FixtureConversation.work(work, now: Self.now())
@@ -199,11 +203,12 @@ final class FixtureChats: @unchecked Sendable {
 
     /// The reply to a request of a conversation; nil for any other request.
     func reply(_ command: String, id requested: Int, request: [String: Any]) -> String? {
-        guard ["events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation"].contains(command) else { return nil }
+        guard ["events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask"].contains(command) else { return nil }
         guard let id = request["sessionId"] as? String, let listed = session(id) else { return FixtureNewSession.refused(requested, "session.unknown", "There is no such session") }
         switch command {
         case "events": return events(requested, id, listed, request)
         case "send": return send(requested, id, listed, request["text"] as? String ?? "")
+        case "stopTask": return stopTask(requested, id, listed, request["taskId"] as? String ?? "")
         case "interrupt":
             let was = lock.withLock { () -> Bool in
                 guard var held = chats[id], held.turn else { return false }
@@ -255,6 +260,7 @@ final class FixtureChats: @unchecked Sendable {
         var summary: [String: Any] = ["state": listed["state"] as? String ?? "idle", "turn": held.turn || held.preparation != nil, "agent": agent, "live": listed["live"] as? Bool ?? true, "archived": listed["archived"] as? Bool ?? false, "title": listed["title"] as? String ?? ""]
         if let folder = listed["folder"] as? String { summary["folder"] = folder }
         if let parent = listed["parentSessionId"] as? String { summary["parentSessionId"] = parent }
+        if let background = listed["background"] { summary["background"] = background }
         if let preparation = held.preparation { summary["preparation"] = preparation }
         var reply: [String: Any] = [
             "events": page, "cursor": page.last.map(eventId) ?? after, "more": more, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": held.stream ?? ""] as [String: Any],
@@ -262,6 +268,33 @@ final class FixtureChats: @unchecked Sendable {
         ]
         if let progress = held.progress, held.preparation == "running" { reply["progress"] = progress }
         return FixtureNewSession.line(requested, reply)
+    }
+
+    /// `stopTask`: a process the session waits for goes from its row and leaves its `process` event, stopped; a subagent that runs says `stopped` in a `task` event; anything else is not running.
+    private func stopTask(_ requested: Int, _ id: String, _ listed: [String: Any], _ task: String) -> String {
+        let tasks = listed["background"] as? [[String: Any]] ?? []
+        if let process = tasks.first(where: { $0["id"] as? String == task }) {
+            update(id, ["background": tasks.filter { $0["id"] as? String != task }])
+            lock.withLock {
+                guard var held = chats[id] else { return }
+                let started = process["startedAt"] as? Int ?? Self.now()
+                held.events.append(Self.event(held.events, ["kind": "process", "taskId": task, "state": "stopped", "taskType": process["kind"] as? String ?? "local_bash", "text": process["description"] as? String ?? "", "ms": Self.now() - started]))
+                chats[id] = held
+            }
+            told(id)
+            return FixtureNewSession.line(requested, [String: Any]())
+        }
+        let stopped = lock.withLock { () -> Bool in
+            guard var held = chats[id], let start = held.events.first(where: { $0["kind"] as? String == "task" && $0["taskId"] as? String == task && $0["state"] as? String == "started" }),
+                held.events.contains(where: { $0["kind"] as? String == "task" && $0["taskId"] as? String == task && ["completed", "failed", "stopped"].contains($0["state"] as? String ?? "") }) == false
+            else { return false }
+            held.events.append(Self.event(held.events, ["kind": "task", "callId": start["callId"] as Any, "taskId": task, "state": "stopped"]))
+            chats[id] = held
+            return true
+        }
+        guard stopped else { return FixtureNewSession.refused(requested, "session.task.notRunning", "That task is not running") }
+        told(id)
+        return FixtureNewSession.line(requested, [String: Any]())
     }
 
     private func send(_ requested: Int, _ id: String, _ listed: [String: Any], _ text: String) -> String {

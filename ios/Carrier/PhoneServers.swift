@@ -99,6 +99,10 @@ struct FixtureScript {
     private(set) var send = false
     /// `--fixture-session <title>` opens the chat of the session with that title, `--fixture-say <words>` writes a message in it and sends it (after `--fixture-say-delay <ms>`, 500 by default) and `--fixture-agent-sheet` opens the agent sheet, with no tapping.
     private(set) var session: String?
+    /// `--fixture-bg <subagents|processes|runs|created|four|ended>` opens the chat of the fixture session "Background: <state>" (what `FixtureConversation.background` and `hosts.json` give it), `--fixture-bg-page <subagents|runs|created|processes>` goes on into that page
+    /// and `--fixture-bg-subagent <title>` into the view of the subagent with that title (over its page), with no tapping.
+    private(set) var bgPage: String?
+    private(set) var bgSubagent: String?
     /// `--fixture-run <title>` goes on, from `--fixture-session`'s chat, into the provider run of that session with that title.
     private(set) var run: String?
     private(set) var chatSay: String?
@@ -145,7 +149,9 @@ struct FixtureScript {
         text = value("--fixture-text")
         worktree = arguments.contains("--fixture-worktree")
         send = arguments.contains("--fixture-send")
-        session = value("--fixture-session")
+        session = value("--fixture-session") ?? value("--fixture-bg").map { "Background: \($0)" }
+        bgPage = value("--fixture-bg-page")
+        bgSubagent = value("--fixture-bg-subagent")
         run = value("--fixture-run")
         chatSay = value("--fixture-say")
         chatSayDelay = value("--fixture-say-delay").flatMap(Int.init) ?? 500

@@ -10,6 +10,9 @@ The remote connection of this Mac (the one other devices connect to) is brought 
 
 ### Changed
 
+- Carrier for iPhone, chat: the subagents, provider runs, sessions it created and background processes of a chat show as one glass capsule in the bar, a segment for each kind that exists, with the arc of light round it while something runs and the icon alone, grey, when only ended ones are left.
+  Each segment opens its own page with what runs (Stop and Stop all) and what ended (Clear), and a subagent opens read only over the conversation, as on the Mac.
+  The Sessions row shows the Mac's still mark of the background processes.
 - Carrier for iPhone, Sessions: one list grouped by state (Pinned, Needs you, Working, Unread, Earlier, newest first) with no headers per server or project, and a row that says its state in a pill at the right (Needs you, Working with how long, Done while unread) and nothing on the avatar.
   Search and the filter share a glass pill at the top (the filter is a menu of Server, Agent and State), search remembers the last five searches, and Snoozed and Archive are a card at the foot of the list that open pages with their own search, grouped by the day a session comes back and by when it was archived.
   The sort and the filter sheet are gone.

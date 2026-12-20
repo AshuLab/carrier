@@ -75,6 +75,34 @@ For example, `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture --fix
 In `hosts.json` a session's `fixtureTurn` (seconds a `working` session stays working after its first read, 3 by default), `preparation` (`running` or `failed`) and `fixtureDeleteAfter` (seconds until the host deletes it) and `fixtureApproval` (`permission`, `question`, `plan` or `subagent`, a provider run, which also needs a `parentSessionId`: it is left out of the list and its parent's `children` say it needs the person until it is answered; the session waits for the answer, `FixtureApprovals`, and goes on when `answer` gets it) play these states; the host side is `FixtureHosts+Chat.swift` (`FixtureChats`), which answers `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation` and pushes the change notice to a `subscribe` that lists the session.
 `CARRIER_SESSION_CACHE=<folder>` turns the session cache on in fixture mode (off by default there).
 
+## Background work
+
+What a chat launches shows as one Liquid Glass capsule in the bar, between the title and the `…` (`Chat/Background/BackgroundCapsuleView.swift`, in `ChatHeader`), with a segment for each kind that exists, in the Mac's order and with its icons: Subagents (robot), Provider runs (cpu), Sessions it created (messages) and Processes (terminal), a hairline between them.
+`CarrierCore`'s `BackgroundCapsule` decides which show, from the lists the Mac's header reads (`ConversationModel.subagents` and `processesCard`, and `HandedOverLists` of the host's sessions): the subagents and the processes while any runs or any ended, the runs and the created sessions only while one runs; with none of them there is no capsule and the bar is as it was.
+The title is left-aligned in the room the capsule leaves, and with four segments it is gone (the info card has it).
+The phone is quieter than the Mac on purpose.
+A segment that has something running draws its icon in the accent and the number that run, and the arc of light turns round the capsule's border (`GlowEdge`, still with Reduce Motion); nothing spins inside it.
+One with nothing running and something ended is its icon alone, grey and still, with no number, no check and no red dot: it is the way into the page, where what ended is read.
+Each segment is its own button, labelled as the Mac's (`CapsuleSegment.spoken`), and pushes its own page.
+
+A page (`BackgroundPageScreen`, a `BackgroundRoute` on the Sessions stack over the chat, not a popover) has the kind's name as a large title and "<chat> · N running" (or "nothing running") under it (`BackgroundPage.subtitle`).
+"Running · N" comes first, with Stop all at its end when more than one can be stopped, the rows tinted and each with a Stop that is always there (a phone has no hover); "Finished · N" ("Ended · N" for processes) follows, dimmed, the last to end first, with Clear.
+It reads the conversation live: when the last one that ran ends the page stays, the row goes down to Finished and the running line goes, and a page with nothing left goes back to the chat.
+Stop and Clear are the Mac's actions (`stopTask`, `stopSubagents`, `stopProcesses`, `clearFinishedSubagents`, `clearEndedProcesses`); a subagent whose host gave no `taskId` has no Stop.
+- Subagents: two lines, the title over "<type> · <what it does>" (or Failed, Stopped, "N steps" once finished, `Subagent.pageLine`), the timer (live while it runs, then how long it took and how long ago) and a lead mark (a still violet dot while it runs, a check, a red triangle, a stop square). A tap opens that subagent.
+- Processes: the command in monospace cut in the middle over "<project> · started 3 min ago" (`BackgroundTask.startedLine`) or, once ended, how it ended and how long it took; the rows open nothing.
+- Provider runs and Sessions: the agent's mark, the task, the agent's name and the state as a pill (Needs you, Working, Done); a tap opens that session over the conversation, as `WaitingRuns` opens a run. There is no Stop or Clear: the state is the host's.
+
+A subagent's view (`SubagentScreen`, a `SubagentRoute` over its page) is the Mac's, read only: the brief it was given, its steps drawn as the chat's runs are (`ChatToolGroupView`), what it said and what it returned, and in the place of the box "Subagent work is read-only" with Back to chat, which takes the page and the view off the stack (`popScreens`).
+Its capsule starts with how it stands (Running with its timer, Finished · 51 s) and, while it runs and the host can stop it, ends with Stop, which stops that subagent and nothing else; what it launched itself is in the capsule's own segments, one level deep.
+While it is open the conversation reads as the subagent's (`ConversationModel.show(subagent:)`, given back when the view goes), so the lists under it are the subagent's.
+
+The Sessions row shows a still mark of the background processes (`SessionProcessMark`, in `CarrierUI`, shared with the Mac) at the end of its second line: the terminal glyph and the number, or their names where there is room.
+A process never makes a session working and subagents are not listed; the state pill says Working whenever any model works, the main agent or a subagent.
+
+Fixtures: the sessions "Background: subagents|processes|runs|created|four|ended" (`fixtureWork: bg...` in `hosts.json`, `FixtureConversation.background`) hold a state each; `--fixture-bg <state>` opens one, `--fixture-bg-page <subagents|runs|created|processes>` goes on into that page and `--fixture-bg-subagent <title>` into that subagent's view.
+The fixture host answers `stopTask` for a subagent and for a process, so Stop can be walked (`CarrierUITests/BackgroundTests`).
+
 ## Step detail
 
 `Carrier/Chat/Step/`: "See all" on a step pushes `StepDetailScreen` on the Sessions stack, above the chat (`StepRoute`, `navigationDestination(for:)` in `SessionsScreen`, reached through the `openStep` environment value like `openSession`), so going back leaves the feed where it was with the same rows open (`FeedOpened` and the offset belong to the chat, which stays in the stack).

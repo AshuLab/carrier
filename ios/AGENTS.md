@@ -11,7 +11,7 @@ Reduce Motion: the app's own movement goes through `Motion.swift` (`smoothly(_:v
 
 Read the doc of the area before you change it, and update it in the same change.
 
-- [The chat](../docs/ios/chat.md): the screen, the footer, the approvals, the feed (its layout, its measuring, its fixtures) and a step's whole output.
+- [The chat](../docs/ios/chat.md): the screen, the footer, the approvals, the feed (its layout, its measuring, its fixtures), a step's whole output and the background work (the bar's capsule, its pages, a subagent's view).
 - [Servers, onboarding and the lock](../docs/ios/servers.md): the tab bar and its four tabs, adding a server, the Servers tab, Face ID.
 - [Fixture mode](../docs/ios/fixture-mode.md): `--fixture` and the arguments that open a screen or a state with no tapping; the chat's own are in the chat's doc.
 - [TestFlight](../docs/ios/testflight.md): what a build needs and how it is made.
@@ -43,6 +43,7 @@ A server that wants a token or speaks another protocol is never "not answering":
 
 ## UI tests
 
+`CarrierUITests/BackgroundTests.swift` taps the background work (the capsule, its pages, Stop all and Clear, a subagent and Back to chat, a process's Stop, a run that needs you).
 `CarrierUITests/FeedTests.swift` launches the app in fixture mode (about 2 minutes for all) and taps the feed: the pill to the end, the status bar to the top, a scrolled-up feed that stays while an answer streams, Copy by long press and under an answer, a link, a text selection, Continue, Try again, an approval arriving in a long conversation a waiting run's card, a run and a step opening in place, See all with its search and the way back, the box sending while a turn is open, the `+` menu (with Files) and a picture taken out with its cross, a session whose server does not answer, an approval's choices at the largest text size, the lock cover in landscape, the feed turning with the phone, and the finger-sized targets.
 It finds what it taps by its label as VoiceOver does; the one identifier is the feed's own (`feed`).
 It has its own shared scheme, `CarrierUITests`, so `xcodebuild -scheme Carrier` and `apple/scripts/test-ios.sh` (which builds the first scheme of the project) neither build nor run it.
@@ -72,7 +73,7 @@ Shut down the device you booted when you finish, and delete `ios/.build` (gitign
 
 ## Tree
 
-- `Carrier/`: the app's sources (`Onboarding/`, `Shell/` (the tabs' shell: `RootShell`, `FloatingTabBar`, `ProjectsScreen`, `SettingsScreen`, `ShellActions`), `Servers/`, `Lock/`, `Sessions/`, `Chat/`, `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Servers tab's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Shell/` (the tabs' shell: `RootShell`, `FloatingTabBar`, `ProjectsScreen`, `SettingsScreen`, `ShellActions`), `Servers/`, `Lock/`, `Sessions/`, `Chat/` (`Chat/Background/`: the capsule, its pages and a subagent's view), `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Servers tab's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - `CarrierUITests/` (a synchronized folder too) and `Carrier.xcodeproj/xcshareddata/xcschemes/CarrierUITests.xcscheme`: the UI tests and their scheme.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

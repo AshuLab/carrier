@@ -58,6 +58,9 @@ struct SessionsScreen: View {
         NavigationStack(path: $path) { screen.tabBarRoot(.sessions) }
             .environment(\.openSession, { path.append($0) })
             .environment(\.openStep, { path.append($0) })
+            .environment(\.openBackground, { path.append($0) })
+            .environment(\.openSubagent, { path.append($0) })
+            .environment(\.popScreens, { path.removeLast(min($0, path.count)) })
             .task { await openFixtureSession() }
     }
 
@@ -78,6 +81,8 @@ struct SessionsScreen: View {
         }
         .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list) }
         .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0) }
+        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list) }
+        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list) }
         .navigationDestination(for: Folder.self) { folder in
             switch folder {
             case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })

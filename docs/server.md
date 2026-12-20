@@ -19,7 +19,7 @@ The words are in [the glossary](glossary/server.md), the decisions in [0068](adr
 | It inside your own supervisor | `carrier server --listen …` in the foreground | What your supervisor does |
 
 - `start` runs it detached from your shell and returns when it listens. `stop` ends it.
-- `install` is macOS only (it writes a launchd job, `~/Library/LaunchAgents/dev.ashulab.carrier.server.plist`, with no administrator needed) and starts the server as it loads it. It starts at every login and again after a crash, and `stop` ends it for good until the next login or a `start`, which loads the job again. `uninstall` removes the job and ends the server. Run `install` again with `--listen` to change where it listens; without it, it keeps where it was.
+- `install` is macOS only (it writes a launchd job, `~/Library/LaunchAgents/dev.ashulab.carrier.server.plist`, with no administrator needed) and starts the server as it loads it. It starts at every login and again after a crash, and `stop` ends it for good until the next login or a `start`, which writes the job again for the `carrier` that runs it and loads it (so a job an older app installed follows the app's new engine). `uninstall` removes the job and ends the server. Run `install` again with `--listen` to change where it listens; without it, it keeps where it was.
 - The job runs the `carrier` it was installed from, with the `CARRIER_HOME` it was installed with: install it again if `carrier` moves (a Homebrew upgrade can change its path).
 - In the app, Settings › Server has the same two things as switches: *Allow other devices to connect* (`start` and `stop`) and *Keep the server running* (`install` and `uninstall`).
 

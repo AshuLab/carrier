@@ -24698,13 +24698,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asks your shell where node and the PATH are. Use it after installing a tool while the app was open"
+            "value": "Asks your shell for the PATH. Use it after installing a tool while the app was open"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le pregunta a tu shell dónde están node y el PATH. Úsalo después de instalar una herramienta con la app abierta"
+            "value": "Le pregunta a tu shell por el PATH. Úsalo después de instalar una herramienta con la app abierta"
           }
         }
       }
@@ -43879,40 +43879,6 @@
         }
       }
     },
-    "onboardingDetailNodeNeeded %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runs Carrier. Version %1$lld or newer. With nvm: nvm install %1$lld."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ejecuta Carrier. Versión %1$lld o posterior. Con nvm: nvm install %1$lld."
-          }
-        }
-      }
-    },
-    "onboardingDetailNodeTooOld %@ %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %1$@ is too old: %2$lld or newer is needed. With nvm: nvm install %2$lld."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La versión %1$@ es demasiado antigua: hace falta la %2$lld o posterior. Con nvm: nvm install %2$lld."
-          }
-        }
-      }
-    },
     "onboardingDetailNotFound": {
       "extractionState": "manual",
       "localizations": {
@@ -44236,23 +44202,6 @@
         }
       }
     },
-    "onboardingMissingName.node %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js %1$lld or newer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js %1$lld o posterior"
-          }
-        }
-      }
-    },
     "onboardingMoreServersDetail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -44283,23 +44232,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añade más servidores después."
-          }
-        }
-      }
-    },
-    "onboardingNodeDownload": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download Node.js"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descargar Node.js"
           }
         }
       }
@@ -44678,23 +44610,6 @@
         }
       }
     },
-    "onboardingToolName.node": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js"
-          }
-        }
-      }
-    },
     "onboardingToolState.missing": {
       "extractionState": "manual",
       "localizations": {
@@ -44763,36 +44678,19 @@
         }
       }
     },
-    "onboardingToolState.tooOld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Too old"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demasiado antiguo"
-          }
-        }
-      }
-    },
     "onboardingToolsLead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier uses what you already have installed: Node.js, git and one agent are needed to start a session."
+            "value": "Carrier uses what you already have installed: git and one agent are needed to start a session."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier usa lo que ya tienes instalado: para iniciar una sesión hacen falta Node.js, git y un agente."
+            "value": "Carrier usa lo que ya tienes instalado: para iniciar una sesión hacen falta git y un agente."
           }
         }
       }
@@ -67037,23 +66935,6 @@
         }
       }
     },
-    "serverProgramsSummary": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI"
-          }
-        }
-      }
-    },
     "serverShareCopied": {
       "extractionState": "manual",
       "localizations": {
@@ -67162,13 +67043,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier or Node.js was not found. Fix it under Programs, below."
+            "value": "carrier (or the Node.js your own carrier needs) was not found. Fix it under Programs, below."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró carrier o Node.js. Arréglalo en Programas, más abajo."
+            "value": "No se encontró carrier (ni el Node.js que necesita tu propio carrier). Arréglalo en Programas, más abajo."
           }
         }
       }
@@ -74015,13 +73896,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looks for carrier and node again"
+            "value": "Looks for carrier and the PATH again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelve a buscar carrier y node"
+            "value": "Vuelve a buscar carrier y el PATH"
           }
         }
       }
@@ -74032,13 +73913,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What runs it"
+            "value": "Only for a carrier of yours that is a .ts or .js file"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que lo ejecuta"
+            "value": "Solo para un carrier tuyo que sea un archivo .ts o .js"
           }
         }
       }
@@ -74338,13 +74219,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI and PATH"
+            "value": "carrier, git, GitHub CLI and PATH"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI y PATH"
+            "value": "carrier, git, GitHub CLI y PATH"
           }
         }
       }

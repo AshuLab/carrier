@@ -114,12 +114,6 @@ export async function installAgent(spec: AgentSpec, { directory = agentDirectory
   await run(['bootstrap', domain(uid), file]);
 }
 
-/** Loads the job that is already installed (starting the server) and does nothing to its file. */
-export async function loadAgent({ directory = agentDirectory(), uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {}): Promise<void> {
-  await run(['bootout', `${domain(uid)}/${agentLabel}`]).catch(() => {});
-  await run(['bootstrap', domain(uid), plistPath(directory)]);
-}
-
 /** Unloads the job, which ends the server it started, and deletes its file; nothing to do for one that is not there. */
 export async function uninstallAgent({ directory = agentDirectory(), uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {}): Promise<boolean> {
   const file = plistPath(directory);

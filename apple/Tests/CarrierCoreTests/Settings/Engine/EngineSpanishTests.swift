@@ -18,7 +18,7 @@ private func programs(
 }
 
 private func rows(_ programs: EnginePrograms = programs()) -> [EngineRow] {
-    programRows(programs, bundle: b, locale: l)
+    [carrierProgramRow(programs, bundle: b, locale: l), nodeProgramRow(programs, bundle: b, locale: l), pathEnvironmentRow(programs.setup, bundle: b, locale: l)]
 }
 
 @Test func theEnginePageSaysItsGroupsAndTheStartingRowsInSpanish() {

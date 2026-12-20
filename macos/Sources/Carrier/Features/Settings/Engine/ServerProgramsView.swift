@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Server › Programs sub-page: `carrier` (with `Use another…`), Onboarding-style rows for `Node.js`, `git`, and `GitHub CLI`,
+/// The Server › Programs sub-page: `carrier` (with `Use another…`), `node` while that `carrier` is a script that runs under it, Onboarding-style rows for `git` and `GitHub CLI`,
 /// `Check again`, and `PATH` under Environment.
 struct ServerProgramsView: View {
     @ObservedObject var setup: SetupController
@@ -18,6 +18,7 @@ struct ServerProgramsView: View {
             setup: setup.settings, nodeVersion: versions?.node, carrierRuns: setup.carrierRuns, versionsRead: versions != nil
         )
         let carrierRow = carrierProgramRow(programs)
+        let nodeRow = nodeProgramRow(programs)
         let pathRow = pathEnvironmentRow(setup.settings)
 
         SettingsGroup(id: "programs", title: Copy.engineGroupPrograms()) {
@@ -31,6 +32,20 @@ struct ServerProgramsView: View {
                     )
                     .lineLimit(1).fixedSize()
                     CarrierChoice(setup: setup, offersDefault: carrierRow.offersDefault)
+                }
+            }
+            if setup.carrier.map(carrierNeedsNode) == true {
+                SettingsTabRow(
+                    id: nodeRow.id.rawValue, title: nodeRow.title, detail: nodeRow.detail, first: false, note: nodeRow.note, problem: nodeRow.problem,
+                    leading: AnyView(OnboardingTile(filled: false) { FileIconView(path: "package.json", size: 26) })
+                ) {
+                    if setup.settings.node.isEmpty {
+                        Badge(Copy.onboardingToolState(which: .missing), tone: .warning).lineLimit(1).fixedSize()
+                    } else if nodeRow.problem != nil {
+                        Badge(Copy.serverProgramsNeedsAttention(), tone: .warning).lineLimit(1).fixedSize()
+                    } else {
+                        Badge(Copy.onboardingToolState(which: .ready), tone: .success).lineLimit(1).fixedSize()
+                    }
                 }
             }
             ForEach(tools.programs) { row in

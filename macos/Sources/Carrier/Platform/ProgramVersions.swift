@@ -1,7 +1,7 @@
 import CarrierCore
 import Foundation
 
-/// The versions the Programs group of the Server page shows: what `carrier --version` and `node --version` print, nil while unread or when the
+/// The versions the Programs group of the Server page shows: what `carrier --version` and, for a script `carrier`, `node --version` print, nil while unread or when the
 /// program does not answer.
 struct ProgramVersions: Equatable {
     var carrier: String?
@@ -18,7 +18,7 @@ struct ProgramVersions: Equatable {
                 let run = carrierProgram(carrier: carrier, node: settings.node, arguments: ["--version"])
                 versions.carrier = output(run.program, run.arguments, environment)
             }
-            if settings.node.isEmpty == false { versions.node = output(settings.node, ["--version"], environment) }
+            if let carrier, carrierNeedsNode(carrier), settings.node.isEmpty == false { versions.node = output(settings.node, ["--version"], environment) }
             return versions
         }.value
     }

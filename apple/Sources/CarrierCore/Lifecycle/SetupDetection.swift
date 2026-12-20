@@ -58,15 +58,14 @@ public let homebrewPrefix = "/usr/local"
 public let homebrewBin = homebrewPrefix + "/bin"
 public let homebrewCarrier = homebrewBin + "/carrier"
 
-/// Where the engine sits inside the app, from the app's `Contents/Resources`, the first one that is there: the executable `build-app.sh` makes with `CARRIER_ENGINE_AOT=1` (`scripts/build-engine-aot.sh`, nothing else to run it),
-/// else the folder of `scripts/build-engine.sh`, with Node.js left out.
-public let embeddedCarrierRelativePaths = ["engine/carrier", "engine/dist/terminal/cli/main.js"]
+/// Where the engine sits inside the app, from the app's `Contents/Resources`: the executable `build-app.sh` makes (`scripts/build-engine-aot.sh`), which needs no Node.js to run.
+public let embeddedCarrierRelativePath = "engine/carrier"
 
-/// The engine inside the app: the path of its entry point when `resources` (the app's `Contents/Resources`) has it, else nil. A dev build has none.
-/// A script runs under the person's `node` (`carrierNeedsNode`); the executable runs by itself.
+/// The engine inside the app: the path of its executable when `resources` (the app's `Contents/Resources`) has it, else nil. A dev build has none.
 public func embeddedCarrierPath(resources: String?, fileExists: (String) -> Bool) -> String? {
     guard let resources, resources.isEmpty == false else { return nil }
-    return embeddedCarrierRelativePaths.map { (resources as NSString).appendingPathComponent($0) }.first(where: fileExists)
+    let path = (resources as NSString).appendingPathComponent(embeddedCarrierRelativePath)
+    return fileExists(path) ? path : nil
 }
 
 /// Which `carrier` runs: the one the person chose, the engine inside the app, or Homebrew's.
@@ -89,7 +88,7 @@ public func carrierSource(carrier: String?, override: String, embedded: String?)
 }
 
 /// The executable engine inside the app: it has no use for a `node`, unlike Homebrew's `carrier`, a script whose shebang finds one on the `PATH`.
-public func carrierIsEmbeddedExecutable(_ carrier: String) -> Bool { carrier.hasSuffix("/" + embeddedCarrierRelativePaths[0]) }
+public func carrierIsEmbeddedExecutable(_ carrier: String) -> Bool { carrier.hasSuffix("/" + embeddedCarrierRelativePath) }
 
 /// Whether `carrier` has to be run by `node`: it is JavaScript or TypeScript source, like the repo's `main.ts`.
 public func carrierNeedsNode(_ carrier: String) -> Bool { carrier.hasSuffix(".ts") || carrier.hasSuffix(".js") }

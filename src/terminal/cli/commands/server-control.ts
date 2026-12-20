@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { defaultListen, parseListen } from '../../../connection/access/address.ts';
-import { agentListen, agentPid, agentState, installAgent, loadAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
+import { agentListen, agentPid, agentState, installAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
 import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
@@ -34,9 +34,10 @@ export async function serverStart(folder: string, flags: Flags): Promise<number>
     said(`Carrier server is already running on ${running.host}:${running.port} (pid ${running.pid}). Stop it first to listen somewhere else.`);
     return 0;
   }
-  // with the login job installed, it is the job that starts the server, so launchd keeps it up after a crash
+  // with the login job installed, it is the job that starts the server, so launchd keeps it up after a crash.
+  // The job is written again first, for this `carrier`: one installed by an older app runs `node …/main.js`, which the app no longer has (ADR 0108).
   if (installed) {
-    await loadAgent();
+    await writeJob(statePath, agentListen() ?? defaultListen);
     return waitUntilListening(statePath, 'Carrier server started by launchd');
   }
   const logPath = join(dirname(serverLogPathOf(folder)), 'start.log');
@@ -103,18 +104,23 @@ export async function serverInstall(folder: string, flags: Flags): Promise<numbe
       throw new CliError(2, `--listen: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  const environment: Record<string, string> = { PATH: jobPath(process.execPath, isCompiled() ? personsNode() : process.execPath) };
-  if (process.env.CARRIER_HOME !== undefined) environment.CARRIER_HOME = process.env.CARRIER_HOME;
   const statePath = serverStatePathOf(folder);
   const running = runningServer(statePath);
   // a server run by hand holds the port the job's would take: it is ended first, and the job starts the one that stays
   if (running !== undefined) await serverStop(folder);
+  await writeJob(statePath, listen);
+  return waitUntilListening(statePath, 'Carrier server will start at login');
+}
+
+/** Writes the login job for this `carrier`, listening on `listen`, and loads it (launchd starts the server). */
+async function writeJob(statePath: string, listen: string): Promise<void> {
+  const environment: Record<string, string> = { PATH: jobPath(process.execPath, isCompiled() ? personsNode() : process.execPath) };
+  if (process.env.CARRIER_HOME !== undefined) environment.CARRIER_HOME = process.env.CARRIER_HOME;
   try {
     await installAgent({ program: selfCommand(['server', '--listen', listen]), environment, logPath: agentLogPathOf(statePath) });
   } catch (error) {
     throw new CliError(1, `could not load the launchd job: ${error instanceof Error ? error.message : String(error)}`);
   }
-  return waitUntilListening(statePath, 'Carrier server will start at login');
 }
 
 /** `carrier server uninstall`: removes the login job and ends the server it started; exit 0 also when there is none. */

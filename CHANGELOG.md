@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 The remote connection of this Mac (the one other devices connect to) is brought up to the installed version when the app opens with no session working, and when the Server page's Start follows a Stop; before, it could stay on an old version for days.
 
+### Changed
+
+- Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts in a fraction of the time and holds about a third of the memory.
+  The first run no longer asks for Node.js, and a remote connection kept running at login is moved to the new engine when the app updates.
+  Agents you installed with npm still use your own Node.js; the npm package `@ashulab/carrier` is unchanged.
+
 ### Fixed
 
 - The "Preparing the session" card no longer keeps saying "Waiting for the agent" while the agent is already working: it folds as soon as the agent starts.

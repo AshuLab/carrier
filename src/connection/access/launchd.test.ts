@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { agentLabel, agentListen, agentPid, agentPlist, agentState, installAgent, loadAgent, uninstallAgent } from './launchd.ts';
+import { agentLabel, agentListen, agentPid, agentPlist, agentState, installAgent, uninstallAgent } from './launchd.ts';
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -28,9 +28,6 @@ test('install writes the file and loads it after unloading what was loaded; unin
   const file = join(dir, `${agentLabel}.plist`);
   expect(readFileSync(file, 'utf8')).toContain('<key>Label</key>');
   expect(calls).toEqual([['bootout', `gui/501/${agentLabel}`], ['bootstrap', 'gui/501', file]]);
-  calls.length = 0;
-  await loadAgent({ directory: dir, uid: 501, run });
-  expect(calls[1]).toEqual(['bootstrap', 'gui/501', file]);
   expect(await agentState({ directory: dir, uid: 501, run: async () => {} })).toEqual({ installed: true, loaded: true });
   expect(await agentState({ directory: dir, uid: 501, run: async () => { throw new Error('no such service'); } })).toEqual({ installed: true, loaded: false });
   expect(await uninstallAgent({ directory: dir, uid: 501, run })).toBe(true);

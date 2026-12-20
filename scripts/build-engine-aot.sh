@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the engine as one executable with Bun AOT (ADR 0106): the program, its dependencies, the migrations and this machine's native modules, and no Node.
 # Usage: scripts/build-engine-aot.sh --out <dir>
-# <dir> must not exist or must be empty. It ends up holding carrier (the executable), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
+# <dir> must not exist or must be empty. It ends up holding carrier (the executable), sqlite.node (SQLite's addon, loaded from beside it), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.
 # The one exception is an Apple Silicon Mac making the Intel executable: CARRIER_BUN="arch -x86_64 /path/to/bun-darwin-x64/bun" runs an x64 Bun under Rosetta, and it builds for x64 (the way the app's Intel build is made on the same runner).
 # CARRIER_BUN is split on spaces, so the path of that Bun cannot hold one.
@@ -45,10 +45,17 @@ trap cleanup EXIT
 
 # package.json is what `carrier --version` reads; the two migrations folders keep their relative paths inside the executable, which is where each database finds its own.
 # --no-script: a "compile" script in package.json would replace this command.
-"${BUN[@]}" compile --no-script src/terminal/cli/main.ts \
+"${BUN[@]}" compile --no-script --aot-allow-code-from-disk src/terminal/cli/main.ts \
   --asset package.json --asset src/storage/migrations --asset src/sessions/migrations \
   --outfile "$OUT/carrier" >&2
 [ -x "$OUT/carrier" ] || { echo "error: bun compile left no executable in $OUT" >&2; exit 1; }
+# better-sqlite3's addon for the platform this Bun builds for, beside the executable, which loads it from there (src/storage/native.ts, ADR 0108):
+# the copy compiled in would be extracted to /tmp at each start, and the hardened runtime refuses that copy in the app (another Team ID); this one is signed with the app.
+# --aot-allow-code-from-disk above is what lets the executable load it. Its name is not better_sqlite3.node, which Bun refuses to load from disk by name.
+TARGET="$("${BUN[@]}" -e 'process.stdout.write(process.platform + "-" + process.arch)')"
+ADDON="node_modules/better-sqlite3/prebuilds/$TARGET.node"
+[ -f "$ADDON" ] || { echo "error: better-sqlite3 has no addon for $TARGET ($ADDON)" >&2; exit 1; }
+cp "$ADDON" "$OUT/sqlite.node"
 cp LICENSE THIRD-PARTY-NOTICES.md "$OUT/"
 printf '%s\n' "$VERSION" > "$OUT/VERSION"
 done_ok=true

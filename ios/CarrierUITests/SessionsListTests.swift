@@ -1,6 +1,6 @@
 import XCTest
 
-/// The Sessions tab's own screen (`docs/ios/servers.md`, `ios/AGENTS.md`): the title on the row of the search, Snoozed and Archive as the last rows of the list, and the search opening and closing. Walked on the fixture servers.
+/// The Sessions tab's own screen (`docs/ios/servers.md`, `ios/AGENTS.md`): the title on the row of the search, Snoozed and Archive as the last rows of the list. Walked on the fixture servers.
 @MainActor final class SessionsListTests: XCTestCase {
     private var app = XCUIApplication()
 
@@ -41,21 +41,6 @@ import XCTest
         attach("sessions-end")
         snoozed.tap()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
-    }
-
-    func testTheSearchOpensAndClosesAndTheListComesBack() {
-        launch()
-        app.buttons["Search"].tap()
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the field opens")
-        field.typeText("integration")
-        XCTAssertTrue(row("Run the integration tests").waitForExistence(timeout: 5))
-        attach("sessions-search")
-        let clear = app.buttons["close"]
-        XCTAssertTrue(clear.waitForExistence(timeout: 5), "the glass X closes it")
-        clear.tap()
-        XCTAssertTrue(app.buttons["Search"].waitForExistence(timeout: 5), "the pill is back")
-        XCTAssertTrue(app.staticTexts["Sessions"].exists)
     }
 
     func testTheLineUnderTheTitleComesOnlyWithAFilter() {

@@ -63,10 +63,7 @@ struct SessionsScreen: View {
         TickingTimeline(every: 60) { context in
             content(now: context.date)
         }
-        .navigationTitle(Copy.phoneSessionsTitle())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
-        .toolbar { ToolbarItem(placement: .topBarLeading) { largeTitle }.sharedBackgroundVisibility(.hidden) }
+        .screenTitle(Copy.phoneSessionsTitle())
         .safeAreaInset(edge: .top, spacing: 0) { subtitle }
         .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
         .searchToolbarBehavior(.minimize)
@@ -89,12 +86,6 @@ struct SessionsScreen: View {
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
         .onAppear { list.start(following: .shared) }
-    }
-
-    /// "Sessions" at the left of the bar, on the row of the search and the filter: our own large title over an inline bar, so it never collapses. The title above is kept for the back button of the pages pushed over this one.
-    private var largeTitle: some View {
-        Text(Copy.phoneSessionsTitle()).scaledFont(34, weight: .heavy).lineLimit(1).fixedSize()
-            .accessibilityAddTraits(.isHeader)
     }
 
     /// What a filter keeps, or how many a search found, under the bar; nothing otherwise ("N active" counted the snoozed ones too).

@@ -29,7 +29,9 @@ Signed that way, the executable did not start.
 - The formula is a template, `.github/homebrew/carrier.rb`, filled with the server tarball of each platform and architecture and its checksum; it installs `carrier` and `sqlite.node` in `libexec` and depends on `gh` and `git`, not `node`.
   It is built from the `server` jobs' tarballs, so it no longer waits for npm, and npm no longer waits for it.
 - A login job installed by an older app runs `node …/engine/dist/terminal/cli/main.js`, which the app no longer has.
-  `carrier server start` writes the job again for the `carrier` that runs it before it loads it, and the app runs `start` when it replaces an older server after an update, so the job follows the new engine.
+  A job is stale when the program it runs is gone, or it hands `node` a file that is no longer a script; any other `carrier` it runs is left, so the app and a Homebrew `carrier` do not take the job from each other.
+  `carrier server start` writes a stale job again for the `carrier` that runs it before it loads it, and the app, after an update, runs `install` for a stale job whose server is up and not working for a person, and `install --at-login` (written, not started) for one whose server is down.
+  A Homebrew `carrier` writes its `opt/carrier` path into the job, not the versioned Cellar one that `brew upgrade` deletes.
 - The app no longer asks for Node: the first-run flow has no Node.js row, and Settings shows Node only for a `carrier` the person chose that is a `.ts` or `.js` file, which still runs under their `node`.
 - The npm package `@ashulab/carrier` stays the engine's JavaScript, run by the Node of whoever installs it.
 

@@ -81,7 +81,6 @@ export async function agentState({ directory = agentDirectory(), uid = process.g
   }
 }
 
-/** Where the installed job says to listen (the value after `--listen` in its arguments); undefined when there is no job or it names none. */
 const unescape = (text: string): string => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 
 /** What the installed job runs and with which variables, read back from its file (`agentPlist` writes it); undefined when there is no job. */
@@ -116,14 +115,27 @@ export async function agentPid({ uid = process.getuid?.() ?? 0, run = launchctl 
   }
 }
 
-/** Writes the job and loads it, replacing a job that was loaded, so a new address takes hold at once. launchd starts the server as it loads it. */
-export async function installAgent(spec: AgentSpec, { directory = agentDirectory(), uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {}): Promise<void> {
+/**
+ * Writes the job and loads it, replacing a job that was loaded, so a new address takes hold at once. launchd starts the server as it loads it.
+ * With `load` false it is written and unloaded and not loaded again: launchd reads it at the next login, and nothing starts now.
+ */
+export async function installAgent(
+  spec: AgentSpec,
+  { directory = agentDirectory(), uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {},
+  { load = true }: { load?: boolean } = {},
+): Promise<void> {
   const file = plistPath(directory);
   mkdirSync(dirname(file), { recursive: true });
   mkdirSync(dirname(spec.logPath), { recursive: true, mode: 0o700 });
   writeFileSync(file, agentPlist(spec), { mode: 0o644 });
   await run(['bootout', `${domain(uid)}/${agentLabel}`]).catch(() => {}); // not loaded is the usual case
-  await run(['bootstrap', domain(uid), file]);
+  if (load) await run(['bootstrap', domain(uid), file]);
+}
+
+/** Loads the job that is already installed (starting the server) and does nothing to its file. */
+export async function loadAgent({ directory = agentDirectory(), uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {}): Promise<void> {
+  await run(['bootout', `${domain(uid)}/${agentLabel}`]).catch(() => {});
+  await run(['bootstrap', domain(uid), plistPath(directory)]);
 }
 
 /** Unloads the job, which ends the server it started, and deletes its file; nothing to do for one that is not there. */

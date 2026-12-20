@@ -11,7 +11,7 @@ The remote connection of this Mac (the one other devices connect to) is brought 
 ### Changed
 
 - Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts in a fraction of the time and holds about a third of the memory.
-  The first run no longer asks for Node.js, and a remote connection kept running at login is moved to the new engine when the app updates; with the formula, run `carrier server start` once after `brew upgrade`.
+  The first run no longer asks for Node.js, and a remote connection kept running at login is moved to the new engine when the app updates; with the formula, run `carrier server install` once after `brew upgrade` if it ran at login.
   Agents you installed with npm still use your own Node.js; the npm package `@ashulab/carrier` is unchanged.
 
 ### Fixed

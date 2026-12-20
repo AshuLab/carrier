@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { defaultListen, parseListen } from '../../../connection/access/address.ts';
-import { agentJob, agentListen, agentPid, agentState, installAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
+import { agentJob, agentListen, agentPid, agentState, installAgent, loadAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
 import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
@@ -35,9 +35,10 @@ export async function serverStart(folder: string, flags: Flags): Promise<number>
     return 0;
   }
   // with the login job installed, it is the job that starts the server, so launchd keeps it up after a crash.
-  // The job is written again first, for this `carrier`: one installed by an older app runs `node …/main.js`, which the app no longer has (ADR 0108).
+  // A job whose `carrier` is gone (`node …/main.js` of an older app or formula, ADR 0108) is written again for this one first.
   if (installed) {
-    await writeJob(statePath, agentListen() ?? defaultListen);
+    if (jobIsStale(agentJob()?.program ?? [])) await writeJob(statePath, agentListen() ?? defaultListen);
+    else await loadAgent();
     return waitUntilListening(statePath, 'Carrier server started by launchd');
   }
   const logPath = join(dirname(serverLogPathOf(folder)), 'start.log');
@@ -92,7 +93,10 @@ function personsNode(): string | undefined {
   }
 }
 
-/** `carrier server install [--listen host:port|tailscale]`: the server starts when the person logs in and again if it crashes (a launchd job); it starts now too. Run again to change where it listens. */
+/**
+ * `carrier server install [--listen host:port|tailscale] [--at-login]`: the server starts when the person logs in and again if it crashes (a launchd job); it starts now too. Run again to change where it listens.
+ * `--at-login` writes the job and starts nothing now: what the app does for a job whose `carrier` is gone while its server is stopped, so a server the person stopped stays stopped.
+ */
 export async function serverInstall(folder: string, flags: Flags): Promise<number> {
   if (process.platform !== 'darwin') throw new CliError(1, '`carrier server install` makes a launchd job, so it is for macOS.', 'Elsewhere, run `carrier server --listen <host:port|tailscale>` from your own service manager (systemd, rc, a Windows service).');
   // run again without `--listen`, it keeps where the job listens now
@@ -105,6 +109,11 @@ export async function serverInstall(folder: string, flags: Flags): Promise<numbe
     }
   }
   const statePath = serverStatePathOf(folder);
+  if (flags['at-login'] === true) {
+    await writeJob(statePath, listen, { load: false });
+    said('Carrier server will start at login.');
+    return 0;
+  }
   const running = runningServer(statePath);
   // a server run by hand holds the port the job's would take: it is ended first, and the job starts the one that stays
   if (running !== undefined) await serverStop(folder);
@@ -112,16 +121,13 @@ export async function serverInstall(folder: string, flags: Flags): Promise<numbe
   return waitUntilListening(statePath, 'Carrier server will start at login');
 }
 
-/**
- * Writes the login job for this `carrier`, listening on `listen`, and loads it (launchd starts the server).
- * The Carrier folder is the caller's `CARRIER_HOME`, else the one the job had, so writing it again from a shell without it does not move the job to `~/.carrier`.
- */
-async function writeJob(statePath: string, listen: string): Promise<void> {
+/** Writes the login job for this `carrier`, listening on `listen`, and loads it (launchd starts the server) unless `load` is false. */
+async function writeJob(statePath: string, listen: string, { load = true }: { load?: boolean } = {}): Promise<void> {
   const environment: Record<string, string> = { PATH: jobPath(process.execPath, isCompiled() ? personsNode() : process.execPath) };
-  const home = process.env.CARRIER_HOME ?? agentJob()?.environment.CARRIER_HOME;
-  if (home !== undefined) environment.CARRIER_HOME = home;
+  if (process.env.CARRIER_HOME !== undefined) environment.CARRIER_HOME = process.env.CARRIER_HOME;
+  const [program, ...rest] = selfCommand(['server', '--listen', listen]);
   try {
-    await installAgent({ program: selfCommand(['server', '--listen', listen]), environment, logPath: agentLogPathOf(statePath) });
+    await installAgent({ program: [stablePath(program!), ...rest], environment, logPath: agentLogPathOf(statePath) }, {}, { load });
   } catch (error) {
     throw new CliError(1, `could not load the launchd job: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -153,10 +159,48 @@ export async function serverStop(folder: string): Promise<number> {
   throw new CliError(1, `Carrier server (pid ${state.pid}) did not stop within 5 seconds`);
 }
 
-/** Whether a login job's program is this `carrier` running `server` (whatever it listens on). */
-export function jobRunsThis(program: string[]): boolean {
-  const self = selfCommand(['server']);
-  return program.length > self.length && self.every((word, at) => program[at] === word);
+/**
+ * Whether a login job can no longer start its server: its program is gone, or it hands `node` a file that is no longer a script (a Homebrew `carrier` that is now the executable).
+ * A job of another `carrier` that is still there (the app's, or Homebrew's) is left as it is.
+ */
+export function jobIsStale(program: string[]): boolean {
+  const [first, ...rest] = program;
+  if (first === undefined || existsSync(first) === false) return true;
+  const script = rest.find((word) => word.startsWith('-') === false);
+  if (script === undefined || script === 'server') return false;
+  return isScript(script) === false;
+}
+
+/** A `.js`/`.ts` file, or one that starts with `#!` (Homebrew's `carrier` of the npm package); false for what is not there or cannot be read. */
+function isScript(path: string): boolean {
+  if (/\.(c|m)?(j|t)s$/.test(path)) return existsSync(path);
+  try {
+    const head = Buffer.alloc(2);
+    const fd = openSync(path, 'r');
+    try {
+      readSync(fd, head, 0, 2, 0);
+    } finally {
+      closeSync(fd);
+    }
+    return head.toString('latin1') === '#!';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The path a login job runs this `carrier` by: Homebrew's versioned Cellar path is the one `process.execPath` gives, and `brew upgrade` deletes it,
+ * so it is the formula's `opt` link instead, which stays across versions; any other path as it is.
+ */
+export function stablePath(path: string): string {
+  const cellar = /^(.*)\/Cellar\/carrier\/[^/]+\/(.*)$/.exec(path);
+  if (cellar === null) return path;
+  const opt = `${cellar[1]}/opt/carrier/${cellar[2]}`;
+  try {
+    return realpathSync(opt) === realpathSync(path) ? opt : path;
+  } catch {
+    return path;
+  }
 }
 
 /**
@@ -168,9 +212,10 @@ export async function serverStatus(folder: string, flags: Flags): Promise<number
   const state = runningServer(serverStatePathOf(folder));
   const tailscale = await tailscaleInfo();
   const loaded = await agentState();
+  const installedJob = agentJob();
   const job = { ...loaded, listen: agentListen(), pid: loaded.loaded ? await agentPid() : undefined };
-  // `current`: the job runs this `carrier`; a job an older app or formula wrote runs one that may be gone, and the app installs it again (ADR 0108)
-  const startup = { ...loaded, current: loaded.installed && jobRunsThis(agentJob()?.program ?? []) };
+  // `stale`: the job's `carrier` is gone (an older app's or formula's `node …/main.js`), and the app writes it again (ADR 0108)
+  const startup = { ...loaded, stale: installedJob !== undefined && jobIsStale(installedJob.program) };
   if (flags.json === true) {
     said(JSON.stringify({
       running: state !== undefined,

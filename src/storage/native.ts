@@ -9,7 +9,9 @@ import { dirname, join } from 'node:path';
  */
 export const sqliteBinding: { nativeBinding?: string } = (() => {
   // only Bun's executable: under Node, execPath is node, and a file of that name beside it is none of ours
-  if ('bun' in process.versions === false) return {};
-  const beside = join(dirname(realpathSync(process.execPath)), 'sqlite.node');
-  return existsSync(beside) ? { nativeBinding: beside } : {};
+  if ('bun' in process.versions) {
+    const beside = join(dirname(realpathSync(process.execPath)), 'sqlite.node');
+    if (existsSync(beside)) return { nativeBinding: beside };
+  }
+  return {};
 })();

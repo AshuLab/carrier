@@ -36,8 +36,8 @@ class Carrier < Formula
 
   def caveats
     <<~EOS
-      If `carrier server install` runs your server at login, run `carrier server start` once after
-      each upgrade: it writes the login job again for this version of `carrier`.
+      If `carrier server install` ran your server at login with a version before 0.38.0,
+      run `carrier server install` once: that job ran Node, which this formula no longer has.
     EOS
   end
 

@@ -101,6 +101,9 @@ import UIKit
         collection.accessibilityIdentifier = "feed"
         // the screen gives the feed the room the bar, the foot and the keyboard take (`insets`): the feed itself runs under them
         collection.contentInsetAdjustmentBehavior = .never
+        // the rows pass under the bar and the foot: the system's soft edge keeps what is under them from fighting with the title and the box
+        collection.topEdgeEffect.style = .soft
+        collection.bottomEdgeEffect.style = .hard
         collection.keyboardDismissMode = .interactive
         collection.alwaysBounceVertical = true
         collection.showsHorizontalScrollIndicator = false

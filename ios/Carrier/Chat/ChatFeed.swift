@@ -17,6 +17,9 @@ struct ChatFeed: View {
     @State private var opened = FeedOpened()
     /// What covers the feed: the bar, the foot and the keyboard (see `body`); the screen that covers the chat while it is pushed takes them away for a moment, and that is not taken as the foot gone.
     @State private var covered = EdgeInsets()
+    /// What the screen says now and whether the feed is the one on screen: another screen pushed over the chat has its own keyboard and bars, which the feed does not take until it comes back.
+    @State private var measured = EdgeInsets()
+    @State private var shown = true
     @Environment(\.openSession) private var openSession
     @Environment(\.openStep) private var openStep
 
@@ -42,7 +45,17 @@ struct ChatFeed: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, Tokens.Space.s40).accessibilityLabel(Copy.phoneChatReading())
             }
         }
-        .background { GeometryReader { outer in Color.clear.onChange(of: outer.safeAreaInsets, initial: true) { _, now in if now.top > 0, now.bottom > 0 { covered = now } } } }
+        .background {
+            GeometryReader { outer in
+                Color.clear.onChange(of: outer.safeAreaInsets, initial: true) { _, now in
+                    guard now.top > 0, now.bottom > 0 else { return }
+                    measured = now
+                    if shown { covered = now }
+                }
+            }
+        }
+        .onAppear { shown = true; covered = measured }
+        .onDisappear { shown = false }
         .overlay(alignment: .bottom) {
             let fresh = atEnd ? 0 : newRowCount(in: items, after: seen)
             if fresh > 0 {

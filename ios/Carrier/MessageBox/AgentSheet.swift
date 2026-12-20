@@ -121,7 +121,7 @@ struct AgentSheet: View {
                                     if let line = model.line { Text(line).scaledFont(12).foregroundStyle(.secondary).lineLimit(3).multilineTextAlignment(.leading) }
                                 }
                                 .padding(Tokens.Space.s12)
-                                .frame(width: cardWidth, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .topLeading)
+                                .frame(width: min(cardWidth, 260), alignment: .topLeading).frame(maxHeight: .infinity, alignment: .topLeading)
                                 .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                                 .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(model.ticked ? Color.accentColor : .clear, lineWidth: 2) }
                                 .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
@@ -165,7 +165,8 @@ struct AgentSheet: View {
     private func menuRow(_ scale: OptionScale, risk: Bool) -> some View {
         let steps = scale.steps
         let current = scale.current ?? steps.first
-        let value = current.map { shortChoiceLabel(option: scale.id, value: $0.id, label: $0.label) } ?? ""
+        // the short word of an access value ("Ask") stands where the full line would not fit beside the label
+        let value = current.map { risk ? shortChoiceLabel(option: scale.id, value: $0.id, label: $0.label) : $0.label } ?? ""
         return Menu {
             ForEach(steps) { step in
                 Button(role: risk && isFreest(option: scale.id, value: step.id) ? .destructive : nil) { pick(scale.id, step.id) } label: {
@@ -184,7 +185,7 @@ struct AgentSheet: View {
                 Text(value).scaledFont(16).foregroundStyle(.secondary).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
             }
-            .padding(.horizontal, Tokens.Space.s14).frame(minHeight: 48)
+            .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8).frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         // a menu's label takes the tint; plain keeps the colours drawn here
@@ -197,7 +198,7 @@ struct AgentSheet: View {
         Toggle(isOn: Binding(get: { row.isOn }, set: { _ in if let flipped = row.flipped { pick(row.id, flipped.id) } })) {
             Text(row.label).scaledFont(16)
         }
-        .padding(.horizontal, Tokens.Space.s14).frame(minHeight: 48)
+        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8).frame(minHeight: 48)
     }
 
     private func header(_ title: String) -> some View {

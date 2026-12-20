@@ -4,6 +4,7 @@
 # <dir> must not exist or must be empty. It ends up holding carrier (the executable), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.
 # The one exception is an Apple Silicon Mac making the Intel executable: CARRIER_BUN="arch -x86_64 /path/to/bun-darwin-x64/bun" runs an x64 Bun under Rosetta, and it builds for x64 (the way the app's Intel build is made on the same runner).
+# CARRIER_BUN is split on spaces, so the path of that Bun cannot hold one.
 # It needs `pnpm install --frozen-lockfile` done (the compile type-checks the program and reads the dependencies from node_modules) and the Bun of .bun-version on PATH.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"

@@ -30,6 +30,10 @@ cleanup() {
     run stop >/dev/null 2>&1 || true
     run chat --stop >/dev/null 2>&1 || true
   fi
+  # what still has a file of this scratch folder open was started by this run (a stop that failed): it is ended by its PID, never by name
+  if command -v lsof >/dev/null 2>&1; then
+    for pid in $(lsof -t +D "$WORK" 2>/dev/null | sort -u); do kill "$pid" 2>/dev/null || true; done
+  fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT

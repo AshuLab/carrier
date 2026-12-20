@@ -58,13 +58,14 @@ The compile cache of Node did not change the cost of a short command.
 
 The seven failures were the same with and without AOT, so AOT adds none over Bun. None is a product behaviour:
 
-- Tests that start real processes took longer than the 5 s of `bun test`, which does not read `vitest.config.ts`; `bunfig.toml` sets 30 s as the vitest config does.
+- Tests that start real processes took longer than the 5 s of `bun test`, which does not read `vitest.config.ts`; a 30 s timeout, as the vitest config has, fixed them.
 - Tests that write `HOME` while they run: `os.homedir()` in Bun reads `HOME` once, when the process starts.
   A real process gets its `HOME` at start.
 - Two tests that start the CLI with stubs written as `#!/usr/bin/env node` on a `PATH` that, under `bun test`, has no `node`.
 - Two that read the process name from `ps`: `process.title` does not change what `ps` shows for a Bun executable, which shows the file's name.
 
-The tests that assume Node skip themselves under Bun (`underBun` in `src/config/testing.ts`), so `bun test` passes: 2,979 pass, 113 skip, 0 fail.
+With the tests that assume Node skipped under Bun, `bun test` passed: 2,979 pass, 113 skip, 0 fail.
+That support was not kept: no job ran `bun test`, so the suite runs under Node (vitest) only.
 
 ## What building it needed
 

@@ -6,7 +6,6 @@ import { FakeGit } from './fake.ts';
 import { hostInfo, listDirectory, listProjects } from './browse.ts';
 import { projectsRev } from './projects-rev.ts';
 import { ChatRefused } from './runner.ts';
-import { underBun } from '../config/testing.ts';
 
 let root: string;
 beforeEach(() => {
@@ -100,7 +99,7 @@ test('listProjects answers none for no file and refuses a file that does not mat
   expect(await refusedWith(listProjects(new FakeGit()))).toBe('config.problem');
 });
 
-test.skipIf(underBun)('listDirectory expands ~ with the host home, resolves .., and has no parent at the root', async () => {
+test('listDirectory expands ~ with the host home, resolves .., and has no parent at the root', async () => {
   vi.stubEnv('HOME', root);
   mkdirSync(join(root, 'work', 'app'), { recursive: true });
   expect((await listDirectory({ path: '~/work' })).entries.map((entry) => entry.name)).toEqual(['app']);

@@ -9,7 +9,8 @@ import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
 import { CliError } from '../cli-error.ts';
-import { selfCommand } from '../self-command.ts';
+import { isCompiled, selfCommand } from '../self-command.ts';
+import { resolveBinary } from '../../../harnesses/common.ts';
 import { serverToken } from '../../../connection/access/identity.ts';
 import { serverCode } from './server-code.ts';
 import { serverStatusLines, supervised } from './server-status.ts';
@@ -73,6 +74,23 @@ async function waitUntilListening(statePath: string, what: string): Promise<numb
 /** The login job's output: next to the server's own log. */
 const agentLogPathOf = (statePath: string) => join(dirname(statePath), 'logs', 'agent.log');
 
+/**
+ * The login job's PATH, since launchd's is bare: the folder of Carrier itself and of the node that runs agents installed with npm (`#!/usr/bin/env node`).
+ * Under Node that node is Carrier's own; a compiled Carrier has none, so it is the person's, found on the PATH `install` ran with.
+ */
+export function jobPath(carrier: string, node: string | undefined): string {
+  const folders = [dirname(carrier), ...(node === undefined ? [] : [dirname(node)]), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'];
+  return [...new Set(folders)].join(':');
+}
+
+function personsNode(): string | undefined {
+  try {
+    return resolveBinary('node');
+  } catch {
+    return undefined; // no node: agents that need one do not start under the job either way
+  }
+}
+
 /** `carrier server install [--listen host:port|tailscale]`: the server starts when the person logs in and again if it crashes (a launchd job); it starts now too. Run again to change where it listens. */
 export async function serverInstall(folder: string, flags: Flags): Promise<number> {
   if (process.platform !== 'darwin') throw new CliError(1, '`carrier server install` makes a launchd job, so it is for macOS.', 'Elsewhere, run `carrier server --listen <host:port|tailscale>` from your own service manager (systemd, rc, a Windows service).');
@@ -85,7 +103,7 @@ export async function serverInstall(folder: string, flags: Flags): Promise<numbe
       throw new CliError(2, `--listen: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  const environment: Record<string, string> = { PATH: [dirname(process.execPath), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].join(':') };
+  const environment: Record<string, string> = { PATH: jobPath(process.execPath, isCompiled() ? personsNode() : process.execPath) };
   if (process.env.CARRIER_HOME !== undefined) environment.CARRIER_HOME = process.env.CARRIER_HOME;
   const statePath = serverStatePathOf(folder);
   const running = runningServer(statePath);

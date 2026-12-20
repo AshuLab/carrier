@@ -79,6 +79,8 @@ carrier server logs -f                      # what it is doing
 On a Mac you can instead install Carrier with Homebrew (the command line is enough, [install](install.md)) and skip the tarball.
 To update a server from the tarball, unpack the new one beside the old, point the link at it and run `carrier server install` again.
 The executable is built with Bun's AOT compiler (`scripts/build-engine-aot.sh`, [ADR 0106](adr/release/0106-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md)) and packed by `scripts/pack-server.sh` ([ADR 0107](adr/release/0107-the-headless-server-ships-as-the-aot-executable-built-on-a-runner-of-each-platform.md)), and `scripts/check-engine-aot.sh` runs it on a `PATH` with no Node.
+`carrier server install` from the executable puts the folder of the `node` on your `PATH` into the login job's `PATH`, so agents installed with npm (`#!/usr/bin/env node`) still start under it; install again after you change Node versions.
+In `ps` every process of the executable shows as `carrier` (the server, the engine and the sessions service), since a Bun executable cannot change the name `ps` shows; under Node they are `carrier-server`, `carrier-engine` and `carrier-sessions-host`.
 
 Then add its address from another Mac, with the token if that Mac is not on the same Tailscale account.
 Mind that a Mac starts the job at *login*, not at boot: with no one logged in (after a reboot with no automatic login) nothing runs.

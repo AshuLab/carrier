@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
-import { addProjects, underBun } from '../../config/testing.ts';
+import { addProjects } from '../../config/testing.ts';
 import { acquireLock } from '../../storage/lock.ts';
 import { connectControl } from './control-client.ts';
 import { pidAt } from './detached.ts';
@@ -58,7 +58,7 @@ writeFileSync(
   { mode: 0o755 },
 );
 
-test.skipIf(underBun)('a valid config starts the engine over Forge, shows the panel as plain lines, and Ctrl+C stops it cleanly', async () => {
+test('a valid config starts the engine over Forge, shows the panel as plain lines, and Ctrl+C stops it cleanly', async () => {
   home = withAccounts(join(dir, 'run'));
   writeFileSync(calls, ''); // the log is shared by the tests of this file: the first call here is the first one of this engine
   const config = write('ok.json', { ...valid, pollIntervalMinutes: 0.001, logLevel: 'debug', profiles: { a: { kind: 'forge', agent: 'artanis-agent' }, b: { kind: 'gh' } } });
@@ -160,7 +160,7 @@ const runInitWithStubs = (folder: string, ...args: string[]) =>
     env: { ...process.env, CARRIER_HOME: folder, PATH: `${stubs}:${dirname(process.execPath)}:/usr/bin:/bin` },
   });
 
-test.skipIf(underBun)('init --yes puts no JSON log line on the screen: the checks log to the Carrier folder instead', () => {
+test('init --yes puts no JSON log line on the screen: the checks log to the Carrier folder instead', () => {
   const folder = join(dir, 'init-logs');
   const result = runInitWithStubs(folder, '--yes', '--out', join(dir, 'init-logs.json'));
   const lines = `${result.stdout}\n${result.stderr}`.split('\n');
@@ -328,7 +328,7 @@ test('--version prints the package version, the one the hello carries, with no c
 // the sessions service needs only the Carrier folder: no engine config exists in these, and the folder is short because a socket path holds 103 bytes on macOS.
 const chatRun = (folder: string, ...args: string[]) => spawnSync(process.execPath, [main, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, CARRIER_HOME: folder } });
 
-test.skipIf(underBun)('chat --list starts a real detached host from the Carrier folder alone, a second one starts no other, an engine in the same folder keeps running, and chat --stop ends only the host', async () => {
+test('chat --list starts a real detached host from the Carrier folder alone, a second one starts no other, an engine in the same folder keeps running, and chat --stop ends only the host', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'cm-'));
   const socket = join(folder, 'sessions', 'state', 'sessions.sock');
   const engine = acquireLock(join(folder, 'engine', 'state')); // an engine holding its lock in the same folder

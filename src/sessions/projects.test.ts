@@ -10,7 +10,6 @@ import { retryingOnLock } from './git.ts';
 import { startSessionsHost } from './host.ts';
 import { createProject, createProjects } from './projects.ts';
 import { ChatRefused } from './runner.ts';
-import { underBun } from '../config/testing.ts';
 
 // The clone engine behind `cloneProject` (`cloneRepo` of `createProjects`) and the folder `newProject` makes, with a fake git and a fake `gh` token; the requests of the socket are further down.
 let root: string;
@@ -489,7 +488,7 @@ test('a fetch of a clone that is there meets a lock that stays: it is tried once
   expect(waits).toHaveLength(1);
 });
 
-test.skipIf(underBun)('a repository whose folder is a project under another spelling (~/ or a symlink) is refused, and a projects.json that does not match refuses before anything is cloned', async () => {
+test('a repository whose folder is a project under another spelling (~/ or a symlink) is refused, and a projects.json that does not match refuses before anything is cloned', async () => {
   const host = fakeProjects(git);
   const dest = join(projects(), 'acme', 'app');
   mkdirSync(dest, { recursive: true });

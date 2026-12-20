@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - The engine can be built as one executable with Bun 1.5.0 (AOT, `pnpm build:aot`) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
-  It is experimental and opt in: the app, the formula and the npm package are unchanged, and the executable can be chosen as `carrier` in Settings.
+  It is experimental and opt in: the app, the formula and the npm package are unchanged, and a dev build of the app embeds it with `CARRIER_ENGINE_AOT=1`.
 - Carrier for iPhone (iOS 27): an app that follows and answers the sessions of your servers over Tailscale, and is never a server itself.
   You add a server by scanning its code or typing its address, see the sessions of every server in one list, start a new one, and read and answer a chat with the agent's work, its steps and their whole output or diff.
   Permissions, questions, plans and the approvals of provider runs are answered from the phone.

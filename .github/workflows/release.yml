@@ -137,6 +137,13 @@ jobs:
           node-version: 26
           cache: pnpm
 
+      - name: Rosetta
+        if: matrix.target == 'darwin-x64'
+        # The first x86_64 git of a fresh runner takes about 100 s to translate, longer than the 5 s the engine gives git to read a project's origin, so it is translated here once.
+        run: |
+          softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 /usr/bin/git --version
+
       - name: Bun version
         id: bun
         run: echo "version=$(cat .bun-version)" >> "$GITHUB_OUTPUT"
@@ -151,12 +158,6 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v${{ steps.bun.outputs.version }}/bun-darwin-x64.zip
-      - name: Rosetta
-        if: matrix.target == 'darwin-x64'
-        # The first x86_64 git of a fresh runner takes about 100 s to translate, longer than the 5 s the engine gives git to read a project's origin, so it is translated here once.
-        run: |
-          softwareupdate --install-rosetta --agree-to-license
-          arch -x86_64 /usr/bin/git --version
 
       # The tag is the version, in this runner's copy only (as in `pack`): the executable embeds package.json, so `carrier --version` prints it.
       - name: Compile the engine

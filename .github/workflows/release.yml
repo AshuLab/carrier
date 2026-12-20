@@ -277,7 +277,8 @@ jobs:
           path: formula
       - name: Install the formula from the tarball
         run: |
-          # Homebrew is on the runner's image, off the PATH
+          # Homebrew is on the runner's image, off the PATH, without homebrew/core cloned: gh and git come from the API
+          unset HOMEBREW_NO_INSTALL_FROM_API
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
           brew tap-new --no-git local/ci
           if brew trust --help >/dev/null 2>&1; then brew trust local/ci; fi

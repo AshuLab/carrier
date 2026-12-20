@@ -19108,6 +19108,26 @@ public enum Copy {
         String(localized: "phoneMessageStop", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneAttach(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttach", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachTakePhoto(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachTakePhoto", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachPhotoLibrary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachPhotoLibrary", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachScreenshots(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachScreenshots", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRetry(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRetry \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneAgentModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAgentModel", bundle: bundle ?? carrierResources, locale: locale)
     }

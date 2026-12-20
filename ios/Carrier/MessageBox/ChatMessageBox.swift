@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The chat's message box: one row while the text fits a line (`+`, field, agent button, send), two once it wraps (the field on top at full width; under it `+` at the left, the agent as a capsule with its model in full, and send).
 /// The rule of when it grows is `messageBoxExpanded`. The field is one view in both layouts, so the keyboard stays up when the box changes shape.
-/// `plus` is the slot of the attach button (nothing yet); `agent` draws the agent button, round or as a capsule as it is told. Like `PhoneMessageBox` it is glass.
+/// `plus` is the slot of the attach button; `tray` is the row of pictures attached, which sits above the field inside the box and keeps it on two rows; `agent` draws the agent button, round or as a capsule as it is told. Like `PhoneMessageBox` it is glass.
 struct ChatMessageBox<Plus: View, Agent: View>: View {
     @Binding var text: String
     let placeholder: String
@@ -12,6 +12,7 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
     /// A turn is open: with nothing written the button stops it, and with a message written it sends (the model holds it until the turn ends).
     var running = false
     var autofocus = false
+    var tray: AttachmentTray?
     let send: () -> Void
     let stop: () -> Void
     @ViewBuilder let plus: Plus
@@ -25,29 +26,33 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
     @State private var lineHeight: CGFloat = 0
 
     private var wraps: Bool { lineHeight > 0 && fieldHeight > lineHeight * 1.5 }
-    private var twoRows: Bool { expanded || typeSize.isAccessibilitySize }
+    private var twoRows: Bool { expanded || typeSize.isAccessibilitySize || tray != nil }
 
     var body: some View {
-        BoxRows(twoRows: twoRows) {
-            ZStack { plus }
-            TextField(placeholder, text: $text, axis: .vertical)
-                .lineLimit(1...8)
-                .scaledFont(17)
-                .focused($focused)
-                .background(alignment: .topLeading) {
-                    // one line of the same font: what a wrapped field is measured against
-                    Text("M").scaledFont(17).opacity(0).onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { lineHeight = $0 }
-                }
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fieldHeight = $0 }
-                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s6)
-                .accessibilityLabel(placeholder)
-            agent(twoRows)
-            BoxSendButton(canSend: canSend, running: running, send: send, stop: stop)
+        VStack(spacing: 0) {
+            if let tray { tray.padding(.top, Tokens.Space.s6) }
+            BoxRows(twoRows: twoRows) {
+                ZStack { plus }
+                TextField(placeholder, text: $text, axis: .vertical)
+                    .lineLimit(1...8)
+                    .scaledFont(17)
+                    .focused($focused)
+                    .background(alignment: .topLeading) {
+                        // one line of the same font: what a wrapped field is measured against
+                        Text("M").scaledFont(17).opacity(0).onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { lineHeight = $0 }
+                    }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fieldHeight = $0 }
+                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s6)
+                    .accessibilityLabel(placeholder)
+                agent(twoRows)
+                BoxSendButton(canSend: canSend, running: running, send: send, stop: stop)
+            }
         }
         .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s2)
         .glassSurface(.regular, flat: Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
         .smoothly(value: twoRows)
+        .smoothly(value: tray?.files.map(\.id))
         .onAppear { if autofocus { focused = true }; refresh() }
         .onChange(of: text) { refresh() }
         .onChange(of: wraps) { refresh() }
@@ -55,15 +60,6 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
 
     private func refresh() {
         expanded = messageBoxExpanded(was: expanded, text: text, wraps: wraps, largeText: false)
-    }
-}
-
-extension ChatMessageBox where Plus == EmptyView {
-    init(
-        text: Binding<String>, placeholder: String, canSend: Bool, running: Bool = false, autofocus: Bool = false, send: @escaping () -> Void, stop: @escaping () -> Void,
-        @ViewBuilder agent: @escaping (Bool) -> Agent
-    ) {
-        self.init(text: text, placeholder: placeholder, canSend: canSend, running: running, autofocus: autofocus, send: send, stop: stop, plus: { EmptyView() }, agent: agent)
     }
 }
 

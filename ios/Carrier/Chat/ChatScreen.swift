@@ -57,6 +57,7 @@ struct ChatScreen: View {
                 if servers.fixtureMode { FeedMeter.opening = CACurrentMediaTime() }
                 list.open(key)
                 if servers.fixtureMode, servers.script.chatAgentSheet { choosingAgent = true }
+                if servers.fixtureMode, servers.script.chatAttach { model.files = fixtureAttachments(failed: servers.script.chatAttachFailed) }
                 if servers.fixtureMode, let draft = servers.script.chatDraft { model.draft = draft.replacingOccurrences(of: "\\n", with: "\n") }
                 // the person's first message shows while the host prepares the session, until it records it
                 if let first = servers.takeFirstMessage(of: key) { model.show(firstMessage: first) }

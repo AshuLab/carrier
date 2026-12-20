@@ -122,6 +122,9 @@ struct FixtureScript {
     /// `--fixture-focus` gives the chat's message box the keyboard and `--fixture-draft <words>` writes into it, so the feed's end can be watched as the keyboard comes and the box grows, with no tapping.
     private(set) var chatFocus = false
     private(set) var chatDraft: String?
+    /// `--fixture-attach` opens the chat's box with two pictures attached, one still uploading (and `--fixture-attach-failed` adds a third that failed), with no picker and no upload.
+    private(set) var chatAttach = false
+    private(set) var chatAttachFailed = false
     /// `--fixture-chat-down` stops the fixture servers as the chat opens, before it reads: a session with nothing kept and a server that does not answer.
     private(set) var chatHostDown = false
 
@@ -155,6 +158,8 @@ struct FixtureScript {
         feedBack = arguments.contains("--fixture-feed-and-back")
         chatFocus = arguments.contains("--fixture-focus")
         chatDraft = value("--fixture-draft")
+        chatAttach = arguments.contains("--fixture-attach")
+        chatAttachFailed = arguments.contains("--fixture-attach-failed")
         chatHostDown = arguments.contains("--fixture-chat-down")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []

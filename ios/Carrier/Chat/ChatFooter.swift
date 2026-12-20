@@ -80,11 +80,19 @@ private struct ChatComposer: View {
 
     var body: some View {
         ChatMessageBox(
-            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, running: model.busy && model.preparation != .failed, autofocus: autofocus,
-            send: { Task { await model.submit() } }, stop: { Task { await model.stop() } }
-        ) { twoRows in
-            AgentChip(model: model, offers: offers, twoRows: twoRows) { choosingAgent = true }
-        }
+            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft, running: model.busy && model.preparation != .failed, autofocus: autofocus,
+            tray: model.files.isEmpty ? nil : AttachmentTray(files: model.files, remove: { discard($0) }, retry: { model.uploads.retry($0) }),
+            send: { Task { await model.submitDraft() } }, stop: { Task { await model.stop() } },
+            plus: { AttachButton { data in Task { await model.uploads.attachPhoto(data) } } },
+            agent: { twoRows in AgentChip(model: model, offers: offers, twoRows: twoRows) { choosingAgent = true } }
+        )
+    }
+
+    /// Takes the picture out of the box, and its file (made for it in a folder of its own) with it.
+    private func discard(_ file: AttachedFile) {
+        model.uploads.remove(file)
+        // shortcut: the folder of a picture that was sent stays in the temporary folder until the system clears it
+        if let source = file.source, source.hasPrefix(FileManager.default.temporaryDirectory.path) { try? FileManager.default.removeItem(atPath: (source as NSString).deletingLastPathComponent) }
     }
 }
 

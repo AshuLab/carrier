@@ -75,7 +75,7 @@ import Foundation
     }
 
     /// Looks at what is at `url` and starts its upload into the chip `id` (which the box already holds): a file that cannot go says why on its chip and nothing is sent.
-    @discardableResult private func begin(id: String, from url: URL) -> Task<Void, Never>? {
+    @discardableResult func begin(id: String, from url: URL) -> Task<Void, Never>? {
         guard let box, let at = box.files.firstIndex(where: { $0.id == id }) else { return nil }
         var chip = attachedFile(at: url, carrierFolder: carrierFolder)
         chip.id = id

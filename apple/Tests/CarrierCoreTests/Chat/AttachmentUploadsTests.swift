@@ -476,3 +476,41 @@ private func size(of data: Data) throws -> (Int, Int) {
     rig.uploads.retry(try #require(rig.box.files.first))
     #expect(rig.host.uploads.count == 2)
 }
+
+@Test func aChosenFileIsCopiedUnderItsNameAndAFolderOrAMissingOneOrABigOneIsNot() throws {
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("notes.pdf")
+    try Data("pdf".utf8).write(to: file)
+    guard case .copied(let copy) = chooseFile(file) else { Issue.record("not copied"); return }
+    defer { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
+    #expect(copy.lastPathComponent == "notes.pdf" && copy != file && (try? Data(contentsOf: copy)) == Data("pdf".utf8))
+    #expect(chooseFile(file, limit: 2) == .tooBig(name: "notes.pdf", size: 3))
+    #expect(chooseFile(folder) == .folder(name: folder.lastPathComponent))
+    #expect(chooseFile(folder.appendingPathComponent("gone.txt")) == .unreadable(name: "gone.txt"))
+}
+
+@MainActor @Test func chosenFilesBecomeChipsAndWhatCannotGoIsToldOrShownAsTooBig() async throws {
+    let rig = try Rig()
+    defer { try? FileManager.default.removeItem(at: rig.folder) }
+    rig.host.script = { url, _ in HostAttachment(id: fixedId, path: "/host/\(url.lastPathComponent)") }
+    let big = try rig.file("clip.mov", bytes: Int(attachmentSizeLimit) + 1)
+    let told = await rig.uploads.attachChosen([try rig.file("a.zip"), big, rig.folder])
+    await rig.uploads.settled()
+    #expect(told == [Copy.phoneAttachRejectedFolder(name: rig.folder.lastPathComponent)])
+    #expect(rig.box.files.map(\.name) == ["a.zip", "clip.mov"])
+    #expect(rig.box.files[0].copy != nil && rig.box.files[0].problem == nil)
+    #expect(rig.box.files[1].problem == .tooBig(attachmentSizeLimit + 1) && rig.box.files[1].source == nil)
+    #expect(rig.host.uploads.count == 1)
+    #expect(phoneBoxCanSend(text: "", files: rig.box.files) == false)
+    rig.uploads.remove(rig.box.files[1])
+    #expect(rig.box.files.count == 1)
+    if let source = rig.box.files[0].source { try? FileManager.default.removeItem(atPath: (source as NSString).deletingLastPathComponent) }
+}
+
+@Test func aFilesThumbnailHasASymbolByWhatItIs() {
+    func symbol(_ path: String) -> String { phoneFileSymbol(AttachedFile(path: path, kind: attachmentKind(ofExtension: (path as NSString).pathExtension))) }
+    #expect(symbol("/a/IMG_1.MOV") == "film" && symbol("/a/b.mp4") == "film")
+    #expect(symbol("/a/b.pdf") == "doc.richtext" && symbol("/a/b.zip") == "doc.zipper" && symbol("/a/b.jpg") == "photo")
+    #expect(symbol("/a/b.docx") == "doc" && symbol("/a/b") == "doc")
+}

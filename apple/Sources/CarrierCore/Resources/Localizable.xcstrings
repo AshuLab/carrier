@@ -45987,6 +45987,23 @@
         }
       }
     },
+    "phoneAttachFiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos"
+          }
+        }
+      }
+    },
     "phoneAttachPhotoLibrary": {
       "extractionState": "manual",
       "localizations": {
@@ -46000,6 +46017,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fototeca"
+          }
+        }
+      }
+    },
+    "phoneAttachRejectedFolder %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is a folder. Only files can be attached."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ es una carpeta. Solo se pueden adjuntar archivos."
+          }
+        }
+      }
+    },
+    "phoneAttachRejectedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not attached"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se adjuntó"
+          }
+        }
+      }
+    },
+    "phoneAttachRejectedUnreadable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ could not be read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer %1$@."
           }
         }
       }

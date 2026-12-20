@@ -19124,6 +19124,22 @@ public enum Copy {
         String(localized: "phoneAttachScreenshots", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneAttachFiles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachFiles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRejectedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRejectedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRejectedFolder(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRejectedFolder \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRejectedUnreadable(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRejectedUnreadable \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneAttachRetry(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAttachRetry \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -285,11 +285,13 @@ import XCTest
         open("Feed tour", ["--fixture-attach"])
         XCTAssertTrue(app.buttons["Remove Screenshot.jpg"].waitForExistence(timeout: 10), "the pictures are in the box")
         XCTAssertTrue(app.buttons["Remove Photo.jpg"].exists)
+        XCTAssertTrue(app.buttons["Remove Quarterly report.pdf"].exists, "a file that is no picture has its tile too")
         app.buttons["Remove Photo.jpg"].tap()
         XCTAssertFalse(app.buttons["Remove Photo.jpg"].waitForExistence(timeout: 3), "the cross takes the picture out")
         app.buttons["Attach"].tap()
         XCTAssertTrue(app.buttons["Photo library"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Screenshots"].exists)
+        XCTAssertTrue(app.buttons["Files"].exists)
         XCTAssertFalse(app.buttons["Take photo"].exists, "the Simulator has no camera")
     }
 

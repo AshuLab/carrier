@@ -13,7 +13,7 @@ The remote connection of this Mac (the one other devices connect to) is brought 
 - Carrier for iPhone, chat: the message box is one row (field, the agent as a round button, send) and two once the text wraps, and Stop is an outlined circle.
   The `...` menu of the chat has the Mac's session actions that apply on a phone (pin, snooze, sleep, rename, regenerate the title, new session on the branch, copy, archive, delete), and the title opens a card with the session's state, server, project, branch and context.
   The agent sheet is "Next message": providers and models scroll sideways, and "Options" lists what the agent offers for the chosen model, with native menus and switches.
-  The `+` of the box attaches a photo, a picture from the library or a screenshot, with thumbnails above the field.
+  The `+` of the box attaches a photo, a picture or a video from the library, a screenshot or any file from the Files app (up to 25 MiB, as on the Mac), with thumbnails and file tiles above the field.
 
 ## [0.37.0] - 2026-12-19
 

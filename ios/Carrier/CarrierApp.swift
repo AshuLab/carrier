@@ -30,9 +30,11 @@ struct CarrierApp: App {
 private struct Root: View {
     let servers: PhoneServers
     @State private var onboarding: Bool
+    @State private var list: SessionsList
 
     init(servers: PhoneServers) {
         self.servers = servers
+        _list = State(initialValue: SessionsList(connections: servers.connections, store: servers.sidebarStore))
         _onboarding = State(initialValue: servers.connections.connections.isEmpty)
     }
 
@@ -41,7 +43,7 @@ private struct Root: View {
             if onboarding {
                 OnboardingView(servers: servers) { withSmooth(0.35) { onboarding = false } }
             } else {
-                SessionsScreen(servers: servers)
+                SessionsScreen(servers: servers, list: list)
             }
         }
         // the last server is gone (the Servers view removes it): the app has nothing to show, so it starts again

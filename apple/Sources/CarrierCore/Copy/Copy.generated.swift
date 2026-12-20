@@ -19551,4 +19551,44 @@ public enum Copy {
     public static func phoneLockReasonTurnOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneLockReasonTurnOff", bundle: bundle ?? carrierResources, locale: locale)
     }
+
+    public static func sessionGroupEarlier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionGroupEarlier", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func archiveGroupThisWeek(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "archiveGroupThisWeek", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterAll", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterOnly(what: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterOnly \(what)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStateWorking(age: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStateWorking \(age)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStateDone(age: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStateDone \(age)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSnoozedLine(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSnoozedLine \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSearchRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSearchRecent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSearchClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSearchClear", bundle: bundle ?? carrierResources, locale: locale)
+    }
 }

@@ -1,7 +1,7 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It opens on the onboarding with no server and on the sessions screen with one, whose server icon opens the Servers view, and has one test target, the chat feed's UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
+It opens on the onboarding with no server and on the sessions screen with one, and has one test target, the chat feed's UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
 The only permission it asks for at use is the camera, when Scan code or the chat's Take photo is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings), never at launch; the photo library, screenshots and the Files app go through the system's pickers, which ask for nothing.
 Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`), asked the first time the lock asks (see [the lock](../docs/ios/servers.md#lock)).
 
@@ -18,18 +18,28 @@ Read the doc of the area before you change it, and update it in the same change.
 
 ## Sessions
 
-`Carrier/Sessions/`: `SessionsScreen` is the app's main screen: the navigation stack, the server icon that opens the Servers view, and a native `List` of `CarrierCore`'s `SessionsList`.
+`Carrier/Sessions/`: `SessionsScreen` is the content of the Sessions tab: the navigation stack and a native `List` of `CarrierCore`'s `SessionsList`, which the shell creates and hands in (`SessionsScreen(servers:list:)`), since the Projects tab and the tab's badge (`needsYouCount`) read it too.
+What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)` and `newSession()`.
 A server hidden in the Servers view (`ServerRecord.hidden`) is left out of that list, and a host's "Hide from Sessions" sets the same flag, so both places agree.
-`SessionsList` holds what the Mac sidebar's rules give (By host with two or more servers, Pinned on top, the filter and the sort, the search with the archived, Snoozed and Archive) and the actions on the session's own server (pin, snooze, mark as unread, archive, restore, rename, delete), each optimistic and put back with a message when the server refuses.
+The list is one flat list grouped by state, always in this order and with empty groups left out: Pinned (a pinned session is only there, with its own state pill), Needs you, Working, Unread (finished, not opened) and Earlier, each newest first, each header an icon, the title and the count (`phoneGroups` in `PhoneSessions.swift`, `SessionsList.groups`).
+There are no headers per server or project and no sort: the Projects and Servers tabs are where sessions are grouped by those.
+The line under the title is "N active · M wait for you", or what a filter keeps ("Mac Studio only", `SessionFilter.summary`), or the count of results while searching.
+A row (`SessionRowView`) is a solid tile of 38 pt with nothing on it (no ring, no badge, no unread dot), the title, then the agents, the project, the branch only for a branch or a scratch folder (never "Base folder") and the server pill only with two or more servers; the state is the pill at the right, decided by `sessionPill`: Needs you filled, Working (a spinner and how long) and Done (while unread) tinted, a snoozed one the time it comes back, anything else a plain age.
+The search is the native toolbar one (`.searchable(placement: .toolbar)`, `.searchToolbarBehavior(.minimize)` and `DefaultToolbarItem(kind: .search, placement: .topBarTrailing)`), the glass pill at the top right beside the filter button; the system draws the morph to the field and its glass X, and on iPhone it puts the open field above the keyboard.
+It matches what the Mac's search does (title, project, agent, and the server's name with two or more servers), with the archived sessions after the active ones, and with the field empty it offers the last five searches (`RecentSearches`, kept in `UserDefaults`, added when the search is sent or a result is opened).
+The filter button (`SessionsFilterMenu`) is a native menu of three submenus, Server, Agent and State, each "All" and its options with a checkmark on the chosen one (`SessionFilter.choose`), and a dot on the button while one is on.
+Snoozed and Archive are a card of two rows at the foot (`SessionsFooter`, with the count and a chevron, and no tap at 0): after the last group in a long list, and at the bottom of the screen above the shell's bar (a 70 pt inset) in a short one, which `SessionsScreen` tells from how tall the list is (`onScrollGeometryChange`).
+Each opens a pushed page (`SnoozedView` by the day it comes back with the time at the right of each row, `ArchiveView` by when it was archived, from its last activity) with its own native search, always there, and with the rules of `snoozedDayGroups` and `phoneArchivePage`.
+`SessionsList` holds the rules (the groups, the filter, the search with the archived, Snoozed and Archive; the Mac sidebar's own orders stay in `CarrierCore` for the Mac) and the actions on the session's own server (pin, snooze, mark as unread, archive, restore, rename, delete), each optimistic and put back with a message when the server refuses.
 Its changes come from the servers' change notices (`AllSessions.updates()`), never a poll; the one timer is the minute that redraws the ages (`TickingTimeline`) and a one-shot wake for the next snooze.
 Swipes: leading pins, trailing archives (full swipe) and snoozes (a dialog of `snoozeOffers`); the long press is `SessionMenuView`, the Mac's `sessionMenu` without the terminal items.
 The chat's `…` (`Chat/ChatMenu.swift`) is the same view with `inChat`: the Mac's order and groups (Pin, Snooze, Send to sleep, Rename, Regenerate title, New session on its branch, Copy, Archive, Delete) without Mark as unread and Stop (the box has it), and `sleep` and `regenerateTitle` of `SessionsList` are the two actions it added to the list's.
-Every session row (the main list, Snoozed, Archive and the search results) opens the session the same way (`ChatScreen`, below); the rows are solid and Liquid Glass stays on the bars, the search and the sheet's controls.
+Every session row (the main list, Snoozed, Archive and the search results) opens the session the same way (`ChatScreen`, below); the rows are solid and Liquid Glass stays on the bars and the controls.
 New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
 The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
-no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Servers, the way back).
+no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Servers, the way back, through the shell).
 No server at all is the onboarding's, not a state of this list.
-A server that wants a token or speaks another protocol is never "not answering": its header (`HostHeaderView`, with an action in its menu) or, where the list has no header, `HostProblemRow` says "Needs a token" or "Server needs an update" and opens its page.
+A server that wants a token or speaks another protocol is never "not answering": `HostProblemRow`, at the top of the list, says "Needs a token" or "Server needs an update" and opens its page through the shell.
 
 ## UI tests
 
@@ -42,7 +52,7 @@ Tests that open a link leave the app for Safari and come back; the Simulator nee
 
 ## New session
 
-The `+` of the Sessions toolbar opens `NewSession/NewSessionFlow` as a sheet: the project picker, then the write screen, then the branch, one `NavigationStack`.
+The shell's New session button (`ShellActions.newSession`) opens `NewSession/NewSessionFlow` as a sheet: the project picker, then the write screen, then the branch, one `NavigationStack`.
 The picker (`ProjectPickerView`, `CarrierCore`'s `NewSessionPicker`) lists the projects of every server that answers, grouped by server, most recent first, with a Recent section on top; a server that does not answer is dimmed, says so and cannot be tapped.
 Choosing a project makes a `NewSessionModel` (the Mac's own rules: the branch, the worktree, the name check, the warnings, `send()`), and nothing exists on the server until the first message is sent.
 `WriteView` is the project, a line, the notices (uncommitted files, a refusal) and the message box.

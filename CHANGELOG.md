@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Carrier for iPhone, Sessions: the title "Sessions" is large at the left of the same row as the search and the filter, with no line under it unless a filter or a search is on.
+  Snoozed and Archive are two plain rows at the end of the list, scrolling with it, and no longer a card that floated at the bottom (which also jumped when the keyboard rose).
+  The floating tab bar sits 16 pt closer to the bottom edge.
+- Carrier for iPhone: holding the round `+` offers the 3 latest projects and a Scratch session, to start a session with no picker; a tap still opens the picker.
+
 ## [0.38.0] - 2026-12-20
 
 Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts faster and uses less memory.

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Carrier for iPhone, Projects: the tab has the look of Sessions (the title large on the same row as the search and filter pill, one rounded group for each server with its projects, a 38 pt tile and "n sessions" with a chevron at the end, no orange count) and a filter button with Sort by (Recent activity, Name, Most sessions), Show (All, With sessions, Without sessions) and Server.
+  A tap opens the project's page, the Mac's in grouped lists and read only: a compact New session button at the top right, Location (the folder, GitHub), the project's sessions, what a new session starts with, and Worktrees and disk with the server's measure and Check again.
+
 ## [0.38.0] - 2026-12-20
 
 Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts faster and uses less memory.

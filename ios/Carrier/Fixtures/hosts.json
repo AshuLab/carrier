@@ -1271,6 +1271,13 @@
           "repo": "AshuLab/billing",
           "isGit": true,
           "refuseOpen": "That folder cannot be read"
+        },
+        {
+          "path": "/Users/dev/customer-onboarding-and-billing-portal-frontend",
+          "origin": "cloned",
+          "name": "customer-onboarding-and-billing-portal-frontend",
+          "repo": "AshuLab/customer-onboarding-and-billing-portal-frontend",
+          "isGit": true
         }
       ],
       "workspaces": {

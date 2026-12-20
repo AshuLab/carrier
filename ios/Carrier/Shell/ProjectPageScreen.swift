@@ -26,7 +26,7 @@ struct ProjectPageScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(project?.row.name ?? "")
+        // no title in the bar: the name is the header's, and a long one in the bar's own title squeezes the New session button to its icon
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
     }
@@ -175,7 +175,7 @@ struct ProjectPageScreen: View {
             }
             .layoutPriority(1)
             Spacer(minLength: Tokens.Space.s8)
-            Text(value).scaledFont(15).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing).frame(maxWidth: 150, alignment: .trailing)
+            Text(value).scaledFont(15).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing).frame(maxWidth: 150, alignment: .trailing).layoutPriority(2)
         }
         .accessibilityElement(children: .combine)
     }

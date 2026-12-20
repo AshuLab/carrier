@@ -68,6 +68,8 @@ struct ProjectsScreen: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
+        // what the shell's floating bar covers at the bottom of the screen
+        .contentMargins(.bottom, 76, for: .scrollContent)
         .smoothly(value: sections)
         .projectsTitle(Copy.phoneProjectsTitle(), subtitle: subtitle(sections, hosts: hosts))
         .searchable(text: $picker.query, placement: .toolbar, prompt: Copy.projectsSearch())

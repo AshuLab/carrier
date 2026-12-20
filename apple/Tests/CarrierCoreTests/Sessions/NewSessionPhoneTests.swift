@@ -145,3 +145,28 @@ private final class Readers: @unchecked Sendable {
     await third.load()
     #expect(third.text == "")
 }
+
+@MainActor @Test func aProjectsPageIsReadFromTheModelThePickerHoldsAndCheckAgainMeasuresIt() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let model = try #require(rig.picker.projectsModel(for: carrier.host))
+    #expect(model === rig.picker.projectsModel(for: carrier.host))
+    await model.refreshDisk(.read, of: [carrier.row.path])
+    let figure = try #require(model.disk[hostFolder(carrier.row.path, home: model.home)])
+    #expect(figure.bytes.map { $0 > 20_000_000_000 } == true)
+    let refs = model.refs(of: carrier.row.path)
+    refs.enter()
+    await refs.load(nil)
+    let parts = refs.diskParts(bundle: english.bundle, locale: english.locale)
+    #expect(parts.map(\.id) == ["main", "sessions", "epics", "other"])
+    #expect(parts[1].words?.contains("10 worktrees") == true && parts[1].words?.contains("unsaved work") == true && parts[2].words == "Nothing")
+    #expect(refs.total() == figure.bytes)
+    // Check again measures anew: the figure's time moves to now
+    let before = try #require(figure.measuredAt)
+    await refs.checkAgain(nil)
+    let after = try #require(model.disk[hostFolder(carrier.row.path, home: model.home)]?.measuredAt)
+    #expect(after > before && refs.checkFailed == false)
+}

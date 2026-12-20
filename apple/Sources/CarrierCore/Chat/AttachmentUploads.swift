@@ -44,6 +44,12 @@ import Foundation
         return true
     }
 
+    /// A chip for a file whose size says it cannot go (`attachmentSizeLimit`) and which was not even copied: it says "too big" and nothing is sent, so there is nothing to retry.
+    func attachRefused(name: String, size: Int64) {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent(name).path
+        box?.files.append(AttachedFile(path: path, kind: attachmentKind(ofExtension: (name as NSString).pathExtension), size: size, problem: .tooBig(size)))
+    }
+
     /// Takes the chip out and the host's copy with it; an upload still running is cancelled, which makes the host drop what it has.
     public func remove(_ file: AttachedFile) {
         tasks.removeValue(forKey: file.id)?.cancel()
@@ -75,7 +81,7 @@ import Foundation
     }
 
     /// Looks at what is at `url` and starts its upload into the chip `id` (which the box already holds): a file that cannot go says why on its chip and nothing is sent.
-    @discardableResult private func begin(id: String, from url: URL) -> Task<Void, Never>? {
+    @discardableResult func begin(id: String, from url: URL) -> Task<Void, Never>? {
         guard let box, let at = box.files.firstIndex(where: { $0.id == id }) else { return nil }
         var chip = attachedFile(at: url, carrierFolder: carrierFolder)
         chip.id = id

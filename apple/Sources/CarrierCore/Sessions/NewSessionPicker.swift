@@ -16,9 +16,11 @@ public struct PickerHost: Equatable, Sendable {
     public var loaded: Bool
     /// Why a server that answers could not give its projects, in words.
     public var problem: String?
+    /// The server's home folder, what `~` in a project's path or a session's folder stands for.
+    public var home: String
 
-    public init(id: String, name: String, icon: HostIcon = .carrier, answers: Bool, rows: [ProjectRow] = [], loaded: Bool = true, problem: String? = nil) {
-        (self.id, self.name, self.icon, self.answers, self.rows, self.loaded, self.problem) = (id, name, icon, answers, rows, loaded, problem)
+    public init(id: String, name: String, icon: HostIcon = .carrier, answers: Bool, rows: [ProjectRow] = [], loaded: Bool = true, problem: String? = nil, home: String = "") {
+        (self.id, self.name, self.icon, self.answers, self.rows, self.loaded, self.problem, self.home) = (id, name, icon, answers, rows, loaded, problem, home)
     }
 }
 
@@ -28,6 +30,7 @@ public struct PickerProject: Equatable, Identifiable, Sendable {
     public let hostName: String
     public let hostIcon: HostIcon
     public let row: ProjectRow
+    public let home: String
     public var id: String { host + row.path }
 }
 
@@ -67,7 +70,7 @@ public func pickerSections(_ hosts: [PickerHost], query: String = "", bundle: Bu
         }
         return PickerSection(
             id: host.id, name: host.name, icon: host.icon, status: status, answers: host.answers, loading: loading,
-            projects: listed.map { PickerProject(host: host.id, hostName: host.name, hostIcon: host.icon, row: $0) }, note: note)
+            projects: listed.map { PickerProject(host: host.id, hostName: host.name, hostIcon: host.icon, row: $0, home: host.home) }, note: note)
     }
 }
 
@@ -110,7 +113,7 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
             let sessions = sessionRows((connection.sessions?.active ?? []) + (connection.sessions?.archived ?? []), host: connection.id, bundle: bundle, locale: locale)
             return PickerHost(
                 id: connection.id, name: connection.name, icon: connection.icon, answers: answers,
-                rows: projectsWithLastActive(model.rows, sessions: sessions, home: model.home), loaded: model.loaded, problem: model.hostProblem)
+                rows: projectsWithLastActive(model.rows, sessions: sessions, home: model.home), loaded: model.loaded, problem: model.hostProblem, home: model.home)
         }
     }
 

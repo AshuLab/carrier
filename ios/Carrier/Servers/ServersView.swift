@@ -2,21 +2,14 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Servers view: every server with its icon and color, address, state and version, the + that adds one (the onboarding's server step as a full view), a swipe that removes, and the app's version at the end.
-/// It opens from the server icon in Sessions. A server opens its page (`ServerPage`).
+/// The Servers tab: every server with its icon and color, address, state and version, a swipe that removes, and the app's version at the end, under a title with a line that counts the servers and what is wrong with them.
+/// Nothing is in the top bar: the round button of the tab bar adds a server (`adding`, the onboarding's server step as a full view). A server opens its page (`ServerPage`); the shell owns `path`, so a host's "View server" in Sessions can open one.
 struct ServersView: View {
     let servers: PhoneServers
-    @Environment(\.dismiss) private var dismiss
+    @Binding var path: NavigationPath
+    @Binding var adding: Bool
     @State private var checks = ServerChecks()
-    @State private var adding = false
     @State private var removing: ServerRecord?
-    @State private var path: NavigationPath
-
-    /// `opening` is the id of a server whose page the view opens on (a host's "View server" in Sessions), or nil for the list.
-    init(servers: PhoneServers, opening: String? = nil) {
-        self.servers = servers
-        _path = State(initialValue: opening.map { NavigationPath([$0]) } ?? NavigationPath())
-    }
 
     /// The solid fill of a row, as the onboarding's cards: rows stay solid, glass is for the controls.
     static let card = Color.primary.opacity(0.06)
@@ -39,7 +32,6 @@ struct ServersView: View {
                     }
                 }
                 .listRowBackground(Self.card)
-                SecurityGroup()
                 if servers.fixtureMode {
                     Section {
                         NavigationLink("Showcase (fixture mode)") { Showcase() }
@@ -55,7 +47,8 @@ struct ServersView: View {
             .scrollContentBackground(.hidden)
             .themedWindowBackground()
             .navigationTitle(Copy.phoneServersLabel())
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationSubtitle(serversSummary(servers.connections.connections.map { ServerStanding(of: $0, check: checks.latest[$0.id]) }))
+            .tabBarRoot(.servers)
             .navigationDestination(for: String.self) { id in
                 if let connection = servers.connections.connection(for: id) { ServerPage(connection: connection, checks: checks) }
             }
@@ -63,14 +56,6 @@ struct ServersView: View {
             .navigationDestination(for: FeedShowcase.Route.self) { _ in FeedShowcase() }
             .navigationDestination(for: ServerIconColorPicker.Route.self) { route in
                 if let connection = servers.connections.connection(for: route.id), case .remote(let record) = connection.choice { ServerIconColorPicker(record: record) }
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Glyph(.close, size: 16) }.accessibilityLabel(Copy.phoneServersClose())
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { adding = true } label: { Glyph(.plus, size: 18) }.accessibilityLabel(Copy.phoneAddServer())
-                }
             }
         }
         .fullScreenCover(isPresented: $adding) { AddServerView(servers: servers) }

@@ -16,6 +16,8 @@ public struct SessionQuestion: Identifiable {
 @MainActor @Observable public final class SessionsList {
     /// The sessions as the sidebar's rules list them, for the filter, the search and the sort in force.
     public private(set) var sidebar = SidebarSessions()
+    /// The list the phone draws: the Mac's groups (`sessionGroups`) in `sort`, Pinned first, the filter applied.
+    public private(set) var groups: [SessionGroup] = []
     /// What a search finds: every session that matches, archived and snoozed ones too, in one group; empty while nothing is searched.
     public private(set) var found = SessionsPage(subtitle: "", groups: [], emptyState: nil)
     /// Every session of the servers that are not hidden and answered, with the marks it carries and what the person just did to them.
@@ -26,6 +28,8 @@ public struct SessionQuestion: Identifiable {
     public private(set) var subtitle = ""
     /// How many sessions wait for the person, are snoozed and are archived, for the foot of the list.
     public private(set) var waiting = 0
+    /// How many sessions wait for the person: the number on the Sessions tab.
+    public var needsYouCount: Int { waiting }
     public private(set) var snoozedCount = 0
     public private(set) var archivedCount = 0
     /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
@@ -43,15 +47,19 @@ public struct SessionQuestion: Identifiable {
     public var filter = SessionFilter() { didSet { if filter != oldValue { refresh() } } }
     /// What the bar's search holds.
     public var query = "" { didSet { if query != oldValue { refresh() } } }
+    /// The last searches, newest first (`RecentSearches`).
+    public private(set) var recent: [String] = []
     /// What went wrong, in words, to tell in an alert: a server refusing a mark or an action.
     public var refusal: String?
     /// A question to answer before archiving a session that has processes or deleting one; the view draws it as an alert.
     public var asking: SessionQuestion?
 
     @ObservationIgnored private let actions: SessionActions
+    @ObservationIgnored private let titles: TitleRegeneration
     @ObservationIgnored private let store: SidebarStore
     @ObservationIgnored private let setHidden: @MainActor (String, Bool) -> Void
     @ObservationIgnored private let clock: @MainActor () -> Date
+    @ObservationIgnored private let recents: RecentSearches
     /// Each server's list as it gave it, with the marks its sessions carry; a server is here once it answered a list.
     @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
     @ObservationIgnored private var workOrder = WorkingOrder()
@@ -66,22 +74,26 @@ public struct SessionQuestion: Identifiable {
     @ObservationIgnored private var feed: Task<Void, Never>?
 
     public init(
-        actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }, hiding: @escaping @MainActor (String, Bool) -> Void = { _, _ in }
+        actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }, hiding: @escaping @MainActor (String, Bool) -> Void = { _, _ in },
+        titles: TitleRegeneration = .shared, recents: RecentSearches = RecentSearches()
     ) {
         self.actions = actions
+        self.titles = titles
         seen = SeenMarks(actions: actions)
         self.store = store
         self.clock = clock
+        self.recents = recents
+        recent = recents.items
         setHidden = hiding
         folded = store.foldedHosts
         actions.archivingChanged = { [weak self] in Task { @MainActor in self?.refresh() } }
     }
 
     /// The list over the app's connections: a request that went through reads the lists again, as the Mac's window does.
-    public convenience init(connections: HostConnections, store: SidebarStore = SidebarStore()) {
+    public convenience init(connections: HostConnections, store: SidebarStore = SidebarStore(), recents: RecentSearches = RecentSearches()) {
         let actions = SessionActions(hosts: { connections.client(for: $0) })
         actions.changed = { key in Task { @MainActor in connections.client(for: key)?.refreshSessions(archived: true) } }
-        self.init(actions: actions, store: store, hiding: { connections.setHidden($1, forHost: $0) })
+        self.init(actions: actions, store: store, hiding: { connections.setHidden($1, forHost: $0) }, recents: recents)
     }
 
     // MARK: - What brings the sessions
@@ -130,8 +142,14 @@ public struct SessionQuestion: Identifiable {
 
     // MARK: - What the person keeps
 
-    /// The sort in force: the person's, or By host with more than one server.
-    public var sort: SessionSort { store.effectiveSessionSort(hostCount: hosts.count) }
+    /// The sort in force: the person's, or By state, which the phone starts with; By server needs more than one server.
+    public var sort: SessionSort {
+        guard let chosen = store.sessionSortChoice, chosen != .host || hosts.count > 1 else { return .status }
+        return chosen
+    }
+
+    /// The sorts the menu offers, By state first: By server only with more than one server.
+    public var sorts: [SessionSort] { [.status, .workspace, .age] + offeredSessionSorts(hostCount: hosts.count).filter { $0 == .host } }
 
     public func setSort(_ sort: SessionSort) {
         store.sessionSort = sort
@@ -148,6 +166,19 @@ public struct SessionQuestion: Identifiable {
     public func hide(_ host: String) { setHidden(host, true) }
 
     public func show(host: String) { setHidden(host, false) }
+
+    // MARK: - The last searches
+
+    /// Keeps what was searched, when the person sends it or opens a result.
+    public func keepSearch() {
+        recents.add(query)
+        recent = recents.items
+    }
+
+    public func clearRecent() {
+        recents.clear()
+        recent = []
+    }
 
     // MARK: - What the person does to a session
 
@@ -189,6 +220,31 @@ public struct SessionQuestion: Identifiable {
     /// Ends the turn that is in progress.
     public func stop(_ key: SessionKey) {
         Task { if let refusal = await actions.stop(key) { self.refusal = refusal } }
+    }
+
+    /// Closes the session's agent: the row reads asleep at once, and a refusal puts it back awake with the words. A message wakes it.
+    public func sleep(_ key: SessionKey) {
+        guard held(key) != nil else { return }
+        setAsleep(true, on: key)
+        Task { [actions] in
+            guard let refusal = await actions.sleep(key) else { return }
+            setAsleep(false, on: key)
+            self.refusal = refusal
+        }
+    }
+
+    private func setAsleep(_ asleep: Bool, on key: SessionKey) {
+        guard let at = hostRows[key.host]?.firstIndex(where: { $0.key == key }) else { return }
+        hostRows[key.host]?[at].asleep = asleep
+        refresh()
+    }
+
+    /// Has the host write the title again; `TitleRegeneration` keeps the old one shown while it is written, for the bar to say it works. What the host refuses is told.
+    public func regenerateTitle(_ key: SessionKey) {
+        guard let row = held(key) else { return }
+        Task { [actions, titles] in
+            if let refusal = await titles.regenerate(key, showing: row.title, write: { await actions.regeneratedTitle(key) }) { self.refusal = refusal }
+        }
     }
 
     public func restore(_ row: SessionRow) {
@@ -305,12 +361,14 @@ public struct SessionQuestion: Identifiable {
         waiting = Sessions(rows: visible, hosts: hosts).waiting
         snoozedCount = CarrierCore.snoozedCount(visible)
         archivedCount = CarrierCore.archivedCount(visible)
+        groups = sessionGroups(visible.filter(filter.matches), by: sort, hosts: hosts, now: now)
         sidebar = sidebarSessions(rows, hosts: hosts, by: sort, query: query, filter: filter, folded: folded, hidden: hidden, now: now)
         let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         found = searching ? sessionsPage(visible, by: sort, query: query, filter: filter, hosts: hosts, now: now) : SessionsPage(subtitle: "", groups: [], emptyState: nil)
         let shown = searching ? found.groups.reduce(0) { $0 + $1.rows.count } : sidebar.shown
         place = sessionsPlace(hosts: hosts, reading: reading, shown: sidebar.shown)
-        subtitle = sessionsSubtitle(active: visible.filter { $0.archived == false }.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching)
+        subtitle = (searching ? nil : filter.summary(hosts: hosts))
+            ?? sessionsSubtitle(active: visible.filter { $0.archived == false }.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching)
     }
 
     /// The lists are read again when the first snooze comes back (and once more a moment after, so a clock a little behind does not miss it).

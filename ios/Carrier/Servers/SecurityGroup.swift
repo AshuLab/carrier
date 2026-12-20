@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Servers view's Security group: Require Face ID and how long the app may be away before it asks.
+/// The Settings tab's Security group: Require Face ID and how long the app may be away before it asks.
 /// Turning it off asks for Face ID first; with no passcode on the iPhone it says so, because then the app cannot lock.
 struct SecurityGroup: View {
     @Environment(AppLock.self) private var lock

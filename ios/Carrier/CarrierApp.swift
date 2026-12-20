@@ -26,7 +26,7 @@ struct CarrierApp: App {
     }
 }
 
-/// With no server the app opens on the onboarding, and with one on the sessions' screen. The onboarding stays until its last step, though the first server is added in the third.
+/// With no server the app opens on the onboarding, and with one on the shell (the tab bar over Sessions, Projects, Servers and Settings). The onboarding stays until its last step, though the first server is added in the third.
 private struct Root: View {
     let servers: PhoneServers
     @State private var onboarding: Bool
@@ -41,10 +41,10 @@ private struct Root: View {
             if onboarding {
                 OnboardingView(servers: servers) { withSmooth(0.35) { onboarding = false } }
             } else {
-                SessionsScreen(servers: servers)
+                RootShell(servers: servers)
             }
         }
-        // the last server is gone (the Servers view removes it): the app has nothing to show, so it starts again
+        // the last server is gone (the Servers tab removes it): the app has nothing to show, so it starts again
         .onChange(of: servers.connections.connections.isEmpty) { _, none in if none { onboarding = true } }
     }
 }

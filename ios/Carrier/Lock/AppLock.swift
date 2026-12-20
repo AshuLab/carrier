@@ -7,7 +7,7 @@ import os
 
 /// The app's lock: when it is locked (`CarrierCore`'s `LockGate` over the setting), the cover that hides the content, and the Face ID (or passcode) prompt that opens it.
 /// The scene's own notifications drive it, not `scenePhase`: they arrive synchronously on leaving, so the cover is up before the system takes the app switcher's picture.
-/// The cover is a window of its own over the app's (`LockWindow`), because a sheet (the Servers view) is not under a SwiftUI overlay.
+/// The cover is a window of its own over the app's (`LockWindow`), because a sheet (New session) is not under a SwiftUI overlay.
 @MainActor @Observable final class AppLock {
     private(set) var gate: LockGate
     /// Whether a Face ID or passcode prompt is open; the button waits and the content stays covered.

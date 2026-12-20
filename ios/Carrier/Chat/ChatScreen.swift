@@ -46,6 +46,11 @@ struct ChatScreen: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
                     .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
+                    // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
+                    .background(alignment: .bottom) {
+                        LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+                            .padding(.top, -Tokens.Space.s16).ignoresSafeArea(.container, edges: .bottom).allowsHitTesting(false)
+                    }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
             .overlay(alignment: .top) { CatchingUp(model: model) }

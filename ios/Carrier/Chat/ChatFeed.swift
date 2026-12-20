@@ -15,6 +15,8 @@ struct ChatFeed: View {
     /// The last row the person saw at the end: the pill counts what came after it.
     @State private var seen: String?
     @State private var opened = FeedOpened()
+    /// What covers the feed: the bar, the foot and the keyboard (see `body`); the screen that covers the chat while it is pushed takes them away for a moment, and that is not taken as the foot gone.
+    @State private var covered = EdgeInsets()
     @Environment(\.openSession) private var openSession
     @Environment(\.openStep) private var openStep
 
@@ -24,7 +26,11 @@ struct ChatFeed: View {
             waiting: pendingApprovals(model.rows).isEmpty == false, takesMessages: model.takesMessages, refused: model.refusedText != nil)
         ZStack {
             if model.loaded {
-                FeedRepresentable(items: items, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel)
+                // the reader runs under the bar and the foot: what covers it comes in as insets. The geometry of the view that stays in the safe area has the bar's and the foot's (and the keyboard's), and the one that ignores it only the keyboard's, which already shrinks the feed
+                GeometryReader { inner in
+                    FeedRepresentable(items: items, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
+                }
+                .ignoresSafeArea(.container, edges: .vertical)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
                     .accessibilityElement(children: .contain)
             } else if let failure = model.failure {
@@ -36,6 +42,7 @@ struct ChatFeed: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, Tokens.Space.s40).accessibilityLabel(Copy.phoneChatReading())
             }
         }
+        .background { GeometryReader { outer in Color.clear.onChange(of: outer.safeAreaInsets, initial: true) { _, now in if now.top > 0, now.bottom > 0 { covered = now } } } }
         .overlay(alignment: .bottom) {
             let fresh = atEnd ? 0 : newRowCount(in: items, after: seen)
             if fresh > 0 {
@@ -73,6 +80,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     @Binding var seen: String?
     let retry: () -> Void
     let cancel: () -> Void
+    let insets: EdgeInsets
 
     func makeUIViewController(context: Context) -> FeedController {
         let controller = FeedController()
@@ -108,6 +116,8 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: FeedController, context: Context) {
+        // never none at the foot (the foot or the home bar is always there): a zero is the geometry of a moment while another screen covers this one
+        if insets.bottom > 0 { controller.insets = UIEdgeInsets(top: insets.top, left: 0, bottom: insets.bottom, right: 0) }
         controller.report.atEnd = { end in atEndBinding(end) }
         if let mode = script?.feedOpen, context.coordinator.openedByScript == false, items.contains(where: { $0.comesAndGoes == false }) {
             context.coordinator.openedByScript = true

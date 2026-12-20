@@ -24,6 +24,13 @@ import XCTest
 
     private var feed: XCUIElement { app.collectionViews["feed"] }
 
+    /// What of the feed the person reads: the feed runs under the bar and under the foot (glass over its rows), so its frame is the whole screen.
+    private var visibleFeed: CGRect {
+        let top = app.navigationBars.firstMatch.frame.maxY
+        let bottom = app.textFields["Message"].exists ? app.textFields["Message"].frame.minY : feed.frame.maxY
+        return CGRect(x: feed.frame.minX, y: top, width: feed.frame.width, height: max(0, bottom - top))
+    }
+
     /// A message of the feed (the person's or the agent's) by the words it holds: VoiceOver's element, whose value is its text.
     private func message(_ words: String) -> XCUIElement {
         feed.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS %@", words)).firstMatch
@@ -32,7 +39,7 @@ import XCTest
     /// The messages on screen, from the top, as the words they hold: the elements of the person and of the agent (VoiceOver's, by who wrote them).
     private var shown: [String] {
         feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex
-            .filter { $0.frame.intersects(feed.frame) }.sorted { $0.frame.minY < $1.frame.minY }.map { $0.value as? String ?? "" }
+            .filter { $0.frame.intersects(visibleFeed) }.sorted { $0.frame.minY < $1.frame.minY }.map { $0.value as? String ?? "" }
     }
 
     private var pill: XCUIElement { app.buttons.matching(NSPredicate(format: "label ENDSWITH ' new'")).firstMatch }
@@ -90,12 +97,12 @@ import XCTest
     func testScrolledUpStaysPutWhileAnAnswerStreams() {
         open("Streamed in a long conversation", ["--fixture-feed-up", "3000"], waitForMessages: false)
         sleep(3)
-        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(feed.frame) }))
+        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(visibleFeed) }))
         let (value, top) = (anchor.value as? String ?? "", anchor.frame.minY)
         XCTAssertTrue(pill.waitForExistence(timeout: 30), "the answer came while the person was reading above it")
         sleep(3)
         let again = message(String(value.prefix(30)))
-        XCTAssertTrue(again.exists && again.frame.intersects(feed.frame))
+        XCTAssertTrue(again.exists && again.frame.intersects(visibleFeed))
         XCTAssertEqual(again.frame.minY, top, accuracy: 1, "the row the person reads did not move")
     }
 
@@ -227,7 +234,7 @@ import XCTest
     func testSeeAllOpensTheWholeOutputFindsInItAndGoesBackToTheSamePlace() {
         open("Step detail", ["--fixture-feed-open", "steps"])
         let buttons = feed.buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all'"))
-        func onScreen() -> XCUIElement? { buttons.allElementsBoundByIndex.first { $0.isHittable } }
+        func onScreen() -> XCUIElement? { buttons.allElementsBoundByIndex.first { $0.isHittable && visibleFeed.contains($0.frame) } }
         var left = 12
         while onScreen() == nil, left > 0 {
             feed.swipeDown()
@@ -329,18 +336,18 @@ import XCTest
     func testTurningThePhoneKeepsTheRowTheReaderIsOn() {
         open("Long conversation", ["--fixture-feed-up", "1500"], waitForMessages: false)
         sleep(3)
-        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(feed.frame) && $0.frame.minY >= feed.frame.minY }))
+        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(visibleFeed) && $0.frame.minY >= feed.frame.minY }))
         let words = String((anchor.value as? String ?? "").prefix(24))
         XCTAssertFalse(words.isEmpty)
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         sleep(3)
         let same = message(words)
-        XCTAssertTrue(same.exists && same.frame.intersects(feed.frame), "the row that was read is still on screen after turning")
+        XCTAssertTrue(same.exists && same.frame.intersects(visibleFeed), "the row that was read is still on screen after turning")
         XCUIDevice.shared.orientation = .portrait
         sleep(3)
         let back = message(words)
-        XCTAssertTrue(back.exists && back.frame.intersects(feed.frame), "and after turning back")
+        XCTAssertTrue(back.exists && back.frame.intersects(visibleFeed), "and after turning back")
     }
 
     func testTurningThePhoneAtTheEndStaysAtTheEnd() {

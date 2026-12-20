@@ -19116,6 +19116,10 @@ public enum Copy {
         String(localized: "phoneAgentChip", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneAgentButton(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAgentButton \(agent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneChatQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneChatQueued", bundle: bundle ?? carrierResources, locale: locale)
     }

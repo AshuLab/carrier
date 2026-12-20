@@ -47,7 +47,7 @@ Choosing a project makes a `NewSessionModel` (the Mac's own rules: the branch, t
 `WriteView` is the project, a line, the notices (uncommitted files, a refusal) and the message box.
 A failure keeps the draft and says why; a send creates the session and closes the sheet, and the list shows it by the change notice.
 `BranchView` is the Mac's branch sheet as a screen: new worktree or current folder, the name, the branch to start from, fetch.
-`MessageBox/PhoneMessageBox` is the iPhone's message box (a glass field that grows, a send button that turns into stop, a slot for chips) and the chat reuses it; `BoxChip` is the chip inside it.
+`MessageBox/PhoneMessageBox` is the new session's message box (a glass field that grows, a slot for chips, the send button) and `BoxChip` is the chip inside it; `MessageBox/ChatMessageBox` is the chat's (one row, or two once the text wraps, with the agent button, a slot for the `+` and a send button that turns into an outlined stop), and both draw `BoxSendButton`.
 `MessageBox/AgentSheet` is the agent chip's sheet (the server's agents as tabs, the models, reasoning and access from green to red), and takes what it shows from `CarrierCore`'s `AgentTab` and `ComposerMenu`.
 Fixture mode walks it with no tapping: `--fixture-new <picker|write|branch|agent>`, `--fixture-project <name>` (carrier by default), `--fixture-text <words>`, `--fixture-worktree` and `--fixture-send`.
 The fixture servers answer the projects, the workspace (branches, ahead and behind, fetch), the agents and their options, the worktree names and `open`; a project with `refuseOpen` in `hosts.json` refuses the session with that text (billing on Work Mac).

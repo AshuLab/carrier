@@ -71,7 +71,7 @@ struct ChatFooter: View {
     }
 }
 
-/// The message box of an open session with its agent chip. A message written while a turn is open is held (`ConversationModel.submit`), and the send button is Stop while the turn is open and the box is empty.
+/// The message box of an open session with its agent button. A message written while a turn is open is held (`ConversationModel.submit`), and the send button is Stop while the turn is open and the box is empty.
 private struct ChatComposer: View {
     @Bindable var model: ConversationModel
     let offers: HostOffers?
@@ -79,27 +79,26 @@ private struct ChatComposer: View {
     let autofocus: Bool
 
     var body: some View {
-        PhoneMessageBox(
+        ChatMessageBox(
             text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, running: model.busy && model.preparation != .failed, autofocus: autofocus,
             send: { Task { await model.submit() } }, stop: { Task { await model.stop() } }
-        ) {
-            AgentChip(model: model, offers: offers) { choosingAgent = true }
+        ) { twoRows in
+            AgentChip(model: model, offers: offers, twoRows: twoRows) { choosingAgent = true }
         }
     }
 }
 
-/// The agent chip: the model, the reasoning and the access the next message goes out with. Its own view, so the words are worked out when the options change and not at each key.
+/// The agent button: the model, the reasoning and the access the next message goes out with. Its own view, so the words are worked out when the options change and not at each key.
 private struct AgentChip: View {
     let model: ConversationModel
     let offers: HostOffers?
+    let twoRows: Bool
     let open: () -> Void
 
     var body: some View {
         let tab = model.agentTabs(offers: offers).first { $0.name == (model.pendingAgent ?? model.agent) }
         let words = model.agentChip()
-        BoxChip(title: words.isEmpty ? "…" : words.joined(separator: " · "), label: Copy.phoneAgentChip(), action: open) {
-            if let tab { ProviderMark(name: tab.icon, size: 14) }
-        }
+        AgentButton(icon: tab?.icon, words: words, label: Copy.phoneAgentButton(agent: ([tab?.title].compactMap { $0 } + words).joined(separator: ", ")), twoRows: twoRows, action: open)
     }
 }
 

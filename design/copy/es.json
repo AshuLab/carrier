@@ -4959,6 +4959,7 @@
   "phoneMessageStop": "Parar",
   "phoneAgentModel": "Modelo",
   "phoneAgentChip": "Agente, modelo y acceso",
+  "phoneAgentButton": "Agente: {agent}",
   "phoneChatQueued": "Se envía cuando termine el turno",
   "phoneChatQueuedEdit": "Editar el mensaje en espera",
   "phoneChatQueuedRemove": "Quitar el mensaje en espera",

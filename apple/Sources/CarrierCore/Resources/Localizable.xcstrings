@@ -45851,6 +45851,23 @@
         }
       }
     },
+    "phoneAgentButton %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agente: %1$@"
+          }
+        }
+      }
+    },
     "phoneAgentChip": {
       "extractionState": "manual",
       "localizations": {

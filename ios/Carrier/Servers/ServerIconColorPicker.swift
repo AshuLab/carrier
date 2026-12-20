@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Icon and color of a server: the 24 icons and the 15 named colors (or none), kept as they are tapped, with the tile above showing what the server will look like.
 struct ServerIconColorPicker: View {
-    /// The picker as a step of the Servers view's stack, so it can be opened by its server's id.
+    /// The picker as a step of the Servers tab's stack, so it can be opened by its server's id.
     struct Route: Hashable { let id: String }
 
     let record: ServerRecord

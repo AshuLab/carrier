@@ -64,7 +64,7 @@ import Observation
             if CommandLine.arguments.contains("--fixture-empty") {
                 for choice in registry.choices { if case .remote(let record) = choice { registry.remove(record) } }
             } else if CommandLine.arguments.contains("--fixture-older"), let older {
-                // the server on protocol 1 added, so the Servers view shows "needs an update" (the onboarding never keeps one, so this is a server that was updated after)
+                // the server on protocol 1 added, so the Servers tab shows "needs an update" (the onboarding never keeps one, so this is a server that was updated after)
                 try registry.add(name: "lab", address: older.absoluteString, token: "", icon: .cloud, color: .indigo, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
             }
         } catch {
@@ -75,7 +75,7 @@ import Observation
 }
 
 /// Fixture mode's help for walking the onboarding without a camera. Each fixture server is a chip that plays what scanning its code gives; the launch arguments `--fixture-step <welcome|needs|server|done>`,
-/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|icon|add|remove|code|feed>` (the Servers view's screens) put a screen or a state on the Simulator without tapping, for a screenshot.
+/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|icon|add|remove|code|feed>` (the Servers tab's screens), `--fixture-tab <sessions|projects|servers|settings>` put a screen or a state on the Simulator without tapping, for a screenshot.
 struct FixtureScript {
     struct Chip {
         let name: String
@@ -85,9 +85,11 @@ struct FixtureScript {
     var chips: [Chip] = []
     private(set) var step: OnboardingView.Step?
     private let enter: String?
-    /// `--fixture-open <servers|server|icon|add|remove|code|feed>` opens the Servers view on that screen, `--fixture-server <name>` says which server's page (the first by default).
+    /// `--fixture-open <servers|server|icon|add|remove|code|feed>` opens the Servers tab on that screen, `--fixture-server <name>` says which server's page (the first by default).
     private(set) var open: ServersView.Screen?
     private(set) var openName: String?
+    /// `--fixture-tab <sessions|projects|servers|settings>` opens the app on that tab (`--fixture-open` opens the Servers tab).
+    private(set) var tab: PhoneTab?
     /// `--fixture-new <picker|write|branch|agent>` opens New session on that screen over the list, `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,
     /// `--fixture-worktree` asks for a worktree and `--fixture-send` sends it, with no tapping.
     private(set) var newSession: String?
@@ -137,6 +139,7 @@ struct FixtureScript {
         enter = value("--fixture-enter")
         open = value("--fixture-open").flatMap(ServersView.Screen.init(rawValue:))
         openName = value("--fixture-server")
+        tab = value("--fixture-tab").flatMap(PhoneTab.init(rawValue:))
         newSession = value("--fixture-new")
         project = value("--fixture-project")
         text = value("--fixture-text")

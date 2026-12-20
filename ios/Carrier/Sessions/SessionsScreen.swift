@@ -13,7 +13,6 @@ struct SessionsScreen: View {
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
     @Environment(\.openURL) private var openURL
-    @Environment(AppLock.self) private var lock
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
     /// What the list holds and how much room it has, to tell a short list (the foot sits at the bottom of the screen) from a long one (it follows the last group).
@@ -53,11 +52,12 @@ struct SessionsScreen: View {
     /// The foot sits at the bottom of the screen while the list and the foot both fit above the bar; past that it follows the last group.
     private var footFloats: Bool { searching == false && list.place != .reading && contentHeight + SessionsFooter.height + Self.barInset <= roomHeight }
 
+    private func openServers(_ id: String? = nil) { shell.openServers(id) }
+
     var body: some View {
-        NavigationStack(path: $path) { screen }
+        NavigationStack(path: $path) { screen.tabBarRoot(.sessions) }
             .environment(\.openSession, { path.append($0) })
             .environment(\.openStep, { path.append($0) })
-            .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
             .task { await openFixtureSession() }
     }
 

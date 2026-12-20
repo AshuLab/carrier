@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Fixture mode's showcase that the `CarrierUI` pieces reach the phone (the theme, the icons, a card and the animations), reached from the bottom of the Servers view; not a product screen.
+/// Fixture mode's showcase that the `CarrierUI` pieces reach the phone (the theme, the icons, a card and the animations), reached from the bottom of the Servers tab; not a product screen.
 struct Showcase: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme

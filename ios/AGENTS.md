@@ -1,7 +1,7 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It opens on the onboarding with no server and on the sessions screen with one, and has one test target, the chat feed's UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
+It opens on the onboarding with no server and on the shell with one (`Shell/RootShell`: four tabs, Sessions, Projects, Servers and Settings, under a floating glass tab bar), and has one test target, the chat feed's UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
 The only permission it asks for at use is the camera, when Scan code or the chat's Take photo is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings), never at launch; the photo library, screenshots and the Files app go through the system's pickers, which ask for nothing.
 Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`), asked the first time the lock asks (see [the lock](../docs/ios/servers.md#lock)).
 
@@ -12,7 +12,7 @@ Reduce Motion: the app's own movement goes through `Motion.swift` (`smoothly(_:v
 Read the doc of the area before you change it, and update it in the same change.
 
 - [The chat](../docs/ios/chat.md): the screen, the footer, the approvals, the feed (its layout, its measuring, its fixtures) and a step's whole output.
-- [Servers, onboarding and the lock](../docs/ios/servers.md): adding a server, the Servers view, Face ID.
+- [Servers, onboarding and the lock](../docs/ios/servers.md): the tab bar and its four tabs, adding a server, the Servers tab, Face ID.
 - [Fixture mode](../docs/ios/fixture-mode.md): `--fixture` and the arguments that open a screen or a state with no tapping; the chat's own are in the chat's doc.
 - [TestFlight](../docs/ios/testflight.md): what a build needs and how it is made.
 
@@ -52,7 +52,7 @@ Tests that open a link leave the app for Safari and come back; the Simulator nee
 
 ## New session
 
-The shell's New session button (`ShellActions.newSession`) opens `NewSession/NewSessionFlow` as a sheet: the project picker, then the write screen, then the branch, one `NavigationStack`.
+The round button of the tab bar (`+` on Sessions, Projects and Settings) opens `NewSession/NewSessionFlow` as a sheet, from the shell (`ShellActions.newSession` for a screen inside a tab): the project picker, then the write screen, then the branch, one `NavigationStack`.
 The picker (`ProjectPickerView`, `CarrierCore`'s `NewSessionPicker`) lists the projects of every server that answers, grouped by server, most recent first, with a Recent section on top; a server that does not answer is dimmed, says so and cannot be tapped.
 Choosing a project makes a `NewSessionModel` (the Mac's own rules: the branch, the worktree, the name check, the warnings, `send()`), and nothing exists on the server until the first message is sent.
 `WriteView` is the project, a line, the notices (uncommitted files, a refusal) and the message box.
@@ -72,7 +72,7 @@ Shut down the device you booted when you finish, and delete `ios/.build` (gitign
 
 ## Tree
 
-- `Carrier/`: the app's sources (`Onboarding/`, `Servers/`, `Lock/`, `Sessions/`, `Chat/`, `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Servers view's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Shell/` (the tabs' shell: `RootShell`, `FloatingTabBar`, `ProjectsScreen`, `SettingsScreen`, `ShellActions`), `Servers/`, `Lock/`, `Sessions/`, `Chat/`, `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Servers tab's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - `CarrierUITests/` (a synchronized folder too) and `Carrier.xcodeproj/xcshareddata/xcschemes/CarrierUITests.xcscheme`: the UI tests and their scheme.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

@@ -8,13 +8,8 @@ struct ProjectsScreen: View {
     let servers: PhoneServers
     /// The sessions of every server, shared with the Sessions tab: the counts are read from its rows.
     let list: SessionsList
-    @State private var picker: NewSessionPicker
-
-    init(servers: PhoneServers, list: SessionsList) {
-        self.servers = servers
-        self.list = list
-        _picker = State(initialValue: NewSessionPicker(connections: servers.connections))
-    }
+    /// The shell's picker, which reads the servers while the app is on screen: the round button's menu offers its latest projects too.
+    let picker: NewSessionPicker
 
     var body: some View {
         let sections = picker.sections
@@ -35,7 +30,6 @@ struct ProjectsScreen: View {
             .navigationTitle(Copy.phoneProjectsTitle())
             .navigationSubtitle(projectsSubtitle(sections))
             .tabBarRoot(.projects)
-            .task(id: picker.answering) { await picker.refresh() }
             .refreshable { await picker.refresh() }
         }
     }

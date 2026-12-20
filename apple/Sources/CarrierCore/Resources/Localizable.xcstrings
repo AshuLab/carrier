@@ -47666,6 +47666,57 @@
         }
       }
     },
+    "phoneNewSessionScratch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scratch session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión en borrador"
+          }
+        }
+      }
+    },
+    "phoneNewSessionScratchLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin proyecto"
+          }
+        }
+      }
+    },
+    "phoneNewSessionScratchWriteTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What shall we do?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué hacemos?"
+          }
+        }
+      }
+    },
     "phoneNewSessionSending": {
       "extractionState": "manual",
       "localizations": {
@@ -47679,6 +47730,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviando"
+          }
+        }
+      }
+    },
+    "phoneNewSessionStartIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start in a recent project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar en un proyecto reciente"
           }
         }
       }

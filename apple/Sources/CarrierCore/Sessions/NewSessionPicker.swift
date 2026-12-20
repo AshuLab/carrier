@@ -144,15 +144,39 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     /// The draft of a new session in `project`, on the server it is on: the project chosen as the Mac's `+` of a workspace does, so its agent, where it works and its base branch are what the project says. `load` and `loadOptions` make it ready.
     public func draft(for project: PickerProject) -> NewSessionModel? {
         guard let connection = connections.connection(for: project.host) else { return nil }
-        let model = NewSessionModel(
-            host: connection.client, hostId: connection.id, offers: .shared, ensureHost: { [weak connection] in connection?.reach.answers == true }, log: log,
-            defaults: .shared, projects: model(for: connection), bundle: bundle, locale: locale)
+        let model = newDraft(on: connection, hosts: nil)
         model.start(in: project.row.path, host: connection.id)
+        model.opened(from: .sessions)
+        return model
+    }
+
+    /// The server a Scratch session starts on: `wanted` (the server of the latest project) when it answers and has scratch sessions, else the first that does; nil when none does (an older server has none).
+    public func scratchHost(preferring wanted: String?) -> String? {
+        let able = connections.shown.filter { $0.reach.answers && $0.offers?.scratch == true }.map(\.id)
+        return wanted.flatMap { able.contains($0) ? $0 : nil } ?? able.first
+    }
+
+    /// The draft of a Scratch session on `host`: no project, a new empty folder the server makes when the first message is sent (`NewSessionModel.startScratch`). Nil when that server cannot start one.
+    public func scratchDraft(on host: String) -> NewSessionModel? {
+        guard let connection = connections.connection(for: host) else { return nil }
+        // the draft decides whether the server offers Scratch through its host rule; this one only ever knows the server it starts on
+        let rule = DraftHosts(
+            options: { [DraftHostOption(id: connection.id, answers: connection.reach.answers)] }, resolve: { _ in nil },
+            scratch: { [weak connection] _ in connection?.offers?.scratch == true })
+        let model = newDraft(on: connection, hosts: rule)
+        guard model.startScratch(on: host) else { return nil }
+        model.opened(from: .sessions)
+        return model
+    }
+
+    private func newDraft(on connection: HostConnection, hosts: DraftHosts?) -> NewSessionModel {
+        let model = NewSessionModel(
+            host: connection.client, hostId: connection.id, hosts: hosts, offers: .shared, ensureHost: { [weak connection] in connection?.reach.answers == true }, log: log,
+            defaults: .shared, projects: self.model(for: connection), bundle: bundle, locale: locale)
         if kept.isEmpty == false {
             model.text = kept
             kept = ""
         }
-        model.opened(from: .sessions)
         return model
     }
 }

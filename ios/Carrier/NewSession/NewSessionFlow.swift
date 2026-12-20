@@ -3,13 +3,15 @@ import CarrierUI
 import SwiftUI
 
 /// A new session, as a sheet over the sessions' list: the project first (`ProjectPickerView`), then the first message with its chips (`WriteView`), and the branch from its chip (`BranchView`). The draft is made when a project is picked and dropped when the person
-/// comes back to the projects, so another project starts clean; the one server it is on is the project's. Sending closes the sheet, and the list shows the new session when its server says it changed.
+/// comes back to the projects, so another project starts clean; the one server it is on is the project's. A project and a Scratch session can also come in already chosen (the round button held), with the picker under the write screen. Sending closes the sheet, and the list shows the new session when its server says it changed.
 struct NewSessionFlow: View {
     let servers: PhoneServers
     /// A cancelled preparation gave its plan back: the flow opens on the write screen of that project with the message and the choices of the plan, as the Mac's draft takes it back.
     let restoring: (host: String, plan: SessionPlan)?
     /// The menu of a session's `…`: the flow opens on the write screen of its project, with a worktree cut from its branch when it has one (the Mac's "New session on <branch>").
     let starting: (host: String, base: String, branch: String?)?
+    /// The held round button's Scratch session: the flow opens on the write screen of a draft with no project, on that server.
+    let scratchHost: String?
     /// The flow waits for the project of the plan to be found.
     @State private var resuming: Bool
     @Environment(\.dismiss) private var dismiss
@@ -21,8 +23,9 @@ struct NewSessionFlow: View {
 
     enum Step: Hashable { case write, branch }
 
-    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil) {
+    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil, scratchHost: String? = nil) {
         self.servers = servers
+        self.scratchHost = scratchHost
         self.restoring = restoring
         self.starting = starting
         _resuming = State(initialValue: restoring?.plan.folder != nil || starting != nil)
@@ -36,11 +39,11 @@ struct NewSessionFlow: View {
         NavigationStack(path: $path) {
             ProjectPickerView(picker: picker, colors: servers.hostColors, pick: { open($0) }, close: { dismiss() })
                 .navigationDestination(for: Step.self) { step in
-                    if let draft, let project {
+                    if let draft {
                         switch step {
                         case .write:
-                            WriteView(model: draft, project: project, offers: servers.connections.connection(for: project.host)?.offers, openBranch: { path.append(.branch) }, sent: { id, first in
-                                servers.keepFirstMessage(first, of: SessionKey(host: project.host, id: id))
+                            WriteView(model: draft, project: project, hostName: project?.hostName ?? servers.connections.connection(for: draft.hostId)?.name ?? "", offers: servers.connections.connection(for: draft.hostId)?.offers, openBranch: { path.append(.branch) }, sent: { id, first in
+                                servers.keepFirstMessage(first, of: SessionKey(host: draft.hostId, id: id))
                                 dismiss()
                             }, choosingAgent: $agentSheet)
                         case .branch:
@@ -61,6 +64,7 @@ struct NewSessionFlow: View {
         .task { await playFixture() }
         .task { await resume() }
         .task { await begin() }
+        .task { startScratch() }
     }
 
     /// Fixture mode's `--fixture-new ...`: walks the flow to the screen asked for, and writes and sends, as a person would, so each screen can be looked at with no tapping.
@@ -112,6 +116,14 @@ struct NewSessionFlow: View {
         guard let found = find() else { return resuming = false }
         open(found)
         draft?.start(in: base, host: host, branch: branch)
+    }
+
+    /// Opens the write screen of a Scratch session on the server the button named; a server that cannot start one leaves the picker.
+    private func startScratch() {
+        guard let scratchHost else { return }
+        guard let made = picker.scratchDraft(on: scratchHost) else { return }
+        (project, draft) = (nil, made)
+        path = [.write]
     }
 
     private func open(_ picked: PickerProject, plan: SessionPlan? = nil) {

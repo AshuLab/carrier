@@ -64,7 +64,7 @@ private final class Readers: @unchecked Sendable {
     let sections = rig.picker.sections
     #expect(sections.map(\.name) == ["Mac Studio", "Work Mac", "build-box", "Home server"])
     #expect(sections[0].projects.map(\.row.name).sorted() == ["api-core", "carrier", "scheduler", "storefront", "web"])
-    #expect(sections[1].projects.map(\.row.name).sorted() == ["billing", "docs", "web"])
+    #expect(sections[1].projects.map(\.row.name).sorted() == ["billing", "customer-onboarding-and-billing-portal-frontend", "docs", "web"])
     // the one that does not answer and the one that asks for a token are listed by their state, with nothing to pick
     #expect(sections[2...].allSatisfy { $0.answers == false && $0.projects.isEmpty })
     // the search goes across servers; the sessions of the fixture say which project a session worked in last
@@ -162,4 +162,29 @@ private final class Readers: @unchecked Sendable {
     let draft = try #require(rig.picker.scratchDraft(on: studio))
     await draft.load()
     #expect(draft.hostId == studio && draft.inScratch && draft.folder == nil && draft.hasWorkspace && draft.branchChip == nil)
+}
+
+@MainActor @Test func aProjectsPageIsReadFromTheModelThePickerHoldsAndCheckAgainMeasuresIt() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let model = try #require(rig.picker.projectsModel(for: carrier.host))
+    #expect(model === rig.picker.projectsModel(for: carrier.host))
+    await model.refreshDisk(.read, of: [carrier.row.path])
+    let figure = try #require(model.disk[hostFolder(carrier.row.path, home: model.home)])
+    #expect(figure.bytes.map { $0 > 20_000_000_000 } == true)
+    let refs = model.refs(of: carrier.row.path)
+    refs.enter()
+    await refs.load(nil)
+    let parts = refs.diskParts(bundle: english.bundle, locale: english.locale)
+    #expect(parts.map(\.id) == ["main", "sessions", "epics", "other"])
+    #expect(parts[1].words?.contains("10 worktrees") == true && parts[1].words?.contains("unsaved work") == true && parts[2].words == "Nothing")
+    #expect(refs.total() == figure.bytes)
+    // Check again measures anew: the figure's time moves to now
+    let before = try #require(figure.measuredAt)
+    await refs.checkAgain(nil)
+    let after = try #require(model.disk[hostFolder(carrier.row.path, home: model.home)]?.measuredAt)
+    #expect(after > before && refs.checkFailed == false)
 }

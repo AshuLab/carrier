@@ -132,6 +132,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let helloDelay: TimeInterval
     /// What the host's entry of `hosts.json` says of its projects and folders (`projects`, `workspaces`), which a new session reads (FixtureHosts+NewSession.swift).
     private let book: [String: Any]
+    private let projectPages: FixtureProjectPages
     private let name: String
     /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
     private let serverId: String?
@@ -187,6 +188,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 3) throws {
         self.sessions = sessions
         self.book = book
+        projectPages = FixtureProjectPages(book: book)
         self.name = name
         self.serverId = serverId
         self.usage = ["summary": ["tokens": [String: Int](), "costUsd": 0, "turns": 0] as [String: Any]].merging(usage) { $1 }
@@ -327,6 +329,8 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
                 case "agents", "agentOptions", "listProjects", "workspace", "fetch", "suggestName", "checkName":
                     say(connection, newSessionReply(command, id: id, request: request))
+                case _ where FixtureProjectPages.commands.contains(command):
+                    say(connection, projectPages.reply(command, id: id, request: request) ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
                 case "open":
                     openSession(connection, id: id, plan: request["plan"] as? [String: Any])
                 case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask":

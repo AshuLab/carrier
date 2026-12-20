@@ -19525,16 +19525,40 @@ public enum Copy {
         String(localized: "phoneProjectsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneProjectsSubtitle(projects: Int, servers: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneProjectsSubtitle \(projects) \(servers)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneProjectsSortRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectsSortRecent", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneProjectSessions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneProjectSessions \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneProjectsSortName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectsSortName", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneProjectNeedYou(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneProjectNeedYou \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneProjectsSortSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectsSortSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectsShowWith(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectsShowWith", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectsShowWithout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectsShowWithout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectOfferOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectOfferOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectOfferOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectOfferOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectSessionsOf(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectSessionsOf", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectLeftForMac(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectLeftForMac", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneServersSummaryCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {

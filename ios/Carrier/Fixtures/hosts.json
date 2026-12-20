@@ -817,27 +817,178 @@
           "origin": "cloned",
           "name": "carrier",
           "repo": "AshuLab/carrier",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 540000,
+            "main": {
+              "branch": "main",
+              "bytes": 15400000000
+            },
+            "worktrees": [
+              {
+                "category": "sessions",
+                "branch": "carrier/kerrigan",
+                "bytes": 1790000000,
+                "verdict": "inUse",
+                "session": "Add the retry button"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/raynor",
+                "bytes": 1210000000,
+                "verdict": "safe",
+                "session": "Fix the sync loop"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/zeratul",
+                "bytes": 940000000,
+                "verdict": "unsaved",
+                "session": "Spike the new panel"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/artanis",
+                "bytes": 460000000,
+                "verdict": "pushed",
+                "session": "Trim the feed cache"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/tassadar",
+                "bytes": 190000000,
+                "verdict": "safe",
+                "session": "Rename the server pill"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/fenix",
+                "bytes": 310000000,
+                "verdict": "safe",
+                "session": "Port the lock screen"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/selendis",
+                "bytes": 120000000,
+                "verdict": "unsaved",
+                "session": "Draft the Projects page"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/karax",
+                "bytes": 50000000,
+                "verdict": "pushed",
+                "session": "Check the tab bar"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/talandar",
+                "bytes": 20000000,
+                "verdict": "pushed",
+                "session": "Index large repos"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/aldaris",
+                "bytes": 10000000,
+                "verdict": "pushed",
+                "session": "Document the filter"
+              },
+              {
+                "category": "other",
+                "branch": "spike/keyboard",
+                "bytes": 900000000,
+                "verdict": "pushed"
+              },
+              {
+                "category": "other",
+                "branch": "spike/widgets",
+                "bytes": 700000000,
+                "verdict": "pushed"
+              }
+            ],
+            "branches": {
+              "sessions": 3,
+              "other": 9
+            }
+          },
+          "tags": [
+            "swift",
+            "orchestrator"
+          ]
         },
         {
           "path": "/Users/dev/api-core",
           "origin": "cloned",
           "name": "api-core",
           "repo": "AshuLab/api-core",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 172800000,
+            "main": {
+              "branch": "main",
+              "bytes": 2100000000
+            },
+            "worktrees": [
+              {
+                "category": "epics",
+                "branch": "epic/queue-retries",
+                "bytes": 600000000,
+                "verdict": "inUse"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/zealot",
+                "bytes": 200000000,
+                "verdict": "safe",
+                "session": "Fix retry logic 7"
+              }
+            ],
+            "branches": {
+              "other": 2
+            }
+          }
         },
         {
           "path": "/Users/dev/web",
           "origin": "cloned",
           "name": "web",
           "repo": "AshuLab/web",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 3600000,
+            "main": {
+              "branch": "develop",
+              "bytes": 800000000
+            },
+            "worktrees": [],
+            "branches": {}
+          },
+          "defaults": {
+            "agent": "claude",
+            "model": "opus",
+            "effort": "high",
+            "workIn": "worktree",
+            "baseBranch": "develop"
+          }
         },
         {
           "path": "/Users/dev/scheduler",
           "origin": "added",
           "name": "scheduler",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 7200000,
+            "main": {
+              "branch": "main",
+              "bytes": 300000000
+            },
+            "worktrees": [],
+            "branches": {
+              "other": 1
+            }
+          }
         },
         {
           "path": "/Users/dev/storefront",
@@ -1093,7 +1244,19 @@
           "origin": "cloned",
           "name": "docs",
           "repo": "AshuLab/docs",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 1800000,
+            "main": {
+              "branch": "main",
+              "bytes": 200000000
+            },
+            "worktrees": [],
+            "branches": {}
+          },
+          "defaults": {
+            "workIn": "baseFolder"
+          }
         },
         {
           "path": "/Users/dev/web",
@@ -1109,6 +1272,13 @@
           "repo": "AshuLab/billing",
           "isGit": true,
           "refuseOpen": "That folder cannot be read"
+        },
+        {
+          "path": "/Users/dev/customer-onboarding-and-billing-portal-frontend",
+          "origin": "cloned",
+          "name": "customer-onboarding-and-billing-portal-frontend",
+          "repo": "AshuLab/customer-onboarding-and-billing-portal-frontend",
+          "isGit": true
         }
       ],
       "workspaces": {

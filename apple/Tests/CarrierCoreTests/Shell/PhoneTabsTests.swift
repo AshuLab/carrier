@@ -3,7 +3,7 @@ import Testing
 
 @testable import CarrierCore
 
-// The iPhone's tab bar and its Servers and Projects tabs: when the Servers icon carries the amber dot, the summary line, and each project's sessions with how many need the person.
+// The iPhone's tab bar and its Servers and Projects tabs: when the Servers icon carries the amber dot, the summary line, and each project's sessions.
 
 @Test func theServersIconCarriesTheDotWhenAnyServerNeedsThePerson() {
     #expect(serversNeedAttention([]) == false)
@@ -26,7 +26,7 @@ private func session(_ id: String, host: String, base: String, state: SessionSta
     SessionRow(id: id, host: host, title: id, workspace: "w", agent: "claude", state: state, updatedAt: Date(timeIntervalSince1970: 1000), archived: archived, base: base)
 }
 
-@Test func aProjectCountsTheActiveSessionsOfItsServerInItsFolderAndHowManyNeedThePerson() {
+@Test func aProjectCountsTheActiveSessionsOfItsServerInItsFolder() {
     let hosts = [
         PickerHost(id: "a", name: "Studio", answers: true, rows: [project("carrier"), project("api", path: "~/api")], home: "/Users/dev"),
         PickerHost(id: "b", name: "Box", answers: true, rows: [project("carrier")]),
@@ -37,15 +37,8 @@ private func session(_ id: String, host: String, base: String, state: SessionSta
         // the same folder on another server is another project, and `~` is the host's home
         session("4", host: "b", base: "/p/carrier", state: .waiting), session("5", host: "a", base: "/Users/dev/api"),
     ])
-    #expect(counts["a/p/carrier"] == ProjectCounts(sessions: 2, needYou: 1))
-    #expect(counts["a~/api"] == ProjectCounts(sessions: 1, needYou: 0))
-    #expect(counts["b/p/carrier"] == ProjectCounts(sessions: 1, needYou: 1))
-}
-
-@Test func theProjectsSubtitleCountsTheProjectsListedAndTheServers() {
-    let hosts = [
-        PickerHost(id: "a", name: "Studio", answers: true, rows: [project("x"), project("y")]),
-        PickerHost(id: "b", name: "Box", answers: false, rows: [project("z")]),
-    ]
-    #expect(projectsSubtitle(pickerSections(hosts, bundle: english.bundle, locale: english.locale), bundle: english.bundle, locale: english.locale) == "2 projects · 2 servers")
+    #expect(counts == ["a/p/carrier": 2, "a~/api": 1, "b/p/carrier": 1])
+    // the list a project opens is made of the same sessions
+    let own = sections[0].projects.first { $0.row.name == "carrier" }!
+    #expect(sessionsOfProject(own, in: [session("1", host: "a", base: "/p/carrier"), session("4", host: "b", base: "/p/carrier"), session("3", host: "a", base: "/p/carrier", archived: true)]).map(\.id) == ["1"])
 }

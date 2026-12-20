@@ -78,6 +78,7 @@ enum FixtureNewSession {
             let projects = (book["projects"] as? [[String: Any]] ?? []).map { project -> [String: Any] in
                 var listed = project
                 listed["refuseOpen"] = nil
+                listed["page"] = nil
                 listed["origin"] = project["origin"] ?? "cloned"
                 listed["status"] = "ok"
                 listed["isGit"] = project["isGit"] ?? true

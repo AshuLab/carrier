@@ -19,6 +19,34 @@ import UIKit
 
     private let layout = FeedLayout(gap: Tokens.Space.s12, top: Tokens.Space.s12, bottom: Tokens.Space.s12)
     private let collection: FeedCollectionView
+    /// What covers the feed on each side (the bar, the foot, the keyboard): the rows scroll under it and rest clear of it.
+    /// Another screen pushed over the chat shows its own keyboard and bars, which are not the chat's: the insets are kept while the feed is not on screen and applied when it comes back.
+    var insets = UIEdgeInsets.zero {
+        didSet { if onScreen { apply(insets) } }
+    }
+    private var onScreen = true
+    private var applied = UIEdgeInsets.zero
+
+    private func apply(_ now: UIEdgeInsets) {
+        guard now != applied else { return }
+        let before = applied
+        applied = now
+        collection.contentInset = now
+        collection.verticalScrollIndicatorInsets = now
+        // a bar that grows or shrinks moves what the person reads by as much as it took: the offset follows it, as the adjusted inset did
+        if placed { collection.contentOffset.y -= now.top - before.top }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        onScreen = false
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        onScreen = true
+        apply(insets)
+    }
     private var order: [String] = []
     private var items: [String: FeedItem] = [:]
     private var latest: [FeedItem] = []
@@ -71,7 +99,11 @@ import UIKit
         collection.prefetchDataSource = self
         collection.backgroundColor = .clear
         collection.accessibilityIdentifier = "feed"
-        collection.contentInsetAdjustmentBehavior = .always
+        // the screen gives the feed the room the bar, the foot and the keyboard take (`insets`): the feed itself runs under them
+        collection.contentInsetAdjustmentBehavior = .never
+        // the rows pass under the bar and the foot: the system's soft edge keeps what is under them from fighting with the title and the box
+        collection.topEdgeEffect.style = .soft
+        collection.bottomEdgeEffect.style = .hard
         collection.keyboardDismissMode = .interactive
         collection.alwaysBounceVertical = true
         collection.showsHorizontalScrollIndicator = false

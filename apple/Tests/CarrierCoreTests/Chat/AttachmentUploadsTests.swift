@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 
 @testable import CarrierCore
@@ -405,4 +407,110 @@ private final class Seen: @unchecked Sendable {
     private var sent: [Int64] = []
     var all: [Int64] { lock.withLock { sent } }
     func add(_ bytes: Int64) { lock.withLock { sent.append(bytes) } }
+}
+
+// MARK: the iPhone's box
+
+/// A PNG of `width` by `height` pixels, as a picture picked in the library arrives.
+private func png(_ width: Int, _ height: Int) throws -> Data {
+    let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    context.setFillColor(red: 0.2, green: 0.5, blue: 0.9, alpha: 1)
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let out = NSMutableData()
+    let target = try #require(CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil))
+    CGImageDestinationAddImage(target, try #require(context.makeImage()), nil)
+    #expect(CGImageDestinationFinalize(target))
+    return out as Data
+}
+
+private func size(of data: Data) throws -> (Int, Int) {
+    let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+    let info = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+    return (info[kCGImagePropertyPixelWidth] as? Int ?? 0, info[kCGImagePropertyPixelHeight] as? Int ?? 0)
+}
+
+@Test func aBigPictureIsScaledToTheLongSideAndASmallOneIsKeptAsItIs() throws {
+    let big = try #require(scaledJPEG(try png(4000, 3000)))
+    #expect(try size(of: big) == (2048, 1536))
+    #expect(try size(of: #require(scaledJPEG(try png(3000, 4000)))) == (1536, 2048))
+    #expect(try size(of: #require(scaledJPEG(try png(300, 200)))) == (300, 200))
+    #expect(big.starts(with: [0xFF, 0xD8]))
+    #expect(scaledJPEG(Data("not a picture".utf8)) == nil)
+}
+
+@Test func theBoxSendsWhenSomethingIsToGoEveryFileIsUpAndNoneFailed() {
+    var up = AttachedFile(path: "/a.jpg", kind: .image)
+    var going = AttachedFile(path: "/b.jpg", kind: .image)
+    going.uploading = 10
+    var failed = AttachedFile(path: "/c.jpg", kind: .image)
+    failed.problem = .notUploaded
+    #expect(phoneBoxCanSend(text: "  ", files: []) == false && phoneBoxCanSend(text: "hi", files: []))
+    // a picture alone is a message
+    #expect(phoneBoxCanSend(text: "", files: [up]))
+    #expect(phoneBoxCanSend(text: "hi", files: [up, going]) == false)
+    #expect(phoneBoxCanSend(text: "hi", files: [up, failed]) == false)
+    up.uploading = nil
+    #expect(messageWithAttachments("", files: [up]).trimmingCharacters(in: .whitespacesAndNewlines) == "Attached files:\n- /a.jpg")
+    #expect(splitAttachments("Attached files:\n- /a.jpg").paths == ["/a.jpg"])
+}
+
+@MainActor @Test func aPickedPictureIsAttachedAsAScaledJPEGAndAFailedChipGoesAgain() async throws {
+    let rig = try Rig()
+    defer { try? FileManager.default.removeItem(at: rig.folder) }
+    rig.host.script = { _, _ in throw ControlError.closed }
+    #expect(await rig.uploads.attachPhoto(try png(3000, 1000)))
+    #expect(await rig.uploads.attachPhoto(Data("nope".utf8)) == false)
+    await rig.uploads.settled()
+    let chip = try #require(rig.box.files.first)
+    let source = try #require(chip.source)
+    defer { try? FileManager.default.removeItem(atPath: (source as NSString).deletingLastPathComponent) }
+    #expect(rig.box.files.count == 1 && chip.kind == .image && chip.name.hasSuffix(".jpg") && chip.problem == .refused(.hostNotAnswering))
+    #expect(try size(of: Data(contentsOf: URL(fileURLWithPath: source))) == (2048, 683))
+    // the host answers now: the chip goes again from its file and ends up whole
+    rig.host.script = { url, _ in HostAttachment(id: fixedId, path: "/host/\(url.lastPathComponent)") }
+    rig.uploads.retry(chip)
+    #expect(rig.box.files.first?.problem == nil && rig.box.files.first?.uploading == 0)
+    await rig.uploads.settled()
+    #expect(rig.box.files.first?.copy?.id == fixedId && rig.box.files.first?.uploading == nil)
+    // a chip that did not fail is not sent again
+    rig.uploads.retry(try #require(rig.box.files.first))
+    #expect(rig.host.uploads.count == 2)
+}
+
+@Test func aChosenFileIsCopiedUnderItsNameAndAFolderOrAMissingOneOrABigOneIsNot() throws {
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("notes.pdf")
+    try Data("pdf".utf8).write(to: file)
+    guard case .copied(let copy) = chooseFile(file) else { Issue.record("not copied"); return }
+    defer { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
+    #expect(copy.lastPathComponent == "notes.pdf" && copy != file && (try? Data(contentsOf: copy)) == Data("pdf".utf8))
+    #expect(chooseFile(file, limit: 2) == .tooBig(name: "notes.pdf", size: 3))
+    #expect(chooseFile(folder) == .folder(name: folder.lastPathComponent))
+    #expect(chooseFile(folder.appendingPathComponent("gone.txt")) == .unreadable(name: "gone.txt"))
+}
+
+@MainActor @Test func chosenFilesBecomeChipsAndWhatCannotGoIsToldOrShownAsTooBig() async throws {
+    let rig = try Rig()
+    defer { try? FileManager.default.removeItem(at: rig.folder) }
+    rig.host.script = { url, _ in HostAttachment(id: fixedId, path: "/host/\(url.lastPathComponent)") }
+    let big = try rig.file("clip.mov", bytes: Int(attachmentSizeLimit) + 1)
+    let told = await rig.uploads.attachChosen([try rig.file("a.zip"), big, rig.folder])
+    await rig.uploads.settled()
+    #expect(told == [Copy.phoneAttachRejectedFolder(name: rig.folder.lastPathComponent)])
+    #expect(rig.box.files.map(\.name) == ["a.zip", "clip.mov"])
+    #expect(rig.box.files[0].copy != nil && rig.box.files[0].problem == nil)
+    #expect(rig.box.files[1].problem == .tooBig(attachmentSizeLimit + 1) && rig.box.files[1].source == nil)
+    #expect(rig.host.uploads.count == 1)
+    #expect(phoneBoxCanSend(text: "", files: rig.box.files) == false)
+    rig.uploads.remove(rig.box.files[1])
+    #expect(rig.box.files.count == 1)
+    if let source = rig.box.files[0].source { try? FileManager.default.removeItem(atPath: (source as NSString).deletingLastPathComponent) }
+}
+
+@Test func aFilesThumbnailHasASymbolByWhatItIs() {
+    func symbol(_ path: String) -> String { phoneFileSymbol(AttachedFile(path: path, kind: attachmentKind(ofExtension: (path as NSString).pathExtension))) }
+    #expect(symbol("/a/IMG_1.MOV") == "film" && symbol("/a/b.mp4") == "film")
+    #expect(symbol("/a/b.pdf") == "doc.richtext" && symbol("/a/b.zip") == "doc.zipper" && symbol("/a/b.jpg") == "photo")
+    #expect(symbol("/a/b.docx") == "doc" && symbol("/a/b") == "doc")
 }

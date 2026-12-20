@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The + of the Servers view: the onboarding's server step (`ServerStep`) as a full view of its own, with the main button under it. A server already added (the same id) is updated, not added twice, and the view closes either way.
+/// The Add server button of the Servers tab: the onboarding's server step (`ServerStep`) as a full view of its own, with the main button under it. A server already added (the same id) is updated, not added twice, and the view closes either way.
 struct AddServerView: View {
     let servers: PhoneServers
     @Environment(\.dismiss) private var dismiss

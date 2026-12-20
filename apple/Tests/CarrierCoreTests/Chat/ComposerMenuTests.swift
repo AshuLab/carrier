@@ -33,3 +33,20 @@ private func claude(model: String = "default", effort: String? = "medium", mode:
     #expect(short("permissionMode", "default", "Ask before each change") == "Ask" && short("approvalPolicy", "on-request", "The agent decides when to ask") == "Agent decides")
     #expect(short("permissionMode", "surprise", "Surprise") == "Surprise")
 }
+
+@Test func anOptionOfOnAndOffIsASwitchAndTheRestAreListedAfterTheScalesInTheProvidersOrder() {
+    let onOff = { (id: String, current: String) in ChatOption(id: id, label: id, values: [.init(id: "off", label: "Off"), .init(id: "on", label: "On")], current: current) }
+    let menu = composerMenu(claude() + [onOff("ultracode", "off"), onOff("fast", "on"), ChatOption(id: "runtime", label: "Runtime", values: ["a", "b", "c"].map { .init(id: $0, label: $0) }, current: "a")], bundle: english.bundle, locale: english.locale)
+    #expect(menu.others.map(\.id) == ["ultracode", "fast", "runtime"])
+    #expect(menu.others.map(\.isSwitch) == [true, true, false])
+    #expect(menu.others[0].isOn == false && menu.others[0].flipped?.id == "on" && menu.others[1].isOn && menu.others[1].flipped?.id == "off")
+    #expect(menu.models.count == 2 && menu.access.count == 1 && menu.reasoning != nil)
+    #expect(composerMenu(claude(), bundle: english.bundle, locale: english.locale).others.isEmpty)
+}
+
+@Test func twoValuesThatAreNotOnAndOffAreAMenuAndOnlyTheFreestAccessIsFlagged() {
+    let row = optionRows([ChatOption(id: "mode", label: "Mode", values: [.init(id: "fast", label: "Fast"), .init(id: "slow", label: "Slow")], current: "fast")])[0]
+    #expect(row.isSwitch == false)
+    #expect(isFreest(option: "permissionMode", value: "dontAsk") && isFreest(option: "approvalPolicy", value: "never") && isFreest(option: "sandbox", value: "danger-full-access"))
+    #expect(isFreest(option: "permissionMode", value: "auto") == false && isFreest(option: "effort", value: "max") == false)
+}

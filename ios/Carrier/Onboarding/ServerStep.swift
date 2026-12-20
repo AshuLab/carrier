@@ -22,7 +22,7 @@ struct ServerGlyph: View {
 struct ServerStep: View {
     @Bindable var model: ServerEntryModel
     let servers: PhoneServers
-    /// The onboarding's step says what the step is; the Servers view's + has the title in its bar.
+    /// The onboarding's step says what the step is; Add server has the title in its bar.
     var heading = true
     let scan: () -> Void
     @FocusState private var focus: Field?

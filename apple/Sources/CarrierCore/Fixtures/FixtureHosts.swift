@@ -329,7 +329,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, newSessionReply(command, id: id, request: request))
                 case "open":
                     openSession(connection, id: id, plan: request["plan"] as? [String: Any])
-                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation":
+                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask":
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)

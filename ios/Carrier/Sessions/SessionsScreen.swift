@@ -2,28 +2,29 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The sessions of every server, by the Mac sidebar's rules (`SessionsList`): By host with two or more servers, the pinned on top, the filter and the sort in a sheet, the search in the bar, and the Snoozed and Archive
-/// views at the foot. A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. It is where the app opens with a server added: the root of the sessions' navigation, with the server icon that opens the Servers view.
+/// The Sessions tab: the sessions of every server as one list grouped as the Mac does (`SessionsList.groups`: Pinned, then by state, workspace, age or server), with the one sort and filter button and the search in the top bar, and Snoozed and Archive in a card at the foot.
+/// A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. The shell owns the list (the tab's badge and the Projects tab read it too) and what lives outside the tab: a server's page and a new session.
 /// The list is a native `List`, so it reuses its rows while it scrolls however many sessions there are, and nothing here polls: what changes comes from the servers' change notices.
 struct SessionsScreen: View {
     let servers: PhoneServers
-    @State private var showServers = false
-    /// The server whose page the Servers view opens on, from a host's "View server"; nil opens the list of servers.
-    @State private var serverToOpen: String?
-    @State private var list: SessionsList
-    @State private var filtering = false
+    @Bindable var list: SessionsList
+    @Environment(\.shell) private var shell
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
     @Environment(\.openURL) private var openURL
-    @State private var newSession = false
-    @Environment(AppLock.self) private var lock
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
+    /// What the list holds and how much room it has, to tell a short list (the foot sits at the bottom of the screen) from a long one (it follows the last group).
+    @State private var contentHeight: CGFloat = 0
+    @State private var roomHeight: CGFloat = 0
 
-    init(servers: PhoneServers) {
+    /// What the shell's floating bar covers at the bottom of the screen.
+    private static let barInset: CGFloat = 76
+
+    init(servers: PhoneServers, list: SessionsList) {
         self.servers = servers
-        _list = State(initialValue: SessionsList(connections: servers.connections, store: servers.sidebarStore))
+        self.list = list
     }
 
     enum Folder: Hashable { case snoozed, archive }
@@ -48,20 +49,19 @@ struct SessionsScreen: View {
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
-    private func openServers(_ id: String? = nil) {
-        serverToOpen = id
-        showServers = true
-    }
+    /// The foot sits at the bottom of the screen while the list and the foot both fit above the bar; past that it follows the last group.
+    private var footFloats: Bool { searching == false && list.place != .reading && contentHeight + SessionsFooter.height + Self.barInset <= roomHeight }
+
+    private func openServers(_ id: String? = nil) { shell.openServers(id) }
 
     var body: some View {
-        NavigationStack(path: $path) { screen }
+        NavigationStack(path: $path) { screen.tabBarRoot(.sessions) }
             .environment(\.openSession, { path.append($0) })
             .environment(\.openStep, { path.append($0) })
-            .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
-            .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
+            .environment(\.openBackground, { path.append($0) })
+            .environment(\.openSubagent, { path.append($0) })
+            .environment(\.popScreens, { path.removeLast(min($0, path.count)) })
             .task { await openFixtureSession() }
-            .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
-            .sheet(isPresented: $showServers) { ServersView(servers: servers, opening: serverToOpen).themed() }
     }
 
     private var screen: some View {
@@ -71,40 +71,42 @@ struct SessionsScreen: View {
         }
         .navigationTitle(Copy.phoneSessionsTitle())
         .navigationSubtitle(list.subtitle)
-        .searchable(text: $list.query, prompt: Copy.sessionsSearch())
+        .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
         .searchToolbarBehavior(.minimize)
+        .searchSuggestions { recent }
+        .onSubmit(of: .search) { list.keepSearch() }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { openServers() } label: { Glyph(.server, size: 18) }
-                    .accessibilityLabel(Copy.phoneServersLabel())
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { filtering = true } label: {
-                    Image(systemName: list.filter.count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
-                }
-                .accessibilityLabel(Copy.phoneSortFilterTitle())
-                .accessibilityValue(list.filter.count > 0 ? "\(list.filter.count)" : "")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { newSession = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel(Copy.phoneNewSessionTitle())
-            }
+            DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) { SessionsFilterMenu(list: list) }
         }
         .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list) }
         .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0) }
+        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list) }
+        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list) }
         .navigationDestination(for: Folder.self) { folder in
             switch folder {
-            case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, showServers: { openServers() }, open: { path.append($0) })
-            case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, showServers: { openServers() }, open: { path.append($0) })
+            case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
+            case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
             }
         }
-        .sheet(isPresented: $filtering) {
-            SessionFilterSheet(list: list).themed()
-        }
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers).themed() }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
         .onAppear { list.start(following: .shared) }
+    }
+
+    /// The last searches, offered while the field is empty: a tap fills it.
+    @ViewBuilder private var recent: some View {
+        if list.query.isEmpty, list.recent.isEmpty == false {
+            Section {
+                ForEach(list.recent, id: \.self) { Label($0, systemImage: "clock.arrow.circlepath").searchCompletion($0) }
+            } header: {
+                HStack {
+                    Text(Copy.phoneSearchRecent())
+                    Spacer()
+                    Button(Copy.phoneSearchClear()) { list.clearRecent() }.buttonStyle(.borderless)
+                }
+            }
+        }
     }
 
     @ViewBuilder private func content(now: Date) -> some View {
@@ -118,19 +120,31 @@ struct SessionsScreen: View {
             default:
                 if searching { results(now: now) } else { browse(now: now) }
             }
+            if footFloats == false && searching == false && list.place != .reading { Section { footer }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
-        .smoothly(value: list.sidebar)
+        .contentMargins(.bottom, Self.barInset, for: .scrollContent)
+        .onScrollGeometryChange(for: [CGFloat].self) { [$0.contentSize.height, $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom] } action: { _, size in
+            (contentHeight, roomHeight) = (size[0] - (footFloats ? 0 : SessionsFooter.height), size[1])
+        }
+        .overlay(alignment: .bottom) {
+            if footFloats { footer.padding(.horizontal, Tokens.Space.s16).padding(.bottom, Self.barInset) }
+        }
+        .smoothly(value: list.groups)
         .smoothly(value: list.found)
         .smoothly(value: list.place)
     }
 
-    /// Every server was hidden from Sessions: the list says so, and the way back is the Servers view.
+    private var footer: some View {
+        SessionsFooter(snoozed: list.snoozedCount, archived: list.archivedCount) { path.append($0) }
+    }
+
+    /// Every server was hidden from Sessions: the list says so, and the way back is the Servers tab.
     private var allHidden: some View {
         EmptyStateView(
             icon: .eyeOff, title: Copy.phoneHiddenTitle(count: list.hosts.count), line: Copy.phoneHiddenLine(count: list.hosts.count),
-            action: (Copy.phoneHiddenAction(), { openServers() }), actionStyle: .glass
+            action: (Copy.phoneHiddenAction(), { shell.openServers(nil) }), actionStyle: .glass
         )
         .frame(maxWidth: .infinity)
     }
@@ -149,10 +163,9 @@ struct SessionsScreen: View {
         for connection in servers.connections.connections { Task { await connection.check() } }
     }
 
-    // MARK: - By host, by workspace, by age, by state
+    // MARK: - The groups
 
     @ViewBuilder private func browse(now: Date) -> some View {
-        let sidebar = list.sidebar
         if list.place == .noServerAnswers {
             Section { noServerAnswers }.listRowBackground(Color.clear)
         }
@@ -160,62 +173,51 @@ struct SessionsScreen: View {
             Section { empty(.noSessions, searched: list.filter.count > 0) }
                 .listRowBackground(Color.clear)
         }
-        if let pinned = sidebar.pinned {
-            Section {
-                rows(pinned.rows, showsWorkspace: true, showsHost: list.hosts.severalHosts, now: now)
-            } header: {
-                Label { Text(pinned.title) } icon: { Glyph(.pin, size: 12) }
-                    .scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
-            }
-        }
-        ForEach(sidebar.hosts) { section in hostSection(section, now: now) }
-        ForEach(sidebar.groups, id: \.title) { group in
-            Section {
-                rows(group.rows, showsWorkspace: list.sort != .workspace, showsHost: list.hosts.severalHosts, now: now)
-            } header: {
-                Text(group.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
-            }
-        }
-        // the servers that do not answer, where no section says it (the card above says it when none does)
+        // a server that does not answer or wants a token or an update says so at the top, where no header of its own says it (the card does when none answers)
         if list.place != .noServerAnswers {
-            ForEach(sidebar.notAnswering) { host in
-                Section { HostProblemRow(host: host, now: now) { openServers(host.id) } }
+            ForEach(list.hosts.filter { $0.notAnswering && $0.hidden == false }) { host in
+                Section { HostProblemRow(host: host, now: now) { shell.openServers(host.id) } }
             }
         }
-        foot(now: now)
+        ForEach(list.groups) { group in
+            Section {
+                rows(group.rows, now: now)
+            } header: {
+                header(group.title, count: group.rows.count)
+            }
+        }
+        if list.sidebar.hidden.isEmpty == false {
+            Section {
+                HStack {
+                    Text(Copy.hostHiddenCount(count: list.sidebar.hidden.count)).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(Copy.hostShowHidden()) { list.sidebar.hidden.forEach { list.show(host: $0.id) } }
+                        .buttonStyle(.borderless)
+                }
+                .scaledFont(14)
+            }
+        }
     }
 
-    @ViewBuilder private func hostSection(_ section: HostSection, now: Date) -> some View {
-        let header = HostHeaderView(
-            section: section, color: servers.hostColors[section.host.id],
-            fold: { withSmooth { list.fold(section.id) } },
-            reconnect: { Task { await servers.connections.connection(for: section.id)?.check() } },
-            viewServer: { openServers(section.id) },
-            hide: { list.hide(section.id) })
-        if let first = section.groups.first {
-            Section {
-                rows(first.rows, showsWorkspace: false, showsHost: false, now: now)
-            } header: {
-                VStack(alignment: .leading, spacing: Tokens.Space.s8) { header; WorkspaceLabel(title: first.title) }
-            }
-            ForEach(section.groups.dropFirst(), id: \.title) { group in
-                Section {
-                    rows(group.rows, showsWorkspace: false, showsHost: false, now: now)
-                } header: {
-                    WorkspaceLabel(title: group.title)
-                }
-            }
-        } else {
-            // folded, or nothing to show of it: its header alone
-            Section {} header: { header }
+    private func header(_ title: String, count: Int) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text("\(count)").monospacedDigit()
         }
+        .scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     /// The rows of a group, each opening its session and with its swipes and its menu.
-    private func rows(_ rows: [SessionRow], showsWorkspace: Bool, showsHost: Bool, now: Date, note: ((SessionRow) -> String?)? = nil) -> some View {
+    private func rows(_ rows: [SessionRow], now: Date, note: ((SessionRow) -> String?)? = nil, tag: Bool = false) -> some View {
         ForEach(rows, id: \.key) { row in
-            Button { path.append(row.key) } label: {
-                SessionRowView(row: row, showsWorkspace: showsWorkspace, host: showsHost ? list.hosts.first { $0.id == row.host } : nil, now: now, note: note?(row))
+            Button {
+                if searching { list.keepSearch() }
+                path.append(row.key)
+            } label: {
+                SessionRowView(row: row, host: list.hosts.severalHosts ? list.hosts.first { $0.id == row.host } : nil, now: now, note: note?(row), tag: tag && row.archived)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -243,49 +245,18 @@ struct SessionsScreen: View {
         }
         ForEach(list.found.groups, id: \.title) { group in
             Section {
-                rows(group.rows, showsWorkspace: true, showsHost: list.hosts.severalHosts, now: now)
+                rows(group.rows, now: now, tag: true)
             } header: {
-                Text(group.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
+                header(group.title, count: group.rows.count)
             }
         }
-    }
-
-    // MARK: - The foot
-
-    /// Snoozed and Archive, and the servers hidden from the list with the way to bring them back.
-    @ViewBuilder private func foot(now: Date) -> some View {
-        Section {
-            NavigationLink(value: Folder.snoozed) { footLabel(Copy.snoozedTitle(), icon: .clock, count: list.snoozedCount) }
-            NavigationLink(value: Folder.archive) { footLabel(Copy.archiveTitle(), icon: .archive, count: list.archivedCount) }
-        }
-        if list.sidebar.hidden.isEmpty == false {
-            Section {
-                HStack {
-                    Text(Copy.hostHiddenCount(count: list.sidebar.hidden.count)).foregroundStyle(.secondary)
-                    Spacer()
-                    Button(Copy.hostShowHidden()) { list.sidebar.hidden.forEach { list.show(host: $0.id) } }
-                        .buttonStyle(.borderless)
-                }
-                .scaledFont(14)
-            }
-        }
-    }
-
-    private func footLabel(_ title: String, icon: AppIcon, count: Int) -> some View {
-        HStack(spacing: Tokens.Space.s8) {
-            Glyph(icon, size: 16).foregroundStyle(.secondary)
-            Text(title).scaledFont(15, weight: .medium)
-            Spacer()
-            Text("\(count)").scaledFont(14).foregroundStyle(.tertiary).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func empty(_ state: EmptyState, searched: Bool) -> some View {
         let shown = searched && state == .noSessions ? EmptyState.noSessionsMatch : state
         return EmptyStateView(
             icon: shown.icon, title: shown.title(), line: shown == .noSessions ? Copy.phoneNoSessionsLine() : shown.line(),
-            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { newSession = true }) : nil, actionStyle: .glass
+            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { shell.newSession() }) : nil, actionStyle: .glass
         ).frame(maxWidth: .infinity)
     }
 }

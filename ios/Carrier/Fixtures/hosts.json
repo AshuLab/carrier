@@ -17,6 +17,16 @@
             "name": "codex",
             "harness": "codex",
             "found": true
+          },
+          {
+            "name": "antigravity",
+            "harness": "agy",
+            "found": true
+          },
+          {
+            "name": "claude-work",
+            "harness": "claude",
+            "found": false
           }
         ],
         "accounts": [
@@ -29,6 +39,16 @@
             "name": "codex",
             "harness": "codex",
             "found": true
+          },
+          {
+            "name": "antigravity",
+            "harness": "agy",
+            "found": true
+          },
+          {
+            "name": "claude-work",
+            "harness": "claude",
+            "found": false
           }
         ]
       },
@@ -531,6 +551,263 @@
           "live": true,
           "createdAgo": 86400000,
           "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000100",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: subagents",
+          "nativeId": "p-bg256",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgsubagents"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000101",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: processes",
+          "nativeId": "p-bg257",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgprocesses",
+          "background": [
+            {
+              "id": "b1",
+              "kind": "local_bash",
+              "description": "pnpm test --watch",
+              "agentWork": false,
+              "startedAgo": 192000
+            }
+          ]
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000102",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: runs",
+          "nativeId": "p-bg258",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgruns"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000103",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: created",
+          "nativeId": "p-bg259",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgcreated"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000104",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: four",
+          "nativeId": "p-bg260",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgfour",
+          "background": [
+            {
+              "id": "b1",
+              "kind": "local_bash",
+              "description": "pnpm test --watch",
+              "agentWork": false,
+              "startedAgo": 192000
+            }
+          ]
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000105",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: ended",
+          "nativeId": "p-bg261",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgended"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000110",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Check the auth migration",
+          "nativeId": "p-bg272",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "subagent",
+          "parentSessionId": "c3000000-0000-4000-8000-000000000102"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000111",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Review the retry policy",
+          "nativeId": "p-bg273",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "parentSessionId": "c3000000-0000-4000-8000-000000000102"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000112",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Run the integration tests (a run)",
+          "nativeId": "p-bg274",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "parentSessionId": "c3000000-0000-4000-8000-000000000102"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000113",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Review the retry policy (four)",
+          "nativeId": "p-bg275",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "parentSessionId": "c3000000-0000-4000-8000-000000000104"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000120",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Write the docs for the retry",
+          "nativeId": "p-bg288",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000103"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000121",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Update the changelog",
+          "nativeId": "p-bg289",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000103"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000122",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Fix the flaky login test",
+          "nativeId": "p-bg290",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000103"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000123",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Draft the release notes (four)",
+          "nativeId": "p-bg291",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000104"
         }
       ],
       "projects": [

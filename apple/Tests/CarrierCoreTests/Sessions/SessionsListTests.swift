@@ -44,6 +44,11 @@ private final class MarkHost: SessionsHost, @unchecked Sendable {
     func seen(_ id: String, at: Date) async throws { try record("seen \(id) \(at.epochMilliseconds)") }
     func archive(_ id: String, _ archived: Bool) async throws { try record("\(archived ? "archive" : "restore") \(id)") }
     func rename(_ id: String, _ title: String) async throws { try record("rename \(id) \(title)") }
+    func close(_ id: String) async throws { try record("sleep \(id)") }
+    func regenerateTitle(_ id: String) async throws -> String {
+        try record("regenerate \(id)")
+        return "A new title"
+    }
     func delete(_ id: String) async throws { try record("delete \(id)") }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { ids.map { SessionDeletePreview(sessionId: $0, worktree: nil) } }
 
@@ -89,7 +94,7 @@ private final class MarkHost: SessionsHost, @unchecked Sendable {
         let defaults = UserDefaults(suiteName: suite)!
         list = SessionsList(
             actions: SessionActions(hosts: { servers[$0.host] }, preferences: AppPreferences(defaults: defaults), log: { _ in }), store: SidebarStore(defaults: defaults), clock: { clock.now },
-            hiding: { [labels] id, hidden in labels.hide(id, hidden) })
+            hiding: { [labels] id, hidden in labels.hide(id, hidden) }, titles: TitleRegeneration(minimum: .zero, keeps: .zero))
         labels.list = list
         self.servers = servers
     }
@@ -483,4 +488,31 @@ private func hostLabel(_ id: String, _ status: HostStatus, hidden: Bool = false,
     #expect(rig.list.place == .noSessions)
     rig.answer([label(studioId, "Mac Studio", .notAnswering)], [:])
     #expect(rig.list.place == .noServerAnswers)
+}
+
+@MainActor @Test func sendingToSleepShowsAtOnceAndAServerThatRefusesPutsTheRowBackAwakeWithItsWords() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId), row("s2", host: studioId)], boxId: []])
+    let key = SessionKey(host: studioId, id: "s1")
+    rig.list.sleep(key)
+    #expect(rig.list.rows.first { $0.key == key }?.asleep == true, "shown before the server answers")
+    #expect(await settle { rig.servers[studioId]?.told == ["sleep s1"] })
+    #expect(rig.list.refusal == nil)
+    rig.servers[studioId]?.refuses = true
+    rig.list.sleep(SessionKey(host: studioId, id: "s2"))
+    #expect(await settle { rig.list.refusal != nil })
+    #expect(rig.list.rows.first { $0.id == "s2" }?.asleep == false, "the row goes back as it was")
+}
+
+@MainActor @Test func regeneratingTheTitleAsksTheServerThatOwnsTheSessionAndTellsWhatItRefuses() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: []])
+    rig.list.regenerateTitle(SessionKey(host: studioId, id: "s1"))
+    #expect(await settle { rig.servers[studioId]?.told == ["regenerate s1"] })
+    #expect(rig.list.refusal == nil)
+    rig.servers[studioId]?.refuses = true
+    rig.list.regenerateTitle(SessionKey(host: studioId, id: "s1"))
+    #expect(await settle { rig.list.refusal != nil })
 }

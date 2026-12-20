@@ -102,6 +102,8 @@ struct FixtureScript {
     private(set) var chatSay: String?
     private(set) var chatSayDelay = 500
     private(set) var chatAgentSheet = false
+    /// `--fixture-chat-info` opens the session's info card (the tap on the chat's title).
+    private(set) var chatInfo = false
     /// `--fixture-answer <choice label>` answers the approval the session waits for with that choice (a question gets its first option for each question), `--fixture-answer-delay <ms>` after the session is read (1500 by default), with no tapping.
     private(set) var chatAnswer: String?
     private(set) var chatAnswerDelay = 1500
@@ -142,6 +144,7 @@ struct FixtureScript {
         chatSay = value("--fixture-say")
         chatSayDelay = value("--fixture-say-delay").flatMap(Int.init) ?? 500
         chatAgentSheet = arguments.contains("--fixture-agent-sheet")
+        chatInfo = arguments.contains("--fixture-chat-info")
         chatAnswer = value("--fixture-answer")
         chatAnswerDelay = value("--fixture-answer-delay").flatMap(Int.init) ?? 1500
         folder = value("--fixture-folder")

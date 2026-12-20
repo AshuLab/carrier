@@ -49,6 +49,7 @@ public struct SessionQuestion: Identifiable {
     public var asking: SessionQuestion?
 
     @ObservationIgnored private let actions: SessionActions
+    @ObservationIgnored private let titles: TitleRegeneration
     @ObservationIgnored private let store: SidebarStore
     @ObservationIgnored private let setHidden: @MainActor (String, Bool) -> Void
     @ObservationIgnored private let clock: @MainActor () -> Date
@@ -66,9 +67,11 @@ public struct SessionQuestion: Identifiable {
     @ObservationIgnored private var feed: Task<Void, Never>?
 
     public init(
-        actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }, hiding: @escaping @MainActor (String, Bool) -> Void = { _, _ in }
+        actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }, hiding: @escaping @MainActor (String, Bool) -> Void = { _, _ in },
+        titles: TitleRegeneration = .shared
     ) {
         self.actions = actions
+        self.titles = titles
         seen = SeenMarks(actions: actions)
         self.store = store
         self.clock = clock
@@ -189,6 +192,31 @@ public struct SessionQuestion: Identifiable {
     /// Ends the turn that is in progress.
     public func stop(_ key: SessionKey) {
         Task { if let refusal = await actions.stop(key) { self.refusal = refusal } }
+    }
+
+    /// Closes the session's agent: the row reads asleep at once, and a refusal puts it back awake with the words. A message wakes it.
+    public func sleep(_ key: SessionKey) {
+        guard held(key) != nil else { return }
+        setAsleep(true, on: key)
+        Task { [actions] in
+            guard let refusal = await actions.sleep(key) else { return }
+            setAsleep(false, on: key)
+            self.refusal = refusal
+        }
+    }
+
+    private func setAsleep(_ asleep: Bool, on key: SessionKey) {
+        guard let at = hostRows[key.host]?.firstIndex(where: { $0.key == key }) else { return }
+        hostRows[key.host]?[at].asleep = asleep
+        refresh()
+    }
+
+    /// Has the host write the title again; `TitleRegeneration` keeps the old one shown while it is written, for the bar to say it works. What the host refuses is told.
+    public func regenerateTitle(_ key: SessionKey) {
+        guard let row = held(key) else { return }
+        Task { [actions, titles] in
+            if let refusal = await titles.regenerate(key, showing: row.title, write: { await actions.regeneratedTitle(key) }) { self.refusal = refusal }
+        }
     }
 
     public func restore(_ row: SessionRow) {

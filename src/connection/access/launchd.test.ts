@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { agentLabel, agentListen, agentPid, agentPlist, agentState, installAgent, uninstallAgent } from './launchd.ts';
+import { agentJob, agentLabel, agentListen, agentPid, agentPlist, agentState, installAgent, uninstallAgent } from './launchd.ts';
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -42,6 +42,13 @@ test('where the job listens is read from its file, and nothing is said when ther
   expect(agentListen({ directory: dir })).toBe('tailscale');
   await installAgent({ ...spec(dir), program: ['/usr/bin/node', 'main.ts', 'server'] }, { directory: dir, uid: 501, run: async () => {} });
   expect(agentListen({ directory: dir })).toBeUndefined();
+});
+
+test('what the job runs and its variables are read back from its file as they were written, escapes included', async () => {
+  const dir = scratch();
+  expect(agentJob({ directory: dir })).toBeUndefined();
+  await installAgent(spec(dir), { directory: dir, uid: 501, run: async () => {} });
+  expect(agentJob({ directory: dir })).toEqual({ program: spec(dir).program, environment: spec(dir).environment });
 });
 
 test('the process launchd runs for the job is read from launchctl print', async () => {

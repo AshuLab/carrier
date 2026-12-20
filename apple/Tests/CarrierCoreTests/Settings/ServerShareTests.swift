@@ -122,3 +122,16 @@ private func installed(running isRunning: Bool, tailscale: ServerShareStatus.Tai
     for address in ["192.168.86.112", "10.0.0.5", "172.16.3.4"] { #expect(isLANAddress(address), Comment(rawValue: address)) }
     for address in ["127.0.0.1", "169.254.1.2", "100.108.58.59", "100.64.0.1", "nope", "1.2.3"] { #expect(isLANAddress(address) == false, Comment(rawValue: address)) }
 }
+
+@Test func aLoginJobOfAnotherCarrierIsInstalledAgainUnlessItsServerIsWorkingForAPerson() throws {
+    let stale = try #require(decodeServerShare(Data(#"{"running":false,"listen":null,"startup":{"installed":true,"loaded":true,"current":false},"tokenFile":"/t","tailscale":{"installed":false}}"#.utf8)))
+    #expect(stale.startup == ServerShareStatus.Startup(installed: true, loaded: true, current: false))
+    #expect(serverJobNeedsInstall(stale, working: true)) // its server is down, so nothing is working on it
+    let up = ServerShareStatus(running: true, listen: nil, startup: .init(installed: true, loaded: true, current: false), tokenFile: "/t", tailscale: stale.tailscale)
+    #expect(serverJobNeedsInstall(up, working: false))
+    #expect(serverJobNeedsInstall(up, working: true) == false)
+    // the app's own carrier, no job, or a carrier too old to say: nothing to do
+    #expect(serverJobNeedsInstall(up.with(startup: .init(installed: true, loaded: true, current: true)), working: false) == false)
+    #expect(serverJobNeedsInstall(up.with(startup: .init(installed: false)), working: false) == false)
+    #expect(serverJobNeedsInstall(up.with(startup: .init(installed: true, loaded: true)), working: false) == false)
+}

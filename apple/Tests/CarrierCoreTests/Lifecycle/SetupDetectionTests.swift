@@ -76,7 +76,7 @@ private let answer = """
     let resources = "/Applications/Carrier.app/Contents/Resources"
     let executable = resources + "/engine/carrier"
     #expect(embeddedCarrierPath(resources: resources, fileExists: { _ in true }) == executable)
-    #expect(carrierNeedsNode(executable) == false && carrierIsEmbeddedExecutable(executable))
+    #expect(carrierNeedsNode(executable) == false)
     #expect(startMissing(SetupSettings(node: "", path: "/usr/bin"), carrier: executable).isEmpty)
     let command = startCommand(settings: SetupSettings(node: "/n/bin/node", path: "/usr/bin"), carrier: executable, environment: [:], home: "/Users/x")
     #expect(command?.program == executable)

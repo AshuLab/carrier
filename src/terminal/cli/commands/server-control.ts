@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { defaultListen, parseListen } from '../../../connection/access/address.ts';
-import { agentListen, agentPid, agentState, installAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
+import { agentJob, agentListen, agentPid, agentState, installAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
 import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
@@ -112,10 +112,14 @@ export async function serverInstall(folder: string, flags: Flags): Promise<numbe
   return waitUntilListening(statePath, 'Carrier server will start at login');
 }
 
-/** Writes the login job for this `carrier`, listening on `listen`, and loads it (launchd starts the server). */
+/**
+ * Writes the login job for this `carrier`, listening on `listen`, and loads it (launchd starts the server).
+ * The Carrier folder is the caller's `CARRIER_HOME`, else the one the job had, so writing it again from a shell without it does not move the job to `~/.carrier`.
+ */
 async function writeJob(statePath: string, listen: string): Promise<void> {
   const environment: Record<string, string> = { PATH: jobPath(process.execPath, isCompiled() ? personsNode() : process.execPath) };
-  if (process.env.CARRIER_HOME !== undefined) environment.CARRIER_HOME = process.env.CARRIER_HOME;
+  const home = process.env.CARRIER_HOME ?? agentJob()?.environment.CARRIER_HOME;
+  if (home !== undefined) environment.CARRIER_HOME = home;
   try {
     await installAgent({ program: selfCommand(['server', '--listen', listen]), environment, logPath: agentLogPathOf(statePath) });
   } catch (error) {
@@ -149,6 +153,12 @@ export async function serverStop(folder: string): Promise<number> {
   throw new CliError(1, `Carrier server (pid ${state.pid}) did not stop within 5 seconds`);
 }
 
+/** Whether a login job's program is this `carrier` running `server` (whatever it listens on). */
+export function jobRunsThis(program: string[]): boolean {
+  const self = selfCommand(['server']);
+  return program.length > self.length && self.every((word, at) => program[at] === word);
+}
+
 /**
  * `carrier server status [--json] [--with-token]`: whether it runs and where, and what a person needs to connect from another device: the token file, the server's id, what Tailscale says of this machine
  * and the server code (a QR of a link). The token is in the code only with `--with-token`, and never in `--json`.
@@ -157,8 +167,10 @@ export async function serverStop(folder: string): Promise<number> {
 export async function serverStatus(folder: string, flags: Flags): Promise<number> {
   const state = runningServer(serverStatePathOf(folder));
   const tailscale = await tailscaleInfo();
-  const startup = await agentState();
-  const job = { ...startup, listen: agentListen(), pid: startup.loaded ? await agentPid() : undefined };
+  const loaded = await agentState();
+  const job = { ...loaded, listen: agentListen(), pid: loaded.loaded ? await agentPid() : undefined };
+  // `current`: the job runs this `carrier`; a job an older app or formula wrote runs one that may be gone, and the app installs it again (ADR 0108)
+  const startup = { ...loaded, current: loaded.installed && jobRunsThis(agentJob()?.program ?? []) };
   if (flags.json === true) {
     said(JSON.stringify({
       running: state !== undefined,

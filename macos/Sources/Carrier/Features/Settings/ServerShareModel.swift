@@ -72,11 +72,19 @@ import Observation
     func restartIfOlder(installed: String, working: Bool) async {
         guard fixture == false, busy == false else { return }
         await refresh()
+        if let current = status, serverJobNeedsInstall(current, working: working) { return await installJobAgain() }
         guard let version = status?.version, status?.running == true, hostReplacement(running: version, installed: installed, working: working) == .replace else { return }
         await setSharing(false)
         if let failure { return Self.logRestart("it was not stopped: \(failure)") }
         await setSharing(true)
         if let failure { Self.logRestart("it was stopped and not started again: \(failure)") }
+    }
+
+    /// `carrier server install` with no address keeps where the job listens and writes it for the app's `carrier`; launchd starts that server.
+    private func installJobAgain() async {
+        guard let result = await run(["install"]) else { return Self.logRestart("the login job was not installed again: carrier was not found") }
+        if result.status != 0 { Self.logRestart("the login job was not installed again: \(result.error.isEmpty ? String(result.status) : result.error)") }
+        if let result = await run(["status", "--json"]), let decoded = decodeServerShare(result.output) { status = decoded }
     }
 
     private static func logRestart(_ reason: String) {

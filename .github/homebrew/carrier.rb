@@ -34,6 +34,13 @@ class Carrier < Formula
     bin.install_symlink libexec/"carrier"
   end
 
+  def caveats
+    <<~EOS
+      If `carrier server install` runs your server at login, run `carrier server start` once after
+      each upgrade: it writes the login job again for this version of `carrier`.
+    EOS
+  end
+
   test do
     assert_match version.to_s, shell_output("#{bin}/carrier --version")
   end

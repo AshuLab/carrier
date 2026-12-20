@@ -2,7 +2,7 @@
 # The versions stay in sync (one tag), but the work is split in jobs that run side by side:
 #   pack (the npm tarball)  ->  npm (which also waits for verify, the engine checks)
 #   pack  ->  app (check, build with the engine inside, sign with the Developer ID, disk image, notarize and staple, appcast; once for Apple Silicon and once for Intel), and app-tests (the app's unit tests, the ones a PR runs) on their own
-#   server (the engine as one executable with no Node, as a tarball for darwin and linux, arm64 and x64), one runner each  ->  formula (those tarballs, tried in a throwaway tap)
+#   server (the engine as one executable with no Node, as a tarball for darwin and linux, arm64 and x64), one runner each  ->  formula (those tarballs, tried in a throwaway tap, and installed on Linux too)
 # The macOS jobs do not wait for verify: macOS runners queue (10 minutes in the run of 0.19.0), so they start at once and the queue overlaps verify.
 # verify gates what publishes (npm, and `release` below); a macOS job that runs while it fails only wastes minutes.
 #   release (the cask, the Release as a draft, the tap, the appcasts, publish) waits for all of them.
@@ -257,6 +257,38 @@ jobs:
           retention-days: 7
           # "Re-run all jobs" uploads again to a run that already has the artifact.
           overwrite: true
+
+  # The same formula installed on Linux from the linux-x64 tarball: Homebrew patches the files of a Linux keg, and the executable has to survive that.
+  formula-linux:
+    name: Formula (linux-x64)
+    needs: [pack, formula]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.pack.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-linux-x64
+          path: out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: formula
+          path: formula
+      - name: Install the formula from the tarball
+        run: |
+          # Homebrew is on the runner's image, off the PATH
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew tap-new --no-git local/ci
+          if brew trust --help >/dev/null 2>&1; then brew trust local/ci; fi
+          mkdir -p "$(brew --repository local/ci)/Formula"
+          sed "s|https://github.com/AshuLab/carrier/releases/download/v$VERSION|file://$PWD/out|" formula/carrier.rb > "$(brew --repository local/ci)/Formula/carrier.rb"
+          brew install local/ci/carrier
+          test "$(carrier --version)" = "$VERSION" || { echo "carrier --version printed: $(carrier --version)" >&2; exit 1; }
+          export CARRIER_HOME="$RUNNER_TEMP/carrier-home"
+          test "$(carrier chat --list)" = "No chat sessions." || { echo "the formula's carrier did not start its sessions service" >&2; exit 1; }
+          carrier chat --stop
+          brew uninstall carrier
 
   # The npm package is ready to publish once the engine's checks pass: the app is a client matched by protocol, and the formula installs the server's tarball, so neither holds npm back.
   npm:
@@ -544,7 +576,7 @@ jobs:
   # Everything is green: the cask, then the public steps, in the order that never leaves the feed ahead of the formula.
   release:
     name: Publish
-    needs: [pack, verify, app-tests, server, formula, npm, app]
+    needs: [pack, verify, app-tests, server, formula, formula-linux, npm, app]
     environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
     timeout-minutes: 20

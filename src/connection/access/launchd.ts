@@ -82,16 +82,28 @@ export async function agentState({ directory = agentDirectory(), uid = process.g
 }
 
 /** Where the installed job says to listen (the value after `--listen` in its arguments); undefined when there is no job or it names none. */
-export function agentListen({ directory = agentDirectory() }: { directory?: string } = {}): string | undefined {
+const unescape = (text: string): string => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+
+/** What the installed job runs and with which variables, read back from its file (`agentPlist` writes it); undefined when there is no job. */
+export function agentJob({ directory = agentDirectory() }: { directory?: string } = {}): { program: string[]; environment: Record<string, string> } | undefined {
   let text: string;
   try {
     text = readFileSync(plistPath(directory), 'utf8');
   } catch {
     return undefined;
   }
-  const arguments_ = [...text.matchAll(/<string>([^<]*)<\/string>/g)].map((match) => match[1]!.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&'));
-  const at = arguments_.indexOf('--listen');
-  return at < 0 ? undefined : arguments_[at + 1];
+  const programBlock = /<key>ProgramArguments<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(text)?.[1] ?? '';
+  const program = [...programBlock.matchAll(/<string>([^<]*)<\/string>/g)].map((match) => unescape(match[1]!));
+  const environmentBlock = /<key>EnvironmentVariables<\/key>\s*<dict>([\s\S]*?)<\/dict>/.exec(text)?.[1] ?? '';
+  const environment = Object.fromEntries([...environmentBlock.matchAll(/<key>([^<]*)<\/key>\s*<string>([^<]*)<\/string>/g)].map((match) => [unescape(match[1]!), unescape(match[2]!)]));
+  return { program, environment };
+}
+
+/** Where the installed job listens (its `--listen`), or undefined. */
+export function agentListen(place: { directory?: string } = {}): string | undefined {
+  const program = agentJob(place)?.program ?? [];
+  const at = program.indexOf('--listen');
+  return at < 0 ? undefined : program[at + 1];
 }
 
 /** The process launchd is running for the job, from `launchctl print`; undefined when the job is not loaded or has none running. */

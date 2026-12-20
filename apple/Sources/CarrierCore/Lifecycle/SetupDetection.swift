@@ -87,9 +87,6 @@ public func carrierSource(carrier: String?, override: String, embedded: String?)
     return carrier == embedded ? .embedded : .homebrew
 }
 
-/// The executable engine inside the app: it has no use for a `node`, unlike Homebrew's `carrier`, a script whose shebang finds one on the `PATH`.
-public func carrierIsEmbeddedExecutable(_ carrier: String) -> Bool { carrier.hasSuffix("/" + embeddedCarrierRelativePath) }
-
 /// Whether `carrier` has to be run by `node`: it is JavaScript or TypeScript source, like the repo's `main.ts`.
 public func carrierNeedsNode(_ carrier: String) -> Bool { carrier.hasSuffix(".ts") || carrier.hasSuffix(".js") }
 

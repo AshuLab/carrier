@@ -8,7 +8,7 @@ How the app finds `carrier`, the `PATH` and, for a script, `node` is on the [Ser
 `carrierPath` looks in this order and takes the first that is there: the "use this carrier" value the person chose, **the engine inside the app**, then Homebrew's.
 The engine inside the app is one executable, `Contents/Resources/engine/carrier` (`embeddedCarrierPath`, given `Bundle.main.resourceURL` by `SetupController.bundledCarrier`, and nil when the file is not there, so a dev build made without it falls through to Homebrew's).
 `build-app.sh` puts it there for every release build, and for a dev build only with `CARRIER_EMBED_ENGINE=1`; `scripts/build-engine-aot.sh` compiles it with Bun and it brings its own runtime.
-`carrierProgram` runs it as it is, with no `node` to find, check or pass on (`carrierIsEmbeddedExecutable`), so the person needs no Node.js for Carrier: the first-run flow does not ask for it, and Settings › Server › Programs does not list it.
+`carrierProgram` runs it as it is, with no `node` to find, check or pass on (only a `.ts` or `.js` carrier, `carrierNeedsNode`, gets one), so the person needs no Node.js for Carrier: the first-run flow does not ask for it, and Settings › Server › Programs does not list it.
 Node.js is only what runs a `carrier` the person chose that is a `.ts` or `.js` file ("Use another…", the developer's own checkout): then every start runs it as `node <carrier> …` with the `node` the app found (`carrierNeedsNode`, `carrierProgram`): the engine, the sessions service, `carrier config` and `carrier server` all do.
 The same `node`, first on the `PATH` the engine gets (`enginePath`), also serves an agent the person installed with npm.
 Homebrew's `carrier` is a script whose shebang finds its `node` on that `PATH` (the formula depends on it), so the app passes none to it.
@@ -19,7 +19,7 @@ The engine inside the app is the app's own version, so it is never upgraded by i
 - the comparison of the host's and the engine's version with the one `carrier --version` prints stays for all three, which is what restarts a host or an engine that is still the old app's after the app updated (below).
 
 A `carrier` that is a script needs Node.js 22 or newer (`nodeMinimumMajor`, the engine's `engines`).
-Before it spawns, `CarrierLauncher` runs `node --version` of the node the app found (`StartCommand.node`, nil for the engine inside the app) and, when it is older, does not start the engine or the sessions service: the alert says "Carrier needs Node.js 22 or newer, and the node the app found is 20.11.1 (/path/to/node)", and the log has the same line.
+Before it spawns, `CarrierLauncher` runs `node --version` of the node the app found (`StartCommand.node`, set only for a `.ts` or `.js` carrier: nil for the engine inside the app and for Homebrew's, both executables) and, when it is older, does not start the engine or the sessions service: the alert says "Carrier needs Node.js 22 or newer, and the node the app found is 20.11.1 (/path/to/node)", and the log has the same line.
 A `node` that does not answer or prints something else is left to the start, which says what went wrong.
 Settings › Server › Programs shows a `node` row only for such a script, and it says "Carrier needs Node.js 22 or newer" under a version that is older.
 

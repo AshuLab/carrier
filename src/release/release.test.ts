@@ -61,7 +61,7 @@ describe('release.yml', () => {
   it('builds the formula from the server tarballs, and not from the npm package (ADR 0108)', () => {
     expect(jobs['formula']?.needs.toSorted()).toEqual(['pack', 'server']);
     expect(workflow).toContain('fill "https://github.com/AshuLab/carrier/releases/download/v$VERSION" > formula/carrier.rb');
-    expect(workflow).not.toContain('registry.npmjs.org/@ashulab/carrier/-/carrier-$VERSION.tgz"\n          sed');
+    expect((jobs['formula']?.steps ?? []).map((step) => step.text).join('\n')).not.toContain('registry.npmjs.org');
   });
 
   it('decides the dry run once, for every job', () => {

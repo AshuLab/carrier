@@ -25,6 +25,8 @@ public struct ComposerMenu: Equatable {
     public let reasoning: OptionScale?
     /// One scale per option about what the agent may do: Claude's permission mode, or Codex's approvals and sandbox.
     public let access: [OptionScale]
+    /// The rest the provider lists (a switch such as Fast Mode, or a menu of its own), in its order: the phone draws them as rows, the Mac does not draw them.
+    public let others: [OptionRow]
 
     /// The model in the pill; "Default (recommended)" is "Default" there.
     public var pillModel: String? { models.first(where: \.ticked)?.label.replacingOccurrences(of: " (recommended)", with: "") }
@@ -46,6 +48,8 @@ private let carefulFirst: [String: [String]] = [
     "approvalPolicy": ["untrusted", "on-failure", "on-request", "never"],
     "sandbox": ["read-only", "workspace-write", "danger-full-access"],
 ]
+/// The value of each access option that lets the agent do anything without asking.
+private let freest = ["permissionMode": "dontAsk", "approvalPolicy": "never", "sandbox": "danger-full-access"]
 private let safeAccess = ["permissionMode": "default", "approvalPolicy": "untrusted", "sandbox": "workspace-write"]
 
 public func composerMenu(_ options: [ChatOption], bundle: Bundle? = nil, locale: Locale = .current) -> ComposerMenu {
@@ -56,7 +60,26 @@ public func composerMenu(_ options: [ChatOption], bundle: Bundle? = nil, locale:
         return OptionScale(id: row.id, title: row.id == "permissionMode" ? Copy.chatComposerAccess(bundle: bundle, locale: locale) : row.label, steps: row.choices.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element))
     }
     let effort = rows.first { $0.id == "effort" }.flatMap { $0.choices.isEmpty ? nil : OptionScale(id: $0.id, title: Copy.chatComposerReasoning(bundle: bundle, locale: locale), steps: $0.choices) }
-    return ComposerMenu(models: rows.first { $0.id == "model" }?.choices ?? [], reasoning: effort, access: access)
+    let known = Set(["model", "effort"]).union(carefulFirst.keys)
+    return ComposerMenu(models: rows.first { $0.id == "model" }?.choices ?? [], reasoning: effort, access: access, others: rows.filter { known.contains($0.id) == false })
+}
+
+/// Whether a value of an access option lets the agent do anything without asking (drawn red where it is a choice among others).
+public func isFreest(option: String, value: String) -> Bool { freest[option] == value }
+
+extension OptionRow {
+    private static let offWords = ["off", "false", "disabled", "no"]
+    private static let onWords = ["on", "true", "enabled", "yes"]
+
+    /// An option of two values that are on and off is a switch; the rest are menus. The host sends no such flag: it lists the two values.
+    public var isSwitch: Bool {
+        choices.count == 2 && choices.contains { Self.onWords.contains($0.id.lowercased()) } && choices.contains { Self.offWords.contains($0.id.lowercased()) }
+    }
+
+    public var isOn: Bool { choices.contains { $0.ticked && Self.onWords.contains($0.id.lowercased()) } }
+
+    /// The value a switch goes to when it is flipped.
+    public var flipped: Choice? { choices.first { Self.onWords.contains($0.id.lowercased()) == (isOn == false) } }
 }
 
 /// The word of a value inside its segment, where five or six share the panel's width; a value the app does not know keeps its label.

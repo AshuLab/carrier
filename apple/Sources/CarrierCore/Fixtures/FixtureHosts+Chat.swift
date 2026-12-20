@@ -246,8 +246,12 @@ final class FixtureChats: @unchecked Sendable {
             page = Array(held.events.filter { eventId($0) > after }.prefix(limit))
         }
         let agent = listed["agent"] as? String ?? "claude"
-        var options = FixtureNewSession.offer(agent)["options"] as? [[String: Any]] ?? []
-        for at in options.indices { if let value = held.options[options[at]["id"] as? String ?? ""] { options[at]["current"] = value } }
+        // what the agent lists depends on the model it runs now, as the host's own list does
+        var options = FixtureNewSession.offer(agent, model: held.options["model"])["options"] as? [[String: Any]] ?? []
+        for at in options.indices {
+            let kept = (options[at]["values"] as? [[String: Any]] ?? []).contains { $0["id"] as? String == held.options[options[at]["id"] as? String ?? ""] }
+            if kept, let value = held.options[options[at]["id"] as? String ?? ""] { options[at]["current"] = value }
+        }
         var summary: [String: Any] = ["state": listed["state"] as? String ?? "idle", "turn": held.turn || held.preparation != nil, "agent": agent, "live": listed["live"] as? Bool ?? true, "archived": listed["archived"] as? Bool ?? false, "title": listed["title"] as? String ?? ""]
         if let folder = listed["folder"] as? String { summary["folder"] = folder }
         if let parent = listed["parentSessionId"] as? String { summary["parentSessionId"] = parent }
@@ -296,7 +300,8 @@ final class FixtureChats: @unchecked Sendable {
     }
 
     private func setOption(_ requested: Int, _ id: String, _ listed: [String: Any], _ request: [String: Any]) -> String {
-        let options = FixtureNewSession.offer(listed["agent"] as? String ?? "claude")["options"] as? [[String: Any]] ?? []
+        let model = lock.withLock { chats[id]?.options["model"] }
+        let options = FixtureNewSession.offer(listed["agent"] as? String ?? "claude", model: model)["options"] as? [[String: Any]] ?? []
         guard let option = request["option"] as? String, let value = request["value"] as? String, let offered = options.first(where: { $0["id"] as? String == option }) else {
             return FixtureNewSession.refused(requested, "session.option.unknown", "This agent has no such option")
         }

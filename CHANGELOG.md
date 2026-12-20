@@ -18,6 +18,8 @@ Pins, snoozes and what you have read are kept by the server, so update the app a
 
 ### Added
 
+- The engine can be built as one executable with Bun 1.5.0 (AOT, `pnpm build:aot`) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
+  It is experimental and opt in: the app, the formula and the npm package are unchanged, and a dev build of the app embeds it with `CARRIER_ENGINE_AOT=1`.
 - Carrier for iPhone (iOS 27): an app that follows and answers the sessions of your servers over Tailscale, and is never a server itself.
   You add a server by scanning its code or typing its address, see the sessions of every server in one list, start a new one, and read and answer a chat with the agent's work, its steps and their whole output or diff.
   Permissions, questions, plans and the approvals of provider runs are answered from the phone.
@@ -61,6 +63,8 @@ Pins, snoozes and what you have read are kept by the server, so update the app a
 
 ### Changed
 
+- The headless server's tarball (`carrier-server-X.Y.Z-<platform>-<arch>.tar.gz`) is one executable and needs no Node.js.
+  It is built with Bun 1.5.0 (AOT) on a machine of each platform and checked unpacked; on a Mac it is signed ad hoc and not notarized, so download it with `curl` or `gh`.
 - Pins, snoozes and what you have read are kept by the server of each session, so every Mac and iPhone connected to it shows the same.
   The ones kept on the Mac until now are not carried over.
   The app and the servers it connects to have to be updated together: one on the other side of this change shows as a different version.

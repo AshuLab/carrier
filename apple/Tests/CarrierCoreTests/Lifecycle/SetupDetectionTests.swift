@@ -68,6 +68,19 @@ private let answer = """
     #expect(carrierNeedsNode(main))
 }
 
+@Test func theExecutableEngineInsideTheAppWinsOverTheScriptAndRunsWithNoNode() {
+    let resources = "/Applications/Carrier.app/Contents/Resources"
+    let executable = resources + "/engine/carrier"
+    #expect(embeddedCarrierPath(resources: resources, fileExists: { _ in true }) == executable)
+    #expect(carrierNeedsNode(executable) == false && carrierIsEmbeddedExecutable(executable))
+    #expect(startMissing(SetupSettings(node: "", path: "/usr/bin"), carrier: executable).isEmpty)
+    let command = startCommand(settings: SetupSettings(node: "/n/bin/node", path: "/usr/bin"), carrier: executable, environment: [:], home: "/Users/x")
+    #expect(command?.program == executable)
+    #expect(command?.node == nil) // the launcher has no node to check the version of
+    let host = startSessionsHostCommand(settings: SetupSettings(node: "/n/bin/node", path: "/usr/bin"), carrier: executable, environment: [:], home: "/Users/x")
+    #expect(host?.arguments == ["sessions-host"] && host?.node == nil)
+}
+
 @Test func whichCarrierIsInUseIsTheOwnTheEmbeddedOrHomebrews() {
     #expect(carrierSource(carrier: "/e/main.js", override: "", embedded: "/e/main.js") == .embedded)
     #expect(carrierSource(carrier: homebrewCarrier, override: "", embedded: nil) == .homebrew)

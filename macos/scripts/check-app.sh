@@ -104,6 +104,18 @@ codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep 
 if OUT="$(CARRIER_ENGINE_DIR="$ENGINE_CACHE/missing" ./build-app.sh 0.1.5 2>&1)"; then fail "build-app.sh accepted an engine folder with no main.js"; fi
 [[ "$OUT" == *"dist/terminal/cli/main.js"* ]] || fail "build-app.sh refused a bad engine folder for another reason: $OUT"
 
+# the engine as one executable (CARRIER_ENGINE_AOT=1), here a stand-in of the app's architecture: it is bundled as Resources/engine/carrier with no script beside it, and one of another architecture is refused
+mkdir "$ENGINE_CACHE/aot"
+printf 'int main(void){return 0;}\n' | clang -x c -arch "${CARRIER_ARCH:-arm64}" - -o "$ENGINE_CACHE/aot/carrier"
+CARRIER_ENGINE_AOT=1 CARRIER_ENGINE_DIR="$ENGINE_CACHE/aot" ./build-app.sh >/dev/null
+[ -x Carrier.app/Contents/Resources/engine/carrier ] || fail "CARRIER_ENGINE_AOT=1 did not put the executable in the app"
+[ ! -e Carrier.app/Contents/Resources/engine/dist ] || fail "CARRIER_ENGINE_AOT=1 left the Node engine in the app"
+codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed for a dev build with the executable"
+case "${CARRIER_ARCH:-arm64}" in x86_64) OTHER=arm64 ;; *) OTHER=x86_64 ;; esac
+printf 'int main(void){return 0;}\n' | clang -x c -arch "$OTHER" - -o "$ENGINE_CACHE/aot/carrier"
+if OUT="$(CARRIER_ENGINE_AOT=1 CARRIER_ENGINE_DIR="$ENGINE_CACHE/aot" ./build-app.sh 2>&1)"; then fail "build-app.sh accepted an executable of another architecture"; fi
+[[ "$OUT" == *"the app is"* ]] || fail "build-app.sh refused an executable of another architecture for another reason: $OUT"
+
 ./build-app.sh >/dev/null
 expect "CFBundleVersion for no version" "$(plist CFBundleVersion)" 1
 expect "CFBundleShortVersionString for no version" "$(plist CFBundleShortVersionString)" 0.1.0

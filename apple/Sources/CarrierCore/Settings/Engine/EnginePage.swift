@@ -110,9 +110,11 @@ public func serverProgramsRowSummary(
     let node = tools.first { $0.id == .node }
     let git = tools.first { $0.id == .git }
     let gh = tools.first { $0.id == .gh }
+    // the executable inside the app runs with no Node
+    let nodeRuns = carrier.map(carrierIsEmbeddedExecutable) != true
 
     let needsAttention = carrierReady == false
-        || (node?.status.needsAttentionForServer ?? false)
+        || (nodeRuns && (node?.status.needsAttentionForServer ?? false))
         || (git?.status.needsAttentionForServer ?? false)
 
     let carrierLabel = carrierVersion.map { "\(carrierProgram) \($0.trimmingCharacters(in: CharacterSet(charactersIn: "v")))" } ?? carrierProgram

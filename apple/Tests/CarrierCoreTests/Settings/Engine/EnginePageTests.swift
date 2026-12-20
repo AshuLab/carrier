@@ -30,6 +30,10 @@ private func rows(_ programs: EnginePrograms) -> [EngineRow] { programRows(progr
     ]
     let warn = serverProgramsRowSummary(carrier: "/usr/local/bin/carrier", carrierRuns: true, carrierVersion: "0.32.0", tools: oldNode, bundle: english.bundle, locale: english.locale)
     #expect(warn.needsAttention == true)
+    let executable = serverProgramsRowSummary(
+        carrier: "/Applications/Carrier.app/Contents/Resources/engine/carrier", carrierRuns: true, carrierVersion: "0.32.0", tools: oldNode, bundle: english.bundle, locale: english.locale
+    )
+    #expect(executable.needsAttention == false)
 }
 
 @Test func theEngineInsideTheAppSaysSoAndAnOwnOneOffersGoingBackToIt() {

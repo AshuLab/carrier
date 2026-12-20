@@ -11,7 +11,7 @@
 
 **The disk image.** Download `Carrier-X.Y.Z.dmg` (Apple Silicon) or `Carrier-X.Y.Z-intel.dmg` (Intel) from the [latest release](https://github.com/AshuLab/carrier/releases/latest), open it and drag Carrier to the Applications folder. The app carries its own engine, without Node: it runs on the Node.js 22 or newer that you have, and the first run says when there is none. It does not bring `claude`, `codex` or `agy`. The app is signed with Carrier's Developer ID and notarized by Apple, so it opens with no warning ([ADR 0087](adr/app/0087-the-app-is-signed-with-the-developer-id-and-notarized.md)); a disk image from before that, or an app you built yourself, is signed ad hoc and macOS may stop it the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app` ([ADR 0086](adr/app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md)).
 
-**A headless server.** `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` of the same release (`darwin` or `linux`, `arm64` or `x64`) is the same engine without the app. Extract it and run `bin/carrier server`; it needs Node.js 22 or newer on the `PATH` ([the server](server.md)).
+**A headless server.** `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` of the same release (`darwin` or `linux`, `arm64` or `x64`) is the same engine without the app, as one executable. Extract it and run `bin/carrier server`; it needs no Node.js ([the server](server.md)).
 
 **Homebrew.**
 

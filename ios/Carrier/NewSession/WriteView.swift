@@ -6,7 +6,10 @@ import SwiftUI
 /// changing one is optional and opens its own view. Nothing exists on the server until Send: it makes the session there, and the list shows it. A refusal says why and keeps what was written.
 struct WriteView: View {
     @Bindable var model: NewSessionModel
-    let project: PickerProject
+    /// The project the session starts in; nil for a Scratch session, which has none.
+    let project: PickerProject?
+    /// The server the session starts on.
+    let hostName: String
     /// The host's accounts, which name the agents and mark them.
     let offers: HostOffers?
     let openBranch: () -> Void
@@ -18,10 +21,13 @@ struct WriteView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Tokens.Space.s12) {
-                ProjectTileView(tile: project.row.tile, side: 52)
-                    .accessibilityHidden(true)
-                Text(Copy.phoneNewSessionWriteTitle(project: project.row.name)).scaledFont(20, weight: .bold).multilineTextAlignment(.center)
-                Text(Copy.phoneNewSessionWriteLine()).scaledFont(14).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                if let project {
+                    ProjectTileView(tile: project.row.tile, side: 52).accessibilityHidden(true)
+                } else {
+                    ProjectIcon(initials: "", color: ProjectIcon.palette[0], scratch: true, side: 52, solid: true).accessibilityHidden(true)
+                }
+                Text(project.map { Copy.phoneNewSessionWriteTitle(project: $0.row.name) } ?? Copy.phoneNewSessionScratchWriteTitle()).scaledFont(20, weight: .bold).multilineTextAlignment(.center)
+                Text(model.scratchNote ?? Copy.phoneNewSessionWriteLine()).scaledFont(14).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 notices.padding(.top, Tokens.Space.s8)
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s16)
@@ -30,8 +36,8 @@ struct WriteView: View {
         // what is shown is centred while it is short, and starts at the top once it is longer than the screen
         .defaultScrollAnchor(.center)
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle(project.row.name)
-        .navigationSubtitle(project.hostName)
+        .navigationTitle(project?.row.name ?? Copy.sessionScratch())
+        .navigationSubtitle(hostName)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { box }
         .sheet(isPresented: $choosingAgent) {

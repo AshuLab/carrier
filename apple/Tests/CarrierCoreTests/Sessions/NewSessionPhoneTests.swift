@@ -145,3 +145,21 @@ private final class Readers: @unchecked Sendable {
     await third.load()
     #expect(third.text == "")
 }
+
+@MainActor @Test func aScratchDraftHasNoProjectAndStartsOnTheServerOfTheLatestProjectWhenItHasScratchSessionsElseOnOneThatDoes() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.allSatisfy { $0.offers != nil } })
+    await rig.picker.refresh()
+    let studio = try rig.project("carrier", on: "Mac Studio").host
+    let work = try rig.project("billing", on: "Work Mac").host
+    // only Mac Studio says it has scratch sessions: the latest project's server when it does, else the one that does, and none for a server that answers without them
+    #expect(rig.picker.scratchHost(preferring: studio) == studio)
+    #expect(rig.picker.scratchHost(preferring: work) == studio)
+    #expect(rig.picker.scratchHost(preferring: nil) == studio)
+    #expect(rig.picker.scratchDraft(on: work) == nil)
+    let draft = try #require(rig.picker.scratchDraft(on: studio))
+    await draft.load()
+    #expect(draft.hostId == studio && draft.inScratch && draft.folder == nil && draft.hasWorkspace && draft.branchChip == nil)
+}

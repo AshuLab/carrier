@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Sessions tab: the sessions of every server as one list grouped as the Mac does (`SessionsList.groups`: Pinned, then by state, workspace, age or server), with the one sort and filter button and the search in the top bar, and Snoozed and Archive in a card at the foot.
+/// The Sessions tab: the sessions of every server as one list grouped as the Mac does (`SessionsList.groups`: Pinned, then by state, workspace, age or server), with the title, the search and the one sort and filter button on the top bar's one row, and Snoozed and Archive as plain rows at the end of the list.
 /// A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. The shell owns the list (the tab's badge and the Projects tab read it too) and what lives outside the tab: a server's page and a new session.
 /// The list is a native `List`, so it reuses its rows while it scrolls however many sessions there are, and nothing here polls: what changes comes from the servers' change notices.
 struct SessionsScreen: View {
@@ -15,12 +15,9 @@ struct SessionsScreen: View {
     @Environment(\.openURL) private var openURL
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
-    /// What the list holds and how much room it has, to tell a short list (the foot sits at the bottom of the screen) from a long one (it follows the last group).
-    @State private var contentHeight: CGFloat = 0
-    @State private var roomHeight: CGFloat = 0
 
     /// What the shell's floating bar covers at the bottom of the screen.
-    private static let barInset: CGFloat = 76
+    private static let barInset: CGFloat = 60
 
     init(servers: PhoneServers, list: SessionsList) {
         self.servers = servers
@@ -49,9 +46,6 @@ struct SessionsScreen: View {
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
-    /// The foot sits at the bottom of the screen while the list and the foot both fit above the bar; past that it follows the last group.
-    private var footFloats: Bool { searching == false && list.place != .reading && contentHeight + SessionsFooter.height + Self.barInset <= roomHeight }
-
     private func openServers(_ id: String? = nil) { shell.openServers(id) }
 
     var body: some View {
@@ -70,7 +64,10 @@ struct SessionsScreen: View {
             content(now: context.date)
         }
         .navigationTitle(Copy.phoneSessionsTitle())
-        .navigationSubtitle(list.subtitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
+        .toolbar { ToolbarItem(placement: .topBarLeading) { largeTitle }.sharedBackgroundVisibility(.hidden) }
+        .safeAreaInset(edge: .top, spacing: 0) { subtitle }
         .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
         .searchToolbarBehavior(.minimize)
         .searchSuggestions { recent }
@@ -92,6 +89,20 @@ struct SessionsScreen: View {
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
         .onAppear { list.start(following: .shared) }
+    }
+
+    /// "Sessions" at the left of the bar, on the row of the search and the filter: our own large title over an inline bar, so it never collapses. The title above is kept for the back button of the pages pushed over this one.
+    private var largeTitle: some View {
+        Text(Copy.phoneSessionsTitle()).scaledFont(34, weight: .heavy).lineLimit(1).fixedSize()
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// What a filter keeps, or how many a search found, under the bar; nothing otherwise ("N active" counted the snoozed ones too).
+    @ViewBuilder private var subtitle: some View {
+        if list.filter.count > 0 || searching {
+            Text(list.subtitle).scaledFont(13).foregroundStyle(.secondary).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Tokens.Space.s20).padding(.bottom, Tokens.Space.s4)
+        }
     }
 
     /// The last searches, offered while the field is empty: a tap fills it.
@@ -120,17 +131,13 @@ struct SessionsScreen: View {
             default:
                 if searching { results(now: now) } else { browse(now: now) }
             }
-            if footFloats == false && searching == false && list.place != .reading { Section { footer }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
+            if searching == false, list.place != .reading { Section { footer } }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
+        // the rows of Snoozed and Archive are 40 pt, under the list's 44 pt minimum
+        .environment(\.defaultMinListRowHeight, 40)
         .contentMargins(.bottom, Self.barInset, for: .scrollContent)
-        .onScrollGeometryChange(for: [CGFloat].self) { [$0.contentSize.height, $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom] } action: { _, size in
-            (contentHeight, roomHeight) = (size[0] - (footFloats ? 0 : SessionsFooter.height), size[1])
-        }
-        .overlay(alignment: .bottom) {
-            if footFloats { footer.padding(.horizontal, Tokens.Space.s16).padding(.bottom, Self.barInset) }
-        }
         .smoothly(value: list.groups)
         .smoothly(value: list.found)
         .smoothly(value: list.place)

@@ -19021,6 +19021,22 @@ public enum Copy {
         String(localized: "phoneNewSessionRecent", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneNewSessionStartIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionStartIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionScratch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionScratch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionScratchLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionScratchLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionScratchWriteTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionScratchWriteTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneNewSessionNoProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionNoProjects", bundle: bundle ?? carrierResources, locale: locale)
     }

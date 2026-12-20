@@ -64,7 +64,7 @@ private final class Readers: @unchecked Sendable {
     let sections = rig.picker.sections
     #expect(sections.map(\.name) == ["Mac Studio", "Work Mac", "build-box", "Home server"])
     #expect(sections[0].projects.map(\.row.name).sorted() == ["api-core", "carrier", "scheduler", "storefront", "web"])
-    #expect(sections[1].projects.map(\.row.name).sorted() == ["billing", "docs", "web"])
+    #expect(sections[1].projects.map(\.row.name).sorted() == ["billing", "customer-onboarding-and-billing-portal-frontend", "docs", "web"])
     // the one that does not answer and the one that asks for a token are listed by their state, with nothing to pick
     #expect(sections[2...].allSatisfy { $0.answers == false && $0.projects.isEmpty })
     // the search goes across servers; the sessions of the fixture say which project a session worked in last

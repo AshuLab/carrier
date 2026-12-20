@@ -16,6 +16,8 @@ public struct SessionQuestion: Identifiable {
 @MainActor @Observable public final class SessionsList {
     /// The sessions as the sidebar's rules list them, for the filter, the search and the sort in force.
     public private(set) var sidebar = SidebarSessions()
+    /// The list the phone draws: grouped by state, the filter applied, never by server or project.
+    public private(set) var groups: [PhoneGroup] = []
     /// What a search finds: every session that matches, archived and snoozed ones too, in one group; empty while nothing is searched.
     public private(set) var found = SessionsPage(subtitle: "", groups: [], emptyState: nil)
     /// Every session of the servers that are not hidden and answered, with the marks it carries and what the person just did to them.
@@ -26,6 +28,8 @@ public struct SessionQuestion: Identifiable {
     public private(set) var subtitle = ""
     /// How many sessions wait for the person, are snoozed and are archived, for the foot of the list.
     public private(set) var waiting = 0
+    /// How many sessions wait for the person: the number on the Sessions tab.
+    public var needsYouCount: Int { waiting }
     public private(set) var snoozedCount = 0
     public private(set) var archivedCount = 0
     /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
@@ -43,6 +47,8 @@ public struct SessionQuestion: Identifiable {
     public var filter = SessionFilter() { didSet { if filter != oldValue { refresh() } } }
     /// What the bar's search holds.
     public var query = "" { didSet { if query != oldValue { refresh() } } }
+    /// The last searches, newest first (`RecentSearches`).
+    public private(set) var recent: [String] = []
     /// What went wrong, in words, to tell in an alert: a server refusing a mark or an action.
     public var refusal: String?
     /// A question to answer before archiving a session that has processes or deleting one; the view draws it as an alert.
@@ -53,6 +59,7 @@ public struct SessionQuestion: Identifiable {
     @ObservationIgnored private let store: SidebarStore
     @ObservationIgnored private let setHidden: @MainActor (String, Bool) -> Void
     @ObservationIgnored private let clock: @MainActor () -> Date
+    @ObservationIgnored private let recents: RecentSearches
     /// Each server's list as it gave it, with the marks its sessions carry; a server is here once it answered a list.
     @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
     @ObservationIgnored private var workOrder = WorkingOrder()
@@ -68,23 +75,25 @@ public struct SessionQuestion: Identifiable {
 
     public init(
         actions: SessionActions, store: SidebarStore = SidebarStore(), clock: @escaping @MainActor () -> Date = { Date() }, hiding: @escaping @MainActor (String, Bool) -> Void = { _, _ in },
-        titles: TitleRegeneration = .shared
+        titles: TitleRegeneration = .shared, recents: RecentSearches = RecentSearches()
     ) {
         self.actions = actions
         self.titles = titles
         seen = SeenMarks(actions: actions)
         self.store = store
         self.clock = clock
+        self.recents = recents
+        recent = recents.items
         setHidden = hiding
         folded = store.foldedHosts
         actions.archivingChanged = { [weak self] in Task { @MainActor in self?.refresh() } }
     }
 
     /// The list over the app's connections: a request that went through reads the lists again, as the Mac's window does.
-    public convenience init(connections: HostConnections, store: SidebarStore = SidebarStore()) {
+    public convenience init(connections: HostConnections, store: SidebarStore = SidebarStore(), recents: RecentSearches = RecentSearches()) {
         let actions = SessionActions(hosts: { connections.client(for: $0) })
         actions.changed = { key in Task { @MainActor in connections.client(for: key)?.refreshSessions(archived: true) } }
-        self.init(actions: actions, store: store, hiding: { connections.setHidden($1, forHost: $0) })
+        self.init(actions: actions, store: store, hiding: { connections.setHidden($1, forHost: $0) }, recents: recents)
     }
 
     // MARK: - What brings the sessions
@@ -151,6 +160,19 @@ public struct SessionQuestion: Identifiable {
     public func hide(_ host: String) { setHidden(host, true) }
 
     public func show(host: String) { setHidden(host, false) }
+
+    // MARK: - The last searches
+
+    /// Keeps what was searched, when the person sends it or opens a result.
+    public func keepSearch() {
+        recents.add(query)
+        recent = recents.items
+    }
+
+    public func clearRecent() {
+        recents.clear()
+        recent = []
+    }
 
     // MARK: - What the person does to a session
 
@@ -333,12 +355,14 @@ public struct SessionQuestion: Identifiable {
         waiting = Sessions(rows: visible, hosts: hosts).waiting
         snoozedCount = CarrierCore.snoozedCount(visible)
         archivedCount = CarrierCore.archivedCount(visible)
+        groups = phoneGroups(visible, filter: filter)
         sidebar = sidebarSessions(rows, hosts: hosts, by: sort, query: query, filter: filter, folded: folded, hidden: hidden, now: now)
         let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         found = searching ? sessionsPage(visible, by: sort, query: query, filter: filter, hosts: hosts, now: now) : SessionsPage(subtitle: "", groups: [], emptyState: nil)
         let shown = searching ? found.groups.reduce(0) { $0 + $1.rows.count } : sidebar.shown
         place = sessionsPlace(hosts: hosts, reading: reading, shown: sidebar.shown)
-        subtitle = sessionsSubtitle(active: visible.filter { $0.archived == false }.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching)
+        subtitle = (searching ? nil : filter.summary(hosts: hosts))
+            ?? sessionsSubtitle(active: visible.filter { $0.archived == false }.count, waiting: waiting, shown: shown, filtered: filter.count > 0, searching: searching)
     }
 
     /// The lists are read again when the first snooze comes back (and once more a moment after, so a clock a little behind does not miss it).

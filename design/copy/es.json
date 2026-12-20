@@ -5067,5 +5067,15 @@
   "phoneLockLine": "Tus servidores te dejan entrar sin token desde este iPhone.",
   "phoneLockUnlock": "Desbloquear",
   "phoneLockReasonOpen": "Abrir Carrier",
-  "phoneLockReasonTurnOff": "Desactivar el bloqueo"
+  "phoneLockReasonTurnOff": "Desactivar el bloqueo",
+  "sessionGroupEarlier": "Anteriores",
+  "archiveGroupThisWeek": "Esta semana",
+  "phoneFilterServer": "Servidor",
+  "phoneFilterAll": "Todos",
+  "phoneFilterOnly": "Solo {what}",
+  "phoneStateWorking": "Trabajando · {age}",
+  "phoneStateDone": "Lista · {age}",
+  "phoneSnoozedLine": "{count, plural, one {# sesión} other {# sesiones}} · vuelven solas",
+  "phoneSearchRecent": "Recientes",
+  "phoneSearchClear": "Borrar"
 }

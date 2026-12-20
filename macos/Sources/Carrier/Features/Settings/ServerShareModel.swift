@@ -67,13 +67,20 @@ import Observation
         if let result = await run(["status", "--json"]), let decoded = decodeServerShare(result.output) { status = decoded }
     }
 
-    /// The remote connection that runs a version older than `installed` is turned off and on again, which starts the installed one where the same settings say; one that works for a person (`working`) is left.
+    /// The remote connection that runs a version older than `installed` is turned off and on again, which starts the installed one where the Server page's switch would; one that works for a person (`working`) is left.
+    /// It is the one thing here the person does not see, so a step that fails is in the log, and a stop that failed is not followed by a start.
     func restartIfOlder(installed: String, working: Bool) async {
-        guard fixture == false else { return }
+        guard fixture == false, busy == false else { return }
         await refresh()
         guard let version = status?.version, status?.running == true, hostReplacement(running: version, installed: installed, working: working) == .replace else { return }
         await setSharing(false)
+        if let failure { return Self.logRestart("it was not stopped: \(failure)") }
         await setSharing(true)
+        if let failure { Self.logRestart("it was stopped and not started again: \(failure)") }
+    }
+
+    private static func logRestart(_ reason: String) {
+        FileHandle.standardError.write(Data("carrier: the older remote connection was not replaced, \(reason)\n".utf8))
     }
 
     /// Makes the server start when the person logs in and again if it crashes (`carrier server install`, listening where `serverStartupListen` says), or stops doing that. Turning it off leaves

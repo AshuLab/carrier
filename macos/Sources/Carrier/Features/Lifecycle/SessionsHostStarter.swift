@@ -175,7 +175,7 @@ import Observation
     }
 
     /// The remote connection (`carrier server`) is its own process and outlives the app, so it can be left on an old version for days: when it runs older than the installed `carrier`
-    /// and no session is working it is stopped and started again where it listened (the switch of the Server page, off and on). A session that is working leaves it alone until the next check.
+    /// and no session is working it is stopped and started again where the Server page's switch would start it (that switch, off and on). A session that is working leaves it alone until the next check.
     private func replaceRemoteServerIfOlder(_ command: StartCommand, installed: String) async {
         let sessions: [SessionRecord]
         do { sessions = try await SessionsClient(socketPath: { command.socketPath }).list(archived: false) } catch {

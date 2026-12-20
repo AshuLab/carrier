@@ -1,5 +1,4 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// What a session's row says of its background processes (a command, a monitor, a dev server): the terminal glyph and how many, in a small grey
@@ -7,7 +6,7 @@ import SwiftUI
 /// The capsule's fill follows the row's state as the third line's does, so it does not shout on the selected row.
 /// A row with room (the Sessions home) gives `names` and they take the count's place; its row combines its children, so it gives what VoiceOver
 /// says as `spoken`, where the sidebar's row says the count itself and leaves the mark hidden.
-struct SessionProcessMark: View {
+public struct SessionProcessMark: View {
     let count: Int
     var names: String?
     var spoken: String?
@@ -17,7 +16,11 @@ struct SessionProcessMark: View {
     /// The widest the names go before they end in an ellipsis.
     private static let namesWidth: CGFloat = 200
 
-    var body: some View {
+    public init(count: Int, names: String? = nil, spoken: String? = nil) {
+        (self.count, self.names, self.spoken) = (count, names, spoken)
+    }
+
+    public var body: some View {
         Badge(style: .subtle, size: .small) {
             HStack(spacing: Tokens.Space.s3) {
                 Glyph(.terminal, size: 9)

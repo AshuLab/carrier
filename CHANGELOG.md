@@ -16,6 +16,20 @@ The remote connection of this Mac (the one other devices connect to) is brought 
 - Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts in a fraction of the time and holds about a third of the memory.
   The first run no longer asks for Node.js, and a remote connection kept running at login is moved to the new engine when the app updates; with the formula, run `carrier server install` once after `brew upgrade` if it ran at login.
   Agents you installed with npm still use your own Node.js; the npm package `@ashulab/carrier` is unchanged.
+- Carrier for iPhone, chat: the subagents, provider runs, sessions it created and background processes of a chat show as one glass capsule in the bar, a segment for each kind that exists, with the arc of light round it while something runs and the icon alone, grey, when only ended ones are left.
+  Each segment opens its own page with what runs (Stop and Stop all) and what ended (Clear), and a subagent opens read only over the conversation, as on the Mac.
+  The Sessions row shows the Mac's still mark of the background processes.
+- Carrier for iPhone, Sessions: one list grouped by state (Pinned, Needs you, Working, Unread, Earlier, newest first) with no headers per server or project, and a row that says its state in a pill at the right (Needs you, Working with how long, Done while unread) and nothing on the avatar.
+  Search and the filter share a glass pill at the top (the filter is a menu of Server, Agent and State), search remembers the last five searches, and Snoozed and Archive are a card at the foot of the list that open pages with their own search, grouped by the day a session comes back and by when it was archived.
+  The sort and the filter sheet are gone.
+- Carrier for iPhone, chat: the message box is one row (field, the agent as a round button, send) and two once the text wraps, and Stop is an outlined circle.
+  The `...` menu of the chat has the Mac's session actions that apply on a phone (pin, snooze, sleep, rename, regenerate the title, new session on the branch, copy, archive, delete), and the title opens a card with the session's state, server, project, branch and context.
+  The agent sheet is "Next message": providers and models scroll sideways, and "Options" lists what the agent offers for the chosen model, with native menus and switches.
+  The `+` of the box attaches a photo, a picture or a video from the library, a screenshot or any file from the Files app (up to 25 MiB, as on the Mac), with thumbnails and file tiles above the field.
+- Carrier for iPhone, the app's shell: a floating Liquid Glass tab bar with four tabs (Sessions, Projects, Servers, Settings) and, apart from it, a round button that is New session and, on Servers, Add server.
+  Servers is a tab and not a sheet, with a line that counts them and a dot on the tab's icon when a server does not answer or needs a token or an update; Security moved to Settings.
+  Projects lists the projects of every server by server, with their sessions and how many need you.
+  The bar hides while a chat or another page is open.
 
 ### Fixed
 

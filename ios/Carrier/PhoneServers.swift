@@ -64,7 +64,7 @@ import Observation
             if CommandLine.arguments.contains("--fixture-empty") {
                 for choice in registry.choices { if case .remote(let record) = choice { registry.remove(record) } }
             } else if CommandLine.arguments.contains("--fixture-older"), let older {
-                // the server on protocol 1 added, so the Servers view shows "needs an update" (the onboarding never keeps one, so this is a server that was updated after)
+                // the server on protocol 1 added, so the Servers tab shows "needs an update" (the onboarding never keeps one, so this is a server that was updated after)
                 try registry.add(name: "lab", address: older.absoluteString, token: "", icon: .cloud, color: .indigo, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
             }
         } catch {
@@ -75,7 +75,7 @@ import Observation
 }
 
 /// Fixture mode's help for walking the onboarding without a camera. Each fixture server is a chip that plays what scanning its code gives; the launch arguments `--fixture-step <welcome|needs|server|done>`,
-/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|icon|add|remove|code|feed>` (the Servers view's screens) put a screen or a state on the Simulator without tapping, for a screenshot.
+/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|icon|add|remove|code|feed>` (the Servers tab's screens), `--fixture-tab <sessions|projects|servers|settings>` put a screen or a state on the Simulator without tapping, for a screenshot.
 struct FixtureScript {
     struct Chip {
         let name: String
@@ -85,9 +85,11 @@ struct FixtureScript {
     var chips: [Chip] = []
     private(set) var step: OnboardingView.Step?
     private let enter: String?
-    /// `--fixture-open <servers|server|icon|add|remove|code|feed>` opens the Servers view on that screen, `--fixture-server <name>` says which server's page (the first by default).
+    /// `--fixture-open <servers|server|icon|add|remove|code|feed>` opens the Servers tab on that screen, `--fixture-server <name>` says which server's page (the first by default).
     private(set) var open: ServersView.Screen?
     private(set) var openName: String?
+    /// `--fixture-tab <sessions|projects|servers|settings>` opens the app on that tab (`--fixture-open` opens the Servers tab).
+    private(set) var tab: PhoneTab?
     /// `--fixture-new <picker|write|branch|agent>` opens New session on that screen over the list, `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,
     /// `--fixture-worktree` asks for a worktree and `--fixture-send` sends it, with no tapping.
     private(set) var newSession: String?
@@ -97,11 +99,17 @@ struct FixtureScript {
     private(set) var send = false
     /// `--fixture-session <title>` opens the chat of the session with that title, `--fixture-say <words>` writes a message in it and sends it (after `--fixture-say-delay <ms>`, 500 by default) and `--fixture-agent-sheet` opens the agent sheet, with no tapping.
     private(set) var session: String?
+    /// `--fixture-bg <subagents|processes|runs|created|four|ended>` opens the chat of the fixture session "Background: <state>" (what `FixtureConversation.background` and `hosts.json` give it), `--fixture-bg-page <subagents|runs|created|processes>` goes on into that page
+    /// and `--fixture-bg-subagent <title>` into the view of the subagent with that title (over its page), with no tapping.
+    private(set) var bgPage: String?
+    private(set) var bgSubagent: String?
     /// `--fixture-run <title>` goes on, from `--fixture-session`'s chat, into the provider run of that session with that title.
     private(set) var run: String?
     private(set) var chatSay: String?
     private(set) var chatSayDelay = 500
     private(set) var chatAgentSheet = false
+    /// `--fixture-chat-info` opens the session's info card (the tap on the chat's title).
+    private(set) var chatInfo = false
     /// `--fixture-answer <choice label>` answers the approval the session waits for with that choice (a question gets its first option for each question), `--fixture-answer-delay <ms>` after the session is read (1500 by default), with no tapping.
     private(set) var chatAnswer: String?
     private(set) var chatAnswerDelay = 1500
@@ -120,6 +128,9 @@ struct FixtureScript {
     /// `--fixture-focus` gives the chat's message box the keyboard and `--fixture-draft <words>` writes into it, so the feed's end can be watched as the keyboard comes and the box grows, with no tapping.
     private(set) var chatFocus = false
     private(set) var chatDraft: String?
+    /// `--fixture-attach` opens the chat's box with two pictures attached, one still uploading (and `--fixture-attach-failed` adds a third that failed), with no picker and no upload.
+    private(set) var chatAttach = false
+    private(set) var chatAttachFailed = false
     /// `--fixture-chat-down` stops the fixture servers as the chat opens, before it reads: a session with nothing kept and a server that does not answer.
     private(set) var chatHostDown = false
 
@@ -132,16 +143,20 @@ struct FixtureScript {
         enter = value("--fixture-enter")
         open = value("--fixture-open").flatMap(ServersView.Screen.init(rawValue:))
         openName = value("--fixture-server")
+        tab = value("--fixture-tab").flatMap(PhoneTab.init(rawValue:))
         newSession = value("--fixture-new")
         project = value("--fixture-project")
         text = value("--fixture-text")
         worktree = arguments.contains("--fixture-worktree")
         send = arguments.contains("--fixture-send")
-        session = value("--fixture-session")
+        session = value("--fixture-session") ?? value("--fixture-bg").map { "Background: \($0)" }
+        bgPage = value("--fixture-bg-page")
+        bgSubagent = value("--fixture-bg-subagent")
         run = value("--fixture-run")
         chatSay = value("--fixture-say")
         chatSayDelay = value("--fixture-say-delay").flatMap(Int.init) ?? 500
         chatAgentSheet = arguments.contains("--fixture-agent-sheet")
+        chatInfo = arguments.contains("--fixture-chat-info")
         chatAnswer = value("--fixture-answer")
         chatAnswerDelay = value("--fixture-answer-delay").flatMap(Int.init) ?? 1500
         folder = value("--fixture-folder")
@@ -152,6 +167,8 @@ struct FixtureScript {
         feedBack = arguments.contains("--fixture-feed-and-back")
         chatFocus = arguments.contains("--fixture-focus")
         chatDraft = value("--fixture-draft")
+        chatAttach = arguments.contains("--fixture-attach")
+        chatAttachFailed = arguments.contains("--fixture-attach-failed")
         chatHostDown = arguments.contains("--fixture-chat-down")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []

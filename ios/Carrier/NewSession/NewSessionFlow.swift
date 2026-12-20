@@ -8,6 +8,8 @@ struct NewSessionFlow: View {
     let servers: PhoneServers
     /// A cancelled preparation gave its plan back: the flow opens on the write screen of that project with the message and the choices of the plan, as the Mac's draft takes it back.
     let restoring: (host: String, plan: SessionPlan)?
+    /// The menu of a session's `…`: the flow opens on the write screen of its project, with a worktree cut from its branch when it has one (the Mac's "New session on <branch>").
+    let starting: (host: String, base: String, branch: String?)?
     /// The flow waits for the project of the plan to be found.
     @State private var resuming: Bool
     @Environment(\.dismiss) private var dismiss
@@ -19,10 +21,11 @@ struct NewSessionFlow: View {
 
     enum Step: Hashable { case write, branch }
 
-    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil) {
+    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil) {
         self.servers = servers
         self.restoring = restoring
-        _resuming = State(initialValue: restoring?.plan.folder != nil)
+        self.starting = starting
+        _resuming = State(initialValue: restoring?.plan.folder != nil || starting != nil)
         let picker = NewSessionPicker(connections: servers.connections)
         // a plan with no folder (a repository, a new project) has no project to open: the person picks one, and the message goes with it
         if let plan = restoring?.plan, plan.folder == nil { picker.keep(plan.text) }
@@ -57,6 +60,7 @@ struct NewSessionFlow: View {
         .onDisappear { picker.stop() }
         .task { await playFixture() }
         .task { await resume() }
+        .task { await begin() }
     }
 
     /// Fixture mode's `--fixture-new ...`: walks the flow to the screen asked for, and writes and sends, as a person would, so each screen can be looked at with no tapping.
@@ -98,6 +102,16 @@ struct NewSessionFlow: View {
             return resuming = false
         }
         open(found, plan: plan)
+    }
+
+    /// Opens the write screen of the project the menu named, with the branch: a project the servers do not list (or that did not answer in time) leaves the picker.
+    private func begin() async {
+        guard let (host, base, branch) = starting else { return }
+        func find() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.host == host && $0.row.path == base } }
+        for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        guard let found = find() else { return resuming = false }
+        open(found)
+        draft?.start(in: base, host: host, branch: branch)
     }
 
     private func open(_ picked: PickerProject, plan: SessionPlan? = nil) {

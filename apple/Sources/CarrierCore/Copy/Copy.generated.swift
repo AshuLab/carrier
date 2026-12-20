@@ -19089,12 +19089,64 @@ public enum Copy {
         String(localized: "phoneMessageStop", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneAttach(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttach", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachTakePhoto(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachTakePhoto", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachPhotoLibrary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachPhotoLibrary", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachScreenshots(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachScreenshots", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachFiles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachFiles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRejectedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRejectedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRejectedFolder(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRejectedFolder \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRejectedUnreadable(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRejectedUnreadable \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAttachRetry(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAttachRetry \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneAgentModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAgentModel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneAgentChip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAgentChip", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAgentButton(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAgentButton \(agent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAgentTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAgentTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAgentDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAgentDone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAgentOptions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAgentOptions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneChatQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19147,6 +19199,74 @@ public enum Copy {
 
     public static func phoneChatBack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneChatBack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneChatMenu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatMenu", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundSubagents(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundSubagents", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundRuns(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundRuns", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundCreated(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundCreated", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundProcesses(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundProcesses", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundRunning(title: String, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundRunning \(title) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundNothingRunning(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundNothingRunning \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundStarted(project: String, ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundStarted \(project) \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundStartedAlone(ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundStartedAlone \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBackgroundSubagentLine(type: String, words: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBackgroundSubagentLine \(type) \(words)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoIdle(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoIdle \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoProject", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoContext(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoContext", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoBringBack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoBringBack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoDone", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneStepMoreLines(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19393,6 +19513,54 @@ public enum Copy {
         String(localized: "phoneSecurityTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneSettingsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSettingsSubtitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsSubtitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectsSubtitle(projects: Int, servers: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectsSubtitle \(projects) \(servers)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectSessions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectSessions \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneProjectNeedYou(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneProjectNeedYou \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServersSummaryCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServersSummaryCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServersSummaryNotAnswering(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServersSummaryNotAnswering \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServersSummaryNeedsToken(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServersSummaryNeedsToken \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServersSummaryNeedsUpdate(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServersSummaryNeedsUpdate \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTabSessionsNeedYou(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTabSessionsNeedYou \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneTabServersProblem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneTabServersProblem", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneLockRequire(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneLockRequire", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19447,5 +19615,45 @@ public enum Copy {
 
     public static func phoneLockReasonTurnOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneLockReasonTurnOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionGroupEarlier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionGroupEarlier", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func archiveGroupThisWeek(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "archiveGroupThisWeek", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterAll", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFilterOnly(what: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFilterOnly \(what)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStateWorking(age: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStateWorking \(age)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStateDone(age: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStateDone \(age)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSnoozedLine(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSnoozedLine \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSearchRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSearchRecent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSearchClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSearchClear", bundle: bundle ?? carrierResources, locale: locale)
     }
 }

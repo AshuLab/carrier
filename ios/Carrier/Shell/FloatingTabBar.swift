@@ -1,0 +1,86 @@
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// The bar that floats at the bottom of every tab's root page: one Liquid Glass capsule with an icon for each tab (no words, VoiceOver has them), and beside it, apart, a round glass button for the main action:
+/// New session, which on the Servers tab becomes Add server. Sessions carries the orange count of those that need the person, Servers the amber dot of a server that needs them.
+struct FloatingTabBar: View {
+    @Binding var selected: PhoneTab
+    let needYou: Int
+    let serverProblem: Bool
+    let newSession: () -> Void
+    let addServer: () -> Void
+    @Namespace private var selection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// What the bar's height is: what a scroll view under it keeps free is this and the gap around it.
+    static let height: CGFloat = 42
+    private static let gap: CGFloat = 10
+
+    var body: some View {
+        GlassEffectContainer(spacing: Self.gap) {
+            HStack(spacing: Self.gap) {
+                HStack(spacing: 0) { ForEach(PhoneTab.allCases) { item($0) } }
+                    .padding(.horizontal, Tokens.Space.s4)
+                    .frame(height: Self.height)
+                    .glassEffect(.regular, in: Capsule())
+                    .accessibilityElement(children: .contain)
+                action
+            }
+        }
+        .padding(.horizontal, Tokens.Space.s16)
+        .padding(.bottom, Tokens.Space.s8)
+    }
+
+    private func item(_ tab: PhoneTab) -> some View {
+        let on = selected == tab
+        return Button {
+            withSmooth { selected = tab }
+        } label: {
+            Glyph(tab.icon, size: 19)
+                .foregroundStyle(on ? Color.accentColor : Color.primary.opacity(0.7))
+                .frame(width: 58, height: 34)
+                .background {
+                    if on { Capsule().fill(Color.primary.opacity(0.1)).matchedGeometryEffect(id: "selected", in: selection) }
+                }
+                .overlay(alignment: .topTrailing) { mark(tab) }
+                .frame(height: Self.height).contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tab.label(needYou: needYou, serverProblem: serverProblem))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The orange count on Sessions and the amber dot on Servers, at the icon's top right.
+    @ViewBuilder private func mark(_ tab: PhoneTab) -> some View {
+        if tab == .sessions, needYou > 0 {
+            Text(needYou > 99 ? "99+" : "\(needYou)").scaledFont(10, weight: .bold).foregroundStyle(.white).padding(.horizontal, Tokens.Space.s4)
+                .frame(minWidth: 16, minHeight: 16).background(Capsule().fill(Color(Tokens.Status.attention))).offset(x: -Tokens.Space.s6, y: -Tokens.Space.s2)
+        } else if tab == .servers, serverProblem {
+            Circle().fill(Color(Tokens.Status.attention)).frame(width: 9, height: 9).offset(x: -Tokens.Space.s10, y: Tokens.Space.s4)
+        }
+    }
+
+    /// The round button: its icon changes with the tab, and so does what it does.
+    private var action: some View {
+        let adding = selected == .servers
+        return Button(action: adding ? addServer : newSession) {
+            ZStack {
+                if adding {
+                    Glyph(.server, size: 19).overlay(alignment: .bottomTrailing) {
+                        Glyph(.plus, size: 9, bold: true).padding(1.5).background(Circle().fill(Color.accentColor)).offset(x: 5, y: 4)
+                    }
+                    .moving(.scale(scale: 0.6).combined(with: .opacity))
+                } else {
+                    Glyph(.plus, size: 20, bold: true).moving(.scale(scale: 0.6).combined(with: .opacity))
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(width: Self.height, height: Self.height).contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.tint(Color.accentColor).interactive(), in: Circle())
+        .smoothly(value: adding)
+        .accessibilityLabel(adding ? Copy.phoneAddServer() : Copy.phoneNewSessionTitle())
+    }
+}

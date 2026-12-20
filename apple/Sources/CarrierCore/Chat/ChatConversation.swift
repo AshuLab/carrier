@@ -251,6 +251,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// The session's subagent launches and button state, rebuilt with the feed.
     public internal(set) var subagents: SubagentsList = .empty
     @ObservationIgnored var openCall: String?
+    /// The call of the subagent view open now, nil with the conversation itself: a screen that opened one gives it back when it goes only if it is still the open one.
+    public var openedSubagent: String? { openCall }
     /// Whether the agents the session could switch to were asked: once, after the first round that worked.
     @ObservationIgnored var switchTargetsAsked = false
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.

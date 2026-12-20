@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Fixture mode's showcase of the pieces that draw code (a block of an agent's message, a file's text, a file's diff), reached from the Servers view's last rows; not a product screen.
+/// Fixture mode's showcase of the pieces that draw code (a block of an agent's message, a file's text, a file's diff), reached from the Servers tab's last rows; not a product screen.
 /// `--fixture-code-at <block|long|file|diff>` scrolls to that section, for a screenshot. The two toggles are the person's Wrap long lines and Line numbers settings, to see the pieces both ways.
 struct CodeShowcase: View {
     struct Route: Hashable {}

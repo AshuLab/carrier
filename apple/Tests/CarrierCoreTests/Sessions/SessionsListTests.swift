@@ -326,8 +326,11 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     try? await Task.sleep(for: .milliseconds(50))
     rig.servers[studioId]?.refuses = false
     let before = rig.servers[studioId]?.told.count ?? 0
-    rig.list.adopt(change(studioId, [read]))
-    #expect(await settle { rig.servers[studioId]?.told.count == before + 1 }, "it is still owed, though the session is closed")
+    // the refusal is noted once its request comes back, which a slow machine may not have done yet: the list is read until it is asked again
+    #expect(await settle {
+        rig.list.adopt(change(studioId, [read]))
+        return rig.servers[studioId]?.told.count == before + 1
+    }, "it is still owed, though the session is closed")
     rig.list.adopt(change(studioId, [read]))
     try? await Task.sleep(for: .milliseconds(50))
     #expect(rig.servers[studioId]?.told.count == before + 1, "and once it arrived it is not asked again")

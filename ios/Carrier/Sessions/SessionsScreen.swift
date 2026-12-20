@@ -3,27 +3,23 @@ import CarrierUI
 import SwiftUI
 
 /// The sessions of every server, by the Mac sidebar's rules (`SessionsList`): By host with two or more servers, the pinned on top, the filter and the sort in a sheet, the search in the bar, and the Snoozed and Archive
-/// views at the foot. A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. It is where the app opens with a server added: the root of the sessions' navigation, with the server icon that opens the Servers view.
+/// views at the foot. A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. It is the Sessions tab of the shell (`RootShell`): the root of the sessions' navigation.
 /// The list is a native `List`, so it reuses its rows while it scrolls however many sessions there are, and nothing here polls: what changes comes from the servers' change notices.
 struct SessionsScreen: View {
     let servers: PhoneServers
-    @State private var showServers = false
-    /// The server whose page the Servers view opens on, from a host's "View server"; nil opens the list of servers.
-    @State private var serverToOpen: String?
     @State private var list: SessionsList
     @State private var filtering = false
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
     @Environment(\.openURL) private var openURL
-    @State private var newSession = false
-    @Environment(AppLock.self) private var lock
+    @Environment(\.shell) private var shell
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
 
-    init(servers: PhoneServers) {
+    init(servers: PhoneServers, list: SessionsList) {
         self.servers = servers
-        _list = State(initialValue: SessionsList(connections: servers.connections, store: servers.sidebarStore))
+        _list = State(initialValue: list)
     }
 
     enum Folder: Hashable { case snoozed, archive }
@@ -48,20 +44,13 @@ struct SessionsScreen: View {
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
-    private func openServers(_ id: String? = nil) {
-        serverToOpen = id
-        showServers = true
-    }
+    private func openServers(_ id: String? = nil) { shell.openServers(id) }
 
     var body: some View {
-        NavigationStack(path: $path) { screen }
+        NavigationStack(path: $path) { screen.tabBarRoot(.sessions) }
             .environment(\.openSession, { path.append($0) })
             .environment(\.openStep, { path.append($0) })
-            .task { if servers.fixtureMode, servers.script.open != nil { openServers() } }
-            .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
             .task { await openFixtureSession() }
-            .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
-            .sheet(isPresented: $showServers) { ServersView(servers: servers, opening: serverToOpen).themed() }
     }
 
     private var screen: some View {
@@ -74,20 +63,12 @@ struct SessionsScreen: View {
         .searchable(text: $list.query, prompt: Copy.sessionsSearch())
         .searchToolbarBehavior(.minimize)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { openServers() } label: { Glyph(.server, size: 18) }
-                    .accessibilityLabel(Copy.phoneServersLabel())
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { filtering = true } label: {
                     Image(systemName: list.filter.count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
                 }
                 .accessibilityLabel(Copy.phoneSortFilterTitle())
                 .accessibilityValue(list.filter.count > 0 ? "\(list.filter.count)" : "")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { newSession = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel(Copy.phoneNewSessionTitle())
             }
         }
         .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list) }
@@ -101,7 +82,6 @@ struct SessionsScreen: View {
         .sheet(isPresented: $filtering) {
             SessionFilterSheet(list: list).themed()
         }
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers).themed() }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
         .onAppear { list.start(following: .shared) }
@@ -285,7 +265,7 @@ struct SessionsScreen: View {
         let shown = searched && state == .noSessions ? EmptyState.noSessionsMatch : state
         return EmptyStateView(
             icon: shown.icon, title: shown.title(), line: shown == .noSessions ? Copy.phoneNoSessionsLine() : shown.line(),
-            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { newSession = true }) : nil, actionStyle: .glass
+            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { shell.newSession() }) : nil, actionStyle: .glass
         ).frame(maxWidth: .infinity)
     }
 }

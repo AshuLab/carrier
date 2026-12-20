@@ -14,6 +14,10 @@ The remote connection of this Mac (the one other devices connect to) is brought 
   The `...` menu of the chat has the Mac's session actions that apply on a phone (pin, snooze, sleep, rename, regenerate the title, new session on the branch, copy, archive, delete), and the title opens a card with the session's state, server, project, branch and context.
   The agent sheet is "Next message": providers and models scroll sideways, and "Options" lists what the agent offers for the chosen model, with native menus and switches.
   The `+` of the box attaches a photo, a picture or a video from the library, a screenshot or any file from the Files app (up to 25 MiB, as on the Mac), with thumbnails and file tiles above the field.
+- Carrier for iPhone, the app's shell: a floating Liquid Glass tab bar with four tabs (Sessions, Projects, Servers, Settings) and, apart from it, a round button that is New session and, on Servers, Add server.
+  Servers is a tab and not a sheet, with a line that counts them and a dot on the tab's icon when a server does not answer or needs a token or an update; Security moved to Settings.
+  Projects lists the projects of every server by server, with their sessions and how many need you.
+  The bar hides while a chat or another page is open.
 
 ## [0.37.0] - 2026-12-19
 

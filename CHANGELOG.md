@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The "Preparing the session" card no longer keeps saying "Waiting for the agent" while the agent is already working: it folds as soon as the agent starts.
+
 ## [0.37.0] - 2026-12-19
 
 Carrier for iPhone follows and answers the sessions of your servers; you build it from `ios/`.

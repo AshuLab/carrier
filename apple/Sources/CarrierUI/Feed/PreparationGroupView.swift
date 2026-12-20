@@ -22,6 +22,9 @@ public struct PreparationGroupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// When the step it is on began, for its time and for saying it is slow.
     @State private var since = Date()
+    /// The clock, moved once a second while the group is live. It is not a `TimelineView`: that one went on drawing the group it was made with after the host ended the preparation, so the card kept saying "Waiting for the agent".
+    @State private var now = Date()
+    @Environment(Viewing.self) private var viewing: Viewing?
     /// The rows the person folded, by id: a row with a progress line starts open.
     @State private var folded: Set<String> = []
     /// Whether the person opened the folded group.
@@ -43,11 +46,15 @@ public struct PreparationGroupView: View {
     private var key: String { current?.id ?? "" }
 
     public var body: some View {
-        // one view for every state, so the card that ends does not start over: it folds where it stood (the clock only ticks while it goes)
-        TickingTimeline(every: group.live ? 1 : 3600) { context in
-            card(elapsed: group.live ? context.date.timeIntervalSince(since) : 0)
+        // one view for every state, so the card that ends does not start over: it folds where it stood (the clock only ticks while it goes, and while someone can see it)
+        card(elapsed: group.live ? max(0, now.timeIntervalSince(since)) : 0)
+        .task(id: group.live) {
+            while group.live, Task.isCancelled == false {
+                try? await Task.sleep(for: .seconds(1))
+                if viewing?.animates != false { now = Date() }
+            }
         }
-        .onChange(of: key, initial: true) { since = Date() }
+        .onChange(of: key, initial: true) { since = Date(); now = since }
         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
     }
 

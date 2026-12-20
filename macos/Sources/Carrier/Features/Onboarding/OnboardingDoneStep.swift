@@ -10,8 +10,13 @@ struct OnboardingDoneStep: View {
 
     private var missing: [OnboardingMissing] {
         onboardingMissing(
-            nodeReady: tools.rows.first { $0.id == .node }?.isReady == true, gitReady: tools.rows.first { $0.id == .git }?.isReady == true, agentReady: tools.rows.contains { $0.id.isAgent && $0.isReady }
+            nodeReady: embeddedRunsWithoutNode || tools.rows.first { $0.id == .node }?.isReady == true, gitReady: tools.rows.first { $0.id == .git }?.isReady == true, agentReady: tools.rows.contains { $0.id.isAgent && $0.isReady }
         )
+    }
+
+    /// The executable inside the app (`CARRIER_ENGINE_AOT=1`) runs with no Node, so Node is not missing for it.
+    private var embeddedRunsWithoutNode: Bool {
+        embeddedCarrierPath(resources: Bundle.main.resourceURL?.path, fileExists: FileManager.default.fileExists(atPath:)).map(carrierIsEmbeddedExecutable) == true
     }
 
     var body: some View {

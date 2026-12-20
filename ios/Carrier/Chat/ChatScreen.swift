@@ -49,7 +49,7 @@ struct ChatScreen: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
             .overlay(alignment: .top) { CatchingUp(model: model) }
-            .modifier(ChatHeader(key: key, list: list, model: model))
+            .modifier(ChatHeader(key: key, servers: servers, list: list, model: model))
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $choosingAgent) { agentSheet.themed() }
             .sheet(item: $cancelled, onDismiss: { dismiss() }) { NewSessionFlow(servers: servers, restoring: (key.host, $0.plan)).themed() }
@@ -119,21 +119,6 @@ struct ChatScreen: View {
             guard Task.isCancelled == false, let card = pendingApprovals(model.rows).first, let choice = card.choices.first(where: { $0.label == label }) else { return }
             await model.answer(card.approvalId, choice: choice.id, answers: card.questions.isEmpty ? nil : Dictionary(uniqueKeysWithValues: card.questions.map { ($0.question, $0.options.first?.label ?? "") }))
         }
-    }
-}
-
-/// The bar: the session's title and under it where it runs (the server, the project and the branch of a worktree). The list's row names them at once; a session the list does not hold (deleted, or a child) says what the host said.
-private struct ChatHeader: ViewModifier {
-    let key: SessionKey
-    let list: SessionsList
-    let model: ConversationModel
-
-    func body(content: Content) -> some View {
-        let row = list.rows.first { $0.key == key }
-        let place = [list.hosts.count > 1 ? list.hosts.first { $0.id == key.host }?.name : nil, row?.workspace, row?.branch].compactMap { $0 }.joined(separator: " · ")
-        content
-            .navigationTitle(row?.title ?? model.hostTitle ?? "")
-            .navigationSubtitle(place)
     }
 }
 

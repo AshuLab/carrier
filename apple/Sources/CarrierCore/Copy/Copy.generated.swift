@@ -19168,6 +19168,38 @@ public enum Copy {
         String(localized: "phoneChatBack", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneChatMenu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneChatMenu", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoIdle(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoIdle \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoProject", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoContext(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoContext", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoBringBack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoBringBack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneInfoDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneInfoDone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneStepMoreLines(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneStepMoreLines \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

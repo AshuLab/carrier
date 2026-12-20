@@ -91,9 +91,9 @@ import XCTest
         }
     }
 
-    /// Snoozed and Archive are the last rows of the list (plain rows after the last group, in the list itself), and the search opens and closes over them without moving them.
+    /// Snoozed and Archive are the last rows of the list (plain rows of the list itself; with no sessions they come right after the empty state), and the search opens and closes over them without moving them.
     func testSnoozedAndArchiveAreTheLastRowsAndStayWhereTheyAreAfterTheSearchCloses() {
-        launch()
+        launch(["--fixture-no-sessions"])
         let archive = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Archive'")).firstMatch
         XCTAssertTrue(archive.exists, "the Archive row is there")
         XCTAssertGreaterThan(archive.frame.minY, CGFloat(footY), "Archive follows Snoozed")

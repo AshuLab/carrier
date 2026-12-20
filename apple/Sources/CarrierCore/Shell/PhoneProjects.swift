@@ -110,6 +110,13 @@ public struct ProjectNewSessionValues: Equatable, Sendable {
     }
 }
 
+/// The groups of a project's own list of sessions: the Mac's by state (Needs you, Unread, Idle, Asleep, Working) and, last, the snoozed ones, which the Mac's groups leave out but the project's count includes.
+public func projectSessionGroups(_ rows: [SessionRow], now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> [SessionGroup] {
+    let held = rows.filter { $0.snoozedUntil != nil }.sorted { $0.updatedAt > $1.updatedAt }
+    return sessionGroups(rows, by: .status, now: now, bundle: bundle, locale: locale)
+        + (held.isEmpty ? [] : [SessionGroup(title: Copy.snoozedTitle(bundle: bundle, locale: locale), rows: held)])
+}
+
 /// What the disk group says under a category of the page ("10 worktrees · 3 branches · 3 safe to remove · 3 unsaved work · Removing 2…"), as the Mac's row for it does: what it holds, then each count that is more than none.
 public func refCategoryWords(worktrees: Int, branches: Int, safe: Int, unsaved: Int, removing: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     var words = [refHoldsWords(worktrees: worktrees, branches: branches, bundle: bundle, locale: locale)]

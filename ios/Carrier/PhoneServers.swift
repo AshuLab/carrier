@@ -97,6 +97,11 @@ struct FixtureScript {
     private(set) var text: String?
     private(set) var worktree = false
     private(set) var send = false
+    /// `--fixture-project-page <name>` opens the Projects tab on the page of the project with that name (the Mac Studio's first one), and `--fixture-project-sessions` goes on into the list of its sessions, with no tapping.
+    private(set) var projectPage: String?
+    private(set) var projectSessions = false
+    /// `--fixture-project-at disk` scrolls the page to its Worktrees and disk group.
+    private(set) var projectAt: String?
     /// `--fixture-session <title>` opens the chat of the session with that title, `--fixture-say <words>` writes a message in it and sends it (after `--fixture-say-delay <ms>`, 500 by default) and `--fixture-agent-sheet` opens the agent sheet, with no tapping.
     private(set) var session: String?
     /// `--fixture-bg <subagents|processes|runs|created|four|ended>` opens the chat of the fixture session "Background: <state>" (what `FixtureConversation.background` and `hosts.json` give it), `--fixture-bg-page <subagents|runs|created|processes>` goes on into that page
@@ -143,9 +148,12 @@ struct FixtureScript {
         enter = value("--fixture-enter")
         open = value("--fixture-open").flatMap(ServersView.Screen.init(rawValue:))
         openName = value("--fixture-server")
-        tab = value("--fixture-tab").flatMap(PhoneTab.init(rawValue:))
+        tab = value("--fixture-tab").flatMap(PhoneTab.init(rawValue:)) ?? (arguments.contains("--fixture-project-page") ? .projects : nil)
         newSession = value("--fixture-new")
         project = value("--fixture-project")
+        projectPage = value("--fixture-project-page")
+        projectSessions = arguments.contains("--fixture-project-sessions")
+        projectAt = value("--fixture-project-at")
         text = value("--fixture-text")
         worktree = arguments.contains("--fixture-worktree")
         send = arguments.contains("--fixture-send")

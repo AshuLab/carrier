@@ -101,3 +101,12 @@ private func names(_ sections: [PickerSection]) -> [[String]] { sections.map { $
     #expect(parts[1].words?.hasPrefix("4 worktrees") == true && parts.allSatisfy { $0.words != "" })
     #expect(diskShares(parts.map { ($0.id, $0.bytes) }).count == 4)
 }
+
+@Test func aProjectsSessionsAreGroupedByStateWithTheSnoozedOnesLast() {
+    func made(_ id: String, _ state: SessionState, snoozed: Bool = false) -> SessionRow {
+        SessionRow(id: id, host: "a", title: id, workspace: "carrier", agent: "claude", state: state, updatedAt: Date(timeIntervalSince1970: 1000), snoozedUntil: snoozed ? Date(timeIntervalSince1970: 9000) : nil, base: "/p/carrier")
+    }
+    let groups = projectSessionGroups([made("1", .idle), made("2", .waiting), made("3", .idle, snoozed: true)], now: Date(timeIntervalSince1970: 2000), bundle: english.bundle, locale: english.locale)
+    #expect(groups.map(\.title) == ["Needs you", "Idle", "Snoozed"] && groups.map { $0.rows.map(\.id) } == [["2"], ["1"], ["3"]])
+    #expect(projectSessionGroups([], bundle: english.bundle, locale: english.locale).isEmpty)
+}

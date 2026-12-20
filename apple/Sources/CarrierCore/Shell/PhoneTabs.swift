@@ -1,7 +1,7 @@
 import Foundation
 
 // What the iPhone's floating tab bar and its Servers and Projects tabs say, as values the views draw: whether the Servers icon carries the amber dot, the Servers summary line and each project's
-// sessions with how many need the person.
+// sessions.
 
 /// Whether a server needs the person (it does not answer, wants a token, or speaks another protocol): the amber dot on the Servers icon, so a server that fails shows on every tab.
 public func serversNeedAttention(_ standings: [ServerStanding]) -> Bool { standings.contains { $0.needsAttention } }
@@ -25,29 +25,15 @@ public func serversSummary(_ standings: [ServerStanding], bundle: Bundle? = nil,
     ].compactMap { $0 }.joined(separator: " · ")
 }
 
-/// How many sessions a project has and how many of them wait for the person.
-public struct ProjectCounts: Equatable, Sendable {
-    public var sessions = 0
-    public var needYou = 0
-
-    public init(sessions: Int = 0, needYou: Int = 0) { (self.sessions, self.needYou) = (sessions, needYou) }
+/// The active (not archived) sessions of a project's server whose base folder is the project's folder, written with `~` or a trailing slash or not: what the project's count and its list of sessions are made of.
+public func sessionsOfProject(_ project: PickerProject, in sessions: [SessionRow]) -> [SessionRow] {
+    let folder = hostFolder(project.row.path, home: project.home)
+    return sessions.filter { $0.host == project.host && $0.archived == false && hostFolder($0.base, home: project.home) == folder }
 }
 
-/// The counts of every project of `sections`, by `PickerProject.id`: the active (not archived) sessions of its server whose base folder is the project's folder, written with `~` or a trailing slash or not.
-public func projectCounts(_ sections: [PickerSection], sessions: [SessionRow]) -> [String: ProjectCounts] {
-    var counts: [String: ProjectCounts] = [:]
-    let byHost = Dictionary(grouping: sessions.filter { $0.archived == false }, by: \.host)
-    for section in sections {
-        for project in section.projects {
-            let folder = hostFolder(project.row.path, home: project.home)
-            let own = (byHost[section.id] ?? []).filter { hostFolder($0.base, home: project.home) == folder }
-            counts[project.id] = ProjectCounts(sessions: own.count, needYou: own.filter(\.needsPerson).count)
-        }
-    }
+/// How many sessions each project of `sections` has, by `PickerProject.id`.
+public func projectCounts(_ sections: [PickerSection], sessions: [SessionRow]) -> [String: Int] {
+    var counts: [String: Int] = [:]
+    for project in sections.flatMap(\.projects) { counts[project.id] = sessionsOfProject(project, in: sessions).count }
     return counts
-}
-
-/// The line under the Projects title: "7 projects · 2 servers", the projects listed and the servers that list them.
-public func projectsSubtitle(_ sections: [PickerSection], bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    Copy.phoneProjectsSubtitle(projects: sections.reduce(0) { $0 + $1.projects.count }, servers: sections.count, bundle: bundle, locale: locale)
 }

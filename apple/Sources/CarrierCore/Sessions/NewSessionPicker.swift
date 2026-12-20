@@ -105,6 +105,9 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
         return made
     }
 
+    /// The model of the server `host`, the one the picker reads and follows: a project's page asks it for the project's disk and worktrees, so the phone has one model for each server and not two.
+    public func projectsModel(for host: String) -> ProjectsModel? { connections.connection(for: host).map { model(for: $0) } }
+
     /// What each server says now, in the order of the connections: the Observation of the models and the connections is what redraws the screen.
     public var hosts: [PickerHost] {
         connections.shown.map { connection in

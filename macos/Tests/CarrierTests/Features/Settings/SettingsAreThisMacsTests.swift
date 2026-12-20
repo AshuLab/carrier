@@ -49,7 +49,7 @@ private let inUseMarkers = ["inUse", "inUseId", "ServerRegistry.shared.active", 
     #expect(text[ensure.lowerBound..<start.lowerBound].contains("guard host == ServerChoice.thisMacID else { return checkRemote(host, done: done) }"))
     #expect(text.contains("run(alertWhenMissing: false, alertOnFailure: true, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done)"))
     #expect(text.contains("run(alertWhenMissing: false, alertOnFailure: false, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done)"))
-    #expect(text.contains("func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, alertOnFailure: true, startAllowed: true, done: done) }"))
+    #expect(text.contains("run(alertWhenMissing: true, alertOnFailure: true, startAllowed: true) { started in"))
 }
 
 @Test func editingOrRemovingAHostOnlyTouchesItsOwnConnection() throws {

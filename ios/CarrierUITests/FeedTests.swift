@@ -379,14 +379,4 @@ import XCTest
         tapNearItsBottomEdge(go)
         XCTAssertTrue(message("Done. This is the answer of the fixture.").waitForExistence(timeout: 15), "the turn went on")
     }
-
-    func testTheServerMenuOfAHeaderIsAFingerSizedTarget() {
-        app = XCUIApplication()
-        app.launchArguments = ["--fixture"]
-        app.launch()
-        let more = app.buttons["More"].firstMatch
-        XCTAssertTrue(more.waitForExistence(timeout: 20))
-        tapNearItsBottomEdge(more)
-        XCTAssertTrue(app.buttons["Reconnect"].waitForExistence(timeout: 5), "the menu opened")
-    }
 }

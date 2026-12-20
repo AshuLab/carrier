@@ -21,7 +21,7 @@ struct ServerTabView: View {
     var body: some View {
         let status = model.status
         let summary = serverProgramsRowSummary(
-            carrier: setup.carrier, carrierRuns: setup.carrierRuns, carrierVersion: versions?.carrier, tools: tools.programs)
+            carrier: setup.carrier, carrierRuns: setup.carrierRuns, carrierVersion: versions?.carrier, setup: setup.settings, nodeVersion: versions?.node, tools: tools.programs)
         SettingsPageBody {
             if isPrograms {
                 ServerProgramsView(setup: setup, tools: tools, versions: $versions)

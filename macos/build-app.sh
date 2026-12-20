@@ -6,11 +6,10 @@
 # CARRIER_ARCH=x86_64 builds the Intel app: an x86_64-only binary (never a universal one, so the compile also works on an Apple Silicon runner) with its own update feed, appcast-intel.xml.
 # No CARRIER_ARCH is Apple Silicon: an arm64-only binary too, and the feed is appcast.xml. Both pass --arch because a release build of Swift 6.3's swiftbuild is universal without it, and the arm64 zip must hold one architecture.
 # The build number (CFBundleVersion) is what Sparkle compares: X.Y.Z -> X*10000 + Y*100 + Z, and 1 when no version is given.
-# The engine goes inside the app, in Contents/Resources/engine, built by ../scripts/build-engine.sh for the app's architecture and with no Node.js (the person's own, 22 or newer, runs it).
+# The engine goes inside the app, in Contents/Resources/engine: one executable, `carrier`, that needs no Node.js, and its SQLite addon `sqlite.node` beside it,
+# built by ../scripts/build-engine-aot.sh with Bun AOT for the app's architecture (ADR 0108). It needs the Bun of ../.bun-version; CARRIER_BUN covers the Intel app built under Rosetta.
 # A release build always has it; a dev build only with CARRIER_EMBED_ENGINE=1, so the build of every day stays fast (and finds `carrier` as before: Homebrew's, or the one chosen in Settings).
-# CARRIER_ENGINE_DIR=<folder> bundles a folder build-engine.sh already made instead of building one (check-app.sh and the release build many bundles from one engine).
-# CARRIER_ENGINE_AOT=1 bundles the engine as one executable (../scripts/build-engine-aot.sh, ADR 0106) instead of that folder: Resources/engine/carrier, which runs with no Node.js at all.
-#   It embeds the engine like CARRIER_EMBED_ENGINE=1, and CARRIER_ENGINE_DIR then names a folder build-engine-aot.sh made. The executable is built for the machine's architecture (CARRIER_BUN covers Intel under Rosetta), and this refuses one of another architecture than CARRIER_ARCH.
+# CARRIER_ENGINE_DIR=<folder> bundles a folder build-engine-aot.sh already made instead of building one (check-app.sh and the release build many bundles from one engine).
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION=0.1.0
@@ -62,33 +61,25 @@ Or for this shell only:         export DEVELOPER_DIR=/Applications/Xcode.app/Con
 MSG
     exit 1 ;;
 esac
-# the engine comes before the compile: a missing pnpm or a broken install shows in seconds, not after minutes of Swift
+# the engine comes before the compile: a missing Bun or a broken install shows in seconds, not after minutes of Swift
 EMBED=false
-if [ "$GIVEN" = true ] || [ "${CARRIER_EMBED_ENGINE:-}" = 1 ] || [ "${CARRIER_ENGINE_AOT:-}" = 1 ]; then
+if [ "$GIVEN" = true ] || [ "${CARRIER_EMBED_ENGINE:-}" = 1 ]; then
   EMBED=true
-  case "${CARRIER_ARCH:-}" in x86_64) ENGINE_ARCH=x64 ;; *) ENGINE_ARCH=arm64 ;; esac
   if [ -n "${CARRIER_ENGINE_DIR:-}" ]; then
     ENGINE_SRC="$CARRIER_ENGINE_DIR"
   else
     ENGINE_TMP="$(mktemp -d)"
     trap 'rm -rf "$ENGINE_TMP"' EXIT
     ENGINE_SRC="$ENGINE_TMP/engine"
-    if [ "${CARRIER_ENGINE_AOT:-}" = 1 ]; then
-      ../scripts/build-engine-aot.sh --out "$ENGINE_SRC"
-    else
-      ../scripts/build-engine.sh --platform darwin --arch "$ENGINE_ARCH" --out "$ENGINE_SRC"
-    fi
+    ../scripts/build-engine-aot.sh --out "$ENGINE_SRC"
   fi
-  if [ "${CARRIER_ENGINE_AOT:-}" = 1 ]; then
-    [ -x "$ENGINE_SRC/carrier" ] || { echo "error: the engine folder $ENGINE_SRC has no executable carrier" >&2; exit 1; }
-    # the executable is not universal: one of the other architecture would not start at all
-    case "$ENGINE_ARCH" in x64) WANT_LIPO=x86_64 ;; *) WANT_LIPO=arm64 ;; esac
-    [ "$(lipo -archs "$ENGINE_SRC/carrier")" = "$WANT_LIPO" ] || { echo "error: $ENGINE_SRC/carrier is $(lipo -archs "$ENGINE_SRC/carrier"), the app is $WANT_LIPO" >&2; exit 1; }
-  else
-    [ -f "$ENGINE_SRC/dist/terminal/cli/main.js" ] || { echo "error: the engine folder $ENGINE_SRC has no dist/terminal/cli/main.js" >&2; exit 1; }
-    # one native addon, the app's own architecture: an engine of the other one would load nothing at the first start
-    [ "$(ls "$ENGINE_SRC/node_modules/better-sqlite3/prebuilds")" = "darwin-$ENGINE_ARCH.node" ] || { echo "error: the engine folder's better-sqlite3 does not hold darwin-$ENGINE_ARCH.node alone" >&2; exit 1; }
-  fi
+  [ -x "$ENGINE_SRC/carrier" ] || { echo "error: the engine folder $ENGINE_SRC has no executable carrier" >&2; exit 1; }
+  [ -f "$ENGINE_SRC/sqlite.node" ] || { echo "error: the engine folder $ENGINE_SRC has no sqlite.node" >&2; exit 1; }
+  # neither is universal: one of the other architecture would not start, or not load, at all
+  WANT_LIPO="${CARRIER_ARCH:-arm64}"
+  for f in carrier sqlite.node; do
+    [ "$(lipo -archs "$ENGINE_SRC/$f")" = "$WANT_LIPO" ] || { echo "error: $ENGINE_SRC/$f is $(lipo -archs "$ENGINE_SRC/$f"), the app is $WANT_LIPO" >&2; exit 1; }
+  done
 fi
 # libghostty-vt (the terminal package's engine) is not in git: this downloads it with its sha256 checked, and does nothing when it is already there
 terminal/fetch-vt.sh
@@ -139,7 +130,7 @@ cp -R .build/checkouts/FluidAudio/ThirdPartyLicenses "$LICENSES/FluidAudio/Third
 cp .build/checkouts/argmax-oss-swift/LICENSE .build/checkouts/argmax-oss-swift/NOTICES "$LICENSES/argmax-oss-swift/"
 cp terminal/LICENSE-libghostty-vt "$LICENSES/libghostty-vt/LICENSE"
 cp ../THIRD-PARTY-NOTICES.md "$LICENSES/THIRD-PARTY-NOTICES.md"
-# ditto copies the folder as it is: it has no symlinks (build-engine.sh refuses one), so the signature below seals it whole
+# ditto copies the folder as it is, so the signature below seals it whole (sign-app.sh signs the executable and the addon inside it)
 if [ "$EMBED" = true ]; then ditto "$ENGINE_SRC" "$APP/Contents/Resources/engine"; fi
 # CFBundleLocalizations declares en and es: the app follows the language macOS gives it (no language setting of its own), and macOS's own texts turn Spanish with it
 cat > "$APP/Contents/Info.plist" <<PLIST

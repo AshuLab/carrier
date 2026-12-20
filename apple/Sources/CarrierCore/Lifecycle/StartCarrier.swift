@@ -40,7 +40,7 @@ public func startCommand(settings: SetupSettings, carrier: String?, environment:
     let run = carrierProgram(carrier: carrier, node: settings.node, arguments: [])
     return StartCommand(
         program: run.program, arguments: run.arguments, environment: environment,
-        processDir: places.engine, logPath: places.engineStartLog, socketPath: places.controlSocket, node: carrierIsEmbeddedExecutable(carrier) || settings.node.isEmpty ? nil : settings.node
+        processDir: places.engine, logPath: places.engineStartLog, socketPath: places.controlSocket, node: carrierNeedsNode(carrier) ? settings.node : nil
     )
 }
 

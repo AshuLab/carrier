@@ -8,6 +8,7 @@ import { realClock } from '../orchestration/clock.ts';
 import { listLocalModels } from '../harnesses/local.ts';
 import type { HistoryPorts } from './history.ts';
 import type { UsagePorts } from './types.ts';
+import { sqliteBinding } from '../storage/native.ts';
 
 /** The ports on the real machine. The unit tests never use them; the gated integration test does. */
 export const realUsagePorts: UsagePorts = {
@@ -97,7 +98,7 @@ export const realHistoryPorts: Omit<HistoryPorts, 'clock'> = {
   },
   openReadonly(file) {
     if (existsSync(file) === false) return undefined;
-    const db = new Database(file, { readonly: true, fileMustExist: true });
+    const db = new Database(file, { readonly: true, fileMustExist: true, ...sqliteBinding });
     db.pragma('busy_timeout = 100');
     return {
       hasTable: (name) => db.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(name) !== undefined,

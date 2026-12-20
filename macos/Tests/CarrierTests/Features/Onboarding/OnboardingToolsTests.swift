@@ -9,7 +9,6 @@ import Testing
 private final class FakeProbes: OnboardingToolProbes {
     var starts = true
     var providersAnswer: Result<HostProviders, Error>
-    var node = OnboardingProgramAnswer.found(OnboardingToolDetail(path: "/opt/homebrew/bin/node", version: "26.1.0"))
     var git = OnboardingProgramAnswer.found(OnboardingToolDetail(path: "/usr/bin/git", version: "2.50.1"))
     var gh = OnboardingProgramAnswer.found(OnboardingToolDetail(path: "/opt/homebrew/bin/gh", signedIn: true))
     var asked = 0
@@ -37,7 +36,6 @@ private final class FakeProbes: OnboardingToolProbes {
         return try providersAnswer.get()
     }
 
-    func node() async -> OnboardingProgramAnswer { node }
     func git() async -> OnboardingProgramAnswer { git }
     func gh() async -> OnboardingProgramAnswer { gh }
 }
@@ -60,7 +58,7 @@ private func claudeReady() throws -> HostProviders { try hostReply(accounts: [("
     #expect(tools.rows.allSatisfy { $0.status == .checking })
     #expect(tools.canStartSession == false)
     #expect(tools.agents.map(\.id) == [.claude, .codex, .agy])
-    #expect(tools.programs.map(\.id) == [.node, .git, .gh])
+    #expect(tools.programs.map(\.id) == [.git, .gh])
 }
 
 @MainActor @Test func aServerThatCannotStartIsSaidAndLoggedAndIsNotNotInstalled() async throws {

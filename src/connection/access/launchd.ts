@@ -81,17 +81,28 @@ export async function agentState({ directory = agentDirectory(), uid = process.g
   }
 }
 
-/** Where the installed job says to listen (the value after `--listen` in its arguments); undefined when there is no job or it names none. */
-export function agentListen({ directory = agentDirectory() }: { directory?: string } = {}): string | undefined {
+const unescape = (text: string): string => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+
+/** What the installed job runs and with which variables, read back from its file (`agentPlist` writes it); undefined when there is no job. */
+export function agentJob({ directory = agentDirectory() }: { directory?: string } = {}): { program: string[]; environment: Record<string, string> } | undefined {
   let text: string;
   try {
     text = readFileSync(plistPath(directory), 'utf8');
   } catch {
     return undefined;
   }
-  const arguments_ = [...text.matchAll(/<string>([^<]*)<\/string>/g)].map((match) => match[1]!.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&'));
-  const at = arguments_.indexOf('--listen');
-  return at < 0 ? undefined : arguments_[at + 1];
+  const programBlock = /<key>ProgramArguments<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(text)?.[1] ?? '';
+  const program = [...programBlock.matchAll(/<string>([^<]*)<\/string>/g)].map((match) => unescape(match[1]!));
+  const environmentBlock = /<key>EnvironmentVariables<\/key>\s*<dict>([\s\S]*?)<\/dict>/.exec(text)?.[1] ?? '';
+  const environment = Object.fromEntries([...environmentBlock.matchAll(/<key>([^<]*)<\/key>\s*<string>([^<]*)<\/string>/g)].map((match) => [unescape(match[1]!), unescape(match[2]!)]));
+  return { program, environment };
+}
+
+/** Where the installed job listens (its `--listen`), or undefined. */
+export function agentListen(place: { directory?: string } = {}): string | undefined {
+  const program = agentJob(place)?.program ?? [];
+  const at = program.indexOf('--listen');
+  return at < 0 ? undefined : program[at + 1];
 }
 
 /** The process launchd is running for the job, from `launchctl print`; undefined when the job is not loaded or has none running. */
@@ -104,14 +115,21 @@ export async function agentPid({ uid = process.getuid?.() ?? 0, run = launchctl 
   }
 }
 
-/** Writes the job and loads it, replacing a job that was loaded, so a new address takes hold at once. launchd starts the server as it loads it. */
-export async function installAgent(spec: AgentSpec, { directory = agentDirectory(), uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {}): Promise<void> {
+/**
+ * Writes the job and loads it, replacing a job that was loaded, so a new address takes hold at once. launchd starts the server as it loads it.
+ * With `load` false it is written and unloaded and not loaded again: launchd reads it at the next login, and nothing starts now.
+ */
+export async function installAgent(
+  spec: AgentSpec,
+  { directory = agentDirectory(), uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {},
+  { load = true }: { load?: boolean } = {},
+): Promise<void> {
   const file = plistPath(directory);
   mkdirSync(dirname(file), { recursive: true });
   mkdirSync(dirname(spec.logPath), { recursive: true, mode: 0o700 });
   writeFileSync(file, agentPlist(spec), { mode: 0o644 });
   await run(['bootout', `${domain(uid)}/${agentLabel}`]).catch(() => {}); // not loaded is the usual case
-  await run(['bootstrap', domain(uid), file]);
+  if (load) await run(['bootstrap', domain(uid), file]);
 }
 
 /** Loads the job that is already installed (starting the server) and does nothing to its file. */

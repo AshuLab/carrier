@@ -122,3 +122,16 @@ private func installed(running isRunning: Bool, tailscale: ServerShareStatus.Tai
     for address in ["192.168.86.112", "10.0.0.5", "172.16.3.4"] { #expect(isLANAddress(address), Comment(rawValue: address)) }
     for address in ["127.0.0.1", "169.254.1.2", "100.108.58.59", "100.64.0.1", "nope", "1.2.3"] { #expect(isLANAddress(address) == false, Comment(rawValue: address)) }
 }
+
+@Test func aLoginJobWhoseProgramIsGoneIsWrittenAgainWithoutStartingAServerThePersonStopped() throws {
+    let down = try #require(decodeServerShare(Data(#"{"running":false,"listen":null,"startup":{"installed":true,"loaded":true,"stale":true},"tokenFile":"/t","tailscale":{"installed":false}}"#.utf8)))
+    #expect(down.startup == ServerShareStatus.Startup(installed: true, loaded: true, stale: true))
+    #expect(serverJobInstall(down, working: true) == ["install", "--at-login"]) // down stays down, its job fixed for the next login
+    let up = ServerShareStatus(running: true, listen: nil, startup: .init(installed: true, loaded: true, stale: true), tokenFile: "/t", tailscale: down.tailscale)
+    #expect(serverJobInstall(up, working: false) == ["install"])
+    #expect(serverJobInstall(up, working: true) == nil)
+    // a job that still runs, no job, or a carrier too old to say: nothing to do
+    #expect(serverJobInstall(up.with(startup: .init(installed: true, loaded: true, stale: false)), working: false) == nil)
+    #expect(serverJobInstall(up.with(startup: .init(installed: false)), working: false) == nil)
+    #expect(serverJobInstall(up.with(startup: .init(installed: true, loaded: true)), working: false) == nil)
+}

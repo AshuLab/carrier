@@ -2,7 +2,7 @@
 # Packs the headless server: the AOT executable of build-engine-aot.sh as one tarball for a Mac or a Linux box, with no Node needed (ADR 0107).
 # Usage: scripts/pack-server.sh --platform darwin|linux --arch arm64|x64 --engine <dir> --out <file.tar.gz>
 # --engine is the folder build-engine-aot.sh made. --out names the tarball; give it as carrier-server-<version>-<platform>-<arch>.tar.gz (the release's file name).
-# It holds one folder, carrier-server-<version>/, with bin/carrier (the executable), README.txt, VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
+# It holds one folder, carrier-server-<version>/, with bin/carrier (the executable), bin/sqlite.node (SQLite's addon, which it loads from beside it), README.txt, VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It refuses an executable that is not for --platform and --arch: AOT builds for the machine it runs on, so a runner of the wrong kind would make a mislabelled tarball.
 set -euo pipefail
 PLATFORM=""
@@ -25,7 +25,7 @@ case "$ARCH" in arm64|x64) ;; *) echo "error: --arch '$ARCH' is not arm64 or x64
 case "$OUT" in *.tar.gz) ;; *) echo "error: --out '$OUT' does not end in .tar.gz" >&2; exit 1 ;; esac
 [ ! -e "$OUT" ] || { echo "error: $OUT already exists" >&2; exit 1; }
 ENGINE="$(cd "$ENGINE" && pwd -P)"
-for f in carrier VERSION LICENSE THIRD-PARTY-NOTICES.md; do [ -f "$ENGINE/$f" ] || { echo "error: $ENGINE has no $f: is it the output of build-engine-aot.sh?" >&2; exit 1; }; done
+for f in carrier sqlite.node VERSION LICENSE THIRD-PARTY-NOTICES.md; do [ -f "$ENGINE/$f" ] || { echo "error: $ENGINE has no $f: is it the output of build-engine-aot.sh?" >&2; exit 1; }; done
 [ -x "$ENGINE/carrier" ] || { echo "error: $ENGINE/carrier is not executable" >&2; exit 1; }
 VERSION="$(cat "$ENGINE/VERSION")"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: version '$VERSION' is not X.Y.Z" >&2; exit 1; }
@@ -39,6 +39,11 @@ case "$PLATFORM-$ARCH" in
   linux-arm64) WANT="ELF 64-bit LSB executable, ARM aarch64" ;;
 esac
 case "$KIND" in "$WANT"*) ;; *) echo "error: $ENGINE/carrier is '$KIND', not '$WANT' ($PLATFORM-$ARCH)" >&2; exit 1 ;; esac
+# and its SQLite addon too: the format word differs (a Mach-O bundle, an ELF shared object) and the architecture is the same
+ADDON_KIND="$(file -b "$ENGINE/sqlite.node")"
+WANT_ADDON="${WANT/executable/bundle}"
+case "$PLATFORM" in linux) WANT_ADDON="${WANT/executable/shared object}" ;; esac
+case "$ADDON_KIND" in "$WANT_ADDON"*) ;; *) echo "error: $ENGINE/sqlite.node is '$ADDON_KIND', not '$WANT_ADDON' ($PLATFORM-$ARCH)" >&2; exit 1 ;; esac
 
 mkdir -p "$(dirname "$OUT")"
 OUT="$(cd "$(dirname "$OUT")" && pwd -P)/$(basename "$OUT")"
@@ -46,7 +51,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/carrier-pack.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 NAME="carrier-server-$VERSION"
 mkdir -p "$WORK/$NAME/bin"
-cp "$ENGINE/carrier" "$WORK/$NAME/bin/carrier"
+cp "$ENGINE/carrier" "$ENGINE/sqlite.node" "$WORK/$NAME/bin/"
 cp "$ENGINE/VERSION" "$ENGINE/LICENSE" "$ENGINE/THIRD-PARTY-NOTICES.md" "$WORK/$NAME/"
 cat > "$WORK/$NAME/README.txt" <<README
 Carrier $VERSION, headless server for $PLATFORM-$ARCH.

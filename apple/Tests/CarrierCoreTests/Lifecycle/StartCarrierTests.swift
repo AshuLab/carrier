@@ -65,11 +65,14 @@ private let homebrew = "/opt/homebrew/bin/carrier"
     #expect(redetected(ran, with: Detection()) == ran)
 }
 
-@Test func theCommandsCarryTheNodeTheAppFoundSoALauncherCanRefuseAnOldOne() throws {
-    let engine = try #require(startCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+@Test func onlyAScriptCarrierCarriesTheNodeTheAppFoundSoALauncherCanRefuseAnOldOne() throws {
+    let engine = try #require(startCommand(settings: complete, carrier: "/work/carrier/src/terminal/cli/main.ts", environment: [:], home: "/h"))
     #expect(engine.node == "/n/bin/node")
-    let host = try #require(startSessionsHostCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    let host = try #require(startSessionsHostCommand(settings: complete, carrier: "/work/carrier/src/terminal/cli/main.ts", environment: [:], home: "/h"))
     #expect(host.node == "/n/bin/node")
-    let none = try #require(startCommand(settings: SetupSettings(node: "", path: "/usr/bin"), carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
-    #expect(none.node == nil)
+    // Homebrew's carrier is the executable too (ADR 0108): an old node on the PATH must not stop it
+    let homebrew = try #require(startCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(homebrew.node == nil)
+    let homebrewHost = try #require(startSessionsHostCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(homebrewHost.node == nil)
 }

@@ -2,7 +2,7 @@ name: macOS bundle
 
 # build-app.sh and what the updater needs from the bundle (macos/scripts/check-app.sh), once per architecture the release ships (ADR 0051), and the disk image the release makes of it (macos/make-dmg.sh, on the Apple Silicon one): a cold release build, ~10 min each, so it runs only for a change that can affect the packaging.
 # The two jobs run in parallel, and Intel is cross-compiled on the same Apple Silicon runner. They are two jobs and not a matrix: a skipped matrix job shows its name as the unresolved `${{ matrix.arch }}`.
-# The paths are what build-app.sh, check-app.sh and make-dmg.sh read or write: the scripts, the engine's build, the package, the resources, the key, the fixtures, the notices and the workflows that run it. release.yml builds and checks the bundle again before anything reaches the tap or the update feed.
+# The paths are what build-app.sh, check-app.sh and make-dmg.sh read or write: the scripts, the engine's build (and its Bun), the package, the resources, the key, the fixtures, the notices and the workflows that run it. release.yml builds and checks the bundle again before anything reaches the tap or the update feed.
 # Only a pull request into main that is not a draft, or by hand on a branch; a push to main does not run it.
 on:
   pull_request:
@@ -13,7 +13,8 @@ on:
       - 'macos/make-dmg.sh'
       - 'macos/sign-app.sh'
       - 'macos/Carrier.entitlements'
-      - 'scripts/build-engine.sh'
+      - 'scripts/build-engine-aot.sh'
+      - '.bun-version'
       - 'macos/update-key.pub'
       - 'macos/Package.swift'
       - 'macos/Package.resolved'
@@ -42,8 +43,6 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-26
     timeout-minutes: 30
-    env:
-      CARRIER_REUSE_DIST: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -51,11 +50,11 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      # The app carries the engine (ADR 0086): build-engine.sh builds it from the repo's own dependencies and this compiled dist.
-      - name: Compile the engine
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      # The app carries the engine as one executable (ADR 0108): build-app.sh has build-engine-aot.sh compile it from the repo's own dependencies.
+      - run: pnpm install --frozen-lockfile
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
       - name: Fetch libghostty-vt
         working-directory: macos/terminal
@@ -75,7 +74,8 @@ jobs:
     timeout-minutes: 30
     env:
       CARRIER_ARCH: x86_64
-      CARRIER_REUSE_DIST: "1"
+      # the Intel engine is compiled by the x64 Bun under Rosetta, on this Apple Silicon runner (build-engine-aot.sh)
+      CARRIER_BUN: arch -x86_64 bun
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -83,11 +83,17 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      # The app carries the engine (ADR 0086): build-engine.sh builds it from the repo's own dependencies and this compiled dist.
-      - name: Compile the engine
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
+      - name: Rosetta
+        run: softwareupdate --install-rosetta --agree-to-license
+      - name: Bun version
+        id: bun
+        run: echo "version=$(cat .bun-version)" >> "$GITHUB_OUTPUT"
+      - name: Bun for Intel
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v${{ steps.bun.outputs.version }}/bun-darwin-x64.zip
+      # The app carries the engine as one executable (ADR 0108): build-app.sh has build-engine-aot.sh compile it from the repo's own dependencies.
+      - run: pnpm install --frozen-lockfile
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
       - name: Fetch libghostty-vt
         working-directory: macos/terminal

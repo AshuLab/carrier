@@ -48,7 +48,7 @@ private let answer = """
 }
 
 @Test func theEngineInsideTheAppComesBeforeHomebrewsAndAfterTheOverride() {
-    let inside = "/Applications/Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js"
+    let inside = "/Applications/Carrier.app/Contents/Resources/engine/carrier"
     #expect(carrierPath(override: "", embedded: inside, isExecutable: { _ in true }) == inside)
     #expect(carrierPath(override: "", embedded: inside, isExecutable: { _ in Issue.record("asked"); return false }) == inside)
     #expect(carrierPath(override: " /work/main.ts ", embedded: inside, isExecutable: { _ in true }) == "/work/main.ts")
@@ -57,22 +57,26 @@ private let answer = """
     #expect(carrierPath(override: "", embedded: nil, isExecutable: { _ in false }) == nil)
 }
 
-@Test func theEngineInsideTheAppIsFoundInItsResourcesFolderOnlyWhenItsEntryIsThere() {
-    let main = "/Applications/Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js"
+@Test func theEngineInsideTheAppIsFoundInItsResourcesFolderOnlyWhenItsExecutableIsThere() {
+    let main = "/Applications/Carrier.app/Contents/Resources/engine/carrier"
     #expect(embeddedCarrierPath(resources: "/Applications/Carrier.app/Contents/Resources", fileExists: { $0 == main }) == main)
     #expect(embeddedCarrierPath(resources: "/Applications/Carrier.app/Contents/Resources/", fileExists: { $0 == main }) == main)
     #expect(embeddedCarrierPath(resources: "/Applications/Carrier.app/Contents/Resources", fileExists: { _ in false }) == nil)
     #expect(embeddedCarrierPath(resources: nil, fileExists: { _ in Issue.record("asked"); return true }) == nil)
     #expect(embeddedCarrierPath(resources: "", fileExists: { _ in Issue.record("asked"); return true }) == nil)
-    // a script: it runs under the person's node
-    #expect(carrierNeedsNode(main))
+    // the Node folder of an older app is not the engine
+    #expect(embeddedCarrierPath(resources: "/Applications/Carrier.app/Contents/Resources", fileExists: { $0.hasSuffix("main.js") }) == nil)
 }
 
-@Test func theExecutableEngineInsideTheAppWinsOverTheScriptAndRunsWithNoNode() {
+@Test func aScriptThePersonChoseRunsUnderNode() {
+    #expect(carrierNeedsNode("/work/main.ts") && carrierNeedsNode("/work/main.js"))
+}
+
+@Test func theExecutableEngineInsideTheAppRunsWithNoNode() {
     let resources = "/Applications/Carrier.app/Contents/Resources"
     let executable = resources + "/engine/carrier"
     #expect(embeddedCarrierPath(resources: resources, fileExists: { _ in true }) == executable)
-    #expect(carrierNeedsNode(executable) == false && carrierIsEmbeddedExecutable(executable))
+    #expect(carrierNeedsNode(executable) == false)
     #expect(startMissing(SetupSettings(node: "", path: "/usr/bin"), carrier: executable).isEmpty)
     let command = startCommand(settings: SetupSettings(node: "/n/bin/node", path: "/usr/bin"), carrier: executable, environment: [:], home: "/Users/x")
     #expect(command?.program == executable)

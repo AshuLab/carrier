@@ -25,12 +25,13 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
         public var address: String? { state == "Running" ? ips?.first : nil }
     }
 
-    /// The login job of `carrier server install`: its file is there, and launchd has it loaded.
+    /// The login job of `carrier server install`: its file is there, launchd has it loaded, and what it runs is gone (`stale`; nil from a `carrier` that does not say).
     public struct Startup: Decodable, Equatable, Sendable {
         public let installed: Bool
         public let loaded: Bool
+        public let stale: Bool?
 
-        public init(installed: Bool, loaded: Bool = false) { (self.installed, self.loaded) = (installed, loaded) }
+        public init(installed: Bool, loaded: Bool = false, stale: Bool? = nil) { (self.installed, self.loaded, self.stale) = (installed, loaded, stale) }
     }
 
     /// The server code (`ServerCode`): the address a phone reaches, and the link without the token. Nil while the server does not run or listens only on this Mac, which no phone reaches.
@@ -66,6 +67,14 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
 }
 
 public func decodeServerShare(_ data: Data) -> ServerShareStatus? { try? JSONDecoder().decode(ServerShareStatus.self, from: data) }
+
+/// The `carrier server` arguments that write again a login job whose program is gone, such as `node …/main.js` an older app installed (ADR 0108), for the app's `carrier`, where it listens.
+/// A server that is up and not working for a person (`working`) is replaced now; one that is working is left until it is not; one that is down stays down, its job only rewritten for the next login.
+public func serverJobInstall(_ status: ServerShareStatus, working: Bool) -> [String]? {
+    guard status.startup?.installed == true, status.startup?.stale == true else { return nil }
+    guard status.running else { return ["install", "--at-login"] }
+    return working ? nil : ["install"]
+}
 
 /// Where the server listens when it is turned on: this Mac's Tailscale address when Tailscale runs (so a device on the tailnet reaches it from anywhere), else this Mac's loopback, which only an SSH tunnel reaches.
 public func serverShareListen(_ tailscale: ServerShareStatus.Tailscale, port: Int = 47770) -> String { "\(tailscale.address ?? "127.0.0.1"):\(port)" }

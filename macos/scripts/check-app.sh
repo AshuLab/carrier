@@ -15,8 +15,8 @@ expect_lprojs() {
 
 # CARRIER_ARCH=x86_64 checks the Intel app: its binary and its own feed; no CARRIER_ARCH is the Apple Silicon app, whose binary is arm64 only
 case "${CARRIER_ARCH:-}" in
-  x86_64) FEED=appcast-intel.xml; ENGINE_ARCH=x64 ;;
-  *) FEED=appcast.xml; ENGINE_ARCH=arm64 ;;
+  x86_64) FEED=appcast-intel.xml ;;
+  *) FEED=appcast.xml ;;
 esac
 
 ./build-app.sh 1.2.3
@@ -55,16 +55,19 @@ done
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$L/libghostty-vt/LICENSE" || fail "Ghostty copyright notice missing from $L/libghostty-vt/LICENSE"
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$L/THIRD-PARTY-NOTICES.md" || fail "Ghostty copyright notice missing from $L/THIRD-PARTY-NOTICES.md"
 grep -q "OUT OF OR IN CONNECTION WITH THE SOFTWARE" "$L/THIRD-PARTY-NOTICES.md" || fail "Ghostty MIT text missing from $L/THIRD-PARTY-NOTICES.md"
-# the engine is inside every release (the app finds it first, `carrierPath`), without a Node.js of its own and without the platform packages of the claude-agent-sdk (the engine drives the person's own agents)
+# the engine is inside every release (the app finds it first, `carrierPath`): one executable of the app's architecture and its SQLite addon beside it (ADR 0108),
+# with no Node.js, no script and no platform package of the claude-agent-sdk (the engine drives the person's own agents)
 E=Carrier.app/Contents/Resources/engine
-for f in dist/terminal/cli/main.js package.json LICENSE VERSION; do
+for f in carrier sqlite.node LICENSE VERSION; do
   [ -s "$E/$f" ] || fail "a release lacks the engine's $f ($E)"
 done
+[ -x "$E/carrier" ] || fail "the engine's carrier is not executable"
 [[ "$(cat "$E/VERSION")" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "the engine's VERSION is '$(cat "$E/VERSION")', not X.Y.Z"
-[ -d "$E/node_modules/better-sqlite3" ] || fail "the engine has no better-sqlite3"
-expect "native addons of better-sqlite3 in the engine" "$(ls "$E/node_modules/better-sqlite3/prebuilds")" "darwin-$ENGINE_ARCH.node"
+for f in carrier sqlite.node; do expect "architecture of the engine's $f" "$(lipo -archs "$E/$f")" "${CARRIER_ARCH:-arm64}"; done
+expect "the engine's carrier --version" "$("$E/carrier" --version)" "$(cat "$E/VERSION")"
+[ ! -e "$E/dist" ] && [ ! -e "$E/node_modules" ] || fail "the Node engine is inside the app beside the executable"
 [ -z "$(find "$E" -name 'claude-agent-sdk-*' -print -quit)" ] || fail "a claude-agent-sdk platform package is inside the engine (393 MB of a claude binary the engine never runs)"
-[ -z "$(find "$E" -type f -name node -print -quit)" ] || fail "a node binary is inside the engine: the person's own Node.js runs it"
+[ -z "$(find "$E" -type f -name node -print -quit)" ] || fail "a node binary is inside the engine"
 [ -z "$(find "$E" -type l -print -quit)" ] || fail "the engine holds a symlink"
 codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed"
 # the entitlements the Developer ID signature gives the app (sign-app.sh, ADR 0087) must be ones codesign accepts, and only the microphone: no certificate is needed to prove it, an ad hoc one on a copy does
@@ -92,28 +95,21 @@ export CARRIER_ENGINE_DIR="$ENGINE_CACHE/engine"
 
 ./build-app.sh 0.1.4 >/dev/null
 expect "CFBundleVersion for 0.1.4" "$(plist CFBundleVersion)" 104
-[ -f Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js ] || fail "a second release lacks the engine"
+[ -x Carrier.app/Contents/Resources/engine/carrier ] || fail "a second release lacks the engine"
 
-# a dev build leaves the engine out unless asked (day-to-day builds stay fast), and a release refuses an engine folder that is not one
+# a dev build leaves the engine out unless asked (day-to-day builds stay fast), and a release refuses an engine folder that is not one, or one of another architecture
 ./build-app.sh >/dev/null
 [ ! -e Carrier.app/Contents/Resources/engine ] || fail "a dev build has the engine inside without CARRIER_EMBED_ENGINE=1"
 CARRIER_EMBED_ENGINE=1 ./build-app.sh >/dev/null
-[ -f Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js ] || fail "CARRIER_EMBED_ENGINE=1 did not put the engine in a dev build"
+[ -x Carrier.app/Contents/Resources/engine/carrier ] && [ -f Carrier.app/Contents/Resources/engine/sqlite.node ] || fail "CARRIER_EMBED_ENGINE=1 did not put the engine in a dev build"
 expect "channel of a dev build with the engine" "$(plist CarrierChannel)" dev
 codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed for a dev build with the engine"
-if OUT="$(CARRIER_ENGINE_DIR="$ENGINE_CACHE/missing" ./build-app.sh 0.1.5 2>&1)"; then fail "build-app.sh accepted an engine folder with no main.js"; fi
-[[ "$OUT" == *"dist/terminal/cli/main.js"* ]] || fail "build-app.sh refused a bad engine folder for another reason: $OUT"
-
-# the engine as one executable (CARRIER_ENGINE_AOT=1), here a stand-in of the app's architecture: it is bundled as Resources/engine/carrier with no script beside it, and one of another architecture is refused
-mkdir "$ENGINE_CACHE/aot"
-printf 'int main(void){return 0;}\n' | clang -x c -arch "${CARRIER_ARCH:-arm64}" - -o "$ENGINE_CACHE/aot/carrier"
-CARRIER_ENGINE_AOT=1 CARRIER_ENGINE_DIR="$ENGINE_CACHE/aot" ./build-app.sh >/dev/null
-[ -x Carrier.app/Contents/Resources/engine/carrier ] || fail "CARRIER_ENGINE_AOT=1 did not put the executable in the app"
-[ ! -e Carrier.app/Contents/Resources/engine/dist ] || fail "CARRIER_ENGINE_AOT=1 left the Node engine in the app"
-codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed for a dev build with the executable"
+if OUT="$(CARRIER_ENGINE_DIR="$ENGINE_CACHE/missing" ./build-app.sh 0.1.5 2>&1)"; then fail "build-app.sh accepted an engine folder with no executable"; fi
+[[ "$OUT" == *"no executable carrier"* ]] || fail "build-app.sh refused a bad engine folder for another reason: $OUT"
 case "${CARRIER_ARCH:-arm64}" in x86_64) OTHER=arm64 ;; *) OTHER=x86_64 ;; esac
-printf 'int main(void){return 0;}\n' | clang -x c -arch "$OTHER" - -o "$ENGINE_CACHE/aot/carrier"
-if OUT="$(CARRIER_ENGINE_AOT=1 CARRIER_ENGINE_DIR="$ENGINE_CACHE/aot" ./build-app.sh 2>&1)"; then fail "build-app.sh accepted an executable of another architecture"; fi
+ditto "$ENGINE_CACHE/engine" "$ENGINE_CACHE/other"
+printf 'int main(void){return 0;}\n' | clang -x c -arch "$OTHER" - -o "$ENGINE_CACHE/other/carrier"
+if OUT="$(CARRIER_ENGINE_DIR="$ENGINE_CACHE/other" ./build-app.sh 0.1.6 2>&1)"; then fail "build-app.sh accepted an executable of another architecture"; fi
 [[ "$OUT" == *"the app is"* ]] || fail "build-app.sh refused an executable of another architecture for another reason: $OUT"
 
 ./build-app.sh >/dev/null

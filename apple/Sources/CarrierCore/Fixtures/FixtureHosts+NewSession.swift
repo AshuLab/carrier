@@ -17,31 +17,53 @@ enum FixtureNewSession {
         return body ?? #"{"id":\#(id),"ok":false,"error":"internal error","code":"request.internal","params":{}}"#
     }
 
-    /// The offer of an agent: the models it lists (each with the reasoning levels it takes), the reasoning, and what it may do without asking, from the careful to the free.
-    static func offer(_ agent: String) -> [String: Any] {
+    /// The offer of an agent: the models it lists (each with the reasoning levels it takes), the reasoning, what it may do without asking (from the careful to the free) and its switches.
+    /// With a `model` (an open session lists what the model it runs takes) the reasoning is that model's own, a model with none lists no reasoning, and Opus alone has the switches; without one (a draft's first read) the agent lists the whole of it.
+    static func offer(_ agent: String, model: String? = nil) -> [String: Any] {
         func values(_ pairs: [(String, String)]) -> [[String: Any]] { pairs.map { ["id": $0.0, "label": $0.1] } }
+        func reasoning(_ models: [[String: Any]], all: [String], current: String) -> [[String: Any]] {
+            guard let model else { return [["id": "effort", "label": "Effort", "values": values(all.map { ($0, $0) }), "current": current]] }
+            let picked = models.first { $0["id"] as? String == model }
+            let levels = picked?["efforts"] as? [String] ?? all
+            return levels.isEmpty ? [] : [["id": "effort", "label": "Effort", "values": values(levels.map { ($0, $0) }), "current": picked?["defaultEffort"] as? String ?? levels[0]]]
+        }
+        func switches(_ pairs: [(String, String)]) -> [[String: Any]] {
+            pairs.map { ["id": $0.0, "label": $0.1, "values": values([("off", "Off"), ("on", "On")]), "current": "off"] }
+        }
+        if agent.hasPrefix("antigravity") {
+            let models: [[String: Any]] = [
+                ["id": "gemini-pro", "label": "Gemini 3 Pro", "detail": "Most capable", "efforts": [String]()],
+                ["id": "gemini-flash", "label": "Gemini 3 Flash", "detail": "Fast", "efforts": [String]()],
+            ]
+            return ["options": [
+                ["id": "model", "label": "Model", "values": models, "current": model ?? "gemini-pro"],
+                ["id": "permissionMode", "label": "Permissions", "values": values([("default", "Ask"), ("acceptEdits", "Accept edits"), ("dontAsk", "Don't ask")]), "current": "default"],
+            ] as [[String: Any]], "commands": [Any]()]
+        }
         guard agent.hasPrefix("codex") else {
             let models: [[String: Any]] = [
                 ["id": "opus", "label": "Opus 5.5", "detail": "Most capable", "efforts": ["low", "medium", "high", "max"], "defaultEffort": "high"],
                 ["id": "sonnet", "label": "Sonnet 5.5", "detail": "Fast", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
-                ["id": "haiku", "label": "Haiku 5.5", "efforts": [String]()],
+                ["id": "haiku", "label": "Haiku 5.5", "detail": "Cheap", "efforts": [String]()],
+                ["id": "opus-4.1", "label": "Opus 4.1", "detail": "Previous", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
             ]
-            return ["options": [
-                ["id": "model", "label": "Model", "values": models, "current": "opus"],
-                ["id": "effort", "label": "Effort", "values": values([("low", "low"), ("medium", "medium"), ("high", "high"), ("max", "max")]), "current": "high"],
-                ["id": "permissionMode", "label": "Permissions", "values": values([("default", "Ask"), ("acceptEdits", "Accept edits"), ("plan", "Plan"), ("dontAsk", "Don't ask")]), "current": "default"],
-            ] as [[String: Any]], "commands": [Any]()]
+            let access = values([("default", "Ask"), ("acceptEdits", "Accept edits"), ("plan", "Plan"), ("dontAsk", "Don't ask")])
+            return ["options": [["id": "model", "label": "Model", "values": models, "current": model ?? "opus"]]
+                + reasoning(models, all: ["low", "medium", "high", "max"], current: "high")
+                + [["id": "permissionMode", "label": "Permissions", "values": access, "current": "default"]]
+                + (model == nil || model == "opus" ? switches([("ultracode", "Ultracode"), ("fastMode", "Fast Mode")]) : []) as [[String: Any]], "commands": [Any]()]
         }
         let models: [[String: Any]] = [
-            ["id": "gpt-5.5", "label": "GPT-5.5", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
-            ["id": "gpt-5.5-mini", "label": "GPT-5.5 mini", "efforts": [String]()],
+            ["id": "gpt-5.5-codex", "label": "GPT-5.5 Codex", "detail": "Coding", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
+            ["id": "gpt-5.5", "label": "GPT-5.5", "detail": "General", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
+            ["id": "gpt-5.5-mini", "label": "GPT-5.5 mini", "detail": "Fast", "efforts": [String]()],
         ]
-        return ["options": [
-            ["id": "model", "label": "Model", "values": models, "current": "gpt-5.5"],
-            ["id": "effort", "label": "Effort", "values": values([("low", "low"), ("medium", "medium"), ("high", "high")]), "current": "medium"],
-            ["id": "approvalPolicy", "label": "Approvals", "values": values([("untrusted", "Untrusted"), ("on-request", "On request"), ("never", "Never")]), "current": "untrusted"],
-            ["id": "sandbox", "label": "Sandbox", "values": values([("read-only", "Read only"), ("workspace-write", "Workspace write"), ("danger-full-access", "Full access")]), "current": "workspace-write"],
-        ] as [[String: Any]], "commands": [Any]()]
+        return ["options": [["id": "model", "label": "Model", "values": models, "current": model ?? "gpt-5.5-codex"]]
+            + reasoning(models, all: ["low", "medium", "high"], current: "medium")
+            + [
+                ["id": "approvalPolicy", "label": "Approvals", "values": values([("untrusted", "Untrusted"), ("on-request", "On request"), ("never", "Never")]), "current": "untrusted"],
+                ["id": "sandbox", "label": "Sandbox", "values": values([("read-only", "Read only"), ("workspace-write", "Workspace write"), ("danger-full-access", "Full access")]), "current": "workspace-write"],
+            ] as [[String: Any]], "commands": [Any]()]
     }
 
     /// The reply to a read of a new session's draft; `suggested` is how many names were asked for before.

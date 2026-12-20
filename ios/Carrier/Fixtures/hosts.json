@@ -17,6 +17,16 @@
             "name": "codex",
             "harness": "codex",
             "found": true
+          },
+          {
+            "name": "antigravity",
+            "harness": "agy",
+            "found": true
+          },
+          {
+            "name": "claude-work",
+            "harness": "claude",
+            "found": false
           }
         ],
         "accounts": [
@@ -29,6 +39,16 @@
             "name": "codex",
             "harness": "codex",
             "found": true
+          },
+          {
+            "name": "antigravity",
+            "harness": "agy",
+            "found": true
+          },
+          {
+            "name": "claude-work",
+            "harness": "claude",
+            "found": false
           }
         ]
       },

@@ -11,7 +11,7 @@ A pasted `carrier://` link works in the address field.
 ## The shell
 
 `Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Servers and Settings, each with its own navigation stack, and the system's tab bar is not drawn (each tab says `toolbarVisibility(.hidden, for: .tabBar)`).
-The native bar cannot be icon-only with a round button apart from its group (iOS 26 separates only the search tab), so `FloatingTabBar` is drawn: a `GlassEffectContainer` with one glass capsule of four icons (Sessions, Projects, Servers, Settings; VoiceOver has their words) and, beside it, a round accent glass button.
+The native bar cannot be icon-only with a round button apart from its group (iOS 26 separates only the search tab), so `FloatingTabBar` is drawn: a `GlassEffectContainer` with one glass capsule of four icons (Sessions, Projects, Servers, Settings; VoiceOver has their words) and, beside it, a round accent glass button, both 48 pt high with 22 pt icons (the tabs are over the 44 pt of a touch target).
 The selected icon has a soft capsule behind it.
 Sessions carries the orange count of the sessions that need the person (`SessionsList.waiting`), and Servers an amber dot while any server does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab.
 The round button is New session on Sessions, Projects and Settings, and Add server (the server icon with a +) on Servers, where it opens `AddServerView` as a full cover.

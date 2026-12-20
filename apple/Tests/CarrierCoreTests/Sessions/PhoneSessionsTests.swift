@@ -3,7 +3,7 @@ import Testing
 
 @testable import CarrierCore
 
-// The phone's list as plain values: the groups, the pill of a row, the filter's one choice, the Snoozed and Archive pages and the last searches.
+// The phone's list as plain values: the pill of a row, what the filter says, the Snoozed and Archive pages and the last searches.
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 private var utc: Calendar {
@@ -24,44 +24,16 @@ private func row(
     return made
 }
 
-private func ids(_ groups: [PhoneGroup]) -> [[String]] { groups.map { $0.rows.map(\.id) } }
-
-@Test func theGroupsAreInOneFixedOrderNewestFirstWithEmptyOnesLeftOut() {
-    let rows = [
-        row("early", ago: 900), row("work-old", state: .working, ago: 600), row("work-new", state: .working, ago: 30), row("need", state: .waiting), row("read", unread: true),
-        row("pin", state: .waiting, pinned: true), row("snoozed", snoozed: 3600), row("archived", archived: true),
-    ]
-    let groups = phoneGroups(rows)
-    #expect(groups.map(\.kind) == [.pinned, .needsYou, .working, .unread, .earlier])
-    #expect(ids(groups) == [["pin"], ["need"], ["work-new", "work-old"], ["read"], ["early"]], "a pinned session is only in Pinned; snoozed and archived are not listed")
-    #expect(phoneGroups([row("early")]).map(\.kind) == [.earlier])
-    #expect(phoneGroups([]).isEmpty)
-}
-
-@Test func aSleepingSessionAndTheLastRowOfAServerThatDoesNotAnswerWaitInEarlier() {
-    let groups = phoneGroups([row("asleep", asleep: true), row("stale", state: .waiting, stale: true)])
-    #expect(groups.map(\.kind) == [.earlier] && groups[0].rows.count == 2)
-}
-
-@Test func theFilterNarrowsTheGroupsAndTheMenuPicksOneValueOfEachKind() {
-    var filter = SessionFilter()
-    filter.choose(status: .working)
-    #expect(ids(phoneGroups([row("w", state: .working), row("i")], filter: filter)) == [["w"]])
-    filter.choose(status: nil)
-    filter.choose(server: "b")
-    filter.choose(server: "a")
-    #expect(filter.hosts == ["a"] && filter.server == "a" && filter.count == 1, "choosing replaces the last choice, it does not add")
-    filter.choose(server: nil)
-    #expect(filter.count == 0 && filter.summary(hosts: []) == nil)
-}
-
 @Test func theFilterSaysWhatItKeepsInTheLineUnderTheTitle() {
     let studio = HostLabel(id: "a", name: "Mac Studio")
     var filter = SessionFilter()
-    filter.choose(server: "a")
+    #expect(filter.summary(hosts: [studio]) == nil)
+    filter.hosts = ["a"]
     #expect(filter.summary(hosts: [studio]) == "Mac Studio only")
-    filter.choose(status: .needsYou)
+    filter.statuses = [.needsYou]
     #expect(filter.summary(hosts: [studio]) == "Mac Studio · Needs you only")
+    filter.statuses = [.working, .needsYou]
+    #expect(filter.summary(hosts: [studio]) == "Mac Studio · Needs you · Working only", "several of a kind, in the Mac's order")
 }
 
 @Test func thePillSaysNeedsYouWorkingDoneOrTheAge() {

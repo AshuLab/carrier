@@ -16,8 +16,8 @@ public struct SessionQuestion: Identifiable {
 @MainActor @Observable public final class SessionsList {
     /// The sessions as the sidebar's rules list them, for the filter, the search and the sort in force.
     public private(set) var sidebar = SidebarSessions()
-    /// The list the phone draws: grouped by state, the filter applied, never by server or project.
-    public private(set) var groups: [PhoneGroup] = []
+    /// The list the phone draws: the Mac's groups (`sessionGroups`) in `sort`, Pinned first, the filter applied.
+    public private(set) var groups: [SessionGroup] = []
     /// What a search finds: every session that matches, archived and snoozed ones too, in one group; empty while nothing is searched.
     public private(set) var found = SessionsPage(subtitle: "", groups: [], emptyState: nil)
     /// Every session of the servers that are not hidden and answered, with the marks it carries and what the person just did to them.
@@ -142,8 +142,14 @@ public struct SessionQuestion: Identifiable {
 
     // MARK: - What the person keeps
 
-    /// The sort in force: the person's, or By host with more than one server.
-    public var sort: SessionSort { store.effectiveSessionSort(hostCount: hosts.count) }
+    /// The sort in force: the person's, or By state, which the phone starts with; By server needs more than one server.
+    public var sort: SessionSort {
+        guard let chosen = store.sessionSortChoice, chosen != .host || hosts.count > 1 else { return .status }
+        return chosen
+    }
+
+    /// The sorts the menu offers, By state first: By server only with more than one server.
+    public var sorts: [SessionSort] { [.status, .workspace, .age] + offeredSessionSorts(hostCount: hosts.count).filter { $0 == .host } }
 
     public func setSort(_ sort: SessionSort) {
         store.sessionSort = sort
@@ -355,7 +361,7 @@ public struct SessionQuestion: Identifiable {
         waiting = Sessions(rows: visible, hosts: hosts).waiting
         snoozedCount = CarrierCore.snoozedCount(visible)
         archivedCount = CarrierCore.archivedCount(visible)
-        groups = phoneGroups(visible, filter: filter)
+        groups = sessionGroups(visible.filter(filter.matches), by: sort, hosts: hosts, now: now)
         sidebar = sidebarSessions(rows, hosts: hosts, by: sort, query: query, filter: filter, folded: folded, hidden: hidden, now: now)
         let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         found = searching ? sessionsPage(visible, by: sort, query: query, filter: filter, hosts: hosts, now: now) : SessionsPage(subtitle: "", groups: [], emptyState: nil)

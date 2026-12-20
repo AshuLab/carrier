@@ -1,50 +1,7 @@
 import Foundation
 
-// The iPhone's Sessions tab as plain values: one flat list grouped by state, the pill at the right of a row, the one-choice filter of its menu, the Snoozed and Archive pages and the last searches.
+// The iPhone's Sessions tab as plain values: the Mac's groups (`sessionGroups`), the pill at the right of a row, what the filter says under the title, the Snoozed and Archive pages and the last searches.
 // The Mac's sidebar keeps its own orders (`sidebarSessions`); nothing here changes them.
-
-/// The groups of the phone's list, in the order they are drawn.
-public enum PhoneGroupKind: CaseIterable, Hashable {
-    case pinned, needsYou, working, unread, earlier
-
-    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch self {
-        case .pinned: Copy.sessionGroupPinned(bundle: bundle, locale: locale)
-        case .needsYou: Copy.sessionStatusNeedsYou(bundle: bundle, locale: locale)
-        case .working: Copy.sessionStatusWorking(bundle: bundle, locale: locale)
-        case .unread: Copy.sessionStatusUnread(bundle: bundle, locale: locale)
-        case .earlier: Copy.sessionGroupEarlier(bundle: bundle, locale: locale)
-        }
-    }
-}
-
-public struct PhoneGroup: Equatable, Identifiable {
-    public var kind: PhoneGroupKind
-    /// Newest first.
-    public var rows: [SessionRow]
-    public var id: PhoneGroupKind { kind }
-    public var count: Int { rows.count }
-}
-
-/// The list grouped by state: Pinned (a pinned session is only there, whatever its state), Needs you, Working, Unread (finished, not opened) and Earlier (the rest), each newest first, empty groups left out.
-/// Archived and snoozed rows are not listed, and `filter` narrows what is. The last row of a server that does not answer is no news of the moment, so it waits in Earlier.
-public func phoneGroups(_ rows: [SessionRow], filter: SessionFilter = SessionFilter()) -> [PhoneGroup] {
-    let listed = rows.filter(\.listed).filter(filter.matches)
-    func kind(_ row: SessionRow) -> PhoneGroupKind {
-        if row.pinned { return .pinned }
-        if row.stale { return .earlier }
-        return switch row.status {
-        case .needsYou: .needsYou
-        case .working: .working
-        case .unread: .unread
-        case .idle, .asleep: .earlier
-        }
-    }
-    return PhoneGroupKind.allCases.compactMap { group in
-        let mine = listed.filter { kind($0) == group }.sorted { $0.sortedAt > $1.sortedAt }
-        return mine.isEmpty ? nil : PhoneGroup(kind: group, rows: mine)
-    }
-}
 
 // MARK: the pill
 
@@ -82,15 +39,6 @@ public func sessionPill(_ row: SessionRow, now: Date, calendar: Calendar = .curr
 // MARK: the filter
 
 extension SessionFilter {
-    /// The phone's menu picks one value of each kind, or all of it (nil).
-    public var server: String? { hosts.first }
-    public var agent: String? { agents.first }
-    public var status: SessionStatus? { statuses.first }
-
-    public mutating func choose(server: String?) { hosts = server.map { [$0] } ?? [] }
-    public mutating func choose(agent: String?) { agents = agent.map { [$0] } ?? [] }
-    public mutating func choose(status: SessionStatus?) { statuses = status.map { [$0] } ?? [] }
-
     /// What the line under the title says while a filter is on: "Mac Studio only", "Mac Studio · Claude only"; nil with none.
     public func summary(hosts known: [HostLabel], bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         let parts = known.filter { hosts.contains($0.id) }.map(\.name) + agents.sorted() + SessionFilter.offeredStatuses.filter(statuses.contains).map { $0.title(bundle: bundle, locale: locale) }

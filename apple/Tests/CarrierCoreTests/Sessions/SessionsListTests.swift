@@ -129,6 +129,8 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
             studioId: [row("s1", host: studioId, pinned: true), row("s2", host: studioId), row("s3", host: studioId, snoozed: true), row("s4", host: studioId, archived: true)],
             boxId: [row("b1", host: boxId, minutesAgo: 3, pinned: true), row("b2", host: boxId, workspace: "web")],
         ])
+    #expect(rig.list.sort == .status, "the phone starts by state, with several servers too")
+    rig.list.setSort(.host)
     #expect(rig.list.sort == .host)
     #expect(titles(rig.list.sidebar.pinned) == ["s1", "b1"], "the pinned of every server in one group, newest first")
     #expect(rig.list.sidebar.hosts.map(\.host.id) == [studioId, boxId])
@@ -142,6 +144,7 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     rig.answer(
         [studio, label(boxId, "build-box", .notAnswering)],
         [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId, stale: true), row("b2", host: boxId, state: .waiting, stale: true)]])
+    rig.list.setSort(.host)
     let section = rig.list.sidebar.hosts.first { $0.host.id == boxId }
     #expect(section?.rows.map(\.id).sorted() == ["b1", "b2"] && section?.rows.allSatisfy(\.stale) == true)
     #expect(section?.host.notAnswering == true && section?.attention == false, "what a server that does not answer last said is no news")
@@ -158,6 +161,7 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
             boxId: [row("b1", host: boxId, agent: "codex", state: .waiting), row("b2", host: boxId)],
             homeId: [row("h1", host: homeId, state: .working)],
         ])
+    rig.list.setSort(.host)
     rig.list.filter = SessionFilter(statuses: [.needsYou])
     #expect(rig.list.sidebar.rows.map(\.id).sorted() == ["b1", "s1"])
     rig.list.filter = SessionFilter(statuses: [.needsYou], agents: ["codex"])
@@ -206,6 +210,7 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     let rig = Rig()
     defer { rig.clean() }
     rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: [row("b1", host: boxId)]])
+    rig.list.setSort(.host)
     rig.list.hide(boxId)
     #expect(rig.list.sidebar.hosts.map(\.host.id) == [studioId] && rig.list.sidebar.hidden.map(\.id) == [boxId])
     rig.list.show(host: boxId)
@@ -218,8 +223,12 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     let rig = Rig([studioId])
     defer { rig.clean() }
     rig.answer([studio], [studioId: [row("s1", host: studioId), row("s2", host: studioId, workspace: "web")]])
-    #expect(rig.list.sort == .workspace && rig.list.sidebar.hosts.isEmpty)
+    #expect(rig.list.sort == .status && rig.list.sidebar.hosts.isEmpty && rig.list.sorts == [.status, .workspace, .age])
+    #expect(rig.list.groups.map(\.title) == ["Idle"])
+    rig.list.setSort(.workspace)
     #expect(rig.list.sidebar.groups.map(\.title).sorted() == ["carrier", "web"])
+    rig.list.setSort(.host)
+    #expect(rig.list.sort == .status, "a stored By server means nothing with one server")
 }
 
 // MARK: what the person does to a row
@@ -522,21 +531,45 @@ private func hostLabel(_ id: String, _ status: HostStatus, hidden: Bool = false,
 
 // MARK: the phone's list: one list by state, with the tab's number and the last searches
 
-@MainActor @Test func theListIsOneFlatListByStateAcrossServersWithTheNumberTheTabShows() {
+@MainActor @Test func theListFollowsTheMacsGroupsWithWorkingLastAndTheFilterTicksSeveralAtOnce() {
     let rig = Rig()
     defer { rig.clean() }
     rig.answer(
         [studio, box],
         [
             studioId: [row("s1", host: studioId, state: .waiting, pinned: true), row("s2", host: studioId, state: .waiting), row("s3", host: studioId, state: .working)],
-            boxId: [row("b1", host: boxId, state: .waiting, minutesAgo: 5), row("b2", host: boxId, seenAgo: 0), row("b3", host: boxId, snoozed: true)],
+            boxId: [row("b1", host: boxId, state: .waiting, minutesAgo: 5), row("b2", host: boxId, agent: "codex", seenAgo: 0), row("b3", host: boxId, snoozed: true), row("b4", host: boxId, minutesAgo: 1, seenAgo: 5)],
         ])
-    #expect(rig.list.groups.map(\.kind) == [.pinned, .needsYou, .working, .earlier])
-    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["s1"], ["s2", "b1"], ["s3"], ["b2"]], "no server or project headers, newest first, a pinned one only in Pinned")
+    #expect(rig.list.groups.map(\.title) == ["Pinned", "Needs you", "Unread", "Idle", "Working"])
+    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["s1"], ["s2", "b1"], ["b4"], ["b2"], ["s3"]], "no server or project headers, newest first, a pinned one only in Pinned, snoozed ones not listed")
     #expect(rig.list.needsYouCount == 3)
-    rig.list.filter.choose(server: boxId)
-    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["b1"], ["b2"]])
+    rig.list.filter = SessionFilter(hosts: [boxId])
+    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["b1"], ["b4"], ["b2"]])
     #expect(rig.list.subtitle == "build-box only")
+    rig.list.filter = SessionFilter(statuses: [.needsYou, .working])
+    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["s1"], ["s2", "b1"], ["s3"]], "several states at once")
+    rig.list.filter = SessionFilter(agents: ["codex"])
+    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["b2"]])
+}
+
+@MainActor @Test func theSortChoosesTheGroupsAndByServerIsOfferedOnlyWithSeveralServers() {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.answer(
+        [studio, box],
+        [
+            studioId: [row("s1", host: studioId, workspace: "web", pinned: true), row("s2", host: studioId, workspace: "web", minutesAgo: 3)],
+            boxId: [row("b1", host: boxId, workspace: "api", minutesAgo: 2), row("b2", host: boxId, workspace: "api", minutesAgo: 60 * 30)],
+        ])
+    #expect(rig.list.sorts == [.status, .workspace, .age, .host])
+    rig.list.setSort(.workspace)
+    #expect(rig.list.groups.map(\.title) == ["Pinned", "api", "web"])
+    rig.list.setSort(.age)
+    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["s1"], ["b1", "s2"], ["b2"]])
+    rig.list.setSort(.host)
+    #expect(rig.list.groups.map(\.title) == ["Pinned", "Mac Studio", "build-box"])
+    rig.list.filter = SessionFilter(hosts: [boxId])
+    #expect(rig.list.groups.map { $0.rows.map(\.id) } == [["b1", "b2"]], "a filter narrows the groups")
 }
 
 @MainActor @Test func theLastSearchesAreKeptWhenSentAndCleared() {

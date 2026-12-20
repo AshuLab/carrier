@@ -46643,40 +46643,6 @@
         }
       }
     },
-    "phoneFilterClear": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Limpiar"
-          }
-        }
-      }
-    },
-    "phoneFilterDone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo"
-          }
-        }
-      }
-    },
     "phoneFilterOnly %@": {
       "extractionState": "manual",
       "localizations": {
@@ -46707,23 +46673,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Servidor"
-          }
-        }
-      }
-    },
-    "phoneFilterState": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "State"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estado"
           }
         }
       }
@@ -49372,19 +49321,19 @@
         }
       }
     },
-    "phoneSortFilterTitle": {
+    "phoneSortByServer": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sort and filter"
+            "value": "By server"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordenar y filtrar"
+            "value": "Por servidor"
           }
         }
       }
@@ -71257,23 +71206,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "sessionGroupEarlier": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earlier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anteriores"
           }
         }
       }

@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Sessions tab: the sessions of every server as one list grouped by state (`SessionsList.groups`: Pinned, Needs you, Working, Unread, Earlier), with the filter and the search in the top bar, and Snoozed and Archive in a card at the foot.
+/// The Sessions tab: the sessions of every server as one list grouped as the Mac does (`SessionsList.groups`: Pinned, then by state, workspace, age or server), with the one sort and filter button and the search in the top bar, and Snoozed and Archive in a card at the foot.
 /// A swipe pins, snoozes and archives on the session's server, and a long press opens its menu. The shell owns the list (the tab's badge and the Projects tab read it too) and what lives outside the tab: a server's page and a new session.
 /// The list is a native `List`, so it reuses its rows while it scrolls however many sessions there are, and nothing here polls: what changes comes from the servers' change notices.
 struct SessionsScreen: View {
@@ -20,7 +20,7 @@ struct SessionsScreen: View {
     @State private var roomHeight: CGFloat = 0
 
     /// What the shell's floating bar covers at the bottom of the screen.
-    private static let barInset: CGFloat = 70
+    private static let barInset: CGFloat = 76
 
     init(servers: PhoneServers, list: SessionsList) {
         self.servers = servers
@@ -183,7 +183,7 @@ struct SessionsScreen: View {
             Section {
                 rows(group.rows, now: now)
             } header: {
-                header(Self.icon(group.kind), group.kind.title(), count: group.count)
+                header(group.title, count: group.rows.count)
             }
         }
         if list.sidebar.hidden.isEmpty == false {
@@ -199,19 +199,8 @@ struct SessionsScreen: View {
         }
     }
 
-    private static func icon(_ kind: PhoneGroupKind) -> AppIcon {
-        switch kind {
-        case .pinned: .pin
-        case .needsYou: .hand
-        case .working: .activity
-        case .unread: .checkCircle
-        case .earlier: .history
-        }
-    }
-
-    private func header(_ icon: AppIcon?, _ title: String, count: Int) -> some View {
-        HStack(spacing: Tokens.Space.s6) {
-            if let icon { Glyph(icon, size: 12) }
+    private func header(_ title: String, count: Int) -> some View {
+        HStack {
             Text(title)
             Spacer()
             Text("\(count)").monospacedDigit()
@@ -258,7 +247,7 @@ struct SessionsScreen: View {
             Section {
                 rows(group.rows, now: now, tag: true)
             } header: {
-                header(nil, group.title, count: group.rows.count)
+                header(group.title, count: group.rows.count)
             }
         }
     }

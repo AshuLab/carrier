@@ -19001,22 +19001,6 @@ public enum Copy {
         String(localized: "phoneNotKeptTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneSortFilterTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneSortFilterTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneFilterClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneFilterClear", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneFilterDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneFilterDone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneFilterState(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneFilterState", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneHostViewServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneHostViewServer", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19617,16 +19601,16 @@ public enum Copy {
         String(localized: "phoneLockReasonTurnOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionGroupEarlier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionGroupEarlier", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func archiveGroupThisWeek(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "archiveGroupThisWeek", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneFilterServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneFilterServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSortByServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSortByServer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneFilterAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {

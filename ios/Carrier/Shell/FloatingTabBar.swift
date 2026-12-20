@@ -14,7 +14,7 @@ struct FloatingTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the bar's height is: what a scroll view under it keeps free is this and the gap around it.
-    static let height: CGFloat = 42
+    static let height: CGFloat = 48
     private static let gap: CGFloat = 10
 
     var body: some View {
@@ -37,9 +37,9 @@ struct FloatingTabBar: View {
         return Button {
             withSmooth { selected = tab }
         } label: {
-            Glyph(tab.icon, size: 19)
+            Glyph(tab.icon, size: 22)
                 .foregroundStyle(on ? Color.accentColor : Color.primary.opacity(0.7))
-                .frame(width: 58, height: 34)
+                .frame(width: 58, height: 40)
                 .background {
                     if on { Capsule().fill(Color.primary.opacity(0.1)).matchedGeometryEffect(id: "selected", in: selection) }
                 }
@@ -67,12 +67,12 @@ struct FloatingTabBar: View {
         return Button(action: adding ? addServer : newSession) {
             ZStack {
                 if adding {
-                    Glyph(.server, size: 19).overlay(alignment: .bottomTrailing) {
-                        Glyph(.plus, size: 9, bold: true).padding(1.5).background(Circle().fill(Color.accentColor)).offset(x: 5, y: 4)
+                    Glyph(.server, size: 22).overlay(alignment: .bottomTrailing) {
+                        Glyph(.plus, size: 10, bold: true).padding(1.5).background(Circle().fill(Color.accentColor)).offset(x: 5, y: 4)
                     }
                     .moving(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
-                    Glyph(.plus, size: 20, bold: true).moving(.scale(scale: 0.6).combined(with: .opacity))
+                    Glyph(.plus, size: 22, bold: true).moving(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
             .foregroundStyle(.white)

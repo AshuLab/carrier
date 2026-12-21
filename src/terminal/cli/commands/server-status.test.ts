@@ -58,6 +58,14 @@ test('a server that is not running says how to start it, and what the login job 
   expect(withJob).not.toContain('install [--listen');
 });
 
+test('the devices and the blocked ones are listed, also while the server does not run', () => {
+  const device = { dnsName: null, address: null, os: null, token: false };
+  const facts = { ...base, devices: [{ ...device, id: 'n1', name: 'phone', connectedAt: base.now - 60_000, lastSeenAt: base.now }, { ...device, id: 'n2', name: 'mini', connectedAt: null, lastSeenAt: base.now - 3_600_000 }, { ...device, id: 'tunnel', name: '', connectedAt: base.now, lastSeenAt: base.now }], blocked: [{ name: 'old mac' }] };
+  const text = serverStatusLines(facts).join('\n');
+  expect(text).toContain('Devices:    phone, connected for 1m 0s\n              mini, seen 1h 0m ago\n              SSH tunnel, connected for 0s\n  Blocked:    old mac');
+  expect(serverStatusLines({ ...facts, running: undefined }).join('\n')).toContain('Blocked:    old mac');
+});
+
 test('Tailscale is said in words for each state', () => {
   const words = (tailscale: ServerFacts['tailscale']) => serverStatusLines({ ...base, tailscale }).join('\n');
   expect(words({ installed: false })).toContain('not installed (another device needs the token');

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
+import type { RemoteDevice } from '../access/tailscale.ts';
 import { startGateway, type ServiceSockets } from './gateway.ts';
 
 let dir: string;
@@ -59,8 +60,11 @@ async function fakeService(name: keyof ServiceSockets) {
   return received;
 }
 
-async function gateway(heartbeatMs?: number, start?: Parameters<typeof startGateway>[0]['start'], identity?: Parameters<typeof startGateway>[0]['identity']) {
-  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, start, identity, sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
+type Options = Parameters<typeof startGateway>[0];
+const phone: RemoteDevice = { id: 'nPhone', name: 'iphone-13-pro', dnsName: null, address: '100.64.0.9', os: 'iOS', own: true };
+
+async function gateway(heartbeatMs?: number, start?: Options['start'], access: Partial<Pick<Options, 'token' | 'device' | 'blocked' | 'connected'>> = {}) {
+  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token: () => token, serverId, version: '9.9.9', heartbeatMs, start, ...access, sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
   closers.push(g.close);
   return g;
 }
@@ -130,7 +134,7 @@ test('a device the identity check lets in needs no token, on /info and on an upg
   await fakeService('sessions');
   const asked: Array<string | undefined> = [];
   let own = true;
-  const g = await gateway(undefined, undefined, async (remote) => { asked.push(remote); return own; });
+  const g = await gateway(undefined, undefined, { device: async (remote) => { asked.push(remote); return { ...phone, own }; } });
   expect((await get(g.port, '/info', {})).status).toBe(200);
   const c = open(g.port, '/sessions', {});
   await c.opened;
@@ -143,14 +147,14 @@ test('a device the identity check lets in needs no token, on /info and on an upg
   expect(await open(g.port, '/sessions', bearer('b'.repeat(64))).refused).toBe(401);
 });
 
-test('the token is enough and the identity is not asked; a browser is refused even when the identity would let it in', async () => {
+test('the token is enough for a client that is no device; a browser is refused before anything is asked, even from an own device', async () => {
   await fakeService('sessions');
   let asked = 0;
-  const g = await gateway(undefined, undefined, async () => { asked += 1; return true; });
+  const g = await gateway(undefined, undefined, { device: async () => { asked += 1; return asked === 1 ? undefined : phone; } });
   expect((await get(g.port, '/info', bearer())).status).toBe(200);
-  expect(asked).toBe(0);
+  expect(asked).toBe(1);
   expect((await get(g.port, '/info', { Origin: 'http://evil.example' })).status).toBe(403);
-  expect(asked).toBe(0);
+  expect(asked).toBe(1);
 });
 
 test('a service that is not in the list is a 404, and nothing reaches the services', async () => {
@@ -222,4 +226,63 @@ test('a service that cannot be started is still a 503, and a service with no way
   const failing = await gateway(undefined, { sessions: async () => { throw new Error('no node'); } });
   expect(await open(failing.port, '/sessions').refused).toBe(503);
   expect(await open(failing.port, '/engine').refused).toBe(503);
+});
+
+test('a blocked device is a 403 on /info and on an upgrade, even with the token, and is not noted as connected', async () => {
+  await fakeService('sessions');
+  let noted = 0;
+  const g = await gateway(undefined, undefined, { device: async () => phone, blocked: (device) => device.id === phone.id, connected: () => { noted += 1; return () => {}; } });
+  expect(await get(g.port, '/info', bearer())).toEqual({ status: 403, body: '' });
+  expect(await open(g.port, '/sessions', {}).refused).toBe(403);
+  expect(await open(g.port, '/sessions').refused).toBe(403);
+  expect(noted).toBe(0);
+});
+
+test('a device blocked while it is connected is ended with its side of the service, and noted as gone once', async () => {
+  const received = await fakeService('sessions');
+  let isBlocked = false;
+  let gone = 0;
+  const g = await gateway(undefined, undefined, { device: async () => phone, blocked: () => isBlocked, connected: () => () => void (gone += 1) });
+  const c = open(g.port, '/sessions', {});
+  await c.next();
+  g.recheck();
+  c.client.send('still in');
+  expect(await c.next()).toEqual({ echo: 'still in' });
+  isBlocked = true;
+  g.recheck();
+  expect(gone).toBe(1);
+  c.client.send('too late');
+  expect(await c.closedWith).toBe(1008);
+  expect(received).toEqual(['still in']);
+  expect(gone).toBe(1);
+});
+
+test('a new token ends who came in with the old one, and leaves the own devices in', async () => {
+  await fakeService('sessions');
+  let current = token;
+  let device: RemoteDevice | undefined;
+  const g = await gateway(undefined, undefined, { token: () => current, device: async () => device });
+  const tunnel = open(g.port, '/sessions');
+  await tunnel.next();
+  device = { ...phone, id: 'nGuest', own: false };
+  const guest = open(g.port, '/sessions');
+  await guest.next();
+  device = phone;
+  const own = open(g.port, '/sessions'); // it kept a token it does not need
+  await own.next();
+  current = 'c'.repeat(64);
+  g.recheck();
+  expect(await tunnel.closedWith).toBe(1008);
+  expect(await guest.closedWith).toBe(1008);
+  own.client.send('here');
+  expect(await own.next()).toEqual({ echo: 'here' });
+  device = undefined;
+  expect(await open(g.port, '/sessions').refused).toBe(401);
+  expect((await get(g.port, '/info', bearer(current))).status).toBe(200);
+});
+
+test('a device blocked while its service was starting does not get in', async () => {
+  let isBlocked = false;
+  const g = await gateway(undefined, { sessions: async () => { await fakeService('sessions'); isBlocked = true; } }, { device: async () => phone, blocked: () => isBlocked });
+  expect(await open(g.port, '/sessions', {}).refused).toBe(403);
 });

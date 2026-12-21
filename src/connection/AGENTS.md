@@ -25,7 +25,7 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 
 - `gateway.ts`: the HTTP server (`GET /info`), the upgrade to a WebSocket, and the join of a WebSocket to a socket with its heartbeat and backpressure. `serviceNames` is what a client can ask for (an allowlist: the name picks a socket path, never builds one).
 
-- Authentication comes before everything else, so a wrong token is a 401 whatever the path says, and an unknown path tells nothing to a client without the token. The token is not the only way in: the `identity` option lets in a connection from the owner's own Tailscale device (`ownDeviceCheck` in `access/tailscale.ts`: a tailnet address, untagged, same user as this machine's Tailscale, asked of `tailscale whois`, kept 30 s). A loopback or tunnelled client, or one from this machine's own address, never passes it: it takes the token.
+- Authentication comes before everything else, so a wrong token is a 401 whatever the path says, and an unknown path tells nothing to a client without the token. The token is not the only way in: the `device` option says which device a connection is, and the owner's own Tailscale device gets in without it (`deviceLookup` in `access/tailscale.ts`: a tailnet address, untagged, same user as this machine's Tailscale, asked of `tailscale whois`, kept 30 s). A loopback or tunnelled client, or one from this machine's own address, never passes it: it takes the token.
 - A request with an `Origin` is a browser and is refused: a page must never be able to drive this machine.
 - A new service is a name in `serviceNames` and a socket path in `ServiceSockets`; nothing else in the gateway knows what a service says.
 - The gateway does not read a connection's requests, so authorization per request is not its job: a token is full control of the machine.
@@ -35,7 +35,8 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 
 - `address.ts`: `--listen`: loopback or Tailscale (100.64.0.0/10) only.
 - `listen.ts` (`--listen tailscale` waits for Tailscale and resolves to its address) and `launchd.ts` (the login job of `carrier server install`: `RunAtLoad`, `KeepAlive` only after a crash, so `server stop` stays stopped; it can say where the job listens and which process launchd runs for it).
-- `identity.ts`: the token and the server id, created once, mode 0600; a file that holds something else is an error, never overwritten.
+- `identity.ts`: the token and the server id, created once, mode 0600; a file that holds something else is an error, never overwritten, except by `renewServerToken`, on the person's word.
+- `devices.ts`: who connected and when, and the blocked devices ([0109](../../docs/adr/server/0109-a-device-is-blocked-by-a-list-on-the-servers-machine-and-the-token-can-be-renewed.md)). Each file has one writer (the running server, or a command of this machine), and no request of the remote connection may read or change either.
 
 Rules for all of it:
 

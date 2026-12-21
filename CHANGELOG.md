@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `carrier server status` lists the devices that use the server of this Mac and the ones seen in the last seven days, `carrier server block <device>` and `allow <device>` keep one out or let it back, and `carrier server new-token` replaces the access token.
+
 ## [0.38.0] - 2026-12-20
 
 Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts faster and uses less memory.

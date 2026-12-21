@@ -70,12 +70,17 @@ test('every role the table asks takes its flags, and a slot added to the table a
   expect(parseCli(['init', '--lead-reviewer-effort', 'high', '--lead-reviewer-persona-prompt', 'p'])).toMatchObject({ ok: true, flags: { 'lead-reviewer-effort': 'high', 'lead-reviewer-persona-prompt': 'p' } });
 });
 
-test('carrier server takes start, stop, status, install, uninstall and logs, and nothing else', () => {
-  for (const action of ['start', 'stop', 'status', 'install', 'uninstall', 'logs']) expect(parseCli(['server', action])).toMatchObject({ ok: true, command: 'server', action });
+test('carrier server takes its actions, and block and allow with one device, and nothing else', () => {
+  for (const action of ['start', 'stop', 'status', 'install', 'uninstall', 'logs', 'new-token']) expect(parseCli(['server', action])).toMatchObject({ ok: true, command: 'server', action });
   expect(parseCli(['server', 'start', '--listen', '100.64.0.1:47770'])).toMatchObject({ ok: true, action: 'start', flags: { listen: '100.64.0.1:47770' } });
   expect(parseCli(['server', '--listen', '127.0.0.1:1'])).toMatchObject({ ok: true, command: 'server' });
   expect(parseCli(['server', 'install', '--listen', 'tailscale'])).toMatchObject({ ok: true, action: 'install', flags: { listen: 'tailscale' } });
   expect(parseCli(['server', 'logs', '-n', '20', '-f'])).toMatchObject({ ok: true, action: 'logs', flags: { lines: '20', follow: true } });
   expect(parseCli(['server'])).not.toHaveProperty('action');
+  for (const action of ['block', 'allow']) {
+    expect(parseCli(['server', action, 'my phone'])).toMatchObject({ ok: true, action, device: 'my phone' });
+    expect(parseCli(['server', action])).toMatchObject({ ok: false });
+    expect(parseCli(['server', action, 'a', 'b'])).toMatchObject({ ok: false });
+  }
   expect(parseCli(['server', 'restart'])).toMatchObject({ ok: false });
 });

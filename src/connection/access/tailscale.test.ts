@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest';
 import { networkInterfaces } from 'node:os';
-import { isTailnetAddress, ownDeviceCheck, parseTailscaleStatus, tailscaleInfo, tailscaleSelfUser, tailscaleWhois } from './tailscale.ts';
+import { deviceLookup, isTailnetAddress, parseTailscaleStatus, tailscaleInfo, tailscaleSelfUser, tailscaleWhois } from './tailscale.ts';
+
+/** Whether the lookup calls a connection the owner's own device. */
+const ownDeviceCheck = (options: Parameters<typeof deviceLookup>[0]) => {
+  const lookup = deviceLookup(options);
+  return async (remote: string | undefined) => (await lookup(remote))?.own === true;
+};
 
 const running = JSON.stringify({ BackendState: 'Running', Self: { TailscaleIPs: ['100.101.102.103', 'fd7a:115c:a1e0::1'], DNSName: 'mac-casa.tail1234.ts.net.' } });
 
@@ -24,8 +30,8 @@ test('a Tailscale that fails is installed and stopped', async () => {
 const whoisReply = (extra: object = {}) => JSON.stringify({ Node: { ID: 1, User: 7, Name: 'a.tail.ts.net.', Tags: null, ...extra }, UserProfile: { ID: 7, LoginName: 'me@example.com' } });
 
 test('whois says the user of a device and whether it has tags', async () => {
-  expect(await tailscaleWhois('100.102.50.69', async () => whoisReply())).toEqual({ user: 7, tagged: false });
-  expect(await tailscaleWhois('100.102.50.69', async () => whoisReply({ Tags: ['tag:server'] }))).toEqual({ user: 7, tagged: true });
+  expect(await tailscaleWhois('100.102.50.69', async () => whoisReply())).toMatchObject({ user: 7, tagged: false });
+  expect(await tailscaleWhois('100.102.50.69', async () => whoisReply({ Tags: ['tag:server'] }))).toMatchObject({ user: 7, tagged: true });
   expect(await tailscaleWhois('100.102.50.69', async () => { throw new Error('no such peer'); })).toBeUndefined();
   expect(await tailscaleWhois('100.102.50.69', async () => 'not json')).toBeUndefined();
 });
@@ -87,4 +93,16 @@ test('what Tailscale said is kept for 30 seconds, a refusal for 5', async () => 
   clock += 2_000;
   expect(await check('100.64.0.9')).toBe(true);
   expect(calls).toBe(3);
+});
+
+test('whois gives the stable id and the name of the machine in Tailscale, never the host name, with no control characters', async () => {
+  const reply = whoisReply({ StableID: 'nABC', ComputedName: 'iphone\u001b[31m-13-pro', Name: 'iphone-13-pro.tail1.ts.net.', Hostinfo: { OS: 'iOS', Hostname: 'localhost' } });
+  expect(await tailscaleWhois('100.102.50.69', async () => reply)).toEqual({ user: 7, tagged: false, id: 'nABC', name: 'iphone[31m-13-pro', dnsName: 'iphone-13-pro.tail1.ts.net', os: 'iOS' });
+  expect((await tailscaleWhois('100.102.50.69', async () => whoisReply({ Name: 'mini.tail1.ts.net.' })))?.name).toBe('mini');
+});
+
+test('a device Tailscale does not know goes by its address and is not an own one; a tunnel or a local client is no device', async () => {
+  const lookup = deviceLookup({ whois: async () => undefined, selfUser: async () => 7, own: () => [] });
+  expect(await lookup('::ffff:100.102.50.69')).toEqual({ id: '100.102.50.69', name: '100.102.50.69', dnsName: null, address: '100.102.50.69', os: null, own: false });
+  expect(await lookup('127.0.0.1')).toBeUndefined();
 });

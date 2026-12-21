@@ -56,10 +56,7 @@ struct ServerPage: View {
             .listSectionSpacing(Tokens.Space.s16)
             .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
         }
-        // no title in the bar: the name is the header's
-        .navigationTitle(record.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
+        .titleOnScroll(record.name)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { editing = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel(Copy.phoneEditHost())

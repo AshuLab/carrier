@@ -41,12 +41,14 @@ The filter is one native menu (`ProjectsFilterMenu`), the Sessions button's patt
 Recent activity is the order the new session's picker already gives (`projectList` by the latest session in the project's folder, over the server's active and archived sessions, the pinned first), so it is not computed again; Name and Most sessions re-sort inside each server.
 The search is the native toolbar one and matches name, repository, path and tag (`NewSessionPicker.query`).
 A tap opens the project's page (`ProjectPageScreen`), pushed over the tab, so the tab bar hides.
-The page is the Mac's own, read only: the top bar has the back button and, at the top right, a compact accent "+ New session" capsule that opens `NewSessionFlow` as a sheet already on the write screen of this project and its server (`starting:`, the picker skipped); a long name is cut in the header and never moves the buttons.
+The page is the Mac's own, read only: the top bar has the back button and, at the top right, a round New session button (the compose icon, as on a host's page) that opens `NewSessionFlow` as a sheet already on the write screen of this project and its server (`starting:`, the picker skipped); a long name is cut in the header and never moves the buttons.
+Once the header has scrolled under the bar, the bar says the name (`titleOnScroll`); a host's page does the same.
 Then the header (a 64 pt tile, the name, a dot for how the server stands, the server and the repository) and grouped lists: Location (the folder as monospaced text, and GitHub, which opens the repository), Sessions (one row, "Sessions of this project" with the count, pushing `SessionsByStatePage`: the project's sessions grouped by state as the Mac does, the snoozed ones last, `projectSessionGroups`, each opening its chat on the Projects stack), New sessions (Offer this project, Start with, and for a git project Work in and Base branch, each a value with no chevron and no switch, `ProjectNewSessionValues`) and, for a git project, Worktrees and disk (the total with when the server measured it, the colored bar, the main clone and Sessions, Epics and Other with what each holds and its size, `ProjectRefsModel.diskParts`).
 Its only request that changes anything is Check again, which asks the server to measure (`ProjectRefsModel.checkAgain`, as the Mac's); opening the page only reads the figures the server has.
 The data is `ProjectsModel` of the project's server, the same one the picker holds and follows (`NewSessionPicker.projectsModel(for:)`), so the phone has one for each server and no second model; the list stops following the servers' notices when the tab goes.
 Left for the Mac for now: Reveal in Finder, Actions, Clean up, Fleet watching, Remove from Carrier, the tag editor and every edit of a New sessions setting.
-Settings (`SettingsScreen`, "This iPhone") holds the Security group and nothing else; both tabs have an empty top bar.
+Settings (`SettingsScreen`) holds the Security group and nothing else; its title and search button are those of the other tabs, and a search that matches no word of the group says so.
+The Remote Hosts tab has an empty top bar.
 
 ## Remote Hosts
 
@@ -73,7 +75,7 @@ A hidden host's page shows its sessions and projects all the same (`SessionsList
 The Usage page (`HostUsagePage`) is Today (the last 24 hours), 7 or 30 days: estimated cost, tokens, turns, a bar chart, By model and By project, from its own `UsageStore`, so the page's Limits keep their query.
 The Network page (`HostNetworkPage`) says only what the phone knows: address, port, what it goes over (`HostNetwork`), how long `/info` took, how it signs in and the protocol; a long press copies a value.
 
-Edit host (`EditHostSheet`) is a sheet kept until Save (`RemoteHostDraft`, written with `ServerRegistry.update` as the Mac's sheet does): name, address, token (empty keeps the saved one, which is never shown), icon and color, Show in Sessions and Remove Remote Host (its token goes with it).
+Edit host (`EditHostSheet`) is a sheet kept until Save (`RemoteHostDraft`, written with `ServerRegistry.update` as the Mac's sheet does): name, address, token (empty keeps the saved one, which is never shown), Icon and color (the row shows the chosen tile), Show in Sessions and Remove Remote Host (its token goes with it).
 Save is off until something changed and while the address does not read, and Cancel asks before it drops a change.
 Show in Sessions off is `ServerRecord.hidden`, kept in `servers.json` on the device: the host stays connected and listed, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
 

@@ -22,3 +22,27 @@ extension View {
         return screenTitle(title).toolbar { ToolbarItem(placement: .topBarTrailing) { pill } }
     }
 }
+
+extension View {
+    /// The title of a pushed page whose own header says the name: nothing in the bar while that header shows, the name once it has scrolled under it. A long name is cut and never moves the bar's buttons.
+    func titleOnScroll(_ title: String) -> some View { modifier(TitleOnScroll(title: title)) }
+}
+
+private struct TitleOnScroll: ViewModifier {
+    let title: String
+    @State private var scrolled = false
+
+    func body(content: Content) -> some View {
+        content
+            // 48 pt: by then the name in the header has gone under the bar
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 48 } action: { _, now in withAnimation(.easeOut(duration: 0.2)) { scrolled = now } }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    // empty rather than invisible: VoiceOver would read the name a second time
+                    Text(scrolled ? title : "").font(.headline).lineLimit(1).contentTransition(.opacity)
+                }
+            }
+    }
+}

@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A project's page, pushed from the Projects list: the Mac's page in the phone's grouped lists (docs/macos/projects.md). A compact New session button at the top right, the header (tile, name, server and repository), then Location, Sessions, New sessions
+/// A project's page, pushed from the Projects list: the Mac's page in the phone's grouped lists (docs/macos/projects.md). A round New session button at the top right, the header (tile, name, server and repository), then Location, Sessions, New sessions
 /// and, for a git project, Worktrees and disk. It is read only in this version: the New sessions rows say their values and change nothing, and the only thing sent to the server is Check again, which asks it to measure.
 /// The data is the Mac's own model: the `ProjectsModel` of the project's server, the one the picker holds, and its `ProjectRefsModel` for the disk.
 struct ProjectPageScreen: View {
@@ -26,9 +26,7 @@ struct ProjectPageScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        // no title in the bar: the name is the header's, and a long one in the bar's own title squeezes the New session button to its icon
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
+        .titleOnScroll(project?.row.name ?? "")
     }
 
     private func page(_ project: PickerProject, _ model: ProjectsModel) -> some View {
@@ -60,7 +58,6 @@ struct ProjectPageScreen: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { newSessionButton(project) }
-                .sharedBackgroundVisibility(.hidden)
         }
         .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, starting: (project.host, row.path, nil)).themed() }
         // the figures the host has are read when the page opens, and again when its server comes back; nothing is measured until Check again asks
@@ -77,19 +74,11 @@ struct ProjectPageScreen: View {
 
     // MARK: - The top
 
-    /// The compact accent button at the top right, where the Sessions tab has its pill: it opens the new session on this project, with the picker skipped.
+    /// The round button at the top right, with a host page's compose icon: it opens the new session on this project, with the picker skipped.
     private func newSessionButton(_ project: PickerProject) -> some View {
-        Button { newSession = true } label: {
-            // an icon and a text of its own: a `Label` in a bar keeps only its icon
-            HStack(spacing: Tokens.Space.s4) {
-                Image(systemName: "plus").font(.system(size: 12, weight: .bold))
-                Text(Copy.phoneNewSessionTitle()).scaledFont(14, weight: .semibold).lineLimit(1)
-            }
-            .foregroundStyle(.white).padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
-            .background(Capsule().fill(Color.accentColor))
-        }
-        .buttonStyle(.plain)
-        .disabled(ProjectNewSession(row: project.row, hostDown: answers == false).isEnabled == false)
+        Button { newSession = true } label: { Image(systemName: "square.and.pencil") }
+            .accessibilityLabel(Copy.phoneNewSessionTitle())
+            .disabled(ProjectNewSession(row: project.row, hostDown: answers == false).isEnabled == false)
     }
 
     private func header(_ project: PickerProject) -> some View {

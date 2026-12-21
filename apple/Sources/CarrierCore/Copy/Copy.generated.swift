@@ -19769,8 +19769,8 @@ public enum Copy {
         String(localized: "phoneSettingsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneSettingsSubtitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneSettingsSubtitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneSettingsSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsSearch", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneProjectsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

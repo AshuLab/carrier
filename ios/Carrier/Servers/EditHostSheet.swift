@@ -100,11 +100,14 @@ struct EditHostSheet: View {
             NavigationLink {
                 ServerIconColorPicker(icon: $draft.icon, color: $draft.color)
             } label: {
-                labeled(Copy.phoneServerIcon()) {
-                    ServerGlyph(icon: draft.icon, size: 18).foregroundStyle(draft.color?.textColor ?? Color.secondary)
-                        .accessibilityLabel(draft.icon.title())
-                    Spacer(minLength: 0)
+                HStack(spacing: Tokens.Space.s10) {
+                    Text(Copy.phoneServerIconColor())
+                    Spacer(minLength: Tokens.Space.s8)
+                    ServerTile(icon: draft.icon, color: draft.color, size: .md)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Copy.phoneServerIconColor())
+                .accessibilityValue("\(draft.icon.title()), \(draft.color?.title() ?? Copy.phoneServerColorNone())")
             }
         } header: {
             header(Copy.phoneEditHostSection())

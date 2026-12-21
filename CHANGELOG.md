@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A remote host added with no name over Tailscale is called by its machine's name (`build-box`), not the whole `.ts.net` address, on the Mac and the iPhone.
 - Carrier for iPhone: Remote Hosts, a host's pages and Settings have the same background and rows as Sessions and Projects, the row lines start under the names, and a host's icon no longer pushes the Projects list down.
+- Carrier for iPhone: a host's and a project's page keep the name in the top bar once you scroll, a project's New session is a round button, Settings has the title and search of the other tabs, and Edit host shows the chosen icon and color on their row.
 - Carrier for iPhone, first run: welcome, connect your host and connected, with a splash where the Carrier mark flies in when the app starts from closed.
   Connect says whether Tailscale is on and has the steps for the desktop app and for a terminal (any Linux box); the scanner has a frame and a moving line; a token that is asked and a host that does not answer have their own screens; Connected shows what the host has.
   The steps "Before connecting" and Face ID are gone (Face ID stays in Settings), and the main buttons are 50 points high.

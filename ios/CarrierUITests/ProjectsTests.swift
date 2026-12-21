@@ -29,6 +29,9 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Sessions of this project"].exists)
         XCTAssertTrue(app.staticTexts["Offer this project"].exists)
         XCTAssertTrue(newSession.frame.maxY < app.frame.height / 4, "it is in the top bar")
+        XCTAssertFalse(app.navigationBars.staticTexts["carrier"].exists, "the header says the name")
+        app.swipeUp()
+        XCTAssertTrue(app.navigationBars.staticTexts["carrier"].waitForExistence(timeout: 5), "scrolled, the bar says it")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Mac Studio"].waitForExistence(timeout: 5), "back on the list")
     }

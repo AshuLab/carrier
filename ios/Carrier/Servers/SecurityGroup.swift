@@ -9,6 +9,12 @@ struct SecurityGroup: View {
     @AppStorage(Preference.lockRequire.name) private var required = Preference.lockRequire.defaultValue
     @AppStorage(Preference.lockDelay.name) private var delay = Preference.lockDelay.defaultValue
 
+    /// Whether a search of Settings keeps the group: nothing typed, or a word of what it says.
+    static func matches(_ query: String) -> Bool {
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty || [Copy.phoneSecurityTitle(), Copy.phoneLockRequire(), Copy.phoneLockAfter()].contains { $0.localizedStandardContains(words) }
+    }
+
     var body: some View {
         Section {
             Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, Copy.phoneLockRequire()) }
@@ -20,7 +26,8 @@ struct SecurityGroup: View {
             .pickerStyle(.menu)
             .disabled(required == false)
         } header: {
-            Label(Copy.phoneSecurityTitle(), icon: .lock, size: 12)
+            // as the group headers of the other lists
+            Text(Copy.phoneSecurityTitle()).scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
         } footer: {
             if lock.canAsk {
                 Text(Copy.phoneLockAfterNote())
@@ -34,7 +41,7 @@ struct SecurityGroup: View {
     private func row(_ icon: AppIcon, _ title: String) -> some View {
         HStack(spacing: Tokens.Space.s12) {
             OnboardingTile { Glyph(icon, size: 18) }
-            Text(title).scaledFont(17)
+            Text(title).scaledFont(15, weight: .medium)
         }
     }
 

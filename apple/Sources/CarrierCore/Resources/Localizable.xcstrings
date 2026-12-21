@@ -49695,19 +49695,19 @@
         }
       }
     },
-    "phoneSettingsSubtitle": {
+    "phoneSettingsSearch": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone"
+            "value": "Search settings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone"
+            "value": "Buscar ajustes"
           }
         }
       }

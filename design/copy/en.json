@@ -5123,7 +5123,7 @@
   "phoneAppVersion": "Carrier {version} ({build}) · iOS {os}",
   "phoneSecurityTitle": "Security",
   "phoneSettingsTitle": "Settings",
-  "phoneSettingsSubtitle": "This iPhone",
+  "phoneSettingsSearch": "Search settings",
   "phoneProjectsTitle": "Projects",
   "phoneProjectsSortRecent": "Recent activity",
   "phoneProjectsSortName": "Name",

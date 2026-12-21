@@ -76,14 +76,12 @@ struct AssemblingMark: View {
     }
 }
 
-/// The splash: the mark flies in at the middle and the name comes up under it.
+/// The splash: the mark flies in at the middle, alone.
 struct SplashContent: View {
     var body: some View {
-        VStack(spacing: Tokens.Space.s20) {
-            MarkSlot(screen: .splash, width: 250)
-            Text(verbatim: "CARRIER").font(.system(size: 22, weight: .bold)).kerning(6).rise(0, after: 0.8).accessibilityLabel(Text(verbatim: "Carrier"))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        MarkSlot(screen: .splash, width: 250)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityLabel(Copy.appName())
     }
 }
 

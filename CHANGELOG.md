@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone: the opening animation is the mark alone, with no name under it.
 - Carrier for iPhone: a theme colors the whole app, not only its accent: the pages, the rows, the chat and the message box.
   Carrier keeps the system's colors, and a light theme with a white window takes its sidebar color for the page so the rows stand out.
 - Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.

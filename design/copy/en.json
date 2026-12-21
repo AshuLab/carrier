@@ -5004,6 +5004,8 @@
   "phoneRefusalOk": "OK",
   "phoneNewSessionTitle": "New session",
   "phoneNewSessionRecent": "Recent",
+  "phoneNewSessionAll": "All projects",
+  "phoneNewSessionOther": "Other projects",
   "phoneNewSessionScratch": "Scratch session",
   "phoneNewSessionScratchLine": "No project",
   "phoneNewSessionScratchWriteTitle": "What shall we do?",

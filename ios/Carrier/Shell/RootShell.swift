@@ -12,7 +12,7 @@ struct RootShell: View {
     @State private var serversPath = NavigationPath()
     @State private var addingServer = false
     @State private var newSession = false
-    /// The projects of every server, which the Projects tab lists.
+    /// The projects of every server, which the Projects tab lists and New session opens with: read from launch, so the sheet does not fill in while it rises.
     @State private var picker: NewSessionPicker
     @Environment(AppLock.self) private var lock
     @Environment(\.pieceTheme) private var theme
@@ -57,9 +57,10 @@ struct RootShell: View {
                 .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)
         }
         .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession = true }))
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers).themed() }
+        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, sharing: picker).themed() }
         .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
         .task { list.start(following: .shared) }
+        .task(id: picker.answering) { await picker.refresh() }
         .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
     }
 

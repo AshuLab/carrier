@@ -8,14 +8,23 @@ struct ProjectPickerView: View {
     let picker: NewSessionPicker
     /// The color the person gave each server, by id.
     let colors: [String: HostColor]
+    /// The sheet is at its full height: every project is listed. At part of it, only the recent ones and a row that opens the rest.
+    @Binding var expanded: Bool
     let pick: (PickerProject) -> Void
     let scratch: (String) -> Void
     let close: () -> Void
+
+    @State private var searchPresented = false
 
     var body: some View {
         @Bindable var picker = picker
         let sections = picker.sections
         let searching = picker.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        let recent = searching ? [] : recentProjects(sections)
+        let listed = Set(recent.map(\.id))
+        let total = sections.reduce(0) { $0 + $1.projects.count }
+        // with nothing recent, or nothing past it, there is nothing to hold back
+        let collapsed = expanded == false && recent.isEmpty == false && total > recent.count
         List {
             if sections.isEmpty == false, sections.allSatisfy({ $0.answers == false }) {
                 Section {
@@ -25,28 +34,43 @@ struct ProjectPickerView: View {
             if searching == false, let host = picker.scratchHost(preferring: recentProjects(sections).first?.host) {
                 Section { scratchRow(host) }
             }
-            if searching == false, case let recent = recentProjects(sections), recent.isEmpty == false {
+            if recent.isEmpty == false {
                 Section {
-                    ForEach(recent) { project in row(project, host: project.hostName) }
+                    ForEach(recent) { project in row(project, host: sections.count > 1 ? project.hostName : nil) }
                 } header: {
-                    Label { Text(Copy.phoneNewSessionRecent()) } icon: { Glyph(.history, size: 12) }.sectionTitle()
+                    Text(Copy.phoneNewSessionRecent()).sectionTitle()
                 }
             }
-            ForEach(sections) { section in
-                Section {
-                    content(of: section)
-                } header: {
-                    header(of: section)
+            if collapsed {
+                Section { allRow(total) }
+            } else {
+                ForEach(sections) { section in
+                    let rest = section.projects.filter { listed.contains($0.id) == false }
+                    // a server whose projects are all above has no group of its own
+                    if section.loading || section.note != nil || rest.isEmpty == false || section.answers == false {
+                        Section {
+                            content(of: section, rest)
+                        } header: {
+                            if sections.count == 1, recent.isEmpty == false, section.note == nil, section.answers {
+                                Text(Copy.phoneNewSessionOther()).sectionTitle()
+                            } else {
+                                header(of: section, listing: rest.count)
+                            }
+                        }
+                    }
                 }
             }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
-        .smoothly(value: sections)
+        .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
         .navigationTitle(Copy.phoneNewSessionTitle())
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $picker.query, prompt: Copy.projectsSearch())
+        .searchable(text: $picker.query, isPresented: $searchPresented, placement: .toolbar, prompt: Copy.projectsSearch())
+        .searchToolbarBehavior(.minimize)
+        .onChange(of: searchPresented) { _, searching in if searching { expanded = true } }
         .toolbar {
+            DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: close) { Image(systemName: "xmark") }.accessibilityLabel(Copy.phoneServersClose())
             }
@@ -55,31 +79,48 @@ struct ProjectPickerView: View {
         .refreshable { await picker.refresh() }
     }
 
-    @ViewBuilder private func content(of section: PickerSection) -> some View {
+    private func allRow(_ total: Int) -> some View {
+        Button { expanded = true } label: {
+            HStack(spacing: Tokens.Space.s8) {
+                Text(Copy.phoneNewSessionAll()).scaledFont(15, weight: .medium).foregroundStyle(.primary)
+                Spacer(minLength: Tokens.Space.s4)
+                Text("\(total)").scaledFont(13).monospacedDigit().foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Copy.phoneNewSessionAll()), \(total)")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder private func content(of section: PickerSection, _ projects: [PickerProject]) -> some View {
         if section.loading {
             ForEach(0..<3, id: \.self) { SkeletonRow(variant: $0) }.accessibilityLabel(section.status)
         } else if let note = section.note {
             Text(note).scaledFont(14).foregroundStyle(.secondary)
         } else {
-            ForEach(section.projects) { row($0, host: nil) }
+            ForEach(projects) { row($0, host: nil) }
         }
     }
 
-    /// The server's name and icon with its state: a dot for how it stands, and "3 projects" or why it has none at the end.
-    private func header(of section: PickerSection) -> some View {
+    /// The server's icon and name with, at the end, how many projects the group lists or why it has none, as the Projects groups say theirs.
+    private func header(of section: PickerSection, listing count: Int) -> some View {
         let color = colors[section.id]
         return HStack(spacing: Tokens.Space.s8) {
-            HostGlyph(icon: section.icon, size: 18).foregroundStyle(color?.textColor ?? Color.secondary)
-                .overlay(alignment: .bottomTrailing) {
-                    Circle().fill(section.answers ? Color.sessionDone : Color(Tokens.Status.attention)).frame(width: Tokens.Space.s8, height: Tokens.Space.s8)
-                        .overlay(Circle().strokeBorder(Color(.systemGroupedBackground), lineWidth: 2)).offset(x: Tokens.Space.s3, y: Tokens.Space.s3)
-                }
-                .accessibilityHidden(true)
-            Text(section.name).scaledFont(15, weight: .bold).foregroundStyle(.primary).lineLimit(1)
+            HostGlyph(icon: section.icon, size: 16).foregroundStyle(color?.textColor ?? Color.secondary).accessibilityHidden(true)
+                // the icon is taller than the words: it takes no height, so this header is as high as one without an icon
+                .frame(height: 0)
+            Text(section.name).lineLimit(1)
             Spacer(minLength: Tokens.Space.s4)
-            Text(section.status).scaledFont(12, weight: .medium).foregroundStyle(section.answers ? Color.secondary : Color(Tokens.Status.attention)).lineLimit(1)
+            if section.answers, section.loading == false, section.note == nil {
+                Text("\(count)").monospacedDigit()
+            } else {
+                Text(section.status).foregroundStyle(section.answers ? Color.secondary : Color(Tokens.Status.attention)).lineLimit(1)
+            }
         }
-        .textCase(nil)
+        .sectionTitle()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -89,15 +130,16 @@ struct ProjectPickerView: View {
         let server = picker.hosts.count > 1 ? picker.sections.first { $0.id == host } : nil
         return Button { scratch(host) } label: {
             HStack(spacing: Tokens.Space.s12) {
-                Image(systemName: "square.and.pencil").font(.system(size: 17)).foregroundStyle(.secondary).frame(width: ProjectIcon.size, height: ProjectIcon.size)
+                Image(systemName: "square.and.pencil").font(.system(size: 17)).foregroundStyle(.secondary).frame(width: 38, height: 38)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.primary.opacity(0.08))).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    Text(Copy.phoneNewSessionScratch()).scaledFont(16, weight: .medium).foregroundStyle(.primary).lineLimit(1)
+                    Text(Copy.phoneNewSessionScratch()).scaledFont(15, weight: .medium).foregroundStyle(.primary).lineLimit(1)
                     HStack(spacing: Tokens.Space.s6) {
                         Text(Copy.phoneNewSessionScratchLine()).scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
                         if let server { HostPill(icon: HostGlyph(icon: server.icon, size: 10), name: server.name) }
                     }
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 Spacer(minLength: Tokens.Space.s4)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
             }
@@ -113,14 +155,15 @@ struct ProjectPickerView: View {
     private func row(_ project: PickerProject, host: String?) -> some View {
         Button { pick(project) } label: {
             HStack(spacing: Tokens.Space.s12) {
-                ProjectTileView(tile: project.row.tile)
+                ProjectTileView(tile: project.row.tile, side: 38)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    Text(project.row.name).scaledFont(16, weight: .medium).foregroundStyle(.primary).lineLimit(1)
+                    Text(project.row.name).scaledFont(15, weight: .medium).foregroundStyle(.primary).lineLimit(1)
                     HStack(spacing: Tokens.Space.s6) {
                         Text(project.row.repo ?? project.row.path).scaledFont(12).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                         if let host { HostPill(icon: HostGlyph(icon: project.hostIcon, size: 10), name: host) }
                     }
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 Spacer(minLength: Tokens.Space.s4)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
             }

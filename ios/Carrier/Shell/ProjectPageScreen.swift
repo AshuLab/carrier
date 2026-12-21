@@ -59,7 +59,7 @@ struct ProjectPageScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { newSessionButton(project) }
         }
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, starting: (project.host, row.path, nil)).themed() }
+        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, starting: (project.host, row.path, nil), sharing: picker).themed() }
         // the figures the host has are read when the page opens, and again when its server comes back; nothing is measured until Check again asks
         .task(id: route.id + (answers ? "+" : "-")) {
             guard answers else { return }

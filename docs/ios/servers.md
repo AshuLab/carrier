@@ -26,7 +26,7 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
 
 `Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Remote Hosts and Settings, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
 The bar, its size, its place and the glass lens that follows a finger dragged over it are the system's: the app draws none of it.
-The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens `AddServerView` as a full cover.
+The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker, a sheet at part of the screen that grows to the whole of it), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens `AddServerView` as a full cover.
 The system's bar takes no menu on a long press of a tab, so there is none.
 Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Remote Hosts a "!" while any host does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab; both badges are orange (`UITabBarAppearance`).
 The system colors the round button, which takes no tint.

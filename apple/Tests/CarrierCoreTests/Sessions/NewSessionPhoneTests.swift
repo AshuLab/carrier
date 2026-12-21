@@ -168,6 +168,20 @@ private final class Readers: @unchecked Sendable {
     #expect(draft.hostId == studio && draft.inScratch && draft.folder == nil && draft.hasWorkspace && draft.branchChip == nil)
 }
 
+@MainActor @Test func aPickerThatSharesAnotherOpensWithItsProjectsAlreadyReadAndClosingItLeavesThemFollowed() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let sheet = NewSessionPicker(connections: rig.hosts, log: { _ in }, bundle: english.bundle, locale: english.locale, sharing: rig.picker)
+    #expect(sheet.sections == rig.picker.sections && sheet.sections.allSatisfy { $0.loading == false })
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let model = try #require(sheet.projectsModel(for: carrier.host))
+    #expect(model === rig.picker.projectsModel(for: carrier.host))
+    sheet.stop()
+    #expect(model.isListening)
+}
+
 @MainActor @Test func aProjectsPageIsReadFromTheModelThePickerHoldsAndCheckAgainMeasuresIt() async throws {
     let rig = try Rig()
     defer { rig.stop() }

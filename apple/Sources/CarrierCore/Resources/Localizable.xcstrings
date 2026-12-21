@@ -48274,6 +48274,23 @@
         }
       }
     },
+    "phoneNewSessionAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All projects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los proyectos"
+          }
+        }
+      }
+    },
     "phoneNewSessionBranchTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -48389,6 +48406,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún servidor responde. Comprueba que Tailscale está activo y que el servidor está en marcha."
+          }
+        }
+      }
+    },
+    "phoneNewSessionOther": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other projects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros proyectos"
           }
         }
       }

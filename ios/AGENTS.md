@@ -60,7 +60,7 @@ Tests that open a link leave the app for Safari and come back; the Simulator nee
 
 The round button of the tab bar (`+` on Sessions, Projects and Settings; Add Remote Host on Remote Hosts: [the shell](../docs/ios/servers.md#the-shell)) opens `NewSession/NewSessionFlow` as a sheet on the project picker, from the shell (`ShellActions.newSession` for a screen inside a tab), then the write screen, then the branch, one `NavigationStack`.
 The picker's first row is a Scratch session ("No project"; `NewSessionPicker.scratchDraft`, on the server of the latest project when it has scratch sessions, else the first that does, named on the row with two or more servers).
-The picker (`ProjectPickerView`, `CarrierCore`'s `NewSessionPicker`) lists the projects of every server that answers, grouped by server, most recent first, with a Recent section on top; a server that does not answer is dimmed, says so and cannot be tapped.
+The picker (`ProjectPickerView`, `CarrierCore`'s `NewSessionPicker`) opens at two thirds of the screen with the three recent projects and "All projects"; at full height (that row, a drag or the search) it adds the rest grouped by server, none twice. It reads the shell's project models (`sharing:`), read from launch, so it does not fill in while it rises. A server that does not answer says so and cannot be tapped.
 Choosing a project makes a `NewSessionModel` (the Mac's own rules: the branch, the worktree, the name check, the warnings, `send()`), and nothing exists on the server until the first message is sent.
 `WriteView` is the project, a line, the notices (uncommitted files, a refusal) and the message box.
 A failure keeps the draft and says why; a send creates the session and closes the sheet, and the list shows it by the change notice.

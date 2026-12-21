@@ -89,18 +89,21 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     @ObservationIgnored private let connections: HostConnections
     /// The one server whose projects are offered, when the person started from its page; nil offers every server's.
     @ObservationIgnored private let only: String?
+    /// The picker whose project models this one reads, so what that one has read is here from the start and each server has one model.
+    @ObservationIgnored private let shared: NewSessionPicker?
     @ObservationIgnored private var models: [String: ProjectsModel] = [:]
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private let bundle: Bundle?
     @ObservationIgnored private let locale: Locale
 
-    public init(connections: HostConnections, log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }, bundle: Bundle? = nil, locale: Locale = .current, only: String? = nil) {
-        (self.connections, self.log, self.bundle, self.locale, self.only) = (connections, log, bundle, locale, only)
+    public init(connections: HostConnections, log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }, bundle: Bundle? = nil, locale: Locale = .current, only: String? = nil, sharing shared: NewSessionPicker? = nil) {
+        (self.connections, self.log, self.bundle, self.locale, self.only, self.shared) = (connections, log, bundle, locale, only, shared)
     }
 
     private var shown: [HostConnection] { connections.shown.filter { only == nil || $0.id == only } }
 
     private func model(for connection: HostConnection) -> ProjectsModel {
+        if let shared { return shared.model(for: connection) }
         if let known = models[connection.id] { return known }
         let made = ProjectsModel(
             host: connection.client, bundle: bundle, locale: locale, isLocal: { false }, name: { connection.name },
@@ -142,7 +145,7 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
         }
     }
 
-    /// Stops following the servers' notices: the picker is closed.
+    /// Stops following the servers' notices: the picker is closed. Models it shares are left to the picker that owns them.
     public func stop() { models.values.forEach { $0.stopFollowing() } }
 
     /// Keeps `text` for the next project picked while this picker lives; an empty one lets go of what was kept.

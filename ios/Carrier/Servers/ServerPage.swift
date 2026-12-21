@@ -66,7 +66,7 @@ struct ServerPage: View {
         .sheet(isPresented: $editing) {
             EditHostSheet(record: record, needsToken: standing == .needsToken, openIcon: servers.fixtureMode && servers.script.open == .icon, removed: removed).themed()
         }
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, only: connection.id).themed() }
+        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, only: connection.id, sharing: picker).themed() }
         .task(id: connection.reach) { await checks.look(connection) }
         .task(id: answers) {
             guard answers else { return }

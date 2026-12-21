@@ -18,15 +18,23 @@ struct NewSessionFlow: View {
     @State private var draft: NewSessionModel?
     @State private var project: PickerProject?
     @State private var agentSheet = false
+    /// The sheet opens at part of the screen, on the projects; a screen past them takes it whole.
+    @State private var detent: PresentationDetent
+    /// It opens on the write screen: there is no half height to show.
+    private let direct: Bool
+
+    private static let part = PresentationDetent.fraction(0.66)
 
     enum Step: Hashable { case write, branch }
 
-    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil, only: String? = nil) {
+    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil, only: String? = nil, sharing: NewSessionPicker? = nil) {
         self.servers = servers
         self.restoring = restoring
         self.starting = starting
         _resuming = State(initialValue: restoring?.plan.folder != nil || starting != nil)
-        let picker = NewSessionPicker(connections: servers.connections, only: only)
+        direct = restoring?.plan.folder != nil || starting != nil
+        _detent = State(initialValue: direct ? .large : Self.part)
+        let picker = NewSessionPicker(connections: servers.connections, only: only, sharing: sharing)
         // a plan with no folder (a repository, a new project) has no project to open: the person picks one, and the message goes with it
         if let plan = restoring?.plan, plan.folder == nil { picker.keep(plan.text) }
         _picker = State(initialValue: picker)
@@ -34,7 +42,7 @@ struct NewSessionFlow: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ProjectPickerView(picker: picker, colors: servers.hostColors, pick: { open($0) }, scratch: { startScratch(on: $0) }, close: { dismiss() })
+            ProjectPickerView(picker: picker, colors: servers.hostColors, expanded: Binding(get: { detent == .large }, set: { if $0 { detent = .large } }), pick: { open($0) }, scratch: { startScratch(on: $0) }, close: { dismiss() })
                 .navigationDestination(for: Step.self) { step in
                     if let draft {
                         switch step {
@@ -51,12 +59,15 @@ struct NewSessionFlow: View {
         }
         // back on the projects: nothing was made, so the draft is only dropped, and what was written waits for the project picked next
         .onChange(of: path.isEmpty) { _, none in
+            if none == false { detent = .large }
             guard none, let draft else { return }
             picker.keep(draft.text)
             self.draft = nil
         }
         // the project of the plan is found as the picker reads the servers: until then nothing is drawn but the wait
         .overlay { if resuming, draft == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.systemBackground)) } }
+        .presentationDetents(path.isEmpty && direct == false ? [Self.part, .large] : [.large], selection: $detent)
+        .presentationDragIndicator(.visible)
         .onDisappear { picker.stop() }
         .task { await playFixture() }
         .task { await resume() }

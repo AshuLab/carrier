@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone, New session: it opens at two thirds of the screen with Scratch session, your three recent projects and All projects (drag up or search for the rest), with the projects already there instead of filling in while the sheet rises.
+  No project is listed twice, the host name shows only with more than one host, and search is a button at the top like on the tabs.
 - A remote host added with no name over Tailscale is called by its machine's name (`build-box`), not the whole `.ts.net` address, on the Mac and the iPhone.
 - Carrier for iPhone: Remote Hosts, a host's pages and Settings have the same background and rows as Sessions and Projects, the row lines start under the names, and a host's icon no longer pushes the Projects list down.
 - Carrier for iPhone: a host's and a project's page keep the name in the top bar once you scroll, a project's New session is a round button, Settings has the title and search of the other tabs, and Edit host shows the chosen icon and color on their row.

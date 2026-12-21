@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Carrier for iPhone, chat: reading above the end, the feed no longer jumps when a row under the bar or the home indicator is measured.
 - Carrier for iPhone, chat: pulling past the end bounces back as in any iPhone list, where it used to jump back at once.
+- Carrier for iPhone, a step's whole output: new lines of a running command no longer cut your scroll or its bounce; the end is followed once you let go there.
 
 ## [0.38.0] - 2026-12-20
 

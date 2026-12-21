@@ -130,6 +130,8 @@ private final class StepLayout: UICollectionViewLayout {
     private var moves = 0
     private var style: StepStyle
     private var placed = false
+    /// The end the person was at when text arrived while their scroll was moving: followed when it comes to rest, if they are still there.
+    private var leftBehind: CGFloat?
     private var registration: UICollectionView.CellRegistration<StepLineCell, Int>!
 
     override init(frame: CGRect) {
@@ -158,13 +160,16 @@ private final class StepLayout: UICollectionViewLayout {
     func apply(document new: StepDocument, revision: Int, matches: [LineMatch], current: Int, moves: Int) {
         if revision != self.revision {
             let grows = self.revision >= 0 && document.lines.isEmpty == false
-            let following = isAtEnd
+            let following = isAtEnd, end = leftBehind ?? bottom
             self.revision = revision
             document = new
             style = StepStyle(document: new, compact: traitCollection.preferredContentSizeCategory.isAccessibilityCategory)
             reload()
             // a text that grew goes on in the view of a person who is at its end, and does not move the one who is reading above it
-            if grows, following { scrollToEnd(animated: false) }
+            // never while their scroll moves: past the end that is the system's bounce, which setting the offset would cut
+            let moving = collection.isTracking || collection.isDecelerating
+            leftBehind = grows && following && moving ? end : nil
+            if grows, following, moving == false { scrollToEnd(animated: false) }
         }
         if matches != self.matches || current != self.current {
             self.matches = matches
@@ -224,14 +229,12 @@ private final class StepLayout: UICollectionViewLayout {
     }
 
     /// The person is at the end of the text, or near enough that the next line is what they are waiting for.
-    private var isAtEnd: Bool {
-        let bottom = collection.contentSize.height - collection.bounds.height + collection.contentInset.bottom
-        return collection.contentOffset.y >= bottom - style.rowHeight * 2
-    }
+    private var isAtEnd: Bool { collection.contentOffset.y >= (leftBehind ?? bottom) - style.rowHeight * 2 }
+
+    private var bottom: CGFloat { collection.contentSize.height - collection.bounds.height + collection.contentInset.bottom }
 
     func scrollToEnd(animated: Bool) {
         collection.layoutIfNeeded()
-        let bottom = collection.contentSize.height - collection.bounds.height + collection.contentInset.bottom
         collection.setContentOffset(CGPoint(x: collection.contentOffset.x, y: max(bottom, -collection.contentInset.top)), animated: animated && UIAccessibility.isReduceMotionEnabled == false)
     }
 
@@ -328,6 +331,19 @@ private final class StepLayout: UICollectionViewLayout {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         StepMeter.scrolled()
         for case let cell as StepLineCell in collection.visibleCells { cell.scrolled(self) }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { catchUp() }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if decelerate == false { Task { @MainActor in catchUp() } }
+    }
+
+    private func catchUp() {
+        guard leftBehind != nil else { return }
+        let there = isAtEnd
+        leftBehind = nil
+        if there { scrollToEnd(animated: false) }
     }
 
     /// A long press on a line offers to copy it.

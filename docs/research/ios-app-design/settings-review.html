@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Carrier iPhone: Settings</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f7;color:#1d1d1f;font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;padding:34px 40px 80px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:28px 0 10px}
+.lead{max-width:900px;color:#515154;margin:0 0 14px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;padding:10px 6px}
+.ctl{display:flex;gap:8px;margin:0 0 10px}.ctl button{font:600 13px -apple-system,sans-serif;border:0;border-radius:99px;padding:7px 16px;background:#e3e3e8;cursor:pointer}.ctl button.on{background:#007aff;color:#fff}
+.scale{width:390px;height:844px;border-radius:54px;overflow:hidden;box-shadow:0 0 0 7px #c9c9d1,0 14px 40px rgba(0,0,0,.16);position:relative;margin:7px}
+.phone{position:absolute;inset:0;--bg:#000;--card:#1c1c1e;--text:#fff;--dim:#8e8e93;--line:#38383a;--acc:#0a84ff;background:var(--bg);color:var(--text)}
+.phone.light{--bg:#f2f2f7;--card:#fff;--text:#000;--line:#e2e2e6}
+.sb{position:absolute;left:0;right:0;top:0;height:54px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:16px;font-weight:600}
+.body{position:absolute;left:0;right:0;top:54px;bottom:0;overflow:auto;padding:0 16px 120px}.body::-webkit-scrollbar{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:62px}
+.top h3{margin:0;font-size:34px;font-weight:800}
+.top b{font-size:17px;flex:1;text-align:center;margin-right:44px}
+.round{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 .5px var(--line);display:grid;place-items:center;cursor:pointer;flex:none}
+.head{margin:18px 16px 6px;font-size:12px;font-weight:600;color:var(--dim)}
+.card{background:var(--card);border-radius:22px;overflow:hidden;margin-top:12px}.head+.card{margin-top:0}
+.r{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;position:relative;font-size:15px;font-weight:500}
+.r+.r::before{content:"";position:absolute;left:66px;right:16px;top:0;border-top:.5px solid var(--line)}
+.r.flat+.r.flat::before{left:16px}
+.r[data-go],.r[data-next]{cursor:pointer}
+.ic{width:38px;height:38px;border-radius:11px;background:rgba(128,128,128,.18);display:grid;place-items:center;flex:none}
+.t{flex:1;min-width:0}.v{color:var(--dim);font-weight:400}.pick{color:var(--acc);font-weight:400}.chev{color:var(--dim);font-size:20px;font-weight:400}
+.sw{width:51px;height:31px;border-radius:16px;background:#39393d;position:relative;cursor:pointer;flex:none}.light .sw{background:#d1d1d6}
+.sw::after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .2s}
+.sw.on,.light .sw.on{background:#30d158}.sw.on::after{left:22px}
+.seg{display:flex;background:rgba(128,128,128,.2);border-radius:10px;padding:2px;margin:12px 16px;flex:1}.seg span{flex:1;text-align:center;padding:6px 0;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}.seg span.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.3)}.dark .seg span.on{background:#636366}
+.dots{display:flex;justify-content:space-between;padding:14px 16px;width:100%}.dots i{width:32px;height:32px;border-radius:50%;cursor:pointer}.dots i.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
+.themes{display:flex;gap:10px;overflow:auto;padding:12px 16px}.themes div{flex:none;text-align:center;font-size:11px;color:var(--dim)}.themes i{display:block;width:62px;height:74px;border-radius:12px;margin-bottom:4px;cursor:pointer;border:2px solid transparent}.themes div.on i{border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0 16px 12px}
+.preview{padding:14px 16px}.bubble{margin-left:auto;max-width:80%;width:fit-content;background:color-mix(in srgb,var(--acc) 22%,transparent);border-radius:18px;padding:8px 13px;margin-bottom:10px}
+.preview code{display:block;margin-top:8px;background:rgba(128,128,128,.14);border-radius:10px;padding:8px 10px;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:hidden}
+.foot{margin:6px 16px 0;font-size:12px;color:var(--dim)}
+.tabs{position:absolute;left:20px;bottom:26px;width:268px;height:62px;border-radius:31px;background:rgba(72,72,76,.6);backdrop-filter:blur(18px);display:flex;justify-content:space-around;align-items:center;color:#fff}.light .tabs,.light .plus{background:rgba(255,255,255,.75);color:#000;box-shadow:0 2px 14px rgba(0,0,0,.14)}
+.tabs svg:last-child{color:var(--acc)}
+.plus{position:absolute;right:20px;bottom:26px;width:62px;height:62px;border-radius:50%;background:rgba(72,72,76,.6);backdrop-filter:blur(18px);display:grid;place-items:center;color:#fff}
+.side{flex:1;min-width:420px;max-width:640px}
+table{border-collapse:collapse;font-size:13px;background:#fff;border-radius:12px;overflow:hidden;width:100%}
+td,th{padding:7px 14px;border-top:.5px solid #e5e5ea;text-align:left;vertical-align:top}th{background:#ececf0;font-size:12px;color:#6e6e73}td:first-child{font-weight:650;width:38%}
+.k{display:inline-block;border-radius:99px;padding:0 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.k1{background:#d9f5df;color:#14702c}.k2{background:#fff0cc;color:#8a5a00}.k3{background:#e3e8ff;color:#2f3f9e}.k0{background:#ececf0;color:#6e6e73}
+</style></head><body>
+<h1>Settings on iPhone</h1>
+<p class="lead">The settings of the Mac app that are the app's own (not a server's), and which of them belong on the phone. Tap the rows. Sample data.</p>
+<div class="row">
+  <div>
+    <div class="ctl" id="ph"><button data-p="1" class="on">Phase 1 · works today</button><button data-p="2">Phase 2 · with chat work</button></div>
+    <div class="scale"><div class="phone dark" id="p"></div></div>
+  </div>
+  <div class="side">
+    <h2 style="margin-top:0">The map</h2>
+    <p class="lead"><span class="k k1">Works today</span> the phone already obeys it, only the control is missing (checked in the simulator for text size, light and dark, icons, accent and time).
+    <span class="k k2">Needs work</span> a change in the phone's chat or lists.
+    <span class="k k3">Later</span> needs something new.
+    <span class="k k0">No</span> has no meaning on a phone.</p>
+    <table id="map"></table>
+    <h2>Recommendation</h2>
+    <p class="lead">Do phase 1 now: small, and nothing is a switch that does nothing. Leave themes for phase 2: today a theme colors the chat but not the lists. Notifications is the one worth the most and is its own project (the server has to send them).</p>
+    <p class="lead">Server settings (Server, Providers, Sessions, Projects, Fleet) stay out: they are changed on each server.</p>
+  </div>
+</div>
+<script>
+const MAP=[
+['General'],['Time format, clock',1],['Menu bar icon and menu',0],
+['Appearance'],['Light / dark',1],['Accent color',1],['Text size',1,'on top of the iPhone’s own'],['Icon set and weight',1],['Tell states apart by shape',1,'not checked'],['Theme',2,'lists keep the system grey'],['Background image',3],['Density, cards, borders, translucent windows, file icons',0],
+['Chat'],['Code font, size, wrap, line numbers',1,'from the code, not checked'],['Ask before deleting a session',1,'from the code, not checked'],['Message text size, line and message spacing',2],['Show reasoning',2],['Context and limits',2,'not drawn on the phone yet'],['While the agent works (queue / interrupt)',2],['Spelling and Writing Tools',2],['Tool output, diff style, output length, message width, send key',0,'the phone shows steps in a sheet'],
+['Notifications'],['Needs you, done, failed; sound; quiet hours; mute a host',3,'needs push from the server'],
+['Other'],['Dictation',3,'the iPhone keyboard already dictates'],['Keybindings, Sidebar, Terminal, Keep awake',0],
+['System'],['Permissions',1,'one row to the iPhone’s Settings'],['About: version, notes, docs, GitHub',1],['Face ID',1,'already there']];
+const K=[['k0','No'],['k1','Works today'],['k2','Needs work'],['k3','Later']];
+map.innerHTML='<tr><th>Mac setting</th><th>iPhone</th></tr>'+MAP.map(r=>r.length===1?`<tr><th colspan="2">${r[0]}</th></tr>`:`<tr><td>${r[0]}</td><td><span class="k ${K[r[1]][0]}">${K[r[1]][1]}</span> ${r[2]||''}</td></tr>`).join('');
+
+const S={phase:1,page:'root',scheme:'System',acc:'#0a84ff',size:100,chat:15,space:'Normal',theme:'Carrier',icons:'Tabler',weight:'1.5',time:'Relative',clock:'System',wrap:true,nums:false,del:true,shape:false,reason:true,context:true,spell:true,busy:'Queue',face:true};
+const svg=(d,z=20)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${S.weight}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I={brush:'<path d="M12 3a9 9 0 1 0 0 18c1 0 1.500-.700 1.500-1.500 0-1-1-1.500-1-2.500s.800-1.500 2-1.500h2a4.500 4.500 0 0 0 4.500-4.500C21 6.500 17 3 12 3z"/><circle cx="7.500" cy="11" r="1"/><circle cx="12" cy="7.500" r="1"/><circle cx="16.500" cy="11" r="1"/>',chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>',shield:'<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',hand:'<path d="M8 12V5a1.500 1.500 0 0 1 3 0v6-7a1.500 1.500 0 0 1 3 0v7-5a1.500 1.500 0 0 1 3 0v8c0 4-2 7-6 7-3 0-4-1-6-5l-1.500-3c.800-1.500 2.500-1 3 0z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.010"/>',folder:'<path d="M4 4h5l2 3h9v12H4z"/>',server:'<rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/>'};
+const ic=n=>`<span class="ic">${svg(I[n])}</span>`;
+const nav=(n,t,go,v='')=>`<div class="r" data-go="${go}">${ic(n)}<span class="t">${t}</span><span class="v">${v}</span><span class="chev">›</span></div>`;
+const head=t=>`<div class="head">${t}</div>`,card=h=>`<div class="card">${h}</div>`,foot=t=>`<div class="foot">${t}</div>`;
+const sw=(t,k)=>`<div class="r flat"><span class="t">${t}</span><span class="sw ${S[k]?'on':''}" data-sw="${k}"></span></div>`;
+const menu=(t,k,opts)=>`<div class="r flat" data-next="${k}" data-opts="${opts.join('|')}"><span class="t">${t}</span><span class="pick">${S[k]} ⌄</span></div>`;
+const seg=(k,opts)=>`<div class="seg">${opts.map(o=>`<span class="${S[k]===o?'on':''}" data-set="${k}" data-v="${o}">${o}</span>`).join('')}</div>`;
+const range=(k,a,b)=>`<input type="range" min="${a}" max="${b}" value="${S[k]}" data-r="${k}">`;
+const preview=()=>`<div class="preview" style="font-size:${S.phase>1?S.chat:15*S.size/100}px;line-height:${{Tight:1.25,Normal:1.4,Loose:1.7}[S.space]}">
+<div class="bubble">Why does the build fail?</div>${S.phase>1&&S.reason?'<div class="v" style="font-size:13px">✳ Thought for 4s</div>':''}The test reads a file that moved. I fixed the path.
+<code style="white-space:${S.wrap?'pre-wrap':'pre'}">${S.nums?'1  ':''}const fixture = path.join(root, "test", "fixtures", "events.json")
+${S.nums?'2  ':''}expect(read(fixture)).toHaveLength(3)</code></div>`;
+
+const PAGES={
+root:()=>`<div class="top"><h3>Settings</h3><span class="round">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>')}</span></div>
+${card(nav('brush','Appearance','appearance',S.scheme)+nav('chat','Chat','chat')+nav('gear','General','general'))}
+${head('Security')}${card(`<div class="r">${ic('shield')}<span class="t">Require Face ID</span><span class="sw ${S.face?'on':''}" data-sw="face"></span></div><div class="r">${ic('timer')}<span class="t">After</span><span class="pick">1 minute ⌄</span></div>`)}
+${card(`<div class="r">${ic('hand')}<span class="t">Permissions</span><span class="v">iPhone Settings ↗</span></div>`+nav('info','About','about','1.0'))}`,
+appearance:()=>`${card(seg('scheme',['System','Light','Dark']))}
+${head('Accent color')}${card(`<div class="dots">${['#0a84ff','#bf5af2','#ff375f','#ff453a','#ff9f0a','#30d158','#8e8e93'].map(c=>`<i style="background:${c}" class="${S.acc===c?'on':''}" data-set="acc" data-v="${c}"></i>`).join('')}</div>`)}
+${S.phase>1?head('Theme')+card(`<div class="themes">${[['Carrier','#000','#1c1c1e'],['Graphite','#16181b','#24272c'],['Ocean','#07141f','#0f2435'],['Forest','#0b160f','#16281c'],['Dracula','#1e1f29','#2f3142'],['Nord','#242933','#3b4252'],['Paper','#f4efe4','#fffaf0']].map(t=>`<div class="${S.theme===t[0]?'on':''}"><i style="background:linear-gradient(${t[1]} 45%,${t[2]} 45%)" data-set="theme" data-v="${t[0]}"></i>${t[0]}</div>`).join('')}</div>`):''}
+${head('Text size · '+S.size+'%')}${card(`<div style="padding-top:12px">${range('size',80,140)}</div>`)}${foot('On top of the text size of your iPhone.')}
+${head('Icons')}${card(menu('Icon set','icons',['Tabler','Lucide','SF Symbols'])+menu('Weight','weight',['1','1.5','2']))}
+${card(sw('Tell states apart by shape','shape'))}`,
+chat:()=>`${card(preview())}
+${S.phase>1?head('Message text · '+S.chat+' pt')+card(`<div style="padding-top:12px">${range('chat',13,22)}</div>`+menu('Line spacing','space',['Tight','Normal','Loose']))+head('Conversation')+card(sw('Show reasoning','reason')+sw('Context and limits','context')+menu('While the agent works','busy',['Queue','Interrupt']))+head('Message box')+card(sw('Check spelling','spell')):''}
+${head('Code')}${card(menu('Font','font',['System','Menlo','Courier'])+menu('Size','mono',['11 pt','12 pt','14 pt'])+sw('Wrap long lines','wrap')+sw('Line numbers','nums'))}
+${head('Sessions')}${card(sw('Ask before deleting a session','del'))}`,
+general:()=>`${head('Display')}${card(menu('Time format','time',['Relative','Clock'])+menu('Clock','clock',['System','12-hour','24-hour']))}${foot('In the sessions list: '+(S.time==='Relative'?'5m':S.clock==='24-hour'?'14:32':'2:32 PM'))}`,
+about:()=>`${card(['Release notes','Documentation','Carrier on GitHub'].map(t=>`<div class="r flat"><span class="t">${t}</span><span class="chev">↗</span></div>`).join(''))}${foot('Carrier 1.0 (2612211335) · iOS 27.2')}`};
+S.font='System';S.mono='12 pt';
+const TITLES={appearance:'Appearance',chat:'Chat',general:'General',about:'About'};
+function draw(){
+  const top=p.querySelector('.body')?.scrollTop||0;
+  p.className='phone '+(S.scheme==='Light'?'light':'dark');
+  p.style.setProperty('--acc',S.acc);
+  const bg={Graphite:['#16181b','#24272c'],Ocean:['#07141f','#0f2435'],Forest:['#0b160f','#16281c'],Dracula:['#1e1f29','#2f3142'],Nord:['#242933','#3b4252'],Paper:['#f4efe4','#fffaf0']}[S.theme];
+  for(const [k,i] of [['--bg',0],['--card',1]])bg&&S.phase>1?p.style.setProperty(k,bg[i]):p.style.removeProperty(k);
+  const root=S.page==='root';
+  p.innerHTML=`<div class="sb"><span>9:41</span><span>100</span></div><div class="body">${root?'':`<div class="top"><span class="round" data-go="root">‹</span><b>${TITLES[S.page]}</b></div>`}${PAGES[S.page]()}</div>${root?`<div class="tabs">${['chat','folder','server','gear'].map(n=>svg(I[n],24)).join('')}</div><div class="plus">${svg('<path d="M12 5v14M5 12h14"/>',28)}</div>`:''}`;
+  p.querySelector('.body').scrollTop=top;
+}
+p.onclick=e=>{const t=e.target.closest('[data-sw],[data-set],[data-next],[data-go]');if(!t)return;const d=t.dataset;
+  if(d.sw)S[d.sw]=!S[d.sw];else if(d.set)S[d.set]=d.v;else if(d.next){const o=d.opts.split('|');S[d.next]=o[(o.indexOf(S[d.next])+1)%o.length]}else{S.page=d.go;p.querySelector('.body').scrollTop=0}draw()};
+p.onchange=p.oninput=e=>{const k=e.target.dataset.r;if(!k)return;S[k]=+e.target.value;if(e.type==='change')draw()};
+ph.onclick=e=>{const v=e.target.dataset.p;if(!v)return;S.phase=+v;ph.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.target));draw()};
+if(location.hash){const [a,b]=location.hash.slice(1).split('-');S.page=a;S.phase=+(b||1)}
+draw();
+</script></body></html>

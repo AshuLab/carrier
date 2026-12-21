@@ -48,41 +48,178 @@ private func usageSourceTitle(_ source: String, bundle: Bundle?, locale: Locale)
     }
 }
 
-// MARK: KPIs
+// MARK: Figures
 
-public struct UsageKpi: Equatable {
-    public var title: String
-    public var value: String
-    public var footnote: String?
-    /// The footnote says that the number is missing something (the unpriced models of the cost): it is drawn in orange.
-    public var warns = false
+/// `71%`, in the decimal and percent style of the locale.
+private func usagePercent(_ share: Double, locale: Locale) -> String { share.formatted(.percent.precision(.fractionLength(0)).locale(locale)) }
+
+/// `$0.038` for what is less than a dollar and `$1.50` above: the cost of one turn or of a million tokens is small, and two decimals would round it away.
+private func usageUnitMoney(_ amount: Double, locale: Locale) -> String {
+    amount > 0 && amount < 1 ? "$" + amount.formatted(.number.precision(.fractionLength(3)).locale(locale)) : usageMoney(amount, locale: locale)
 }
 
-/// Est. API Cost (with a footnote while models are unpriced: their cost is missing, not zero), Total Tokens, Local Compute and the repos and
-/// folders that had epic or chat work (`—` with none).
-public func usageKpis(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> [UsageKpi] {
+/// The eight cards of the Usage page, in the order they are drawn: two rows of four, the first one tinted. The Cost/Tokens switch picks which eight: the
+/// ones that say what was spent, or the ones that say what the tokens were. `days` is the range asked (1 is the last 24 hours), for what is an average
+/// by day. Nothing here compares with an earlier period: the host answers for one range.
+public func usageFigures(_ snapshot: UsageSnapshot, metric: UsageMetric, days: Int, bundle: Bundle? = nil, locale: Locale = .current) -> [StatisticsFigure] {
+    let row = snapshot.summary
+    let tokens = row.tokens
+    let total = usageTokenTotal(tokens)
+    let inputSide = tokens.input + tokens.cachedInput + tokens.cacheWrite
+    let none = "—"
     let unpriced = snapshot.byModel.filter { $0.costStatus == .unpriced }.count
-    let localTurns = snapshot.byModel.filter(\.isLocal).map(\.row.turns).reduce(0, +)
-    let epics = snapshot.byWorkspace.filter { $0.source == "epic" }.count
-    let chats = snapshot.byWorkspace.filter { $0.source == "chat" }.count
+    let count = { (value: Int) in usageCount(value, bundle: bundle, locale: locale) }
+
+    let cost = StatisticsFigure(
+        title: Copy.usageKpiCost(bundle: bundle, locale: locale), value: usageMoney(row.costUsd, locale: locale),
+        line: unpriced > 0 ? Copy.usageKpiUnpriced(count: unpriced, bundle: bundle, locale: locale) : Copy.usageLineEstimated(bundle: bundle, locale: locale),
+        highlighted: true, warns: unpriced > 0
+    )
+    let totalTokens = StatisticsFigure(
+        title: Copy.usageKpiTokens(bundle: bundle, locale: locale), value: count(total), line: Copy.usageLineParts(bundle: bundle, locale: locale), highlighted: true
+    )
+    let fresh = StatisticsFigure(
+        title: Copy.usageCardFresh(bundle: bundle, locale: locale), value: count(tokens.input + tokens.cacheWrite), line: Copy.usageLineNotCached(bundle: bundle, locale: locale)
+    )
+    let cacheHit = StatisticsFigure(
+        title: Copy.usageCardCacheHit(bundle: bundle, locale: locale), value: inputSide > 0 ? usagePercent(Double(tokens.cachedInput) / Double(inputSide), locale: locale) : none,
+        line: Copy.usageLineCacheHit(bundle: bundle, locale: locale)
+    )
+    let output = StatisticsFigure(title: Copy.usageCardOutput(bundle: bundle, locale: locale), value: count(tokens.output), line: Copy.usageMixOutput(bundle: bundle, locale: locale))
+    let perTurn = StatisticsFigure(
+        title: Copy.usageCardPerTurn(bundle: bundle, locale: locale), value: row.turns > 0 ? count(total / row.turns) : none, line: Copy.usageTurns(count: row.turns, bundle: bundle, locale: locale)
+    )
+    let reasoning = StatisticsFigure(
+        title: Copy.usageCardReasoning(bundle: bundle, locale: locale), value: tokens.output > 0 ? usagePercent(Double(tokens.reasoning) / Double(tokens.output), locale: locale) : none,
+        line: Copy.usageLineOfOutput(bundle: bundle, locale: locale)
+    )
+    let turns = StatisticsFigure(title: Copy.usageCardTurns(bundle: bundle, locale: locale), value: usageGrouped(row.turns, locale: locale))
+
+    // the model that has the most of the metric, and its share of it
+    let topModel: StatisticsFigure = {
+        let title = Copy.usageCardTopModel(bundle: bundle, locale: locale)
+        let value: (UsageModel) -> Double = { metric == .cost ? $0.row.costUsd : Double(usageTokenTotal($0.row.tokens)) }
+        let whole = metric == .cost ? row.costUsd : Double(total)
+        guard let top = snapshot.byModel.max(by: { value($0) < value($1) }), value(top) > 0, whole > 0 else { return StatisticsFigure(title: title, value: none) }
+        let share = usagePercent(value(top) / whole, locale: locale)
+        return StatisticsFigure(
+            title: title, value: top.model,
+            line: metric == .cost ? Copy.usageLineShareCost(share: share, bundle: bundle, locale: locale) : Copy.usageLineShareTokens(share: share, bundle: bundle, locale: locale)
+        )
+    }()
+
+    switch metric {
+    case .tokens:
+        return [totalTokens, fresh, cacheHit, output, perTurn, reasoning, topModel, turns]
+    case .cost:
+        let perDay = StatisticsFigure(
+            title: Copy.usageCardPerDay(bundle: bundle, locale: locale), value: usageUnitMoney(row.costUsd / Double(max(days, 1)), locale: locale),
+            line: days == 1 ? Copy.usageLineAverageHours(bundle: bundle, locale: locale) : Copy.usageLineAverageDays(days: days, bundle: bundle, locale: locale)
+        )
+        let perTurnCost = StatisticsFigure(
+            title: Copy.usageCardCostPerTurn(bundle: bundle, locale: locale), value: row.turns > 0 ? usageUnitMoney(row.costUsd / Double(row.turns), locale: locale) : none,
+            line: Copy.usageTurns(count: row.turns, bundle: bundle, locale: locale)
+        )
+        let perMillion = StatisticsFigure(
+            title: Copy.usageCardPerMillion(bundle: bundle, locale: locale), value: total > 0 ? usageUnitMoney(row.costUsd / (Double(total) / 1e6), locale: locale) : none,
+            line: Copy.usageLineBlended(bundle: bundle, locale: locale)
+        )
+        let localTokens = snapshot.byModel.filter(\.isLocal).map { usageTokenTotal($0.row.tokens) }.reduce(0, +)
+        let local = StatisticsFigure(
+            title: Copy.usageCardLocal(bundle: bundle, locale: locale), value: total > 0 ? usagePercent(Double(localTokens) / Double(total), locale: locale) : none,
+            line: localTokens > 0
+                ? Copy.usageLineLocalTokens(tokens: count(localTokens), cost: usageMoney(0, locale: locale), bundle: bundle, locale: locale) : Copy.usageNoLocalModels(bundle: bundle, locale: locale)
+        )
+        return [cost, perDay, perTurnCost, perMillion, cacheHit, local, topModel, turns]
+    }
+}
+
+/// The four records under the cards: the busiest and the costliest day (hour, in the last 24 hours), the workspace that spent the most and the longest run
+/// of days with work. Each says its value and when or where; with no use in the range they say nothing yet.
+public func usageRecords(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> [StatisticsFigure] {
+    let hourly = snapshot.daily.contains { hour($0.date) != nil }
+    let nothing = Copy.usageRecordNothing(bundle: bundle, locale: locale)
+    func when(_ date: String) -> String {
+        if let start = hour(date) { return dayFormatter("MMMd j", locale: locale).string(from: start) }
+        return day(date).map(dayFormatter("MMMd", locale: locale).string(from:)) ?? date
+    }
+    let used = snapshot.daily.filter { $0.row.turns > 0 }
+    let busiest = used.max { usageTokenTotal($0.row.tokens) < usageTokenTotal($1.row.tokens) }
+    let costliest = used.max { $0.row.costUsd < $1.row.costUsd }
+
+    // one workspace is one row for each source it ran as; the record is its sum
+    var byWorkspace: [String: Double] = [:]
+    for workspace in snapshot.byWorkspace { byWorkspace[workspace.workspace, default: 0] += workspace.row.costUsd }
+    let spender = byWorkspace.max { $0.value < $1.value }.flatMap { $0.value > 0 ? $0 : nil }
+
+    // the longest run of buckets (days, or hours) one after the other with use: the host lists each bucket of the range in order, with the idle ones at nothing
+    var run = 0, longest = 0
+    for bucket in snapshot.daily.sorted(by: { $0.date < $1.date }) {
+        run = bucket.row.turns > 0 ? run + 1 : 0
+        longest = max(longest, run)
+    }
+
     return [
-        UsageKpi(
-            title: Copy.usageKpiCost(bundle: bundle, locale: locale), value: usageMoney(snapshot.summary.costUsd, locale: locale),
-            footnote: unpriced > 0 ? Copy.usageKpiUnpriced(count: unpriced, bundle: bundle, locale: locale) : nil, warns: unpriced > 0
+        StatisticsFigure(
+            title: Copy.usageRecordBusiest(unit: hourly ? .hour : .day, bundle: bundle, locale: locale),
+            value: busiest.map { usageCount(usageTokenTotal($0.row.tokens), bundle: bundle, locale: locale) } ?? "—", line: busiest.map { when($0.date) } ?? nothing
         ),
-        UsageKpi(
-            title: Copy.usageKpiTokens(bundle: bundle, locale: locale), value: usageCount(usageTokenTotal(snapshot.summary.tokens), bundle: bundle, locale: locale),
-            footnote: Copy.usageTurns(count: snapshot.summary.turns, bundle: bundle, locale: locale)
+        StatisticsFigure(
+            title: Copy.usageRecordCostliest(unit: hourly ? .hour : .day, bundle: bundle, locale: locale),
+            value: costliest.map { usageMoney($0.row.costUsd, locale: locale) } ?? "—", line: costliest.map { when($0.date) } ?? nothing
         ),
-        UsageKpi(
-            title: Copy.usageKpiLocal(bundle: bundle, locale: locale), value: usageMoney(0, locale: locale),
-            footnote: localTurns > 0 ? Copy.usageLocalTurns(count: localTurns, bundle: bundle, locale: locale) : Copy.usageNoLocalModels(bundle: bundle, locale: locale)
+        StatisticsFigure(
+            title: Copy.usageRecordWorkspace(bundle: bundle, locale: locale), value: spender.map { usageWorkspaceName($0.key, bundle: bundle, locale: locale) } ?? "—",
+            line: spender.map { usageMoney($0.value, locale: locale) } ?? nothing
         ),
-        UsageKpi(
-            title: Copy.usageKpiActive(bundle: bundle, locale: locale), value: epics + chats == 0 ? "—" : "\(epics) / \(chats)",
-            footnote: Copy.usageKpiWork(bundle: bundle, locale: locale)
+        StatisticsFigure(
+            title: Copy.usageRecordStreak(bundle: bundle, locale: locale),
+            value: Copy.usageRecordStreakValue(unit: hourly ? .hour : .day, count: longest, bundle: bundle, locale: locale), line: Copy.usageRecordInARow(bundle: bundle, locale: locale)
         ),
     ]
+}
+
+// MARK: Where the tokens go
+
+public struct UsageMixPart: Equatable, Identifiable {
+    /// Which of the kinds of token it is, which is what the view draws its color by.
+    public enum Kind: String, CaseIterable { case freshInput, cacheRead, cacheWrite, output }
+    public var kind: Kind
+    public var title: String
+    public var tokens: Int
+    /// `700M`.
+    public var value: String
+    /// `6.7% of the tokens`.
+    public var line: String
+    public var id: String { kind.rawValue }
+}
+
+public struct UsageTokenMix: Equatable {
+    /// The four kinds that add up to the total, in the order of the bar.
+    public var parts: [UsageMixPart]
+    /// Reasoning is a part of the output, not one more slice: it is told beside the bar.
+    public var reasoningTitle: String
+    public var reasoning: String
+    public var reasoningLine: String
+}
+
+public func usageTokenMix(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> UsageTokenMix {
+    let tokens = snapshot.summary.tokens
+    let total = max(usageTokenTotal(tokens), 1)
+    func part(_ kind: UsageMixPart.Kind, _ title: String, _ amount: Int) -> UsageMixPart {
+        let share = (Double(amount) / Double(total)).formatted(.percent.precision(.fractionLength(1)).locale(locale))
+        return UsageMixPart(
+            kind: kind, title: title, tokens: amount, value: usageCount(amount, bundle: bundle, locale: locale), line: Copy.usageMixOfTokens(share: share, bundle: bundle, locale: locale)
+        )
+    }
+    return UsageTokenMix(
+        parts: [
+            part(.freshInput, Copy.usageMixFresh(bundle: bundle, locale: locale), tokens.input), part(.cacheRead, Copy.usageMixCacheRead(bundle: bundle, locale: locale), tokens.cachedInput),
+            part(.cacheWrite, Copy.usageMixCacheWrite(bundle: bundle, locale: locale), tokens.cacheWrite), part(.output, Copy.usageMixOutput(bundle: bundle, locale: locale), tokens.output),
+        ],
+        reasoningTitle: Copy.usageMixReasoning(bundle: bundle, locale: locale), reasoning: usageCount(tokens.reasoning, bundle: bundle, locale: locale),
+        reasoningLine: Copy.usageMixInsideOutput(bundle: bundle, locale: locale)
+    )
 }
 
 // MARK: Chart
@@ -251,12 +388,17 @@ public struct UsageWorkspaceRow: Equatable, Identifiable {
 /// How many workspaces the table lists: the ones that spent the most tokens.
 public let usageWorkspaceLimit = 10
 
+/// A repository as `owner/repo`, a folder as its last two parts.
+func usageWorkspaceName(_ workspace: String, bundle: Bundle?, locale: Locale) -> String {
+    let parts = workspace.split(separator: "/", omittingEmptySubsequences: true)
+    let name = workspace.hasPrefix("/") ? parts.suffix(2).joined(separator: "/") : workspace
+    return name.isEmpty ? Copy.usageUnknown(bundle: bundle, locale: locale) : name
+}
+
 public func usageWorkspaceRows(_ snapshot: UsageSnapshot, limit: Int = usageWorkspaceLimit, bundle: Bundle? = nil, locale: Locale = .current) -> [UsageWorkspaceRow] {
     snapshot.byWorkspace.sorted { (usageTokenTotal($0.row.tokens), $0.row.costUsd) > (usageTokenTotal($1.row.tokens), $1.row.costUsd) }.prefix(limit).map { workspace in
-        let parts = workspace.workspace.split(separator: "/", omittingEmptySubsequences: true)
-        let name = workspace.workspace.hasPrefix("/") ? parts.suffix(2).joined(separator: "/") : workspace.workspace
-        return UsageWorkspaceRow(
-            id: "\(workspace.source)/\(workspace.workspace)", name: name.isEmpty ? Copy.usageUnknown(bundle: bundle, locale: locale) : name, path: workspace.workspace,
+        UsageWorkspaceRow(
+            id: "\(workspace.source)/\(workspace.workspace)", name: usageWorkspaceName(workspace.workspace, bundle: bundle, locale: locale), path: workspace.workspace,
             source: usageSourceTitle(workspace.source, bundle: bundle, locale: locale), sourceKind: workspace.source,
             detail: Copy.usageTokensTurns(
                 tokens: usageCount(usageTokenTotal(workspace.row.tokens), bundle: bundle, locale: locale), turns: workspace.row.turns, bundle: bundle, locale: locale),

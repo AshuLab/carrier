@@ -61,23 +61,67 @@ private func golden() throws -> UsageSnapshot { try JSONDecoder().decode(UsageSn
 
 // MARK: cards
 
-@Test func theFourCardsSayWhatWasSpentAndWhatIsMissing() throws {
-    let kpis = usageKpis(try golden(), bundle: english.bundle, locale: english.locale)
-    #expect(kpis.map(\.title) == ["Est. API Cost", "Total Tokens", "Local Compute", "Active Epics / Chats"])
-    #expect(kpis[0].value == "$46.82" && kpis[0].footnote == "1 unpriced model is not counted")
+@Test func theEightCardsOfTheTokensSayWhatTheTokensWere() throws {
+    let cards = usageFigures(try golden(), metric: .tokens, days: 30, bundle: english.bundle, locale: english.locale)
+    #expect(cards.map(\.title) == ["Total Tokens", "Fresh Input", "Cache Hit Rate", "Output Tokens", "Tokens per Turn", "Reasoning", "Top Model", "Turns"])
     // input + cache read + cache write + output; reasoning is a part of output
-    #expect(kpis[1].value == "24.9M" && kpis[1].footnote == "318 turns")
-    #expect(kpis[2].value == "$0.00" && kpis[2].footnote == "8 local turns")
-    #expect(kpis[3].value == "1 / 1")
+    #expect(cards[0].value == "24.9M" && cards[0].highlighted && cards.dropFirst().contains(where: \.highlighted) == false)
+    // fresh is the input and the cache written; the cache hit rate is the part of the input that was read from the cache
+    #expect(cards[1].value == "2.8M" && cards[2].value == "89%" && cards[3].value == "702K")
+    #expect(cards[4].value == "78.2K" && cards[4].line == "318 turns" && cards[5].value == "17%")
+    #expect(cards[6].value == "claude-opus-4-5" && cards[6].line == "56% of the tokens" && cards[7].value == "318")
+}
+
+@Test func theEightCardsOfTheCostSayWhatWasSpentAndWhatIsMissing() throws {
+    let cards = usageFigures(try golden(), metric: .cost, days: 30, bundle: english.bundle, locale: english.locale)
+    #expect(cards.map(\.title) == ["Est. API Cost", "Cost per Day", "Cost per Turn", "Cost per 1M Tokens", "Cache Hit Rate", "Run Locally", "Top Model", "Turns"])
+    // the cost says that a model is missing from it, in orange: its cost is missing, not zero
+    #expect(cards[0].value == "$46.82" && cards[0].line == "1 unpriced model is not counted" && cards[0].warns && cards[0].highlighted)
+    #expect(cards[1].value == "$1.56" && cards[1].line == "Average over 30 days")
+    // under a dollar the cost of one turn keeps its thousandths
+    #expect(cards[2].value == "$0.147" && cards[3].value == "$1.88")
+    #expect(cards[5].value == "0%" && cards[5].line == "No local models used" && cards[6].line == "67% of the cost")
+    // the last 24 hours say so
+    let hours = usageFigures(try golden(), metric: .cost, days: 1, bundle: english.bundle, locale: english.locale)
+    #expect(hours[1].line == "Average over 24 hours" && hours[1].value == "$46.82")
 }
 
 @Test func cardsOfAnEmptyHistoryAreQuiet() throws {
     let empty = try JSONDecoder().decode(UsageSnapshot.self, from: Data(#"{"summary":{}}"#.utf8))
-    let kpis = usageKpis(empty, bundle: english.bundle, locale: english.locale)
-    #expect(kpis[0].value == "$0.00" && kpis[0].footnote == nil)
-    #expect(kpis[1].value == "0" && kpis[2].footnote == "No local models used" && kpis[3].value == "—")
+    let tokens = usageFigures(empty, metric: .tokens, days: 30, bundle: english.bundle, locale: english.locale)
+    #expect(tokens[0].value == "0" && tokens[2].value == "—" && tokens[4].value == "—" && tokens[5].value == "—" && tokens[6].value == "—" && tokens[7].value == "0")
+    let cost = usageFigures(empty, metric: .cost, days: 30, bundle: english.bundle, locale: english.locale)
+    #expect(cost[0].value == "$0.00" && cost[0].warns == false && cost[2].value == "—" && cost[3].value == "—" && cost[5].value == "—")
     let full = try golden()
     #expect(usageIsEmpty(empty) && usageIsEmpty(full) == false)
+}
+
+@Test func theRecordsSayWhenAndWhere() throws {
+    let records = usageRecords(try golden(), bundle: english.bundle, locale: english.locale)
+    #expect(records.map(\.title) == ["Busiest Day", "Costliest Day", "Costliest Workspace", "Longest Run"])
+    #expect(records[1].value == "$11.90" && records[1].line == "Nov 11" && records[0].line == "Nov 11")
+    // a workspace as the table names it: a repository as owner/repo, a folder by its last two parts
+    #expect(records[2].value == "acme/web" && records[2].line == "$28.40")
+    // Nov 7 to 9, nothing on the 10th, Nov 11 to 13
+    #expect(records[3].value == "3 days" && records[3].line == "In a row")
+    let empty = usageRecords(try JSONDecoder().decode(UsageSnapshot.self, from: Data(#"{"summary":{}}"#.utf8)), bundle: english.bundle, locale: english.locale)
+    #expect(empty.map(\.value) == ["—", "—", "—", "0 days"] && empty[0].line == "Nothing yet")
+}
+
+@Test func theLastDayIsRecordedByTheHour() throws {
+    let hours = #"{"summary":{},"daily":[{"date":"2026-11-13T09","turns":2,"costUsd":1.5,"tokens":{"output":100}},{"date":"2026-11-13T10","turns":0},{"date":"2026-11-13T11","turns":3,"costUsd":3,"tokens":{"output":900}},{"date":"2026-11-13T12","turns":1,"costUsd":0.2,"tokens":{"output":10}}]}"#
+    let records = usageRecords(try JSONDecoder().decode(UsageSnapshot.self, from: Data(hours.utf8)), bundle: english.bundle, locale: english.locale)
+    #expect(records.map(\.title) == ["Busiest Hour", "Costliest Hour", "Costliest Workspace", "Longest Run"])
+    #expect(records[0].value == "900" && records[3].value == "2 hours")
+}
+
+@Test func theBarSplitsTheTokensAndReasoningIsInsideTheOutput() throws {
+    let mix = usageTokenMix(try golden(), bundle: english.bundle, locale: english.locale)
+    #expect(mix.parts.map(\.kind) == [.freshInput, .cacheRead, .cacheWrite, .output])
+    #expect(mix.parts.map(\.value) == ["1.8M", "21.4M", "910K", "702K"])
+    // the shares add up to the whole, which does not count reasoning twice
+    #expect(mix.parts.map(\.tokens).reduce(0, +) == usageTokenTotal(try golden().summary.tokens))
+    #expect(mix.parts[1].line == "86.1% of the tokens" && mix.reasoning == "120K" && mix.reasoningLine == "Inside the output")
 }
 
 // MARK: chart

@@ -196,6 +196,12 @@ Takes: Its rows as content.
 States: normal (drawn inside `SettingsGroup`, and alone under Rows).
 Use for: the card every group of rows sits on, rounded 14. Not for: a card in the feed (that is `WorkCard`).
 
+### StatisticsCards
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/StatisticsCards.swift` · Web: `<StatisticsCards>`
+Takes: `figures` (`StatisticsFigure`: `title`, `value`, `line`, `highlighted`, `warns`; made in `CarrierCore`, where their words are tested).
+States: four in a row while each has the room its longest title and value need, two by two when the window is narrow; eight are two rows of four; one tinted with the accent (`highlighted`); a line in orange (`warns`).
+Use for: the figures of a page of statistics, outside the section's container (`SettingsGroup(card: false)`): Dictation's overview and records, Usage's eight cards and records. Not for: a figure inside a row of Settings or a number that is part of a table (a `Text`).
+
 ### CardFactsGrid
 Kind: Cards · File: `apple/Sources/CarrierUI/Cards/CardFactsGrid.swift` · Web: `<CardFactsGrid>`
 Takes: `facts` (label, value, kind: text, path, branch or account, and a detail line), `extra` (more rows, a slot).

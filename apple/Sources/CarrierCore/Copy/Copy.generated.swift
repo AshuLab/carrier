@@ -19069,10 +19069,6 @@ public enum Copy {
         String(localized: "phoneConnectedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneConnectedReady(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneConnectedReady \(name)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneConnectedSessions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneConnectedSessions \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

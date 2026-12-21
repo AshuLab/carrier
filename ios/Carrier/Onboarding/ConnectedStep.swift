@@ -59,12 +59,9 @@ struct ConnectedStep: View {
     private var heading: some View {
         VStack(spacing: Tokens.Space.s8) {
             Text(Copy.phoneConnectedTitle()).scaledFont(28, weight: .bold).accessibilityAddTraits(.isHeader)
-            HStack(spacing: Tokens.Space.s6) {
-                Glyph(.check, size: 17, bold: true).foregroundStyle(.green)
-                Text(Copy.phoneConnectedReady(name: server?.name ?? "")).scaledFont(17).foregroundStyle(.secondary)
-            }
-            .opacity(server == nil ? 0 : 1)
-            .accessibilityElement(children: .combine)
+            OnboardingPill(text: server?.name ?? "", color: .green)
+                .lineLimit(1)
+                .opacity(server == nil ? 0 : 1)
         }
         .multilineTextAlignment(.center)
     }

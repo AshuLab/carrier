@@ -46765,23 +46765,6 @@
         }
       }
     },
-    "phoneConnectedReady %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ is ready."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ está listo."
-          }
-        }
-      }
-    },
     "phoneConnectedSessions %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -70969,13 +70952,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Same as the address when empty"
+            "value": "Taken from the address when empty"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Igual que la dirección si está vacío"
+            "value": "Se toma de la dirección si queda vacío"
           }
         }
       }
@@ -70986,13 +70969,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Same as the address"
+            "value": "From the address"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Igual que la dirección"
+            "value": "Según la dirección"
           }
         }
       }

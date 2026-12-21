@@ -45,13 +45,7 @@ struct ConnectScreen: View {
 
     /// Whether Tailscale is on; off, it opens Tailscale.
     @ViewBuilder private var pill: some View {
-        let label = HStack(spacing: Tokens.Space.s8) {
-            Circle().frame(width: 7, height: 7).accessibilityHidden(true)
-            Text(tailscale ? Copy.phoneTailscaleOn() : Copy.phoneTailscaleOff()).scaledFont(13, weight: .semibold)
-        }
-        .foregroundStyle(tailscale ? Color.green : Color.orange)
-        .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
-        .background(Capsule().fill((tailscale ? Color.green : Color.orange).opacity(0.16)))
+        let label = OnboardingPill(text: tailscale ? Copy.phoneTailscaleOn() : Copy.phoneTailscaleOff(), color: tailscale ? .green : .orange)
         if tailscale {
             label.accessibilityElement(children: .combine)
         } else {

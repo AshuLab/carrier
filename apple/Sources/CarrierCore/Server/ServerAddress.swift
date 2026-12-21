@@ -30,6 +30,11 @@ public func serverURL(_ text: String) -> Result<URL, ServerProblem> {
     return .success(url)
 }
 
+/// What a host nobody named is called: its address's host, and of a `.ts.net` name only the machine's own label, which fits on a row.
+public func defaultServerName(_ url: URL) -> String? {
+    url.host.map { $0.hasSuffix(".ts.net") ? String($0.prefix { $0 != "." }) : $0 }
+}
+
 /// Whether a plain connection to `host` is safe: the machine itself, or inside Tailscale's WireGuard tunnel.
 func isEncryptedByNetwork(host: String) -> Bool {
     let name = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host

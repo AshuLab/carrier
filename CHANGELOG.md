@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A remote host added with no name over Tailscale is called by its machine's name (`build-box`), not the whole `.ts.net` address, on the Mac and the iPhone.
 - Carrier for iPhone, first run: welcome, connect your host and connected, with a splash where the Carrier mark flies in when the app starts from closed.
   Connect says whether Tailscale is on and has the steps for the desktop app and for a terminal (any Linux box); the scanner has a frame and a moving line; a token that is asked and a host that does not answer have their own screens; Connected shows what the host has.
   The steps "Before connecting" and Face ID are gone (Face ID stays in Settings), and the main buttons are 50 points high.

@@ -129,7 +129,7 @@ struct EditHostSheet: View {
 
     /// What an empty name is called: the address's host.
     private var serverHost: String {
-        if case .success(let url) = serverURL(draft.address) { url.host ?? draft.address } else { draft.address }
+        if case .success(let url) = serverURL(draft.address) { defaultServerName(url) ?? draft.address } else { draft.address }
     }
 
     private var tokenPrompt: Text {

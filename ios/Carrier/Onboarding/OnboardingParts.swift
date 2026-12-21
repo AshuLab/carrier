@@ -199,3 +199,20 @@ struct OnboardingProblem<Extra: View>: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+/// A state in a word or two: a dot and the words, tinted. Tailscale on the connect step, the host's name once connected.
+struct OnboardingPill: View {
+    let text: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            Circle().frame(width: 7, height: 7).accessibilityHidden(true)
+            Text(text).scaledFont(13, weight: .semibold)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
+        .background(Capsule().fill(color.opacity(0.16)))
+        .accessibilityElement(children: .combine)
+    }
+}

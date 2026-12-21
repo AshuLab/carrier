@@ -9,7 +9,7 @@ h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:28px 0 10px}
 .phone{position:absolute;inset:0;--bg:#000;--card:#1c1c1e;--text:#fff;--dim:#8e8e93;--line:#38383a;--acc:#0a84ff;background:var(--bg);color:var(--text)}
 .phone.light{--bg:#f2f2f7;--card:#fff;--text:#000;--line:#e2e2e6}
 .sb{position:absolute;left:0;right:0;top:0;height:54px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:16px;font-weight:600}
-.body{position:absolute;left:0;right:0;top:54px;bottom:0;overflow:auto;padding:0 16px 120px;zoom:var(--z,1)}.body::-webkit-scrollbar,.themes::-webkit-scrollbar{display:none}
+.body{position:absolute;left:0;right:0;top:54px;bottom:0;overflow:auto;padding:0 16px 120px}.body::-webkit-scrollbar,.themes::-webkit-scrollbar{display:none}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:62px;gap:10px}
 .top h3{margin:0;font-size:34px;font-weight:800;flex:1}
 .top b{font-size:17px;flex:1;text-align:center}
@@ -65,7 +65,7 @@ td,th{padding:7px 14px;border-top:.5px solid #e5e5ea;text-align:left;vertical-al
 <p class="lead">The Mac app's own settings, brought to the phone with the Mac's pieces and words. Everything is tappable. Sample data.</p>
 <div class="row">
   <div>
-    <div class="ctl"><button data-p="1" class="on">Phase 1</button><button data-p="2">Phase 2 · adds Chat</button><button data-tags class="on">Show what is reused</button></div>
+    <div class="ctl"><button data-tags class="on">Show what is reused</button></div>
     <div class="scale"><div class="phone tags" id="p"></div></div>
   </div>
   <div class="side">
@@ -74,9 +74,10 @@ td,th{padding:7px 14px;border-top:.5px solid #e5e5ea;text-align:left;vertical-al
     <table id="map"></table>
     <h2>Checked on a simulator</h2>
     <p class="lead">The shared groups, rows, theme tiles, slider, menus, code sample and search already build and look native on iPhone. Three things needed a change: three rows of themes squeezed the tiles until “Aa” disappeared, a slider or the color discs beside a title do not fit (they go under it), and several lines say “Mac”.</p>
-    <h2>Recommendation</h2>
-    <p class="lead">Do phase 1: Appearance, General, About, search and reset. Themes move into phase 1: a theme colors the conversation and the accent today, and the row says so. Chat waits for phase 2 because the phone's conversation has to read those choices first.</p>
-    <p class="lead">Left out: cards, borders, background, translucency, tint, density, file icons, sidebar, keybindings, terminal, keep awake. “Tell states apart by shape” waits until it is seen to change something on the phone. Notifications and dictation are their own projects.</p>
+    <h2>Text size</h2>
+    <p class="lead">The iPhone’s own text size is used, for the app and for messages: no control of ours.</p>
+    <h2>Left out</h2>
+    <p class="lead">Cards, borders, background, translucency, tint, density, file icons, sidebar, keybindings, terminal, keep awake. “Tell states apart by shape” waits until it is seen to change something on the phone. Notifications and dictation are their own projects.</p>
   </div>
 </div>
 <script>
@@ -97,8 +98,8 @@ const MAP=[
 const TAG={same:'<span class="tag same">Mac, as is</span>',adapt:'<span class="tag adapt">Mac, adapted</span>',own:'<span class="tag own">phone only</span>'};
 map.innerHTML='<tr><th>Piece</th><th>How</th></tr>'+MAP.map(r=>`<tr><td>${r[0]}</td><td>${TAG[r[1]]} ${r[2]}</td></tr>`).join('');
 
-const DEF={scheme:'System',acc:'',theme:0,size:100,icons:'Tabler',weight:2,font:'System',mono:12,height:'Normal',lig:true,wrap:true,nums:false};
-const S=Object.assign({phase:1,page:'root',tags:true,q:'',hit:'',ask:false,time:'Relative',clock:'System',del:true,face:true,chat:15,space:'Normal',gap:'Normal',reason:true,context:true,spell:true,busy:'Queue it'},DEF);
+const DEF={scheme:'System',acc:'',theme:0,icons:'Tabler',weight:2,font:'System',mono:12,height:'Normal',lig:true,wrap:true,nums:false};
+const S=Object.assign({page:'root',tags:true,q:'',hit:'',ask:false,time:'Relative',clock:'System',del:true,face:true,space:'Normal',gap:'Normal',reason:true,context:true,spell:true,busy:'Queue it'},DEF);
 const ACC=['#0a84ff','#bf5af2','#ff375f','#ff453a','#ff9f0a','#30d158','#8e8e93'];
 const svg=(d,z=20,w=S.weight)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I={brush:'<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1-1-1.5-1-2.5s.8-1.5 2-1.5h2a4.5 4.5 0 0 0 4.5-4.5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="11" r="1"/>',chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>',shield:'<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',hand:'<path d="M8 12V5a1.5 1.5 0 0 1 3 0v6-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7-3 0-4-1-6-5l-1.5-3c.8-1.5 2.5-1 3 0z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',folder:'<path d="M4 4h5l2 3h9v12H4z"/>',server:'<rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',trash:'<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/>',refresh:'<path d="M20 11a8 8 0 0 0-14-5L4 8V4M4 13a8 8 0 0 0 14 5l2-2v4"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',term:'<path d="m5 8 5 4-5 4M12 17h7"/>',reset:'<path d="M4 4v6h6M5 10a8 8 0 1 1 0 5"/>'};
@@ -108,7 +109,6 @@ const colors=t=>t[light()?'light':'dark'];
 const accent=()=>S.acc||colors(theme()).accent;
 const ink=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>140?'#000':'#fff'};
 
-const ph=()=>S.phase;
 const group=(t,tag,body,foot='')=>`<div class="head">${t} ${tag?TAG[tag]:''}</div><div class="card">${body}</div>${foot?`<div class="foot">${foot}</div>`:''}`;
 const words=(t,d)=>`<span class="t">${t}${d?`<span class="d">${d}</span>`:''}</span>`;
 const rw=(id,t,d,ctl,cls='',attr='')=>`<div class="r ${cls} ${S.hit===id?'hit':''}" id="row-${id}" ${attr}>${words(t,d)}${ctl}</div>`;
@@ -121,7 +121,7 @@ const preview=b=>`<div class="pv"><h6>PREVIEW</h6>${b}</div>`;
 const tile=(t,i)=>{const c=colors(t),a=c.accent;return`<div class="tc ${S.theme===i?'on':''}" data-theme="${i}"><div class="tile" style="background:${c.window}"><div class="a" style="color:${ink(c.window)}"><span>A<u style="background:${a}88">a</u></span><s style="background:${c.sidebar};color:${ink(c.sidebar)}">~/<i style="background:${a}"></i></s><em style="background:${a}"></em></div><div class="comb">${c.palette.map(x=>`<i style="background:${x}"></i>`).join('')}</div></div>${S.theme===i?'✓ ':''}${t.title}</div>`};
 
 const code=()=>{const L=['<span class="k">func</span> <span class="f">total</span>(_ lines: [<span class="y">Int</span>]) -> <span class="y">Int</span> {','    <span class="c">// a line that is longer than the room it has: 0123456789 abcdefghij</span>','    lines.filter { <span class="n">$0</span> != <span class="n">0</span> && <span class="n">$0</span> >= <span class="n">1</span> }.reduce(<span class="n">0</span>, +)','}'];
-return`<div class="code" style="background:${colors(theme()).window}"><header><span>Swift</span>${svg(I.copy,15)}</header><pre style="color:${ink(colors(theme()).window)};font-family:${S.font==='System'?'ui-monospace':S.font},Menlo,monospace;font-size:${(S.mono*S.size/100).toFixed(1)}px;line-height:${{Compact:1.25,Normal:1.45,Relaxed:1.75}[S.height]};white-space:${S.wrap?'pre-wrap':'pre'};font-variant-ligatures:${S.lig&&S.font!=='System'?'normal':'none'}">${L.map((l,i)=>`<div>${S.nums?`<b>${i+1}</b>`:''}<span>${l}</span></div>`).join('')}</pre></div>`};
+return`<div class="code" style="background:${colors(theme()).window}"><header><span>Swift</span>${svg(I.copy,15)}</header><pre style="color:${ink(colors(theme()).window)};font-family:${S.font==='System'?'ui-monospace':S.font},Menlo,monospace;font-size:${S.mono}px;line-height:${{Compact:1.25,Normal:1.45,Relaxed:1.75}[S.height]};white-space:${S.wrap?'pre-wrap':'pre'};font-variant-ligatures:${S.lig&&S.font!=='System'?'normal':'none'}">${L.map((l,i)=>`<div>${S.nums?`<b>${i+1}</b>`:''}<span>${l}</span></div>`).join('')}</pre></div>`};
 
 const PAGES={
 appearance:()=>group('Theme','adapt',
@@ -129,24 +129,22 @@ appearance:()=>group('Theme','adapt',
  menu('color-scheme','Color scheme','System follows your iPhone','scheme',['System','Light','Dark'])+
  stack('accent-color','Accent color','Buttons, switches and the selection',`<div class="dots">${[''].concat(ACC).map(c=>`<i title="${c?c:theme().title+' accent'}" style="background:${c||colors(theme()).accent}" class="${S.acc===c?'on':''}" data-set="acc" data-v="${c}"></i>`).join('')}</div>`),
  'A theme colors the conversation and the accent.')
-+group('Interface','same',slider('text-size','Text size','On top of your iPhone’s text size','size',90,130,5,S.size+'%'))
 +group('Icons','same',
  menu('icon-set','Interface icons','The icons of the app','icons',['Tabler','Lucide','SF Symbols'])+
  slider('icon-weight','Icon weight','How thick the lines of the interface icons are','weight',1,2.5,.25,S.weight)+
  preview(`<div class="icons">${['search','gear','folder','copy','bell','trash','refresh','lock','mic','term'].map(n=>svg(I[n],22)).join('')}</div>`))
 +group('Code and output','same',
  menu('font','Font','Monospaced fonts on this iPhone','font',['System','Menlo','Courier New'])+
- slider('size','Size','In points. Text size, above, scales it too','mono',10,18,1,S.mono+' pt')+
+ slider('size','Size','In points. Your iPhone’s text size scales it too','mono',10,18,1,S.mono+' pt')+
  menu('line-height','Line height','The room between the lines of code and output','height',['Compact','Normal','Relaxed'])+
  tog('ligatures','Ligatures',S.font==='System'?'The system font has none: choose another font':'Draws pairs such as != and >= as one sign, where the font can','lig',S.font==='System')+
  tog('wrap-long-lines','Wrap long lines','Off keeps each line whole and scrolls sideways','wrap')+
  tog('line-numbers','Line numbers','In code blocks and command output','nums')+
  preview(code())),
 chat:()=>group('Text and layout','adapt',
- slider('message-text-size','Message text size','Only for messages. The rest follows Text size in Appearance','chat',13,22,1,S.chat+' pt')+
  menu('line-spacing','Line spacing','Space between the lines of a message','space',['Compact','Normal','Relaxed'])+
  menu('message-spacing','Message spacing','Space between one message and the next','gap',['Compact','Normal','Relaxed'])+
- preview(`<div class="chat" style="background:${colors(theme()).window};color:${ink(colors(theme()).window)};font-size:${S.chat}px;line-height:${{Compact:1.25,Normal:1.4,Relaxed:1.7}[S.space]};display:grid;gap:${{Compact:6,Normal:12,Relaxed:22}[S.gap]}px"><div class="bubble">Why does the build fail?</div>${S.reason?'<p class="d">✳ Thought for 4s</p>':''}<p>The test reads a file that moved. I fixed the path and ran it again.</p></div>`))
+ preview(`<div class="chat" style="background:${colors(theme()).window};color:${ink(colors(theme()).window)};font-size:16px;line-height:${{Compact:1.25,Normal:1.4,Relaxed:1.7}[S.space]};display:grid;gap:${{Compact:6,Normal:12,Relaxed:22}[S.gap]}px"><div class="bubble">Why does the build fail?</div>${S.reason?'<p class="d">✳ Thought for 4s</p>':''}<p>The test reads a file that moved. I fixed the path and ran it again.</p></div>`))
 +group('Conversation','same',
  tog('show-reasoning','Show reasoning','What the agent thought, folded under its message','reason')+
  tog('context-and-limits','Context and limits','How full the context is and how much of the 5-hour limit is used','context'))
@@ -166,12 +164,12 @@ const tileIcon=(n,c)=>`<span class="ic" style="background:${c}">${svg(I[n],18,2)
 const nav=(n,c,t,go,v='')=>`<div class="r nav" data-go="${go}">${tileIcon(n,c)}<span class="t">${t}</span><span class="v">${v}</span><span class="chev">›</span></div>`;
 
 /* the search reads the same titles as the pages: built from what they draw */
-const index=()=>{const out=[];for(const k of Object.keys(PAGES)){if(k==='chat'&&ph()<2||k==='about')continue;const el=document.createElement('div');el.innerHTML=PAGES[k]();let g='';for(const n of el.querySelectorAll('.head,.r[id]')){if(n.matches('.head'))g=n.childNodes[0].textContent.trim();else{const t=n.querySelector('.t');out.push({page:k,id:n.id.slice(4),title:t.childNodes[0].textContent,group:g,text:t.textContent})}}}return out};
+const index=()=>{const out=[];for(const k of Object.keys(PAGES)){if(k==='about')continue;const el=document.createElement('div');el.innerHTML=PAGES[k]();let g='';for(const n of el.querySelectorAll('.head,.r[id]')){if(n.matches('.head'))g=n.childNodes[0].textContent.trim();else{const t=n.querySelector('.t');out.push({page:k,id:n.id.slice(4),title:t.childNodes[0].textContent,group:g,text:t.textContent})}}}return out};
 const results=()=>{const q=S.q.toLowerCase().trim();if(!q)return'';const found=index().filter(e=>(e.title+' '+e.group+' '+TITLES[e.page]+' '+e.text).toLowerCase().includes(q)).sort((a,b)=>b.title.toLowerCase().includes(q)-a.title.toLowerCase().includes(q));
 return found.length?`<div class="card">${found.map(e=>`<div class="r" data-hit="${e.page}:${e.id}">${words(e.title,TITLES[e.page]+' › '+e.group)}</div>`).join('')}</div>`:`<div class="foot">No results for “${S.q.replace(/</g,'&lt;')}”</div>`};
 
 const root=()=>`<div class="top"><h3>Settings</h3><span class="round" data-go="search">${svg(I.search,20,2)}</span></div>
-<div class="card">${nav('brush',COLOR.appearance,'Appearance','appearance',theme().title)}${ph()>1?nav('chat',COLOR.chat,'Chat','chat'):''}${nav('gear',COLOR.general,'General','general')}</div>
+<div class="card">${nav('brush',COLOR.appearance,'Appearance','appearance',theme().title)}${nav('chat',COLOR.chat,'Chat','chat')}${nav('gear',COLOR.general,'General','general')}</div>
 <div class="head">Security ${TAG.own}</div><div class="card"><div class="r nav">${tileIcon('shield',COLOR.security)}<span class="t">Require Face ID</span><span class="sw ${S.face?'on':''}" data-sw="face"></span></div>${S.face?`<div class="r nav">${tileIcon('clock',COLOR.after)}<span class="t">After</span><span class="pick">1 minute ⇅</span></div>`:''}</div>
 <div class="card"><div class="r nav">${tileIcon('hand',COLOR.hand)}<span class="t">Permissions</span><span class="v">iPhone Settings ↗</span></div>${nav('info',COLOR.about,'About','about','1.0')}</div>`;
 
@@ -179,7 +177,6 @@ function draw(){
   const top=p.querySelector('.body')?.scrollTop||0,side=p.querySelector('.themes')?.scrollLeft||0;
   p.className='phone '+(light()?'light':'dark')+(S.tags?' tags':'');
   p.style.setProperty('--acc',accent());
-  p.style.setProperty('--z',S.size/100);
   const back=`<div class="top"><span class="round" data-go="root">‹</span><b>${TITLES[S.page]}</b>${S.page==='appearance'||S.page==='chat'?`<span class="round" data-ask title="Reset to defaults">${svg(I.reset,19,2)}</span>`:'<span style="width:44px"></span>'}</div>`;
   const body=S.page==='root'?root():S.page==='search'?`<div class="search"><input id="q" placeholder="Search settings" value="${S.q.replace(/"/g,'&quot;')}"><span class="round" data-go="root">✕</span></div><div id="found">${results()}</div>`:back+PAGES[S.page]();
   p.innerHTML=`<div class="sb"><span>9:41</span><span>100</span></div><div class="body">${body}</div>${S.page==='search'?'':`<div class="tabs">${['chat','folder','server','gear'].map(n=>svg(I[n],24,2)).join('')}</div><div class="plus">${svg('<path d="M12 5v14M5 12h14"/>',28,2)}</div>`}${S.ask?`<div class="sheet"><div class="x" data-reset>Reset ${TITLES[S.page]} to defaults</div><div data-ask>Cancel</div></div>`:''}`;
@@ -192,14 +189,13 @@ p.onclick=e=>{const t=e.target.closest('[data-sw],[data-set],[data-next],[data-g
   else if(d.theme!==undefined)S.theme=+d.theme;
   else if(d.next){const o=d.opts.split('|');S[d.next]=o[(o.indexOf(S[d.next])+1)%o.length]}
   else if('ask' in d)S.ask=!S.ask;
-  else if('reset' in d){Object.assign(S,S.page==='chat'?{chat:15,space:'Normal',gap:'Normal',reason:true,context:true,spell:true,busy:'Queue it'}:DEF);S.ask=false}
+  else if('reset' in d){Object.assign(S,S.page==='chat'?{space:'Normal',gap:'Normal',reason:true,context:true,spell:true,busy:'Queue it'}:DEF);S.ask=false}
   else if(d.hit){const [a,b]=d.hit.split(':');S.page=a;S.hit=b;draw();p.querySelector('#row-'+b).scrollIntoView({block:'center'});p.scrollTop=0;document.querySelector('.scale').scrollTop=0;return}
   else{S.page=d.go;S.q='';draw();p.querySelector('.body').scrollTop=0;p.querySelector('#q')?.focus();return}
   draw()};
-p.oninput=e=>{if(e.target.id==='q'){S.q=e.target.value;found.innerHTML=results();return}const k=e.target.dataset.r;if(!k)return;S[k]=+e.target.value;e.target.nextElementSibling.textContent=k==='size'?S[k]+'%':k==='weight'?S[k]:S[k]+' pt'};
+p.oninput=e=>{if(e.target.id==='q'){S.q=e.target.value;found.innerHTML=results();return}const k=e.target.dataset.r;if(!k)return;S[k]=+e.target.value;e.target.nextElementSibling.textContent=k==='weight'?S[k]:S[k]+' pt'};
 p.onchange=e=>{if(e.target.dataset.r)draw()};
-document.querySelector('.ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.p){S.phase=+b.dataset.p;if(S.page==='chat'&&S.phase<2)S.page='root';document.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x===b))}else{S.tags=!S.tags;b.classList.toggle('on',S.tags)}draw()};
-if(location.hash){const [a,b,c]=location.hash.slice(1).split('.');S.page=a;S.phase=+(b||1);if(c){S.scheme=c}document.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',+x.dataset.p===S.phase))}
+document.querySelector('.ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tags=!S.tags;b.classList.toggle('on',S.tags);draw()};
+if(location.hash){const [a,b]=location.hash.slice(1).split('.');S.page=a;if(b)S.scheme=b}
 draw();
 </script></body></html>

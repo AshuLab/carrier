@@ -11,8 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Carrier for iPhone, chat: a compaction or a clear is one line in its capsule (`Context compacted · −94%`) with the sizes quiet under it and no long paragraph, and the cards of the agent's work (Worked, Explored, Thought) have rounder corners.
 - Carrier for iPhone, Sessions: the title "Sessions" is large at the left of the same row as the search and the filter, with no line under it unless a filter or a search is on.
   Snoozed and Archive are two plain rows at the end of the list, scrolling with it, and no longer a card that floated at the bottom (which also jumped when the keyboard rose).
-  The floating tab bar sits 16 pt closer to the bottom edge.
-- Carrier for iPhone: holding the round `+` offers the 3 latest projects and a Scratch session, to start a session with no picker; a tap still opens the picker.
+- Carrier for iPhone: the tab bar is the system's, so it has the size and the glass lens that follows your finger as in other apps, with the round `+` apart from the four tabs.
+  Scratch session (no project) is the first row of the new session's project picker.
 - Carrier for iPhone, Projects: the tab has the look of Sessions (the title large on the same row as the search and filter pill, one rounded group for each server with its projects, a 38 pt tile and "n sessions" with a chevron at the end, no orange count) and a filter button with Sort by (Recent activity, Name, Most sessions), Show (All, With sessions, Without sessions) and Server.
   A tap opens the project's page, the Mac's in grouped lists and read only: a compact New session button at the top right, Location (the folder, GitHub), the project's sessions, what a new session starts with, and Worktrees and disk with the server's measure and Check again.
 
@@ -36,12 +36,11 @@ The remote connection of this Mac (the one other devices connect to) is brought 
 - Carrier for iPhone, Sessions: one list in the Mac's order (Pinned, Needs you, Unread, Idle, Asleep and Working last, newest first), and a row that says its state in a pill at the right (Needs you, Working with how long, Done while unread) and nothing on the avatar.
   Search and the filter share a glass pill at the top (one button for sort and filter, see below), search remembers the last five searches, and Snoozed and Archive are a card at the foot of the list that open pages with their own search, grouped by the day a session comes back and by when it was archived.
   The filter button is the Mac's: a native menu with Sort by (state, workspace, age and, with two or more servers, server), Show, Agent and Server where several can be ticked, a count on the button and Clear filters.
-  The floating tab bar has the size of the system's tab bar, 62 pt high with 26 pt icons, and the round `+` beside it grew with it.
 - Carrier for iPhone, chat: the message box is one row (field, the agent as a round button, send) and two once the text wraps, and Stop is an outlined circle.
   The `...` menu of the chat has the Mac's session actions that apply on a phone (pin, snooze, sleep, rename, regenerate the title, new session on the branch, copy, archive, delete), and the title opens a card with the session's state, server, project, branch and context.
   The agent sheet is "Next message": providers and models scroll sideways, and "Options" lists what the agent offers for the chosen model, with native menus and switches.
   The `+` of the box attaches a photo, a picture or a video from the library, a screenshot or any file from the Files app (up to 25 MiB, as on the Mac), with thumbnails and file tiles above the field.
-- Carrier for iPhone, the app's shell: a floating Liquid Glass tab bar with four tabs (Sessions, Projects, Servers, Settings) and, apart from it, a round button that is New session and, on Servers, Add server.
+- Carrier for iPhone, the app's shell: a Liquid Glass tab bar with four tabs (Sessions, Projects, Servers, Settings) and, apart from it, a round button that is New session and, on Servers, Add server.
   Servers is a tab and not a sheet, with a line that counts them and a dot on the tab's icon when a server does not answer or needs a token or an update; Security moved to Settings.
   Projects lists the projects of every server by server, with their sessions and how many need you.
   The bar hides while a chat or another page is open.

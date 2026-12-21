@@ -47734,23 +47734,6 @@
         }
       }
     },
-    "phoneNewSessionStartIn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start in a recent project"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empezar en un proyecto reciente"
-          }
-        }
-      }
-    },
     "phoneNewSessionStartsFrom": {
       "extractionState": "manual",
       "localizations": {

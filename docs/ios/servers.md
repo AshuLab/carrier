@@ -10,14 +10,13 @@ A pasted `carrier://` link works in the address field.
 
 ## The shell
 
-`Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Servers and Settings, each with its own navigation stack, and the system's tab bar is not drawn (each tab says `toolbarVisibility(.hidden, for: .tabBar)`).
-The native bar cannot be icon-only with a round button apart from its group (iOS 26 separates only the search tab), so `FloatingTabBar` is drawn: a `GlassEffectContainer` with one glass capsule of four icons (Sessions, Projects, Servers, Settings; VoiceOver has their words) and, beside it, a round accent glass button, both 62 pt high with 26 pt icons and a 54 pt selected pill, the sizes of the system's own floating tab bar (an item narrows from 70 pt on a narrow screen).
-The selected icon has a soft capsule behind it.
-Sessions carries the orange count of the sessions that need the person (`SessionsList.waiting`), and Servers an amber dot while any server does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab.
-The round button is New session on Sessions, Projects and Settings (a tap opens the project picker; holding it offers the 3 latest projects and a Scratch session, and with none yet only Scratch), and Add server (the server icon with a +) on Servers, where it opens `AddServerView` as a full cover.
-The bar floats over the content, which scrolls under it (`safeAreaPadding` of the shell), 26 pt above the screen's bottom edge where there is a home indicator (`RootShell`'s `lowered`), with the Sessions list keeping the bar's height and 12 pt free (`barInset`); it is hidden while a page is pushed over a tab's root (a chat, Snoozed, Archive, a server's page).
-A root says it is on screen with `tabBarRoot(_:)` (`TabBarRoots`), and the Servers tab's own path says it too, because its stack can start on a server's page.
-A page pushed in a new tab needs nothing, but a new root screen needs `tabBarRoot`.
+`Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Servers and Settings, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
+The bar, its size, its place and the glass lens that follows a finger dragged over it are the system's: the app draws none of it.
+The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker), and Add server (the server icon with a +) on Servers, where it opens `AddServerView` as a full cover.
+The system's bar takes no menu on a long press of a tab, so there is none.
+Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Servers a "!" while any server does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab; both badges are orange (`UITabBarAppearance`).
+The system colors the round button, which takes no tint.
+A page pushed over a tab's root (a chat, Snoozed, Archive, a project, a server's page) hides the bar with `toolbarVisibility(.hidden, for: .tabBar)`, so a new destination needs that line.
 The shell owns the one `SessionsList` and starts it, the New session sheet and the Servers tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Servers tab and, with an id, to that server's page; `newSession()`).
 The app's lock covers it all (`list.covered` follows `lock.locked`).
 
@@ -27,7 +26,7 @@ A row is the 38 pt tile, the name (15 pt medium), the repository or folder (12 p
 The filter is one native menu (`ProjectsFilterMenu`), the Sessions button's pattern: Sort by (Recent activity, Name, Most sessions), Show (All, With sessions, Without sessions), Server (ticks, only with two or more servers) and Clear filters, with a count on the button (`PhoneProjectFilter`, `phoneProjectSections`; kept while the tab lives, not on the device).
 Recent activity is the order the new session's picker already gives (`projectList` by the latest session in the project's folder, over the server's active and archived sessions, the pinned first), so it is not computed again; Name and Most sessions re-sort inside each server.
 The search is the native toolbar one and matches name, repository, path and tag (`NewSessionPicker.query`).
-A tap opens the project's page (`ProjectPageScreen`), pushed over the tab, so the floating bar hides.
+A tap opens the project's page (`ProjectPageScreen`), pushed over the tab, so the tab bar hides.
 The page is the Mac's own, read only: the top bar has the back button and, at the top right, a compact accent "+ New session" capsule that opens `NewSessionFlow` as a sheet already on the write screen of this project and its server (`starting:`, the picker skipped); a long name is cut in the header and never moves the buttons.
 Then the header (a 64 pt tile, the name, a dot for how the server stands, the server and the repository) and grouped lists: Location (the folder as monospaced text, and GitHub, which opens the repository), Sessions (one row, "Sessions of this project" with the count, pushing `ProjectSessionsPage`: the project's sessions grouped by state as the Mac does, the snoozed ones last, `projectSessionGroups`, each opening its chat on the Projects stack), New sessions (Offer this project, Start with, and for a git project Work in and Base branch, each a value with no chevron and no switch, `ProjectNewSessionValues`) and, for a git project, Worktrees and disk (the total with when the server measured it, the colored bar, the main clone and Sessions, Epics and Other with what each holds and its size, `ProjectRefsModel.diskParts`).
 Its only request that changes anything is Check again, which asks the server to measure (`ProjectRefsModel.checkAgain`, as the Mac's); opening the page only reads the figures the server has.

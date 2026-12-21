@@ -27,7 +27,7 @@ struct ProjectsScreen: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) { screen.tabBarRoot(.projects) }
+        NavigationStack(path: $path) { screen }
             .environment(\.openSession, { path.append($0) })
             .environment(\.openStep, { path.append($0) })
             .environment(\.openBackground, { path.append($0) })
@@ -67,8 +67,6 @@ struct ProjectsScreen: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
-        // what the shell's floating bar covers at the bottom of the screen
-        .contentMargins(.bottom, 76, for: .scrollContent)
         .smoothly(value: sections)
         .projectsTitle(Copy.phoneProjectsTitle(), subtitle: subtitle(sections, hosts: hosts))
         .searchable(text: $picker.query, placement: .toolbar, prompt: Copy.projectsSearch())
@@ -77,12 +75,12 @@ struct ProjectsScreen: View {
             DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) { ProjectsFilterMenu(filter: $filter, hosts: hosts) }
         }
-        .navigationDestination(for: ProjectRoute.self) { ProjectPageScreen(route: $0, servers: servers, list: list, picker: picker) }
-        .navigationDestination(for: ProjectSessionsRoute.self) { ProjectSessionsPage(route: $0, list: list, picker: picker) }
-        .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list) }
-        .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0) }
-        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list) }
-        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list) }
+        .navigationDestination(for: ProjectRoute.self) { ProjectPageScreen(route: $0, servers: servers, list: list, picker: picker).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: ProjectSessionsRoute.self) { ProjectSessionsPage(route: $0, list: list, picker: picker).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
         .task(id: picker.answering) { await picker.refresh() }
         .refreshable { await picker.refresh() }
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-// What the iPhone's floating tab bar and its Servers and Projects tabs say, as values the views draw: whether the Servers icon carries the amber dot, the Servers summary line and each project's
+// What the iPhone's tab bar and its Servers and Projects tabs say, as values the views draw: whether the Servers icon carries the amber dot, the Servers summary line and each project's
 // sessions.
 
 /// Whether a server needs the person (it does not answer, wants a token, or speaks another protocol): the amber dot on the Servers icon, so a server that fails shows on every tab.

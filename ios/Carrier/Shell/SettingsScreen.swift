@@ -11,7 +11,6 @@ struct SettingsScreen: View {
                 .themedWindowBackground()
                 .navigationTitle(Copy.phoneSettingsTitle())
                 .navigationSubtitle(Copy.phoneSettingsSubtitle())
-                .tabBarRoot(.settings)
         }
     }
 }

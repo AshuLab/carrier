@@ -16,9 +16,6 @@ struct SessionsScreen: View {
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
 
-    /// What the shell's floating bar covers at the bottom of the screen.
-    private static let barInset = FloatingTabBar.height + Tokens.Space.s12
-
     init(servers: PhoneServers, list: SessionsList) {
         self.servers = servers
         self.list = list
@@ -49,7 +46,7 @@ struct SessionsScreen: View {
     private func openServers(_ id: String? = nil) { shell.openServers(id) }
 
     var body: some View {
-        NavigationStack(path: $path) { screen.tabBarRoot(.sessions) }
+        NavigationStack(path: $path) { screen }
             .environment(\.openSession, { path.append($0) })
             .environment(\.openStep, { path.append($0) })
             .environment(\.openBackground, { path.append($0) })
@@ -73,15 +70,18 @@ struct SessionsScreen: View {
             DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) { SessionsFilterMenu(list: list) }
         }
-        .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list) }
-        .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0) }
-        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list) }
-        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list) }
+        .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
+        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
         .navigationDestination(for: Folder.self) { folder in
-            switch folder {
-            case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
-            case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
+            Group {
+                switch folder {
+                case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
+                case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
+                }
             }
+            .toolbarVisibility(.hidden, for: .tabBar)
         }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
@@ -128,7 +128,6 @@ struct SessionsScreen: View {
         .listSectionSpacing(Tokens.Space.s12)
         // the rows of Snoozed and Archive are 40 pt, under the list's 44 pt minimum
         .environment(\.defaultMinListRowHeight, 40)
-        .contentMargins(.bottom, Self.barInset, for: .scrollContent)
         .smoothly(value: list.groups)
         .smoothly(value: list.found)
         .smoothly(value: list.place)

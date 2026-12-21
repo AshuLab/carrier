@@ -34,7 +34,7 @@ struct ServersView: View {
                 .listRowBackground(Self.card)
                 if servers.fixtureMode {
                     Section {
-                        NavigationLink("Showcase (fixture mode)") { Showcase() }
+                        NavigationLink("Showcase (fixture mode)") { Showcase().toolbarVisibility(.hidden, for: .tabBar) }
                         NavigationLink("Code and diffs (fixture mode)", value: CodeShowcase.Route())
                         NavigationLink("The feed's work (fixture mode)", value: FeedShowcase.Route())
                     }
@@ -48,14 +48,13 @@ struct ServersView: View {
             .themedWindowBackground()
             .navigationTitle(Copy.phoneServersLabel())
             .navigationSubtitle(serversSummary(servers.connections.connections.map { ServerStanding(of: $0, check: checks.latest[$0.id]) }))
-            .tabBarRoot(.servers)
             .navigationDestination(for: String.self) { id in
-                if let connection = servers.connections.connection(for: id) { ServerPage(connection: connection, checks: checks) }
+                if let connection = servers.connections.connection(for: id) { ServerPage(connection: connection, checks: checks).toolbarVisibility(.hidden, for: .tabBar) }
             }
-            .navigationDestination(for: CodeShowcase.Route.self) { _ in CodeShowcase() }
-            .navigationDestination(for: FeedShowcase.Route.self) { _ in FeedShowcase() }
+            .navigationDestination(for: CodeShowcase.Route.self) { _ in CodeShowcase().toolbarVisibility(.hidden, for: .tabBar) }
+            .navigationDestination(for: FeedShowcase.Route.self) { _ in FeedShowcase().toolbarVisibility(.hidden, for: .tabBar) }
             .navigationDestination(for: ServerIconColorPicker.Route.self) { route in
-                if let connection = servers.connections.connection(for: route.id), case .remote(let record) = connection.choice { ServerIconColorPicker(record: record) }
+                if let connection = servers.connections.connection(for: route.id), case .remote(let record) = connection.choice { ServerIconColorPicker(record: record).toolbarVisibility(.hidden, for: .tabBar) }
             }
         }
         .fullScreenCover(isPresented: $adding) { AddServerView(servers: servers) }

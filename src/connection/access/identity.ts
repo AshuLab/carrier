@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { closeSync, openSync, readFileSync, writeSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 
 const tokenPattern = /^[0-9a-f]{64}$/;
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -38,6 +38,20 @@ function readOrCreate(file: string, make: () => string, valid: RegExp): string {
 
 /** The token a client presents to the front door: 256 random bits. */
 export const serverToken = (file: string) => readOrCreate(file, () => randomBytes(32).toString('hex'), tokenPattern);
+
+/**
+ * Puts a new token in the file, on the person's word: every device that used the old one is out. The file is replaced whole, so a server that reads it finds one token or the other.
+ * This is also the way out of a file that holds something else.
+ */
+export function renewServerToken(file: string): void {
+  const temporary = `${file}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temporary, `${randomBytes(32).toString('hex')}\n`, { mode: 0o600 });
+    renameSync(temporary, file);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+}
 
 /** The server's own id: stable across restarts, so a client can tell servers apart and keep what it read from each one apart. */
 export const serverId = (file: string) => readOrCreate(file, randomUUID, idPattern);

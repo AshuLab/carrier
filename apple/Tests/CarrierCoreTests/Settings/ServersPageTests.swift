@@ -94,15 +94,15 @@ private struct RefusingTokens: TokenStore {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
     #expect(entries.map(\.anchor) == [
         "server", "server.status.server", "server.startup.serverStartOnOpen", "server.startup.startup-switch", "server.share.share-switch",
-        "server.tailscale.tailscale-state", "server.code.code-qr", "server.code.code-link", "server.code.code-token", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test",
-        "server.token.token-value", "server.programs", "server.programs.carrier", "server.programs.node", "server.programs.git", "server.programs.gh",
+        "server.tailscale.tailscale-state", "server.tailscale.mobile", "server.code.code-qr", "server.code.code-link", "server.code.code-token", "server.without-tailscale.over-ssh", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh-check.ssh-test",
+        "server.network.devices", "server.network.map", "server.token.token-value", "server.programs", "server.programs.carrier", "server.programs.node", "server.programs.git", "server.programs.gh",
         "server.environment.path",
     ])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
     #expect(spanishEntries.map(\.title) == [
         "Servidor", "Servidor de Carrier", "Iniciar el servidor al abrir la app", "Mantener el servidor encendido",
-        "Permitir que otros dispositivos se conecten", "Tailscale", "Añade este servidor en un iPhone", "Enlace", "Incluir el token", "Sesión remota", "Comando del túnel para el otro dispositivo", "Dirección para añadir", "Probar el túnel",
-        "Token", "Programas", "carrier", "node", "git", "GitHub CLI", "PATH",
+        "Permitir que otros dispositivos se conecten", "Tailscale", "Dispositivo móvil", "Añade este servidor en un dispositivo móvil", "Enlace", "Incluir el token", "Por SSH", "Sesión remota", "Comando del túnel para el otro dispositivo", "Dirección para añadir", "Probar el túnel",
+        "Dispositivos", "Ver el mapa de red", "Token", "Programas", "carrier", "node", "git", "GitHub CLI", "PATH",
     ])
 }
 
@@ -117,6 +117,9 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     let refused = row(.refused)
     #expect(refused.state == .refused && refused.status == "Did not accept this Mac" && refused.tone == .attention)
     #expect(refused.problem == "This Mac is not on that machine’s Tailscale account. Paste the token shown in Settings › Server there.")
+    let blocked = row(.blocked)
+    #expect(blocked.state == .blocked && blocked.status == "This server blocked this device" && blocked.tone == .bad)
+    #expect(blocked.problem == "On that machine, press Allow in Settings › Server › Devices to let this one back in.")
     let older = row(.connected(version: "0.26.0"))
     #expect(older.state == .older && older.status == "Connected, older than the app" && older.tone == .attention && older.version == "0.26.0")
     #expect(older.detail == "Connected, older than the app · ws://100.101.102.103:47770 · 0.26.0")
@@ -138,7 +141,7 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
 @Test func whatAServerSaidWhenItFailedToOpenIsTheState() {
     #expect(hostReach(failedWith: ControlError.remote(.serverUnauthorized)) == .refused)
     #expect(hostReach(failedWith: ControlError.remote(.serverServiceDown)) == .sessionsDown)
-    #expect(hostReach(failedWith: ControlError.remote(.serverRefusedOrigin)) == .unreachable)
+    #expect(hostReach(failedWith: ControlError.remote(.serverBlocked)) == .blocked)
     #expect(hostReach(failedWith: ControlError.timeout) == .unreachable && hostReach(failedWith: ControlError.closed) == .unreachable)
 }
 

@@ -156,6 +156,7 @@ private func iconNames(_ icon: AppIcon) -> (tabler: String, lucide: String, symb
     case .pauseFilled: ("filled/player-pause", "pause+fill", "pause.fill")
     case .pencil: ("outline/pencil", "pencil", "pencil")
     case .percent: ("outline/percentage", "percent", "percent")
+    case .phone: ("outline/device-mobile", "smartphone", "iphone")
     case .photo: ("outline/photo", "image", "photo")
     case .pin: ("outline/pin", "pin", "pin")
     case .pinFilled: ("filled/pin", "pin+fill", "pin.fill")

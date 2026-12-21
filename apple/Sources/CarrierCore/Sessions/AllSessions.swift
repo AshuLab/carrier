@@ -85,7 +85,7 @@ public struct HostSessions: Equatable {
             // a server the app does not talk to (its protocol) or that wants a token does not answer, and says why
             let standing = ServerStanding(of: connection)
             let problem: ServerStanding? = switch standing {
-            case .needsToken, .needsUpdate: standing
+            case .needsToken, .blocked, .needsUpdate: standing
             default: nil
             }
             return HostLabel(

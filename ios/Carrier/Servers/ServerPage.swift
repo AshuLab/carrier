@@ -74,6 +74,8 @@ struct ServerPage: View {
         switch standing {
         case .needsToken:
             Section { TokenCard(record: record) }.listRowBackground(Color.clear)
+        case .blocked:
+            Section { EmptyStateView(icon: .hand, title: Copy.phoneServerBlocked(), line: Copy.phoneBlockedDetail(), size: .compact, tint: .orange) }.listRowBackground(Color.clear)
         case .needsUpdate(let match):
             let info: ServerInfo? = if case .differentVersion(_, let said)? = checks.latest[connection.id] { said } else { nil }
             Section { VersionNeededCard(name: record.name, match: match, info: info) }.listRowBackground(Color.clear)

@@ -9,6 +9,8 @@ public enum HostReach: Equatable, Sendable {
     case unreachable
     /// It answered and did not accept this Mac: no token, or a wrong one, and this Mac is not an own device of the server's Tailscale account.
     case refused
+    /// It answered and refuses this Mac whatever it shows: the person blocked it there (docs/adr/server/0109).
+    case blocked
     /// It answered and is up, but its sessions service is not running.
     case sessionsDown
     /// It answered its hello with a protocol the app does not speak, and was asked nothing more: `match` says which side to update.
@@ -28,11 +30,12 @@ public enum HostReach: Equatable, Sendable {
     }
 }
 
-/// What a failed look at a server was: it did not accept this Mac (the 401 of its gateway), it is up with no sessions service running (the 503), or it did not answer. What
-/// the others say (a browser origin, a missing service) is not something a person can fix on this page, so it reads as not answering.
+/// What a failed look at a server was: it did not accept this Mac (the 401 of its gateway), the person blocked it there (the 403), it is up with no sessions service running (the 503), or it did not answer. What
+/// the others say (a missing service) is not something a person can fix on this page, so it reads as not answering.
 public func hostReach(failedWith error: any Error) -> HostReach {
     guard case ControlError.remote(let refusal) = error else { return .unreachable }
     if refusal == .serverUnauthorized { return .refused }
+    if refusal == .serverBlocked { return .blocked }
     if refusal == .serverServiceDown { return .sessionsDown }
     if refusal == .carrierOlder { return .differentVersion(.carrierOlder) }
     if refusal == .appOlder { return .differentVersion(.appOlder) }
@@ -41,7 +44,7 @@ public func hostReach(failedWith error: any Error) -> HostReach {
 
 /// What the Remote Hosts page tells of a server added: `HostReach` with the version read against the app's.
 public enum HostState: Equatable, Sendable {
-    case checking, connected, older, unreachable, refused, sessionsDown
+    case checking, connected, older, unreachable, refused, blocked, sessionsDown
 }
 
 public func hostState(_ reach: HostReach, appVersion: String = "") -> HostState {
@@ -50,6 +53,7 @@ public func hostState(_ reach: HostReach, appVersion: String = "") -> HostState 
     // the Mac's page keeps saying "not answering" for a protocol that differs
     case .unreachable, .differentVersion: .unreachable
     case .refused: .refused
+    case .blocked: .blocked
     case .sessionsDown: .sessionsDown
     case .connected(let version): serverCompatibility(hostVersion: version, appVersion: appVersion) == .older ? .older : .connected
     }
@@ -96,6 +100,7 @@ public func remoteHostRows(
         case .older: (status, tone, problem) = (Copy.serversReachOlder(bundle: bundle, locale: locale), .attention, Copy.serversHelpOlder(bundle: bundle, locale: locale))
         case .unreachable: (status, tone, problem) = (Copy.serversReachUnreachable(bundle: bundle, locale: locale), .bad, Copy.serversHelpUnreachable(bundle: bundle, locale: locale))
         case .refused: (status, tone, problem) = (Copy.serversReachRefused(bundle: bundle, locale: locale), .attention, Copy.serversHelpRefused(bundle: bundle, locale: locale))
+        case .blocked: (status, tone, problem) = (Copy.serversReachBlocked(bundle: bundle, locale: locale), .bad, Copy.serversHelpBlocked(bundle: bundle, locale: locale))
         case .sessionsDown: (status, tone, problem) = (Copy.serversReachSessionsDown(bundle: bundle, locale: locale), .attention, Copy.serversHelpSessionsDown(bundle: bundle, locale: locale))
         }
         let same = sameAs[record.id].map { Copy.serversSameServerAs(server: $0, bundle: bundle, locale: locale) }

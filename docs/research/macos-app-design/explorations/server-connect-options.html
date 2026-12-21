@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings › Server: connect another device</title>
+<style>
+  :root { --win:#f2f2f7; --card:#fff; --line:#e3e3e8; --tx:#1d1d1f; --mut:#6e6e73; --ac:#007aff; --ok:#28a745; --warn:#c96a00; --btn:#ececf0; }
+  body.s-dark { --win:#1c1c1e; --card:#2a2a2d; --line:#3a3a3e; --tx:#f2f2f4; --mut:#9a9aa0; --ac:#0a84ff; --ok:#30d158; --warn:#ff9f0a; --btn:#3d3d42; }
+  body { margin:0; background:var(--win); color:var(--tx); font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif; }
+  .s-bar { position:sticky; top:0; z-index:3; display:flex; flex-wrap:wrap; gap:14px; padding:10px 20px; background:var(--card); border-bottom:1px solid var(--line); align-items:center; }
+  .s-seg { display:inline-flex; background:var(--btn); border-radius:8px; padding:2px; }
+  .s-seg button { border:0; background:none; color:var(--tx); font:inherit; padding:4px 12px; border-radius:6px; cursor:pointer; }
+  .s-seg button.on { background:var(--card); box-shadow:0 1px 2px #0003; }
+  .s-note { max-width:620px; margin:14px auto 0; color:var(--mut); padding:0 20px; }
+  .s-page { max-width:620px; margin:0 auto; padding:14px 20px 60px; }
+  .s-group { margin-bottom:18px; }
+  .s-title { font-size:11px; font-weight:600; text-transform:uppercase; color:var(--mut); margin:0 4px 6px; display:flex; justify-content:space-between; }
+  .s-card { background:var(--card); border-radius:14px; padding:0 14px; }
+  .s-row { display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--line); }
+  .s-row:first-child { border-top:0; }
+  .s-grow { flex:1; min-width:0; }
+  .s-sub { color:var(--mut); font-size:12px; margin-top:2px; }
+  .s-mono { font:12px ui-monospace,Menlo,monospace; word-break:break-all; }
+  .s-btn { border:0; border-radius:8px; background:var(--btn); color:var(--tx); font:inherit; padding:5px 12px; cursor:pointer; white-space:nowrap; }
+  .s-btn.p { background:var(--ac); color:#fff; }
+  .s-btn:disabled { opacity:.4; cursor:default; }
+  .s-sw { width:36px; height:22px; border-radius:11px; background:var(--btn); position:relative; cursor:pointer; border:0; flex:none; }
+  .s-sw::after { content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:9px; background:#fff; box-shadow:0 1px 2px #0005; }
+  .s-sw.on { background:var(--ac); } .s-sw.on::after { left:16px; }
+  .s-tile { width:34px; height:34px; border-radius:10px; background:var(--btn); display:grid; place-items:center; flex:none; font-size:17px; }
+  .s-badge { font-size:11px; border-radius:6px; padding:2px 7px; background:var(--btn); text-transform:none; font-weight:500; }
+  .s-ok { color:var(--ok); } .s-warn { color:var(--warn); }
+  .s-i { color:var(--mut); }
+  .s-qr { background:#fff; padding:10px; border-radius:10px; line-height:0; flex:none; }
+  .s-center { display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding:18px 0; }
+  .s-step { width:20px; height:20px; border-radius:10px; background:var(--btn); display:grid; place-items:center; font-size:11px; font-weight:600; flex:none; }
+  .s-scrim { position:fixed; inset:0; background:#0006; display:grid; place-items:center; z-index:5; }
+  .s-sheet { width:580px; max-width:calc(100% - 32px); max-height:90vh; overflow:auto; background:var(--win); border-radius:18px; padding:20px; box-shadow:0 20px 60px #0008; }
+  .s-head { display:flex; gap:12px; align-items:center; margin-bottom:14px; }
+  .s-foot { display:flex; justify-content:flex-end; margin-top:14px; }
+  .s-tabs { display:flex; justify-content:center; margin-bottom:12px; }
+  .s-chev { color:var(--mut); font-size:18px; }
+  .s-click { cursor:pointer; }
+  .s-dot { position:relative; }
+  .s-dot::after { content:""; position:absolute; right:-2px; bottom:-2px; width:10px; height:10px; border-radius:5px; background:currentColor; }
+  .s-map { display:block; width:100%; height:auto; color:var(--tx); font-size:12px; }
+  .s-map text { fill:currentColor; } .s-map .mut { fill:var(--mut); font-size:10.5px; } .s-map .ok { fill:var(--ok); } .s-map .warn { fill:var(--warn); }
+  .s-box { fill:var(--card); stroke:transparent; stroke-width:1.5; }
+  .s-n { cursor:pointer; } .s-n:hover .s-box { stroke:var(--line); } .s-n.on .s-box { stroke:var(--ac); }
+  .dim { opacity:.3; }
+  .s-map { --in:#a970ff; --out:#1fae99; --bad:#ff453a; }
+  .s-legend { --in:#a970ff; --out:#1fae99; --bad:#ff453a; display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:8px 0 4px; font-size:11.5px; }
+  .s-legend i { display:inline-block; width:22px; border-top:2px solid; vertical-align:middle; margin-right:6px; }
+  .s-edge { fill:none; stroke-width:1.5; opacity:.7; }
+  .s-edge.in { stroke:var(--in); } .s-edge.out { stroke:var(--out); }
+  .s-edge.down { stroke:var(--mut); stroke-dasharray:4 4; } .s-edge.blocked { stroke:var(--bad); stroke-dasharray:4 4; }
+  .s-orbit { fill:none; stroke:var(--in); opacity:.14; }
+  .s-ring { fill:none; stroke:var(--in); animation:s-ring 2.4s ease-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes s-ring { from { opacity:.6; transform:scale(1); } to { opacity:0; transform:scale(1.14, 1.3); } }
+  .s-label { font-size:11px; font-weight:600; text-transform:uppercase; color:var(--mut); text-align:center; margin:0 0 6px; }
+  .s-edge.seen { stroke:var(--mut); stroke-dasharray:1 5; stroke-linecap:round; } .s-ghost { opacity:.55; }
+  .s-scen { flex-wrap:wrap; justify-content:center; }
+  .s-new { animation:s-new .6s ease-out; }
+  @keyframes s-new { from { opacity:0; transform:translateX(-24px); } }
+  @media (prefers-reduced-motion:reduce) { .s-ring, .s-new { animation:none; } }
+  @media (max-width:500px) {
+    .s-bar { position:static; gap:8px; padding:10px; }
+    .s-seg button { padding:4px 7px; }
+    .s-page { padding-left:10px; padding-right:10px; }
+    .s-sheet { box-sizing:border-box; width:calc(100vw - 16px); max-width:none; padding:12px; }
+  }
+</style>
+<body>
+<div class="s-bar">
+  <span class="s-seg" id="s-opt"></span>
+  <span class="s-seg" id="s-role"></span>
+  <span class="s-seg" id="s-share"></span>
+  <span class="s-seg" id="s-ts"></span>
+  <span class="s-seg" id="s-theme"></span>
+</div>
+<p class="s-note" id="s-note"></p>
+<main class="s-page" id="s-page"></main>
+<div id="s-over"></div>
+
+<script>
+const S = { opt:'C', share:true, ts:true, theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', sub:null, token:false, ask:null, blocked:[], regen:false, client:false, node:'me', tsState:'on', host:null, extra:false, fresh:false, scen:'typical' };
+const q = new URLSearchParams(location.search);
+for (const k of ['opt','theme','sub','ask','node','scen']) if (q.get(k)) S[k] = q.get(k);
+if (q.get('share') === '0') S.share = false;
+if (q.get('client')) { S.client = true; S.share = false; }
+const TSQ = q.get('ts');
+if (TSQ) { S.tsState = TSQ; S.ts = false; }
+
+const notes = {
+  now:'Today. With the connection on: 7 groups, about 13 rows, all three ways to connect open at once, the QR always on screen and the token in three places.',
+  C:'Proposal (C): set up, then connect, then see who is there.'
+};
+
+const row = (body, end='', lead='', extra='') => `<div class="s-row" ${extra}>${lead}<div class="s-grow">${body}</div>${end}</div>`;
+const txt = (t, sub='', cls='') => `${t}${sub ? `<div class="s-sub ${cls}">${sub}</div>` : ''}`;
+const group = (title, rows, acc='') => `<section class="s-group">${title ? `<div class="s-title"><span>${title}</span>${acc}</div>` : ''}<div class="s-card">${rows}</div></section>`;
+const btn = (t, p='', a='') => `<button class="s-btn ${p}" ${a}>${t}</button>`;
+const copy = () => btn('Copy','', 'data-copy');
+const sw = (on, a='') => `<button class="s-sw ${on?'on':''}" ${a} aria-pressed="${on}"></button>`;
+const tile = t => `<span class="s-tile">${t}</span>`;
+const info = t => ` <span class="s-i" tabindex="0" title="${t}">ⓘ</span>`;
+const step = n => n ? `<span class="s-step">${n}</span>` : '';
+const mono = t => `<span class="s-mono">${t}</span>`;
+const dots = '••••••••••••••••••••';
+
+// sample picture, not a scannable code
+function qr(side) {
+  const n = 29, c = side / n; let r = '', seed = S.token ? 7 : 3;
+  const eye = (x,y) => `<path d="M${x*c} ${y*c}h${7*c}v${7*c}h${-7*c}z M${(x+1)*c} ${(y+1)*c}v${5*c}h${5*c}v${-5*c}z M${(x+2)*c} ${(y+2)*c}h${3*c}v${3*c}h${-3*c}z" fill-rule="evenodd"/>`;
+  for (let y=0;y<n;y++) for (let x=0;x<n;x++) {
+    seed = (seed * 75 + 74) % 65537;
+    if (!((x<8&&y<8)||(x>20&&y<8)||(x<8&&y>20)) && (seed & 8)) r += `<rect x="${x*c}" y="${y*c}" width="${c}" height="${c}"/>`;
+  }
+  return `<span class="s-qr"><svg width="${side}" height="${side}" role="img" aria-label="QR code of this server">${r}${eye(0,0)}${eye(22,0)}${eye(0,22)}</svg></span>`;
+}
+
+const address = () => S.ts ? 'mac-studio.tail1234.ts.net:47770' : '127.0.0.1:47770';
+const link = () => 'carrier://server?url=ws://mac-studio.tail1234.ts.net:47770&id=7f3a9c2e-51b4-4d0e-9a77-2c1f0b6e8d14' + (S.token ? '&token=…' : '');
+const status = () => S.client
+  ? group('Status', row(txt('Carrier Server', '<span class="s-i">●</span> Stopped'), btn('Start Server','p','data-role="both"'), tile('◆')))
+  : group('Status', row(txt('Carrier Server' + info('Process, version, where it listens, server id and log.'), '<span class="s-ok">●</span> Running for 3h 12m, since 15:04 · Version 0.38.0'), btn('Stop Server…'), tile('◆')));
+const startup = () => group('Startup', row(txt('Start the server when the app opens', 'If off, it starts when you start a session or press Start Server.'), sw(!S.client))
+  + row(txt('Keep the server running' + info('Use it to connect from another device without the app open. Stop Server ends it until you log in again or start it here.'), 'Starts when you log in to this Mac, and again if it crashes.'), sw(!S.client)));
+const shareRow = () => row(txt('Allow other devices to connect' + info('Whoever connects can use the sessions of this Mac and see its folders. Turn this off when you do not need it.'), !S.share ? 'Only this Mac can use this server.' : S.ts ? 'Devices on your Tailscale network can connect from anywhere.' : 'Devices can connect only through an SSH tunnel.', !S.ts && S.share ? 's-warn' : ''), sw(S.share, 'data-share'));
+const programs = () => group('', row(txt('Programs','carrier 0.38.0 · git 2.54.0 · gh'), '<span class="s-badge s-ok">Ready</span><span class="s-chev">›</span>', tile('›_')));
+
+const TS = {
+  on: ['s-ok', 'On the other device, add this address in Add Remote Host. Your own devices need no token.'],
+  out: ['s-warn', 'Signed out. Open Tailscale and sign in, or create a free account.'],
+  off: ['s-warn', 'Not running. Open Tailscale and turn it on.'],
+  none: ['s-i', 'Not installed. It joins your devices in a private network, free, with no token to copy.'],
+  stale: ['s-warn', 'The server is not using Tailscale yet. Turn “Allow other devices to connect” off and on.']
+};
+const tsRow = () => {
+  const [tone, detail] = TS[S.tsState];
+  const end = { on: mono(address()) + copy(), out: btn('Create an account'), none: btn('Get Tailscale','p') + btn('Create an account') }[S.tsState] || '';
+  return row(txt(`Tailscale` + info('A device signed in to your Tailscale account connects with no token. One shared with you from another account needs the token.') + '', detail), end, `<span class="s-tile s-dot ${tone}"><span style="color:var(--tx)">⠿</span></span>`);
+};
+
+const tsGroup = () => group('Connect with Tailscale', tsRow(), '<span class="s-badge">Recommended</span>');
+const tokenRow = n => row(txt('Token' + info('Needed over SSH, and by a device that is not on your Tailscale account. Treat it like a password.'), mono(dots)), btn('Show') + copy(), step(n));
+const codeRows = () => !S.ts
+  ? row(txt('Add this server on a mobile device', 'A phone cannot reach this server: it listens only on this Mac. Turn on Tailscale, then turn the connection off and on.', 's-warn'))
+  : `<div class="s-center">${qr(170)}<div>Open Carrier on your mobile device, tap <b>Scan code</b>, and point it here.</div></div>`
+    + row(txt('Link', mono(link())), copy())
+    + row(txt('Include the token', 'For a device that is not on your Tailscale account. Whoever scans the code can use this server.', S.token ? 's-warn' : ''), sw(S.token,'data-token'));
+
+const sshHosts = () => ['mac-studio.local', '192.168.1.20', ...(S.ts ? ['mac-studio.tail1234.ts.net'] : [])];
+const sshRows = numbered => {
+  const n = i => numbered ? i : 0, hosts = sshHosts(), host = hosts.includes(S.host) ? S.host : hosts[0];
+  const pick = `<select class="s-btn" data-host aria-label="Host">${hosts.map(h => `<option ${h===host?'selected':''}>${h}</option>`).join('')}</select>`;
+  return row(txt('Remote Login' + info('The macOS switch that lets another device open an SSH session on this Mac: System Settings › General › Sharing.'), '<span class="s-ok">●</span> ' + (S.ts ? 'On. With Tailscale you do not need it: you can turn it off in Sharing.' : 'On. Another device can open a tunnel to this Mac.')), btn('Open Sharing settings'), step(n(1)))
+    + row(txt('Tunnel command for the other device' + info('Run it and leave it open. The first time it asks to trust this Mac and for its password, and it prints nothing while it works.'), mono(`ssh -N -L 47771:127.0.0.1:47770 me@${host}`)), pick + copy(), step(n(2)))
+    + row(txt('Address to add', 'In Add Remote Host on the other device, with the token.'), mono('127.0.0.1:47771') + copy(), step(n(3)));
+};
+const testRow = () => row(txt('Test the tunnel' + info('Run it on the other device with the tunnel open. It answers 200 and the server’s id when the tunnel and the token are right. Copy puts the token in it without showing it.'), mono('curl -i --oauth2-bearer ••••• http://127.0.0.1:47771/info')), copy());
+
+/* what each way of connecting shows */
+const mobile = () => group('', codeRows()) + (S.ts ? '' : group('', tsRow()));
+const ssh = () => group('', sshRows(true) + tokenRow(4) + testRow());
+const ways = { phone:['Mobile device', mobile, '▯'], ssh:['Over SSH', ssh, '›_'] };
+
+const DEV = [
+  { id:'phone', icon:'▯', name:'Diego’s iPhone', how:'Your Tailscale account', since:'5 min ago', ts:true },
+  { id:'air', icon:'💻', name:'Ana’s MacBook Air', how:'Another Tailscale account · with token', since:'2 h ago', ts:true, token:true },
+  { id:'tunnel', icon:'›_', name:'SSH tunnel connection', how:'With token', since:'20 min ago', token:true },
+  { id:'mini', icon:'🖥', name:'Mac mini', how:'Your Tailscale account', since:'1 h ago', ts:true }
+];
+const NEW = { id:'new', icon:'▯', name:'Android phone', how:'Your Tailscale account', since:'just now', ts:true };
+const GHOSTS = [{ id:'ipad', icon:'▯', name:'Diego’s iPad', how:'Your Tailscale account', since:'20 min ago', ts:true, seen:true }];
+const recent = () => S.client ? [] : GHOSTS.filter(d => !S.blocked.includes(d.id));
+const online = () => [...DEV, ...(S.extra ? [NEW] : [])].filter(d => !S.blocked.includes(d.id) && !(S.regen && d.token) && (S.ts || !d.ts));
+const count = n => n === 0 ? 'Nobody connected now' : n === 1 ? '1 connected now' : `${n} connected now`;
+const nav = (key, icon, title, sub) => row(txt(title, sub), '<span class="s-chev">›</span>', tile(icon), `data-sub="${key}" role="button" tabindex="0"`).replace('class="s-row"', 'class="s-row s-click"');
+
+function devices() {
+  const on = online(), blocked = [...DEV, ...GHOSTS].filter(d => S.blocked.includes(d.id));
+  return group('Connected now', on.length
+      ? on.map(d => row(txt(d.name, `<span class="s-ok">●</span> ${d.how} · ${d.since}`), d.ts ? btn('Block…','',`data-ask="${d.id}"`) : '', tile(d.icon))).join('')
+      : row(txt('Nobody connected now', 'Each device shows here while it is connected.')))
+    + (recent().length ? group('Seen recently', recent().map(d => row(txt(d.name, `${d.how} · last seen ${d.since}`), btn('Block…','',`data-ask="${d.id}"`), tile(d.icon))).join('')) : '')
+    + (blocked.length ? group('Blocked', blocked.map(d => row(txt(d.name, 'Cannot connect.'), btn('Allow','',`data-allow="${d.id}"`), tile(d.icon))).join('')) : '')
+    + group('Access token', row(txt('Token', S.regen ? 'Just regenerated.' : 'Used by SSH and by devices on other accounts.'), btn('Show') + copy() + btn('Regenerate…','','data-ask="token"')));
+}
+
+function dialog() {
+  if (!S.ask) return '';
+  const d = allDevices().find(x => x.id === S.ask);
+  const [title, body, ok] = d
+    ? [`Block ${d.name}?`, 'It disconnects now and cannot come back until you allow it.' + (d.token ? ' It has the token: it could still get in through an SSH tunnel. To shut it out completely, regenerate the token.' : ''), 'Block']
+    : ['Regenerate the token?', 'Everyone who came in with the token is disconnected. You will have to enter the new one on those you want to keep. Your Tailscale devices stay connected.', 'Regenerate'];
+  return `<div class="s-scrim"><div class="s-sheet" role="alertdialog" aria-label="${title}" style="max-width:340px"><b>${title}</b><div class="s-sub">${body}</div>
+    <div class="s-foot" style="gap:8px">${btn('Cancel','','data-close')}${btn(ok,'p','data-ok')}</div></div></div>`;
+}
+
+const HOSTS = [
+  { id:'mini', icon:'🖥', name:'Mac mini', up:true, color:'#2f9fe0', working:2, needs:1, address:'mac-mini.tail1234.ts.net:47770', version:'0.38.0' },
+  { id:'office', icon:'💻', name:'Linux box', up:false, color:'#e0892f', address:'linux-box.tail1234.ts.net:47770' }
+];
+const MARK = '<path d="M11 176.95H100.141C105.683 176.951 111.028 174.9 115.147 171.193L187.497 106.031C202.94 92.1218 222.985 84.4242 243.767 84.4231H427.776C433.318 84.4244 438.664 82.3735 442.783 78.6658L509.031 19H243.767C206.821 19.001 171.185 32.6849 143.73 57.4127L11 176.95Z"/><path d="M156.775 196.577L218.762 140.752C225.625 134.573 234.532 131.154 243.766 131.154H307.698C309.21 131.153 310.687 131.612 311.934 132.469C313.18 133.326 314.138 134.541 314.679 135.953C315.221 137.366 315.321 138.91 314.967 140.381C314.613 141.852 313.822 143.18 312.697 144.192L267.192 185.175C266.21 186.06 265.519 187.222 265.21 188.508C264.902 189.794 264.99 191.143 265.464 192.378C265.937 193.612 266.774 194.675 267.863 195.424C268.952 196.174 270.243 196.576 271.565 196.577H308.305C313.846 196.576 319.192 198.626 323.311 202.334L389.55 262H243.766C234.532 262 225.625 258.581 218.762 252.402L156.775 196.577Z"/><path d="M333.664 196.577H382.842C386.075 196.577 389.194 197.776 391.597 199.942L460.508 262H411.331C408.097 261.999 404.978 260.801 402.576 258.635L333.664 196.577Z"/><path d="M404.622 196.577H431.364C434.598 196.577 437.717 197.776 440.12 199.942L509.031 262H482.279C479.049 261.997 475.933 260.799 473.534 258.635L404.622 196.577Z"/>';
+const dev = (id, icon, name, more={}) => ({ id, icon, name, how:'Your Tailscale account', since:'2 min ago', ts:true, ...more });
+const COLORS = ['#2f9fe0','#e0892f','#32b46a','#d6589a','#8a7cf0'];
+const host = (id, icon, name, up=true, working=0, needs=0) => ({ id, icon, name, up, working, needs, color:COLORS[name.length % COLORS.length], address:`${id}.tail1234.ts.net:47770`, version:'0.38.0' });
+const PHONE = DEV[0], AIR = DEV[1], MINI = DEV[3];
+const MBP = dev('mbp','💻','MacBook Pro'), MINI_H = HOSTS[0];
+const many = (n, make, names, icon) => names.slice(0, n).map((name, i) => make(name.toLowerCase().replace(/[^a-z0-9]+/g,'-') + i, icon, name));
+const CREW = many(11, dev, ['iPhone','iPad','Android tablet','Pixel phone','MacBook Air','Windows laptop','Ubuntu desktop','Studio display Mac','Work MacBook','Travel phone','Lab Mac'], '▯');
+const FLEET = many(10, host, ['Mac mini','Linux box','Build server','Render node','Office Mac','CI runner','NAS','Cloud VM','GPU tower','Home iMac'], '🖥')
+  .map((d, i) => ({ ...d, up: i !== 8, working: [0,3,1,0,0,2,0,0,0,1][i], needs: i === 2 || i === 9 ? 1 : 0 }));
+const PEERS = [MINI, MBP, dev('linux','🖥','Linux box'), dev('win','🖥','Windows tower'), dev('nas','🖥','Home NAS')];
+const LONG = [dev('long1','▯','Ana María’s personal iPhone 17 Pro Max'), dev('long2','💻','dev-workstation-buenos-aires-02'), dev('long3','💻','MacBook Pro de Administración')];
+const SCEN = {
+  typical: { label:'Typical' },
+  empty:   { label:'Just you', c:[], h:[] },
+  phone:   { label:'Only a phone', c:[PHONE], h:[] },
+  asleep:  { label:'Phone asleep', c:[], h:[HOSTS[0]], ghosts:[{ ...DEV[0], since:'3 min ago', seen:true }] },
+  client:  { label:'Client only', client:true, c:[], h:HOSTS },
+  mesh:    { label:'Both ways', c:[PHONE, MINI, MBP], h:[MINI_H, host('mbp','💻','MacBook Pro')] },
+  peers:   { label:'Many both ways', c:PEERS, h:PEERS.map(d => host(d.id, d.icon, d.name)) },
+  busy:    { label:'Busy', c:CREW, h:FLEET },
+  trouble: { label:'Problems', c:[PHONE, AIR], h:[host('office','💻','Office Mac', false), host('linux','🖥','Linux box', false), MINI_H], blocked:['air'] },
+  long:    { label:'Long names', c:LONG, h:[host('l4','🖥','render-node-gpu-4090-basement'), host('l5','💻','Office Mac in the meeting room')] }
+};
+const act = d => !d.up ? 'Not answering' : d.needs ? `${d.working} working · ${d.needs} needs you` : d.working ? `${d.working} working` : 'Idle';
+const allDevices = () => [...GHOSTS, ...DEV, NEW, ...CREW, ...PEERS, ...LONG, MBP];
+
+function netmap() {
+  const sc = SCEN[S.scen], client = sc.client || (S.scen === 'typical' && S.client);
+  const raw = sc.c || online(), hosts = (sc.h || HOSTS).map(d => ({ ...d, up: d.up && S.ts }));
+  const clients = client ? [] : raw.filter(d => !S.blocked.includes(d.id) && (S.ts || !d.ts));
+  const blocked = client ? [] : allDevices().filter((d, i, all) => S.blocked.includes(d.id) && all.findIndex(x => x.id === d.id) === i);
+  const ghosts = client ? [] : (S.scen === 'typical' ? GHOSTS : sc.ghosts || []).filter(d => !S.blocked.includes(d.id));
+  const both = hosts.filter(h => clients.some(c => c.id === h.id)), isBoth = d => both.some(b => b.id === d.id);
+  const inline = both.length > 3, bottom = inline ? [] : both;   // past three, two-way machines stay in the right column
+  const cap = list => list.length > 8 ? [...list.slice(0, 7), { id:'more', more:list.length - 7 }] : list;
+  const left = cap([...blocked.filter(d => !isBoth(d)).map(d => ({ ...d, blocked:true })), ...clients.filter(d => !isBoth(d)), ...ghosts]);
+  const right = cap(hosts.filter(d => !bottom.some(b => b.id === d.id)).sort((a, b) => (a.up - b.up) || (b.needs || 0) - (a.needs || 0)));
+  const small = Math.max(left.length, right.length) > 5, R = small ? 44 : 68, h = small ? 36 : 52;
+  const H = Math.max(left.length * R, right.length * R, 204), cy = 24 + H / 2, total = H + (bottom.length ? 160 : 32);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dim = id => S.node !== 'me' && S.node !== id ? 'dim' : '';
+  const top = (i, n) => 24 + (H - n * R) / 2 + i * R + (R - h) / 2;
+  const cut = t => t.length > 19 ? t.slice(0, 18) + '…' : t;
+  // a path always runs from who connects to who accepts: the arrow and the little ships follow it
+  const edge = (id, path, kind, mid) => {
+    const flows = kind === 'in' || kind === 'out';
+    const ships = flows && !still ? (small ? [0] : [0, -1.1]).map(t => `<path d="M-5 -4L4 0L-5 4L-2 0z" style="fill:var(--${kind})"><animateMotion dur="2.2s" begin="${t}s" repeatCount="indefinite" rotate="auto" path="${path}"/></path>`).join('') : '';
+    return `<g class="${dim(id)}"><path class="s-edge ${kind}" d="${path}" ${kind === 'blocked' || kind === 'seen' ? '' : `marker-end="url(#s-${kind})"`}/>${ships}${mid ? `<text x="${mid[0]}" y="${mid[1] + 4}" text-anchor="middle" style="fill:var(--bad);font-size:14px">✕</text>` : ''}</g>`;
+  };
+  const node = (d, x, y, note, cls='mut') => d.more
+    ? `<g class="s-n" ${x < 200 ? 'data-sub="dev" role="button" tabindex="0"' : ''}><rect class="s-box" x="${x}" y="${y}" width="176" height="${h}" rx="10"/><text class="mut" x="${x + 88}" y="${y + h / 2 + 4}" text-anchor="middle">+${d.more} more</text></g>`
+    : `<g class="s-n ${S.node === d.id ? 'on' : ''} ${d.seen ? 's-ghost' : ''} ${dim(d.id)} ${S.fresh && d.id === 'new' ? 's-new' : ''}" data-node="${d.id}" role="button" tabindex="0" aria-label="${d.name}, ${note}"><title>${d.name} · ${note}</title>
+    <rect class="s-box" x="${x}" y="${y}" width="176" height="${h}" rx="10" ${d.up && d.needs && S.node !== d.id ? 'style="stroke:var(--warn)"' : ''}/>${d.color ? `<rect x="${x + 8}" y="${y + h / 2 - 12}" width="24" height="24" rx="6" style="fill:${d.color};opacity:.35"/>` : ''}<text x="${x + 20}" y="${y + h / 2 + 6}" text-anchor="middle" style="font-size:${small ? 14 : 17}px">${d.icon}</text>
+    <text x="${x + 38}" y="${y + (small ? h / 2 + 4 : 22)}">${cut(d.name)}</text>${small ? (cls === 'warn' ? `<circle cx="${x + 166}" cy="${y + h / 2}" r="3.5" style="fill:var(--warn)"/>` : '') : `<text class="mut ${cls}" x="${x + 38}" y="${y + 39}">${note}</text>`}</g>`;
+  const via = d => `${d.ts ? 'Tailscale' : 'SSH tunnel'} · ${d.since}`;
+  const spread = n => Math.min(10, 56 / n);
+  let edges = '', nodes = '';
+  left.forEach((d, i) => {
+    const y = top(i, left.length), m = y + h / 2, end = cy + (i - (left.length - 1) / 2) * spread(left.length);
+    edges += edge(d.id, `M178 ${m}C208 ${m} 204 ${end} 231 ${end}`, d.blocked ? 'blocked' : d.seen ? 'seen' : 'in', d.blocked ? [205, (m + end) / 2] : null);
+    nodes += node(d, 1, y, d.blocked ? 'Blocked' : d.more ? '' : d.seen ? `seen ${d.since}` : via(d), d.blocked ? 'warn' : 'mut');
+  });
+  right.forEach((d, i) => {
+    const y = top(i, right.length), m = y + h / 2, st = cy + (i - (right.length - 1) / 2) * spread(right.length), two = isBoth(d);
+    edges += edge(d.id, `M389 ${st}C414 ${st} 412 ${m - (two ? 6 : 0)} 439 ${m - (two ? 6 : 0)}`, d.more || d.up ? 'out' : 'down');
+    if (two) edges += edge(d.id, `M441 ${m + 6}C412 ${m + 6} 414 ${st + 6} 389 ${st + 6}`, 'in');
+    nodes += node(d, 443, y, d.more ? '' : act(d), !d.up || d.needs ? 'warn' : d.working ? 'ok' : 'mut');
+  });
+  bottom.forEach((d, i) => {
+    const x = 310 - bottom.length * 95 + i * 190 + 95, y = 24 + H + 62;
+    const dock = 310 + (i - (bottom.length - 1) / 2) * 48;
+    edges += edge(d.id, `M${x - 16} ${y - 2}C${x - 16} ${y - 34} ${dock - 9} ${cy + 84} ${dock - 9} ${cy + 50}`, 'in') + edge(d.id, `M${dock + 9} ${cy + 48}C${dock + 9} ${cy + 82} ${x + 16} ${y - 36} ${x + 16} ${y - 5}`, d.up ? 'out' : 'down');
+    nodes += node(d, x - 88, y, act(d), !d.up || d.needs ? 'warn' : d.working ? 'ok' : 'mut');
+  });
+  const me = `<circle class="s-orbit" cx="310" cy="${cy}" r="88"/><circle class="s-orbit" cx="310" cy="${cy}" r="112" stroke-dasharray="2 7"/>
+    <g class="s-n ${S.node === 'me' ? 'on' : ''}" data-node="me" role="button" tabindex="0" aria-label="Mac Studio, this Mac">
+    ${client ? '' : `<rect class="s-ring" x="235" y="${cy - 46}" width="150" height="92" rx="16"/>`}<rect class="s-box" x="235" y="${cy - 46}" width="150" height="92" rx="16" ${S.node === 'me' ? '' : 'style="stroke:var(--line)"'}/>
+    <svg x="284" y="${cy - 34}" width="52" height="25" viewBox="11 19 498 243" style="fill:var(--${client ? 'mut' : 'in'})">${MARK}</svg>
+    <text x="310" y="${cy + 12}" text-anchor="middle">Mac Studio</text><text class="mut" x="310" y="${cy + 29}" text-anchor="middle">${client ? 'Client only' : 'This Mac'}</text></g>`;
+  const none = (x, t) => `<text class="mut" x="${x}" y="${cy + 4}" text-anchor="middle">${t}</text>`;
+  const empty = (left.length || bottom.length ? '' : none(89, client ? 'Nobody can connect' : 'Nobody connected')) + (right.length || bottom.length ? '' : none(531, 'No remote hosts'));
+  const arrow = (id, color) => `<marker id="s-${id}" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--${color})"/></marker>`;
+  const key = (color, label, dashed) => `<span><i style="border-color:var(--${color});${dashed ? 'border-top-style:dashed' : ''}"></i>${label}</span>`;
+  return `<div class="s-label">Prototype scenarios</div><div style="display:flex;justify-content:center;margin-bottom:12px"><span class="s-seg s-scen">${Object.entries(SCEN).map(([k, v]) => `<button class="${S.scen === k ? 'on' : ''}" data-scen="${k}">${v.label}</button>`).join('')}</span></div>
+    <svg class="s-map" viewBox="0 0 620 ${total}" aria-label="Network map">
+    <defs>${arrow('in','in')}${arrow('out','out')}${arrow('down','mut')}</defs>
+    <text class="mut" x="89" y="12" text-anchor="middle">USE THIS MAC</text><text class="mut" x="531" y="12" text-anchor="middle">THIS MAC USES</text>
+    ${me}${edges}${nodes}${empty}</svg>
+    <div class="s-legend">${key('in','Uses this Mac')}${key('out','This Mac uses')}${key('mut','Not answering', true)}${key('bad','✕ Blocked', true)}<span><i style="border-color:var(--mut);border-top-style:dotted"></i>Seen recently</span><span style="color:var(--warn)">▢ Needs you</span></div>
+    <p class="s-sub" style="text-align:center;margin:0 0 14px">An arrow points to who accepts. Access does not go back the same way.</p>
+    ${detail([...clients, ...ghosts], hosts, blocked, client)}
+    ${client || S.scen !== 'typical' ? '' : `<p style="text-align:center">${btn(S.extra ? 'Prototype: disconnect it' : 'Prototype: a new device connects', '', 'data-extra')}</p>`}`;
+}
+// what is known about the chosen machine, starting with what it can do and what this Mac can do to it
+function detail(clients, hosts, blocked, client) {
+  const fact = (k, v) => row(k, `<span class="s-sub">${v}</span>`);
+  const c = clients.find(d => d.id === S.node), h = hosts.find(d => d.id === S.node), b = blocked.find(d => d.id === S.node);
+  const name = (c || h || b)?.name;
+  if (!name) return group('Mac Studio', fact('Server', client ? 'Stopped' : 'Running · 0.38.0') + (client ? '' : fact('Other devices', S.share ? 'Allowed' : 'Not allowed') + (S.share ? fact('Address', address()) : '')));
+  const says = c && c.seen ? `${name} is not connected now. It was last seen ${c.since}.` : c && h ? `Both ways: ${name} and Mac Studio each see and drive the other’s sessions.`
+    : c ? `${name} sees and drives the sessions of Mac Studio. Mac Studio does not see its sessions.`
+    : h ? `Mac Studio sees and drives the sessions of ${name}. ${name} does not see this Mac’s.` + (b ? ' It is blocked from connecting here.' : '')
+    : `${name} is blocked: it cannot connect to this Mac.`;
+  return group(name, row(says)
+    + (c ? fact(c.seen ? 'Came in through' : 'Comes in through', (c.ts ? 'Tailscale' : 'SSH tunnel') + ' · ' + c.how + ' · ' + c.since) : '')
+    + (h ? fact('This Mac reaches it at', h.address) + fact('State', h.up ? 'Connected' + (h.version ? ' · ' + h.version : '') : 'Not answering') + (h.up ? fact('Sessions', act(h)) + fact('Open its sessions', 'In the sidebar ›') : '') : '')
+    + (c && c.ts ? row('Stop it from connecting here', btn('Block…','',`data-ask="${c.id}"`)) : c ? row(txt('Stop it from connecting here', 'Regenerate the token in Devices.')) : '')
+    + (b ? row('Let it connect again', btn('Allow','',`data-allow="${b.id}"`)) : ''));
+}
+
+const views = {
+  now() {
+    let h = status() + startup() + group('Connect from another device', shareRow());
+    if (S.share) h += tsGroup() + group('Server code', codeRows()) + group('Connect with SSH', sshRows(false) + testRow()) + group('Access token', tokenRow(0));
+    return h + programs();
+  },
+  C() {
+    if (S.sub === 'net' || (S.sub && S.share)) return `<div class="s-group">${btn('‹ Server','','data-back')} <b style="margin-left:8px">${S.sub === 'net' ? 'Network map' : S.sub === 'dev' ? 'Devices' : ways[S.sub][0]}</b></div>` + (S.sub === 'net' ? netmap() : S.sub === 'dev' ? devices() : ways[S.sub][1]());
+    const sub = { phone: S.ts ? 'Scan a QR code' : 'Tailscale needed', ssh:'Tunnel and token' };
+    const way = k => nav(k, ways[k][2], ways[k][0], sub[k]);
+    return status() + startup()
+      + (S.client ? '' : group('Connect from another device', shareRow()))
+      + (S.share ? group('With Tailscale', tsRow() + way('phone'), '<span class="s-badge">Recommended</span>') + group('Without Tailscale', way('ssh')) : '')
+      + group('Network', (S.share ? nav('dev', '👥', 'Devices', count(online().length)) : '')
+          + nav('net', '◎', 'View network map', `${S.client ? 0 : online().length} connected to this Mac · ${HOSTS.length} remote hosts`))
+      + programs();
+  }
+};
+
+function seg(id, options, current) {
+  document.getElementById(id).innerHTML = options.map(([v,t]) => `<button class="${v===current?'on':''}" data-set="${id.slice(2)}" data-v="${v}">${t}</button>`).join('');
+}
+function draw() {
+  seg('s-opt', [['now','Current'],['C','Proposal']], S.opt);
+  seg('s-role', [['both','Client + server'],['client','Client only']], S.client?'client':'both');
+  seg('s-share', [['1','Connection on'],['0','Off']], S.share?'1':'0');
+  seg('s-ts', [['on','Tailscale on'],['out','Signed out'],['off','Stopped'],['none','Not installed'],['stale','Not in use']], S.tsState);
+  seg('s-theme', [['light','Light'],['dark','Dark']], S.theme);
+  document.body.className = S.theme === 'dark' ? 's-dark' : '';
+  document.getElementById('s-note').textContent = notes[S.opt];
+  document.getElementById('s-page').innerHTML = views[S.opt]();
+  document.getElementById('s-over').innerHTML = dialog();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-scen],[data-extra],[data-node],[data-role],[data-set],[data-share],[data-token],[data-ask],[data-ok],[data-allow],[data-close],[data-sub],[data-back],[data-copy]');
+  if (!t) return;
+  e.preventDefault();
+  const d = t.dataset;
+  if ('copy' in d) { const old = t.textContent; t.textContent = 'Copied'; setTimeout(() => t.textContent = old, 1200); return; }
+  if (d.set === 'opt') { S.opt = d.v; S.sub = null; S.token = false; }
+  else if (d.set === 'role' || d.role) { S.client = (d.role || d.v) === 'client'; S.share = !S.client; S.sub = null; }
+  else if (d.set === 'share') S.share = d.v === '1';
+  else if (d.set === 'ts') { S.tsState = d.v; S.ts = d.v === 'on'; }
+  else if (d.set === 'theme') S.theme = d.v;
+  else if ('share' in d) S.share = !S.share;
+  else if ('token' in d) S.token = !S.token;
+  else if (d.ask) S.ask = d.ask;
+  else if (d.node) S.node = d.node;
+  else if (d.scen) { S.scen = d.scen; S.node = 'me'; S.blocked = [...(SCEN[d.scen].blocked || [])]; }
+  else if ('extra' in d) { S.extra = !S.extra; S.fresh = S.extra; S.node = 'me'; }
+  else if ('ok' in d) { if (S.ask === 'token') S.regen = true; else S.blocked.push(S.ask); S.ask = null; }
+  else if (d.allow) S.blocked = S.blocked.filter(id => id !== d.allow);
+  else if ('close' in d) S.ask = null;
+  else if (d.sub) { S.sub = d.sub; scrollTo(0, 0); }
+  else if ('back' in d) { S.sub = null; S.token = false; }
+  draw();
+  S.fresh = false;
+});
+document.addEventListener('change', e => { if (e.target.matches('[data-host]')) { S.host = e.target.value; draw(); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.ask) { S.ask = null; draw(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sub],[data-node]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles:true })); }
+});
+S.blocked = [...(SCEN[S.scen].blocked || [])];
+draw();
+</script>
+</body>
+</html>

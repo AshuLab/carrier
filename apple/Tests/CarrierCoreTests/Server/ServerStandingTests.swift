@@ -14,6 +14,7 @@ private let info = ServerInfo(protocolVersion: 3, serverId: "id", version: "0.36
     #expect(status(.connected(version: "0.36.0"), .answered(info)) == .connected(version: "0.36.0"))
     #expect(status(.unreachable) == .notAnswering(since: since))
     #expect(status(.refused, .needsToken) == .needsToken)
+    #expect(status(.blocked) == .blocked)
     #expect(status(.sessionsDown) == .sessionsDown)
     // a server on another protocol answers its hello, but the app does not talk to it: the look says which side to update
     #expect(status(.connected(version: "0.29.0"), .differentVersion(.carrierOlder, nil)) == .needsUpdate(.carrierOlder))
@@ -34,7 +35,7 @@ private let info = ServerInfo(protocolVersion: 3, serverId: "id", version: "0.36
 @Test func onlyAStateThePersonCanActOnNeedsAttention() {
     #expect(ServerStanding.checking.needsAttention == false)
     #expect(ServerStanding.connected(version: nil).needsAttention == false)
-    for status in [ServerStanding.notAnswering(since: nil), .needsToken, .needsUpdate(.carrierOlder), .needsUpdate(.appOlder), .sessionsDown] { #expect(status.needsAttention) }
+    for status in [ServerStanding.notAnswering(since: nil), .needsToken, .blocked, .needsUpdate(.carrierOlder), .needsUpdate(.appOlder), .sessionsDown] { #expect(status.needsAttention) }
 }
 
 @Test func theWordsSayHowLongAgoTheServerStoppedAnswering() {
@@ -45,4 +46,5 @@ private let info = ServerInfo(protocolVersion: 3, serverId: "id", version: "0.36
     #expect(ServerStanding.needsUpdate(.appOlder).words(locale: Locale(identifier: "en")) == "This app needs an update")
     #expect(ServerStanding.needsUpdate(.carrierOlder).words(locale: Locale(identifier: "en")) == "Server needs an update")
     #expect(ServerStanding.needsToken.words(bundle: Copy.bundle("es"), locale: Locale(identifier: "es")) == "Necesita un token")
+    #expect(ServerStanding.blocked.words(bundle: Copy.bundle("es"), locale: Locale(identifier: "es")) == "Este servidor bloqueó este dispositivo")
 }

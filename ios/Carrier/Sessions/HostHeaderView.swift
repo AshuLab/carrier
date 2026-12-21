@@ -49,7 +49,7 @@ struct HostHeaderView: View {
             .accessibilityHint(section.folded ? Copy.hostUnfold(name: host.name) : Copy.hostFold(name: host.name))
             Menu {
                 if let problem = host.problem {
-                    Button(action: viewServer) { Label(problem.actionTitle, systemImage: problem == .needsToken ? "key" : "arrow.down.circle") }
+                    Button(action: viewServer) { Label(problem.actionTitle, systemImage: problem == .needsToken ? "key" : problem == .blocked ? "hand.raised" : "arrow.down.circle") }
                 }
                 Button(action: reconnect) { Label(Copy.hostReconnect(), systemImage: "arrow.clockwise") }
                 Button(action: viewServer) { Label(Copy.phoneHostViewServer(), systemImage: "server.rack") }

@@ -8,6 +8,8 @@ import Network
 enum RemoteHostAnswer {
     case serving(version: String)
     case status(Int)
+    /// The 403 of a device the person blocked there, which says so in a header.
+    case blocked
 }
 
 /// A remote host on loopback for the tests of the host connections: a WebSocket that says hello and answers `list` with the sessions the test sets, or a plain TCP port that answers every
@@ -55,7 +57,7 @@ final class RemoteHostServer: @unchecked Sendable {
             options.autoReplyPing = true
             parameters = NWParameters.tcp
             parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
-        case .status:
+        case .status, .blocked:
             parameters = NWParameters.tcp
         }
         parameters.requiredInterfaceType = .loopback
@@ -67,9 +69,10 @@ final class RemoteHostServer: @unchecked Sendable {
             case .serving(let version):
                 say(connection, #"{"event":"hello","protocol":\#(lock.withLock { speaks }),"version":"\#(version)"}"#)
                 receive(connection)
-            case .status(let code):
+            case .status, .blocked:
+                let status = if case .status(let code) = answer { "\(code) Refused" } else { "403 Forbidden\r\nX-Carrier-Refusal: blocked" }
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
-                    let head = "HTTP/1.1 \(code) Refused\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    let head = "HTTP/1.1 \(status)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                     connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in connection.cancel() })
                 }
             }

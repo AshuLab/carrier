@@ -72,6 +72,10 @@ private final class Readers: @unchecked Sendable {
     #expect(rig.picker.sections.flatMap(\.projects).map(\.hostName).sorted() == ["Mac Studio", "Work Mac"])
     rig.picker.query = ""
     #expect(recentProjects(rig.picker.sections).isEmpty == false)
+    // from a host's page, that host alone
+    let studio = try #require(sections.first)
+    let only = NewSessionPicker(connections: rig.hosts, log: { _ in }, bundle: english.bundle, locale: english.locale, only: studio.id)
+    #expect(only.sections.map(\.id) == [studio.id])
 }
 
 @MainActor @Test func aDraftStartsOnTheServerOfItsProjectWithTheBranchAndTheAgentTheMacDecidesAndSendingMakesTheSessionThereAndTheListSeesIt() async throws {

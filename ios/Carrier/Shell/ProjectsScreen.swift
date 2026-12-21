@@ -28,11 +28,7 @@ struct ProjectsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) { screen }
-            .environment(\.openSession, { path.append($0) })
-            .environment(\.openStep, { path.append($0) })
-            .environment(\.openBackground, { path.append($0) })
-            .environment(\.openSubagent, { path.append($0) })
-            .environment(\.popScreens, { path.removeLast(min($0, path.count)) })
+            .opensChats($path)
             .task { await openFixturePage() }
     }
 
@@ -75,12 +71,8 @@ struct ProjectsScreen: View {
             DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) { ProjectsFilterMenu(filter: $filter, hosts: hosts) }
         }
-        .navigationDestination(for: ProjectRoute.self) { ProjectPageScreen(route: $0, servers: servers, list: list, picker: picker).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: ProjectSessionsRoute.self) { ProjectSessionsPage(route: $0, list: list, picker: picker).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
+        .projectDestinations(servers: servers, list: list, picker: picker)
+        .chatDestinations(servers: servers, list: list)
         .task(id: picker.answering) { await picker.refresh() }
         .refreshable { await picker.refresh() }
     }
@@ -96,7 +88,7 @@ struct ProjectsScreen: View {
         } else if let note = section.note {
             Text(note).scaledFont(14).foregroundStyle(.secondary)
         } else {
-            ForEach(section.projects) { row($0, sessions: counts[$0.id] ?? 0) }
+            ForEach(section.projects) { ProjectRowView(project: $0, sessions: counts[$0.id] ?? 0) }
         }
     }
 
@@ -118,9 +110,14 @@ struct ProjectsScreen: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
+}
 
-    /// A project: its tile, its name and its repository or folder, and at the end how many sessions it has (nothing when none) and a chevron; a tap opens its page.
-    private func row(_ project: PickerProject, sessions: Int) -> some View {
+/// A project: its tile, its name and its repository or folder, and at the end how many sessions it has (nothing when none) and a chevron; a tap opens its page.
+struct ProjectRowView: View {
+    let project: PickerProject
+    let sessions: Int
+
+    var body: some View {
         NavigationLink(value: ProjectRoute(id: project.id)) {
             HStack(spacing: Tokens.Space.s12) {
                 ProjectTileView(tile: project.row.tile, side: 38)
@@ -136,5 +133,17 @@ struct ProjectsScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([project.row.name, project.row.repo, sessions > 0 ? Copy.sessionsCount(count: sessions) : nil].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+extension View {
+    /// A project's page and the list of its sessions, for the root of a stack that holds `ProjectRowView`s.
+    func projectDestinations(servers: PhoneServers, list: SessionsList, picker: NewSessionPicker) -> some View {
+        navigationDestination(for: ProjectRoute.self) { ProjectPageScreen(route: $0, servers: servers, list: list, picker: picker).toolbarVisibility(.hidden, for: .tabBar) }
+            .navigationDestination(for: ProjectSessionsRoute.self) { route in
+                @MainActor func project() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.id == route.id } }
+                return SessionsByStatePage(title: { project()?.row.name ?? "" }, rows: { project().map { sessionsOfProject($0, in: list.allRows) } ?? [] })
+                    .toolbarVisibility(.hidden, for: .tabBar)
+            }
     }
 }

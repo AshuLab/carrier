@@ -47,11 +47,7 @@ struct SessionsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) { screen }
-            .environment(\.openSession, { path.append($0) })
-            .environment(\.openStep, { path.append($0) })
-            .environment(\.openBackground, { path.append($0) })
-            .environment(\.openSubagent, { path.append($0) })
-            .environment(\.popScreens, { path.removeLast(min($0, path.count)) })
+            .opensChats($path)
             .task { await openFixtureSession() }
     }
 
@@ -70,10 +66,7 @@ struct SessionsScreen: View {
             DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) { SessionsFilterMenu(list: list) }
         }
-        .navigationDestination(for: SessionKey.self) { ChatScreen(key: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: StepRoute.self) { StepDetailScreen(route: $0).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: BackgroundRoute.self) { BackgroundPageScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: SubagentRoute.self) { SubagentScreen(route: $0, servers: servers, list: list).toolbarVisibility(.hidden, for: .tabBar) }
+        .chatDestinations(servers: servers, list: list)
         .navigationDestination(for: Folder.self) { folder in
             Group {
                 switch folder {
@@ -137,7 +130,7 @@ struct SessionsScreen: View {
         SessionsFooter(snoozed: list.snoozedCount, archived: list.archivedCount) { path.append($0) }
     }
 
-    /// Every server was hidden from Sessions: the list says so, and the way back is the Servers tab.
+    /// Every server was hidden from Sessions: the list says so, and the way back is the Remote Hosts tab.
     private var allHidden: some View {
         EmptyStateView(
             icon: .eyeOff, title: Copy.phoneHiddenTitle(count: list.hosts.count), line: Copy.phoneHiddenLine(count: list.hosts.count),

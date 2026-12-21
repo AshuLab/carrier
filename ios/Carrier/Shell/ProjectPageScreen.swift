@@ -44,7 +44,7 @@ struct ProjectPageScreen: View {
                     HStack {
                         Text(Copy.phoneProjectSessionsOf())
                         Spacer(minLength: Tokens.Space.s8)
-                        Text("\(sessionsOfProject(project, in: list.rows).count)").foregroundStyle(.secondary).monospacedDigit()
+                        Text("\(sessionsOfProject(project, in: list.allRows).count)").foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
             } header: { title(Copy.phoneSessionsTitle()) }

@@ -54,6 +54,8 @@ struct TokenCard: View {
                             .codeFont(15).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go)
                             .onSubmit { Task { await connect() } }
                             .onChange(of: token) { said = nil }
+                        PasteButton(payloadType: String.self) { token = $0.first ?? token }
+                            .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.small)
                     }
                     .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s10).frame(minHeight: 48)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.07)))

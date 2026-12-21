@@ -43,6 +43,6 @@ private let info = ServerInfo(protocolVersion: 3, serverId: "id", version: "0.36
     #expect(ago == "Not answering · 3 min ago")
     #expect(ServerStanding.notAnswering(since: nil).words(now: now, locale: Locale(identifier: "en")) == "Not answering")
     #expect(ServerStanding.needsUpdate(.appOlder).words(locale: Locale(identifier: "en")) == "This app needs an update")
-    #expect(ServerStanding.needsUpdate(.carrierOlder).words(locale: Locale(identifier: "en")) == "Server needs an update")
+    #expect(ServerStanding.needsUpdate(.carrierOlder).words(locale: Locale(identifier: "en")) == "Host needs an update")
     #expect(ServerStanding.needsToken.words(bundle: Copy.bundle("es"), locale: Locale(identifier: "es")) == "Necesita un token")
 }

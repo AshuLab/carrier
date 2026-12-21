@@ -16,8 +16,8 @@ struct BackgroundPageScreen: View {
 
     private var model: ConversationModel { route.model }
     private var kind: BackgroundKind { route.kind }
-    private var title: String { model.openSubagent?.header.title ?? list.rows.first { $0.key == model.key }?.title ?? model.hostTitle ?? "" }
-    private var project: String? { list.rows.first { $0.key == model.key }?.workspace }
+    private var title: String { model.openSubagent?.header.title ?? list.row(for: model.key)?.title ?? model.hostTitle ?? "" }
+    private var project: String? { list.row(for: model.key)?.workspace }
 
     /// What the host lists as handed over by the open chat; a subagent's view launched none.
     private var handed: HandedOverLists {

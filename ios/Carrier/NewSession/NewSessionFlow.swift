@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// A new session, as a sheet over the sessions' list: the project first (`ProjectPickerView`), then the first message with its chips (`WriteView`), and the branch from its chip (`BranchView`). The draft is made when a project is picked and dropped when the person
-/// comes back to the projects, so another project starts clean; the one server it is on is the project's. A Scratch session is picked on the first screen too, and a project can come in already chosen, with the picker under the write screen. Sending closes the sheet, and the list shows the new session when its server says it changed.
+/// comes back to the projects, so another project starts clean; the one server it is on is the project's. A Scratch session is picked on the first screen too, a project can come in already chosen, with the picker under the write screen, and from a host's page (`only`) the picker offers that host alone. Sending closes the sheet, and the list shows the new session when its server says it changed.
 struct NewSessionFlow: View {
     let servers: PhoneServers
     /// A cancelled preparation gave its plan back: the flow opens on the write screen of that project with the message and the choices of the plan, as the Mac's draft takes it back.
@@ -21,12 +21,12 @@ struct NewSessionFlow: View {
 
     enum Step: Hashable { case write, branch }
 
-    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil) {
+    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil, only: String? = nil) {
         self.servers = servers
         self.restoring = restoring
         self.starting = starting
         _resuming = State(initialValue: restoring?.plan.folder != nil || starting != nil)
-        let picker = NewSessionPicker(connections: servers.connections)
+        let picker = NewSessionPicker(connections: servers.connections, only: only)
         // a plan with no folder (a repository, a new project) has no project to open: the person picks one, and the message goes with it
         if let plan = restoring?.plan, plan.folder == nil { picker.keep(plan.text) }
         _picker = State(initialValue: picker)

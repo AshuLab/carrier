@@ -144,7 +144,7 @@ private struct DoneStep: View {
                     link(Copy.phoneDiagramLink())
                     node(server?.name ?? "", Copy.phoneDiagramServerDetail()) { ServerGlyph(icon: server?.icon ?? .carrier, size: 18) }
                     link(nil)
-                    node(Copy.onboardingDiagramAgentsTitle(), Copy.onboardingDiagramAgentsDetail()) {
+                    node(Copy.onboardingDiagramAgentsTitle(), Copy.phoneDiagramAgentsDetail()) {
                         VStack(spacing: Tokens.Space.s2) {
                             ProviderMark(name: "claude", size: 14)
                             ProviderMark(name: "codex", size: 14)

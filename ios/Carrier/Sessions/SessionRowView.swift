@@ -26,7 +26,7 @@ struct SessionRowView: View {
                     Text(row.title).scaledFont(15, weight: .medium).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     if tag { Badge(Copy.sessionArchivedTag(), style: .outline, size: .small).fixedSize() }
                     Spacer(minLength: Tokens.Space.s4)
-                    trailing(pill)
+                    SessionPillView(pill: pill)
                 }
                 details(content)
                 if let note {
@@ -46,23 +46,6 @@ struct SessionRowView: View {
         let color: Color = if case .hashed(let index) = project.color { ProjectIcon.palette[index % ProjectIcon.palette.count] } else { ProjectIcon.palette[0] }
         let initials = if case .initials(let letters) = project.content { letters } else { projectInitials(row.workspace) }
         return ProjectIcon(initials: initials, color: color, scratch: row.scratch, side: Self.tileSide, solid: true)
-    }
-
-    /// What the row says at the right of the title: the pill of its state, or a plain age, or when a snoozed one comes back.
-    @ViewBuilder private func trailing(_ pill: SessionPill) -> some View {
-        switch pill {
-        case .needsYou(let text): Badge(text, tone: .warning, style: .solid).fixedSize()
-        case .working(let text):
-            Badge(tone: .color(RGBA(hex: Tokens.Status.thought.light)), style: .soft) {
-                HStack(spacing: Tokens.Space.s4) {
-                    ProgressView().controlSize(.mini).scaleEffect(0.7).frame(width: 10, height: 10).accessibilityHidden(true)
-                    Text(text).lineLimit(1)
-                }
-            }
-            .fixedSize()
-        case .done(let text): Badge(text, tone: .success).fixedSize()
-        case .wake(let text), .age(let text): Text(text).scaledFont(12).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1).fixedSize()
-        }
     }
 
     private func details(_ content: SessionRowContent) -> some View {
@@ -118,6 +101,27 @@ struct SessionRowView: View {
         let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: now)) } ?? content.age.map { _ in spokenAge(row.updatedAt, now: now) }
         let server = host.map { Copy.sessionOnHost(name: $0.name) }
         return ([row.title, tag ? Copy.sessionArchivedTag() : nil, state, row.workspace, place, server, note] + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
+    }
+}
+
+/// What a session's row says at the right: the pill of its state, or a plain age, or when a snoozed one comes back.
+struct SessionPillView: View {
+    let pill: SessionPill
+
+    var body: some View {
+        switch pill {
+        case .needsYou(let text): Badge(text, tone: .warning, style: .solid).fixedSize()
+        case .working(let text):
+            Badge(tone: .color(RGBA(hex: Tokens.Status.thought.light)), style: .soft) {
+                HStack(spacing: Tokens.Space.s4) {
+                    ProgressView().controlSize(.mini).scaleEffect(0.7).frame(width: 10, height: 10).accessibilityHidden(true)
+                    Text(text).lineLimit(1)
+                }
+            }
+            .fixedSize()
+        case .done(let text): Badge(text, tone: .success).fixedSize()
+        case .wake(let text), .age(let text): Text(text).scaledFont(12).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+        }
     }
 }
 

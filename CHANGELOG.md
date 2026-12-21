@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone: "Servers" are now "Remote Hosts", as on the Mac, and the list puts the hosts that need something in a group on top; pull to look at them all again, or swipe one to reconnect it.
+- Carrier for iPhone, a host's page: what it is doing now, each account's limits, its sessions and projects, its usage of the last 7 and 30 days and its network details, with a New session button that starts on that host.
+  Editing moved to an Edit host sheet with Save and Cancel, where the address and the token can be changed too.
 - Carrier for iPhone, chat: tapping a card of the agent's work (or of a delegation) opens its steps in a sheet, half height or full, instead of unfolding in the conversation, so what you read does not move.
   A step opens its whole output in the sheet and a subagent its own steps; the sheet fills in while the agent works.
 - Carrier for iPhone, chat: a compaction or a clear is one line in its capsule (`Context compacted · −94%`) with the sizes quiet under it and no long paragraph, and the cards of the agent's work (Worked, Explored, Thought) have rounder corners.

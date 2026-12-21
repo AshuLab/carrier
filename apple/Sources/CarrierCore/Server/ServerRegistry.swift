@@ -12,7 +12,7 @@ public struct ServerRecord: Codable, Equatable, Identifiable, Sendable {
     public var color: HostColor?
     /// The server's own id (`GET /info`), so the same server reached at another address is recognized and not added twice; nil until it has said it.
     public var serverId: String?
-    /// The person hid it from the sessions' list (Hide from Sessions): it stays connected and in the Servers view, kept on this device. The sessions list leaves out the hosts that have it.
+    /// The person hid it from the sessions' list (Show in Sessions off): it stays connected and in the Remote Hosts view, kept on this device. The sessions list leaves out the hosts that have it.
     public var hidden: Bool
 
     public init(id: UUID = UUID(), name: String, url: URL, icon: HostIcon = .carrier, color: HostColor? = nil, serverId: String? = nil, hidden: Bool = false) {
@@ -213,7 +213,7 @@ public final class ServerRegistry: Sendable {
         changed()
     }
 
-    /// Hides a server from the sessions' list, or shows it again; its connection and its entry in the Servers view stay. A server that is not in the list is ignored.
+    /// Hides a server from the sessions' list, or shows it again; its connection and its entry in the Remote Hosts view stay. A server that is not in the list is ignored.
     public func setHidden(_ hidden: Bool, for record: ServerRecord) {
         backing.withLock { backing in
             guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }

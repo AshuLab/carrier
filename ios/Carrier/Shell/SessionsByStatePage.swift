@@ -2,17 +2,16 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The sessions of one project, pushed from its page: the active ones of its server in its base folder (`sessionsOfProject`, the match of the Projects list's count) grouped by state as the Mac's list does, the snoozed ones last.
-/// A tap opens the chat on the Projects stack; the swipes and menus of the Sessions tab stay there.
-struct ProjectSessionsPage: View {
-    let route: ProjectSessionsRoute
-    let list: SessionsList
-    let picker: NewSessionPicker
+/// Some of the sessions, pushed from a project's page (the active ones in its base folder, `sessionsOfProject`, the match of the Projects list's count) or from a host's (all of its active ones): grouped by state as the Mac's list does, the snoozed ones last.
+/// A tap opens the chat on the stack it is in; the swipes and menus of the Sessions tab stay there.
+struct SessionsByStatePage: View {
+    /// Both are asked as the page draws, so it follows what the servers say.
+    let title: @MainActor () -> String
+    let rows: @MainActor () -> [SessionRow]
     @Environment(\.openSession) private var openSession
 
     var body: some View {
-        let project = picker.sections.flatMap(\.projects).first { $0.id == route.id }
-        let rows = project.map { sessionsOfProject($0, in: list.rows) } ?? []
+        let rows = rows()
         TickingTimeline(every: 60) { context in
             let groups = projectSessionGroups(rows, now: context.date)
             List {
@@ -27,14 +26,7 @@ struct ProjectSessionsPage: View {
                                 .buttonStyle(.plain)
                         }
                     } header: {
-                        HStack {
-                            Text(group.title)
-                            Spacer()
-                            Text("\(group.rows.count)").monospacedDigit()
-                        }
-                        .scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isHeader)
+                        CountHeader(title: group.title, count: group.rows.count)
                     }
                 }
             }
@@ -42,7 +34,24 @@ struct ProjectSessionsPage: View {
             .listSectionSpacing(Tokens.Space.s12)
             .smoothly(value: groups)
         }
-        .navigationTitle(project?.row.name ?? "")
+        .navigationTitle(title())
         .navigationSubtitle(Copy.sessionsCount(count: rows.count))
+    }
+}
+
+/// A group's header in a list: its title and, at the right, how many it holds.
+struct CountHeader: View {
+    let title: String
+    let count: Int
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text("\(count)").monospacedDigit()
+        }
+        .scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }

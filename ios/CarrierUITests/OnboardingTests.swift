@@ -107,7 +107,7 @@ import XCTest
         XCTAssertTrue(button("Try again").exists)
         attach("9-nothing-answered")
         tap("Change the address")
-        XCTAssertTrue(app.staticTexts["Your host"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Type the address your host shows."].waitForExistence(timeout: 5))
     }
 
     func testConnectedCountsWhatTheHostHasAndOpensTheSessions() {

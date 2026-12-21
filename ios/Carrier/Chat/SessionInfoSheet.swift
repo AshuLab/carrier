@@ -16,7 +16,7 @@ struct SessionInfoSheet: View {
 
     var body: some View {
         // a session the list lost (deleted elsewhere) leaves the card empty; the chat says so
-        if let row = list.rows.first(where: { $0.key == key }) {
+        if let row = list.row(for: key) {
             VStack(alignment: .leading, spacing: Tokens.Space.s12) {
                 header(row)
                 blocks(row)

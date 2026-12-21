@@ -30,8 +30,34 @@ public final class FixtureHosts: @unchecked Sendable {
                 guard let name = host["name"] as? String else { return nil }
                 let given = empty ? [] : host["sessions"] as? [[String: Any]] ?? []
                 let sessions = (given + (host["access"] as? String == "down" || empty ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String, host)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], Self.relativeUsage(host["usage"] as? [String: Any] ?? [:], nowMs: now), host["serverId"] as? String, host["access"] as? String, host)
             }
+        }
+
+        /// A host's `usage` of `hosts.json` with its times as of now, so a reset is ahead and the last day is today: a window's `resetsIn` (milliseconds from now) and a day's `daysAgo`.
+        private static func relativeUsage(_ usage: [String: Any], nowMs: Int) -> [String: Any] {
+            var usage = usage
+            let day = DateFormatter()
+            (day.locale, day.dateFormat) = (Locale(identifier: "en_US_POSIX"), "yyyy-MM-dd")
+            if let quotas = usage["quotas"] as? [[String: Any]] {
+                usage["quotas"] = quotas.map { quota in
+                    var quota = quota
+                    quota["windows"] = (quota["windows"] as? [[String: Any]])?.map { window in
+                        var window = window
+                        if let ms = window.removeValue(forKey: "resetsIn") as? Int { window["resetsAt"] = nowMs + ms }
+                        return window
+                    } ?? []
+                    return quota
+                }
+            }
+            if let daily = usage["daily"] as? [[String: Any]] {
+                usage["daily"] = daily.map { entry in
+                    var entry = entry
+                    if let ago = entry.removeValue(forKey: "daysAgo") as? Int { entry["date"] = day.string(from: Date(timeIntervalSince1970: Double(nowMs) / 1000 - Double(ago) * 86_400)) }
+                    return entry
+                }
+            }
+            return usage
         }
 
         /// `count` sessions of a host, in a dozen projects, with a mix of states, agents, branches, pins, unread ones and archived ones, each with an id and a time of its own.

@@ -3,7 +3,7 @@ import Testing
 
 @testable import CarrierCore
 
-// The iPhone's tab bar and its Servers and Projects tabs: when the Servers icon carries the amber dot, the summary line, and each project's sessions.
+// The iPhone's tab bar and its Remote Hosts and Projects tabs: when the Remote Hosts icon carries the amber dot, and each project's sessions.
 
 @Test func theServersIconCarriesTheDotWhenAnyServerNeedsThePerson() {
     #expect(serversNeedAttention([]) == false)
@@ -11,13 +11,6 @@ import Testing
     for problem in [ServerStanding.notAnswering(since: nil), .needsToken, .needsUpdate(.appOlder), .sessionsDown] {
         #expect(serversNeedAttention([.connected(version: nil), problem]))
     }
-}
-
-@Test func theServersSummaryCountsEachKindOfProblemAndLeavesOutWhatNobodyHas() {
-    func line(_ standings: [ServerStanding]) -> String { serversSummary(standings, bundle: english.bundle, locale: english.locale) }
-    #expect(line([.connected(version: nil)]) == "1 server")
-    #expect(line([.connected(version: nil), .connected(version: nil), .notAnswering(since: nil), .needsToken]) == "4 servers · 1 not answering · 1 needs a token")
-    #expect(line([.sessionsDown, .notAnswering(since: nil), .needsToken, .needsToken, .needsUpdate(.carrierOlder)]) == "5 servers · 2 not answering · 2 need a token · 1 needs an update")
 }
 
 private func project(_ name: String, path: String? = nil) -> ProjectRow { ProjectRow(path: path ?? "/p/\(name)", name: name, repo: nil) }

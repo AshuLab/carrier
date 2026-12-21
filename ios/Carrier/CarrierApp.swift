@@ -53,7 +53,7 @@ private struct Root: View {
             try? await Task.sleep(for: Splash.length)
             withAnimation(.easeOut(duration: 0.3)) { splash = false }
         }
-        // the last server is gone (the Servers tab removes it): the app has nothing to show, so it starts again
+        // the last server is gone (the Remote Hosts tab removes it): the app has nothing to show, so it starts again
         .onChange(of: servers.connections.connections.isEmpty) { _, none in if none { onboarding = true } }
     }
 }

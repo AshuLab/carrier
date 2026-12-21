@@ -2,9 +2,9 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What the app shows once a server is added: the four tabs (Sessions, Projects, Servers, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Servers tab is Add server.
+/// What the app shows once a server is added: the four tabs (Sessions, Projects, Remote Hosts, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Remote Hosts tab is Add Remote Host.
 /// The shell owns what more than one tab needs: the one `SessionsList` (the Sessions tab shows it, the bar counts what needs the person from it and Projects counts a project's sessions from it), the New session sheet,
-/// the Servers tab's stack and its Add server cover. The screens inside the tabs reach it through `ShellActions`.
+/// the Remote Hosts tab's stack and its Add Remote Host cover. The screens inside the tabs reach it through `ShellActions`.
 struct RootShell: View {
     let servers: PhoneServers
     @State private var list: SessionsList
@@ -48,7 +48,7 @@ struct RootShell: View {
                 .accessibilityLabel(PhoneTab.sessions.label)
             Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker) } label: { icon(.projects) }
                 .accessibilityLabel(PhoneTab.projects.label)
-            Tab(value: PhoneTab.servers) { ServersView(servers: servers, path: $serversPath, adding: $addingServer) } label: { icon(.servers) }
+            Tab(value: PhoneTab.servers) { ServersView(servers: servers, list: list, picker: picker, path: $serversPath, adding: $addingServer) } label: { icon(.servers) }
                 .badge(serverProblem ? Text("!") : nil)
                 .accessibilityLabel(PhoneTab.servers.label)
             Tab(value: PhoneTab.settings) { SettingsScreen() } label: { icon(.settings) }
@@ -66,7 +66,7 @@ struct RootShell: View {
     /// An icon of the person's set at the size the system's bar draws its symbols.
     private func icon(_ tab: PhoneTab) -> Image { Image(uiImage: art(tab.icon, side: 26)) }
 
-    /// The round button's icon: a plus, or on the Servers tab a server with a plus at its corner. The system colors it.
+    /// The round button's icon: a plus, or on the Remote Hosts tab a server with a plus at its corner. The system colors it.
     private func actionIcon(adding: Bool) -> Image {
         guard adding else { return Image(uiImage: art(.plus, side: 26, bold: true)) }
         let drawn = UIGraphicsImageRenderer(size: CGSize(width: 26, height: 26)).image { _ in
@@ -82,7 +82,7 @@ struct RootShell: View {
         return UIGraphicsImageRenderer(size: size).image { _ in source.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
     }
 
-    /// Goes to the Servers tab, on that server's page when an id is given.
+    /// Goes to the Remote Hosts tab, on that host's page when an id is given.
     private func openServers(_ id: String?) {
         if let id { serversPath = NavigationPath([id]) }
         tab = .servers

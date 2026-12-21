@@ -87,14 +87,18 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     /// A first message with no project yet (a cancelled preparation gave it back, or the person went back from the write screen): the next draft starts with it.
     @ObservationIgnored private var kept = ""
     @ObservationIgnored private let connections: HostConnections
+    /// The one server whose projects are offered, when the person started from its page; nil offers every server's.
+    @ObservationIgnored private let only: String?
     @ObservationIgnored private var models: [String: ProjectsModel] = [:]
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private let bundle: Bundle?
     @ObservationIgnored private let locale: Locale
 
-    public init(connections: HostConnections, log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }, bundle: Bundle? = nil, locale: Locale = .current) {
-        (self.connections, self.log, self.bundle, self.locale) = (connections, log, bundle, locale)
+    public init(connections: HostConnections, log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }, bundle: Bundle? = nil, locale: Locale = .current, only: String? = nil) {
+        (self.connections, self.log, self.bundle, self.locale, self.only) = (connections, log, bundle, locale, only)
     }
+
+    private var shown: [HostConnection] { connections.shown.filter { only == nil || $0.id == only } }
 
     private func model(for connection: HostConnection) -> ProjectsModel {
         if let known = models[connection.id] { return known }
@@ -110,7 +114,7 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
 
     /// What each server says now, in the order of the connections: the Observation of the models and the connections is what redraws the screen.
     public var hosts: [PickerHost] {
-        connections.shown.map { connection in
+        shown.map { connection in
             let model = model(for: connection)
             let answers = connection.reach.answers
             let sessions = sessionRows((connection.sessions?.active ?? []) + (connection.sessions?.archived ?? []), host: connection.id, bundle: bundle, locale: locale)
@@ -123,12 +127,12 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     public var sections: [PickerSection] { pickerSections(hosts, query: query, bundle: bundle, locale: locale) }
 
     /// The servers that answer now: a screen reads again (`refresh`) when it changes, so one that connects after the picker opened is read when it does.
-    public var answering: [String] { connections.shown.filter { $0.reach.answers }.map(\.id) }
+    public var answering: [String] { shown.filter { $0.reach.answers }.map(\.id) }
 
     /// Reads each server that answers, all at once, and follows what each says changed; with the list open, a server that comes back is read when it does.
     public func refresh() async {
         await withTaskGroup(of: Void.self) { group in
-            for connection in connections.shown where connection.reach.answers {
+            for connection in shown where connection.reach.answers {
                 let model = model(for: connection)
                 group.addTask { @MainActor in
                     await model.refresh()
@@ -155,7 +159,7 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
 
     /// The server a Scratch session starts on: `wanted` (the server of the latest project) when it answers and has scratch sessions, else the first that does; nil when none does (an older server has none).
     public func scratchHost(preferring wanted: String?) -> String? {
-        let able = connections.shown.filter { $0.reach.answers && $0.offers?.scratch == true }.map(\.id)
+        let able = shown.filter { $0.reach.answers && $0.offers?.scratch == true }.map(\.id)
         return wanted.flatMap { able.contains($0) ? $0 : nil } ?? able.first
     }
 

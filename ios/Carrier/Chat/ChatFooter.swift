@@ -67,7 +67,7 @@ struct ChatFooter: View {
     }
 
     private func resume() {
-        if let row = list.rows.first(where: { $0.key == model.key }) { list.restore(row) }
+        if let row = list.row(for: model.key) { list.restore(row) }
     }
 }
 

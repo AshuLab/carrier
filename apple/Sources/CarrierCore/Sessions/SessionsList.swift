@@ -22,6 +22,8 @@ public struct SessionQuestion: Identifiable {
     public private(set) var found = SessionsPage(subtitle: "", groups: [], emptyState: nil)
     /// Every session of the servers that are not hidden and answered, with the marks it carries and what the person just did to them.
     public private(set) var rows: [SessionRow] = []
+    /// The same, with the sessions of the hidden servers: what a host's own page, and a session opened from it, read.
+    public private(set) var allRows: [SessionRow] = []
     /// The servers, in the order the person added them, each with how it stands.
     public private(set) var hosts: [HostLabel] = []
     /// The line under the title: how many are active, how many wait for the person.
@@ -38,7 +40,7 @@ public struct SessionQuestion: Identifiable {
     private var readHosts: Set<String> = []
     /// What the list is about: reading, nothing shown (every server hidden, none answers, no sessions), or the sessions.
     public private(set) var place = SessionsPlace.reading
-    /// The servers the person hid from the list (`ServerRecord.hidden`, the Servers view's "Hide from Sessions"), by server id; their sessions are left out.
+    /// The servers the person hid from the list (`ServerRecord.hidden`, the Remote Hosts view's "Show in Sessions" switch), by server id; their sessions are left out.
     public var hidden: Set<String> { Set(hosts.filter(\.hidden).map(\.id)) }
     /// What the person has folded: kept on the device, by server id.
     public private(set) var folded: Set<String>
@@ -162,7 +164,7 @@ public struct SessionQuestion: Identifiable {
         refresh()
     }
 
-    /// Hides a server from the list: the registry keeps it, so the Servers view says the same.
+    /// Hides a server from the list: the registry keeps it, so the Remote Hosts view says the same.
     public func hide(_ host: String) { setHidden(host, true) }
 
     public func show(host: String) { setHidden(host, false) }
@@ -273,6 +275,9 @@ public struct SessionQuestion: Identifiable {
         Task { if let refusal = await actions.delete(row.key) { self.refusal = refusal } }
     }
 
+    /// The row of a session, of a hidden server too.
+    public func row(for key: SessionKey) -> SessionRow? { allRows.first { $0.key == key } }
+
     private func held(_ key: SessionKey) -> SessionRow? { hostRows[key.host]?.first { $0.key == key } }
 
     /// A mark shows on the row at once and goes to the session's server; the server's change notice then brings the same. What the server refuses (a server older than the app does not know the
@@ -358,6 +363,7 @@ public struct SessionQuestion: Identifiable {
         scheduleWake(holding.values.min())
         let visible = rows.filter { hidden.contains($0.host) == false }
         self.rows = visible
+        allRows = rows
         waiting = Sessions(rows: visible, hosts: hosts).waiting
         snoozedCount = CarrierCore.snoozedCount(visible)
         archivedCount = CarrierCore.archivedCount(visible)

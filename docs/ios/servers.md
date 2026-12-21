@@ -1,9 +1,10 @@
-# Servers, onboarding and the lock on the iPhone
+# Remote Hosts, onboarding and the lock on the iPhone
 
 ## Onboarding
 
 `Carrier/Onboarding/`: welcome, connect, connected, with no Skip (`OnboardingView`; the approved design is `docs/research/ios-app-design/onboarding-review.html`).
 The machine the agents run on is the "host" here: it may be a Linux box.
+The phone says "Remote Hosts" and "host" where a person reads, as the Mac does; types, files and this doc's name keep "server".
 Every screen uses one scale: 28 bold titles, 17 text and buttons, 15 semibold row names, 13 details; 24 at the sides, 8 from title to text, 24 to the content, 12 between cards.
 The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the same height, the second action under it as a link, and three dots.
 
@@ -14,7 +15,7 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
   `Tailscale.isOn` looks for a `utun` interface with an address of Tailscale's ranges (`isTailscaleAddress`), every 2 seconds while the screen shows: it is a guess, since iOS tells an app nothing of another's VPN, so it never blocks Scan code, and off the pill opens Tailscale.
   It has not been proven on a physical iPhone.
 - Scan code (`ScannerScreen`, VisionKit's `DataScannerViewController` under a frame and a beam) asks for the camera then and never at launch; a refusal, or no scanner (the Simulator), leaves the address form with a line that says so.
-- Type the address instead is `ServerStep` over `ServerEntryModel`, which calls `CarrierCore`'s `ServerEntry` (typed address or a server code's link plus an optional token: add, update the same server id, ask for a token, no answer, different version); Add server of the Servers tab is the same form with its own Scan code button.
+- Type the address instead is `ServerStep` over `ServerEntryModel`, which calls `CarrierCore`'s `ServerEntry` (typed address or a server code's link plus an optional token: add, update the same server id, ask for a token, no answer, different version); the Remote Hosts tab's add step is the same form with its own Scan code button.
   A pasted `carrier://` link works in the address field.
 - A host that asks for a token and one that does not answer are screens of their own (`TokenScreen`, `NothingAnsweredScreen`); the other problems are cards of the address form.
 - Connected: the mark arrives from the right, and only then the rings spread, the words come and the numbers count up (`ConnectedStep`): the active sessions, the projects, the agents found and the latest session that needs the person, each left out while the host has not said it (`CarrierCore`'s `ConnectedSummary`).
@@ -23,14 +24,14 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
 
 ## The shell
 
-`Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Servers and Settings, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
+`Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Remote Hosts and Settings, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
 The bar, its size, its place and the glass lens that follows a finger dragged over it are the system's: the app draws none of it.
-The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker), and Add server (the server icon with a +) on Servers, where it opens `AddServerView` as a full cover.
+The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens `AddServerView` as a full cover.
 The system's bar takes no menu on a long press of a tab, so there is none.
-Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Servers a "!" while any server does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab; both badges are orange (`UITabBarAppearance`).
+Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Remote Hosts a "!" while any host does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab; both badges are orange (`UITabBarAppearance`).
 The system colors the round button, which takes no tint.
-A page pushed over a tab's root (a chat, Snoozed, Archive, a project, a server's page) hides the bar with `toolbarVisibility(.hidden, for: .tabBar)`, so a new destination needs that line.
-The shell owns the one `SessionsList` and starts it, the New session sheet and the Servers tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Servers tab and, with an id, to that server's page; `newSession()`).
+A page pushed over a tab's root (a chat, Snoozed, Archive, a project, a host's page and what it pushes) hides the bar with `toolbarVisibility(.hidden, for: .tabBar)`, so a new destination needs that line.
+The shell owns the one `SessionsList` and starts it, the New session sheet and the Remote Hosts tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Remote Hosts tab and, with an id, to that host's page; `newSession()`).
 The app's lock covers it all (`list.covered` follows `lock.locked`).
 
 Projects (`Shell/ProjectsScreen`) is the Sessions tab's look: the title "Projects" large and heavy on the same row as the search and filter glass pill (`ProjectsTitle`: an inline bar with the title as its leading item), and no line under it except while a filter or a search is on (what the filter keeps, "With sessions · Mac Studio only", or how many projects the search found).
@@ -41,28 +42,47 @@ Recent activity is the order the new session's picker already gives (`projectLis
 The search is the native toolbar one and matches name, repository, path and tag (`NewSessionPicker.query`).
 A tap opens the project's page (`ProjectPageScreen`), pushed over the tab, so the tab bar hides.
 The page is the Mac's own, read only: the top bar has the back button and, at the top right, a compact accent "+ New session" capsule that opens `NewSessionFlow` as a sheet already on the write screen of this project and its server (`starting:`, the picker skipped); a long name is cut in the header and never moves the buttons.
-Then the header (a 64 pt tile, the name, a dot for how the server stands, the server and the repository) and grouped lists: Location (the folder as monospaced text, and GitHub, which opens the repository), Sessions (one row, "Sessions of this project" with the count, pushing `ProjectSessionsPage`: the project's sessions grouped by state as the Mac does, the snoozed ones last, `projectSessionGroups`, each opening its chat on the Projects stack), New sessions (Offer this project, Start with, and for a git project Work in and Base branch, each a value with no chevron and no switch, `ProjectNewSessionValues`) and, for a git project, Worktrees and disk (the total with when the server measured it, the colored bar, the main clone and Sessions, Epics and Other with what each holds and its size, `ProjectRefsModel.diskParts`).
+Then the header (a 64 pt tile, the name, a dot for how the server stands, the server and the repository) and grouped lists: Location (the folder as monospaced text, and GitHub, which opens the repository), Sessions (one row, "Sessions of this project" with the count, pushing `SessionsByStatePage`: the project's sessions grouped by state as the Mac does, the snoozed ones last, `projectSessionGroups`, each opening its chat on the Projects stack), New sessions (Offer this project, Start with, and for a git project Work in and Base branch, each a value with no chevron and no switch, `ProjectNewSessionValues`) and, for a git project, Worktrees and disk (the total with when the server measured it, the colored bar, the main clone and Sessions, Epics and Other with what each holds and its size, `ProjectRefsModel.diskParts`).
 Its only request that changes anything is Check again, which asks the server to measure (`ProjectRefsModel.checkAgain`, as the Mac's); opening the page only reads the figures the server has.
 The data is `ProjectsModel` of the project's server, the same one the picker holds and follows (`NewSessionPicker.projectsModel(for:)`), so the phone has one for each server and no second model; the list stops following the servers' notices when the tab goes.
 Left for the Mac for now: Reveal in Finder, Actions, Clean up, Fleet watching, Remove from Carrier, the tag editor and every edit of a New sessions setting.
 Settings (`SettingsScreen`, "This iPhone") holds the Security group and nothing else; both tabs have an empty top bar.
 
-## Servers
+## Remote Hosts
 
 The phone has no This Mac: `PhoneServers` points `ServerRegistry.shared` at `servers.json` in the app's own Application Support (`Carrier/app/state/servers.json`) with each token in the Keychain (`KeychainTokenStore`, the Mac's too), and says `thisMac: false`, so the connections (`HostConnections.shared`) are the servers added and nothing else.
 A server is looked at with `checkServer` (`CarrierCore`'s `GET /info`: answered, needs a token, no answer, a protocol the app does not speak); the lowest protocol the phone speaks is `lowestSupportedProtocol`.
 The WebSocket does not survive the background: the app calls `HostConnections.foreground(_:)` with the scene phase, so every host is let go on leaving and read again, at once, on coming back.
 Screens read each connection's own state and `updates()` and never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
 
-The Servers tab (`Servers/`, `ServersView`) has the large title "Servers" with a line that counts them ("4 servers · 1 not answering · 1 needs a token", `serversSummary`) and lists every connection with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name, address, version or what is wrong, a swipe that removes after a confirmation and the app's version at the end; its top bar is empty, and a server is added with the tab bar's round button (`AddServerView`: `ServerStep` with `heading: false` and its Scan code button, as a full view).
+The Remote Hosts tab (`Servers/`, `ServersView`) has the title on the tab's title row (`screenTitle`, as Sessions) and no line under it.
+It lists every host with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name and then address and version, or what is wrong.
+While a host does not answer, needs a token or needs an update, those are a "Needs attention" group on top and the rest "Connected"; with none there are no headers.
+A pull looks at every host again, a swipe from the left reconnects one, a swipe from the right removes it after a confirmation, and the app's version is at the end; a host is added with the tab bar's round button (`AddServerView`: `ServerStep` with `heading: false` and its Scan code button, as a full view).
 The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
-A server opens `ServerPage`: name, icon and color (`ServerIconColorPicker`, kept as they are tapped), address, how it gets in (a token kept in the Keychain, or "Your device"), Carrier's version and protocol read from `/info` when the page opens, Reconnect, Hide from Sessions and Remove server (its token goes with it).
-Hide from Sessions is `ServerRecord.hidden`, kept in `servers.json` on the device: the server stays connected and listed here, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
-The Sessions list has no header for a server any more: a server that does not answer or wants a token or an update is a row at the top of the list that opens its page here, and the filter button's Server submenu narrows the list to one.
-A server that wants a token (401, for example a rotated one) shows `TokenCard` first on its page: the field and Connect, through `ServerEntry.give(token:to:)`, which keeps the token in the Keychain only when the server accepts it and reads the connection again.
+
+A host opens `ServerPage`, which keeps color for what needs the person.
+The bar has back, Edit host and New session (off while the host does not answer; the flow's picker shows only this host, `NewSessionFlow(only:)`).
+Under the header (tile, name, a dot and the state) come:
+- Now: this host's sessions that need the person or are working, three at most (`hostNowSessions`), with the Sessions list's badge (`SessionPillView`); a tap opens the chat on this stack (`Shell/ChatDestinations.swift`).
+- Limits: each agent account's windows from the host's `usage` quotas (`hostLimits`; local servers are no account), with the Mac's `QuotaBar` and `QuotaPercent`.
+- All sessions, Projects, Usage of the last 7 days and Network, each pushed.
+- The computer's name and its Carrier version.
+
+A hidden host's page shows its sessions and projects all the same (`SessionsList.allRows`).
+The Usage page (`HostUsagePage`) is Today (the last 24 hours), 7 or 30 days: estimated cost, tokens, turns, a bar chart, By model and By project, from its own `UsageStore`, so the page's Limits keep their query.
+The Network page (`HostNetworkPage`) says only what the phone knows: address, port, what it goes over (`HostNetwork`), how long `/info` took, how it signs in and the protocol; a long press copies a value.
+
+Edit host (`EditHostSheet`) is a sheet kept until Save (`RemoteHostDraft`, written with `ServerRegistry.update` as the Mac's sheet does): name, address, token (empty keeps the saved one, which is never shown), icon and color, Show in Sessions and Remove Remote Host (its token goes with it).
+Save is off until something changed and while the address does not read, and Cancel asks before it drops a change.
+Show in Sessions off is `ServerRecord.hidden`, kept in `servers.json` on the device: the host stays connected and listed, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
+
+The Sessions list has no header for a host: one that does not answer or wants a token or an update is a row at the top of the list that opens its page here, and the filter button's Server submenu narrows the list to one.
+A host that does not answer shows "Check the host" with Try again and Open Tailscale.
+A host that wants a token (401, for example a rotated one) shows `TokenCard` on its page: the field, the system's Paste and Connect, through `ServerEntry.give(token:to:)`, which keeps the token in the Keychain only when the server accepts it and reads the connection again.
 A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to beyond its hello.
 `ServiceConnection.open` refuses a hello whose protocol `protocolMatch` rejects before anything is asked, so the connection's reach is `HostReach.differentVersion` (`HostConnection.versionCheck`) with no `/info` look and no extra round trip when the app comes back.
-The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Servers tab, a server's page) and fills in the versions.
+The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Remote Hosts tab, a host's page) and fills in the versions.
 The Security group (`SecurityGroup`: Require Face ID and After, with a line under) is the Settings tab's; turning Require Face ID off asks for Face ID first.
 
 ## Lock

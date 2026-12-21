@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Fixture mode's showcase of the views that assemble the chat's feed (a run of steps, a live one, a failed one, a hand over, what came back, a preparation), reached from the Servers tab's last rows; not a product screen.
+/// Fixture mode's showcase of the views that assemble the chat's feed (a run of steps, a live one, a failed one, a hand over, what came back, a preparation), reached from the Remote Hosts tab's last rows; not a product screen.
 /// They are the Mac's views, in `CarrierUI`: the feed's own slice puts them in the chat as they are. `--fixture-feed-at <steps|live|failed|handover|handback|prep>` scrolls to that section, for a screenshot.
 struct FeedShowcase: View {
     struct Route: Hashable {}

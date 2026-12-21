@@ -88,7 +88,7 @@ func agentRow(_ session: PanelSnapshot.Session, epic: PanelEpic, time: TimeForma
     )
 }
 
-func agentName(_ harness: String) -> String {
+public func agentName(_ harness: String) -> String {
     switch harness {
     case "claude": "Claude"
     case "codex": "Codex"

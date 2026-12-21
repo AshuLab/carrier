@@ -583,3 +583,13 @@ private func hostLabel(_ id: String, _ status: HostStatus, hidden: Bool = false,
     rig.list.clearRecent()
     #expect(rig.list.recent.isEmpty)
 }
+
+@MainActor @Test func aHiddenServersSessionsAreOutOfTheListAndStillThereForItsOwnPage() {
+    let rig = Rig()
+    var hidden = box
+    hidden.hidden = true
+    rig.answer([studio, hidden], [studioId: [row("1", host: studioId)], boxId: [row("2", host: boxId)]])
+    #expect(rig.list.rows.map(\.id) == ["1"])
+    #expect(rig.list.allRows.map(\.id).sorted() == ["1", "2"])
+    #expect(rig.list.row(for: SessionKey(host: boxId, id: "2"))?.title == "t2")
+}

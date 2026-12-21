@@ -136,10 +136,10 @@ private func mark(_ quota: UsageQuota) -> UsageMark {
     }
 }
 
-private func statusWords(_ quota: UsageQuota, bundle: Bundle?, locale: Locale) -> String {
+func statusWords(_ quota: UsageQuota, bundle: Bundle?, locale: Locale, plan: Bool = true) -> String {
     switch quota.status {
     case .ok:
-        if let plan = quota.planType { return Copy.usageStatusPlan(plan: plan.prefix(1).uppercased() + plan.dropFirst(), bundle: bundle, locale: locale) }
+        if plan, let plan = quota.planType { return Copy.usageStatusPlan(plan: plan.prefix(1).uppercased() + plan.dropFirst(), bundle: bundle, locale: locale) }
         return Copy.usageStatus(which: quota.stale ? .lastKnown : .ready, bundle: bundle, locale: locale)
     case .signedOut: return Copy.usageStatus(which: .signedOut, bundle: bundle, locale: locale)
     case .missing: return Copy.usageStatus(which: .missing, bundle: bundle, locale: locale)

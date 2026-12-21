@@ -29,7 +29,7 @@ struct ChatHeader: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let row = list.rows.first { $0.key == key }
+        let row = list.row(for: key)
         let place = [list.hosts.count > 1 ? list.hosts.first { $0.id == key.host }?.name : nil, row?.workspace, row?.branch].compactMap { $0 }.joined(separator: " · ")
         // what the chat launched: its subagents and processes, and what it handed to other sessions (a run's list is the host's, read live)
         let capsule = BackgroundCapsule(

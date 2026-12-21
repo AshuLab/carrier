@@ -15,7 +15,7 @@ struct SubagentScreen: View {
     @Environment(\.popScreens) private var popScreens
 
     private var model: ConversationModel { route.model }
-    private var chatTitle: String { list.rows.first { $0.key == model.key }?.title ?? model.hostTitle ?? "" }
+    private var chatTitle: String { list.row(for: model.key)?.title ?? model.hostTitle ?? "" }
 
     var body: some View {
         Group {

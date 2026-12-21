@@ -1,7 +1,7 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It opens on the onboarding with no server and on the shell with one (`Shell/RootShell`: four tabs, Sessions, Projects, Servers and Settings, in the system's tab bar), and has one test target, the UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
+It opens on the onboarding with no server and on the shell with one (`Shell/RootShell`: four tabs, Sessions, Projects, Remote Hosts and Settings, in the system's tab bar), and has one test target, its UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
 The only permission it asks for at use is the camera, when Scan code or the chat's Take photo is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings), never at launch; the photo library, screenshots and the Files app go through the system's pickers, which ask for nothing.
 Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`), asked the first time the lock asks (see [the lock](../docs/ios/servers.md#lock)).
 
@@ -12,7 +12,7 @@ Reduce Motion: the app's own movement goes through `Motion.swift` (`smoothly(_:v
 Read the doc of the area before you change it, and update it in the same change.
 
 - [The chat](../docs/ios/chat.md): the screen, the footer, the approvals, the feed (its layout, its measuring, its fixtures), a step's whole output and the background work (the bar's capsule, its pages, a subagent's view).
-- [Servers, onboarding and the lock](../docs/ios/servers.md): the tab bar and its four tabs, adding a server, the Servers tab, Face ID.
+- [Remote Hosts, onboarding and the lock](../docs/ios/servers.md): the tab bar and its four tabs, adding a host, the Remote Hosts tab and a host's pages, Face ID.
 - [Fixture mode](../docs/ios/fixture-mode.md): `--fixture` and the arguments that open a screen or a state with no tapping; the chat's own are in the chat's doc.
 - [TestFlight](../docs/ios/testflight.md): what a build needs and how it is made.
 
@@ -20,7 +20,7 @@ Read the doc of the area before you change it, and update it in the same change.
 
 `Carrier/Sessions/`: `SessionsScreen` is the content of the Sessions tab: the navigation stack and a native `List` of `CarrierCore`'s `SessionsList`, which the shell creates and hands in (`SessionsScreen(servers:list:)`), since the Projects tab and the tab's badge (`needsYouCount`) read it too.
 What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)` and `newSession()`.
-A server hidden in the Servers view (`ServerRecord.hidden`) is left out of that list, and a host's "Hide from Sessions" sets the same flag, so both places agree.
+A host with Show in Sessions off in Edit host (`ServerRecord.hidden`) is left out of that list.
 The list is the Mac's (`sessionGroups` over the rows the filter keeps, `SessionsList.groups`): Pinned first (a pinned session is only there, with its own state pill), then the groups of the sort, empty ones left out, each newest first, each header the title and the count.
 By state, which is where the phone starts, they are the Mac's `SessionStatus.allCases` order: Needs you, Unread, Idle, Asleep and Working last; the others are By workspace (Scratch first), By age (Today, Yesterday, Last 7 days, Older) and, with two or more servers, By server (`SessionsList.sort`, `sorts`, `setSort`; the choice is kept on the device).
 The title is "Sessions" in large heavy type at the left of an inline bar, on the one row of the search and the filter (`Shell/ScreenTitle.swift`, `.screenTitle(_:)`: it never collapses, and the system title is kept for the back button of the pages pushed over it).
@@ -39,15 +39,16 @@ The chat's `…` (`Chat/ChatMenu.swift`) is the same view with `inChat`: the Mac
 Every session row (the main list, Snoozed, Archive and the search results) opens the session the same way (`ChatScreen`, below); the rows are solid and Liquid Glass stays on the bars and the controls.
 New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
 The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
-no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Servers, the way back, through the shell).
+no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Remote Hosts, the way back, through the shell).
 No server at all is the onboarding's, not a state of this list.
-A server that wants a token or speaks another protocol is never "not answering": `HostProblemRow`, at the top of the list, says "Needs a token" or "Server needs an update" and opens its page through the shell.
+A server that wants a token or speaks another protocol is never "not answering": `HostProblemRow`, at the top of the list, says "Needs a token" or "Host needs an update" and opens its page through the shell.
 
 ## UI tests
 
 `CarrierUITests/OnboardingTests.swift` walks the first run: every screen and state, the main button 50 pt high and at the same height, and the splash only at a cold launch ([Onboarding](../docs/ios/servers.md#onboarding)).
 `CarrierUITests/BackgroundTests.swift` taps the background work (the capsule, its pages, Stop all and Clear, a subagent and Back to chat, a process's Stop, a run that needs you).
 `CarrierUITests/ProjectsTests.swift` taps the Projects tab: its groups, a project's page and back, New session, the project's sessions, the filter.
+`CarrierUITests/RemoteHostsTests.swift` taps the Remote Hosts tab: the groups of the list, a host's page, a host that does not answer, Edit host and Network.
 `CarrierUITests/FeedTests.swift` launches the app in fixture mode (about 2 minutes for all) and taps the feed: the pill to the end, the status bar to the top, a scrolled-up feed that stays while an answer streams, Copy by long press and under an answer, a link, a text selection, Continue, Try again, an approval arriving in a long conversation a waiting run's card, a card's sheet, a step's whole output in it with its search, and the way back, the box sending while a turn is open, the `+` menu (with Files) and a picture taken out with its cross, a session whose server does not answer, an approval's choices at the largest text size, the lock cover in landscape, the feed turning with the phone, and the finger-sized targets.
 It finds what it taps by its label as VoiceOver does; the one identifier is the feed's own (`feed`).
 It has its own shared scheme, `CarrierUITests`, so `xcodebuild -scheme Carrier` and `apple/scripts/test-ios.sh` (which builds the first scheme of the project) neither build nor run it.
@@ -57,7 +58,7 @@ Tests that open a link leave the app for Safari and come back; the Simulator nee
 
 ## New session
 
-The round button of the tab bar (`+` on Sessions, Projects and Settings; Add server on Servers: [the shell](../docs/ios/servers.md#the-shell)) opens `NewSession/NewSessionFlow` as a sheet on the project picker, from the shell (`ShellActions.newSession` for a screen inside a tab), then the write screen, then the branch, one `NavigationStack`.
+The round button of the tab bar (`+` on Sessions, Projects and Settings; Add Remote Host on Remote Hosts: [the shell](../docs/ios/servers.md#the-shell)) opens `NewSession/NewSessionFlow` as a sheet on the project picker, from the shell (`ShellActions.newSession` for a screen inside a tab), then the write screen, then the branch, one `NavigationStack`.
 The picker's first row is a Scratch session ("No project"; `NewSessionPicker.scratchDraft`, on the server of the latest project when it has scratch sessions, else the first that does, named on the row with two or more servers).
 The picker (`ProjectPickerView`, `CarrierCore`'s `NewSessionPicker`) lists the projects of every server that answers, grouped by server, most recent first, with a Recent section on top; a server that does not answer is dimmed, says so and cannot be tapped.
 Choosing a project makes a `NewSessionModel` (the Mac's own rules: the branch, the worktree, the name check, the warnings, `send()`), and nothing exists on the server until the first message is sent.
@@ -78,7 +79,7 @@ Shut down the device you booted when you finish, and delete `ios/.build` (gitign
 
 ## Tree
 
-- `Carrier/`: the app's sources (`Onboarding/`, `Shell/` (the tabs' shell: `RootShell`, `SettingsScreen`, `ShellActions`, and the Projects tab's `Projects*` and `ProjectPageScreen`, `ProjectSessionsPage`: [Servers](../docs/ios/servers.md#the-shell)), `Servers/`, `Lock/`, `Sessions/`, `Chat/` (`Chat/Background/`: the capsule, its pages and a subagent's view), `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Servers tab's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
+- `Carrier/`: the app's sources (`Onboarding/`, `Shell/` (the tabs' shell: `RootShell`, `SettingsScreen`, `ShellActions`, and the Projects tab's `Projects*` and `ProjectPageScreen`, `SessionsByStatePage` and `ChatDestinations`: [the shell](../docs/ios/servers.md#the-shell)), `Servers/`, `Lock/`, `Sessions/`, `Chat/` (`Chat/Background/`: the capsule, its pages and a subagent's view), `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Remote Hosts tab's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).
 - `Carrier.xcodeproj/xcshareddata/xcschemes/Carrier.xcscheme`: the shared scheme, so `xcodebuild -scheme Carrier` works from a clean clone.
 - `CarrierUITests/` (a synchronized folder too) and `Carrier.xcodeproj/xcshareddata/xcschemes/CarrierUITests.xcscheme`: the UI tests and their scheme.
 - A piece or a rule that both apps need goes to `apple/`, never here; the `CarrierUI` pieces build on both, including the ones that draw a `Glyph` ([apple/AGENTS.md](../apple/AGENTS.md) says which side each file is).

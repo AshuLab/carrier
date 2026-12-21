@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.
+- Carrier for iPhone, Add Remote Host: the first run's connect screen (Tailscale, the steps for the desktop app or a terminal, scan or type the address) instead of a bare address form.
+  Also, the round button no longer flashes a black screen, and on Remote Hosts it opens the screen at once.
 - Carrier for iPhone, New session: it opens at two thirds of the screen with Scratch session, your three recent projects and All projects (drag up or search for the rest), with the projects already there instead of filling in while the sheet rises.
   No project is listed twice, the host name shows only with more than one host, and search is a button at the top like on the tabs.
 - A remote host added with no name over Tailscale is called by its machine's name (`build-box`), not the whole `.ts.net` address, on the Mac and the iPhone.

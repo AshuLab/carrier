@@ -26,7 +26,8 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
 
 `Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Remote Hosts and Settings, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
 The bar, its size, its place and the glass lens that follows a finger dragged over it are the system's: the app draws none of it.
-The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker, a sheet at part of the screen that grows to the whole of it), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens `AddServerView` as a full cover.
+The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker, a sheet at part of the screen that grows to the whole of it), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens Add Remote Host (`OnboardingView(adding:)`) as a full cover.
+The button never becomes the selected tab: SwiftUI has no tab that only acts, so `ActionTabGate` answers UIKit's `shouldSelectTab` with no and runs the action, else the button's empty page shows, black.
 The system's bar takes no menu on a long press of a tab, so there is none.
 Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Remote Hosts a "!" while any host does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab; both badges are orange (`UITabBarAppearance`).
 The system colors the round button, which takes no tint.
@@ -60,7 +61,7 @@ Screens read each connection's own state and `updates()` and never the transport
 The Remote Hosts tab (`Servers/`, `ServersView`) has the title on the tab's title row (`screenTitle`, as Sessions) and no line under it.
 It lists every host with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name and then address and version, or what is wrong.
 While a host does not answer, needs a token or needs an update, those are a "Needs attention" group on top and the rest "Connected"; with none there are no headers.
-A pull looks at every host again, a swipe from the left reconnects one, a swipe from the right removes it after a confirmation, and the app's version is at the end; a host is added with the tab bar's round button (`AddServerView`: `ServerStep` with `heading: false` and its Scan code button, as a full view).
+A pull looks at every host again, a swipe from the left reconnects one, a swipe from the right removes it after a confirmation, and the app's version is at the end; a host is added with the tab bar's round button: the onboarding's connect step (`OnboardingView(adding:)`) as a full view, with its address, token and no-answer screens, a close button and no dots, closing once the host is added.
 The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
 
 A host opens `ServerPage`, which keeps color for what needs the person.

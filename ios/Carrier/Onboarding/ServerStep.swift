@@ -17,15 +17,11 @@ struct ServerGlyph: View {
     }
 }
 
-/// The address form, of the onboarding and of Add server: by its code or by its address. Scan code is the main way (the camera is asked for only when it is tapped); the address, a name and an icon are the other; a token is asked for when the server wants one.
+/// The address form, of the onboarding and of Add Remote Host: the address, a name and an icon; a token is asked for when the server wants one. The code is scanned from the foot of the screen.
 /// What the last try found says so under the fields: nobody answered ("Is Tailscale on?"), another version, an address that cannot be opened.
 struct ServerStep: View {
     @Bindable var model: ServerEntryModel
     let servers: PhoneServers
-    /// The onboarding's step says what the step is; Add server has the title in its bar.
-    var heading = true
-    /// Nil in the onboarding, where the code is scanned from the foot of the screen.
-    let scan: (() -> Void)?
     @FocusState private var focus: Field?
     @Environment(\.openURL) private var openURL
 
@@ -36,14 +32,13 @@ struct ServerStep: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: Tokens.Space.s12) {
-                if heading { OnboardingHeading(title: Copy.phoneServerTitle(), lead: Copy.phoneServerLead()).padding(.bottom, Tokens.Space.s12) }
-                if let scan { scanButton(scan) }
+                OnboardingHeading(title: Copy.phoneServerTitle(), lead: Copy.phoneServerLead()).padding(.bottom, Tokens.Space.s12)
                 if let problem = model.scanProblem { scanLine(problem) }
                 fields
                 if let problem = model.problem { problemView(problem).id(Anchor.problem).moving(.opacity.combined(with: .scale(scale: 0.97, anchor: .top))) }
                 if servers.fixtureMode, servers.script.chips.isEmpty == false { fixtureChips }
             }
-            .padding(.top, heading ? Tokens.Space.s12 : Tokens.Space.s24).padding(.bottom, Tokens.Space.s16)
+            .padding(.top, Tokens.Space.s12).padding(.bottom, Tokens.Space.s16)
             .onboardingColumn()
             .smoothly(0.3, value: model.problem)
         }
@@ -61,15 +56,6 @@ struct ServerStep: View {
             withSmooth(0.3) { proxy.scrollTo(field, anchor: .center) }
         }
         }
-    }
-
-    private func scanButton(_ scan: @escaping () -> Void) -> some View {
-        Button(action: scan) {
-            Label { Text(Copy.phoneScanCode()).scaledFont(17, weight: .semibold) } icon: { Image(systemName: "qrcode.viewfinder").font(.system(size: 20, weight: .medium)) }
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
-        .disabled(model.checking)
     }
 
     private func scanLine(_ problem: ServerEntryModel.ScanProblem) -> some View {

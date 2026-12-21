@@ -20,6 +20,20 @@ import XCTest
         return element.exists
     }
 
+    /// The round button never becomes the selected tab, so what it opens is on screen at once: the onboarding's connect step, which closes back to the list.
+    func testTheRoundButtonOpensTheConnectStepAndClosingItReturnsToTheList() {
+        launch(["--fixture-tab", "servers"])
+        let add = app.buttons["Add Remote Host"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        add.tap()
+        XCTAssertTrue(app.buttons["Scan code"].waitForExistence(timeout: 5))
+        app.buttons["Type the address instead"].tap()
+        XCTAssertTrue(app.staticTexts["Type the address your host shows."].waitForExistence(timeout: 5))
+        app.buttons["Back"].firstMatch.tap()
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Remote Hosts"].waitForExistence(timeout: 5))
+    }
+
     func testTheListPutsWhatNeedsAttentionFirst() {
         launch(["--fixture-tab", "servers"])
         XCTAssertTrue(app.staticTexts["Remote Hosts"].waitForExistence(timeout: 20), "the title")

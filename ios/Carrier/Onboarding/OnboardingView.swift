@@ -17,6 +17,7 @@ enum OnboardingScreen: Hashable {
 }
 
 /// The first run: welcome, connect, connected. No way to skip it: with no server the app has nothing to show.
+/// Add Remote Host is the same view with `adding`: the connect step alone, with a close button, no dots, and it closes once the host is added.
 /// The connect step adds the host through `ServerEntry`, by its code or its address, and shows what the host asked for or that nothing answered.
 struct OnboardingView: View {
     enum Step: CaseIterable { case welcome, connect, done }
@@ -24,6 +25,7 @@ struct OnboardingView: View {
     let servers: PhoneServers
     /// The app is starting from closed: the mark flies in before the first step.
     let splashing: Bool
+    let adding: Bool
     let finish: () -> Void
     @State private var step: Step
     /// The address is being typed instead of scanned.
@@ -33,12 +35,13 @@ struct OnboardingView: View {
     private let assemble: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(servers: PhoneServers, splashing: Bool = false, finish: @escaping () -> Void) {
+    init(servers: PhoneServers, splashing: Bool = false, adding: Bool = false, finish: @escaping () -> Void) {
         self.servers = servers
+        self.adding = adding
         self.splashing = splashing
         assemble = splashing
         self.finish = finish
-        _step = State(initialValue: servers.script.step ?? .welcome)
+        _step = State(initialValue: adding ? .connect : servers.script.step ?? .welcome)
     }
 
     private var screen: OnboardingScreen {
@@ -78,7 +81,7 @@ struct OnboardingView: View {
         .sensoryFeedback(.success, trigger: model.added?.id)
         .sensoryFeedback(.error, trigger: model.outcomes) { _, _ in model.problem != nil }
         .task { await servers.script.run(model: model) }
-        .onChange(of: model.succeeded) { _, now in if now { step = .done } }
+        .onChange(of: model.succeeded) { _, now in if now { if adding { finish() } else { step = .done } } }
         // a problem that has no screen of its own is a card of the address form, which stays once the address is edited
         .onChange(of: model.outcomes) { if screen == .address { typing = true } }
     }
@@ -88,7 +91,7 @@ struct OnboardingView: View {
         case .splash: SplashContent()
         case .welcome: WelcomeStep()
         case .connect: ConnectScreen(servers: servers)
-        case .address: ServerStep(model: model, servers: servers, scan: nil)
+        case .address: ServerStep(model: model, servers: servers)
         case .token: TokenScreen(model: model)
         case .noAnswer: NothingAnsweredScreen(address: model.address)
         case .done: ConnectedStep(server: model.added)
@@ -98,19 +101,23 @@ struct OnboardingView: View {
     private var back: (() -> Void)? {
         switch screen {
         case .splash, .welcome, .done: nil
-        case .connect: { step = .welcome }
+        case .connect: adding ? finish : { step = .welcome }
         case .address: { typing = false; model.edited() }
         case .token, .noAnswer: { model.dismiss() }
         }
     }
 
-    /// Back at the left, and the small mark in the middle.
+    /// The step's dot, which Add Remote Host has none of.
+    private var dot: Int? { adding ? nil : screen.position }
+
+    /// Back at the left (close, on the first screen of Add Remote Host), and the small mark in the middle.
     private func topBar(_ back: @escaping () -> Void) -> some View {
-        ZStack(alignment: .topLeading) {
+        let closes = adding && screen == .connect
+        return ZStack(alignment: .topLeading) {
             MarkSlot(screen: screen, width: 65).padding(.top, 28).frame(maxWidth: .infinity)
-            Button(action: back) { Glyph(.chevronLeft, size: 18, bold: true).frame(width: 30, height: 30) }
+            Button(action: back) { Glyph(closes ? .close : .chevronLeft, size: 18, bold: true).frame(width: 30, height: 30) }
                 .buttonStyle(.glass).buttonBorderShape(.circle)
-                .accessibilityLabel(Copy.onboardingBack())
+                .accessibilityLabel(closes ? Copy.phoneServersClose() : Copy.onboardingBack())
                 .padding(.leading, Tokens.Space.s16)
         }
         .frame(height: 66, alignment: .top)
@@ -120,26 +127,26 @@ struct OnboardingView: View {
         switch screen {
         case .splash: EmptyView()
         case .welcome:
-            OnboardingFoot(position: screen.position, title: Copy.phoneGetStarted(), action: { step = .connect }) { EmptyView() }
+            OnboardingFoot(position: dot, title: Copy.phoneGetStarted(), action: { step = .connect }) { EmptyView() }
         case .connect:
-            OnboardingFoot(position: screen.position, title: model.checking ? Copy.phoneChecking() : Copy.phoneScanCode(), symbol: "qrcode.viewfinder", busy: model.checking, action: startScan) {
+            OnboardingFoot(position: dot, title: model.checking ? Copy.phoneChecking() : Copy.phoneScanCode(), symbol: "qrcode.viewfinder", busy: model.checking, action: startScan) {
                 OnboardingLink(title: Copy.phoneTypeAddress()) { typing = true }
             }
         case .address:
-            OnboardingFoot(position: screen.position, title: model.checking ? Copy.phoneChecking() : Copy.phoneAddServer(), busy: model.checking, enabled: model.canAdd, action: add) {
+            OnboardingFoot(position: dot, title: model.checking ? Copy.phoneChecking() : Copy.phoneAddServer(), busy: model.checking, enabled: model.canAdd, action: add) {
                 OnboardingLink(title: Copy.phoneScanInstead(), action: startScan)
             }
         case .token:
-            OnboardingFoot(position: screen.position, title: model.checking ? Copy.phoneChecking() : Copy.phoneTokenConnect(), busy: model.checking, enabled: model.canAdd, action: add) { EmptyView() }
+            OnboardingFoot(position: dot, title: model.checking ? Copy.phoneChecking() : Copy.phoneTokenConnect(), busy: model.checking, enabled: model.canAdd, action: add) { EmptyView() }
         case .noAnswer:
-            OnboardingFoot(position: screen.position, title: model.checking ? Copy.phoneChecking() : Copy.phoneTryAgain(), symbol: "arrow.clockwise", busy: model.checking, action: add) {
+            OnboardingFoot(position: dot, title: model.checking ? Copy.phoneChecking() : Copy.phoneTryAgain(), symbol: "arrow.clockwise", busy: model.checking, action: add) {
                 OnboardingLink(title: Copy.phoneChangeAddress()) {
                     typing = true
                     model.dismiss()
                 }
             }
         case .done:
-            OnboardingFoot(position: screen.position, title: Copy.phoneOpenSessions(), action: finish) { EmptyView() }
+            OnboardingFoot(position: dot, title: Copy.phoneOpenSessions(), action: finish) { EmptyView() }
         }
     }
 

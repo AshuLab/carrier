@@ -33,11 +33,15 @@ struct RootShell: View {
 
     private var serverProblem: Bool { serversNeedAttention(servers.connections.connections.map { ServerStanding(of: $0) }) }
 
-    /// The round button is a tab to the system, but it is never selected: tapping it does what it says and leaves the person where they were.
+    /// What the round button does: it is a tab to the system, but it is never selected (`ActionTabGate`), so the person stays where they were.
+    private func act() {
+        if tab == .servers { addingServer = true } else { newSession = true }
+    }
+
     private var selection: Binding<PhoneTab> {
         Binding(get: { tab }, set: { picked in
             guard picked == .action else { return tab = picked }
-            if tab == .servers { addingServer = true } else { newSession = true }
+            act()
         })
     }
 
@@ -56,6 +60,7 @@ struct RootShell: View {
             Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { actionIcon(adding: tab == .servers) }
                 .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)
         }
+        .background(ActionTabGate(act: act))
         .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession = true }))
         .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, sharing: picker).themed() }
         .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }

@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// The Remote Hosts tab: every host with its icon and color, address, state and version, the ones that need something in a group of their own on top, and the app's version at the end.
-/// A pull looks at every host again, a swipe from the left reconnects one and a swipe from the right removes it. Nothing is in the top bar: the round button of the tab bar adds a host (`adding`, the onboarding's server step as a full view).
+/// A pull looks at every host again, a swipe from the left reconnects one and a swipe from the right removes it. Nothing is in the top bar: the round button of the tab bar adds a host (`adding`, the onboarding's connect step as a full view).
 /// A host opens its page (`ServerPage`), and the stack holds everything that page leads to; the shell owns `path`, so a host's "View host" in Sessions can open one.
 struct ServersView: View {
     let servers: PhoneServers
@@ -29,7 +29,7 @@ struct ServersView: View {
     var body: some View {
         NavigationStack(path: $path) { screen }
             .opensChats($path)
-            .fullScreenCover(isPresented: $adding) { AddServerView(servers: servers) }
+            .fullScreenCover(isPresented: $adding) { OnboardingView(servers: servers, adding: true) { adding = false }.themed() }
             .removeConfirmation($removing)
             .task { openFixtureScreen() }
     }

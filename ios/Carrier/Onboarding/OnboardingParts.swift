@@ -114,9 +114,9 @@ struct CommandChip: View {
     }
 }
 
-/// The foot of every screen: the main button, always at the same height, the second action under it, and the dots that say where the person is.
+/// The foot of every screen: the main button, always at the same height, the second action under it, and the dots that say where the person is (none without a `position`).
 struct OnboardingFoot<Secondary: View>: View {
-    let position: Int
+    let position: Int?
     let title: String
     var symbol: String?
     var busy = false
@@ -137,7 +137,7 @@ struct OnboardingFoot<Secondary: View>: View {
             .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
             .disabled(enabled == false || busy)
             ZStack { secondary.scaledFont(15, weight: .semibold) }.frame(maxWidth: .infinity, minHeight: 44)
-            OnboardingDots(position: position, count: 3)
+            if let position { OnboardingDots(position: position, count: 3) }
         }
         .frame(maxWidth: 420)
         .padding(.horizontal, Tokens.Space.s24).padding(.top, Tokens.Space.s16).padding(.bottom, Tokens.Space.s4)

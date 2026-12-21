@@ -4,7 +4,7 @@ import SwiftUI
 
 enum ServerUpdate {
     /// What a server on an old Carrier is told to run, here and in the onboarding.
-    static let command = "brew upgrade carrier && carrier server install"
+    static let command = "brew upgrade carrier"
 }
 
 /// A server on a protocol the app does not speak, which the app does not talk to: which side to update and, for the server, the command (prototype 9.3). It shows on the server's page.

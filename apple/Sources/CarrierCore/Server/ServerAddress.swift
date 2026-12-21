@@ -33,9 +33,18 @@ public func serverURL(_ text: String) -> Result<URL, ServerProblem> {
 /// Whether a plain connection to `host` is safe: the machine itself, or inside Tailscale's WireGuard tunnel.
 func isEncryptedByNetwork(host: String) -> Bool {
     let name = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host
-    if name == "localhost" || name == "::1" || name.hasSuffix(".ts.net") { return true }
-    if name.hasPrefix("fd7a:115c:a1e0:") { return true }
+    if name == "localhost" || name == "::1" || name.hasSuffix(".ts.net") || isTailscaleAddress(name) { return true }
+    return ipv4Octets(name)?[0] == 127
+}
+
+/// Whether a numeric address is in one of Tailscale's ranges, 100.64.0.0/10 and fd7a:115c:a1e0::/48: what tells the iPhone that one of its VPN interfaces is Tailscale's.
+public func isTailscaleAddress(_ address: String) -> Bool {
+    if address.hasPrefix("fd7a:115c:a1e0:") { return true }
+    guard let octets = ipv4Octets(address) else { return false }
+    return octets[0] == 100 && (64...127).contains(octets[1])
+}
+
+private func ipv4Octets(_ name: String) -> [UInt8]? {
     let octets = name.split(separator: ".", omittingEmptySubsequences: false).compactMap { UInt8($0) }
-    guard octets.count == 4, name.split(separator: ".").count == 4 else { return false }
-    return octets[0] == 127 || (octets[0] == 100 && (64...127).contains(octets[1]))
+    return octets.count == 4 && name.split(separator: ".").count == 4 ? octets : nil
 }

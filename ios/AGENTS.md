@@ -1,7 +1,7 @@
 # ios
 
 The iPhone app: an Xcode project (`Carrier.xcodeproj`, iOS 27, bundle id `dev.ashulab.carrier.ios`) that depends on the local package [`apple/`](../apple/AGENTS.md) for `CarrierCore` and `CarrierUI`.
-It opens on the onboarding with no server and on the shell with one (`Shell/RootShell`: four tabs, Sessions, Projects, Servers and Settings, in the system's tab bar), and has one test target, the chat feed's UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
+It opens on the onboarding with no server and on the shell with one (`Shell/RootShell`: four tabs, Sessions, Projects, Servers and Settings, in the system's tab bar), and has one test target, the UI tests (`CarrierUITests`, see UI tests below); for the rest its build and the Simulator are the check, and what is not a view is tested in `CarrierCoreTests`.
 The only permission it asks for at use is the camera, when Scan code or the chat's Take photo is tapped (`INFOPLIST_KEY_NSCameraUsageDescription` in the project's build settings), never at launch; the photo library, screenshots and the Files app go through the system's pickers, which ask for nothing.
 Face ID has its text (`INFOPLIST_KEY_NSFaceIDUsageDescription`), asked the first time the lock asks (see [the lock](../docs/ios/servers.md#lock)).
 
@@ -45,6 +45,7 @@ A server that wants a token or speaks another protocol is never "not answering":
 
 ## UI tests
 
+`CarrierUITests/OnboardingTests.swift` walks the first run: every screen and state, the main button 50 pt high and at the same height, and the splash only at a cold launch ([Onboarding](../docs/ios/servers.md#onboarding)).
 `CarrierUITests/BackgroundTests.swift` taps the background work (the capsule, its pages, Stop all and Clear, a subagent and Back to chat, a process's Stop, a run that needs you).
 `CarrierUITests/ProjectsTests.swift` taps the Projects tab: its groups, a project's page and back, New session, the project's sessions, the filter.
 `CarrierUITests/FeedTests.swift` launches the app in fixture mode (about 2 minutes for all) and taps the feed: the pill to the end, the status bar to the top, a scrolled-up feed that stays while an answer streams, Copy by long press and under an answer, a link, a text selection, Continue, Try again, an approval arriving in a long conversation a waiting run's card, a card's sheet, a step's whole output in it with its search, and the way back, the box sending while a turn is open, the `+` menu (with Files) and a picture taken out with its cross, a session whose server does not answer, an approval's choices at the largest text size, the lock cover in landscape, the feed turning with the phone, and the finger-sized targets.

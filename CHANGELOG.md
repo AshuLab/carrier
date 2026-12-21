@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone, first run: welcome, connect your host and connected, with a splash where the Carrier mark flies in when the app starts from closed.
+  Connect says whether Tailscale is on and has the steps for the desktop app and for a terminal (any Linux box); the scanner has a frame and a moving line; a token that is asked and a host that does not answer have their own screens; Connected shows what the host has.
+  The steps "Before connecting" and Face ID are gone (Face ID stays in Settings), and the main buttons are 50 points high.
 - Carrier for iPhone, chat: tapping a card of the agent's work (or of a delegation) opens its steps in a sheet, half height or full, instead of unfolding in the conversation, so what you read does not move.
   A step opens its whole output in the sheet and a subagent its own steps; the sheet fills in while the agent works.
 - Carrier for iPhone, chat: a compaction or a clear is one line in its capsule (`Context compacted · −94%`) with the sizes quiet under it and no long paragraph, and the cards of the agent's work (Worked, Explored, Thought) have rounder corners.
@@ -20,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Carrier for iPhone: the first run showed `carrier server install --listen tailscale`, which fails on Linux; it now shows `carrier server --listen tailscale`, and a host that needs an update is told `brew upgrade carrier`.
 - Carrier for iPhone, chat: reading above the end, the feed no longer jumps when a row under the bar or the home indicator is measured.
 - Carrier for iPhone, chat: pulling past the end bounces back as in any iPhone list, where it used to jump back at once.
 - Carrier for iPhone, a step's whole output: new lines of a running command no longer cut your scroll or its bounce; the end is followed once you let go there.

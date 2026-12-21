@@ -18,31 +18,71 @@ enum ScanAccess {
     }
 }
 
-/// The camera over the whole screen, with Cancel and a line that says what to point it at. It hands back the text of the first QR that is a server code and ignores any other.
+/// The camera over the whole screen, with a frame that says where to hold the code and Cancel. It hands back the text of the first QR that is a server code and ignores any other.
 struct ScannerScreen: View {
     let found: (String) -> Void
     let close: () -> Void
 
     var body: some View {
         ZStack {
-            QRScanner(found: found).ignoresSafeArea()
-            VStack {
-                HStack {
-                    Button(action: close) { Text(Copy.serverCancel()).scaledFont(16, weight: .semibold).padding(.horizontal, Tokens.Space.s6) }
-                        .buttonStyle(.glass).controlSize(.large)
-                    Spacer()
+            // no camera to draw in the Simulator, where fixture mode still shows the screen
+            if DataScannerViewController.isSupported { QRScanner(found: found).ignoresSafeArea() }
+            LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.75), location: 0.7)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea().allowsHitTesting(false)
+            VStack(spacing: 0) {
+                Spacer(minLength: Tokens.Space.s16)
+                ScanFrame()
+                VStack(spacing: Tokens.Space.s8) {
+                    Text(Copy.phoneScanTitle()).scaledFont(28, weight: .bold).accessibilityAddTraits(.isHeader)
+                    Text(Copy.phoneScanHint()).scaledFont(17).foregroundStyle(.secondary)
                 }
-                Spacer()
-                VStack(spacing: Tokens.Space.s4) {
-                    Text(Copy.phoneScanTitle()).scaledFont(17, weight: .semibold).accessibilityAddTraits(.isHeader)
-                    Text(Copy.phoneScanHint()).scaledFont(14).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }
-                .padding(Tokens.Space.s16).frame(maxWidth: .infinity)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Tokens.Space.s24).padding(.top, 50)
+                Spacer(minLength: Tokens.Space.s16)
+                Spacer(minLength: 0)
+                Button(action: close) { Text(Copy.serverCancel()).scaledFont(17, weight: .semibold).frame(minWidth: 100) }
+                    .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
+                    // as high as the main button of the other screens
+                    .padding(.bottom, 54)
             }
-            .padding(Tokens.Space.s16)
         }
+        .foregroundStyle(.white)
         .background(Color.black)
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// The four rounded corners where the code goes, with a beam that runs between them (still with Reduce Motion).
+private struct ScanFrame: View {
+    @State private var low = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Corners().stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            .overlay(alignment: .top) {
+                Rectangle().fill(Color.blue).frame(height: 2).shadow(color: .blue, radius: 7).padding(.horizontal, Tokens.Space.s8)
+                    .offset(y: reduceMotion ? 119 : low ? 218 : 20)
+            }
+            .frame(width: 240, height: 240)
+            .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { low = true } }
+            .accessibilityHidden(true)
+    }
+
+    private struct Corners: Shape {
+        func path(in rect: CGRect) -> Path {
+            let box = rect.insetBy(dx: 3, dy: 3), radius: CGFloat = 28, arm: CGFloat = 17
+            var path = Path()
+            // each corner: its point, and the direction into the frame along each side
+            for (corner, x, y) in [
+                (CGPoint(x: box.minX, y: box.minY), 1.0, 1.0), (CGPoint(x: box.maxX, y: box.minY), -1.0, 1.0),
+                (CGPoint(x: box.maxX, y: box.maxY), -1.0, -1.0), (CGPoint(x: box.minX, y: box.maxY), 1.0, -1.0),
+            ] {
+                path.move(to: CGPoint(x: corner.x, y: corner.y + y * (radius + arm)))
+                path.addArc(tangent1End: corner, tangent2End: CGPoint(x: corner.x + x * radius, y: corner.y), radius: radius)
+                path.addLine(to: CGPoint(x: corner.x + x * (radius + arm), y: corner.y))
+            }
+            return path
+        }
     }
 }
 

@@ -2,11 +2,24 @@
 
 ## Onboarding
 
-`Carrier/Onboarding/`: welcome, what is needed, the server, all set, with no Skip (`OnboardingView`).
-Tailscale is a reminder with Open Tailscale and no state: iOS cannot see another app's VPN, and the server step is where a server that does not answer says "Is Tailscale on?".
-The server step is `ServerStep` over `ServerEntryModel`, which calls `CarrierCore`'s `ServerEntry` (typed address or a server code's link plus an optional token: add, update the same server id, ask for a token, no answer, different version); reuse it as the Servers tab's Add server step.
-Scan code (`ScannerScreen`, VisionKit's `DataScannerViewController`) asks for the camera then and never at launch; a refusal, or no scanner (the Simulator), leaves typing the address with a line that says so.
-A pasted `carrier://` link works in the address field.
+`Carrier/Onboarding/`: welcome, connect, connected, with no Skip (`OnboardingView`; the approved design is `docs/research/ios-app-design/onboarding-review.html`).
+The machine the agents run on is the "host" here: it may be a Linux box.
+Every screen uses one scale: 28 bold titles, 17 text and buttons, 15 semibold row names, 13 details; 24 at the sides, 8 from title to text, 24 to the content, 12 between cards.
+The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the same height, the second action under it as a link, and three dots.
+
+- Splash: at a cold launch only, never on coming back, the mark flies in from the right, its four pieces lock together and the word comes up (1.5 s), then the welcome, or the app once it has a server (`SplashCover`, from `CarrierApp`).
+  The system's own launch screen stays still.
+- One mark is drawn over the screens (`travellingMark(to:assemble:)`, each screen says where with `MarkSlot`), so it travels from the splash to the welcome and to the small one of the connect step.
+- Connect: the phone, Tailscale and the host, a pill that says whether Tailscale is on, and two tabs, Desktop app and Terminal (`brew install ashulab/tap/carrier`, `carrier server --listen tailscale`, `carrier server status`, each with Copy).
+  `Tailscale.isOn` looks for a `utun` interface with an address of Tailscale's ranges (`isTailscaleAddress`), every 2 seconds while the screen shows: it is a guess, since iOS tells an app nothing of another's VPN, so it never blocks Scan code, and off the pill opens Tailscale.
+  It has not been proven on a physical iPhone.
+- Scan code (`ScannerScreen`, VisionKit's `DataScannerViewController` under a frame and a beam) asks for the camera then and never at launch; a refusal, or no scanner (the Simulator), leaves the address form with a line that says so.
+- Type the address instead is `ServerStep` over `ServerEntryModel`, which calls `CarrierCore`'s `ServerEntry` (typed address or a server code's link plus an optional token: add, update the same server id, ask for a token, no answer, different version); Add server of the Servers tab is the same form with its own Scan code button.
+  A pasted `carrier://` link works in the address field.
+- A host that asks for a token and one that does not answer are screens of their own (`TokenScreen`, `NothingAnsweredScreen`); the other problems are cards of the address form.
+- Connected: the mark arrives from the right, and only then the rings spread, the words come and the numbers count up (`ConnectedStep`): the active sessions, the projects, the agents found and the latest session that needs the person, each left out while the host has not said it (`CarrierCore`'s `ConnectedSummary`).
+- Face ID is not a step: it is on by default and its toggle is in Settings.
+- Reduce Motion stills the mark, the wakes, the traffic, the beam and the rings.
 
 ## The shell
 
@@ -41,7 +54,7 @@ A server is looked at with `checkServer` (`CarrierCore`'s `GET /info`: answered,
 The WebSocket does not survive the background: the app calls `HostConnections.foreground(_:)` with the scene phase, so every host is let go on leaving and read again, at once, on coming back.
 Screens read each connection's own state and `updates()` and never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
 
-The Servers tab (`Servers/`, `ServersView`) has the large title "Servers" with a line that counts them ("4 servers · 1 not answering · 1 needs a token", `serversSummary`) and lists every connection with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name, address, version or what is wrong, a swipe that removes after a confirmation and the app's version at the end; its top bar is empty, and a server is added with the tab bar's round button (`AddServerView`: `ServerStep` with `heading: false` as a full view).
+The Servers tab (`Servers/`, `ServersView`) has the large title "Servers" with a line that counts them ("4 servers · 1 not answering · 1 needs a token", `serversSummary`) and lists every connection with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name, address, version or what is wrong, a swipe that removes after a confirmation and the app's version at the end; its top bar is empty, and a server is added with the tab bar's round button (`AddServerView`: `ServerStep` with `heading: false` and its Scan code button, as a full view).
 The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
 A server opens `ServerPage`: name, icon and color (`ServerIconColorPicker`, kept as they are tapped), address, how it gets in (a token kept in the Keychain, or "Your device"), Carrier's version and protocol read from `/info` when the page opens, Reconnect, Hide from Sessions and Remove server (its token goes with it).
 Hide from Sessions is `ServerRecord.hidden`, kept in `servers.json` on the device: the server stays connected and listed here, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).

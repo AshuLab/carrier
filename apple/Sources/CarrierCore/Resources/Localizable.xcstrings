@@ -46208,6 +46208,23 @@
         }
       }
     },
+    "phoneChangeAddress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar la dirección"
+          }
+        }
+      }
+    },
     "phoneChatBack": {
       "extractionState": "manual",
       "localizations": {
@@ -46524,104 +46541,423 @@
         }
       }
     },
-    "phoneDiagramLink": {
+    "phoneConnectDesktop": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale"
+            "value": "Desktop app"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale"
+            "value": "App de escritorio"
           }
         }
       }
     },
-    "phoneDiagramPhoneDetail": {
+    "phoneConnectHost": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You follow and answer."
+            "value": "Your host"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigues y respondes."
+            "value": "Tu host"
           }
         }
       }
     },
-    "phoneDiagramPhoneTitle": {
+    "phoneConnectLead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone"
+            "value": "Tailscale joins your devices privately. Use the same account on both."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone"
+            "value": "Tailscale une tus dispositivos en privado. Usa la misma cuenta en los dos."
           }
         }
       }
     },
-    "phoneDiagramServerDetail": {
+    "phoneConnectPhone": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runs your sessions."
+            "value": "This phone"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corre tus sesiones."
+            "value": "Este teléfono"
           }
         }
       }
     },
-    "phoneDoneLead": {
+    "phoneConnectTerminal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Here is how it fits."
+            "value": "Terminal"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Así encaja todo."
+            "value": "Terminal"
           }
         }
       }
     },
-    "phoneDoneTitle": {
+    "phoneConnectTitle": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All set"
+            "value": "Connect your host"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo listo"
+            "value": "Conecta tu host"
+          }
+        }
+      }
+    },
+    "phoneConnectedAgents %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "agent"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "agents"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "agente"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "agentes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phoneConnectedProjects %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "project"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "projects"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "proyecto"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "proyectos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phoneConnectedReady %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is ready."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ está listo."
+          }
+        }
+      }
+    },
+    "phoneConnectedSessions %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "session"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "sessions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "sesión"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "sesiones"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phoneConnectedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya estás conectado"
+          }
+        }
+      }
+    },
+    "phoneDesktopAllow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on “Allow other devices to connect”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa «Permitir que otros dispositivos se conecten»"
+          }
+        }
+      }
+    },
+    "phoneDesktopAllowLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It shows a code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra un código"
+          }
+        }
+      }
+    },
+    "phoneDesktopOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Carrier on the host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Carrier en el host"
+          }
+        }
+      }
+    },
+    "phoneDesktopOpenLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings › Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes › Servidor"
+          }
+        }
+      }
+    },
+    "phoneDesktopScan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan that code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea ese código"
+          }
+        }
+      }
+    },
+    "phoneDesktopScanLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the button below"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con el botón de abajo"
           }
         }
       }
@@ -47411,125 +47747,6 @@
         }
       }
     },
-    "phoneNeedsLead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessions run on your server. The iPhone reaches it over Tailscale."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las sesiones corren en tu servidor. El iPhone llega a él por Tailscale."
-          }
-        }
-      }
-    },
-    "phoneNeedsServerDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run it once on the server:"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ejecútalo una vez en el servidor:"
-          }
-        }
-      }
-    },
-    "phoneNeedsServerMac": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On a Mac with the app: Settings › Server › Allow other devices to connect. On Linux: carrier server --listen tailscale."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En un Mac con la app: Ajustes › Servidor › Permitir que otros dispositivos se conecten. En Linux: carrier server --listen tailscale."
-          }
-        }
-      }
-    },
-    "phoneNeedsServerTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier server"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servidor de Carrier"
-          }
-        }
-      }
-    },
-    "phoneNeedsTailscaleDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On, with the same account as the server."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activado, con la misma cuenta que el servidor."
-          }
-        }
-      }
-    },
-    "phoneNeedsTailscaleTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale on this iPhone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscale en este iPhone"
-          }
-        }
-      }
-    },
-    "phoneNeedsTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Before connecting"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Antes de conectar"
-          }
-        }
-      }
-    },
     "phoneNewSessionBranchTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -47965,6 +48182,40 @@
         }
       }
     },
+    "phoneNothingAnsweredLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is Tailscale on here and there, and is the host turned on?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Está Tailscale activado aquí y allí, y el host encendido?"
+          }
+        }
+      }
+    },
+    "phoneNothingAnsweredTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing answered"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada respondió"
+          }
+        }
+      }
+    },
     "phoneNothingSnoozedLine": {
       "extractionState": "manual",
       "localizations": {
@@ -47995,6 +48246,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada pospuesto"
+          }
+        }
+      }
+    },
+    "phoneOpenSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open my sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir mis sesiones"
           }
         }
       }
@@ -48260,13 +48528,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It is in Settings › Server on a Mac, or in carrier server status."
+            "value": "On your host: Settings › Server,\nor carrier server status"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Está en Ajustes › Servidor en un Mac, o en carrier server status."
+            "value": "En tu host: Ajustes › Servidor,\no carrier server status"
+          }
+        }
+      }
+    },
+    "phoneScanInstead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan the code instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear el código"
           }
         }
       }
@@ -48277,13 +48562,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan the server code"
+            "value": "Point at the code"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escanea el código del servidor"
+            "value": "Apunta al código"
           }
         }
       }
@@ -48566,13 +48851,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan the code the server shows, or type the address."
+            "value": "Type the address your host shows."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escanea el código que muestra el servidor, o escribe la dirección."
+            "value": "Escribe la dirección que muestra tu host."
           }
         }
       }
@@ -48838,13 +49123,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your server"
+            "value": "Your host"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu servidor"
+            "value": "Tu host"
           }
         }
       }
@@ -49694,6 +49979,176 @@
         }
       }
     },
+    "phoneTailscaleCheckLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that it is connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba que está conectado"
+          }
+        }
+      }
+    },
+    "phoneTailscaleOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale is off · Open it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale está apagado · Ábrelo"
+          }
+        }
+      }
+    },
+    "phoneTailscaleOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale is on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale está activado"
+          }
+        }
+      }
+    },
+    "phoneTerminalCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el código"
+          }
+        }
+      }
+    },
+    "phoneTerminalCodeLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In another terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En otra terminal"
+          }
+        }
+      }
+    },
+    "phoneTerminalInstall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Carrier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instala Carrier"
+          }
+        }
+      }
+    },
+    "phoneTerminalInstallLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the host, with Homebrew"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el host, con Homebrew"
+          }
+        }
+      }
+    },
+    "phoneTerminalNoBrew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Homebrew? Download it from GitHub Releases."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Sin Homebrew? Descárgalo de GitHub Releases."
+          }
+        }
+      }
+    },
+    "phoneTerminalStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arranca el servidor"
+          }
+        }
+      }
+    },
+    "phoneTerminalStartLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave it running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjalo corriendo"
+          }
+        }
+      }
+    },
     "phoneTokenConnect": {
       "extractionState": "manual",
       "localizations": {
@@ -49728,6 +50183,57 @@
         }
       }
     },
+    "phoneTokenLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
+    "phoneTokenNeededLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host does not recognize your iPhone on Tailscale."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host no reconoce tu iPhone en Tailscale."
+          }
+        }
+      }
+    },
+    "phoneTokenNeededTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A token is needed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace falta un token"
+          }
+        }
+      }
+    },
     "phoneTokenPlaceholder": {
       "extractionState": "manual",
       "localizations": {
@@ -49741,6 +50247,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pega el token"
+          }
+        }
+      }
+    },
+    "phoneTokenRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the host, run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el host, ejecuta"
           }
         }
       }
@@ -49792,6 +50315,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reintentar"
+          }
+        }
+      }
+    },
+    "phoneTypeAddress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the address instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir la dirección"
           }
         }
       }
@@ -49938,13 +50478,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On a Mac:"
+            "value": "On the host, then restart its server:"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un Mac:"
+            "value": "En el host, y luego reinicia su servidor:"
           }
         }
       }
@@ -50000,19 +50540,70 @@
         }
       }
     },
+    "phoneWelcomeApprove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve\nand reply"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprueba\ny responde"
+          }
+        }
+      }
+    },
+    "phoneWelcomeFollow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow\nlive"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue\nen vivo"
+          }
+        }
+      }
+    },
     "phoneWelcomeLead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow and answer your servers' sessions, wherever you are."
+            "value": "Your host does the work.\nYou keep it moving from anywhere."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue y responde las sesiones de tus servidores, estés donde estés."
+            "value": "Tu host hace el trabajo.\nTú lo haces avanzar desde cualquier sitio."
+          }
+        }
+      }
+    },
+    "phoneWelcomeNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start\nnew work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza\nalgo nuevo"
           }
         }
       }
@@ -50023,13 +50614,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier on your iPhone"
+            "value": "Your agents,\nin your pocket"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier en tu iPhone"
+            "value": "Tus agentes,\nen tu bolsillo"
           }
         }
       }

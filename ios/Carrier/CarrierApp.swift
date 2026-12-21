@@ -26,10 +26,11 @@ struct CarrierApp: App {
     }
 }
 
-/// With no server the app opens on the onboarding, and with one on the shell (the tab bar over Sessions, Projects, Servers and Settings). The onboarding stays until its last step, though the first server is added in the third.
+/// With no server the app opens on the onboarding, and with one on the shell (the tab bar over Sessions, Projects, Servers and Settings). The onboarding stays until its last step, though the first server is added in the second.
 private struct Root: View {
     let servers: PhoneServers
     @State private var onboarding: Bool
+    @State private var splash = Splash.wanted
 
     init(servers: PhoneServers) {
         self.servers = servers
@@ -39,10 +40,18 @@ private struct Root: View {
     var body: some View {
         Group {
             if onboarding {
-                OnboardingView(servers: servers) { withSmooth(0.35) { onboarding = false } }
+                OnboardingView(servers: servers, splashing: splash) { withSmooth(0.35) { onboarding = false } }
             } else {
                 RootShell(servers: servers)
+                    .accessibilityHidden(splash)
+                    .overlay { if splash { SplashCover().transition(.opacity) } }
             }
+        }
+        // once for each launch from closed: coming back keeps the state, so it never plays again
+        .task {
+            guard splash else { return }
+            try? await Task.sleep(for: Splash.length)
+            withAnimation(.easeOut(duration: 0.3)) { splash = false }
         }
         // the last server is gone (the Servers tab removes it): the app has nothing to show, so it starts again
         .onChange(of: servers.connections.connections.isEmpty) { _, none in if none { onboarding = true } }

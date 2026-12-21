@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Add server button of the Servers tab: the onboarding's server step (`ServerStep`) as a full view of its own, with the main button under it. A server already added (the same id) is updated, not added twice, and the view closes either way.
+/// The Add server button of the Servers tab: the onboarding's address form (`ServerStep`) as a full view of its own, with the main button under it. A server already added (the same id) is updated, not added twice, and the view closes either way.
 struct AddServerView: View {
     let servers: PhoneServers
     @Environment(\.dismiss) private var dismiss
@@ -39,7 +39,7 @@ struct AddServerView: View {
                 if model.checking { ProgressView().controlSize(.small) }
                 Text(model.checking ? Copy.phoneChecking() : Copy.phoneAddServer()).scaledFont(17, weight: .semibold).lineLimit(1)
             }
-            .frame(maxWidth: .infinity, minHeight: 30)
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
         .disabled(model.canAdd == false)

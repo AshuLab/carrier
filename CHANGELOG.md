@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The Usage page shows eight cards in the style of Dictation's statistics, and opens on Tokens: Cost and Tokens each have their own eight (cache hit rate, cost per turn, top model and more). "Active Epics / Chats" and "Local Compute" are gone.
 - The Usage page has a bar of where the tokens go (fresh input, cache read, cache write, output) and records (busiest and costliest day, costliest workspace, longest run), in the order: cards, bar, daily chart, records, tables.
+- The Usage button of the sidebar is a toggle: a second click goes back to where the window was. If the window went anywhere else in between, the next click opens Usage again.
 - Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.
 
 ### Fixed

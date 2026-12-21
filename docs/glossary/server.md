@@ -56,6 +56,12 @@ _Avoid_: file picker, open panel (that is the system's, and is only for what is 
 **Own device** - A device on the tailnet that has no tags and belongs to the same Tailscale user as the machine the server runs on, which Tailscale itself says (`tailscale whois`). The remote connection lets it in with no token; any other device, and any client that arrives by loopback or through an SSH tunnel, needs the token ([0072](../adr/server/0072-a-device-of-the-owners-own-tailscale-account-needs-no-token-and-every-other-way-in-keeps-it.md)).
 _Avoid_: trusted device, paired device (nothing is paired), peer.
 
+**Device** - What is at the other end of a remote connection, known by its id and name in Tailscale; the clients of every SSH tunnel are one device with no name, since nothing tells them apart. A server lists the ones connected and the ones seen in the last seven days ([0109](../adr/server/0109-a-device-is-blocked-by-a-list-on-the-servers-machine-and-the-token-can-be-renewed.md)).
+_Avoid_: client (that is the program), node, peer.
+
+**Blocked device** - A device the person keeps out of one server: it is refused even with the token and even when it is an own device, until it is allowed again. It is not a defence against a stolen device, which has to be removed from Tailscale.
+_Avoid_: banned, revoked (there is no credential of its own to revoke), disconnected (it would come back).
+
 **Login job** - The launchd job of the user that `carrier server install` makes: it starts the server at login and again after a crash, and a clean stop stays stopped until the next login or `carrier server start`. A server it keeps is supervised; one started by hand is not ([0073](../adr/server/0073-the-server-starts-at-login-through-a-launchd-job-that-restarts-it-only-after-a-crash.md)).
 _Avoid_: daemon, service (a service is a process of the server), startup item, login item (that is an app's).
 

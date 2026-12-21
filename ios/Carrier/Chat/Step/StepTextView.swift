@@ -377,7 +377,7 @@ private final class StepLineCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        gutter.backgroundColor = .systemBackground
+        gutter.backgroundColor = UIColor(Color.themeWindow)
         gutter.addSubview(gutterTint)
         edge.backgroundColor = .separator
         gutter.addSubview(edge)
@@ -391,7 +391,7 @@ private final class StepLineCell: UICollectionViewCell {
         text.numberOfLines = 1
         cutNote.textAlignment = .center
         cutNote.textColor = .secondaryLabel
-        cutNote.backgroundColor = .secondarySystemBackground
+        cutNote.backgroundColor = UIColor(Color.themeRaised)
         cutNote.text = Copy.phoneStepCutHere()
         contentView.addSubview(text)
         contentView.addSubview(cutNote)

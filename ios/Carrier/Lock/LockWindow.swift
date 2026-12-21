@@ -83,7 +83,7 @@ struct LockCover: View {
             ScrollView { content }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground).ignoresSafeArea())
+        .background(Color.themeWindow.ignoresSafeArea())
         .themedWindowBackground()
     }
 

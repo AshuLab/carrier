@@ -45715,6 +45715,91 @@
         }
       }
     },
+    "phoneAboutIntro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the introduction again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver la introducción de nuevo"
+          }
+        }
+      }
+    },
+    "phoneAboutLicense": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open source, MIT license."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código abierto, licencia MIT."
+          }
+        }
+      }
+    },
+    "phoneAboutReport": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a problem"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informar de un problema"
+          }
+        }
+      }
+    },
+    "phoneAboutSource": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código fuente"
+          }
+        }
+      }
+    },
+    "phoneAboutWhatsNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s new"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novedades"
+          }
+        }
+      }
+    },
     "phoneAddServer": {
       "extractionState": "manual",
       "localizations": {
@@ -49763,23 +49848,6 @@
         }
       }
     },
-    "phoneSettingsAgeDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Time since the last activity. “Done” and “Needs you” take its place"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiempo desde la última actividad. “Listo” y “Te necesita” ocupan su lugar"
-          }
-        }
-      }
-    },
     "phoneSettingsCodeSizeDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -49831,19 +49899,19 @@
         }
       }
     },
-    "phoneSettingsLineNumbersDetail": {
+    "phoneSettingsInterruptDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In code blocks and command output"
+            "value": "Stops the turn and goes now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En bloques de código y salida de comandos"
+            "value": "Detiene el turno y sale ya"
           }
         }
       }
@@ -49865,6 +49933,23 @@
         }
       }
     },
+    "phoneSettingsPreviewAnswerTwo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done: PR #412 is up."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo: el PR #412 está abierto."
+          }
+        }
+      }
+    },
     "phoneSettingsPreviewQuestion": {
       "extractionState": "manual",
       "localizations": {
@@ -49878,6 +49963,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Por qué falla la compilación?"
+          }
+        }
+      }
+    },
+    "phoneSettingsPreviewQuestionTwo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Great, open the PR."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfecto, abrí el PR."
+          }
+        }
+      }
+    },
+    "phoneSettingsQueueDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your message goes when the turn ends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu mensaje sale cuando termina el turno"
           }
         }
       }
@@ -49933,19 +50052,19 @@
         }
       }
     },
-    "phoneSettingsThemeNote": {
+    "phoneSettingsStatesShow": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A theme colors the conversation and the accent."
+            "value": "“Done” and “Needs you” always show."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un tema colorea la conversación y el acento."
+            "value": "“Listo” y “Te necesita” se muestran siempre."
           }
         }
       }

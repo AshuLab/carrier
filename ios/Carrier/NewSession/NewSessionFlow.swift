@@ -65,7 +65,7 @@ struct NewSessionFlow: View {
             self.draft = nil
         }
         // the project of the plan is found as the picker reads the servers: until then nothing is drawn but the wait
-        .overlay { if resuming, draft == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.systemBackground)) } }
+        .overlay { if resuming, draft == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.themeWindow) } }
         .presentationDetents(path.isEmpty && direct == false ? [Self.part, .large] : [.large], selection: $detent)
         .presentationDragIndicator(.visible)
         .onDisappear { picker.stop() }

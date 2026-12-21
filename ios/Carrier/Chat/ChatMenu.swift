@@ -92,7 +92,7 @@ struct ChatHeader: ViewModifier {
         Label(Copy.pieceCopied(), systemImage: "checkmark")
             .scaledFont(14, weight: .medium)
             .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
-            .glassSurface(.regular, flat: Color(.secondarySystemBackground), in: Capsule())
+            .glassSurface(.regular, flat: Color.themeRaised, in: Capsule())
             .padding(.top, Tokens.Space.s8)
             .moving(.opacity)
     }

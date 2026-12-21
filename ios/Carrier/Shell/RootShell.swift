@@ -55,7 +55,7 @@ struct RootShell: View {
             Tab(value: PhoneTab.servers) { ServersView(servers: servers, list: list, picker: picker, path: $serversPath, adding: $addingServer) } label: { icon(.servers) }
                 .badge(serverProblem ? Text("!") : nil)
                 .accessibilityLabel(PhoneTab.servers.label)
-            Tab(value: PhoneTab.settings) { SettingsScreen() } label: { icon(.settings) }
+            Tab(value: PhoneTab.settings) { SettingsScreen(servers: servers) } label: { icon(.settings) }
                 .accessibilityLabel(PhoneTab.settings.label)
             Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { actionIcon(adding: tab == .servers) }
                 .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)

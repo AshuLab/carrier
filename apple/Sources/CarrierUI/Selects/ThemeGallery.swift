@@ -27,12 +27,7 @@ public struct ThemeGallery: View {
     /// The room kept before the first column and after the last where the gallery reaches its card's edges (`settingsFlushSides`).
     @Environment(\.settingsFlushInset) private var inset
 
-    #if os(iOS)
-    // two rows of wider cells: at three and a half columns a phone squeezes the tile until its sample is gone
-    private static let rows = 2
-    #else
     private static let rows = 3
-    #endif
     private static let gap = Tokens.Space.s10
     private static let columnsPerPage: CGFloat = 3
 
@@ -45,11 +40,7 @@ public struct ThemeGallery: View {
         func canGoForward(past inset: CGFloat) -> Bool { offset < farthest - inset - 1 }
     }
 
-    #if os(iOS)
-    private func column(in width: CGFloat) -> CGFloat { 160 }
-    #else
     private func column(in width: CGFloat) -> CGFloat { max(0, (width - inset - Self.columnsPerPage * Self.gap) / 3.5) }
-    #endif
 
     public var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -73,10 +64,8 @@ public struct ThemeGallery: View {
         .onScrollGeometryChange(for: Scroll.self) { geometry in
             Scroll(offset: geometry.contentOffset.x, content: geometry.contentSize.width, width: geometry.containerSize.width)
         } action: { _, new in scroll = new }
-        #if os(macOS) // a finger swipes; the arrows are for the pointer
         .overlay(alignment: .leading) { arrow(.chevronLeft, name: Copy.pieceThemesEarlier(), visible: scroll.canGoBack(past: inset), by: -1) }
         .overlay(alignment: .trailing) { arrow(.chevronRight, name: Copy.pieceThemesMore(), visible: scroll.canGoForward(past: inset), by: 1) }
-        #endif
         .focusable().focusEffectDisabled().focused($focused)
         .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
             guard let index = cells.firstIndex(where: { $0.id == chosen }) else { return .ignored }

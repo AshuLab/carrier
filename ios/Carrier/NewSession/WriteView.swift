@@ -35,6 +35,7 @@ struct WriteView: View {
         }
         // what is shown is centred while it is short, and starts at the top once it is longer than the screen
         .defaultScrollAnchor(.center)
+        .themedWindowBackground()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(project?.row.name ?? Copy.sessionScratch())
         .navigationSubtitle(hostName)

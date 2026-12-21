@@ -122,7 +122,7 @@ struct AgentSheet: View {
                                 }
                                 .padding(Tokens.Space.s12)
                                 .frame(width: min(cardWidth, 260), alignment: .topLeading).frame(maxHeight: .infinity, alignment: .topLeading)
-                                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
+                                .background(Color.themeRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                                 .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(model.ticked ? Color.accentColor : .clear, lineWidth: 2) }
                                 .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                             }
@@ -156,7 +156,7 @@ struct AgentSheet: View {
                     if index < lines.count - 1 { Divider().padding(.leading, Tokens.Space.s14) }
                 }
             }
-            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
+            .background(Color.themeRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
             .padding(.horizontal, Tokens.Space.s16)
         }
     }

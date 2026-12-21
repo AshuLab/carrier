@@ -10,6 +10,7 @@ struct SettingsRoute: Hashable {
 
 /// The Settings tab: what belongs to this iPhone and not to a server. The Mac's own pages that mean something here, Face ID, and a search over their rows.
 struct SettingsScreen: View {
+    let servers: PhoneServers
     @State private var query = ""
     @AppStorage(Preference.appearanceTheme) private var theme
 
@@ -17,7 +18,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 if searching {
                     results
                 } else {
@@ -36,7 +37,8 @@ struct SettingsScreen: View {
             .searchable(text: $query, placement: .toolbar, prompt: Copy.phoneSettingsSearch())
             .searchToolbarBehavior(.minimize)
             .toolbar { DefaultToolbarItem(kind: .search, placement: .topBarTrailing) }
-            .navigationDestination(for: SettingsRoute.self) { SettingsPageScreen(route: $0) }
+            .navigationDestination(for: SettingsRoute.self) { SettingsPageScreen(route: $0, servers: servers) }
+            .navigationDestination(for: SettingsChoice.self) { SettingsChoiceScreen(choice: $0) }
         }
     }
 

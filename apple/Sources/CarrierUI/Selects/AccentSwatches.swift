@@ -2,7 +2,7 @@ import CarrierCore
 import SwiftUI
 
 /// The theme's own accent, the seven colors and, last, the disc for any color, which each platform opens its own way (`custom`); the chosen one has a ring.
-/// On the Mac a line says the first is the theme's and the others are choices of the person; on the phone there is no room for it.
+/// A line says the first is the theme's and the others are choices of the person.
 public struct AccentSwatches<Custom: View>: View {
     let theme: Theme
     let scheme: ThemeScheme
@@ -15,16 +15,18 @@ public struct AccentSwatches<Custom: View>: View {
 
     #if os(iOS)
     private let spacing: CGFloat = 0 // the gaps share the row
+    private let dividerHeight: CGFloat = 24
     #else
     private let spacing = Tokens.Space.s8
+    private let dividerHeight: CGFloat = 18
+    private let dividerRoom = Tokens.Space.s4
     #endif
 
     public var body: some View {
         HStack(spacing: spacing) {
             swatch(Copy.appearanceAccentName(theme: theme.title()), color: themeSurfaces(theme, scheme: scheme, translucent: false).accent.map(Color.init) ?? .accentColor, chosen: accent == nil) { accent = nil }
-            #if os(macOS)
-            SettingsDivider(vertical: true).frame(height: 18).padding(.horizontal, Tokens.Space.s4)
-            #endif
+            gap
+            divider
             ForEach(AccentColor.allCases, id: \.self) { option in
                 gap
                 swatch(option.title(), color: Color(option.color), chosen: accent == option) { accent = option }
@@ -32,6 +34,15 @@ public struct AccentSwatches<Custom: View>: View {
             gap
             custom
         }
+    }
+
+    /// The line between the theme's own color and the others; the phone's is stronger than the Mac's, which a dark card all but hides.
+    @ViewBuilder private var divider: some View {
+        #if os(iOS)
+        Rectangle().fill(Color.primary.opacity(0.35)).frame(width: 1, height: dividerHeight)
+        #else
+        SettingsDivider(vertical: true).frame(height: dividerHeight).padding(.horizontal, dividerRoom)
+        #endif
     }
 
     /// The discs share the width of a phone's row.

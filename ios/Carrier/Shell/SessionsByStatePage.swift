@@ -14,7 +14,7 @@ struct SessionsByStatePage: View {
         let rows = rows()
         TickingTimeline(every: 60) { context in
             let groups = projectSessionGroups(rows, now: context.date)
-            List {
+            ThemedList {
                 if groups.isEmpty {
                     Section { EmptyStateView(icon: EmptyState.noSessions.icon, title: EmptyState.noSessions.title(), line: Copy.phoneNoSessionsLine()).frame(maxWidth: .infinity) }
                         .listRowBackground(Color.clear)

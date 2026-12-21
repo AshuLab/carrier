@@ -95,7 +95,7 @@ struct WorkSheet: View {
         FollowingScroll(count: count, live: live) {
             content()
                 .padding(.horizontal, Tokens.Space.s12)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(Color.themeCard, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
         }
         .navigationBarTitleDisplayMode(.inline)

@@ -134,7 +134,7 @@ struct QueuedMessageView: View {
                 .buttonStyle(.plain).accessibilityLabel(Copy.phoneChatQueuedRemove())
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s4).padding(.vertical, Tokens.Space.s4)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).fill(Color.themeRaised))
         .padding(.horizontal, Tokens.Space.s12)
         .accessibilityElement(children: .contain)
     }

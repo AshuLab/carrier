@@ -37,7 +37,7 @@ struct ServersView: View {
     private var screen: some View {
         let attention = held ?? needing
         let hosts = servers.connections.connections
-        return List {
+        return ThemedList {
             if attention.isEmpty {
                 Section { rows(hosts) }
             } else {

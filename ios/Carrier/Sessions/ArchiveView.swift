@@ -16,7 +16,7 @@ struct ArchiveView: View {
     var body: some View {
         TickingTimeline(every: 60) { context in
             let page = phoneArchivePage(list.rows, query: query, hosts: list.hosts, now: context.date)
-            List {
+            ThemedList {
                 if let empty = page.emptyState {
                     Section { EmptyStateView(icon: empty.icon, title: empty.title(), line: empty.line()).frame(maxWidth: .infinity) }
                         .listRowBackground(Color.clear)

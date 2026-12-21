@@ -11,7 +11,7 @@ struct HostProjectsPage: View {
     var body: some View {
         let section = picker.sections.first { $0.id == host }
         let counts = projectCounts(section.map { [$0] } ?? [], sessions: list.allRows)
-        List {
+        ThemedList {
             Section {
                 if let note = section?.note {
                     Text(note).scaledFont(14).foregroundStyle(.secondary)

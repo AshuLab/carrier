@@ -6,6 +6,7 @@ import SwiftUI
 /// chose brought into view and lit for a moment.
 struct SettingsPageScreen: View {
     let route: SettingsRoute
+    let servers: PhoneServers
     @State private var highlight: String?
     @State private var asksReset = false
 
@@ -20,14 +21,14 @@ struct SettingsPageScreen: View {
                 case .appearance: AppearanceSettings()
                 case .chat: ChatSettings()
                 case .sidebar: SessionListSettings()
-                case .about: AboutSettings()
+                case .about: AboutSettings(servers: servers)
                 default: GeneralSettings()
                 }
             }
             .environment(\.settingsForm, true)
             .environment(\.settingsPage, page)
             .environment(\.settingsHighlight, highlight)
-            .background(Color(.systemGroupedBackground))
+            .background(Color.themeGrouped)
             .task {
                 guard let anchor = route.anchor else { return }
                 // the push ends first: a list that is still coming in does not scroll

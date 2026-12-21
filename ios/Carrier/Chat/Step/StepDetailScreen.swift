@@ -35,7 +35,7 @@ struct StepDetailScreen: View {
         let header = StepHeader(call, document: shown)
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.systemBackground).ignoresSafeArea())
+            .background(Color.themeWindow.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) { if shown.isCut { cutNote } }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if finding { StepFindBar(finder: finder, focus: $focused, close: closeFind).padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8) }
@@ -215,7 +215,7 @@ private struct StepFindBar: View {
         }
         .padding(.horizontal, Tokens.Space.s4)
         .frame(minHeight: 48)
-        .glassSurface(.regular.interactive(), flat: Color(.secondarySystemBackground), in: Capsule())
+        .glassSurface(.regular.interactive(), flat: Color.themeRaised, in: Capsule())
         .accessibilityElement(children: .contain)
     }
 

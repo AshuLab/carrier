@@ -49,7 +49,7 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
             }
         }
         .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s2)
-        .glassSurface(.regular, flat: Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .glassSurface(.regular, flat: Color.themeCard, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
         .smoothly(value: twoRows)
         .smoothly(value: tray?.files.map(\.id))

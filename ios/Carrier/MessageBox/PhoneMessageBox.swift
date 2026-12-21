@@ -33,7 +33,7 @@ struct PhoneMessageBox<Chips: View>: View {
             }
         }
         .padding(.horizontal, Tokens.Space.s10).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s6)
-        .glassSurface(.regular, flat: Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .glassSurface(.regular, flat: Color.themeCard, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
         .onAppear { if autofocus { focused = true } }
     }
@@ -52,7 +52,7 @@ struct BoxSendButton: View {
             Button(action: stop) {
                 Image(systemName: "square.fill").font(.system(size: 11)).foregroundStyle(Color.primary)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(Color(.systemBackground)))
+                    .background(Circle().fill(Color.themeWindow))
                     .overlay(Circle().strokeBorder(Color.primary, lineWidth: 1.5))
                     .frame(width: 44, height: 44).contentShape(Circle())
             }

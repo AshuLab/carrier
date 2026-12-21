@@ -49,7 +49,7 @@ struct ProjectsScreen: View {
         let counts = projectCounts(picker.sections, sessions: list.rows)
         let sections = phoneProjectSections(picker.sections, counts: counts, filter: filter, searching: searching)
         let hosts = picker.sections.map { (id: $0.id, name: $0.name) }
-        return List {
+        return ThemedList {
             if sections.isEmpty, picker.sections.isEmpty == false {
                 Section { Text(Copy.phoneNewSessionNoMatch()).scaledFont(14).foregroundStyle(.secondary) }
             }

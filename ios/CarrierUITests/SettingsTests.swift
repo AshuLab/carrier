@@ -48,7 +48,26 @@ import XCTest
         for row in ["Time format", "12 or 24 hours", "Ask before deleting a session"] { XCTAssertTrue(element(row).waitForExistence(timeout: 5), row) }
         back()
         open("About")
-        XCTAssertTrue(element("Release notes").waitForExistence(timeout: 5))
+        for row in ["What’s new", "Documentation", "Report a problem", "Source code", "Show the introduction again"] { XCTAssertTrue(scrolled(to: element(row)), row) }
+        XCTAssertFalse(element("Your hosts").exists)
+    }
+
+    func testAChoiceOpensItsOwnScreenAndKeepsWhatIsPicked() {
+        open("Chat")
+        element("Line spacing").tap()
+        XCTAssertTrue(app.navigationBars["Line spacing"].waitForExistence(timeout: 5))
+        let relaxed = app.buttons["Loose"].firstMatch
+        XCTAssertTrue(relaxed.waitForExistence(timeout: 5))
+        relaxed.tap()
+        back()
+        XCTAssertTrue(element("Line spacing, Loose").waitForExistence(timeout: 5), "the row shows the choice")
+    }
+
+    func testEveryThemeIsOnItsOwnScreen() {
+        open("Appearance")
+        element("Theme, ").tap()
+        XCTAssertTrue(app.navigationBars["Theme"].waitForExistence(timeout: 5))
+        for name in ["Carrier", "Forest", "Nord"] { XCTAssertTrue(scrolled(to: app.buttons[name].firstMatch), name) }
     }
 
     func testResetAsksFirst() {
@@ -66,7 +85,7 @@ import XCTest
         let found = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Line numbers")).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: 5))
         found.tap()
-        let row = element("In code blocks and command output")
+        let row = app.switches["Line numbers"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.isHittable, "the row is brought into view")
     }

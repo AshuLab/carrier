@@ -15,7 +15,7 @@ struct SnoozedView: View {
     var body: some View {
         TickingTimeline(every: 60) { context in
             let groups = snoozedDayGroups(list.rows, query: query, hosts: list.hosts, now: context.date)
-            List {
+            ThemedList {
                 if groups.isEmpty {
                     let searched = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                     Section {

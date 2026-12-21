@@ -25,7 +25,7 @@ struct ProjectPickerView: View {
         let total = sections.reduce(0) { $0 + $1.projects.count }
         // with nothing recent, or nothing past it, there is nothing to hold back
         let collapsed = expanded == false && recent.isEmpty == false && total > recent.count
-        List {
+        ThemedList {
             if sections.isEmpty == false, sections.allSatisfy({ $0.answers == false }) {
                 Section {
                     Label(Copy.phoneNewSessionNoServer(), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention))

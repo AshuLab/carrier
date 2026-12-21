@@ -35,7 +35,7 @@ struct BackgroundPageScreen: View {
 
     var body: some View {
         let page = BackgroundPage(kind: kind, counts: counts)
-        List {
+        ThemedList {
             switch kind {
             case .subagents: subagents(page)
             case .processes: processes(page)

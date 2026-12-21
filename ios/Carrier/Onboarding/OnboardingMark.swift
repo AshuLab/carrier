@@ -92,7 +92,7 @@ struct SplashCover: View {
     var body: some View {
         SplashContent()
             .travellingMark(to: .splash, assemble: true)
-            .background(Color(.systemBackground).ignoresSafeArea())
+            .background(Color.themeWindow.ignoresSafeArea())
             .themedWindowBackground()
     }
 }

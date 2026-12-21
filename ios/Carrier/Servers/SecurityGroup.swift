@@ -18,12 +18,9 @@ struct SecurityGroup: View {
     var body: some View {
         Section {
             Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, .green, Copy.phoneLockRequire()) }
-            Picker(selection: $delay) {
-                ForEach(LockDelay.allCases, id: \.self) { Text($0.title()).tag($0) }
-            } label: {
-                row(.timer, .indigo, Copy.phoneLockAfter())
+            NavigationLink(value: SettingsChoice.lockDelay) {
+                LabeledContent { Text(delay.title()) } label: { row(.timer, .indigo, Copy.phoneLockAfter()) }
             }
-            .pickerStyle(.menu)
             .disabled(required == false)
         } header: {
             Text(Copy.phoneSecurityTitle())

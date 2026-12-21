@@ -144,7 +144,7 @@ private struct LinkDiagram: View {
                 }
             }
         }
-        .overlay { TailscaleMark().frame(width: 42, height: 42).background(Circle().fill(Color(.systemBackground))).overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 0.5)) }
+        .overlay { TailscaleMark().frame(width: 42, height: 42).background(Circle().fill(Color.themeWindow)).overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 0.5)) }
         .accessibilityHidden(true)
     }
 }

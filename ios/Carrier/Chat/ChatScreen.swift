@@ -59,6 +59,7 @@ struct ChatScreen: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
             .overlay(alignment: .top) { CatchingUp(model: model) }
             .modifier(ChatHeader(key: key, servers: servers, list: list, model: model))
+            .themedWindowBackground()
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $choosingAgent) { agentSheet.themed() }
             .sheet(item: $cancelled, onDismiss: { dismiss() }) { NewSessionFlow(servers: servers, restoring: (key.host, $0.plan)).themed() }
@@ -157,7 +158,7 @@ private struct CatchingUp: View {
                 Text(Copy.phoneChatCatchingUp()).scaledFont(13, weight: .medium)
             }
             .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
-            .glassSurface(.regular, flat: Color(.secondarySystemBackground), in: Capsule())
+            .glassSurface(.regular, flat: Color.themeRaised, in: Capsule())
             .padding(.top, Tokens.Space.s8)
             .transition(.opacity)
             .accessibilityElement(children: .combine)

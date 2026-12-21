@@ -33,7 +33,7 @@ struct ServerPage: View {
     private func page(_ record: ServerRecord, _ standing: ServerStanding) -> some View {
         let answers = if case .connected = standing { true } else { false }
         return TickingTimeline(every: 60) { context in
-            List {
+            ThemedList {
                 header(record, standing, now: context.date)
                 switch standing {
                 case .needsToken:

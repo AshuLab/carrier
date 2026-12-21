@@ -131,7 +131,7 @@ struct SessionInfoSheet: View {
         }
         .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
         .padding(Tokens.Space.s12)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
+        .background(Color.themeRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
         .accessibilityElement(children: .combine)
     }
 

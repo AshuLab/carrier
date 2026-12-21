@@ -33,7 +33,7 @@ struct ProjectPageScreen: View {
         let row = project.row
         let layout = ProjectPage(for: row)
         let refs = model.refs(of: row.path)
-        return ScrollViewReader { proxy in List {
+        return ScrollViewReader { proxy in ThemedList {
             header(project)
             notice(project)
             Section { location(project, model) } header: { title(Copy.projectsLocation()) }

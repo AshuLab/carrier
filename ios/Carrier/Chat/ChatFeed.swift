@@ -71,7 +71,7 @@ struct ChatFeed: View {
                     Text(Copy.phoneChatNew(count: fresh)).scaledFont(14, weight: .semibold).padding(.horizontal, Tokens.Space.s16).frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
-                .glassSurface(.regular.interactive(), flat: Color(.secondarySystemBackground), in: Capsule())
+                .glassSurface(.regular.interactive(), flat: Color.themeRaised, in: Capsule())
                 .padding(.bottom, Tokens.Space.s8)
                 .moving(.scale(scale: 0.8).combined(with: .opacity))
                 .accessibilityHint(Copy.phoneChatNewHint())

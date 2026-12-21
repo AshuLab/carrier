@@ -18,7 +18,7 @@ struct HostUsagePage: View {
 
     var body: some View {
         @Bindable var store = store
-        List {
+        ThemedList {
             Section {
                 Picker(Copy.usageFilterRange(), selection: $store.days) {
                     Text(Copy.phoneUsageToday()).tag(1)

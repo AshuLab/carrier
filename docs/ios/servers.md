@@ -92,13 +92,27 @@ The Security group (`SecurityGroup`: Require Face ID and After, with a line unde
 ## Settings
 
 The tab holds what belongs to this iPhone and not to a server: Appearance, Chat, Sessions list (what each row shows: the Mac's Sidebar page, without its order and groups, which are the list's filter), General, the Security group and About (`Shell/SettingsScreen`, the pages in `Settings/`).
-The pages are the Mac's, cut to what the phone has: they are built from the shared pieces (`SettingsGroup`, `SettingsTabRow`, `ThemeGallery`, `ValueSlider`, `CodeBlockView`) with `\.settingsForm` on, which draws them as the system's grouped list, and they write the same preferences.
+The pages are the Mac's, cut to what the phone has: they are built from the shared pieces (`SettingsGroup`, `SettingsTabRow`, `ValueSlider`, `CodeBlockView`) with `\.settingsForm` on, which draws them as the system's grouped list, and they write the same preferences.
 The text size is the iPhone's own, so there is no control for it, for the interface or for messages.
-What a theme colors on the phone is the conversation and the accent; the lists keep the system's grey.
+
+A row is a title and its value, with no line under it; what a choice means is one line under its options.
+A choice (`SettingsChoice`) is a `ChoiceRow` that opens `SettingsChoiceScreen`, as the iPhone's own Settings do: the options as the system's inline picker with a tick, a sample above them where the choice shows (the icons in one line, a block of code, a small conversation drawn with the feed's own rows) and one line under.
+The pages themselves carry no sample, except Sessions list, whose switches have no screen of their own and keep one row of the list above them.
+Theme is a screen with every theme as a tile, two to a row.
+Accent color stays on its page: the theme's own color, a line, then the seven and a color of the person's own.
+Face ID's "After" opens the same kind of screen.
+
+A theme colors the whole app (`phoneThemeSurfaces` in `CarrierCore`): the page is the theme's window and what sits on it (a row, a pill, a bubble, the message box) is the window lifted toward white, 8 % on dark and 75 % on light.
+A light theme whose window is white takes its sidebar color for the page, so its rows stand out.
+Carrier is the system's own colors, so it looks as before.
+A list is `ThemedList` and not `List` (the page and the row color are the theme's, the system's with Carrier), a screen that is not a list takes `themedWindowBackground()`, and a fill is `Color.themeRaised` or `Color.themeCard`, never `Color(.secondarySystemBackground)`.
 
 Search uses the Mac's index, kept to the rows the phone draws (`phoneSettingsRows` in `CarrierCore`; a row added to a page is named there too, or the search does not find it).
 A result opens its page with the row in view and lit for a moment.
 Appearance, Chat and Sessions list have Reset, which asks first and puts the page's preferences back, the ones only the Mac draws too.
+
+About is the app's icon, version and what it is, then what's new, the documentation, where to report a problem, the star and the source (`phoneAboutLinks`), and the introduction again (`OnboardingView(replay:)`: the welcome step alone).
+It has none of the Mac's update switches, because the app updates through TestFlight or the App Store, and none of the engine's line, because what each host runs is on the host's page.
 
 ## Lock
 

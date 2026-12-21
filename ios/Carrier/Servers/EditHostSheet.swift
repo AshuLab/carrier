@@ -31,21 +31,25 @@ struct EditHostSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                host
-                Section {
-                    Toggle(isOn: $draft.shown) {
-                        VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                            Text(Copy.phoneServerShow())
-                            Text(Copy.phoneEditShowLine()).scaledFont(12).foregroundStyle(.secondary)
+                Group {
+                    host
+                    Section {
+                        Toggle(isOn: $draft.shown) {
+                            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                                Text(Copy.phoneServerShow())
+                                Text(Copy.phoneEditShowLine()).scaledFont(12).foregroundStyle(.secondary)
+                            }
                         }
+                    } header: {
+                        header(Copy.phoneEditOnThisPhone())
                     }
-                } header: {
-                    header(Copy.phoneEditOnThisPhone())
+                    Section {
+                        Button(Copy.phoneServerRemove(), role: .destructive) { removing = record }
+                    }
                 }
-                Section {
-                    Button(Copy.phoneServerRemove(), role: .destructive) { removing = record }
-                }
+                .themedRows()
             }
+            .themedList()
             .scrollDismissesKeyboard(.immediately)
             .navigationTitle(Copy.phoneEditHost())
             .navigationBarTitleDisplayMode(.inline)

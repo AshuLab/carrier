@@ -17,6 +17,7 @@ enum OnboardingScreen: Hashable {
 }
 
 /// The first run: welcome, connect, connected. No way to skip it: with no server the app has nothing to show.
+/// The introduction again (`replay`, from Settings > About) is the welcome step alone, closed by its button.
 /// Add Remote Host is the same view with `adding`: the connect step alone, with a close button, no dots, and it closes once the host is added.
 /// The connect step adds the host through `ServerEntry`, by its code or its address, and shows what the host asked for or that nothing answered.
 struct OnboardingView: View {
@@ -26,6 +27,7 @@ struct OnboardingView: View {
     /// The app is starting from closed: the mark flies in before the first step.
     let splashing: Bool
     let adding: Bool
+    let replay: Bool
     let finish: () -> Void
     @State private var step: Step
     /// The address is being typed instead of scanned.
@@ -35,9 +37,10 @@ struct OnboardingView: View {
     private let assemble: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(servers: PhoneServers, splashing: Bool = false, adding: Bool = false, finish: @escaping () -> Void) {
+    init(servers: PhoneServers, splashing: Bool = false, adding: Bool = false, replay: Bool = false, finish: @escaping () -> Void) {
         self.servers = servers
         self.adding = adding
+        self.replay = replay
         self.splashing = splashing
         assemble = splashing
         self.finish = finish
@@ -108,7 +111,7 @@ struct OnboardingView: View {
     }
 
     /// The step's dot, which Add Remote Host has none of.
-    private var dot: Int? { adding ? nil : screen.position }
+    private var dot: Int? { adding || replay ? nil : screen.position }
 
     /// Back at the left (close, on the first screen of Add Remote Host), and the small mark in the middle.
     private func topBar(_ back: @escaping () -> Void) -> some View {
@@ -127,7 +130,7 @@ struct OnboardingView: View {
         switch screen {
         case .splash: EmptyView()
         case .welcome:
-            OnboardingFoot(position: dot, title: Copy.phoneGetStarted(), action: { step = .connect }) { EmptyView() }
+            OnboardingFoot(position: dot, title: replay ? Copy.phoneServersClose() : Copy.phoneGetStarted(), action: replay ? finish : { step = .connect }) { EmptyView() }
         case .connect:
             OnboardingFoot(position: dot, title: model.checking ? Copy.phoneChecking() : Copy.phoneScanCode(), symbol: "qrcode.viewfinder", busy: model.checking, action: startScan) {
                 OnboardingLink(title: Copy.phoneTypeAddress()) { typing = true }

@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - The iPhone app's Settings has the Mac's own pages that apply to it: Appearance (theme, light or dark, accent, icons, the font of code), Chat (line and message spacing, show reasoning, queue or interrupt while the agent works), Sessions list (what each row shows: project icon, branch, pull request, lines changed, providers, age), General (how times are written, ask before deleting a session) and About, with a search over their rows. The text size is the iPhone's own.
+  A choice (color scheme, icons, font, spacing, time format) opens its own screen with a tick on the one in force, and a sample of what it changes.
+  About has the version, what's new, the documentation, where to report a problem, the source and the introduction again.
 - Settings › Server lists the devices that use this Mac and the ones seen in the last seven days, with Block, Allow and a Regenerate for the access token.
   A blocked device's app, on the Mac and on the iPhone, says it was blocked instead of asking for a token.
 - A network map in Settings › Server shows who uses this Mac and which servers this Mac uses, with a line for each direction of access.
@@ -16,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone: a theme colors the whole app, not only its accent: the pages, the rows, the chat and the message box.
+  Carrier keeps the system's colors, and a light theme with a white window takes its sidebar color for the page so the rows stand out.
 - Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.
 - Carrier for iPhone, Add Remote Host: the first run's connect screen (Tailscale, the steps for the desktop app or a terminal, scan or type the address) instead of a bare address form.
   Also, the round button no longer flashes a black screen, and on Remote Hosts it opens the screen at once.

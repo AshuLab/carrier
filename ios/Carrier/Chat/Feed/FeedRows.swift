@@ -173,7 +173,7 @@ private struct AttachedNames: View {
                 Label { Text((path as NSString).lastPathComponent).lineLimit(1) } icon: { Glyph(.fileText, size: 12) }
                     .scaledFont(13).foregroundStyle(.secondary)
                     .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s6)
-                    .background(Capsule().fill(Color(.secondarySystemBackground)))
+                    .background(Capsule().fill(Color.themeRaised))
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -213,7 +213,7 @@ private struct PastedText: View {
                     .frame(maxHeight: 220)
             }
         }
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color.themeRaised))
     }
 }
 

@@ -53,6 +53,7 @@ struct SubagentScreen: View {
             }
             .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s12)
         }
+        .themedWindowBackground()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             AlertView(icon: .lock, title: Copy.chatSubagentReadOnly(), action: (Copy.chatSubagentBackToChat(), { popScreens(route.levels) }), actionIcon: .chevronLeft)
                 .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
@@ -87,7 +88,7 @@ struct SubagentScreen: View {
             Text(text).scaledFont(15).lineLimit(briefOpen ? nil : 3).frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(Tokens.Space.s12)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color.themeRaised))
     }
 
     /// What it returned, or "Failed" with why.

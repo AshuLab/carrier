@@ -105,7 +105,7 @@ struct SessionsScreen: View {
     }
 
     @ViewBuilder private func content(now: Date) -> some View {
-        List {
+        ThemedList {
             switch list.place {
             case .reading:
                 Section { ForEach(0..<6, id: \.self) { _ in SkeletonRow() } }

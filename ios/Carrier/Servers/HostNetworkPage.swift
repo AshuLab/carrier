@@ -8,7 +8,7 @@ struct HostNetworkPage: View {
     let checks: ServerChecks
 
     var body: some View {
-        List {
+        ThemedList {
             if case .remote(let record) = connection.choice {
                 Section {
                     row(Copy.phoneServerAddress(), record.url.host(percentEncoded: false) ?? "")

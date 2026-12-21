@@ -28,10 +28,14 @@ import SwiftUI
         case .dark: true
         case .system: Self.systemIsDark
         }
+        #if os(iOS)
+        return phoneThemeSurfaces(preferences.theme, scheme: dark ? .dark : .light, accent: preferences.accent)
+        #else
         return themeSurfaces(
             preferences.theme, scheme: dark ? .dark : .light, accent: preferences.accent, tint: preferences.tint,
             translucent: preferences.translucent(systemReducesTransparency: Self.systemReducesTransparency)
         )
+        #endif
     }
 
     /// The accent of the app's own views: the theme's, or the Mac's while the theme has none.
@@ -49,6 +53,42 @@ extension Color {
     public static var themeWindow: Color {
         let window = AppTheme.shared.surfaces.window
         return window.alpha > 0 ? Color(window) : Color.systemWindow
+    }
+}
+
+#if os(iOS)
+extension Color {
+    /// The fill of a pill, a bubble or a block on the page: the theme's, or the system's while the theme is Carrier.
+    public static var themeRaised: Color { AppTheme.shared.surfaces.card.map(Color.init) ?? Color(uiColor: .secondarySystemBackground) }
+
+    /// The fill of a card on a grouped page.
+    public static var themeCard: Color { AppTheme.shared.surfaces.card.map(Color.init) ?? Color(uiColor: .secondarySystemGroupedBackground) }
+
+    /// The page under the cards of a grouped screen that is not a list.
+    public static var themeGrouped: Color { AppTheme.shared.surfaces.card == nil ? Color(uiColor: .systemGroupedBackground) : themeWindow }
+}
+#endif
+
+extension View {
+    /// The rows of a list on the theme's card color; with Carrier, and on the Mac, the system's own.
+    public func themedRows() -> some View { listRowBackground(AppTheme.shared.surfaces.card.map(Color.init)) }
+
+    /// The theme's page under a list or a form; with Carrier, the system's own. The same view either way, so choosing a theme keeps the scroll.
+    public func themedList() -> some View {
+        let surfaces = AppTheme.shared.surfaces
+        return scrollContentBackground(surfaces.card == nil ? .automatic : .hidden)
+            .background(surfaces.card == nil ? Color.clear : Color(surfaces.window))
+    }
+}
+
+/// The system's grouped list on the theme's colors.
+public struct ThemedList<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    public var body: some View {
+        List { Group { content }.themedRows() }.themedList()
     }
 }
 

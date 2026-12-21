@@ -11,7 +11,7 @@ struct ServerIconColorPicker: View {
     private let columns = [GridItem(.adaptive(minimum: 52), spacing: Tokens.Space.s8)]
 
     var body: some View {
-        List {
+        ThemedList {
             Section {
                 ServerTile(icon: icon, color: color, size: AvatarSize(64)).frame(maxWidth: .infinity)
             }

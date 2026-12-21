@@ -20097,10 +20097,6 @@ public enum Copy {
         String(localized: "phoneSettingsSessionsList", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneSettingsAgeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneSettingsAgeDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneSettingsSchemeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneSettingsSchemeDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -20117,20 +20113,52 @@ public enum Copy {
         String(localized: "phoneSettingsCodeSizeDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneSettingsLineNumbersDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneSettingsLineNumbersDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneSettingsThemeNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneSettingsThemeNote", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneSettingsPreviewQuestion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneSettingsPreviewQuestion", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneSettingsPreviewAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneSettingsPreviewAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSettingsQueueDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsQueueDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSettingsInterruptDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsInterruptDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSettingsStatesShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsStatesShow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSettingsPreviewQuestionTwo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsPreviewQuestionTwo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSettingsPreviewAnswerTwo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsPreviewAnswerTwo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAboutWhatsNew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAboutWhatsNew", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAboutReport(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAboutReport", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAboutSource(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAboutSource", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAboutLicense(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAboutLicense", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneAboutIntro(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneAboutIntro", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneProjectsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

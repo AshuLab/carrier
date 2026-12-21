@@ -61,7 +61,7 @@ public struct SettingsTabRow<Control: View>: View {
     private var words: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s1) {
             HStack(spacing: Tokens.Space.s4) {
-                Text(title).fontWeight(.medium).lineLimit(titleAccessory == nil ? nil : 1).restoreIcon(id: id, title: title)
+                Text(title).fontWeight(settingsTitleWeight).lineLimit(titleAccessory == nil ? nil : 1).restoreIcon(id: id, title: title)
                 if let titleAccessory { titleAccessory.fixedSize() }
             }
             if detail.isEmpty == false || problem != nil {
@@ -111,7 +111,10 @@ public struct SettingsTabRow<Control: View>: View {
 /// The line under a row's title: its size, and whether it may take as many lines as it needs (the phone is too narrow to cut it).
 let settingsDetailSize: CGFloat = 13
 let settingsDetailWraps = true
+/// The phone's rows are its Settings': a title as plain as the value beside it.
+let settingsTitleWeight = Font.Weight.regular
 #else
 let settingsDetailSize: CGFloat = 11
 let settingsDetailWraps = false
+let settingsTitleWeight = Font.Weight.medium
 #endif

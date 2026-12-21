@@ -13,11 +13,13 @@ public enum ServerCheck: Equatable, Sendable {
     case answered(ServerInfo)
     /// It answered 401: it wants a token (or the one sent is wrong, which the caller knows).
     case needsToken
+    /// It answered 403: the person blocked this device there (docs/adr/server/0109). A browser gets it too, and the app never is one.
+    case blocked
     /// Nothing answered, or what answered is not a Carrier server: "Is Tailscale on?".
     case noAnswer
     /// It answered with a protocol the app does not speak: `match` says which side to update. `info` is nil for a server too old to have `/info`.
     case differentVersion(ProtocolMatch, ServerInfo?)
-    /// Something answered, but not with its identity or a request for a token: the HTTP status it gave (403 for a browser's request, 503, 500…). It is up, so it is not "Is Tailscale on?".
+    /// Something answered, but not with its identity or a request for a token: the HTTP status it gave (503, 500…). It is up, so it is not "Is Tailscale on?".
     case unexpectedStatus(Int)
 }
 
@@ -40,6 +42,7 @@ public func checkServer(_ base: URL, token: String, timeout: TimeInterval = 5) a
         let match = protocolMatch(info.protocolVersion)
         return match == .match ? .answered(info) : .differentVersion(match, info)
     case 401: return .needsToken
+    case 403: return .blocked
     case 404: return .differentVersion(.carrierOlder, nil)
     default: return .unexpectedStatus(status)
     }

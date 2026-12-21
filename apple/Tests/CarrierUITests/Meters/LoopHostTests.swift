@@ -31,6 +31,29 @@ import Testing
     #expect(view.turning && view.breathing == false)
 }
 
+@MainActor @Test func theArrowheadsOfAMapTravelOnlyWhileItIsSeen() {
+    let view = FlowLinesView()
+    view.frame = NSRect(x: 0, y: 0, width: 200, height: 60)
+    let path = CGMutablePath()
+    path.move(to: .zero)
+    path.addLine(to: CGPoint(x: 100, y: 20))
+    view.show(lines: [FlowLine(path: path, color: .red)], pulse: CGRect(x: 80, y: 10, width: 40, height: 40), pulseColor: .red)
+    #expect(view.travelling == 0)
+    view.windowVisible = true
+    #expect(view.travelling == 2)
+    // the same lines in a colour that is never equal to itself make no layer again: doing so is a loop, since it makes SwiftUI update
+    let builds = view.builds
+    for _ in 0..<3 { view.show(lines: [FlowLine(path: path, color: HostColor.teal.swatch)], pulse: CGRect(x: 80, y: 10, width: 40, height: 40), pulseColor: .red) }
+    #expect(view.builds == builds && view.travelling == 2)
+    // other lines while it runs travel at once
+    view.show(lines: [], pulse: nil, pulseColor: .red)
+    #expect(view.travelling == 0)
+    view.show(lines: [FlowLine(path: path, color: .red)], pulse: nil, pulseColor: .red)
+    #expect(view.travelling == 2)
+    view.reduceMotion = true
+    #expect(view.travelling == 0)
+}
+
 @MainActor @Test func aLoopTakesNoClicks() {
     let view = GlowEdgeView()
     view.frame = NSRect(x: 0, y: 0, width: 100, height: 40)

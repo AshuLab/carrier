@@ -8,6 +8,8 @@ public enum ServerStanding: Equatable, Sendable {
     /// It does not answer; `since` is when it stopped, if it answered in this run.
     case notAnswering(since: Date?)
     case needsToken
+    /// The person blocked this device on the server, so no token lets it in.
+    case blocked
     /// Its Carrier speaks a protocol the app does not (`.carrierOlder`: update the server, `.appOlder`: update the app).
     case needsUpdate(ProtocolMatch)
     /// It is up, but its sessions service is not running.
@@ -24,6 +26,7 @@ public enum ServerStanding: Equatable, Sendable {
         case .connected(let version): self = .connected(version: version)
         case .unreachable: self = .notAnswering(since: since())
         case .refused: self = .needsToken
+        case .blocked: self = .blocked
         case .sessionsDown: self = .sessionsDown
         case .differentVersion(let match): self = .needsUpdate(match)
         }
@@ -38,7 +41,7 @@ public enum ServerStanding: Equatable, Sendable {
     public var needsAttention: Bool {
         switch self {
         case .checking, .connected: false
-        case .notAnswering, .needsToken, .needsUpdate, .sessionsDown: true
+        case .notAnswering, .needsToken, .blocked, .needsUpdate, .sessionsDown: true
         }
     }
 
@@ -52,6 +55,7 @@ public enum ServerStanding: Equatable, Sendable {
                 ago: agoWords(since: Int(since.timeIntervalSince1970 * 1000), now: Int(now.timeIntervalSince1970 * 1000), bundle: bundle, locale: locale), bundle: bundle, locale: locale)
         case .notAnswering(nil): Copy.phoneServerNotAnswering(bundle: bundle, locale: locale)
         case .needsToken: Copy.phoneServerNeedsToken(bundle: bundle, locale: locale)
+        case .blocked: Copy.phoneServerBlocked(bundle: bundle, locale: locale)
         case .needsUpdate(.appOlder): Copy.phoneServerAppNeedsUpdate(bundle: bundle, locale: locale)
         case .needsUpdate: Copy.phoneServerNeedsUpdate(bundle: bundle, locale: locale)
         case .sessionsDown: Copy.phoneServerSessionsDown(bundle: bundle, locale: locale)

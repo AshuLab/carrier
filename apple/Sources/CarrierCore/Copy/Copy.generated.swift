@@ -14593,12 +14593,284 @@ public enum Copy {
         String(localized: "serverGroupSSH", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverGroupToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverGroupToken", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serverGroupNetwork(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupNetwork", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverGroupCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverGroupCode", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serverMobileTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMobileTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMobileDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMobileDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMobileNeedsTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMobileNeedsTailscale", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverSSHTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverSSHTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverSSHDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverSSHDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverSSHSubtitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverSSHSubtitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesSubtitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesSubtitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesConnected(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesConnected \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesNow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesNowEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesNowEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesRecent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesBlocked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesBlocked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesUnknown", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDevicesUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDevicesUnreadable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceOwn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceOwn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceToken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceSince(how: String, ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceSince \(how) \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceSeen(how: String, ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceSeen \(how) \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceTunnel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceTunnel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceTunnelInfo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceTunnelInfo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceCannotConnect(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceCannotConnect", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceBlock(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceBlock", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDeviceAllow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDeviceAllow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverBlockTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverBlockTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverBlockMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverBlockMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverBlockMessageToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverBlockMessageToken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverBlockConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverBlockConfirm", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverTokenRenew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverTokenRenew", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverTokenRenewTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverTokenRenewTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverTokenRenewMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverTokenRenewMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverTokenRenewConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverTokenRenewConfirm", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapView(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapView", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapConnected(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapConnected \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapHosts(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapHosts \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapNobody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapNobody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapClosed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapClosed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapNoHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapNoHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapClientOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapClientOnly", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapMore(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapMore \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapBlocked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapBlocked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapSeen(ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapSeen \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapWorking(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapWorking \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapNeedsYou(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapNeedsYou \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapNeedsYouLegend(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapNeedsYouLegend", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapIdle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapIdle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFoot(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFoot", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapSaysIn(name: String, mac: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapSaysIn \(name) \(mac)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapSaysOut(mac: String, name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapSaysOut \(mac) \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapSaysBoth(name: String, mac: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapSaysBoth \(name) \(mac)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapSaysSeen(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapSaysSeen \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapSaysBlocked(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapSaysBlocked \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapSaysOutBlocked(mac: String, name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapSaysOutBlocked \(mac) \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactState(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactState", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactOthers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactOthers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactAllowed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactAllowed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactNotAllowed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactNotAllowed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactAddress(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactAddress", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapStop", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapLetIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapLetIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapOpenHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapOpenHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexDevicesKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexDevicesKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupToken", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverCodeTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17469,6 +17741,14 @@ public enum Copy {
         String(localized: "serversReachRefused", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serversReachBlocked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversReachBlocked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversHelpBlocked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversHelpBlocked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversReachOlder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversReachOlder", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19223,6 +19503,14 @@ public enum Copy {
 
     public static func phoneServerNeedsToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneServerNeedsToken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneServerBlocked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneServerBlocked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneBlockedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneBlockedDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneServerNeedsUpdate(bundle: Bundle? = nil, locale: Locale = .current) -> String {

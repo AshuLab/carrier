@@ -79,6 +79,14 @@ struct TailscaleMark: View {
     }
 }
 
+/// The number of a step at the left of its row, with a dot at its corner when the step has a state of its own.
+struct ServerStepTile: View {
+    let number: Int
+    var tone: ServerTone?
+
+    var body: some View { ShareTile(tone: tone) { Text(number, format: .number).scaledFont(15, weight: .semibold).foregroundStyle(.secondary) } }
+}
+
 /// The tile of a row of the Server page that has a mark of its own (Tailscale's), with a dot at the corner that says how it stands when it is known.
 struct ShareTile<Mark: View>: View {
     let tone: ServerTone?

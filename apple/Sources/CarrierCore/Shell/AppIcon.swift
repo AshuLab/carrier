@@ -102,6 +102,7 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case pauseFilled
     case pencil
     case percent
+    case phone
     case photo
     case pin
     case pinFilled

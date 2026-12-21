@@ -324,6 +324,24 @@ Takes: the same as `Sweep`; `tint`, `reduceMotion`, `looking`.
 States: drawn with `Sweep`.
 Use for: the AppKit view that holds the light, keeps its place in the cycle when the width changes and stops by the rings' rule. Not for: a view (that is `Sweep`).
 
+### FlowLines
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/FlowLines+macOS.swift` · Web: none
+Takes: `lines` (`FlowLine`), `pulse` (the rectangle rings leave from, optional), `pulseColor`.
+States: moving (two arrowheads travel along each line, one when there are more than ten); still (nothing is drawn: a hidden window, `Viewing`, Reduce Motion).
+Use for: the motion over a map of who connects to whom (Settings › Server › Network map). It draws only what moves; the view under it draws the lines and their tips, so the map reads the same while still. Not for: a line that does not move, or progress.
+
+### FlowLine
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/FlowLines+macOS.swift` · Web: part of `FlowLines`
+Takes: `path` (from who connects to who accepts), `color`.
+States: drawn with `FlowLines`.
+Use for: one line of `FlowLines`. Not for: a view.
+
+### FlowLinesView
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/FlowLines+macOS.swift` · Web: part of `FlowLines`
+Takes: the same as `FlowLines`; `reduceMotion`, `looking`.
+States: drawn with `FlowLines`.
+Use for: the AppKit view that holds the arrowheads and the rings and stops them by the rings' rule. It makes its layers again only when a path changes, never for a color. Not for: a view (that is `FlowLines`).
+
 ### GlowEdgeView
 Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge+macOS.swift` · Web: part of `<GlowEdge>`
 Takes: `tint`, `cornerRadius`, `waiting`; `reduceMotion`, `looking`.

@@ -73,7 +73,17 @@ func aServerOnAProtocolTheAppDoesNotSpeakShowsTheDifferentVersionState(protocolV
     #expect(await checkServer(url(old.url), token: "") == .differentVersion(.carrierOlder, nil))
 }
 
-@Test(arguments: [500, 503, 403])
+@Test func aServerThatBlockedThisDeviceIsToldAsSuchByItsInfoAndByItsSocket() async throws {
+    let kept = try RemoteHostServer(.status(403))
+    defer { kept.stop() }
+    #expect(await checkServer(url(kept.url), token: "t", timeout: 2) == .blocked)
+    let client = WebSocketTransport(url: url(kept.url).appendingPathComponent("sessions"), token: "t")
+    defer { client.close() }
+    var replies = client.messages.makeAsyncIterator()
+    await #expect(throws: ControlError.remote(.serverBlocked)) { _ = try await replies.next() }
+}
+
+@Test(arguments: [500, 503])
 func aServerThatAnswersAnotherStatusIsUpAndSaysWhich(status: Int) async throws {
     let other = try RemoteHostServer(.status(status))
     defer { other.stop() }

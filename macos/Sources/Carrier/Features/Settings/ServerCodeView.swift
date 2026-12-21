@@ -2,21 +2,23 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Server page's Server code group, while the server is on and a phone can reach it: the QR of the link that adds this server on an iPhone, the link with Copy, and the Include token switch (off by default,
-/// and off again when the page goes), which puts the token in both. A server that listens only on this Mac has no code, and the row says why. The link and its parts are `ServerCode`, the picture `serverCodeImage`
+/// The Mobile device screen of the Server page: the QR of the link that adds this server on a phone, the link with Copy, and the Include token switch (off by default, and off again when the screen goes), which
+/// puts the token in both. A server that listens only on this Mac has no code: the row says why, and how Tailscale stands is under it. The link and its parts are `ServerCode`, the picture `serverCodeImage`
 /// (both in CarrierCore, as the iPhone's onboarding reads them); the words are `Copy.serverCode*`.
-struct ServerCodeGroup: View {
+struct ServerCodeView: View {
     private let model = ServerShareModel.shared
-    private static let side: CGFloat = 132
+    private static let side: CGFloat = 176
 
     var body: some View {
-        if let status = model.status, status.running {
-            SettingsGroup(id: "code", title: Copy.serverGroupCode()) {
+        if let status = model.status {
+            SettingsGroup(id: "code", title: "") {
                 if let code = status.code, let id = status.serverId {
                     let link = ServerCode(url: "ws://" + code.address, id: id, token: model.codeToken).link
-                    SettingsTabRow(id: "code-qr", title: Copy.serverCodeTitle(), detail: Copy.serverCodeDetail(), first: true, wrapsDetail: true) {
+                    VStack(spacing: Tokens.Space.s12) {
                         QRCode(text: link, side: Self.side)
+                        Text(Copy.serverCodeDetail()).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
+                    .padding(.vertical, Tokens.Space.s16).frame(maxWidth: .infinity).settingsAnchored("code-qr")
                     SettingsTabRow(id: "code-link", title: Copy.serverCodeLinkTitle(), detail: link, mono: true, wrapsDetail: true) {
                         ShareCopyButton { link }
                     }
@@ -31,6 +33,7 @@ struct ServerCodeGroup: View {
                 }
             }
             .onDisappear { model.setIncludesToken(false) }
+            if status.code == nil { ServerTailscaleGroup() }
         }
     }
 }

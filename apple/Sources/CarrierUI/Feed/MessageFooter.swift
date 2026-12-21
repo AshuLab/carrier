@@ -21,11 +21,12 @@ public struct MessageFooterActions {
 }
 
 /// The line under a message: Copy, Reply and Fork, the time, and for an answer the model that wrote it (with its account's mark) and what the turn says of itself
-/// (how long, the tokens). It is always 24 pt tall and leaves each part's room whether it is drawn or not, so that showing it moves nothing; the parts
-/// that are not drawn are not built, and the ones that are fade in. `parts` says which are drawn (`messageFooterParts` decides it from the settings and the
-/// pointer), so the line keeps no state of its own and a hover evaluates it and not the message above it.
+/// (how long, the tokens). It is always 24 pt tall, so a line that comes into view or goes moves nothing around it, and its parts start at the edge (the left, or the
+/// right under the person's own message): a part that is not drawn leaves no gap and is not built, and the ones that are fade in. `parts` says which are drawn
+/// (`messageFooterParts` decides it from the settings and the pointer: the whole line, or none of it), so the line keeps no state of its own and a hover evaluates
+/// it and not the message above it.
 ///
-/// With VoiceOver on, the buttons stay built when they are not in view (a person who cannot hover has no other way to reach them).
+/// With VoiceOver on, the buttons stay built, unseen, when the line is not in view (a person who cannot hover has no other way to reach them).
 /// `trailing` is the line under the person's own message, which is at the right: the time comes in at the left of the buttons.
 /// The time is the caller's (`stamp`): it follows the General format of the app, which is the app's to read.
 public struct MessageFooter<Stamp: View>: View {
@@ -58,11 +59,11 @@ public struct MessageFooter<Stamp: View>: View {
     public var body: some View {
         HStack(spacing: Tokens.Space.s14) {
             if trailing {
-                // under the person's own message, at the right: the buttons keep the edge and the time comes in at their left, so showing it moves nothing
+                // under the person's own message, at the right: the buttons keep the edge and the time comes in at their left
                 if parts.contains(.time) { stamp.transition(.opacity) }
-                if let actions { controls(actions) }
+                if let actions, parts.contains(.buttons) || voiceOver { controls(actions) }
             } else {
-                if let actions { controls(actions) }
+                if let actions, parts.contains(.buttons) || voiceOver { controls(actions) }
                 if parts.contains(.time) { stamp.transition(.opacity) }
                 if parts.contains(.details), let facts { details(facts).transition(.opacity) }
             }
@@ -74,7 +75,7 @@ public struct MessageFooter<Stamp: View>: View {
 
     // MARK: controls
 
-    /// Each control is there when the buttons are in view, and its room is there when they are not.
+    /// Each control is there when the buttons are in view; with VoiceOver on it is also there, unseen, when they are not.
     @ViewBuilder private func controls(_ actions: MessageFooterActions) -> some View {
         let shown = parts.contains(.buttons)
         HStack(spacing: Tokens.Space.s14) {
@@ -89,8 +90,6 @@ public struct MessageFooter<Stamp: View>: View {
             control().transition(.opacity)
         } else if voiceOver {
             control().opacity(0)
-        } else {
-            Color.clear.frame(width: Self.controlSize.width, height: Self.controlSize.height).accessibilityHidden(true)
         }
     }
 

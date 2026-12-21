@@ -9,17 +9,17 @@ struct ComponentMessageFooterVariants: View {
     private let all: MessageFooterParts = [.buttons, .time, .details]
 
     var body: some View {
-        ComponentSection("1 · parts — .buttons | .time | .details (the line is in view whole or not; the room of the buttons is kept, so showing it moves nothing)") {
-            let cases: [(String, MessageFooterParts)] = [("[]", []), (".time", .time), (".buttons, .details", [.buttons, .details]), (".buttons, .time, .details", all)]
-            ForEach(cases, id: \.0) { code, parts in
-                ComponentSample("parts: \(code)") { footer(parts) }
-            }
+        ComponentSection("1 · parts — .buttons | .time | .details: the line is in view whole or not at all, and starts at the edge") {
+            ComponentSample("parts: [] — not in view: nothing is drawn, nothing is left of it") { footer([]) }
+            ComponentSample("parts: .buttons, .time, .details — in view") { footer(all) }
+            ComponentSample("parts: .buttons, .details — in view, Message time off") { footer([.buttons, .details]) }
+            ComponentSample("parts: .line — what a turn leaves with no answer (details only)") { footer(.line, actions: false) }
         }
         ComponentSection("2 · numbers — .context | .read | .none, and showsDuration") {
             ForEach(FooterNumbers.allCases, id: \.self) { numbers in
-                ComponentSample("numbers: .\(numbers.rawValue)") { footer(.details, numbers: numbers) }
+                ComponentSample("numbers: .\(numbers.rawValue)") { footer(.line, numbers: numbers, actions: false) }
             }
-            ComponentSample("numbers: .context, showsDuration: false") { footer(.details, duration: false) }
+            ComponentSample("numbers: .context, showsDuration: false") { footer(.line, duration: false, actions: false) }
         }
         ComponentSection("3 · actions — what is offered is drawn") {
             ComponentSample("copy, copyPlain, reply, fork") { footer(all) }
@@ -29,9 +29,8 @@ struct ComponentMessageFooterVariants: View {
                 footer([.buttons, .time], facts: false, actions: MessageFooterActions(copy: {}, reply: {}), trailing: true)
             }
         }
-        ComponentSection("4 · the line of a turn with no answer — parts: .line, no actions") {
-            ComponentSample("MessageFooter(parts: .line, facts:)") { footer(.line, actions: false) }
-            ComponentSample("facts: nil") { footer(.line, facts: false, actions: false) }
+        ComponentSection("4 · nothing to say") {
+            ComponentSample("facts: nil, .line — the line of a turn with no numbers draws nothing") { footer(.line, facts: false, actions: false) }
         }
     }
 

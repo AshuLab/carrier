@@ -4,7 +4,7 @@ import Testing
 @testable import CarrierCore
 @testable import Carrier
 
-// What the line under a message draws for each set of parts, and that showing a part moves nothing. Which parts there are is decided in CarrierCore (`MessageFooterTests`).
+// What the line under a message draws for each set of parts, and that a line that comes into view moves nothing. Which parts there are is decided in CarrierCore (`MessageFooterTests`).
 @MainActor @Suite struct MessageFooterRenderTests {
     private let facts = MessageFooterFacts(TurnSummary(model: "claude-sonnet-5-5", duration: "26s", output: 2_104, contextTokens: 234_712))
 
@@ -28,7 +28,7 @@ import Testing
     }
 
     @Test func showingThePartsMovesNothing() {
-        // the line is 24 pt tall with any parts, and the buttons keep their room when they are not drawn
+        // the line is 24 pt tall with any parts, so it comes into view and goes with nothing around it moving
         for parts in [MessageFooterParts([]), .time, .buttons, .details, [.buttons, .time, .details]] { #expect(size(parts).height == 24) }
         #expect(size([]).height == size([.buttons, .time, .details]).height)
     }
@@ -55,8 +55,12 @@ import Testing
         #expect(try ink(trailing: true, parts: .buttons).upperBound > 520)
         // with the time in view the buttons stay where they were
         #expect(try ink(trailing: true, parts: [.buttons, .time]).upperBound == ink(trailing: true, parts: .buttons).upperBound)
+        // what is drawn starts at the edge: a part that is not drawn leaves no gap before the ones that are
+        #expect(try ink(trailing: false, parts: .details).lowerBound < 20)
+        #expect(try ink(trailing: false, parts: .time).lowerBound < 5)
         // the chip and the numbers are one group: no more than a gap's width between them
         #expect(try ink(trailing: false, parts: .details).upperBound < 300)
     }
 }
+
 

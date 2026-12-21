@@ -14597,6 +14597,26 @@ public enum Copy {
         String(localized: "serverGroupNetwork", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverGroupTunnel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupTunnel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupTest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupTest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupMap(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupMap", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupTools(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupTools", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverMobileTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverMobileTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14819,6 +14839,10 @@ public enum Copy {
 
     public static func serverMapSaysOutBlocked(mac: String, name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverMapSaysOutBlocked \(mac) \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverMapFactAccess(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverMapFactAccess", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverMapFactIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {

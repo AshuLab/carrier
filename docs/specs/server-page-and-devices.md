@@ -21,8 +21,8 @@ Devices lists who is connected now, who was seen in the last seven days and who 
 A phone drops its connection when its app goes to the background, so without the recent ones it would come and go all the time.
 
 The network map draws this Mac in the middle, who uses it at the left and the servers it uses at the right.
-An arrow goes from who connects to who accepts, with one color for each direction, because access is one way: the one at the start sees and drives the sessions of the other, and not the reverse.
-A machine that does both is drawn once, with two arrows; it is recognised by its Tailscale name, so not through an SSH tunnel.
+A line with dots moving along it goes from who connects to who accepts, with one color for each direction, because access is one way: the one at the start sees and drives the sessions of the other, and not the reverse.
+A machine that does both is drawn once, with two lines; it is recognised by its Tailscale name, so not through an SSH tunnel.
 A server shows its color and icon of the sidebar and what goes on in it ("2 working · 1 needs you").
 Motion runs only while the window is seen and Reduce Motion is off.
 The map never says what other machines do among themselves, since this Mac cannot know.

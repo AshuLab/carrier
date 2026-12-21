@@ -4,7 +4,7 @@ import CarrierCore
 import QuartzCore
 import SwiftUI
 
-/// A way something travels along: small arrowheads go from its start to its end.
+/// A way something travels along: small dots go from its start to its end.
 public struct FlowLine {
     let path: CGPath
     let color: Color
@@ -12,7 +12,7 @@ public struct FlowLine {
     public init(path: CGPath, color: Color) { (self.path, self.color) = (path, color) }
 }
 
-/// The motion of a map of who connects to whom: arrowheads that travel along each line, from who connects to who accepts, and rings that leave `pulse` (the machine in the middle).
+/// The motion of a map of who connects to whom: dots that travel along each line, from who connects to who accepts, and rings that leave `pulse` (the machine in the middle).
 /// It draws only what moves: the lines themselves are the view's under it, and still (a hidden window, Reduce Motion) this shows nothing. Core Animation layers, so nothing in the app ticks.
 public struct FlowLines: View {
     let lines: [FlowLine]
@@ -51,26 +51,26 @@ private struct FlowLayer: NSViewRepresentable {
 
 final class FlowLinesView: LoopHostView {
     private static let period: CFTimeInterval = 2.2
-    /// Past this many lines each carries one arrowhead and not two.
+    /// Past this many lines each carries one dot and not two.
     private static let crowded = 10
     private var lines: [FlowLine] = []
     private var pulse: CGRect?
     private var pulseColor = Color.accentColor
-    private var ships: [(layer: CAShapeLayer, line: FlowLine, place: Int, delay: CFTimeInterval)] = []
+    private var dots: [(layer: CAShapeLayer, line: FlowLine, place: Int, delay: CFTimeInterval)] = []
     private var ring: CALayer?
     private var drawnHeight: CGFloat = -1
 
     /// How many times the layers were made, for the test.
     private(set) var builds = 0
-    /// How many arrowheads travel now, for the test.
-    var travelling: Int { ships.filter { $0.layer.animation(forKey: "travel") != nil }.count }
+    /// How many dots travel now, for the test.
+    var travelling: Int { dots.filter { $0.layer.animation(forKey: "travel") != nil }.count }
 
     func show(lines: [FlowLine], pulse: CGRect?, pulseColor: Color) {
         // by the paths and never by the colours: a colour of the tokens is made anew each time it is read and equals no other, and layers made again on every update make SwiftUI update again, without end
         let same = lines.map(\.path) == self.lines.map(\.path) && pulse == self.pulse
         (self.lines, self.pulse, self.pulseColor) = (lines, pulse, pulseColor)
         guard same else { return rebuild() }
-        for (index, ship) in ships.enumerated() { ships[index].line = lines[ship.place] }
+        for (index, dot) in dots.enumerated() { dots[index].line = lines[dot.place] }
         resolveColors()
     }
 
@@ -86,19 +86,16 @@ final class FlowLinesView: LoopHostView {
         drawnHeight = bounds.height
         builds += 1
         withoutLayerActions {
-            ships.forEach { $0.layer.removeFromSuperlayer() }
+            dots.forEach { $0.layer.removeFromSuperlayer() }
             ring?.removeFromSuperlayer()
             ring = nil
-            ships = lines.enumerated().flatMap { place, line in
+            dots = lines.enumerated().flatMap { place, line in
                 (lines.count > Self.crowded ? [0] : [0, Self.period / 2]).map { delay in
-                    let ship = CAShapeLayer()
-                    let shape = CGMutablePath()
-                    shape.addLines(between: [CGPoint(x: -5, y: -4), CGPoint(x: 4, y: 0), CGPoint(x: -5, y: 4), CGPoint(x: -2, y: 0)])
-                    shape.closeSubpath()
-                    ship.path = shape
-                    ship.isHidden = true
-                    layer?.addSublayer(ship)
-                    return (ship, line, place, delay)
+                    let dot = CAShapeLayer()
+                    dot.path = CGPath(ellipseIn: CGRect(x: -3.5, y: -3.5, width: 7, height: 7), transform: nil)
+                    dot.isHidden = true
+                    layer?.addSublayer(dot)
+                    return (dot, line, place, delay)
                 }
             }
             if let pulse {
@@ -118,9 +115,9 @@ final class FlowLinesView: LoopHostView {
     override func resolveColors() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             withoutLayerActions {
-                for ship in ships {
-                    let color = NSColor(ship.line.color).cgColor
-                    if ship.layer.fillColor != color { ship.layer.fillColor = color }
+                for dot in dots {
+                    let color = NSColor(dot.line.color).cgColor
+                    if dot.layer.fillColor != color { dot.layer.fillColor = color }
                 }
                 let color = NSColor(pulseColor).cgColor
                 if let ring, ring.borderColor != color { ring.borderColor = color }
@@ -129,9 +126,9 @@ final class FlowLinesView: LoopHostView {
     }
 
     override func setRunning(_ on: Bool) {
-        for ship in ships {
-            withoutLayerActions { ship.layer.isHidden = on == false }
-            ship.layer.loop(travel(ship.line, delay: ship.delay), key: "travel", on)
+        for dot in dots {
+            withoutLayerActions { dot.layer.isHidden = on == false }
+            dot.layer.loop(travel(dot.line, delay: dot.delay), key: "travel", on)
         }
         ring?.loop(spread(), key: "spread", on)
     }
@@ -141,10 +138,14 @@ final class FlowLinesView: LoopHostView {
         let along = CAKeyframeAnimation(keyPath: "position")
         along.path = line.path.copy(using: &flip)
         along.calculationMode = .paced
-        along.rotationMode = .rotateAuto
-        along.duration = Self.period
-        along.timeOffset = delay
-        return along
+        // it comes out of the start and goes into the end, so it is never seen to jump back
+        let size = CAKeyframeAnimation(keyPath: "transform.scale")
+        (size.values, size.keyTimes) = ([0.2, 1, 1, 0.2], [0, 0.12, 0.88, 1])
+        let both = CAAnimationGroup()
+        both.animations = [along, size]
+        both.duration = Self.period
+        both.timeOffset = delay
+        return both
     }
 
     private func spread() -> CAAnimation {

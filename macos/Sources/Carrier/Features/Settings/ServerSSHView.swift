@@ -16,7 +16,7 @@ struct ServerSSHView: View {
         if let status = model.status, status.running, let listen = status.listen {
             let hosts = serverShareSSHHosts(localName: ProcessInfo.processInfo.hostName, lanAddress: lanIPv4Address(), tailnetName: status.tailscale.state == "Running" ? status.tailscale.dnsName : nil)
             let chosen = hosts.contains(host ?? "") ? host ?? "" : hosts.first ?? ""
-            SettingsGroup(id: "ssh", title: "") {
+            SettingsGroup(id: "ssh", title: Copy.serverGroupTunnel()) {
                 remoteLogin
                 if chosen.isEmpty == false {
                     let line = serverShareSSHCommand(user: NSUserName(), host: chosen, listen: listen)
@@ -37,9 +37,10 @@ struct ServerSSHView: View {
                 }
                 ServerTokenRow(step: 4)
             }
-            SettingsGroup(title: "") {
+            SettingsGroup(id: "ssh-check", title: Copy.serverGroupTest()) {
                 SettingsTabRow(
                     id: "ssh-test", title: Copy.serverShareTestTitle(), detail: serverShareTestCommand(token: "•••••"), first: true, mono: true, wrapsDetail: true,
+                    leading: AnyView(ShareTile(tone: nil) { Glyph(.terminal, size: 18).foregroundStyle(.secondary) }),
                     titleAccessory: AnyView(InfoTip(text: Copy.serverShareTestInfo()))
                 ) {
                     ShareCopyButton { model.tokenForCopy().map { serverShareTestCommand(token: $0) } }

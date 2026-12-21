@@ -2,8 +2,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Network map screen of the Server page: this Mac in the middle, who uses it at the left, what it uses at the right and the machines that do both under it. An arrow goes from who connects to who
-/// accepts, in one colour for each direction, since access is one way. A machine opens what is known of it under the map. What goes where is `NetworkMap` and `NetworkMapLayout` (CarrierCore).
+/// The Network map screen of the Server page: this Mac in the middle, who uses it at the left, what it uses at the right and the machines that do both under it. A line goes from who connects (a ring) to who
+/// accepts (a dot), in one colour for each direction, since access is one way. A machine opens what is known of it under the map. What goes where is `NetworkMap` and `NetworkMapLayout` (CarrierCore).
 struct NetworkMapView: View {
     let go: (SettingsPlace) -> Void
     @Environment(\.pieceTheme) private var theme
@@ -23,11 +23,10 @@ struct NetworkMapView: View {
     var body: some View {
         let map = Self.map(share.status, colors: hostColors(colors))
         let machine = map.machines.first { $0.id == chosen }
-        SettingsGroup(title: "") {
+        SettingsGroup(title: Copy.serverGroupMap(), footer: Copy.serverMapFoot()) {
             VStack(spacing: Tokens.Space.s14) {
                 drawing(map, NetworkMapLayout(map, width: width), chosen: machine)
                 legend
-                Text(Copy.serverMapFoot()).scaledFont(11).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             .padding(.vertical, Tokens.Space.s8)
             .frame(maxWidth: .infinity)
@@ -143,24 +142,19 @@ struct NetworkMapView: View {
         context.opacity = dimmed ? 0.2 : line.link.flows ? 0.85 : 0.7
         context.stroke(Path(line.path), with: .color(color(line.link)), style: Self.stroke(line.link))
         switch line.link {
-        case .blocked:
-            let (at, arm) = (line.middle, CGFloat(4))
-            var cross = Path()
-            cross.move(to: CGPoint(x: at.x - arm, y: at.y - arm))
-            cross.addLine(to: CGPoint(x: at.x + arm, y: at.y + arm))
-            cross.move(to: CGPoint(x: at.x + arm, y: at.y - arm))
-            cross.addLine(to: CGPoint(x: at.x - arm, y: at.y + arm))
-            context.stroke(cross, with: .color(bad), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-        case .seen: break
+        case .blocked, .seen: break
         default:
-            // the tip, turned the way the line arrives
-            let angle = atan2(line.to.y - line.bend2.y, line.to.x - line.bend2.x)
-            var tip = Path()
-            tip.addLines([CGPoint(x: 1, y: 0), CGPoint(x: -7, y: -4.5), CGPoint(x: -7, y: 4.5)])
-            tip.closeSubpath()
-            context.fill(tip.applying(CGAffineTransform(translationX: line.to.x, y: line.to.y).rotated(by: angle)), with: .color(color(line.link)))
+            // an empty ring where it starts and a full dot where it ends, so the way it goes is read with no motion too
+            let start = Self.circle(line.from, radius: 3)
+            var hole = context
+            (hole.blendMode, hole.opacity) = (.clear, 1)
+            hole.fill(start, with: .color(.black))
+            context.stroke(start, with: .color(color(line.link)), lineWidth: 1.5)
+            context.fill(Self.circle(line.to, radius: 4), with: .color(color(line.link)))
         }
     }
+
+    private static func circle(_ at: CGPoint, radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2)) }
 
     // MARK: - Under it
 
@@ -257,7 +251,7 @@ private struct NetworkMachineFacts: View {
 
     var body: some View {
         SettingsGroup(title: machine.title()) {
-            Text(machine.sentence(mac: mac)).scaledFont(12).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            SettingsTabRow(title: Copy.serverMapFactAccess(), detail: machine.sentence(mac: mac), first: true, wrapsDetail: true) {}
             if let device = machine.device {
                 NetworkFact(title: Copy.serverMapFactIn(), value: (device.isTunnel ? "" : "Tailscale · ") + device.detail())
                 if device.isTunnel {

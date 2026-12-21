@@ -67246,6 +67246,40 @@
         }
       }
     },
+    "serverGroupCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR"
+          }
+        }
+      }
+    },
+    "serverGroupMap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who connects to whom"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién se conecta con quién"
+          }
+        }
+      }
+    },
     "serverGroupNetwork": {
       "extractionState": "manual",
       "localizations": {
@@ -67348,6 +67382,23 @@
         }
       }
     },
+    "serverGroupTest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba"
+          }
+        }
+      }
+    },
     "serverGroupToken": {
       "extractionState": "manual",
       "localizations": {
@@ -67361,6 +67412,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token de acceso"
+          }
+        }
+      }
+    },
+    "serverGroupTools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas"
+          }
+        }
+      }
+    },
+    "serverGroupTunnel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up the tunnel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar el túnel"
           }
         }
       }
@@ -67485,6 +67570,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "serverMapFactAccess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso"
           }
         }
       }
@@ -67631,13 +67733,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An arrow points to who accepts. Access does not go back the same way."
+            "value": "The dots go from who connects (○) to who accepts (●). Access does not go back the same way."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La flecha apunta a quien acepta. El acceso no vuelve por el mismo camino."
+            "value": "Los puntos van de quien se conecta (○) a quien acepta (●). El acceso no vuelve por el mismo camino."
           }
         }
       }

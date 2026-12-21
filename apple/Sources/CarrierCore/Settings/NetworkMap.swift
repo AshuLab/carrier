@@ -66,7 +66,7 @@ public struct NetworkMachine: Equatable, Identifiable, Sendable {
         return Copy.serverMapSeen(ago: ago(device.lastSeenAt, now, bundle, locale), bundle: bundle, locale: locale)
     }
 
-    /// Who sees and drives whose sessions, in plain words: access is one way, and an arrow alone does not say it.
+    /// Who sees and drives whose sessions, in plain words: access is one way, and a line alone does not say it.
     public func sentence(mac: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         let name = title(bundle: bundle, locale: locale)
         guard host != nil else {
@@ -168,9 +168,6 @@ public struct NetworkLine: Equatable, Sendable {
         path.addCurve(to: to, control1: bend1, control2: bend2)
         return path
     }
-
-    /// The point halfway, where a line that lets nobody through has its cross.
-    public var middle: CGPoint { CGPoint(x: (from.x + 3 * bend1.x + 3 * bend2.x + to.x) / 8, y: (from.y + 3 * bend1.y + 3 * bend2.y + to.y) / 8) }
 }
 
 /// Where everything goes in a map `width` points wide.

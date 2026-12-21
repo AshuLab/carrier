@@ -10,7 +10,7 @@ struct ShareCopyButton: View {
 
     var body: some View {
         Button { copy() } label: { Text(copied ? Copy.serverShareCopied() : Copy.serverShareCopy()) }
-            .buttonStyle(CarrierButtonStyle())
+            .buttonStyle(CarrierButtonStyle()).fixedSize() // a long value beside it never squeezes the word
     }
 
     private func copy() {

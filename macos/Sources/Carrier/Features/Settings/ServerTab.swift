@@ -61,10 +61,10 @@ struct ServerTabView: View {
                     }
                 }
                 network
-                SettingsGroup(id: "programs", title: "") {
+                SettingsGroup(id: "programs", title: Copy.serverGroupTools()) {
                     NavigationRow(
                         id: "programs", title: Copy.engineGroupPrograms(), detail: summary.detail,
-                        leading: OnboardingTile { Glyph(.terminal, size: 15) }, first: true,
+                        leading: ShareTile(tone: nil) { Glyph(.terminal, size: 18).foregroundStyle(.secondary) }, first: true,
                         action: { open(.programs) }
                     ) {
                         Badge(summary.needsAttention ? Copy.serverProgramsNeedsAttention() : Copy.onboardingToolState(which: .ready),

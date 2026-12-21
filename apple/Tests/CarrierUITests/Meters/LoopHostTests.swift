@@ -31,7 +31,7 @@ import Testing
     #expect(view.turning && view.breathing == false)
 }
 
-@MainActor @Test func theArrowheadsOfAMapTravelOnlyWhileItIsSeen() {
+@MainActor @Test func theDotsOfAMapTravelOnlyWhileItIsSeen() {
     let view = FlowLinesView()
     view.frame = NSRect(x: 0, y: 0, width: 200, height: 60)
     let path = CGMutablePath()

@@ -11,7 +11,7 @@ struct ServerCodeView: View {
 
     var body: some View {
         if let status = model.status {
-            SettingsGroup(id: "code", title: "") {
+            SettingsGroup(id: "code", title: Copy.serverGroupCode()) {
                 if let code = status.code, let id = status.serverId {
                     let link = ServerCode(url: "ws://" + code.address, id: id, token: model.codeToken).link
                     VStack(spacing: Tokens.Space.s12) {
@@ -19,11 +19,11 @@ struct ServerCodeView: View {
                         Text(Copy.serverCodeDetail()).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     .padding(.vertical, Tokens.Space.s16).frame(maxWidth: .infinity).settingsAnchored("code-qr")
-                    SettingsTabRow(id: "code-link", title: Copy.serverCodeLinkTitle(), detail: link, mono: true, wrapsDetail: true) {
+                    SettingsTabRow(id: "code-link", title: Copy.serverCodeLinkTitle(), detail: link, mono: true, wrapsDetail: true, leading: tile(.link)) {
                         ShareCopyButton { link }
                     }
                     SettingsTabRow(
-                        id: "code-token", title: Copy.serverCodeTokenTitle(), detail: Copy.serverCodeTokenDetail(), wrapsDetail: true
+                        id: "code-token", title: Copy.serverCodeTokenTitle(), detail: Copy.serverCodeTokenDetail(), wrapsDetail: true, leading: tile(.lock)
                     ) {
                         Toggle(Copy.serverCodeTokenTitle(), isOn: Binding(get: { model.codeToken != nil }, set: { model.setIncludesToken($0) }))
                             .labelsHidden().toggleStyle(.switch)
@@ -36,6 +36,8 @@ struct ServerCodeView: View {
             if status.code == nil { ServerTailscaleGroup() }
         }
     }
+
+    private func tile(_ icon: AppIcon) -> AnyView { AnyView(ShareTile(tone: nil) { Glyph(icon, size: 18).foregroundStyle(.secondary) }) }
 }
 
 /// A QR drawn as a sharp picture at `side` points on a white tile, whatever the appearance: a scanner reads dark on light.

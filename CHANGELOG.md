@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Settings › Server lists the devices that use this Mac and the ones seen in the last seven days, with Block, Allow and a Regenerate for the access token.
   A blocked device's app, on the Mac and on the iPhone, says "This server blocked this device" instead of asking for a token.
-- A network map in Settings › Server shows who uses this Mac and which servers this Mac uses, with an arrow for each direction of access.
+- A network map in Settings › Server shows who uses this Mac and which servers this Mac uses, with a line for each direction of access.
 - `carrier server status` lists the devices that use the server of this Mac and the ones seen in the last seven days, `carrier server block <device>` and `allow <device>` keep one out or let it back, and `carrier server new-token` replaces the access token.
 
 ### Changed

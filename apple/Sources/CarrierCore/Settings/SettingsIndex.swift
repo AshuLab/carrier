@@ -304,12 +304,13 @@ struct IndexBuilder {
                 ])
                 + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
                 + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter"), ("mobile", "serverMobileTitle", "serverMobileDetail")])
-                + page(.server, "code", "serverMobileTitle", [("code-qr", "serverCodeTitle", "serverCodeDetail"), ("code-link", "serverCodeLinkTitle", ""), ("code-token", "serverCodeTokenTitle", "serverCodeTokenDetail")], path: ["mobile"])
+                + page(.server, "code", "serverGroupCode", [("code-qr", "serverCodeTitle", "serverCodeDetail"), ("code-link", "serverCodeLinkTitle", ""), ("code-token", "serverCodeTokenTitle", "serverCodeTokenDetail")], path: ["mobile"])
                 + page(.server, "without-tailscale", "serverGroupSSH", [("over-ssh", "serverSSHTitle", "serverSSHDetail")])
-                + page(.server, "ssh", "serverSSHTitle", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")], path: ["ssh"])
+                + page(.server, "ssh", "serverGroupTunnel", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail")], path: ["ssh"])
+                + page(.server, "ssh-check", "serverGroupTest", [("ssh-test", "serverShareTestTitle", "serverShareTestInfo")], path: ["ssh"])
                 + page(.server, "network", "serverGroupNetwork", [("devices", "serverDevicesTitle", "serverDevicesSubtitle"), ("map", "serverMapView", "serverMapFoot")], keywords: ["devices": "settingsIndexDevicesKeywords"])
                 + page(.server, "token", "serverGroupToken", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")], path: ["devices"])
-                + page(.server, "programs", "engineGroupPrograms", [("programs", "engineGroupPrograms", "settingsIndexProgramsDetail")])
+                + page(.server, "programs", "serverGroupTools", [("programs", "engineGroupPrograms", "settingsIndexProgramsDetail")])
                 + page(.server, "programs", "engineGroupPrograms", [
                     ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"),
                     ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"),

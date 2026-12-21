@@ -94,7 +94,7 @@ private struct RefusingTokens: TokenStore {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
     #expect(entries.map(\.anchor) == [
         "server", "server.status.server", "server.startup.serverStartOnOpen", "server.startup.startup-switch", "server.share.share-switch",
-        "server.tailscale.tailscale-state", "server.tailscale.mobile", "server.code.code-qr", "server.code.code-link", "server.code.code-token", "server.without-tailscale.over-ssh", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test",
+        "server.tailscale.tailscale-state", "server.tailscale.mobile", "server.code.code-qr", "server.code.code-link", "server.code.code-token", "server.without-tailscale.over-ssh", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh-check.ssh-test",
         "server.network.devices", "server.network.map", "server.token.token-value", "server.programs", "server.programs.carrier", "server.programs.node", "server.programs.git", "server.programs.gh",
         "server.environment.path",
     ])

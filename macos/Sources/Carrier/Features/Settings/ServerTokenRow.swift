@@ -15,7 +15,7 @@ struct ServerTokenRow: View {
 
     var body: some View {
         SettingsTabRow(
-            id: "token-value", title: Copy.serverShareTokenTitle(), detail: "", first: first, problem: renews ? model.tokenFailure : nil, leading: step.map { AnyView(ServerStepTile(number: $0)) },
+            id: "token-value", title: Copy.serverShareTokenTitle(), detail: "", first: first, problem: renews ? model.tokenFailure : nil, leading: step.map { AnyView(ServerStepTile(number: $0)) } ?? AnyView(ShareTile(tone: nil) { Glyph(.lock, size: 18).foregroundStyle(.secondary) }),
             titleAccessory: AnyView(InfoTip(text: Copy.serverShareTokenDetail()))
         ) {
             HStack(spacing: Tokens.Space.s8) {

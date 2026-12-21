@@ -13,13 +13,13 @@ public enum ServerCheck: Equatable, Sendable {
     case answered(ServerInfo)
     /// It answered 401: it wants a token (or the one sent is wrong, which the caller knows).
     case needsToken
-    /// It answered 403: the person blocked this device there (docs/adr/server/0109). A browser gets it too, and the app never is one.
+    /// It answered 403 and said why: the person blocked this device there (docs/adr/server/0109). Any other 403 is an `unexpectedStatus`.
     case blocked
     /// Nothing answered, or what answered is not a Carrier server: "Is Tailscale on?".
     case noAnswer
     /// It answered with a protocol the app does not speak: `match` says which side to update. `info` is nil for a server too old to have `/info`.
     case differentVersion(ProtocolMatch, ServerInfo?)
-    /// Something answered, but not with its identity or a request for a token: the HTTP status it gave (503, 500…). It is up, so it is not "Is Tailscale on?".
+    /// Something answered, but not with its identity or a request for a token: the HTTP status it gave (403 of a proxy, 503, 500…). It is up, so it is not "Is Tailscale on?".
     case unexpectedStatus(Int)
 }
 
@@ -35,17 +35,22 @@ public func checkServer(_ base: URL, token: String, timeout: TimeInterval = 5) a
     // a session of its own, as the WebSocket's: no cookies, no cache, released at the end
     let session = URLSession(configuration: .ephemeral)
     defer { session.finishTasksAndInvalidate() }
-    guard let (body, response) = try? await session.data(for: request), let status = (response as? HTTPURLResponse)?.statusCode else { return .noAnswer }
-    switch status {
+    guard let (body, response) = try? await session.data(for: request), let answer = response as? HTTPURLResponse else { return .noAnswer }
+    switch answer.statusCode {
     case 200:
         guard let info = ServerInfo(body) else { return .noAnswer }
         let match = protocolMatch(info.protocolVersion)
         return match == .match ? .answered(info) : .differentVersion(match, info)
     case 401: return .needsToken
-    case 403: return .blocked
+    case 403 where answer.saysBlocked: return .blocked
     case 404: return .differentVersion(.carrierOlder, nil)
-    default: return .unexpectedStatus(status)
+    default: return .unexpectedStatus(answer.statusCode)
     }
+}
+
+extension HTTPURLResponse {
+    /// The server's own 403 to a device the person blocked, and not a proxy's in the middle (docs/adr/server/0109).
+    var saysBlocked: Bool { value(forHTTPHeaderField: "X-Carrier-Refusal") == "blocked" }
 }
 
 extension ServerInfo {

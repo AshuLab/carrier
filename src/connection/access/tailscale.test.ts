@@ -106,3 +106,13 @@ test('a device Tailscale does not know goes by its address and is not an own one
   expect(await lookup('::ffff:100.102.50.69')).toEqual({ id: '100.102.50.69', name: '100.102.50.69', dnsName: null, address: '100.102.50.69', os: null, own: false });
   expect(await lookup('127.0.0.1')).toBeUndefined();
 });
+
+test('connections that arrive together from one address ask Tailscale once', async () => {
+  let asked = 0;
+  const lookup = deviceLookup({ whois: async () => { asked += 1; return undefined; }, selfUser: async () => 7, own: () => [] });
+  const devices = await Promise.all(['100.102.50.69', '100.102.50.69', '::ffff:100.102.50.69'].map(lookup));
+  expect(asked).toBe(1);
+  expect(devices.map((device) => device?.id)).toEqual(['100.102.50.69', '100.102.50.69', '100.102.50.69']);
+  await lookup('100.102.50.70');
+  expect(asked).toBe(2);
+});

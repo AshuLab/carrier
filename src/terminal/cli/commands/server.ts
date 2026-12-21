@@ -5,8 +5,9 @@ import { sessionsPlacesOf, sessionsSocketIn, controlSocketIn, enginePlacesOf, se
 import { version } from '../../../protocol/version.ts';
 import { defaultListen, type ListenAddress } from '../../../connection/access/address.ts';
 import { resolveListen } from '../../../connection/access/listen.ts';
-import { deviceLog, isBlockedDevice, readBlocked, type BlockedDevice } from '../../../connection/access/devices.ts';
-import { serverId, serverToken } from '../../../connection/access/identity.ts';
+import { accessFiles } from '../../../connection/access/access-files.ts';
+import { deviceLog, isBlockedDevice } from '../../../connection/access/devices.ts';
+import { serverId } from '../../../connection/access/identity.ts';
 import { deviceLookup } from '../../../connection/access/tailscale.ts';
 import { removeServerState, writeServerState } from '../../../connection/access/state.ts';
 import { startGateway } from '../../../connection/remote/gateway.ts';
@@ -35,46 +36,36 @@ export async function serverCommand(folder: string, flags: Flags) {
   }
   const tokenFile = serverTokenPathOf(folder);
   const idFile = serverIdPathOf(folder);
-  let token: string;
+  const log = createScopedLogger('server');
   let id: string;
-  let blocked: BlockedDevice[];
-  const blockedFile = serverBlockedPathOf(folder);
+  let access: ReturnType<typeof accessFiles>;
   try {
     mkdirSync(dirname(serverLogPathOf(folder)), { recursive: true, mode: 0o700 });
-    token = serverToken(tokenFile);
     id = serverId(idFile);
-    blocked = readBlocked(blockedFile);
+    access = accessFiles({ blockedFile: serverBlockedPathOf(folder), tokenFile, failed: (why) => log.error(`the access files cannot be read, so the last ones hold: ${why}`) });
   } catch (error) {
     throw new CliError(1, error instanceof Error ? error.message : String(error));
   }
   installFileLogging(serverLogPathOf(folder), LogLevel.INFO);
-  const log = createScopedLogger('server');
   const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state) };
   const devices = deviceLog(serverDevicesPathOf(folder), { failed: (error) => log.warn('the list of devices could not be written', error) });
   let gateway: Awaited<ReturnType<typeof startGateway>>;
   try {
     gateway = await startGateway({
-      address, token: () => token, serverId: id, version, sockets, device: deviceLookup(), blocked: (device) => isBlockedDevice(blocked, device), connected: devices.connected,
+      address, token: access.token, serverId: id, version, sockets, device: deviceLookup(), blocked: (device) => isBlockedDevice(access.blocked(), device), connected: devices.connected,
       start: { sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })) },
     });
   } catch (error) {
     log.error('the front door could not open', error);
     throw new CliError(1, `could not listen on ${address.host}:${address.port}: ${error instanceof Error ? error.message : String(error)}`);
   }
+  devices.start();
   log.info(`front door open on ${address.host}:${gateway.port}, server ${id}`);
   const statePath = serverStatePathOf(folder);
   writeServerState(statePath, { pid: process.pid, host: address.host, port: gateway.port, startedAt: Date.now(), serverId: id, version });
   // `carrier server block|allow|new-token` write the files and this reads them again: nothing on the network can ask for it (ADR 0109)
-  let unreadable = '';
   setInterval(() => {
-    try {
-      [blocked, token] = [readBlocked(blockedFile), serverToken(tokenFile)];
-      unreadable = '';
-    } catch (error) {
-      const why = error instanceof Error ? error.message : String(error);
-      if (why !== unreadable) log.error(`the access files cannot be read, so the last ones hold: ${why}`); // once, not each second
-      unreadable = why;
-    }
+    access.reread();
     gateway.recheck();
   }, REREAD_MS).unref();
   let closing = false;

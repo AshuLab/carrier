@@ -36,6 +36,7 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 - `address.ts`: `--listen`: loopback or Tailscale (100.64.0.0/10) only.
 - `listen.ts` (`--listen tailscale` waits for Tailscale and resolves to its address) and `launchd.ts` (the login job of `carrier server install`: `RunAtLoad`, `KeepAlive` only after a crash, so `server stop` stays stopped; it can say where the job listens and which process launchd runs for it).
 - `identity.ts`: the token and the server id, created once, mode 0600; a file that holds something else is an error, never overwritten, except by `renewServerToken`, on the person's word.
+- `access-files.ts`: the blocked devices and the token as the running server holds them, read again each second; a read that fails keeps the last ones.
 - `devices.ts`: who connected and when, and the blocked devices ([0109](../../docs/adr/server/0109-a-device-is-blocked-by-a-list-on-the-servers-machine-and-the-token-can-be-renewed.md)). Each file has one writer (the running server, or a command of this machine), and no request of the remote connection may read or change either.
 
 Rules for all of it:

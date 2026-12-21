@@ -238,6 +238,24 @@ test('a blocked device is a 403 on /info and on an upgrade, even with the token,
   expect(noted).toBe(0);
 });
 
+test('the 403 of a blocked device says so in a header, on /info and on an upgrade, and a browser\'s does not', async () => {
+  await fakeService('sessions');
+  const g = await gateway(undefined, undefined, { device: async () => phone, blocked: () => true });
+  const says = (path: string, headers: Record<string, string>) => new Promise<unknown>((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port: g.port, path, headers }, (res) => {
+      res.resume();
+      resolve(res.headers['x-carrier-refusal']);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  const upgrade = { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==' };
+  expect(await says('/info', bearer())).toBe('blocked');
+  expect(await says('/sessions', { ...bearer(), ...upgrade })).toBe('blocked');
+  expect(await says('/info', { Origin: 'https://evil.example' })).toBeUndefined();
+  expect(await says('/sessions', { ...upgrade, Origin: 'https://evil.example' })).toBeUndefined();
+});
+
 test('a device blocked while it is connected is ended with its side of the service, and noted as gone once', async () => {
   const received = await fakeService('sessions');
   let isBlocked = false;

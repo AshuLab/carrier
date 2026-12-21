@@ -12,7 +12,7 @@ A server is a `carrier server` running on another Mac. The page is only the conn
   - **Checking…**: until the server has answered or timed out.
   - **Not answering** (red): it did not answer (asleep, not running, Tailscale down on one side).
   - **Did not accept this Mac** (orange): the gateway answered 401: this Mac is not an own device of the server's Tailscale account and has no token, or a wrong one.
-  - **This server blocked this device** (orange): the gateway answered 403, because the person at that machine blocked this Mac; its sheet says to press Allow there, in Settings › Server › Devices.
+  - **This server blocked this device** (red): the gateway answered 403 and said it is because the person at that machine blocked this Mac; its sheet says to press Allow there, in Settings › Server › Devices.
   - **Connected, a different Carrier version** (orange): its hello says a protocol or a version that is not the app's. It is the one state for any such host, whatever it lacks; the app checks it once, from the hello, and never request by request.
   - **Connected, sessions not running** (orange): the gateway answered 503 for the sessions service.
   A state that needs doing is drawn as the row's orange line, and the host's sheet says what to do in an alert at its top (`serversHelp*`).

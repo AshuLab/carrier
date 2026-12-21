@@ -19,7 +19,7 @@ const log = createScopedLogger('gateway');
 //   GET  /engine or /sessions  upgrades to a WebSocket joined to that service; its own hello is the first message
 //
 // Every request carries `Authorization: Bearer <token>`. A wrong or missing token is a 401 with no body, whatever else is wrong with the request;
-// a browser (a request with an Origin) is refused with a 403, since a page must never be able to drive this machine; a device the person blocked is a 403 too, even with the token;
+// a browser (a request with an Origin) is refused with a 403, since a page must never be able to drive this machine; a device the person blocked is a 403 too, even with the token, with `X-Carrier-Refusal: blocked`;
 // a service with no socket is a 503. The token and the blocked devices are read again while it runs (`recheck`), so a change ends the connections that no longer have a way in.
 
 const MAX_CONNECTIONS = 64;
@@ -54,8 +54,11 @@ function reach(path: string): Promise<Socket | null> {
   });
 }
 
-const refuseUpgrade = (socket: Duplex, status: string) => {
-  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+/** Goes with the 403 of a blocked device, so a client tells it from another 403 (a browser's, a proxy's in the middle). */
+const blockedHeader = { 'X-Carrier-Refusal': 'blocked' };
+
+const refuseUpgrade = (socket: Duplex, status: string, headers: Record<string, string> = {}) => {
+  socket.end(`HTTP/1.1 ${status}\r\n${Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('')}Connection: close\r\nContent-Length: 0\r\n\r\n`);
 };
 
 export async function startGateway({ address, token, serverId, version, sockets, start, device, blocked = () => false, connected, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: () => string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; device?: (remoteAddress: string | undefined) => Promise<RemoteDevice | undefined>; blocked?: (device: RemoteDevice) => boolean; connected?: (device: RemoteDevice | undefined) => () => void; heartbeatMs?: number }): Promise<{ port: number; recheck: () => void; close: () => void }> {
@@ -137,6 +140,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
     };
     if (request.headers.origin !== undefined) return finish(403);
     const refused = refusal(await callerOf(request));
+    if (refused === 403) for (const [name, value] of Object.entries(blockedHeader)) response.setHeader(name, value);
     if (refused !== null) return finish(refused);
     if (request.method !== 'GET' || new URL(request.url ?? '/', 'http://x').pathname !== '/info') return finish(404);
     finish(200, { protocol: protocolVersion, serverId, version, services: { engine: existsSync(sockets.engine), sessions: existsSync(sockets.sessions) } });
@@ -153,7 +157,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
       const caller = await callerOf(request);
       const refuse = (status: 401 | 403) => {
         log.warn(`client refused (${status === 403 ? 'a blocked device' : "wrong or missing token, and not the owner's own device"}): ${request.socket.remoteAddress ?? '?'}`);
-        refuseUpgrade(socket, status === 403 ? '403 Forbidden' : '401 Unauthorized');
+        refuseUpgrade(socket, status === 403 ? '403 Forbidden' : '401 Unauthorized', status === 403 ? blockedHeader : {});
       };
       const refused = refusal(caller);
       if (refused !== null) return refuse(refused);

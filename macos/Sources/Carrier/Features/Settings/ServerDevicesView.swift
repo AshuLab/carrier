@@ -57,7 +57,7 @@ struct ServerBlockButton: View {
 
     var body: some View {
         Button { asking = device } label: { Text(Copy.serverDeviceBlock()) }.buttonStyle(CarrierButtonStyle()).disabled(ServerShareModel.shared.busy)
-            .accessibilityLabel(Copy.serverBlockTitle(name: device.title()))
+            .accessibilityLabel(Copy.serverBlockConfirm() + ", " + device.title())
     }
 }
 

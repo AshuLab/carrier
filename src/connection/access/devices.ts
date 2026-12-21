@@ -66,7 +66,7 @@ export function allowDevice(path: string, id: string) {
 }
 
 /** Whether a device is kept out: by its id in Tailscale, or by its address when either side has only that (Tailscale did not answer). */
-export const isBlockedDevice = (blocked: BlockedDevice[], device: RemoteDevice): boolean =>
+export const isBlockedDevice = (blocked: BlockedDevice[], device: { id: string; address: string | null }): boolean =>
   blocked.some((known) => known.id === device.id || (known.address === device.address && (device.id === device.address || known.id === known.address)));
 
 /**
@@ -99,6 +99,8 @@ export function deviceLog(path: string, { now = Date.now, failed = () => {} }: {
     }
   };
   return {
+    /** The server is open: whoever one that died left written as connected is not. Not before, since a second server that finds the port taken must not touch the list of the first. */
+    start: save,
     /** Notes a connection of `device` (undefined: through this machine) and returns what to call when it ends. */
     connected(device: RemoteDevice | undefined): () => void {
       const id = device?.id ?? tunnelId;

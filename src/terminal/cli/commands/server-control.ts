@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { serverBlockedPathOf, serverDevicesPathOf, serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { defaultListen, parseListen } from '../../../connection/access/address.ts';
 import { agentJob, agentListen, agentPid, agentState, installAgent, loadAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
-import { readBlocked, readDevices, type BlockedDevice } from '../../../connection/access/devices.ts';
+import { isBlockedDevice, readBlocked, readDevices, type BlockedDevice } from '../../../connection/access/devices.ts';
 import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
@@ -223,7 +223,7 @@ export async function serverStatus(folder: string, flags: Flags): Promise<number
   } catch {
     blocked = null; // the file is wrong: `--json` says null, and the server's log says why
   }
-  const devices = readDevices(serverDevicesPathOf(folder), { running: state !== undefined }).filter((device) => blocked?.some((known) => known.id === device.id) !== true);
+  const devices = readDevices(serverDevicesPathOf(folder), { running: state !== undefined }).filter((device) => isBlockedDevice(blocked ?? [], device) === false);
   if (flags.json === true) {
     said(JSON.stringify({
       running: state !== undefined,

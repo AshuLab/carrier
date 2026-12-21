@@ -50,6 +50,16 @@ test('a device not seen for seven days leaves the list, and what a server left c
   expect(read(1000 + RECENT_MS, false)).toEqual([]);
 });
 
+test('a server that starts after one that died shows nobody connected before anyone comes', () => {
+  const died = deviceLog(file, { now: () => 1000 });
+  died.connected(phone);
+  died.connected(undefined);
+  const next = deviceLog(file, { now: () => 2000 });
+  expect(read(2000)).toHaveLength(2); // it may not get the port, and then the list is not its own
+  next.start();
+  expect(read(2000)).toMatchObject([{ id: 'nPhone', connectedAt: null, lastSeenAt: 1000 }]);
+});
+
 test('a server that ends says who was connected was seen then, and the next one starts from that', () => {
   let clock = 1000;
   const log = deviceLog(file, { now: () => clock });

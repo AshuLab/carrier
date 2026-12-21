@@ -18,6 +18,7 @@ So nothing inside Carrier contains a device that has already been in, whether it
 
 The server notes the devices that connect and when each was last seen, and the person can block one of them.
 A blocked device is refused with a 403 on `/info` and on an upgrade, even with the token and even when it is an own device, and its open connections end.
+That 403 carries `X-Carrier-Refusal: blocked`, so a client does not take another one (a browser's, a proxy's in the middle) for it.
 A device is known by its stable id in Tailscale, and by its address only when Tailscale does not answer.
 Its name is the one it has in Tailscale, since the host name an iPhone gives is "localhost".
 Clients that come through the server's own machine (an SSH tunnel) cannot be told apart: they are one entry with no name, and cannot be blocked.
@@ -43,6 +44,6 @@ A signal to the running server instead of reading the files again: quicker, but 
 ## Consequences
 
 The person sees who uses the server and can keep a device out without touching the others.
-The clients have a new refusal to put in words: a 403 is "This server blocked this device", in the Mac and the iPhone; an app older than this shows a generic error.
+The clients have a new refusal to put in words: that 403 is "This server blocked this device", in the Mac and the iPhone; an app older than this says the server refused it as a browser.
 Every connection from the tailnet now asks `tailscale whois`, with the token or without it; the answer is kept as 0072 says.
 A server older than this ignores the files, so the change holds after it is restarted, and the command says so.

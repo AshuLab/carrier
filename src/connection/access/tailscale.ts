@@ -89,16 +89,23 @@ export type RemoteDevice = { id: string; name: string; dnsName: string | null; a
  */
 export function deviceLookup({ whois = tailscaleWhois, selfUser = tailscaleSelfUser, now = Date.now, own = ownAddresses }: { whois?: (ip: string) => Promise<TailnetIdentity | undefined>; selfUser?: () => Promise<number | undefined>; now?: () => number; own?: () => string[] } = {}) {
   const kept = new Map<string, { until: number; device: RemoteDevice }>();
-  return async (remote: string | undefined): Promise<RemoteDevice | undefined> => {
-    const ip = remote?.replace(/^::ffff:/, '');
-    if (ip === undefined || isTailnetAddress(ip) === false || own().some((mine) => mine.toLowerCase().replace(/^::ffff:/, '') === ip)) return undefined;
-    const known = kept.get(ip);
-    if (known !== undefined && known.until > now()) return known.device;
+  const asking = new Map<string, Promise<RemoteDevice>>();
+  const ask = async (ip: string): Promise<RemoteDevice> => {
     const [who, me] = await Promise.all([whois(ip), selfUser()]);
     const mine = who !== undefined && me !== undefined && who.tagged === false && who.user === me;
     const device: RemoteDevice = { id: who?.id ?? ip, name: who?.name ?? ip, dnsName: who?.dnsName ?? null, address: ip, os: who?.os ?? null, own: mine };
     kept.set(ip, { until: now() + (mine ? TTL_MS : NO_TTL_MS), device });
     return device;
+  };
+  return async (remote: string | undefined): Promise<RemoteDevice | undefined> => {
+    const ip = remote?.replace(/^::ffff:/, '');
+    if (ip === undefined || isTailnetAddress(ip) === false || own().some((mine) => mine.toLowerCase().replace(/^::ffff:/, '') === ip)) return undefined;
+    const known = kept.get(ip);
+    if (known !== undefined && known.until > now()) return known.device;
+    // an app opens several connections at once: they wait for one answer
+    const answer = asking.get(ip) ?? ask(ip).finally(() => asking.delete(ip));
+    asking.set(ip, answer);
+    return answer;
   };
 }
 

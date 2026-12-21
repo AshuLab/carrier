@@ -58,9 +58,10 @@ public final class WebSocketTransport: Transport, @unchecked Sendable {
     /// and a closed connection for the rest.
     static func failure(of task: URLSessionWebSocketTask, _ error: Error) -> Error {
         if let error = error as? ControlError { return error }
-        switch (task.response as? HTTPURLResponse)?.statusCode {
+        let answer = task.response as? HTTPURLResponse
+        switch answer?.statusCode {
         case 401: return ControlError.remote(.serverUnauthorized)
-        case 403: return ControlError.remote(.serverBlocked)
+        case 403 where answer?.saysBlocked == true: return ControlError.remote(.serverBlocked)
         case 404: return ControlError.remote(.serverHasNoService)
         case 503: return ControlError.remote(.serverServiceDown)
         default: return ControlError.closed

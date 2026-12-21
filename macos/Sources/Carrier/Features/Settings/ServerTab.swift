@@ -31,6 +31,7 @@ struct ServerTabView: View {
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
     private var screen: ServerScreen? { place.path.first.flatMap(ServerScreen.init) }
+    private var showsWhoIsThere: Bool { screen == .devices || screen == .map }
     private var versionsKey: String { "\(setup.carrier ?? "")|\(setup.settings.node)|\(setup.settings.path)|\(setup.detecting)" }
 
     var body: some View {
@@ -83,11 +84,11 @@ struct ServerTabView: View {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
-        .task {
+        // who is connected changes under the person's eyes: the two screens that show it look at once and more often. By id, since a task keeps the place it started with
+        .task(id: showsWhoIsThere) {
             while Task.isCancelled == false {
                 await share.refresh()
-                // who is connected changes under the person's eyes: the two screens that show it look more often
-                try? await Task.sleep(for: .seconds(screen == .devices || screen == .map ? 3 : 10))
+                try? await Task.sleep(for: .seconds(showsWhoIsThere ? 3 : 10))
             }
         }
         .task(id: versionsKey) {

@@ -258,9 +258,10 @@ import UIKit
 
     var isAtEnd: Bool { collection.contentOffset.y >= endOffset - Tokens.Space.s24 }
 
-    /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed.
+    /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed. Never while the person's scroll is still moving: past the end that is the system's bounce,
+    /// which setting the offset would cut; what grew meanwhile is followed when the scroll comes to rest.
     private func stickIfFollowing() {
-        guard following, isAnimating == false, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false else { return }
+        guard following, isAnimating == false, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false, collection.isDecelerating == false else { return }
         collection.contentOffset.y = endOffset
     }
 
@@ -302,6 +303,12 @@ import UIKit
     }
 
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { animationEnds() }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { stickIfFollowing() }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if decelerate == false { Task { @MainActor in stickIfFollowing() } }
+    }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { animationEnds() }
 

@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Carrier for iPhone, chat: reading above the end, the feed no longer jumps when a row under the bar or the home indicator is measured.
+- Carrier for iPhone, chat: pulling past the end bounces back as in any iPhone list, where it used to jump back at once.
 
 ## [0.38.0] - 2026-12-20
 

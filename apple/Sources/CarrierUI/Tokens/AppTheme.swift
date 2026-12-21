@@ -12,13 +12,16 @@ import SwiftUI
     @ObservationIgnored private var systemObservation: Any?
 
     private init() {
-        let refresh = { [self] in
-            let now = Self.current()
-            if now != surfaces { surfaces = now }
-        }
+        let refresh = { [self] in self.refresh() }
         // any change of the defaults: what Settings writes, and what Reset removes
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in refresh() }
         systemObservation = Self.observeSystem(refresh)
+    }
+
+    /// Makes the surfaces again from what the preferences and the system say now.
+    func refresh() {
+        let now = Self.current()
+        if now != surfaces { surfaces = now }
     }
 
     private static func current() -> ThemeSurfaces {

@@ -237,7 +237,7 @@ private func golden() throws -> UsageSnapshot { try JSONDecoder().decode(UsageSn
     let tokens = try golden().byWorkspace.map { usageTokenTotal($0.row.tokens) }.sorted(by: >)
     let rows = usageWorkspaceRows(try golden(), bundle: english.bundle, locale: english.locale)
     #expect(rows.count == tokens.count)
-    #expect(rows.first?.detail.hasPrefix(usageCount(tokens[0], bundle: english.bundle, locale: english.locale)) == true)
+    #expect(rows.first?.detail.hasPrefix(tokenCount(tokens[0], bundle: english.bundle, locale: english.locale)) == true)
 }
 
 @Test func theModelTableTotalsTheRangeAndSaysWhatIsLeftOut() throws {

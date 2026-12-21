@@ -11,7 +11,10 @@ struct ChatTabView: View {
     @AppStorage(Preference.chatCorrectSpelling) private var correctsSpelling
     @AppStorage(Preference.chatShowsContextUsage) private var showsContextUsage
     @AppStorage(Preference.chatFollowOutput) private var followsOutput
-    @AppStorage(Preference.chatMessageTimes) private var messageTimes
+    @AppStorage(Preference.chatFooterShows) private var footerShows
+    @AppStorage(Preference.chatFooterNumbers) private var footerNumbers
+    @AppStorage(Preference.chatFooterDuration) private var footerDuration
+    @AppStorage(Preference.chatFooterTime) private var footerTime
     @AppStorage(Preference.chatToolOutput) private var toolOutput
     @AppStorage(Preference.chatOpensFailedCalls) private var opensFailedCalls
     @AppStorage(Preference.chatDiffStyle) private var diffStyle
@@ -24,17 +27,21 @@ struct ChatTabView: View {
     @AppStorage(Preference.chatConfirmDelete) private var confirmDelete
     @State private var previewRoom: CGFloat = 0
     @State private var flipped: Set<String> = []
+    /// When the sample was written: two minutes before the page opened, and the same for as long as it is open.
+    @State private var sampleTime = Int(Date().timeIntervalSince1970 * 1000) - 120_000
 
-    /// The column of a conversation as the person set it, drawn with the feed's own rows (a message of theirs, the agent's work, its answer) in the
-    /// middle of a track that is the widest column: the column is to the track as the chosen width is to the widest one, so the four differ in
-    /// where the lines break and in how much of the track they take.
-    private var messagePreview: some View {
+    /// The column of a conversation as the person set it, drawn with the feed's own rows (a message of theirs, the agent's work, its answer and the line under each) in the
+    /// middle of a track that is the widest column: the column is to the track as the chosen width is to the widest one, so the four differ in where the lines break and in
+    /// how much of the track they take. The answer is the last one of the conversation and answers to the pointer, so the settings of the line under it are seen where they act.
+    /// The page draws it once, at the end of the two groups it shows (Text and layout, and Under an answer), which are next to each other.
+    private var conversationPreview: some View {
         SettingsPreview {
             VStack(alignment: .leading, spacing: messageSpacing.gap) {
                 ForEach(sampleConversation()) { row in
+                    let answer: Bool = if case .agent = row { true } else { false }
                     FeedRowView(
-                        row: row, time: nil, summary: nil, pinned: false, flipped: $flipped, agent: "claude", host: HostConnections.shared.thisMac.id, commands: [], offersWayOut: false,
-                        work: WorkState(live: false, waiting: false, since: nil)
+                        row: row, time: sampleTime, summary: answer ? sampleSummary : nil, pinned: answer, flipped: $flipped, agent: "claude", host: HostConnections.shared.thisMac.id,
+                        commands: [], offersWayOut: false, work: WorkState(live: false, waiting: false, since: nil), forkAt: answer ? 1 : nil
                     )
                 }
             }
@@ -44,7 +51,14 @@ struct ChatTabView: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { previewRoom = $0 }
             .padding(Tokens.Space.s8)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(Color.secondary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .environment(\.feedActions, FeedActions(model: nil, isSample: true))
         }
+    }
+
+    private var sampleSummary: TurnSummary {
+        var summary = TurnSummary(model: "claude-sonnet-5-5", duration: "26s", input: 18_400, cacheRead: 1_912_300, cacheWrite: 61_200, output: 2_104, contextTokens: 234_712)
+        summary.footer = MessageFooterFacts(summary)
+        return summary
     }
 
     var body: some View {
@@ -72,9 +86,6 @@ struct ChatTabView: View {
             SettingsGroup(id: "conversation", title: Copy.chatSettingsConversation()) {
                 SettingsTabRow(id: "follow-new-output", title: Copy.chatSettingsFollowOutput(), detail: Copy.chatSettingsFollowOutputDetail(), first: true) {
                     Toggle(Copy.chatSettingsFollowOutput(), isOn: $followsOutput).labelsHidden().toggleStyle(.switch)
-                }
-                SettingsTabRow(id: "message-times", title: Copy.chatSettingsMessageTimes(), detail: Copy.chatSettingsMessageTimesDetail()) {
-                    ChoicePopUp(label: Copy.chatSettingsMessageTimes(), options: MessageTimes.allCases.map { (value: $0, title: $0.title()) }, selection: $messageTimes)
                 }
                 SettingsTabRow(id: "tool-output", title: Copy.chatSettingsToolOutput(), detail: Copy.chatSettingsToolOutputDetail()) {
                     ChoicePopUp(label: Copy.chatSettingsToolOutput(), options: ToolOutputMode.allCases.map { (value: $0, title: $0.title()) }, selection: $toolOutput)
@@ -116,7 +127,21 @@ struct ChatTabView: View {
                         selection: $messageWidth
                     )
                 }
-                messagePreview
+            }
+            SettingsGroup(id: "under-an-answer", title: Copy.chatSettingsUnderAnswer()) {
+                SettingsTabRow(id: "show-it", title: Copy.chatSettingsFooterShows(), detail: Copy.chatSettingsFooterShowsDetail(), first: true) {
+                    ChoicePopUp(label: Copy.chatSettingsFooterShows(), options: FooterShows.allCases.map { (value: $0, title: $0.title()) }, selection: $footerShows)
+                }
+                SettingsTabRow(id: "numbers", title: Copy.chatSettingsFooterNumbers(), detail: Copy.chatSettingsFooterNumbersDetail()) {
+                    ChoicePopUp(label: Copy.chatSettingsFooterNumbers(), options: FooterNumbers.allCases.map { (value: $0, title: $0.title()) }, selection: $footerNumbers)
+                }
+                SettingsTabRow(id: "how-long-it-took", title: Copy.chatSettingsFooterDuration(), detail: Copy.chatSettingsFooterDurationDetail()) {
+                    Toggle(Copy.chatSettingsFooterDuration(), isOn: $footerDuration).labelsHidden().toggleStyle(.switch)
+                }
+                SettingsTabRow(id: "time", title: Copy.chatSettingsFooterTime(), detail: Copy.chatSettingsFooterTimeDetail()) {
+                    Toggle(Copy.chatSettingsFooterTime(), isOn: $footerTime).labelsHidden().toggleStyle(.switch)
+                }
+                conversationPreview
             }
             SettingsGroup(id: "sessions", title: Copy.chatSettingsSessions()) {
                 SettingsTabRow(id: "ask-before-deleting-a-session", title: Copy.chatSettingsAskBeforeDeleting(), detail: Copy.chatSettingsAskBeforeDeletingDetail(), first: true) {

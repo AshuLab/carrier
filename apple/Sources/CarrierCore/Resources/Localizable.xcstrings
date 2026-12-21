@@ -11107,6 +11107,142 @@
         }
       }
     },
+    "chatSettingsFooterDuration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long it took"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto tardó"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterDurationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The time the turn took, beside the numbers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tiempo que tardó el turno, junto a los números"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterNumbers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Números"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterNumbersDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the line says about the tokens of the turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué dice la línea de los tokens del turno"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterShows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrarla"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterShowsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the line under an answer is in view: Copy, Reply and Fork, the model and what the turn says of itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo se ve la línea debajo de una respuesta: Copiar, Responder y Bifurcar, el modelo y lo que dice el turno de sí mismo"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora del mensaje"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterTimeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The time the message was written, in the format set in General"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La hora a la que se escribió el mensaje, en el formato que se elige en General"
+          }
+        }
+      }
+    },
     "chatSettingsInterrupt": {
       "extractionState": "manual",
       "localizations": {
@@ -11256,40 +11392,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El espacio entre un mensaje y el siguiente"
-          }
-        }
-      }
-    },
-    "chatSettingsMessageTimes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Message times"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hora de los mensajes"
-          }
-        }
-      }
-    },
-    "chatSettingsMessageTimesDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When a message shows its time. The format is set in General"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuándo un mensaje muestra su hora. El formato se elige en General"
           }
         }
       }
@@ -11657,6 +11759,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cómo se muestran los comandos y las ediciones que hace el agente"
+          }
+        }
+      }
+    },
+    "chatSettingsUnderAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under an answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debajo de una respuesta"
           }
         }
       }
@@ -14231,6 +14350,108 @@
         }
       }
     },
+    "choiceFooterNumbersContext": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context and out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contexto y salida"
+          }
+        }
+      }
+    },
+    "choiceFooterNumbersNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        }
+      }
+    },
+    "choiceFooterNumbersRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se leyó"
+          }
+        }
+      }
+    },
+    "choiceFooterShowsAlways": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre"
+          }
+        }
+      }
+    },
+    "choiceFooterShowsHover": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On hover"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al pasar el cursor"
+          }
+        }
+      }
+    },
+    "choiceFooterShowsLast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last answer and hover"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última respuesta y al pasar el cursor"
+          }
+        }
+      }
+    },
     "choiceHeightLoose": {
       "extractionState": "manual",
       "localizations": {
@@ -15682,57 +15903,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zenburn"
-          }
-        }
-      }
-    },
-    "choiceTimesAlways": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Always"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siempre"
-          }
-        }
-      }
-    },
-    "choiceTimesHover": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On hover"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al pasar el cursor"
-          }
-        }
-      }
-    },
-    "choiceTimesNever": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Never"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nunca"
           }
         }
       }
@@ -74860,6 +75030,57 @@
         }
       }
     },
+    "settingsIndexChatFooterDurationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long the turn took, under its answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto tardó el turno, debajo de su respuesta"
+          }
+        }
+      }
+    },
+    "settingsIndexChatFooterShowsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When an answer shows its Copy, Reply and Fork and what the turn says of itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo una respuesta muestra Copiar, Responder y Bifurcar y lo que dice el turno de sí mismo"
+          }
+        }
+      }
+    },
+    "settingsIndexChatFooterTimeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a message shows the time it was written, under it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si un mensaje muestra la hora a la que se escribió, debajo de él"
+          }
+        }
+      }
+    },
     "settingsIndexChatLineSpacingDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -74890,23 +75111,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El tamaño de la fuente de los mensajes, aparte del tamaño del texto de la app"
-          }
-        }
-      }
-    },
-    "settingsIndexChatMessageTimesDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When a message shows the time it was written"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuándo un mensaje muestra la hora a la que se escribió"
           }
         }
       }
@@ -100041,6 +100245,57 @@
         }
       }
     },
+    "tokenCountUnit.billion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B"
+          }
+        }
+      }
+    },
+    "tokenCountUnit.million": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M"
+          }
+        }
+      }
+    },
+    "tokenCountUnit.thousand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K"
+          }
+        }
+      }
+    },
     "tokensUsed %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -101099,57 +101354,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · Local"
-          }
-        }
-      }
-    },
-    "usageCountUnit.billion": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "B"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "B"
-          }
-        }
-      }
-    },
-    "usageCountUnit.million": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "M"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "M"
-          }
-        }
-      }
-    },
-    "usageCountUnit.thousand": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "K"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "K"
           }
         }
       }

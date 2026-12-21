@@ -12,13 +12,10 @@ public struct ContextUse: Equatable {
     /// The share of the window in use, `0...1`; nil without a window.
     public var share: Double? { window.flatMap { $0 > 0 ? min(tokens / $0, 1) : nil } }
 
-    /// `45.7k of 1M`; just the count when the window is not known.
+    /// `45.7K of 1M`; just the count when the window is not known.
     public func text(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        window.map { Copy.chatContextOf(used: Self.count(tokens), window: Self.count($0), bundle: bundle, locale: locale) } ?? Self.count(tokens)
-    }
-
-    private static func count(_ tokens: Double) -> String {
-        tokens >= 1_000_000 ? String(format: "%g", (tokens / 100_000).rounded() / 10) + "M" : TurnSummary.tokens(tokens)
+        let count = { (value: Double) in tokenCount(Int(value.rounded()), bundle: bundle, locale: locale) }
+        return window.map { Copy.chatContextOf(used: count(tokens), window: count($0), bundle: bundle, locale: locale) } ?? count(tokens)
     }
 }
 
@@ -53,6 +50,9 @@ public struct TurnSummary: Hashable {
     public var contextTokens: Double?
     /// The size of the model's window, which says how full `contextTokens` is; nil from a host that does not say it.
     public var contextWindow: Double?
+    /// What the line under the answer says of the turn, in words, made once where the feed is made (off the main thread) and not each time a row is drawn;
+    /// nil for a summary made by hand.
+    public var footer: MessageFooterFacts?
 
     public init(model: String? = nil, duration: String? = nil, input: Double? = nil, cacheRead: Double? = nil, cacheWrite: Double? = nil, output: Double? = nil, contextTokens: Double? = nil, contextWindow: Double? = nil) {
         (self.model, self.duration, self.input, self.cacheRead, self.cacheWrite, self.output) = (model, duration, input, cacheRead, cacheWrite, output)
@@ -80,16 +80,16 @@ public struct TurnSummary: Hashable {
         return reads.isEmpty ? nil : reads.reduce(0, +)
     }
 
-    /// `181.2k context`: the context at the turn's end. A host that does not say it (an older one, or a turn it stored before) leaves only what the
-    /// calls read added up, which is not the context and is not called that: `540.1k in`.
+    /// `181.2K context`: the context at the turn's end. A host that does not say it (an older one, or a turn it stored before) leaves only what the
+    /// calls read added up, which is not the context and is not called that: `540.1K in`.
     public func contextText(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        if let contextTokens { return Copy.chatContextTokens(count: Self.tokens(contextTokens), bundle: bundle, locale: locale) }
-        return read.map { Copy.chatContextIn(count: Self.tokens($0), bundle: bundle, locale: locale) }
+        if let contextTokens { return Copy.chatContextTokens(count: Self.count(contextTokens, bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
+        return read.map { Copy.chatContextIn(count: Self.count($0, bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
     }
 
     /// `436 out`: what the model wrote.
     public func outText(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        output.map { Copy.chatTokensOut(count: Self.tokens($0), bundle: bundle, locale: locale) }
+        output.map { Copy.chatTokensOut(count: Self.count($0, bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
     }
 
     /// The tooltip of the numbers: the context at the end of the turn, then what all its model calls read and wrote added up (each call reads the whole
@@ -107,11 +107,11 @@ public struct TurnSummary: Hashable {
         return (context + header + total).joined(separator: "\n")
     }
 
-    /// `12`, `2.5k`: a count as the line writes it.
-    public static func tokens(_ count: Double) -> String { count < 1000 ? "\(Int(count))" : String(format: "%.1fk", count / 1000) }
+    /// `12`, `2.5K`: a count as the line writes it, as everything else in the app does (`tokenCount`).
+    static func count(_ count: Double, bundle: Bundle?, locale: Locale) -> String { tokenCount(Int(count.rounded()), bundle: bundle, locale: locale) }
 
     public func text(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        // the phone's feed asks for it each time a row is drawn, and finding the words in the bundle is not free
+        // what the iPhone's feed still reads (the Mac draws `footer`): the phone's feed asks for it each time a row is drawn, and finding the words in the bundle is not free
         let key = TextKey(summary: self, locale: locale.identifier)
         if bundle == nil, let known = Self.texts.withLock({ $0[key] }) { return known }
         let made = [shortModel, duration, contextText(bundle: bundle, locale: locale), outText(bundle: bundle, locale: locale)].compactMap { $0 }.joined(separator: " · ")
@@ -144,7 +144,7 @@ public struct TurnSummary: Hashable {
 }
 
 /// The closing line of a turn that ends right after an agent message, taken out of the feed and handed to that message by its id: the
-/// message shows it (on hover) as part of itself. A closing line after anything else stays a row.
+/// message draws it as part of its own line. A closing line after anything else stays a row.
 public func foldingClosingLines(_ rows: [FeedRow]) -> (rows: [FeedRow], lines: [String: TurnSummary]) {
     var kept: [FeedRow] = []
     var lines: [String: TurnSummary] = [:]

@@ -16,6 +16,7 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case avatar = "Avatar"
     case settingsGroup = "SettingsGroup"
     case foldCard = "FoldCard"
+    case messageFooter = "MessageFooter"
 
     var id: Self { self }
     var name: String { rawValue }
@@ -38,6 +39,7 @@ struct ComponentVariants: View {
             case .avatar: ComponentAvatarVariants()
             case .settingsGroup: ComponentSettingsGroupVariants()
             case .foldCard: ComponentFoldCardVariants()
+            case .messageFooter: ComponentMessageFooterVariants()
             }
         }
     }

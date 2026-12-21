@@ -14,7 +14,7 @@ public struct PasteSummary: Equatable {
     public init(_ text: String, bundle: Bundle? = nil, locale: Locale = .current) {
         let chars = text.utf16.count
         lines = text.split(separator: "\n", omittingEmptySubsequences: false).count
-        stats = Copy.dictationPasteStats(chars: chars, lines: lines, tokens: TurnSummary.tokens(Double((chars + 3) / 4)), bundle: bundle, locale: locale)
+        stats = Copy.dictationPasteStats(chars: chars, lines: lines, tokens: tokenCount((chars + 3) / 4, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
     }
 }
 

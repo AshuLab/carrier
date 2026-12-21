@@ -107,7 +107,7 @@ private func quota(_ json: String) throws -> UsageQuota { try JSONDecoder().deco
 }
 
 @Test func countsAndMoneyFollowTheLocaleOfTheLanguage() {
-    #expect([0, 999, 1_000, 1_840_000, 21_400_000, 3_200_000_000].map { usageCount($0, bundle: b, locale: l) } == ["0", "999", "1K", "1,8M", "21,4M", "3,2B"])
+    #expect([0, 999, 1_000, 1_840_000, 21_400_000, 3_200_000_000].map { tokenCount($0, bundle: b, locale: l) } == ["0", "999", "1K", "1,8M", "21,4M", "3,2B"])
     #expect(usageMoney(0, locale: l) == "$0,00" && usageMoney(0.001, locale: l) == "<$0,01" && usageMoney(1234.5, locale: l) == "$1.234,50")
     #expect(usageGrouped(1_234_567, locale: l) == "1.234.567")
 }

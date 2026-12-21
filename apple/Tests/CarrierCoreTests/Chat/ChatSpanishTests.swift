@@ -105,12 +105,12 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 @Test func theDividersOfAnAgentChangeAClearAndACompactionAreSpanish() {
     #expect(handoffDetail(to: "Codex", bundle: es.bundle, locale: es.locale).hasPrefix("Codex continúa a partir de una selección de los mensajes de arriba"))
     #expect(clearedDetail(agent: "Lu", bundle: es.bundle, locale: es.locale) == "Los mensajes de arriba se quedan aquí para leerlos, pero Lu ya no los ve: empieza de nuevo con un contexto vacío.")
-    #expect(clearedFreedText(38_800, bundle: es.bundle, locale: es.locale) == "38.8k tokens liberados" && clearedFreedText(nil, bundle: es.bundle, locale: es.locale) == nil)
+    #expect(clearedFreedText(38_800, bundle: es.bundle, locale: es.locale) == "38,8K tokens liberados" && clearedFreedText(nil, bundle: es.bundle, locale: es.locale) == nil)
     #expect(Compaction(auto: true).title(bundle: es.bundle, locale: es.locale) == "Contexto compactado")
     #expect(Compaction(error: "x").title(bundle: es.bundle, locale: es.locale) == "Falló la compactación")
     #expect(Compaction(auto: true).sizes(bundle: es.bundle, locale: es.locale) == "automática")
-    #expect(Compaction(after: 18_400).sizes(bundle: es.bundle, locale: es.locale) == "quedan 18.4k tokens")
-    #expect(Compaction(auto: true, before: 142_300, after: 18_400).sizes(bundle: es.bundle, locale: es.locale) == "automática · 142.3k → 18.4k tokens")
+    #expect(Compaction(after: 18_400).sizes(bundle: es.bundle, locale: es.locale) == "quedan 18,4K tokens")
+    #expect(Compaction(auto: true, before: 142_300, after: 18_400).sizes(bundle: es.bundle, locale: es.locale) == "automática · 142,3K → 18,4K tokens")
     #expect(Compaction(error: "Sin espacio").detail(agent: "Lu", bundle: es.bundle, locale: es.locale) == "El contexto no cambió. Sin espacio")
     #expect(Compaction(auto: true).detail(agent: "Lu", bundle: es.bundle, locale: es.locale) == "El contexto se llenó, así que Lu resumió la conversación anterior y siguió. Los mensajes de arriba se quedan aquí para leerlos.")
     #expect(Compaction(auto: true, ms: 14_000).detail(agent: "Lu", bundle: es.bundle, locale: es.locale).hasSuffix("Tardó \(formatDuration(14_000))."))
@@ -269,12 +269,12 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 
 @Test func theLineThatClosesATurnAndTheContextAreSpanish() {
     let summary = TurnSummary(model: "claude-sonnet-5-5", duration: "9s", input: 1500, cacheRead: 2000, cacheWrite: 500, output: 310, contextTokens: 181_200)
-    #expect(summary.text(bundle: es.bundle, locale: es.locale) == "sonnet 5.5 · 9s · 181.2k de contexto · 310 de salida")
-    #expect(summary.contextText(bundle: es.bundle, locale: es.locale) == "181.2k de contexto" && summary.outText(bundle: es.bundle, locale: es.locale) == "310 de salida")
-    #expect(TurnSummary(duration: "9s", input: 540_100).contextText(bundle: es.bundle, locale: es.locale) == "540.1k de entrada")
+    #expect(summary.text(bundle: es.bundle, locale: es.locale) == "sonnet 5.5 · 9s · 181,2K de contexto · 310 de salida")
+    #expect(summary.contextText(bundle: es.bundle, locale: es.locale) == "181,2K de contexto" && summary.outText(bundle: es.bundle, locale: es.locale) == "310 de salida")
+    #expect(TurnSummary(duration: "9s", input: 540_100).contextText(bundle: es.bundle, locale: es.locale) == "540,1K de entrada")
     #expect(summary.breakdown(bundle: es.bundle, locale: es.locale) == "Contexto al final: 181.200\n\nTodas las llamadas al modelo del turno:\nEntrada nueva: 1.500\nLeído de la caché: 2.000\nEscrito en la caché: 500\nSalida: 310")
     #expect(TurnSummary(output: 5).breakdown(bundle: es.bundle, locale: es.locale) == "Todas las llamadas al modelo del turno:\nSalida: 5")
-    #expect(ContextUse(tokens: 45_700, window: 1_000_000).text(bundle: es.bundle, locale: es.locale) == "45.7k de 1M")
+    #expect(ContextUse(tokens: 45_700, window: 1_000_000).text(bundle: es.bundle, locale: es.locale) == "45,7K de 1M")
     #expect(ContextUse(tokens: 900).text(bundle: es.bundle, locale: es.locale) == "900")
 }
 

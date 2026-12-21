@@ -6,16 +6,6 @@ import Foundation
 
 public func usageTokenTotal(_ tokens: UsageTokens) -> Int { tokens.input + tokens.cachedInput + tokens.cacheWrite + tokens.output }
 
-/// `1.8M`, `702K`, `85`: a count of tokens short enough for a card or a table cell, with the decimal mark of the locale.
-public func usageCount(_ count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    let units: [(Double, Copy.UsageCountUnit)] = [(1e9, .billion), (1e6, .million), (1e3, .thousand)]
-    guard let (size, unit) = units.first(where: { Double(count) >= $0.0 }) else { return String(count) }
-    var number = String(format: "%.1f", locale: locale, Double(count) / size)
-    let whole = (locale.decimalSeparator ?? ".") + "0"
-    if number.hasSuffix(whole) { number.removeLast(whole.count) }
-    return number + Copy.usageCountUnit(which: unit, bundle: bundle, locale: locale)
-}
-
 /// A whole number with the thousands separators of the locale: `1,234`.
 public func usageGrouped(_ count: Int, locale: Locale = .current) -> String { count.formatted(.number.locale(locale)) }
 
@@ -68,7 +58,7 @@ public func usageFigures(_ snapshot: UsageSnapshot, metric: UsageMetric, days: I
     let inputSide = tokens.input + tokens.cachedInput + tokens.cacheWrite
     let none = "—"
     let unpriced = snapshot.byModel.filter { $0.costStatus == .unpriced }.count
-    let count = { (value: Int) in usageCount(value, bundle: bundle, locale: locale) }
+    let count = { (value: Int) in tokenCount(value, bundle: bundle, locale: locale) }
 
     let cost = StatisticsFigure(
         title: Copy.usageKpiCost(bundle: bundle, locale: locale), value: usageMoney(row.costUsd, locale: locale),
@@ -162,7 +152,7 @@ public func usageRecords(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, local
     return [
         StatisticsFigure(
             title: Copy.usageRecordBusiest(unit: hourly ? .hour : .day, bundle: bundle, locale: locale),
-            value: busiest.map { usageCount(usageTokenTotal($0.row.tokens), bundle: bundle, locale: locale) } ?? "—", line: busiest.map { when($0.date) } ?? nothing
+            value: busiest.map { tokenCount(usageTokenTotal($0.row.tokens), bundle: bundle, locale: locale) } ?? "—", line: busiest.map { when($0.date) } ?? nothing
         ),
         StatisticsFigure(
             title: Copy.usageRecordCostliest(unit: hourly ? .hour : .day, bundle: bundle, locale: locale),
@@ -209,7 +199,7 @@ public func usageTokenMix(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, loca
     func part(_ kind: UsageMixPart.Kind, _ title: String, _ amount: Int) -> UsageMixPart {
         let share = (Double(amount) / Double(total)).formatted(.percent.precision(.fractionLength(1)).locale(locale))
         return UsageMixPart(
-            kind: kind, title: title, tokens: amount, value: usageCount(amount, bundle: bundle, locale: locale), line: Copy.usageMixOfTokens(share: share, bundle: bundle, locale: locale)
+            kind: kind, title: title, tokens: amount, value: tokenCount(amount, bundle: bundle, locale: locale), line: Copy.usageMixOfTokens(share: share, bundle: bundle, locale: locale)
         )
     }
     return UsageTokenMix(
@@ -217,7 +207,7 @@ public func usageTokenMix(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, loca
             part(.freshInput, Copy.usageMixFresh(bundle: bundle, locale: locale), tokens.input), part(.cacheRead, Copy.usageMixCacheRead(bundle: bundle, locale: locale), tokens.cachedInput),
             part(.cacheWrite, Copy.usageMixCacheWrite(bundle: bundle, locale: locale), tokens.cacheWrite), part(.output, Copy.usageMixOutput(bundle: bundle, locale: locale), tokens.output),
         ],
-        reasoningTitle: Copy.usageMixReasoning(bundle: bundle, locale: locale), reasoning: usageCount(tokens.reasoning, bundle: bundle, locale: locale),
+        reasoningTitle: Copy.usageMixReasoning(bundle: bundle, locale: locale), reasoning: tokenCount(tokens.reasoning, bundle: bundle, locale: locale),
         reasoningLine: Copy.usageMixInsideOutput(bundle: bundle, locale: locale)
     )
 }
@@ -284,7 +274,7 @@ public func usageValue(_ row: UsageRow, _ metric: UsageMetric) -> Double {
 }
 
 public func usageFormat(_ value: Double, _ metric: UsageMetric, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    metric == .cost ? usageMoney(value, locale: locale) : usageCount(Int(value.rounded()), bundle: bundle, locale: locale)
+    metric == .cost ? usageMoney(value, locale: locale) : tokenCount(Int(value.rounded()), bundle: bundle, locale: locale)
 }
 
 public func usageBars(_ snapshot: UsageSnapshot, metric: UsageMetric, locale: Locale = .current) -> [UsageBar] {
@@ -353,8 +343,8 @@ public struct UsageModelRow: Equatable, Identifiable {
 
 private func tokenDetail(_ tokens: UsageTokens, bundle: Bundle?, locale: Locale) -> String {
     Copy.usageTokenDetail(
-        input: usageCount(tokens.input, bundle: bundle, locale: locale), cache: usageCount(tokens.cachedInput + tokens.cacheWrite, bundle: bundle, locale: locale),
-        output: usageCount(tokens.output, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
+        input: tokenCount(tokens.input, bundle: bundle, locale: locale), cache: tokenCount(tokens.cachedInput + tokens.cacheWrite, bundle: bundle, locale: locale),
+        output: tokenCount(tokens.output, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
 
 public func usageModelRows(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> [UsageModelRow] {
@@ -401,7 +391,7 @@ public func usageWorkspaceRows(_ snapshot: UsageSnapshot, limit: Int = usageWork
             id: "\(workspace.source)/\(workspace.workspace)", name: usageWorkspaceName(workspace.workspace, bundle: bundle, locale: locale), path: workspace.workspace,
             source: usageSourceTitle(workspace.source, bundle: bundle, locale: locale), sourceKind: workspace.source,
             detail: Copy.usageTokensTurns(
-                tokens: usageCount(usageTokenTotal(workspace.row.tokens), bundle: bundle, locale: locale), turns: workspace.row.turns, bundle: bundle, locale: locale),
+                tokens: tokenCount(usageTokenTotal(workspace.row.tokens), bundle: bundle, locale: locale), turns: workspace.row.turns, bundle: bundle, locale: locale),
             cost: usageMoney(workspace.row.costUsd, locale: locale)
         )
     }
@@ -427,7 +417,7 @@ public func usageWorkspaceTotal(_ snapshot: UsageSnapshot, limit: Int = usageWor
     return UsageWorkspaceRow(
         id: "total", name: title, path: "", source: "", sourceKind: "",
         detail: Copy.usageTokensTurns(
-            tokens: usageCount(usageTokenTotal(snapshot.summary.tokens), bundle: bundle, locale: locale), turns: snapshot.summary.turns, bundle: bundle, locale: locale),
+            tokens: tokenCount(usageTokenTotal(snapshot.summary.tokens), bundle: bundle, locale: locale), turns: snapshot.summary.turns, bundle: bundle, locale: locale),
         cost: usageMoney(snapshot.summary.costUsd, locale: locale)
     )
 }

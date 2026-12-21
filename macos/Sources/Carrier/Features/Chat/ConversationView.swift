@@ -177,7 +177,7 @@ struct ConversationView: View {
                     let derived = Signposts.render.beginInterval("conversation rows", id: Signposts.render.makeSignpostID())
                     let open = openOutcome(model.rows)
                     let (feed, closing) = shown
-                    // the answer the person is looking at keeps its footer in view; the rest show it on hover
+                    // the last answer is the one `chat.footerShows` can keep the line under it in view; the rest follow the pointer
                     let pinnedAnswer: String? = {
                         guard let index = feed.lastIndex(where: { if case .agent(_, _, false) = $0 { true } else { false } }) else { return nil }
                         return feed[index...].contains(where: { if case .agent(_, _, true) = $0 { true } else { false } }) ? nil : feed[index].id

@@ -2,9 +2,10 @@ import { spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
+import { serverBlockedPathOf, serverDevicesPathOf, serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { defaultListen, parseListen } from '../../../connection/access/address.ts';
 import { agentJob, agentListen, agentPid, agentState, installAgent, loadAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
+import { isBlockedDevice, readBlocked, readDevices, type BlockedDevice } from '../../../connection/access/devices.ts';
 import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
@@ -216,6 +217,13 @@ export async function serverStatus(folder: string, flags: Flags): Promise<number
   const job = { ...loaded, listen: agentListen(), pid: loaded.loaded ? await agentPid() : undefined };
   // `stale`: the job's `carrier` is gone (an older app's or formula's `node …/main.js`), and the app writes it again (ADR 0108)
   const startup = { ...loaded, stale: installedJob !== undefined && jobIsStale(installedJob.program) };
+  let blocked: BlockedDevice[] | null;
+  try {
+    blocked = readBlocked(serverBlockedPathOf(folder));
+  } catch {
+    blocked = null; // the file is wrong: `--json` says null, and the server's log says why
+  }
+  const devices = readDevices(serverDevicesPathOf(folder), { running: state !== undefined }).filter((device) => isBlockedDevice(blocked ?? [], device) === false);
   if (flags.json === true) {
     said(JSON.stringify({
       running: state !== undefined,
@@ -230,11 +238,13 @@ export async function serverStatus(folder: string, flags: Flags): Promise<number
       idFile: serverIdPathOf(folder),
       tailscale,
       code: serverCode(state, tailscale),
+      devices,
+      blocked,
     }));
     return 0;
   }
   // read only when asked: the token is in the code on the person's word, and nowhere else
   const token = flags['with-token'] === true && state !== undefined ? serverToken(serverTokenPathOf(folder)) : undefined;
-  for (const line of serverStatusLines({ running: state, job, tokenFile: serverTokenPathOf(folder), logFile: serverLogPathOf(folder), tailscale, now: Date.now(), token, color: process.stdout.isTTY === true })) said(line);
+  for (const line of serverStatusLines({ running: state, job, tokenFile: serverTokenPathOf(folder), logFile: serverLogPathOf(folder), tailscale, now: Date.now(), devices, blocked: blocked ?? [], token, color: process.stdout.isTTY === true })) said(line);
   return state === undefined ? 1 : 0;
 }

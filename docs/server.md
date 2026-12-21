@@ -44,8 +44,15 @@ The words are in [the glossary](glossary/server.md), the decisions in [0068](adr
 ### Who is let in without a token
 
 A connection that arrives on a Tailscale address is an **own device** when `tailscale whois` says the device has no tags and belongs to the same user as this Mac's Tailscale. That is checked when it connects, and what Tailscale said is kept 30 seconds, so a device you remove is out within the half minute.
-Loopback never counts, so a tunnel to a server that listens on loopback needs the token (checked: 401 without it, 200 with it). A tunnel to a server that listens on Tailscale's address arrives from this Mac's own tailnet address and so counts as an own device: it gets in with no token, which gives nobody more than the SSH login already did. So does a device shared with you from another account, and a tagged server.
+Loopback never counts, and neither does this Mac's own Tailscale address, so an SSH tunnel needs the token wherever the server listens. So does a device shared with you from another account, and a tagged server.
 The token is full control of the machine and so is an own device: keep `server.token` private and turn sharing off when it is not needed. A wrong token from an own device is let in anyway; one from any other is a 401 with no body.
+
+### Keeping a device out
+
+`carrier server status` lists the devices that use the server and the ones seen in the last seven days.
+`carrier server block <device>` keeps one out, even with the token, and `carrier server allow <device>` lets it back.
+`carrier server new-token` ends whoever came in with the token, SSH tunnels included; your own Tailscale devices stay.
+If you lost a device, remove it from Tailscale too: whoever was connected had full control of this Mac, and a device that joins your tailnet again is a new one for this list.
 
 ## Looking at it
 

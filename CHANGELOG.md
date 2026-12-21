@@ -6,8 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Server lists the devices that use this Mac and the ones seen in the last seven days, with Block, Allow and a Regenerate for the access token.
+  A blocked device's app, on the Mac and on the iPhone, says it was blocked instead of asking for a token.
+- A network map in Settings › Server shows who uses this Mac and which servers this Mac uses, with a line for each direction of access.
+- `carrier server status` lists the devices that use the server of this Mac and the ones seen in the last seven days, `carrier server block <device>` and `allow <device>` keep one out or let it back, and `carrier server new-token` replaces the access token.
+
 ### Changed
 
+- Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.
 - Carrier for iPhone, New session: it opens at two thirds of the screen with Scratch session, your three recent projects and All projects (drag up or search for the rest), with the projects already there instead of filling in while the sheet rises.
   No project is listed twice, the host name shows only with more than one host, and search is a button at the top like on the tabs.
 - A remote host added with no name over Tailscale is called by its machine's name (`build-box`), not the whole `.ts.net` address, on the Mac and the iPhone.

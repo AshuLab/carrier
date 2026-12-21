@@ -83,6 +83,9 @@ else if (cli.flags.help) {
         else if (cli.action === 'uninstall') exit = await (await import('./commands/server-control.ts')).serverUninstall(folder);
         else if (cli.action === 'logs') exit = await (await import('./commands/server-logs.ts')).serverLogs(folder, cli.flags);
         else if (cli.action === 'status') exit = await (await import('./commands/server-control.ts')).serverStatus(folder, cli.flags);
+        else if (cli.action === 'block') exit = (await import('./commands/server-access.ts')).serverBlock(folder, cli.device!);
+        else if (cli.action === 'allow') exit = (await import('./commands/server-access.ts')).serverAllow(folder, cli.device!);
+        else if (cli.action === 'new-token') exit = (await import('./commands/server-access.ts')).serverNewToken(folder);
         else {
           process.title = 'carrier-server'; // what `ps` and Activity Monitor show instead of `node`
           await (await import('./commands/server.ts')).serverCommand(folder, cli.flags); // runs until stopped

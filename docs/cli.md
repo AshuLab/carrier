@@ -14,7 +14,7 @@ Reference for the `carrier` command. The quick tour is in the [README](../README
 | `carrier restart` | Resume an epic that stopped in `needs-human`. |
 | `carrier recover` | Continue a running epic whose agent is not alive, from where it really is. |
 | `carrier chat` / `sessions-host` | Talk to an agent in a session. |
-| `carrier server [start\|stop\|status\|install\|uninstall\|logs]` | The server's remote connection: one WebSocket port, behind a token, to the engine and the sessions service. `start` runs it detached, `stop` ends it, `status` says whether it runs, where, the token file and what Tailscale says; `install` makes it start at login and after a crash, `uninstall` undoes that, `logs` shows its log. |
+| `carrier server [start\|stop\|status\|install\|uninstall\|logs\|block\|allow\|new-token]` | The server's remote connection: one WebSocket port, behind a token, to the engine and the sessions service. `start` runs it detached, `stop` ends it, `status` says whether it runs, where, the token file and what Tailscale says; `install` makes it start at login and after a crash, `uninstall` undoes that, `logs` shows its log. |
 | `carrier usage` | Live quotas of your accounts and what was used. |
 | `carrier config` | Change a setting of the Carrier folder: one request as a line of JSON on standard input, the reply as a line on standard output. |
 
@@ -274,6 +274,14 @@ Every request carries `Authorization: Bearer <token>`:
 The Unix sockets stay as they are; the only service the server starts is the sessions service, and only when a remote client asks for it.
 Its log is `<folder>/server/logs/server.log`.
 A token is full control of this machine, so keep the file private. A device of the owner's own Tailscale account is full control too, with no token; a device shared in from another account, or a tagged one, is not let in without it.
+
+`carrier server status` lists the devices that are connected, the ones seen in the last seven days and the blocked ones; `--json` has them as `devices` (`id`, `name`, `dnsName`, `address`, `os`, `token`, `connectedAt`, `lastSeenAt`, the times in milliseconds) and `blocked` (`null` when the file cannot be read).
+`carrier server block <device>` keeps one out, by its name or id, and ends its connections; `carrier server allow <device>` lets it in again.
+A blocked device is a 403 whatever it shows, the token included; every client that comes through an SSH tunnel is one entry, `tunnel`, which cannot be blocked.
+`carrier server new-token` makes a new token, without printing it: whoever came in with the old one is out, and own devices stay.
+A running server takes these changes within about a second; they work with it stopped too.
+It keeps the devices in `<folder>/server/devices.json` and the blocked ones in `<folder>/server/blocked.json`; with a `blocked.json` that is not a list of devices the server does not start.
+Blocking is not a defence against a stolen device: remove it from Tailscale ([ADR 0109](adr/server/0109-a-device-is-blocked-by-a-list-on-the-servers-machine-and-the-token-can-be-renewed.md)).
 
 ## `carrier config`
 

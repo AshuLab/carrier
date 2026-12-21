@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 
 /// The remote connection: a WebSocket to the `carrier server` of another machine (`ws://host:port/sessions`), one JSON message per text frame, the token in
-/// `Authorization: Bearer`. The server refuses a bad token with a 401 and a browser with a 403, and the refusal is told as such, not as a closed socket.
+/// `Authorization: Bearer`. The server refuses a bad token with a 401 and a device the person blocked with a 403 (a browser gets one too, and the app never is one), and the refusal is told as such, not as a closed socket.
 public final class WebSocketTransport: Transport, @unchecked Sendable {
     public let messages: AsyncThrowingStream<Data, Error>
     private let task: URLSessionWebSocketTask
@@ -58,9 +58,10 @@ public final class WebSocketTransport: Transport, @unchecked Sendable {
     /// and a closed connection for the rest.
     static func failure(of task: URLSessionWebSocketTask, _ error: Error) -> Error {
         if let error = error as? ControlError { return error }
-        switch (task.response as? HTTPURLResponse)?.statusCode {
+        let answer = task.response as? HTTPURLResponse
+        switch answer?.statusCode {
         case 401: return ControlError.remote(.serverUnauthorized)
-        case 403: return ControlError.remote(.serverRefusedOrigin)
+        case 403 where answer?.saysBlocked == true: return ControlError.remote(.serverBlocked)
         case 404: return ControlError.remote(.serverHasNoService)
         case 503: return ControlError.remote(.serverServiceDown)
         default: return ControlError.closed

@@ -43,15 +43,23 @@ async function askTailscale(ask: Run, args: string[]): Promise<string> {
   throw last;
 }
 
-/** Who a device on the tailnet is, for whoever asks: its owner's id, or none for a device with tags (a server a person does not own). */
-export type TailnetIdentity = { user: number | undefined; tagged: boolean };
+/** Who a device on the tailnet is: its owner's id (or none for a device with tags, a server a person does not own) and, when Tailscale says them, its stable id, names and system. */
+export type TailnetIdentity = { user: number | undefined; tagged: boolean; id?: string; name?: string; dnsName?: string; os?: string };
 
-/** `tailscale whois --json <ip>`: the user and tags of the device at a tailnet address; undefined when Tailscale does not know the address. */
+/** A name of the tailnet as it can be shown: other people name their devices, so no control characters and no endless ones. */
+const shown = (value: unknown): string | undefined => {
+  const name = typeof value === 'string' ? value.replace(/\p{C}/gu, '').slice(0, 100) : '';
+  return name === '' ? undefined : name;
+};
+
+/** `tailscale whois --json <ip>`: the user, tags and names of the device at a tailnet address; undefined when Tailscale does not know the address. */
 export async function tailscaleWhois(ip: string, ask: Run = run): Promise<TailnetIdentity | undefined> {
   try {
-    const value = JSON.parse(await askTailscale(ask, ['whois', '--json', ip])) as { Node?: { User?: unknown; Tags?: unknown }; UserProfile?: { ID?: unknown } };
+    const value = JSON.parse(await askTailscale(ask, ['whois', '--json', ip])) as { Node?: { User?: unknown; Tags?: unknown; StableID?: unknown; Name?: unknown; ComputedName?: unknown; Hostinfo?: { OS?: unknown } | null }; UserProfile?: { ID?: unknown } };
     const user = typeof value.UserProfile?.ID === 'number' ? value.UserProfile.ID : typeof value.Node?.User === 'number' ? value.Node.User : undefined;
-    return { user, tagged: Array.isArray(value.Node?.Tags) && value.Node.Tags.length > 0 };
+    const dnsName = shown(value.Node?.Name)?.replace(/\.$/, '');
+    // the name is the machine's in Tailscale: the host name an iPhone gives is "localhost"
+    return { user, tagged: Array.isArray(value.Node?.Tags) && value.Node.Tags.length > 0, id: shown(value.Node?.StableID), name: shown(value.Node?.ComputedName) ?? dnsName?.split('.')[0], dnsName, os: shown(value.Node?.Hostinfo?.OS) };
   } catch {
     return undefined;
   }
@@ -70,23 +78,34 @@ export async function tailscaleSelfUser(ask: Run = run): Promise<number | undefi
 const TTL_MS = 30_000;
 const NO_TTL_MS = 5_000;
 
+/** The device behind a connection. `id` is its stable id in Tailscale, or its address when Tailscale did not say; `own` is whether it gets in with no token. */
+export type RemoteDevice = { id: string; name: string; dnsName: string | null; address: string; os: string | null; own: boolean };
+
 /**
- * Whether a connection that arrives on a tailnet address is one of this machine's owner's own devices, which is what lets it in with no token: Tailscale itself says who the device
- * belongs to (`whois`) and it is the user this machine is signed in as, and the device has no tags. An address outside the tailnet (a loopback client, an SSH tunnel) is never one, and
+ * Which device a connection that arrives on a tailnet address is, and whether it is one of this machine's owner's own, which is what lets it in with no token: Tailscale itself says who the device
+ * belongs to (`whois`) and it is the user this machine is signed in as, and the device has no tags. An address outside the tailnet (a loopback client, an SSH tunnel) is no device, and
  * neither is one of this machine's own addresses: a local process that dials this host's tailnet IP arrives from that very IP, and `whois` would call it the owner's, so it goes to the token
- * like any local client. What Tailscale answered is kept for 30 seconds (5 for a refusal), so a removed device is out within the half minute and a connection costs no process.
+ * like any local client. What Tailscale answered is kept for 30 seconds (5 when it is not an own device), so a removed device is out within the half minute and a connection costs no process.
  */
-export function ownDeviceCheck({ whois = tailscaleWhois, selfUser = tailscaleSelfUser, now = Date.now, own = ownAddresses }: { whois?: (ip: string) => Promise<TailnetIdentity | undefined>; selfUser?: () => Promise<number | undefined>; now?: () => number; own?: () => string[] } = {}) {
-  const kept = new Map<string, { until: number; ok: boolean }>();
-  return async (remote: string | undefined): Promise<boolean> => {
-    const ip = remote?.replace(/^::ffff:/, '');
-    if (ip === undefined || isTailnetAddress(ip) === false || own().some((mine) => mine.toLowerCase().replace(/^::ffff:/, '') === ip)) return false;
-    const known = kept.get(ip);
-    if (known !== undefined && known.until > now()) return known.ok;
+export function deviceLookup({ whois = tailscaleWhois, selfUser = tailscaleSelfUser, now = Date.now, own = ownAddresses }: { whois?: (ip: string) => Promise<TailnetIdentity | undefined>; selfUser?: () => Promise<number | undefined>; now?: () => number; own?: () => string[] } = {}) {
+  const kept = new Map<string, { until: number; device: RemoteDevice }>();
+  const asking = new Map<string, Promise<RemoteDevice>>();
+  const ask = async (ip: string): Promise<RemoteDevice> => {
     const [who, me] = await Promise.all([whois(ip), selfUser()]);
-    const ok = who !== undefined && me !== undefined && who.tagged === false && who.user === me;
-    kept.set(ip, { until: now() + (ok ? TTL_MS : NO_TTL_MS), ok });
-    return ok;
+    const mine = who !== undefined && me !== undefined && who.tagged === false && who.user === me;
+    const device: RemoteDevice = { id: who?.id ?? ip, name: who?.name ?? ip, dnsName: who?.dnsName ?? null, address: ip, os: who?.os ?? null, own: mine };
+    kept.set(ip, { until: now() + (mine ? TTL_MS : NO_TTL_MS), device });
+    return device;
+  };
+  return async (remote: string | undefined): Promise<RemoteDevice | undefined> => {
+    const ip = remote?.replace(/^::ffff:/, '');
+    if (ip === undefined || isTailnetAddress(ip) === false || own().some((mine) => mine.toLowerCase().replace(/^::ffff:/, '') === ip)) return undefined;
+    const known = kept.get(ip);
+    if (known !== undefined && known.until > now()) return known.device;
+    // an app opens several connections at once: they wait for one answer
+    const answer = asking.get(ip) ?? ask(ip).finally(() => asking.delete(ip));
+    asking.set(ip, answer);
+    return answer;
   };
 }
 

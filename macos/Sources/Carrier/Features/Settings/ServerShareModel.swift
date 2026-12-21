@@ -14,6 +14,9 @@ import Observation
     private(set) var failure: String?
     /// The same for Keep the server running, said at its own row.
     private(set) var startupFailure: String?
+    /// The same for Block and Allow, said over the devices, and for a new token, said at its row.
+    private(set) var devicesFailure: String?
+    private(set) var tokenFailure: String?
     /// The status could not be asked: `carrier` or `node` is missing.
     private(set) var unavailable = false
     private(set) var token: String?
@@ -27,13 +30,32 @@ import Observation
     private static let fixtureToken = "fixture-token-4f1c9a7e2b5d8a60c3e1f9b7d2a4c6e8"
     private static let sample = ServerShareStatus.Tailscale(installed: true, state: "Running", ips: ["100.101.102.103"], dnsName: "mac-casa.tail1234.ts.net")
 
+    /// Who uses the sample server: a phone, a machine that is also a host of `--fixture-hosts` (its address is the fixture's), one that came in with the token, a tunnel, and two that were here before.
+    private static func sampleDevices() -> [ServerShareStatus.Device] {
+        func ago(_ minutes: Double) -> Double { (Date().timeIntervalSince1970 - minutes * 60) * 1000 }
+        return [
+            .init(id: "n1", name: "iphone-13-pro", dnsName: "iphone-13-pro.tail1234.ts.net", address: "100.64.0.11", os: "iOS", connectedAt: ago(5), lastSeenAt: ago(0)),
+            .init(id: "n2", name: "mac-studio", dnsName: "mac-studio.tail1234.ts.net", address: "127.0.0.1", os: "macOS", connectedAt: ago(74), lastSeenAt: ago(0)),
+            .init(id: "n3", name: "dev-workstation-buenos-aires-02", dnsName: "dev-workstation-buenos-aires-02.tail9876.ts.net", address: "100.64.0.13", os: "linux", token: true, connectedAt: ago(130), lastSeenAt: ago(0)),
+            .init(id: "tunnel", name: "", token: true, connectedAt: ago(21), lastSeenAt: ago(0)),
+            .init(id: "n4", name: "ipad-air", dnsName: "ipad-air.tail1234.ts.net", address: "100.64.0.14", os: "iOS", lastSeenAt: ago(20)),
+        ]
+    }
+
+    private static func sampleStatus(running on: Bool, startup: ServerShareStatus.Startup?, tailscale: ServerShareStatus.Tailscale, devices: [ServerShareStatus.Device]?, blocked: [ServerShareStatus.BlockedDevice]?) -> ServerShareStatus {
+        let address = "mac-casa.tail1234.ts.net:47770"
+        return ServerShareStatus(
+            running: on, listen: on ? .init(host: tailscale.address ?? "127.0.0.1", port: 47770) : nil, pid: on ? 4242 : nil, startedAt: on ? Date().timeIntervalSince1970 * 1000 : nil, serverId: on ? fixtureServerId : nil,
+            version: on ? "0.27.0" : nil, startup: startup, tokenFile: "", tailscale: tailscale, code: on ? .init(address: address, link: ServerCode(url: "ws://" + address, id: fixtureServerId).link) : nil, devices: devices, blocked: blocked)
+    }
+
     var running: Bool { status?.running == true }
 
     func refresh() async {
         guard busy == false else { return }
         remoteLogin = fixture ? true : await Self.remoteLoginIsOn()
         if fixture {
-            status = status ?? ServerShareStatus(running: false, listen: nil, startup: .init(installed: false), tokenFile: "", tailscale: Self.sample)
+            status = status ?? Self.sampleStatus(running: true, startup: .init(installed: false), tailscale: Self.sample, devices: Self.sampleDevices(), blocked: [.init(id: "n5", name: "old-android-phone", address: "100.64.0.15")])
             return
         }
         guard let result = await run(["status", "--json"]) else {
@@ -51,10 +73,7 @@ import Observation
         (failure, startupFailure) = (nil, nil)
         defer { busy = false }
         if fixture {
-            let listen = on ? ServerShareStatus.Listen(host: current.tailscale.address ?? "127.0.0.1", port: 47770) : nil
-            let address = "mac-casa.tail1234.ts.net:47770"
-            let code = on ? ServerShareStatus.Code(address: address, link: ServerCode(url: "ws://" + address, id: Self.fixtureServerId).link) : nil
-            status = ServerShareStatus(running: on, listen: listen, pid: on ? 4242 : nil, startedAt: on ? Date().timeIntervalSince1970 * 1000 : nil, serverId: on ? Self.fixtureServerId : nil, version: on ? "0.27.0" : nil, startup: current.startup, tokenFile: "", tailscale: current.tailscale, code: code)
+            status = Self.sampleStatus(running: on, startup: current.startup, tailscale: current.tailscale, devices: current.devices, blocked: current.blocked)
             return
         }
         let arguments = on ? serverShareStartArguments(current) : ["stop"]
@@ -117,6 +136,41 @@ import Observation
             }
         }
         if let result = await run(["status", "--json"]), let decoded = decodeServerShare(result.output) { status = decoded }
+    }
+
+    /// Keeps `device` out (`carrier server block`): the running server ends its connection within a second and refuses it from then on.
+    func block(_ device: ServerShareStatus.Device) async {
+        devicesFailure = await change(["block", device.id]) { status in
+            status.devices?.removeAll { $0.id == device.id }
+            status.blocked = (status.blocked ?? []) + [.init(id: device.id, name: device.name, address: device.address)]
+        }
+    }
+
+    /// Lets a blocked device in again (`carrier server allow`).
+    func allow(_ device: ServerShareStatus.BlockedDevice) async {
+        devicesFailure = await change(["allow", device.id]) { status in status.blocked?.removeAll { $0.id == device.id } }
+    }
+
+    /// Replaces the access token (`carrier server new-token`): whoever came in with the old one is out. What shows the token reads the new one.
+    func renewToken() async {
+        tokenFailure = await change(["new-token"]) { status in status.devices?.removeAll(where: \.token) }
+        if token != nil { loadToken() }
+        if codeToken != nil { setIncludesToken(true) }
+    }
+
+    /// Runs a command that changes who may connect and looks again; returns why it did not work, in words. Under `--fixture` `sample` makes the change.
+    private func change(_ arguments: [String], sample: (inout ServerShareStatus) -> Void) async -> String? {
+        guard busy == false, var current = status else { return nil }
+        busy = true
+        defer { busy = false }
+        if fixture {
+            sample(&current)
+            status = current
+            return nil
+        }
+        guard let result = await run(arguments) else { return Copy.serverShareNoCarrier() }
+        if let again = await run(["status", "--json"]), let decoded = decodeServerShare(again.output) { status = decoded }
+        return result.status == 0 ? nil : Copy.serverShareFailed(reason: result.error.isEmpty ? String(result.status) : result.error)
     }
 
     /// Reads the token from its file (this Mac's own); nil when it cannot be read.

@@ -1,3 +1,4 @@
+import { tunnelId, type SeenDevice } from '../../../connection/access/devices.ts';
 import { qrLines, serverCode } from './server-code.ts';
 
 /** What `carrier server status` says in words, from what it found. Pure: the command reads the world and this writes the page. */
@@ -9,6 +10,8 @@ export type ServerFacts = {
   logFile: string;
   tailscale: { installed: false } | { installed: true; state: string; ips: string[]; dnsName: string | null };
   now: number;
+  devices?: SeenDevice[];
+  blocked?: { name: string }[];
   /** The token, only when the person asked for it in the code (`--with-token`). */
   token?: string;
   /** Whether the terminal draws colors: the QR is black on white then, whatever its theme. */
@@ -31,16 +34,26 @@ function tailscaleLine(tailscale: ServerFacts['tailscale']): string {
   return `${tailscale.dnsName ?? tailscale.ips[0] ?? ''}${tailscale.ips.length > 0 ? ` (${tailscale.ips.join(', ')})` : ''}`;
 }
 
+/** The devices that use the server or did lately, and the blocked ones, one per line under their label. */
+function deviceRows({ devices = [], blocked = [], now }: ServerFacts): [string, string][] {
+  const words = (device: SeenDevice) => `${device.id === tunnelId ? 'SSH tunnel' : device.name}, ${device.connectedAt === null ? `seen ${duration(now - device.lastSeenAt)} ago` : `connected for ${duration(now - device.connectedAt)}`}`;
+  return [
+    ...devices.map((device, index): [string, string] => [index === 0 ? 'Devices' : '', words(device)]),
+    ...blocked.map((device, index): [string, string] => [index === 0 ? 'Blocked' : '', device.name]),
+  ];
+}
+
 export function serverStatusLines(facts: ServerFacts): string[] {
   const { running, job } = facts;
   const lines: string[] = [];
-  const row = (label: string, value: string) => lines.push(`  ${`${label}:`.padEnd(12)}${value}`);
+  const row = (label: string, value: string) => lines.push(`  ${(label === '' ? '' : `${label}:`).padEnd(12)}${value}`);
   const jobWords = job.installed ? `installed${job.listen === undefined ? '' : `, listens on ${job.listen}`}${job.loaded ? '' : ', not loaded'}` : 'not installed';
   if (running === undefined) {
     lines.push('Carrier server is not running.');
     row('Login job', jobWords);
     row('Start', job.installed ? 'carrier server start' : 'carrier server start [--listen <host:port|tailscale>]');
     if (job.installed === false) row('At login', 'carrier server install [--listen <host:port|tailscale>]');
+    for (const [label, value] of deviceRows(facts)) row(label, value);
     return lines;
   }
   lines.push(`Carrier server is running (pid ${running.pid}, version ${running.version}).`);
@@ -51,6 +64,7 @@ export function serverStatusLines(facts: ServerFacts): string[] {
   row('Server id', running.serverId);
   row('Token', facts.tokenFile);
   row('Tailscale', tailscaleLine(facts.tailscale));
+  for (const [label, value] of deviceRows(facts)) row(label, value);
   row('Log', `${facts.logFile} (carrier server logs)`);
   const code = serverCode(running, facts.tailscale, facts.token);
   if (code === null) {

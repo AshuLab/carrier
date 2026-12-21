@@ -10,7 +10,7 @@ struct ShareCopyButton: View {
 
     var body: some View {
         Button { copy() } label: { Text(copied ? Copy.serverShareCopied() : Copy.serverShareCopy()) }
-            .buttonStyle(CarrierButtonStyle())
+            .buttonStyle(CarrierButtonStyle()).fixedSize() // a long value beside it never squeezes the word
     }
 
     private func copy() {
@@ -56,6 +56,14 @@ struct InfoTip: View {
             Text(text).scaledFont(12).fixedSize(horizontal: false, vertical: true).frame(width: 280, alignment: .leading).padding(Tokens.Space.s12)
         }
     }
+}
+
+/// The number of a step at the left of its row, with a dot at its corner when the step has a state of its own.
+struct ServerStepTile: View {
+    let number: Int
+    var tone: ServerTone?
+
+    var body: some View { ShareTile(tone: tone) { Text(number, format: .number).scaledFont(15, weight: .semibold).foregroundStyle(.secondary) } }
 }
 
 /// The tile of a row of the Server page that has a mark of its own (Tailscale's), with a dot at the corner that says how it stands when it is known.

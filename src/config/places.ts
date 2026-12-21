@@ -21,6 +21,9 @@ export const serverIdPathOf = (folder = carrierHome()) => join(folder, 'server.i
 /** The front door's log. */
 /** What a running `carrier server` says of itself (pid, address, start): written when it listens, removed when it stops. */
 export const serverStatePathOf = (folder = carrierHome()) => join(folder, 'server', 'server.json');
+/** The devices a running server saw, which it writes, and the ones kept out, which `carrier server block|allow` write (ADR 0109). */
+export const serverDevicesPathOf = (folder = carrierHome()) => join(folder, 'server', 'devices.json');
+export const serverBlockedPathOf = (folder = carrierHome()) => join(folder, 'server', 'blocked.json');
 export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server', 'logs', 'server.log');
 
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */

@@ -84,6 +84,7 @@ struct TokenCard: View {
         switch result {
         case .added, .updated, .differentVersion: said = nil
         case .needsToken: said = Copy.phoneTokenWrong()
+        case .blocked: said = Copy.phoneServerBlocked()
         case .noAnswer: said = Copy.phoneNoAnswerDetail()
         case .unexpectedStatus(let status): said = Copy.phoneUnexpectedStatus(status: String(status))
         case .invalid: said = Copy.phoneInvalidAddress()

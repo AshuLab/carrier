@@ -7,6 +7,7 @@ import SwiftUI
     /// What the last try said, shown under the fields; nil while the person is still typing.
     enum Problem: Equatable {
         case needsToken(wrong: Bool)
+        case blocked
         case noAnswer
         case unexpectedStatus(Int)
         case differentVersion(ProtocolMatch, ServerInfo?)
@@ -76,6 +77,7 @@ import SwiftUI
         switch result {
         case .added(let record), .updated(let record): added = record; problem = nil
         case .needsToken: problem = .needsToken(wrong: hadToken)
+        case .blocked: problem = .blocked
         case .noAnswer: problem = .noAnswer
         case .unexpectedStatus(let status): problem = .unexpectedStatus(status)
         case .differentVersion(let match, let info): problem = .differentVersion(match, info)

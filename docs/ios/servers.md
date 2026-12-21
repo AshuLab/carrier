@@ -82,6 +82,7 @@ Show in Sessions off is `ServerRecord.hidden`, kept in `servers.json` on the dev
 The Sessions list has no header for a host: one that does not answer or wants a token or an update is a row at the top of the list that opens its page here, and the filter button's Server submenu narrows the list to one.
 A host that does not answer shows "Check the host" with Try again and Open Tailscale.
 A host that wants a token (401, for example a rotated one) shows `TokenCard` on its page: the field, the system's Paste and Connect, through `ServerEntry.give(token:to:)`, which keeps the token in the Keychain only when the server accepts it and reads the connection again.
+A host that blocked this device (403) says so on its page, in the sessions list and in onboarding, with what to press on the host, and never asks for a token.
 A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to beyond its hello.
 `ServiceConnection.open` refuses a hello whose protocol `protocolMatch` rejects before anything is asked, so the connection's reach is `HostReach.differentVersion` (`HostConnection.versionCheck`) with no `/info` look and no extra round trip when the app comes back.
 The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Remote Hosts tab, a host's page) and fills in the versions.

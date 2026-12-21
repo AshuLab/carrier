@@ -42,6 +42,37 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
         public init(address: String, link: String) { (self.address, self.link) = (address, link) }
     }
 
+    /// A device that uses this server or used it in the last seven days (docs/adr/server/0109); times are milliseconds since 1970 and `connectedAt` is there while it is connected.
+    public struct Device: Decodable, Equatable, Identifiable, Sendable {
+        public let id: String
+        /// Its Tailscale machine name; empty for the one entry of everyone who comes through an SSH tunnel.
+        public let name: String
+        public let dnsName: String?
+        public let address: String?
+        /// The system, as Tailscale says it ("iOS", "macOS", "linux"…).
+        public let os: String?
+        /// It came in with the token and not as an own device.
+        public let token: Bool
+        public let connectedAt: Double?
+        public let lastSeenAt: Double
+
+        public init(id: String, name: String, dnsName: String? = nil, address: String? = nil, os: String? = nil, token: Bool = false, connectedAt: Double? = nil, lastSeenAt: Double) {
+            (self.id, self.name, self.dnsName, self.address, self.os, self.token, self.connectedAt, self.lastSeenAt) = (id, name, dnsName, address, os, token, connectedAt, lastSeenAt)
+        }
+
+        /// Everyone who comes through an SSH tunnel: nothing tells one from another, so it cannot be blocked.
+        public var isTunnel: Bool { id == "tunnel" }
+    }
+
+    /// A device the person keeps out.
+    public struct BlockedDevice: Decodable, Equatable, Identifiable, Sendable {
+        public let id: String
+        public let name: String
+        public let address: String?
+
+        public init(id: String, name: String, address: String? = nil) { (self.id, self.name, self.address) = (id, name, address) }
+    }
+
     public let running: Bool
     public let listen: Listen?
     public let pid: Int?
@@ -49,20 +80,26 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
     public let startedAt: Double?
     public let serverId: String?
     public let version: String?
-    public let startup: Startup?
+    public var startup: Startup?
     public let tokenFile: String
     public let tailscale: Tailscale
     public let code: Code?
+    /// Nil from a `carrier` that does not say who connects.
+    public var devices: [Device]?
+    /// Nil when its file cannot be read, or from a `carrier` that does not say it (`devices` is nil too then).
+    public var blocked: [BlockedDevice]?
 
     public init(
-        running: Bool, listen: Listen?, pid: Int? = nil, startedAt: Double? = nil, serverId: String? = nil, version: String? = nil, startup: Startup? = nil, tokenFile: String, tailscale: Tailscale, code: Code? = nil
+        running: Bool, listen: Listen?, pid: Int? = nil, startedAt: Double? = nil, serverId: String? = nil, version: String? = nil, startup: Startup? = nil, tokenFile: String, tailscale: Tailscale, code: Code? = nil, devices: [Device]? = nil, blocked: [BlockedDevice]? = nil
     ) {
-        (self.running, self.listen, self.pid, self.startedAt, self.serverId, self.version, self.startup, self.tokenFile, self.tailscale, self.code) = (running, listen, pid, startedAt, serverId, version, startup, tokenFile, tailscale, code)
+        (self.running, self.listen, self.pid, self.startedAt, self.serverId, self.version, self.startup, self.tokenFile, self.tailscale, self.code, self.devices, self.blocked) = (running, listen, pid, startedAt, serverId, version, startup, tokenFile, tailscale, code, devices, blocked)
     }
 
     /// The same, with the login job as given.
     public func with(startup: Startup) -> ServerShareStatus {
-        ServerShareStatus(running: running, listen: listen, pid: pid, startedAt: startedAt, serverId: serverId, version: version, startup: startup, tokenFile: tokenFile, tailscale: tailscale, code: code)
+        var copy = self
+        copy.startup = startup
+        return copy
     }
 }
 

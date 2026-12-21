@@ -68,7 +68,7 @@ public struct SettingsTabRow<Control: View>: View {
                 Group {
                     if let problem { ProblemLine(text: problem, size: 11, announces: false) } else { Text(detail).foregroundStyle(.secondary) }
                 }
-                .scaledFont(mono ? 11.5 : 11, design: mono ? .monospaced : nil).lineLimit(wrapsDetail ? nil : 2).truncationMode(.middle)
+                .scaledFont(mono ? 11.5 : settingsDetailSize, design: mono ? .monospaced : nil).lineLimit(wrapsDetail || settingsDetailWraps ? nil : 2).truncationMode(.middle)
             }
             if let below { below }
             if let note {
@@ -106,3 +106,12 @@ public struct SettingsTabRow<Control: View>: View {
         }
     }
 }
+
+#if os(iOS)
+/// The line under a row's title: its size, and whether it may take as many lines as it needs (the phone is too narrow to cut it).
+let settingsDetailSize: CGFloat = 13
+let settingsDetailWraps = true
+#else
+let settingsDetailSize: CGFloat = 11
+let settingsDetailWraps = false
+#endif

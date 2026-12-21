@@ -17,17 +17,16 @@ struct SecurityGroup: View {
 
     var body: some View {
         Section {
-            Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, Copy.phoneLockRequire()) }
+            Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, .green, Copy.phoneLockRequire()) }
             Picker(selection: $delay) {
                 ForEach(LockDelay.allCases, id: \.self) { Text($0.title()).tag($0) }
             } label: {
-                row(.timer, Copy.phoneLockAfter())
+                row(.timer, .indigo, Copy.phoneLockAfter())
             }
             .pickerStyle(.menu)
             .disabled(required == false)
         } header: {
-            // as the group headers of the other lists
-            Text(Copy.phoneSecurityTitle()).scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
+            Text(Copy.phoneSecurityTitle())
         } footer: {
             if lock.canAsk {
                 Text(Copy.phoneLockAfterNote())
@@ -38,10 +37,10 @@ struct SecurityGroup: View {
         .onAppear { lock.refreshAvailability() }
     }
 
-    private func row(_ icon: AppIcon, _ title: String) -> some View {
+    private func row(_ icon: AppIcon, _ color: Color, _ title: String) -> some View {
         HStack(spacing: Tokens.Space.s12) {
-            OnboardingTile { Glyph(icon, size: 18) }
-            Text(title).scaledFont(15, weight: .medium)
+            SettingsTile(icon: icon, color: color)
+            Text(title).scaledFont(17)
         }
     }
 

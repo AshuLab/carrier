@@ -24,16 +24,22 @@ struct ChatFeed: View {
     @State private var card: WorkCardRoute?
     @Environment(\.openSession) private var openSession
     @Environment(\.openStep) private var openStep
+    @AppStorage(Preference.chatShowReasoning) private var showsReasoning
+    @AppStorage(Preference.chatLineSpacing) private var lineSpacing
+    @AppStorage(Preference.chatMessageSpacing) private var messageSpacing
 
     var body: some View {
         let items = feedItems(
             rows: model.rows, groups: model.groups, times: model.times, agent: model.agent, busy: model.busy, preparing: model.preparing,
-            waiting: pendingApprovals(model.rows).isEmpty == false, takesMessages: model.takesMessages, refused: model.refusedText != nil)
+            waiting: pendingApprovals(model.rows).isEmpty == false, takesMessages: model.takesMessages, refused: model.refusedText != nil,
+            showsReasoning: showsReasoning)
+        // what the rows' heights depend on: a change of it measures them again
+        let measure = FeedMeasure(lineSpacing: lineSpacing, messageSpacing: messageSpacing, mono: MonospaceStyle.shared.settings)
         ZStack {
             if model.loaded {
                 // the reader runs under the bar and the foot: what covers it comes in as insets. The geometry of the view that stays in the safe area has the bar's and the foot's (and the keyboard's), and the one that ignores it only the keyboard's, which already shrinks the feed
                 GeometryReader { inner in
-                    FeedRepresentable(items: items, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
+                    FeedRepresentable(items: items, measure: measure, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
                 }
                 .ignoresSafeArea(.container, edges: .vertical)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
@@ -87,6 +93,7 @@ struct ChatFeed: View {
 
 private struct FeedRepresentable: UIViewControllerRepresentable {
     let items: [FeedItem]
+    let measure: FeedMeasure
     let model: ConversationModel
     let host: String
     let script: FixtureScript?
@@ -139,6 +146,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
         // never none at the foot (the foot or the home bar is always there): a zero is the geometry of a moment while another screen covers this one
         if insets.bottom > 0 { controller.insets = UIEdgeInsets(top: insets.top, left: 0, bottom: insets.bottom, right: 0) }
         controller.report.atEnd = { end in atEndBinding(end) }
+        controller.measure = measure
         controller.update(items: items)
         if let up = script?.feedUp, context.coordinator.scrolledUp == false, items.isEmpty == false {
             context.coordinator.scrolledUp = true

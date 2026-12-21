@@ -51,6 +51,14 @@ public struct AppearancePage: Equatable, Sendable {
     public let lineNumbers: PageRowText
 }
 
+/// The sample under the code settings: a long line to wrap, and the pairs of characters a ligature joins.
+public let appearanceCodeSample = """
+    func total(_ lines: [Int]) -> Int {
+        // a line that is longer than the room it has, so wrapping and scrolling sideways show: 0123456789 abcdefghij 0123456789
+        lines.filter { $0 != 0 && $0 >= 1 }.reduce(0, +)
+    }
+    """
+
 /// `iconWeight` is written with up to two decimals in the language of `locale`.
 public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bundle: Bundle? = nil, locale: Locale = .current) -> AppearancePage {
     let weight = iconWeight.formatted(.number.precision(.fractionLength(0...2)).locale(locale))

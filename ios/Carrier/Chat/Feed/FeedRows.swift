@@ -91,11 +91,12 @@ struct FeedItemView: View {
 }
 
 /// What the person wrote: a bubble on the right with the quote it replies to, the names of what was attached, its texts and its code in the order they were written. A long press offers Copy.
-private struct UserMessage: View {
+struct UserMessage: View {
     let id: String
     let text: String
     let time: Int?
     @Environment(\.pieceTheme) private var theme
+    @AppStorage(Preference.chatLineSpacing) private var spacing
 
     var body: some View {
         // the files that came with it are chips over the bubble, and the bubble is what the person wrote
@@ -128,7 +129,7 @@ private struct UserMessage: View {
         case .typed(let words):
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 if index == 0, let quote { QuoteInset(text: quote) }
-                Text(words).scaledFont(16)
+                Text(words).scaledFont(16).lineSpacing(spacing.extraOverNormal(forSize: 16))
             }
             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s10).background(bubble)
         case .pasted(let pasted):
@@ -301,6 +302,7 @@ private struct RunRow: View {
     let work: WorkState?
     let model: ConversationModel
     @Environment(\.feedOpened) private var opened
+    @AppStorage(Preference.chatShowReasoning) private var showsReasoning
 
     var body: some View {
         // a run that works carries no steps: they are read here, from the model, so a step does not draw the cell again (and measure it, when the card's height is the same)
@@ -313,7 +315,7 @@ private struct RunRow: View {
     }
 
     private var currentGroup: ToolGroup {
-        for case .tools(let rowId, let group) in model.rows where rowId == id { return group }
+        for case .tools(let rowId, let group) in model.rows where rowId == id { return group.showing(reasoning: showsReasoning) }
         return group
     }
 }

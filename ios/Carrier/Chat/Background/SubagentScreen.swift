@@ -17,6 +17,8 @@ struct SubagentScreen: View {
     private var model: ConversationModel { route.model }
     private var chatTitle: String { list.row(for: model.key)?.title ?? model.hostTitle ?? "" }
 
+    @AppStorage(Preference.chatShowReasoning) private var showsReasoning
+
     var body: some View {
         Group {
             if let work = model.openSubagent, model.openedSubagent == route.call {
@@ -46,7 +48,7 @@ struct SubagentScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s12) {
                 if let brief = work.brief { briefCard(brief) }
-                ForEach(work.items) { item in view(of: item) }
+                ForEach(visibleFlow(work.items, mode: .collapsed, showsReasoning: showsReasoning)) { item in view(of: item) }
                 if let result = work.result { resultCard(result) }
             }
             .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s12)

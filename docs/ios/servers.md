@@ -89,6 +89,17 @@ A server on a protocol the app does not speak shows `VersionNeededCard` (which s
 The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Remote Hosts tab, a host's page) and fills in the versions.
 The Security group (`SecurityGroup`: Require Face ID and After, with a line under) is the Settings tab's; turning Require Face ID off asks for Face ID first.
 
+## Settings
+
+The tab holds what belongs to this iPhone and not to a server: Appearance, Chat, Sessions list (what each row shows: the Mac's Sidebar page, without its order and groups, which are the list's filter), General, the Security group and About (`Shell/SettingsScreen`, the pages in `Settings/`).
+The pages are the Mac's, cut to what the phone has: they are built from the shared pieces (`SettingsGroup`, `SettingsTabRow`, `ThemeGallery`, `ValueSlider`, `CodeBlockView`) with `\.settingsForm` on, which draws them as the system's grouped list, and they write the same preferences.
+The text size is the iPhone's own, so there is no control for it, for the interface or for messages.
+What a theme colors on the phone is the conversation and the accent; the lists keep the system's grey.
+
+Search uses the Mac's index, kept to the rows the phone draws (`phoneSettingsRows` in `CarrierCore`; a row added to a page is named there too, or the search does not find it).
+A result opens its page with the row in view and lit for a moment.
+Appearance, Chat and Sessions list have Reset, which asks first and puts the page's preferences back, the ones only the Mac draws too.
+
 ## Lock
 
 `Lock/`: the app locks when it comes back after the time chosen in the Security group (on by default, after 1 minute; `lock.require` and `lock.delay` in `design/preferences.json`, read as `AppPreferences.lockRequired` and `lockDelay`).

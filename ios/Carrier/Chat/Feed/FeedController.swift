@@ -4,6 +4,13 @@ import os
 import SwiftUI
 import UIKit
 
+/// What the person chose in Settings that the rows' heights depend on.
+struct FeedMeasure: Equatable {
+    var lineSpacing = ChatLineSpacing.normal
+    var messageSpacing = MessageSpacing.comfortable
+    var mono = MonospaceSettings()
+}
+
 /// The feed's list: one column of rows in a collection view with `FeedLayout`, each row a SwiftUI view in its cell. It is UIKit because the rest is the person's: the row they are reading stays where it is when older ones go in on top or a row
 /// above them is measured, the end is in view when it opens and follows what is written while they are at it, and none of that takes a pass of layout the person can see.
 @MainActor final class FeedController: UIViewController, UICollectionViewDataSource, UICollectionViewDataSourcePrefetching, UICollectionViewDelegate {
@@ -58,6 +65,13 @@ import UIKit
     private struct Sizing: Equatable {
         var category: UIContentSizeCategory
         var scale: TypeScale
+        var measure = FeedMeasure()
+    }
+    var measure = FeedMeasure() {
+        didSet {
+            layout.gap = measure.messageSpacing.gap
+            sizingChanged()
+        }
     }
     private var sizing = Sizing(category: .large, scale: TypeScale())
     /// An animated scroll is running (the pill's, the status bar's, VoiceOver's): the layout does not cut it to a jump. `assisted` is one the person's own gesture asked for, which decides `following` as a drag does.
@@ -79,13 +93,14 @@ import UIKit
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: FeedController, _) in controller.sizingChanged() }
     }
 
-    private var currentSizing: Sizing { Sizing(category: traitCollection.preferredContentSizeCategory, scale: TextSize.shared.scale) }
+    private var currentSizing: Sizing { Sizing(category: traitCollection.preferredContentSizeCategory, scale: TextSize.shared.scale, measure: measure) }
 
     /// The phone's text got another size: every height is a guess again, and the row the person reads stays under their eye (the end stays the end: `following` sticks to it after the layout).
     private func sizingChanged() {
         let now = currentSizing
         guard now != sizing else { return }
         sizing = now
+        estimates = [:]
         guard placed else { return }
         layout.keeping = following ? nil : anchorRow()
         layout.resetHeights()

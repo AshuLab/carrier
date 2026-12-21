@@ -28,7 +28,7 @@ public struct SettingsStackedRow<Control: View>: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
             VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                 Text(title).fontWeight(.medium).restoreIcon(id: id, title: title)
-                if detail.isEmpty == false { Text(detail).scaledFont(11).foregroundStyle(.secondary) }
+                if detail.isEmpty == false { Text(detail).scaledFont(settingsDetailSize).foregroundStyle(.secondary) }
             }
             control
         }

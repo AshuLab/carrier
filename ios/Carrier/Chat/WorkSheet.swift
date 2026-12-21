@@ -19,6 +19,7 @@ struct WorkSheet: View {
     @State private var flipped: Set<String> = []
     @State private var detent = PresentationDetent.medium
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(Preference.chatShowReasoning) private var showsReasoning
 
     private struct SubagentPage: Hashable {
         let id: String
@@ -44,7 +45,7 @@ struct WorkSheet: View {
     }
 
     private var group: ToolGroup? {
-        for case .tools(let id, let group) in model.rows.reversed() where id == row { return group }
+        for case .tools(let id, let group) in model.rows.reversed() where id == row { return group.showing(reasoning: showsReasoning) }
         return nil
     }
 
@@ -77,7 +78,7 @@ struct WorkSheet: View {
         if let subagent = group?.subagents.first(where: { $0.id == id }) {
             page(follows: subagent.inside.steps.count, live: subagent.status == .running) {
                 VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                    WorkStepsList(id: "\(row)/\(id)", group: subagent.inside, flipped: $flipped)
+                    WorkStepsList(id: "\(row)/\(id)", group: subagent.inside.showing(reasoning: showsReasoning), flipped: $flipped)
                     if let report = subagent.report {
                         Text(report).scaledFont(14).foregroundStyle(subagent.status == .failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
                             .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Tokens.Space.s8)

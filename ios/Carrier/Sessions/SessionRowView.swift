@@ -13,22 +13,32 @@ struct SessionRowView: View {
     var note: String?
     var tag = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    // what the row shows, as the Mac's sidebar has it (Settings › Sessions list)
+    @AppStorage(Preference.sidebarRowIcon) private var showsIcon
+    @AppStorage(Preference.sidebarRowBranch) private var showsBranch
+    @AppStorage(Preference.sidebarRowProviders) private var showsProviders
+    @AppStorage(Preference.sidebarRowAge) private var showsAge
+    @AppStorage(Preference.sidebarRowPullRequest) private var showsPullRequest
+    @AppStorage(Preference.sidebarRowDiff) private var showsDiff
     private static let attention = Color(Tokens.Status.attention)
     private static let tileSide: CGFloat = 38
 
     var body: some View {
-        let content = SessionRowContent(row, showsWorkspace: true, parts: SessionRowParts(pullRequest: false, diff: false), now: now)
+        let parts = SessionRowParts(icon: showsIcon, branch: showsBranch, providers: showsProviders, age: showsAge, pullRequest: showsPullRequest, diff: showsDiff)
+        let content = SessionRowContent(row, showsWorkspace: true, parts: parts, now: now)
         let pill = sessionPill(row, now: now)
         HStack(alignment: .center, spacing: Tokens.Space.s12) {
-            tile
+            if content.showsIcon { tile }
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                 HStack(alignment: .center, spacing: Tokens.Space.s8) {
                     Text(row.title).scaledFont(15, weight: .medium).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     if tag { Badge(Copy.sessionArchivedTag(), style: .outline, size: .small).fixedSize() }
                     Spacer(minLength: Tokens.Space.s4)
-                    SessionPillView(pill: pill)
+                    // switched off, the time goes; what the session waits for stays
+                    if case .age = pill, content.age == nil {} else { SessionPillView(pill: pill) }
                 }
                 details(content)
+                if content.hasThirdLine { work(content) }
                 if let note {
                     Text(note).scaledFont(12).foregroundStyle(row.kept ? Self.attention : .secondary).lineLimit(1)
                 }
@@ -41,6 +51,23 @@ struct SessionRowView: View {
         .opacity(row.stale ? 0.5 : row.archived ? 0.6 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(content))
+    }
+
+    /// The third line: the branch's pull request (the chat's menu is what opens it) and the lines the session changed.
+    private func work(_ content: SessionRowContent) -> some View {
+        HStack(spacing: Tokens.Space.s8) {
+            if let pr = content.pullRequest { PullRequestChip(number: pr.number, dot: dot(pr.tone), link: nil) }
+            if let diff = content.diff { Text(verbatim: "+\(diff.added) −\(diff.removed)").scaledFont(12).monospacedDigit().foregroundStyle(.secondary) }
+        }
+    }
+
+    private func dot(_ tone: SessionPullRequest.Tone) -> Color {
+        switch tone {
+        case .open: .green
+        case .failing: .red
+        case .merged: .purple
+        case .quiet: .gray
+        }
     }
 
     private var tile: some View {
@@ -102,7 +129,8 @@ struct SessionRowView: View {
         }
         let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: now)) } ?? content.age.map { _ in spokenAge(row.updatedAt, now: now) }
         let server = host.map { Copy.sessionOnHost(name: $0.name) }
-        return ([row.title, tag ? Copy.sessionArchivedTag() : nil, state, row.workspace, place, server, note] + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
+        let work: [String?] = [content.pullRequest?.spoken(), content.diff.map { Copy.sessionDiffSpoken(added: $0.added, removed: String($0.removed)) }]
+        return ([row.title, tag ? Copy.sessionArchivedTag() : nil, state, row.workspace, place, server, note] + work + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
     }
 }
 

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The iPhone app's Settings has the Mac's own pages that apply to it: Appearance (theme, light or dark, accent, icons, the font of code), Chat (line and message spacing, show reasoning, queue or interrupt while the agent works), Sessions list (what each row shows: project icon, branch, pull request, lines changed, providers, age), General (how times are written, ask before deleting a session) and About, with a search over their rows. The text size is the iPhone's own.
 - Settings › Server lists the devices that use this Mac and the ones seen in the last seven days, with Block, Allow and a Regenerate for the access token.
   A blocked device's app, on the Mac and on the iPhone, says it was blocked instead of asking for a token.
 - A network map in Settings › Server shows who uses this Mac and which servers this Mac uses, with a line for each direction of access.

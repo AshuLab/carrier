@@ -49763,6 +49763,142 @@
         }
       }
     },
+    "phoneSettingsAgeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time since the last activity. “Done” and “Needs you” take its place"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo desde la última actividad. “Listo” y “Te necesita” ocupan su lugar"
+          }
+        }
+      }
+    },
+    "phoneSettingsCodeSizeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In points. Your iPhone’s text size scales it too"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En puntos. El tamaño de texto del iPhone también lo escala"
+          }
+        }
+      }
+    },
+    "phoneSettingsFontDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monospaced fonts on this iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuentes monoespaciadas de este iPhone"
+          }
+        }
+      }
+    },
+    "phoneSettingsIconSetDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The icons of the app. SF Symbols are the system’s own"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los iconos de la app. SF Symbols son los del sistema"
+          }
+        }
+      }
+    },
+    "phoneSettingsLineNumbersDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In code blocks and command output"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bloques de código y salida de comandos"
+          }
+        }
+      }
+    },
+    "phoneSettingsPreviewAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The test reads a file that moved.\nI fixed the path and ran it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El test lee un archivo que se movió.\nCorregí la ruta y lo volví a correr."
+          }
+        }
+      }
+    },
+    "phoneSettingsPreviewQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why does the build fail?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Por qué falla la compilación?"
+          }
+        }
+      }
+    },
+    "phoneSettingsSchemeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System follows your iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema sigue a tu iPhone"
+          }
+        }
+      }
+    },
     "phoneSettingsSearch": {
       "extractionState": "manual",
       "localizations": {
@@ -49776,6 +49912,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar ajustes"
+          }
+        }
+      }
+    },
+    "phoneSettingsSessionsList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista de sesiones"
+          }
+        }
+      }
+    },
+    "phoneSettingsThemeNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A theme colors the conversation and the accent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tema colorea la conversación y el acento."
           }
         }
       }

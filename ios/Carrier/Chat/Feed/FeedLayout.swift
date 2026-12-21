@@ -15,7 +15,7 @@ final class FeedLayout: UICollectionViewLayout {
     var touched: (id: String, at: CFTimeInterval)?
     /// Told when the touched row changes height, so the feed lets go of the end it follows.
     var touchedResized: (() -> Void)?
-    let gap: CGFloat
+    var gap: CGFloat
     let top: CGFloat
     let bottom: CGFloat
 

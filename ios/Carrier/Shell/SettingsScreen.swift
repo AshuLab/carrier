@@ -35,8 +35,7 @@ struct SettingsScreen: View {
             .listStyle(.insetGrouped)
             .screenTitle(Copy.phoneSettingsTitle())
             .searchable(text: $query, placement: .toolbar, prompt: Copy.phoneSettingsSearch())
-            .searchToolbarBehavior(.minimize)
-            .toolbar { DefaultToolbarItem(kind: .search, placement: .topBarTrailing) }
+            .searchMinimized()
             .navigationDestination(for: SettingsRoute.self) { SettingsPageScreen(route: $0, servers: servers) }
             .navigationDestination(for: SettingsChoice.self) { SettingsChoiceScreen(choice: $0) }
         }

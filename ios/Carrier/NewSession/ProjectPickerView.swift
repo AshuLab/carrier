@@ -67,10 +67,9 @@ struct ProjectPickerView: View {
         .navigationTitle(Copy.phoneNewSessionTitle())
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $picker.query, isPresented: $searchPresented, placement: .toolbar, prompt: Copy.projectsSearch())
-        .searchToolbarBehavior(.minimize)
+        .searchMinimized()
         .onChange(of: searchPresented) { _, searching in if searching { expanded = true } }
         .toolbar {
-            DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: close) { Image(systemName: "xmark") }.accessibilityLabel(Copy.phoneServersClose())
             }

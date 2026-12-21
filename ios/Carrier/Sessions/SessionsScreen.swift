@@ -59,11 +59,10 @@ struct SessionsScreen: View {
         .screenTitle(Copy.phoneSessionsTitle())
         .safeAreaInset(edge: .top, spacing: 0) { subtitle }
         .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
-        .searchToolbarBehavior(.minimize)
+        .searchMinimized()
         .searchSuggestions { recent }
         .onSubmit(of: .search) { list.keepSearch() }
         .toolbar {
-            DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) { SessionsFilterMenu(list: list) }
         }
         .chatDestinations(servers: servers, list: list)

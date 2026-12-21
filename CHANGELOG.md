@@ -47,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Carrier for iPhone: on iOS 27.2 and earlier, closing the search of Sessions, Projects or Settings with its X left it open and the keyboard came back in a loop; there the search is the plain search bar, and the folded magnifier stays from iOS 27.3.
 - Carrier for iPhone: the first run showed `carrier server install --listen tailscale`, which fails on Linux; it now shows `carrier server --listen tailscale`, and a host that needs an update is told `brew upgrade carrier`.
 - Carrier for iPhone, chat: reading above the end, the feed no longer jumps when a row under the bar or the home indicator is measured.
 - Carrier for iPhone, chat: pulling past the end bounces back as in any iPhone list, where it used to jump back at once.

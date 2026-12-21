@@ -66,11 +66,8 @@ struct ProjectsScreen: View {
         .smoothly(value: sections)
         .projectsTitle(Copy.phoneProjectsTitle(), subtitle: subtitle(sections, hosts: hosts))
         .searchable(text: $picker.query, placement: .toolbar, prompt: Copy.projectsSearch())
-        .searchToolbarBehavior(.minimize)
-        .toolbar {
-            DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) { ProjectsFilterMenu(filter: $filter, hosts: hosts) }
-        }
+        .searchMinimized()
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { ProjectsFilterMenu(filter: $filter, hosts: hosts) } }
         .projectDestinations(servers: servers, list: list, picker: picker)
         .chatDestinations(servers: servers, list: list)
         .task(id: picker.answering) { await picker.refresh() }

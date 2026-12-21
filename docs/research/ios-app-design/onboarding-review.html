@@ -43,7 +43,7 @@ h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:46px 0 10px}
 .sub{position:absolute;left:32px;right:32px;text-align:center;font-size:15px;color:#8e8e93;line-height:1.35}
 .go{position:absolute;left:24px;right:24px;height:52px;border-radius:26px;background:#0a84ff;display:flex;gap:9px;align-items:center;justify-content:center;font-size:17px;font-weight:600;cursor:pointer;z-index:4}
 .alt{position:absolute;left:24px;right:24px;text-align:center;color:#4c9bff;font-size:15px;font-weight:600;cursor:pointer;z-index:4}
-.dots{position:absolute;left:0;right:0;top:66px;display:flex;justify-content:center;gap:6px;z-index:4}.dots i{width:6px;height:6px;border-radius:3px;background:#3a3a3c;transition:.4s}.dots i.on{width:22px;background:#0a84ff}
+.dots{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:6px;z-index:4}.dots i{width:6px;height:6px;border-radius:3px;background:#3a3a3c;transition:.4s}.dots i.on{width:22px;background:#0a84ff}
 .bk{position:absolute;left:16px;top:54px;width:36px;height:36px;border-radius:50%;background:#1c1c1e;display:grid;place-items:center;cursor:pointer;z-index:6;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset}
 
 /* welcome: what flies off the deck */
@@ -85,8 +85,9 @@ h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:46px 0 10px}
 .frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}.frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
 .qr{position:absolute;left:62px;top:62px;width:116px;height:116px;background:#fff;border-radius:8px;padding:9px}
 .beam{position:absolute;left:8px;right:8px;height:2px;background:#4c9bff;box-shadow:0 0 14px 3px rgba(76,155,255,.7);animation:beam 1.3s ease-in-out infinite alternate}@keyframes beam{from{top:20px}to{top:218px}}
-.ring{position:absolute;left:195px;top:196px;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid #0a84ff;opacity:0;animation:ring 2.4s ease-out infinite}
-.ring:nth-of-type(2){animation-delay:.8s}.ring:nth-of-type(3){animation-delay:1.6s}
+.ring{position:absolute;left:195px;top:196px;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid #0a84ff;opacity:0;animation:ring 2.4s ease-out .9s infinite}
+.layer.after>*{animation-delay:1s}.layer.after>*:nth-child(2){animation-delay:1.1s}.layer.after>*:nth-child(3){animation-delay:1.25s}.layer.after>*:nth-child(4){animation-delay:1.4s}.layer.after>*:nth-child(5){animation-delay:1.55s}
+.ring:nth-of-type(2){animation-delay:1.7s}.ring:nth-of-type(3){animation-delay:2.5s}
 @keyframes ring{from{transform:scale(.6);opacity:.8}to{transform:scale(2.6);opacity:0}}
 .ok{display:inline-flex;vertical-align:-3px;margin-right:6px;color:#32d74b}
 .stats{position:absolute;left:16px;right:16px;display:flex;gap:8px}
@@ -115,7 +116,7 @@ td,th{padding:8px 16px;border-top:.5px solid #e5e5ea;text-align:left;vertical-al
       <tr><td>Coming back</td><td>The iPhone brings back your screen at once, so no splash there. With Face ID on, the lock screen uses the same mark.</td></tr>
       <tr><td>Welcome</td><td>The mark flies to the left while the wakes run past to the right. Three uses, small, under the title.</td></tr>
       <tr><td>Connect</td><td>Phone, Tailscale and host, with traffic between them. The app says whether Tailscale is on (I still have to prove that on your phone); tap the green pill to see it off. Two tabs: the desktop app, or a terminal (any Linux box).</td></tr>
-      <tr><td>Connected</td><td>The mark arrives from the right, soft blue rings spread and what was found on the host counts up. No Face ID: it stays in Settings.</td></tr>
+      <tr><td>Connected</td><td>The mark arrives from the right. Only once it is there do the blue rings spread, the words appear and what was found on the host counts up. No Face ID: it stays in Settings.</td></tr>
     </table>
   </div>
 </div>
@@ -153,31 +154,31 @@ const V={
    <div class="layer still"><div class="trail still" style="left:316px;top:294px"></div><div class="trail still" style="left:330px;top:314px;animation-delay:-.45s"></div></div>
    <div class="layer"><div class="title" style="top:404px">Your agents,<br>in your pocket</div><div class="sub" style="top:486px">Your host does the work.<br>You keep it moving from anywhere.</div>
      <div class="trio" style="top:570px"><div>${icon(I.chat,22)}Follow<br>live</div><div>${icon(I.check,22)}Approve<br>and reply</div><div>${icon(I.pen,22)}Start<br>new work</div></div>
-     <div class="go" style="bottom:36px" data-go="connect">Get started</div></div>`,
+     <div class="go" style="bottom:58px" data-go="connect">Get started</div></div>`,
  connect:o=>`${dots(1)}${back('welcome')}
    <div class="layer still">${link(!o.off,false)}
    <div class="tsp"><span class="${o.off?'off':''}" data-ts><b></b>${o.off?'Tailscale is off · Open it':'Tailscale is on'}</span></div></div>
    <div class="layer"><div class="title" style="top:276px;font-size:24px">Connect your host</div><div class="sub" style="top:310px">Tailscale joins your devices privately. Use the same account on both.</div>
      <div class="sg" style="top:366px"><span class="${o.linux?'':'on'}" data-tab="mac">Desktop app</span><span class="${o.linux?'on':''}" data-tab="linux">Terminal</span></div>
      <div class="bx" style="top:412px">${steps(o.linux?LINUX:MAC)}</div>${o.linux?'<div class="sub" style="top:648px;font-size:12px">No Homebrew? Download it from GitHub Releases.</div>':''}
-     <div class="go" style="bottom:74px;${o.off?'opacity:.4':''}" data-go="scan">${icon(I.qr,20)}Scan code</div><div class="alt" style="bottom:40px">Type the address instead</div></div>`,
+     <div class="go" style="bottom:94px;${o.off?'opacity:.4':''}" data-go="scan">${icon(I.qr,20)}Scan code</div><div class="alt" style="bottom:56px">Type the address instead</div></div>`,
  scan:()=>`<div class="cam still"><div class="frame"><i></i><i></i><i></i><i></i><div class="qr">${QR}</div><div class="beam"></div></div>
    <div class="title" style="top:540px;font-size:20px">Point at the code on your host</div><div class="sub" style="top:574px">Settings › Server, or <b>carrier server status</b></div><div class="alt" style="bottom:60px" data-go="connect">Cancel</div></div>`,
  done:()=>`${wakes()}${dots(2)}
    <div class="layer still"><span class="ring"></span><span class="ring"></span><span class="ring"></span>
    </div>
-   <div class="layer"><div class="title" style="top:326px">You’re connected</div><div class="sub" style="top:368px"><span class="ok">${icon(I.check,17,3)}</span>build-box is ready.</div>
+   <div class="layer after"><div class="title" style="top:326px">You’re connected</div><div class="sub" style="top:368px"><span class="ok">${icon(I.check,17,3)}</span>build-box is ready.</div>
      <div class="stats" style="top:428px"><div><b data-n="12">12</b><span>sessions</span></div><div><b data-n="5">5</b><span>projects</span></div><div><b data-n="2">2</b><span>agents</span></div></div>
      <div class="bx" style="top:540px"><div class="sess"><div><b>Fix the retry backoff</b><small>api-core · Claude</small></div><span class="need">Needs you</span></div></div>
-     <div class="go" style="bottom:36px" data-go="welcome">Open my sessions</div></div>`,
+     <div class="go" style="bottom:58px" data-go="welcome">Open my sessions</div></div>`,
  token:()=>`${dots(1)}${back('connect')}<div class="layer"><div class="badge">${icon(I.lock,30)}</div><div class="title" style="top:226px;font-size:24px">One more thing: a token</div><div class="sub" style="top:262px">This host does not recognize your iPhone on Tailscale.</div>
    <div class="bx" style="top:340px"><div class="st"><div><b>On the host, run</b><code>carrier server status</code></div><em>Copy</em></div></div>
    <div class="bx" style="top:416px"><div class="fl"><label>Token</label><span>Paste the token</span><i class="pb">Paste</i></div></div>
-   <div class="go" style="bottom:36px;background:#2c2c2e;color:#636366">Connect</div></div>`,
+   <div class="go" style="bottom:58px;background:#2c2c2e;color:#636366">Connect</div></div>`,
  noanswer:()=>`${dots(1)}${back('connect')}<div class="layer still">${link(false,false)}</div><div class="layer"><div class="title" style="top:262px;font-size:24px">Nothing answered</div><div class="sub" style="top:298px">Is Tailscale on here and there, and is the host turned on?</div>
    <div class="sub" style="top:360px;font:13px ui-monospace,Menlo,monospace;color:#636366">build-box.tail1234.ts.net:47770</div>
    <div class="bx" style="top:410px"><div class="st">${TS}<div><b>Open Tailscale</b><small>Check that it is connected</small></div></div><div class="st">${icon(I.server)}<div><b>Change the address</b></div></div></div>
-   <div class="go" style="bottom:36px">${icon(I.retry,18,2.2)}Try again</div></div>`,
+   <div class="go" style="bottom:58px">${icon(I.retry,18,2.2)}Try again</div></div>`,
 };
 const screen=(s,o={})=>`${SB}<div class="mark still ${s==='splash'?'assemble':''}" style="transform:${place(s)}">${SVG}</div><div id="body">${V[s](o)}</div><div class="home"></div>`;
 
@@ -194,7 +195,7 @@ function go(s){
   document.querySelectorAll('#ctl button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
   if(s==='splash')timer=setTimeout(()=>go('welcome'),2300);
   if(s==='scan')timer=setTimeout(()=>go('done'),2600);
-  if(s==='done')body.querySelectorAll('[data-n]').forEach(el=>{let n=0;const to=+el.dataset.n;el.textContent=0;const t=setInterval(()=>{el.textContent=++n;if(n>=to)clearInterval(t)},900/to)});
+  if(s==='done'){const nums=body.querySelectorAll('[data-n]');nums.forEach(el=>el.textContent=0);timer=setTimeout(()=>nums.forEach(el=>{let n=0;const to=+el.dataset.n,t=setInterval(()=>{el.textContent=++n;if(n>=to)clearInterval(t)},900/to)}),1400)}
 }
 document.getElementById('ctl').onclick=e=>{if(e.target.dataset.s){opts={};go(e.target.dataset.s)}};
 live.onclick=e=>{const t=e.target.closest('[data-go],[data-tab],[data-ts]');if(!t)return;

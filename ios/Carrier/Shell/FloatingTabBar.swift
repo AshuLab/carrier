@@ -20,7 +20,9 @@ struct FloatingTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the bar's height is: what a scroll view under it keeps free is this and the gap around it.
-    static let height: CGFloat = 48
+    static let height: CGFloat = 62
+    /// The sizes of the system's own floating tab bar (measured on iOS 27): its height, the selected pill and the icons.
+    private static let icon: CGFloat = 26
     private static let gap: CGFloat = 10
     /// How much closer to the screen's bottom edge than the safe area the bar sits (`RootShell` moves it).
     static let lowered: CGFloat = 16
@@ -45,9 +47,9 @@ struct FloatingTabBar: View {
         return Button {
             withSmooth { selected = tab }
         } label: {
-            Glyph(tab.icon, size: 22)
+            Glyph(tab.icon, size: Self.icon)
                 .foregroundStyle(on ? Color.accentColor : Color.primary.opacity(0.7))
-                .frame(width: 58, height: 40)
+                .frame(maxWidth: 70).frame(height: 54)
                 .background {
                     if on { Capsule().fill(Color.primary.opacity(0.1)).matchedGeometryEffect(id: "selected", in: selection) }
                 }
@@ -63,9 +65,9 @@ struct FloatingTabBar: View {
     @ViewBuilder private func mark(_ tab: PhoneTab) -> some View {
         if tab == .sessions, needYou > 0 {
             Text(needYou > 99 ? "99+" : "\(needYou)").scaledFont(10, weight: .bold).foregroundStyle(.white).padding(.horizontal, Tokens.Space.s4)
-                .frame(minWidth: 16, minHeight: 16).background(Capsule().fill(Color(Tokens.Status.attention))).offset(x: -Tokens.Space.s6, y: -Tokens.Space.s2)
+                .frame(minWidth: 16, minHeight: 16).background(Capsule().fill(Color(Tokens.Status.attention))).offset(x: -Tokens.Space.s10, y: Tokens.Space.s4)
         } else if tab == .servers, serverProblem {
-            Circle().fill(Color(Tokens.Status.attention)).frame(width: 9, height: 9).offset(x: -Tokens.Space.s10, y: Tokens.Space.s4)
+            Circle().fill(Color(Tokens.Status.attention)).frame(width: 9, height: 9).offset(x: -Tokens.Space.s14, y: Tokens.Space.s10)
         }
     }
 
@@ -91,12 +93,12 @@ struct FloatingTabBar: View {
     private func actionIcon(adding: Bool) -> some View {
         ZStack {
             if adding {
-                Glyph(.server, size: 22).overlay(alignment: .bottomTrailing) {
-                    Glyph(.plus, size: 10, bold: true).padding(1.5).background(Circle().fill(Color.accentColor)).offset(x: 5, y: 4)
+                Glyph(.server, size: Self.icon).overlay(alignment: .bottomTrailing) {
+                    Glyph(.plus, size: 12, bold: true).padding(1.5).background(Circle().fill(Color.accentColor)).offset(x: 5, y: 4)
                 }
                 .moving(.scale(scale: 0.6).combined(with: .opacity))
             } else {
-                Glyph(.plus, size: 22, bold: true).moving(.scale(scale: 0.6).combined(with: .opacity))
+                Glyph(.plus, size: Self.icon, bold: true).moving(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
         .foregroundStyle(.white)

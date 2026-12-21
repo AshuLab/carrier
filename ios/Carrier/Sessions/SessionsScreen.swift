@@ -17,7 +17,7 @@ struct SessionsScreen: View {
     @State private var path = NavigationPath()
 
     /// What the shell's floating bar covers at the bottom of the screen.
-    private static let barInset: CGFloat = 60
+    private static let barInset = FloatingTabBar.height + Tokens.Space.s12
 
     init(servers: PhoneServers, list: SessionsList) {
         self.servers = servers

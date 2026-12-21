@@ -36,7 +36,7 @@ The remote connection of this Mac (the one other devices connect to) is brought 
 - Carrier for iPhone, Sessions: one list in the Mac's order (Pinned, Needs you, Unread, Idle, Asleep and Working last, newest first), and a row that says its state in a pill at the right (Needs you, Working with how long, Done while unread) and nothing on the avatar.
   Search and the filter share a glass pill at the top (one button for sort and filter, see below), search remembers the last five searches, and Snoozed and Archive are a card at the foot of the list that open pages with their own search, grouped by the day a session comes back and by when it was archived.
   The filter button is the Mac's: a native menu with Sort by (state, workspace, age and, with two or more servers, server), Show, Agent and Server where several can be ticked, a count on the button and Clear filters.
-  The floating tab bar is 48 pt high with 22 pt icons, and the round `+` beside it grew with it.
+  The floating tab bar has the size of the system's tab bar, 62 pt high with 26 pt icons, and the round `+` beside it grew with it.
 - Carrier for iPhone, chat: the message box is one row (field, the agent as a round button, send) and two once the text wraps, and Stop is an outlined circle.
   The `...` menu of the chat has the Mac's session actions that apply on a phone (pin, snooze, sleep, rename, regenerate the title, new session on the branch, copy, archive, delete), and the title opens a card with the session's state, server, project, branch and context.
   The agent sheet is "Next message": providers and models scroll sideways, and "Options" lists what the agent offers for the chosen model, with native menus and switches.

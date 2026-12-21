@@ -7,10 +7,8 @@ import SwiftUI
 public struct ContextCutDivider: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.textScale) private var textScale
-    /// The mark and the line of the title grow with the phone's text size, as the words do.
+    /// The mark grows with the phone's text size, as the words do.
     @ScaledMetric(relativeTo: .body) private var markSide: CGFloat = 12
-    @ScaledMetric(relativeTo: .body) private var titleLine: CGFloat = 15
     let glyph: AppIcon
     let title: String
     /// What the capsule says beside its title, each after a thin bar.
@@ -51,14 +49,29 @@ public struct ContextCutDivider: View {
     private var open: Bool { held.opened }
     private var offered: CutAction? { action ?? (lit ? pressed : nil) }
 
+    private func cut(notesInside: Bool) -> some View {
+        HStack(spacing: Tokens.Space.s12) {
+            line(grows: .trailing)
+            // its words are read before the lines on its sides grow
+            capsule(notesInside: notesInside).modifier(CutEntrance.Capsule(arrives: arrives)).layoutPriority(1)
+            line(grows: .leading)
+        }
+    }
+
     public var body: some View {
         VStack(spacing: Tokens.Space.s8) {
-            HStack(spacing: Tokens.Space.s12) {
-                line(grows: .trailing)
-                // its words are read before the lines on its sides grow
-                capsule.modifier(CutEntrance.Capsule(arrives: arrives)).layoutPriority(1)
-                line(grows: .leading)
+            #if os(iOS)
+            // the capsule is one line: when its notes do not fit beside the title they go under it, quiet, never stacked inside
+            ViewThatFits(in: .horizontal) {
+                cut(notesInside: true)
+                VStack(spacing: Tokens.Space.s8) {
+                    cut(notesInside: false)
+                    if notes.isEmpty == false { quiet(notes.joined(separator: " \u{00B7} ")) }
+                }
             }
+            #else
+            cut(notesInside: true)
+            #endif
             if let detail { quiet(detail) }
             if open, let error, let errorBlock { errorBlock(error).transition(.opacity) }
         }
@@ -68,9 +81,9 @@ public struct ContextCutDivider: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var capsule: some View {
+    private func capsule(notesInside: Bool) -> some View {
         HStack(spacing: Tokens.Space.s10) {
-            words
+            words(notesInside: notesInside)
                 .accessibilityElement(children: .combine)
             if let offered {
                 bar
@@ -123,33 +136,18 @@ public struct ContextCutDivider: View {
 
     private var mark: some View { Glyph(glyph, size: markSide).foregroundStyle(tint ?? theme.accent).accessibilityHidden(true) }
 
-    /// The title and its notes on one line; on the phone, when they do not fit, the notes go under the title instead of being cut.
-    @ViewBuilder private var words: some View {
-        let line = HStack(spacing: Tokens.Space.s10) {
+    /// The title and its notes on one line.
+    private func words(notesInside: Bool) -> some View {
+        HStack(spacing: Tokens.Space.s10) {
             mark
             titleText.lineLimit(1)
-            ForEach(notes, id: \.self) { note in
-                bar
-                Text(note).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
-            }
-        }
-        #if os(iOS)
-        ViewThatFits(in: .horizontal) {
-            line
-            HStack(alignment: .top, spacing: Tokens.Space.s10) {
-                // centered on the title's line, not on the whole of them
-                mark.frame(height: textScale.size(titleLine))
-                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    titleText
-                    ForEach(notes, id: \.self) { note in
-                        Text(note).scaledFont(11.5).foregroundStyle(.secondary)
-                    }
+            if notesInside {
+                ForEach(notes, id: \.self) { note in
+                    bar
+                    Text(note).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
         }
-        #else
-        line
-        #endif
     }
 
     private var bar: some View { Rectangle().fill(Color.primary.opacity(0.2)).frame(width: 1, height: markSide).accessibilityHidden(true) }

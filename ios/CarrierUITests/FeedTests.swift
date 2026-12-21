@@ -169,6 +169,18 @@ import XCTest
         XCTAssertFalse(again.exists)
     }
 
+    func testACompactionCutIsOneLineWithItsSizesUnderIt() {
+        open("Context cuts")
+        // the feed is at its end, with the cut of the context a few rows above it
+        let capsule = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Context compacted'")).firstMatch
+        scrollUp(until: capsule)
+        XCTAssertTrue(capsule.waitForExistence(timeout: 10), "the compaction cut is in the feed")
+        XCTAssertLessThan(capsule.frame.height, 60, "the capsule is one line")
+        XCTAssertTrue(capsule.label.contains("\u{2212}94%"), "it says what it saved")
+        XCTAssertTrue(app.staticTexts["369.0k \u{2192} 20.9k tokens"].exists, "the sizes are the quiet line under it")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'summarized the earlier conversation'")).firstMatch.exists, "the paragraph is not on the phone")
+    }
+
     // MARK: under the feed
 
     func testAnApprovalThatArrivesInALongConversationKeepsTheEndInView() {

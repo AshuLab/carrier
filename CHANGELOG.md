@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone, chat: a compaction or a clear is one line in its capsule (`Context compacted · −94%`) with the sizes quiet under it and no long paragraph, and the cards of the agent's work (Worked, Explored, Thought) have rounder corners.
 - Carrier for iPhone, Sessions: the title "Sessions" is large at the left of the same row as the search and the filter, with no line under it unless a filter or a search is on.
   Snoozed and Archive are two plain rows at the end of the list, scrolling with it, and no longer a card that floated at the bottom (which also jumped when the keyboard rose).
   The floating tab bar sits 16 pt closer to the bottom edge.

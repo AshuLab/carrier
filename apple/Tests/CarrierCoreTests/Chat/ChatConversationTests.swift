@@ -1424,6 +1424,9 @@ private func compact(_ id: Int, trigger: String? = "manual", before: Double? = n
     #expect(Compaction(auto: false).sizes(bundle: english.bundle, locale: english.locale) == nil && Compaction(auto: false).saved == nil)
     #expect(Compaction(auto: true).sizes(bundle: english.bundle, locale: english.locale) == "auto")
     #expect(Compaction(after: 18_400).sizes(bundle: english.bundle, locale: english.locale) == "18.4k tokens left" && Compaction(before: 142_300).sizes(bundle: english.bundle, locale: english.locale) == nil)
+    // the phone's line under the capsule has the sizes alone
+    #expect(Compaction(auto: true, before: 369_000, after: 20_900).sizes(auto: false, bundle: english.bundle, locale: english.locale) == "369.0k → 20.9k tokens")
+    #expect(Compaction(auto: true).sizes(auto: false, bundle: english.bundle, locale: english.locale) == nil)
     // nothing was freed: no percentage
     #expect(Compaction(before: 10_000, after: 10_000).saved == nil)
     let failed = Compaction(error: "Not enough room")

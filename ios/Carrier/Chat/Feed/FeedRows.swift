@@ -73,11 +73,12 @@ struct FeedItemView: View {
         case .switched(_, let switched), .switching(_, let switched):
             AgentSwitchDivider(switched: switched, host: host, working: { if case .switching = row { true } else { false } }())
         case .cleared(_, let freed):
-            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host)))
+            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 })
         case .compacted(_, let cut):
             ContextCutDivider(
-                glyph: cut.error == nil ? .arrowsMinimize : .warning, title: cut.title(), notes: [cut.sizes(), cut.saved].compactMap { $0 },
-                detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host)), tint: cut.error == nil ? nil : .red)
+                glyph: cut.error == nil ? .arrowsMinimize : .warning, title: cut.title(), notes: [cut.saved].compactMap { $0 },
+                // the phone says the sizes under the capsule; the paragraph only when the compaction failed, since it holds why
+                detail: cut.error == nil ? cut.sizes(auto: false) : cut.detail(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host)), tint: cut.error == nil ? nil : .red)
         case .error(let id, let text):
             ContextCutDivider(
                 glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host), error: text).title, tint: .red,

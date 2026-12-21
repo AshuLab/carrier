@@ -381,6 +381,23 @@
           "lastActiveAgo": 300000
         },
         {
+          "id": "c3000000-0000-4000-8000-0000000000fe",
+          "title": "Context cuts",
+          "state": "idle",
+          "fixtureTour": "cuts",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
           "id": "c3000000-0000-4000-8000-0000000000f6",
           "title": "Failed turn",
           "state": "idle",

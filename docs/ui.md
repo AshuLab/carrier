@@ -218,7 +218,7 @@ Use for: a card that opens beside a row when the pointer rests on it. Not for: a
 Kind: Cards · File: `apple/Sources/CarrierUI/Cards/WorkCard.swift` · Web: `<WorkCard>`
 Takes: `.workCard()` on a view.
 States: normal.
-Use for: the shell of a card in the feed: a fill and glass, rounded 12 (the tool group, the epic's slices). Not for: a notice (that is `AlertView`).
+Use for: the shell of a card in the feed: a fill and glass, rounded 12 (22 on the phone, `WorkCard.radius`: the tool group, the epic's slices). Not for: a notice (that is `AlertView`).
 
 ### Badge
 Kind: Chips · File: `apple/Sources/CarrierUI/Chips/Badge.swift` (tones: `CarrierCore/Theme/BadgeTone.swift`) · Web: `<Badge>`

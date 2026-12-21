@@ -62,7 +62,7 @@ enum FixtureConversation {
     }
 
     /// A short conversation the phone's UI tests walk (`fixtureTour` of a `hosts.json` session): `rich` has every kind of message the person writes (attached files, a pasted text, a quote and code), an answer that starts with a link,
-    /// a fork and a turn that was stopped; `stopped` and `failed` end on that cut, which offers Continue and Try again. Nothing is random.
+    /// a fork and a turn that was stopped; `stopped` and `failed` end on that cut, which offers Continue and Try again; `cuts` has a run of work, a compaction and a clear. Nothing is random.
     static func tour(_ kind: String, now: Int) -> [[String: Any]] {
         var events: [[String: Any]] = []
         func add(_ fields: [String: Any]) {
@@ -79,6 +79,22 @@ enum FixtureConversation {
             add(["kind": "user", "text": "Rename the feed's layout and tell me what moved."])
             add(["kind": "assistant", "text": "Starting with the first file."])
             end("interrupted")
+        case "cuts":
+            // a compaction, a clear and a run of work, to see the cuts of the context and a group card on the phone
+            add(["kind": "user", "text": "Fix the retry in the login session."])
+            add(["kind": "reasoning", "text": "Looking at what the retry touches before I write anything."])
+            add(["kind": "tool_start", "callId": "k1", "tool": "Read", "arg": "src/login/session.ts"])
+            add(["kind": "tool_end", "callId": "k1", "tool": "Read", "status": "ok", "output": ["ok"]])
+            add(["kind": "tool_start", "callId": "k2", "tool": "Edit", "arg": "src/login/session.ts"])
+            add(["kind": "tool_end", "callId": "k2", "tool": "Edit", "status": "ok", "output": ["ok"]])
+            add(["kind": "assistant", "text": "The retry waits before it tries again."])
+            end()
+            add(["kind": "compact", "trigger": "auto", "before": 369_000, "after": 20_900, "ms": 9_000])
+            add(["kind": "user", "text": "/clear"])
+            end()
+            add(["kind": "user", "text": "Thanks, that is all."])
+            add(["kind": "assistant", "text": "Glad it helped."])
+            end()
         case "failed":
             add(["kind": "user", "text": "Check the spec against the code."])
             add(["kind": "error", "text": "The provider answered 529: overloaded. Try again in a moment."])

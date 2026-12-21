@@ -15,7 +15,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The line under each message (Copy, Reply, Fork, the time, the model and the numbers of the turn) is one component, so it looks and moves the same in your messages, in the answers and in the line a turn leaves, and the pointer going over a message no longer redraws the message.
+- Settings › Chat has a group "Under an answer": when the line shows (on hover, last answer and hover, always), which numbers it says (context and out, what was read, none), whether it says how long the turn took, and whether it has the time of the message (on or off: the line shows or hides as one, the time never by itself; it used to be Never / On hover / Always).
+- A count of tokens is written the same everywhere in the app: `234.7K` and `1.8M`, with the decimal mark of your language (it was `234.7k` under an answer).
+- The Usage page shows eight cards in the style of Dictation's statistics, and opens on Tokens: Cost and Tokens each have their own eight (cache hit rate, cost per turn, top model and more). "Active Epics / Chats" and "Local Compute" are gone.
+- The Usage page has a bar of where the tokens go (fresh input, cache read, cache write, output) and records (busiest and costliest day, costliest workspace, longest run), in the order: cards, bar, daily chart, records, tables.
+- The Usage button of the sidebar is a toggle: a second click goes back to where the window was. If the window went anywhere else in between, the next click opens Usage again.
 - Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.
+
+### Fixed
+
+- The ‹ › buttons of the Settings window no longer sit flush against the sidebar's edge.
 
 ## [0.38.0] - 2026-12-20
 

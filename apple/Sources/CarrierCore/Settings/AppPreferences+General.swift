@@ -167,12 +167,6 @@ extension AppPreferences {
         nonmutating set { store(newValue, for: Preference.chatFollowOutput) }
     }
 
-    /// Whether messages show the time they were written, written in the General format.
-    public var messageTimes: MessageTimes {
-        get { value(Preference.chatMessageTimes) }
-        nonmutating set { store(newValue, for: Preference.chatMessageTimes) }
-    }
-
     /// What the agent's tools show in a conversation.
     public var toolOutput: ToolOutputMode {
         get { value(Preference.chatToolOutput) }

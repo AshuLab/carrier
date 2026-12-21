@@ -25,6 +25,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `ApprovalCardView`, `QuestionCardView`, `ApprovalDecidedView` | What a session waits for, over the message box: a permission or a plan (one card, the argument drawn by the caller: the Mac's code block, the iPhone's own), an `AskUserQuestion`, and the line an answer leaves in the feed; the Mac keys (⌥1…, ⌥⎋, ⌘↩) and the pointer are `#if os(macOS)`, the iPhone's rows are 44 pt tall | A notice or a problem (`AlertView`), a question that stops the app (the system's `.alert`) |
 | `ChatToolGroupView`, `KindChipView`, `DelegationCard`, `HandBackRow`, `PreparationGroupView`, `DiffView`, `FailureBannerView` | What the agent did, in the feed (`Feed/`): a run of steps with the detail of a call, the chip of the kind of step, what it handed over, what came back, the preparation of a session, an edit's lines and the banner of a failed turn. They are the Mac's views, moved with no change of look: what a tap does (`FeedActions`, the environment) and the text of an answer (`HandBackRow`'s `markdown`) come from the screen | A card of another area (`FoldCard` and its rows are what they are built from) |
 | `FoldCard` | A card of the feed that is one 30 pt line (44 pt and growing with the text on the iPhone) of fixed slots and folds what is under it: a tool group, a delegation, the preparation of a session, a result; `FoldCardRow` for the rows inside | A row inside a list (`HoverRow`), a card that opens a screen (`NavigationRow`), a card with no line of its own (`WorkCard`) |
+| `MessageFooter` | The line under every message of the chat: Copy, Reply and Fork, the time, the model's chip and the turn's numbers, in view whole or not at all (Mac only for now) | A line of a card (`FoldCard`), the line that closes a turn on the iPhone |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 
@@ -68,6 +69,30 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 - A scratch session's tile is `ProjectIcon(scratch: true)`, never a project's tile with a grey colour: the flag comes from the row (`SessionRow.scratch`, `SessionPeek.scratch`), and the tile then ignores `color`, `image`, `mark` and `initials`.
 - Its dashed outline is drawn by the tile itself (`strokeBorder` with a dashed `StrokeStyle`), not by an SVG: the iPhone's SVG renderer does not read dashes, and the glyph inside is `ProjectIcon.scratchMark`.
 - Neutral grey (`ProjectIcon.scratchColor`) is for the active row only, as a project's colour is; at rest the tile is clear glass with a secondary outline.
+
+## MessageFooter
+
+What it is: the one line under every message of the chat on the Mac: the person's own message, an answer, and what a turn leaves when it has no answer to hang from. Never draw Copy, the time or the model by hand under a message.
+(The iPhone keeps its own until it adopts this one.)
+
+**What it draws.** Copy, Reply and Fork (`MessageFooterActions`), the time, the model as a chip and, in one line, how long the turn took and its tokens (`MessageFooterFacts`).
+
+- It is **one unit**: in view whole or not at all, and it starts at the edge of its message (the left under an answer, the right under the person's own message, where `trailing` puts the time at the left of the buttons). A part that is not drawn leaves no gap and is not built; what is drawn fades in and out in 0.18 s (no animation with Reduce Motion).
+- It is always **24 pt tall**, so a line that comes into view or goes moves nothing around it.
+- `parts` (`MessageFooterParts`: `.buttons`, `.time`, `.details`) is what the caller says is drawn. `messageFooterParts(shows:showsTime:pointerOver:pinned:copied:)` in `CarrierCore` makes it from the settings and the pointer: the whole line, or none of it, and `showsTime` takes only the time out of the whole. The time is never in view by itself. `.line` (details alone) is the line of a turn with no answer, always in view.
+- With VoiceOver on, the buttons stay built, unseen, when the line is not in view: a person who cannot hover has no other way to reach them.
+
+**The settings** (Settings › Chat › Under an answer, one preview with the conversation's own rows): `chat.footerShows` (On hover; Last answer and hover, the default, which keeps the last answer's line in view; Always), `chat.footerNumbers` (Context and out, What was read, None), `chat.footerDuration` and `chat.footerTime` (on or off). The model is always in the line.
+
+**Takes.** `parts`, `copied` (the green tick for 1.5 s after Copy), `facts` (`MessageFooterFacts?`), `numbers`, `showsDuration`, `agent` and `host` (for the chip's account), `actions` (an action that is `nil` is not drawn: your own message has Copy and Reply, an answer that cannot be forked has no Fork; Copy is a menu, Markdown or plain text, when `copyPlain` is given), `trailing`, `controlHover` and `stamp` (a slot).
+
+- **The words are made once**: `MessageFooterFacts` (model, `234.7K context · 2.1K out`, `2M in`, the breakdown of the tooltip) is put on the turn's `TurnSummary.footer` by the feed's pass, not when a row is drawn. A count of tokens is always `tokenCount` (`85`, `234.7K`, `1.8M`, with the decimal mark of the language).
+- **The line keeps no state.** The row that owns it reads the pointer, the copy tick and the settings in a small view of its own (`MessageRowFooter` in `FeedRowView.swift`), so a hover evaluates the line and not the message above it. `controlHover` tells the owner which control the pointer is over, because the menu of Copy (AppKit's) can end the row's own hover.
+- **The time is the caller's** (`stamp`): it follows the format of General, which is the app's to read (`MessageTimeLabel`, built only when the time is in view, so a message at rest has no clock ticking under it).
+- The details are one line of plain text, not selectable (a selectable `Text` takes all the width and pushes the numbers away from the chip) and the model's chip takes its text's width, never a frame that stretches. Both were mistakes made once.
+- The chip is a `Badge` with the account's mark and label only when the account was given an icon, a color or a label.
+
+**Tests.** The rule and the words: `MessageFooterTests` (CarrierCore, both languages). The drawing: `MessageFooterRenderTests` (macOS): the height, the edge each line starts at, the numbers next to the chip. Variants: the MessageFooter page of the Components window.
 
 ## FoldCard
 

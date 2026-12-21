@@ -215,51 +215,49 @@ import XCTest
         feed.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
     }
 
-    func testARunAndAStepOpenInPlaceWithNothingCutAndFoldBack() {
+    /// What the sheet of a card draws, outside the feed.
+    private func row(_ words: String, holding: String = "") -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", words, holding.isEmpty ? words : holding)).firstMatch
+    }
+
+    func testACardOpensASheetOfItsStepsAndTheFeedDoesNotMove() {
         open("Agent work")
         let run = line("Worked")
         scrollUp(until: run)
         XCTAssertTrue(run.isHittable, "the run of the subagent is on screen")
         let top = run.frame.minY
         run.tap()
-        let step = line("WebSearch")
-        XCTAssertTrue(step.waitForExistence(timeout: 5), "the run opens to its steps")
+        let close = app.navigationBars.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "the card opens a sheet")
+        let step = row("WebSearch")
+        XCTAssertTrue(step.waitForExistence(timeout: 5), "with its steps")
         sleep(1)
-        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the line that was touched stays where it is")
-        let next = message("Billing also reads it")
-        let last = line("Explore")
-        if next.exists, last.exists { XCTAssertGreaterThanOrEqual(next.frame.minY, last.frame.maxY, "the run is as tall as its steps") }
-        let stepTop = step.frame.minY
-        step.tap()
-        let output = feed.staticTexts.matching(NSPredicate(format: "label CONTAINS 'use a loop'")).firstMatch
-        XCTAssertTrue(output.waitForExistence(timeout: 5), "the step opens to its output")
-        sleep(1)
-        XCTAssertEqual(step.frame.minY, stepTop, accuracy: 1)
-        if last.exists { XCTAssertGreaterThanOrEqual(last.frame.minY, output.frame.maxY, "the output is not covered by the step under it") }
-        // opened, the line's element is as tall as the card: the tap goes to its first row
-        run.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 22)).tap()
-        XCTAssertTrue(step.waitForNonExistence(timeout: 5), "the run folds back")
-        sleep(1)
-        XCTAssertEqual(run.frame.minY, top, accuracy: 1)
+        let subagent = row("Explore")
+        if subagent.exists {
+            subagent.tap()
+            sleep(2)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(step.waitForExistence(timeout: 5), "back on the run's steps")
+        }
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the feed did not move")
     }
 
-    func testSeeAllOpensTheWholeOutputFindsInItAndGoesBackToTheSamePlace() {
-        open("Step detail", ["--fixture-feed-open", "steps"])
-        let buttons = feed.buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all'"))
-        func onScreen() -> XCUIElement? { buttons.allElementsBoundByIndex.first { $0.isHittable && visibleFeed.contains($0.frame) } }
-        var left = 12
-        while onScreen() == nil, left > 0 {
-            feed.swipeDown()
-            left -= 1
-        }
+    func testAStepOfTheSheetOpensItsWholeOutputFindsInItAndGoesBack() {
+        open("Step detail")
+        let run = line("Changed")
+        XCTAssertTrue(run.waitForExistence(timeout: 10))
+        let top = run.frame.minY
+        run.tap()
+        let step = row("Bash", holding: "swift build")
+        XCTAssertTrue(step.waitForExistence(timeout: 10), "the sheet lists the steps")
         sleep(1)
-        guard let all = onScreen() else { return XCTFail("a long step offers See all") }
-        let label = all.label
-        let top = all.frame.minY
-        all.tap()
+        step.tap()
         let find = app.navigationBars.buttons["Find"]
-        XCTAssertTrue(find.waitForExistence(timeout: 10), "the whole output opens")
+        XCTAssertTrue(find.waitForExistence(timeout: 10), "the whole output opens in the sheet")
         XCTAssertTrue(app.navigationBars.buttons["Copy all"].exists)
+        sleep(1)
         find.tap()
         let words = app.textFields["Find"]
         XCTAssertTrue(words.waitForExistence(timeout: 5))
@@ -267,11 +265,19 @@ import XCTest
         let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9.,]+ of [0-9.,]+'")).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 5), "the search counts its matches")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(feed.waitForExistence(timeout: 10))
-        let same = feed.buttons[label]
-        XCTAssertTrue(same.waitForExistence(timeout: 5), "the step is still open")
+        XCTAssertTrue(step.waitForExistence(timeout: 5), "back on the steps")
+        app.navigationBars.buttons["Close"].tap()
+        XCTAssertTrue(step.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the feed is where it was")
+    }
+
+    func testARunningCardOpensASheetThatIsLive() {
+        open("Step detail running")
+        let run = feed.buttons.matching(NSPredicate(format: "label CONTAINS 'pnpm build'")).firstMatch
+        XCTAssertTrue(run.waitForExistence(timeout: 10))
+        run.tap()
+        XCTAssertTrue(row("Bash", holding: "pnpm build").waitForExistence(timeout: 10))
         sleep(1)
-        XCTAssertEqual(same.frame.minY, top, accuracy: 1, "the feed is where it was")
     }
 
     // MARK: the box and the cards at the foot

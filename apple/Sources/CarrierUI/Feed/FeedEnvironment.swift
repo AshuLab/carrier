@@ -44,3 +44,13 @@ extension EnvironmentValues {
     /// The host the open session lives on: a file outside the session's folder is a link only on This Mac, where Finder can show it.
     @Entry public var workingHost = ServerChoice.thisMacID
 }
+
+#if os(iOS) // iOS only: the phone opens a card's work in a sheet, where the Mac unfolds it in place
+extension EnvironmentValues {
+    /// Opens a card's work apart from the feed, by the id of its row. With it the cards of work and of delegation never unfold; nil (a subagent's view, the showcase) leaves them unfolding.
+    @Entry public var opensCard: ((String) -> Void)? = nil
+    /// Set where steps are listed apart from the feed: a call opens its whole output instead of unfolding, a subagent its own steps.
+    @Entry public var opensStep: ((ToolCall) -> Void)? = nil
+    @Entry public var opensSubagent: ((Subagent) -> Void)? = nil
+}
+#endif

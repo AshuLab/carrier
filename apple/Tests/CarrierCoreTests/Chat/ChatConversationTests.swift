@@ -2499,3 +2499,10 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     // the page of the old database is not put in front of the events of the new one
     #expect(model.rows.first?.id == "e51" && model.rows.count == 100)
 }
+
+@Test func failureLineNamesTheErrorElseTheLastWords() {
+    func line(_ output: [String]) -> String? { ToolCall.failureLine(of: output) }
+    #expect(line(["Building...", "  /a/Card.swift:31:13: error: cannot find it", "error: fatalError"]) == "Card.swift:31:13: error: cannot find it")
+    #expect(line(["one", "Command not found", "  "]) == "Command not found")
+    #expect(line([]) == nil)
+}

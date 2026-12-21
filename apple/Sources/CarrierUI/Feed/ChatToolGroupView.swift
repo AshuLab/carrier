@@ -25,6 +25,18 @@ public struct ChatToolGroupView: View {
     @Binding var flipped: Set<String>
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.workingHost) private var host
+    #if os(iOS)
+    @Environment(\.opensCard) private var opensCard
+    #endif
+
+    /// Where the card opens apart from the feed (the phone's sheet): it stays folded and a tap asks for that.
+    private var apart: (() -> Void)? {
+        #if os(iOS)
+        opensCard.map { opens in { opens(id) } }
+        #else
+        nil
+        #endif
+    }
 
     public init(id: String, group: ToolGroup, live: Bool = false, waiting: Bool = false, since: Int? = nil, startsOpen: Bool = false, clock: Date? = nil, flipped: Binding<Set<String>>) {
         self.id = id
@@ -47,7 +59,7 @@ public struct ChatToolGroupView: View {
         #endif
     }
 
-    private var open: Bool { startsOpen != flipped.contains(id) && hasContent }
+    private var open: Bool { apart == nil && startsOpen != flipped.contains(id) && hasContent }
 
     public var body: some View { card }
 
@@ -55,7 +67,7 @@ public struct ChatToolGroupView: View {
     /// that bounces and gives its place back) is not lost to a view that changes type.
     private var card: FoldCard<some View> {
         var card = FoldCard(
-            label: spoken, open: open, foldable: hasContent, toggle: { toggle(id) },
+            label: spoken, open: open, foldable: hasContent, toggle: apart ?? { toggle(id) },
             status: status,
             summary: live ? Copy.chatToolStep(count: max(1, steps.count)) : Copy.chatSummarySteps(count: group.stepCount),
             alert: group.failed > 0 ? Copy.chatToolFailedCount(count: group.failed) : nil,

@@ -28,6 +28,17 @@ struct CallRowView: View {
     @Environment(\.feedActions) private var actions
     @AppStorage(Preference.chatToolOutput) private var mode
     @AppStorage(Preference.chatOpensFailedCalls) private var opensFailed
+    #if os(iOS)
+    @Environment(\.opensStep) private var opensStep
+    #endif
+
+    private var apart: (() -> Void)? {
+        #if os(iOS)
+        opensStep.map { opens in { opens(call) } }
+        #else
+        nil
+        #endif
+    }
 
     private var sessionId: String? { call.session?.id }
 
@@ -35,7 +46,7 @@ struct CallRowView: View {
     private var sessionTitle: String? { sessionId.map { ReferenceCatalog.of(host).title(of: $0) ?? Copy.chatReachGone() } }
 
     var body: some View {
-        let open = call.opensByDefault(mode, opensFailed: opensFailed) != flipped.contains(key)
+        let open = apart == nil && call.opensByDefault(mode, opensFailed: opensFailed) != flipped.contains(key)
         let title = sessionTitle
         let subject = title ?? call.subject
         let result = call.result()
@@ -44,7 +55,7 @@ struct CallRowView: View {
             node: call.status == .running ? .running : .icon(call.stepKind.icon),
             result: call.status == .running || result.isEmpty ? nil : result,
             failed: call.status == .failed,
-            spoken: spoken(subject: subject, result: result), open: open, toggle: { flip(key, in: $flipped) }
+            spoken: spoken(subject: subject, result: result), open: open, toggle: apart ?? { flip(key, in: $flipped) }
         ) { CallDetailView(call: call) }
         if let title, let id = sessionId {
             row = row.foldRowAction(Copy.chatReferenceOpen()) { actions.open(id) }.foldRowSubject {
@@ -107,3 +118,38 @@ struct CallDetailView: View {
         return call.output.isEmpty ? nil : call.output.joined(separator: "\n")
     }
 }
+
+#if os(iOS) // iOS only: the steps of a run listed apart from the feed, in the sheet its card opens
+/// Every step of a run in order, then the subagents it launched, a hairline between them; a failed call says why under its row.
+public struct WorkStepsList: View {
+    let id: String
+    let group: ToolGroup
+    @Binding var flipped: Set<String>
+
+    public init(id: String, group: ToolGroup, flipped: Binding<Set<String>>) {
+        self.id = id
+        self.group = group
+        _flipped = flipped
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            ForEach(Array(group.steps.enumerated()), id: \.element.id) { at, step in
+                if at > 0 { Divider() }
+                switch step {
+                case .thought(let thought): ThoughtRowView(key: "\(id)/\(thought.id)", thought: thought, flipped: $flipped)
+                case .call(let call):
+                    CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
+                    if call.status == .failed, let why = call.failureLine {
+                        Text(why).foldFont(11.5).foregroundStyle(.red).lineLimit(2).padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s8)
+                    }
+                }
+            }
+            ForEach(Array(group.subagents.enumerated()), id: \.element.id) { at, subagent in
+                if at > 0 || group.steps.isEmpty == false { Divider() }
+                SubagentRowView(key: "\(id)/\(subagent.id)", subagent: subagent, flipped: $flipped)
+            }
+        }
+    }
+}
+#endif

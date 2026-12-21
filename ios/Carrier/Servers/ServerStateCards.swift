@@ -64,7 +64,7 @@ struct TokenCard: View {
                             if trying { ProgressView().controlSize(.small) }
                             Text(Copy.phoneTokenConnect()).scaledFont(17, weight: .semibold)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
                     .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || trying)

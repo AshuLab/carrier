@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Carrier iPhone: Remote Host page</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f7;color:#1d1d1f;font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;padding:34px 40px 80px}
+.wrap{max-width:1500px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:19px;margin:46px 0 6px}
+.lead{max-width:880px;color:#515154;margin:0 0 14px}
+code{font:12.5px ui-monospace,Menlo,monospace;background:#e8e8ed;padding:1px 5px;border-radius:5px}
+.find{max-width:900px;margin:0 0 6px;padding-left:20px;color:#3a3a3c}
+.find li{margin:0 0 5px}
+.row{display:flex;gap:34px;align-items:flex-start;overflow-x:auto;padding:10px 6px 24px}
+.col{flex:none;width:320px}
+.col h3{margin:0 0 3px;font-size:14px}
+.col h3 .tag{margin-left:8px;font-size:10px;font-weight:700;color:#fff;background:#007aff;padding:1px 7px;border-radius:99px;vertical-align:1px}
+.col h3 .tag.mine{background:#8e5cf0}
+.col p{margin:0 0 12px;color:#6e6e73;font-size:12.5px;min-height:54px}
+.ann{margin:12px 0 0;padding:0;list-style:none;font-size:12.5px;color:#515154}
+.ann li{margin:0 0 6px;padding-left:22px;position:relative}
+.ann li::before{content:attr(data-n);position:absolute;left:0;top:1px;width:16px;height:16px;border-radius:50%;background:#007aff;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+.shot{width:320px;border-radius:44px;overflow:hidden;box-shadow:0 0 0 7px #c9c9d1,0 14px 40px rgba(0,0,0,.16);background:#000}
+.shot img{display:block;width:100%}
+.scale{width:320px;height:692px;border-radius:44px;overflow:hidden;box-shadow:0 0 0 7px #c9c9d1,0 14px 40px rgba(0,0,0,.16);position:relative}
+.phone{width:390px;height:844px;background:#000;color:#fff;position:absolute;left:0;top:0;transform:scale(.8205);transform-origin:0 0;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif}
+.sb{height:54px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:16px;font-weight:600}
+.bat{background:#32d74b;color:#000;border-radius:6px;padding:0 6px;font-size:13px;font-weight:700}
+.scroll{position:absolute;left:0;right:0;top:54px;bottom:0;overflow:hidden}
+.hdr2{position:relative;height:96px}
+.pill{position:absolute;right:16px;height:43px;border-radius:22px;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.1) inset;display:flex;align-items:center;gap:24px;padding:0 20px;color:#fff}
+.title{position:absolute;left:16px;font-size:34px;font-weight:800;letter-spacing:-.4px;line-height:1.1}
+.sub{position:absolute;left:16px;font-size:15px;font-weight:600;color:#8e8e93}
+.gh{display:flex;justify-content:space-between;padding:0 32px 0 36px;color:#8e8e93;font-size:15px;font-weight:600;margin:22px 0 8px}
+.rw{margin:0 16px 8px;background:#1c1c1e;border-radius:28px;padding:11px 14px;display:flex;gap:12px;align-items:center;height:72px}
+.tile{width:38px;height:38px;border-radius:12px;background:#4a5aa3;display:grid;place-items:center;font-weight:700;font-size:16px;color:#cfd6ff;flex:none}
+.rb{flex:1;min-width:0}
+.r1{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rt{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.rm{font-size:14px;color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;display:flex;gap:6px;align-items:center}
+.age{font-size:14px;color:#6e6e73;flex:none}
+.wk{flex:none;display:flex;align-items:center;gap:6px;background:rgba(160,140,220,.30);color:#d8ccff;border-radius:99px;padding:3px 10px;font-size:14px;font-weight:600}
+.wk.short{padding:3px 9px}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(216,204,255,.3);border-top-color:#d8ccff}
+.need{flex:none;background:#ff9f0a;color:#000;border-radius:99px;padding:3px 10px;font-size:14px;font-weight:700}
+.done{flex:none;background:rgba(52,199,89,.22);color:#6ee08f;border-radius:99px;padding:3px 10px;font-size:14px;font-weight:600}
+.pm{display:inline-flex;gap:3px;align-items:center;background:#2c2c2e;border-radius:99px;padding:1px 8px;font-size:13px;color:#aeaeb2;flex:none}
+.foot{margin:24px 0 0;padding:0 16px}
+.fr{height:40px;display:flex;align-items:center;gap:12px;border-top:.5px solid #232325;color:#8e8e93;font-size:14.5px}
+.fr:last-child{border-bottom:.5px solid #232325}
+.fr .ico{width:22px;display:grid;place-items:center;color:#636366;flex:none}
+.fr span{flex:1}.fr em{font-style:normal;color:#636366;font-size:14.5px}.fr .ch{color:#3a3a3c;display:grid}
+.bar{position:absolute;left:36px;height:48px;width:239px;border-radius:24px;background:rgba(44,44,46,.82);box-shadow:0 0 0 .5px rgba(255,255,255,.12) inset,0 6px 20px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:space-around;padding:0 4px;backdrop-filter:blur(14px)}
+.bar .t{width:52px;height:40px;border-radius:20px;display:grid;place-items:center;color:#8e8e93}
+.bar .t.on{background:rgba(255,255,255,.12);color:#4c9bff}
+.plus{position:absolute;left:300px;width:48px;height:48px;border-radius:50%;background:#2f7bf6;display:grid;place-items:center;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:136px;height:5px;border-radius:3px;background:#fff;opacity:.85}
+.guide{position:absolute;left:0;right:0;border-top:1.5px dashed #ff453a;opacity:.9}
+.guide b{position:absolute;right:6px;top:-18px;font-size:11px;color:#ff453a;font-weight:700}
+.fade{position:absolute;left:0;right:0;bottom:0;height:130px;background:linear-gradient(rgba(0,0,0,0),#000 70%);pointer-events:none}
+table{border-collapse:collapse;margin:8px 0 0;font-size:13px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 0 0 .5px #d2d2d7 inset}
+td,th{padding:8px 16px;border-top:.5px solid #e5e5ea;text-align:left}
+th{background:#f5f5f7;font-size:12px;color:#6e6e73;border-top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.dec td:first-child{font-weight:650;width:34%}
+.okc{color:#1a7f37;font-weight:650}.qc{color:#b45309;font-weight:650}
+
+.gcard{margin:0 16px 8px;background:#1c1c1e;border-radius:28px;overflow:hidden}
+.gcard .rw{margin:0;border-radius:0;background:none;height:68px;position:relative}
+.gcard .rw+.rw::before{content:"";position:absolute;left:64px;right:16px;top:0;border-top:.5px solid #38383a}
+
+.sec{padding:0 36px;margin:20px 0 7px;font-size:13px;font-weight:600;color:#8e8e93;letter-spacing:.3px;display:flex;justify-content:space-between}
+.sec b{color:#4c9bff;font-weight:600;letter-spacing:0}
+.dg{margin:0 16px;background:#1c1c1e;border-radius:22px;overflow:hidden}
+.kv{display:flex;align-items:center;gap:10px;padding:11px 16px;min-height:50px;position:relative}
+.kv+.kv::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid #38383a}
+.kv .l{flex:1;min-width:0}.kv .l b{display:block;font-weight:500;font-size:16px}.kv .l small{display:block;color:#8e8e93;font-size:12.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv .r{color:#8e8e93;font-size:15px;display:flex;gap:6px;align-items:center;flex:none;max-width:48%}
+.kv .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tog{width:51px;height:31px;border-radius:16px;background:#8b5cf6;position:relative;flex:none}.tog::after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff}
+.dbar{display:flex;height:9px;border-radius:5px;overflow:hidden;margin:4px 16px 8px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.row{flex-wrap:wrap;overflow-x:visible}
+.shot,.scale{margin:7px}
+.tabs{position:absolute;left:21px;bottom:22px;width:284px;height:62px;border-radius:31px;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.tabs .t{width:64px;height:52px;border-radius:26px;display:grid;place-items:center;position:relative;color:#fff}.tabs .t.on{background:#000;color:#2f8fff}
+.bdg{position:absolute;right:8px;top:2px;min-width:20px;height:20px;border-radius:10px;background:#ff9f0a;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.round{position:absolute;right:21px;bottom:22px;width:62px;height:62px;border-radius:50%;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;display:grid;place-items:center;color:#fff}
+.g{margin:0 16px;background:#1c1c1e;border-radius:26px;overflow:hidden}
+.srow{display:flex;gap:12px;align-items:center;padding:13px 16px;position:relative}
+.srow+.srow::before{content:"";position:absolute;left:66px;right:16px;top:0;border-top:.5px solid #38383a}
+.st{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;position:relative}
+.st i{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 2.5px #1c1c1e}
+.n{font-size:15px;font-weight:500}.d{font-size:12px;color:#8e8e93;margin-top:2px}.d.o{color:#ff9f0a}
+.hd{display:flex;justify-content:space-between;padding:0 32px;margin:18px 0 8px;color:#8e8e93;font-size:12px;font-weight:600}
+.back{position:absolute;left:16px;top:6px;width:44px;height:44px;border-radius:50%;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;display:grid;place-items:center}
+.ph{display:flex;gap:16px;align-items:center;padding:66px 20px 16px}
+.ph h4{margin:0;font-size:26px;font-weight:700}.ph p{margin:4px 0 0;font-size:13px;color:#8e8e93;display:flex;gap:6px;align-items:center}
+.card{margin:0 16px 4px;background:#1c1c1e;border-radius:22px;padding:16px}
+.card b{display:block;font-size:16px}.card p{margin:4px 0 12px;font-size:13px;color:#8e8e93}
+.btn{height:44px;border-radius:22px;background:#2f7bf6;display:grid;place-items:center;font-weight:650;font-size:16px;color:#fff}
+.btn.q{background:#2c2c2e;margin-top:8px}
+.cmd{background:#2c2c2e;border-radius:10px;padding:8px 12px;font:13px ui-monospace,Menlo,monospace;display:flex;justify-content:space-between;margin-bottom:10px;color:#d1d1d6}
+.cmd span{color:#4c9bff}
+.field{display:flex;gap:8px;margin-bottom:10px}.field div{flex:1;background:#2c2c2e;border-radius:12px;padding:12px 14px;color:#636366;font-size:15px}
+.field em{font-style:normal;background:#2f7bf6;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:650}
+
+.shot,.scale{margin:7px}
+.tabs{position:absolute;left:21px;bottom:22px;width:284px;height:62px;border-radius:31px;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.tabs .t{width:64px;height:52px;border-radius:26px;display:grid;place-items:center;position:relative;color:#fff}.tabs .t.on{background:#000;color:#2f8fff}
+.bdg{position:absolute;right:8px;top:2px;min-width:20px;height:20px;border-radius:10px;background:#ff9f0a;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.round{position:absolute;right:21px;bottom:22px;width:62px;height:62px;border-radius:50%;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;display:grid;place-items:center;color:#fff}
+.g{margin:0 16px;background:#1c1c1e;border-radius:26px;overflow:hidden}
+.srow{display:flex;gap:12px;align-items:center;padding:13px 16px;position:relative}
+.srow+.srow::before{content:"";position:absolute;left:66px;right:16px;top:0;border-top:.5px solid #38383a}
+.st{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;position:relative}
+.st i{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 2.5px #1c1c1e}
+.n{font-size:15px;font-weight:500}.d{font-size:12px;color:#8e8e93;margin-top:2px}.d.o{color:#ff9f0a}
+.hd{display:flex;justify-content:space-between;padding:0 32px;margin:18px 0 8px;color:#8e8e93;font-size:12px;font-weight:600}
+.back{position:absolute;left:16px;top:6px;width:44px;height:44px;border-radius:50%;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;display:grid;place-items:center}
+.ph{display:flex;gap:16px;align-items:center;padding:66px 20px 16px}
+.ph h4{margin:0;font-size:26px;font-weight:700}.ph p{margin:4px 0 0;font-size:13px;color:#8e8e93;display:flex;gap:6px;align-items:center}
+.card{margin:0 16px 4px;background:#1c1c1e;border-radius:22px;padding:16px}
+.card b{display:block;font-size:16px}.card p{margin:4px 0 12px;font-size:13px;color:#8e8e93}
+.btn{height:44px;border-radius:22px;background:#2f7bf6;display:grid;place-items:center;font-weight:650;font-size:16px;color:#fff}
+.btn.q{background:#2c2c2e;margin-top:8px}
+.cmd{background:#2c2c2e;border-radius:10px;padding:8px 12px;font:13px ui-monospace,Menlo,monospace;display:flex;justify-content:space-between;margin-bottom:10px;color:#d1d1d6}
+.cmd span{color:#4c9bff}
+.field{display:flex;gap:8px;margin-bottom:10px}.field div{flex:1;background:#2c2c2e;border-radius:12px;padding:12px 14px;color:#636366;font-size:15px}
+.col .ph p{min-height:0;margin:4px 0 0;font-size:13px}.col .card p{min-height:0;margin:4px 0 12px;font-size:13px}
+.field em{font-style:normal;background:#2f7bf6;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:650}
+
+.acc{position:absolute;right:16px;top:9px;height:38px;padding:0 14px;border-radius:19px;background:#2f7bf6;display:flex;gap:5px;align-items:center;font-size:14px;font-weight:650}
+.acc.off{opacity:.4}
+.edit{position:absolute;top:6px;width:44px;height:44px;border-radius:50%;background:#1c1c1e;box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;display:grid;place-items:center}
+.ag{padding:12px 16px;position:relative}.ag+.ag::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid #38383a}
+.ag .top{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600}.ag .top small{color:#8e8e93;font-weight:400;font-size:12px;margin-left:auto}
+.lg{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;flex:none}
+.m{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#8e8e93}.m s{text-decoration:none;width:44px}
+.m .tr{flex:1;height:5px;border-radius:3px;background:#3a3a3c;overflow:hidden}.m .tr i{display:block;height:100%;background:#32d74b}.m em{font-style:normal;width:34px;text-align:right;color:#d1d1d6;font-variant-numeric:tabular-nums}
+.foot2{padding:14px 34px 0;font-size:12px;color:#636366;text-align:center}
+.sh{position:absolute;left:0;right:0;top:54px;bottom:0;background:#141416;border-radius:38px 38px 0 0}
+.shh{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 4px;font-size:17px;font-weight:650}
+.gl{height:40px;padding:0 16px;border-radius:20px;background:#2c2c2e;display:flex;align-items:center;font-size:15px;font-weight:600}
+.pl{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;flex:none}
+.col .ph p,.col .card p{min-height:0}
+</style></head><body><div class="wrap"><h1>A Remote Host&rsquo;s page: second round</h1><p class="lead">Today the page is a form. The proposal: the page shows what is on the host and what you can do there, and the settings move behind a pencil. The tab is named <b>Remote Hosts</b>, as on the Mac; the list stays as you approved it. Sample data.</p><h2>Two options</h2><div class="row"><div class="col"><h3>A &middot; What you can spend <span class="tag">recommended</span></h3><p>Limits first: what you want to know before starting work there.</p><div class="scale"><div class="phone"><div class="sb"><span>6:28</span><span class="bat">85</span></div><div class="scroll"><div class="back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></div><div class="edit" style="right:152px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></div><div class="acc">+ New session</div><div class="ph"><div class="st" style="width:64px;height:64px;border-radius:18px;background:rgba(139,92,246,.22);color:#c4a5ff"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><h4>Mac Studio</h4><p><span class="dot" style="background:#32d74b"></span>Connected &middot; 1.4.0</p></div></div><div class="sec">AGENTS AND LIMITS<b></b></div><div class="dg"><div class="ag"><div class="top"><span class="lg" style="background:#d97757">C</span>Claude<small>resets in 2h 14m</small></div><div class="m"><s>5 h</s><div class="tr"><i style="width:42%;background:#32d74b"></i></div><em>42%</em></div><div class="m"><s>Week</s><div class="tr"><i style="width:18%;background:#32d74b"></i></div><em>18%</em></div></div><div class="ag"><div class="top"><span class="lg" style="background:#d97757">C</span>Claude &middot; Work<small>resets in 40m</small></div><div class="m"><s>5 h</s><div class="tr"><i style="width:91%;background:#ff9f0a"></i></div><em>91%</em></div><div class="m"><s>Week</s><div class="tr"><i style="width:63%;background:#32d74b"></i></div><em>63%</em></div></div><div class="ag"><div class="top"><span class="lg" style="background:#10a37f">X</span>Codex<small>resets Thu</small></div><div class="m"><s>Week</s><div class="tr"><i style="width:7%;background:#32d74b"></i></div><em>7%</em></div></div><div class="ag"><div class="top"><span class="lg" style="background:#4285f4">A</span>Antigravity<small><span style="color:#ff9f0a">Signed out on the host</span></small></div></div></div><div class="sec">ON THIS HOST<b></b></div><div class="dg"><div class="kv"><div class="l"><b>Sessions</b><small><span style="color:#ff9f0a">1 needs you</span> &middot; 2 working</small></div><div class="r"><span style="color:#48484a;display:grid"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div></div><div class="kv"><div class="l"><b>Projects</b></div><div class="r"><span>5</span><span style="color:#48484a;display:grid"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div></div></div><div class="foot2">100.64.0.2 &middot; protocol 3 &middot; signs in as your device</div></div><div class="home"></div></div></div><ul class="ann"><li data-n="1">New session on this host, top right, as on a project. The pencil edits.</li><li data-n="2">Each agent account with its limits and when they reset. Signed out shows here.</li><li data-n="3">Sessions and Projects open inside this tab. No filter is left on.</li><li data-n="4">Address and protocol drop to one quiet line.</li></ul></div><div class="col"><h3>B &middot; What is happening</h3><p>Sessions first, limits in one line each.</p><div class="scale"><div class="phone"><div class="sb"><span>6:28</span><span class="bat">85</span></div><div class="scroll"><div class="back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></div><div class="edit" style="right:152px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></div><div class="acc">+ New session</div><div class="ph"><div class="st" style="width:64px;height:64px;border-radius:18px;background:rgba(139,92,246,.22);color:#c4a5ff"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><h4>Mac Studio</h4><p><span class="dot" style="background:#32d74b"></span>Connected &middot; 1.4.0</p></div></div><div class="sec">NOW<b>All sessions</b></div><div class="dg"><div class="srow"><div style="flex:1;min-width:0"><div class="n" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Fix the retry backoff in the scheduler</div><div class="d">Claude &middot; api-core</div></div><span class="pl" style="background:#ff9f0a;color:#000">Needs you</span></div><div class="srow"><div style="flex:1;min-width:0"><div class="n" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">iOS card sheet</div><div class="d">Claude &middot; carrier</div></div><span class="pl" style="background:rgba(160,140,220,.30);color:#d8ccff">Working 4m</span></div><div class="srow"><div style="flex:1;min-width:0"><div class="n" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Flaky checkout test</div><div class="d">Codex &middot; web</div></div><span class="pl" style="background:rgba(160,140,220,.30);color:#d8ccff">Working 1m</span></div></div><div class="sec">LIMITS<b>Details</b></div><div class="dg"><div class="ag" style="padding:10px 16px"><div class="top"><span class="lg" style="background:#d97757">C</span><span style="width:104px">Claude</span><div class="m" style="margin:0;flex:1;font-weight:400"><div class="tr"><i style="width:42%;background:#32d74b"></i></div><em>42%</em></div></div></div><div class="ag" style="padding:10px 16px"><div class="top"><span class="lg" style="background:#d97757">C</span><span style="width:104px">Work</span><div class="m" style="margin:0;flex:1;font-weight:400"><div class="tr"><i style="width:91%;background:#ff9f0a"></i></div><em>91%</em></div></div></div><div class="ag" style="padding:10px 16px"><div class="top"><span class="lg" style="background:#10a37f">X</span><span style="width:104px">Codex</span><div class="m" style="margin:0;flex:1;font-weight:400"><div class="tr"><i style="width:7%;background:#32d74b"></i></div><em>7%</em></div></div></div></div><div style="height:16px"></div><div class="dg"><div class="kv"><div class="l"><b>Projects</b></div><div class="r"><span>5</span><span style="color:#48484a;display:grid"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div></div></div><div class="foot2">100.64.0.2 &middot; protocol 3 &middot; signs in as your device</div></div><div class="home"></div></div></div><ul class="ann"><li data-n="1">The sessions that need you or are working, a tap opens the chat.</li><li data-n="2">One bar per account: the tighter of its windows. &ldquo;Details&rdquo; shows both.</li><li data-n="3">More useful day to day, but it repeats the Sessions tab.</li></ul></div></div><h2>In both</h2><div class="row"><div class="col"><h3>Edit (the pencil)</h3><p>Everything you set about a host, out of the way. The same fields as the Mac.</p><div class="scale"><div class="phone"><div class="sb"><span>6:28</span><span class="bat">85</span></div><div class="scroll"><div class="sh"><div class="shh"><span class="gl">Cancel</span><span>Edit host</span><span class="gl" style="background:#2f7bf6">Save</span></div><div class="sec">HOST<b></b></div><div class="dg"><div class="kv"><div class="l"><b>Name</b></div><div class="r"><span>Mac Studio</span></div></div><div class="kv"><div class="l"><b>Icon and color</b></div><div class="r"><span><span style="color:#48484a;display:grid"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></span></div></div><div class="kv"><div class="l"><b>Address</b></div><div class="r"><span>100.64.0.2</span></div></div><div class="kv"><div class="l"><b>Token</b></div><div class="r"><span style="color:#636366">Not needed</span></div></div></div><div class="sec">ON THIS IPHONE<b></b></div><div class="dg"><div class="kv"><div class="l"><b>Show in Sessions</b><small>Off keeps it connected, out of the list</small></div><div class="r"><div class="tog"></div></div></div></div><div style="height:16px"></div><div class="dg"><div class="kv"><div class="l"><b style="color:#ff453a">Remove Remote Host</b></div></div></div></div></div><div class="home"></div></div></div><ul class="ann"><li data-n="1">Address and token can be changed. Today you remove the host and add it again.</li><li data-n="2">Show in Sessions and Remove move here.</li></ul></div><div class="col"><h3>Not answering</h3><p>Both options share it.</p><div class="scale"><div class="phone"><div class="sb"><span>6:28</span><span class="bat">85</span></div><div class="scroll"><div class="back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></div><div class="edit" style="right:152px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></div><div class="acc off">+ New session</div><div class="ph"><div class="st" style="width:64px;height:64px;border-radius:18px;background:#2c2c2e;color:#9a9aa0"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg></div><div><h4>build-box</h4><p><span class="dot" style="background:#ff9f0a"></span>Not answering</p></div></div><div class="card"><b>Check the host</b><p>Is Tailscale on here, and is that computer awake? If its address changed, edit it.</p><div class="btn">Try again</div><div class="btn q">Open Tailscale</div></div><div class="foot2">build.local:47770</div></div><div class="home"></div></div></div><ul class="ann"><li data-n="1">New session is off.</li><li data-n="2">Try again, Open Tailscale, and the pencil to fix the address.</li></ul></div></div><h2>What each thing needs</h2><table class="dec"><tr><th>Thing</th><th>Where it comes from</th></tr><tr><td>Limits and agents</td><td>Already asked of each host by the app&rsquo;s shared code. No change on the host.</td></tr><tr><td>New session on the host</td><td>Opens the project picker showing this host.</td></tr><tr><td>Sessions on the host</td><td>A list of this host&rsquo;s sessions, like the one of a project.</td></tr><tr><td>Edit address and token</td><td>The app already knows how; the Mac does it.</td></tr><tr><td>Left out</td><td>Watched repos and engine state: little use from the phone. Settings of the host: the phone does not change them. Notifications: the iPhone app has none yet.</td></tr></table></div></body></html>

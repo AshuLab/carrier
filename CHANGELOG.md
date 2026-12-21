@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.
 
+### Fixed
+
+- The ‹ › buttons of the Settings window no longer sit flush against the sidebar's edge.
+
 ## [0.38.0] - 2026-12-20
 
 Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts faster and uses less memory.

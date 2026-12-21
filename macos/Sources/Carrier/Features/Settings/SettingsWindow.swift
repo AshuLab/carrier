@@ -139,6 +139,8 @@ struct SettingsRoot: View {
                             IconButton(icon: .chevronRight, name: Copy.settingsForward(), enabled: navigator.history.canGoForward, size: .large, action: navigator.forward)
                                 .keyboardShortcut("]", modifiers: .command)
                         }
+                        // the capsule hides the toolbar's glass, so it has no room at the sidebar's edge
+                        .padding(.leading, Tokens.Space.s6)
                     }
                     .sharedBackgroundVisibility(.hidden)
                     if let headerNote { ToolbarItem(placement: .primaryAction) { SettingsNoteView(note: headerNote, pending: ReloadStatus.shared.pending, ask: { ReloadStatus.shared.ask() }) } }

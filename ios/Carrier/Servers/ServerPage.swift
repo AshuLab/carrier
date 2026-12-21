@@ -56,8 +56,6 @@ struct ServerPage: View {
             .listSectionSpacing(Tokens.Space.s16)
             .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
         }
-        .scrollContentBackground(.hidden)
-        .themedWindowBackground()
         // no title in the bar: the name is the header's
         .navigationTitle(record.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -142,7 +140,6 @@ struct ServerPage: View {
             } header: {
                 label(Copy.phoneHostNow())
             }
-            .listRowBackground(ServersView.card)
         }
     }
 
@@ -161,7 +158,6 @@ struct ServerPage: View {
             } header: {
                 label(Copy.phoneHostLimits())
             }
-            .listRowBackground(ServersView.card)
         }
     }
 
@@ -198,7 +194,6 @@ struct ServerPage: View {
             door(Copy.phoneHostUsageWeek(), weekCost.map { usageMoney($0) }, .usage(id))
             door(Copy.phoneNetworkTitle(), network, .network(id))
         }
-        .listRowBackground(ServersView.card)
     }
 
     private func door(_ title: String, _ value: String?, _ route: ServersView.Route) -> some View {
@@ -234,7 +229,6 @@ struct ServerPage: View {
             .padding(.vertical, Tokens.Space.s2)
             .accessibilityElement(children: .combine)
         }
-        .listRowBackground(ServersView.card)
         Section {
             Button { retry() } label: {
                 action(Copy.phoneTryAgain()) { if retrying { ProgressView().controlSize(.small) } else { Glyph(.refresh, size: 18) } }
@@ -244,7 +238,6 @@ struct ServerPage: View {
                 action(Copy.phoneOpenTailscale()) { TailscaleMark(color: theme.accent) }
             }
         }
-        .listRowBackground(ServersView.card)
         meta(record.fullAddress)
     }
 

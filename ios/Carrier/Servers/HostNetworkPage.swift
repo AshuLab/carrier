@@ -20,13 +20,10 @@ struct HostNetworkPage: View {
                 } header: {
                     Text(Copy.phoneNetworkFromPhone()).scaledFont(13).foregroundStyle(.secondary).textCase(nil)
                 }
-                .listRowBackground(ServersView.card)
             }
         }
         .listStyle(.insetGrouped)
         .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        .themedWindowBackground()
         .navigationTitle(Copy.phoneNetworkTitle())
         .navigationBarTitleDisplayMode(.inline)
         // asked again as the page opens, so the time is of now

@@ -28,7 +28,6 @@ struct SecurityGroup: View {
                 Text(Copy.phoneLockNoPasscode()).foregroundStyle(.orange)
             }
         }
-        .listRowBackground(ServersView.card)
         .onAppear { lock.refreshAvailability() }
     }
 

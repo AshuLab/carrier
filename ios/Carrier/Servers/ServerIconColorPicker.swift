@@ -33,7 +33,6 @@ struct ServerIconColorPicker: View {
                 }
                 .padding(.vertical, Tokens.Space.s4)
             }
-            .listRowBackground(ServersView.card)
             Section(Copy.phoneServerColor()) {
                 LazyVGrid(columns: columns, spacing: Tokens.Space.s8) {
                     swatch(nil)
@@ -41,10 +40,7 @@ struct ServerIconColorPicker: View {
                 }
                 .padding(.vertical, Tokens.Space.s4)
             }
-            .listRowBackground(ServersView.card)
         }
-        .scrollContentBackground(.hidden)
-        .themedWindowBackground()
         .navigationTitle(Copy.phoneServerIconColor())
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: picked)

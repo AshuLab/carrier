@@ -7,8 +7,6 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             List { SecurityGroup() }
-                .scrollContentBackground(.hidden)
-                .themedWindowBackground()
                 .navigationTitle(Copy.phoneSettingsTitle())
                 .navigationSubtitle(Copy.phoneSettingsSubtitle())
         }

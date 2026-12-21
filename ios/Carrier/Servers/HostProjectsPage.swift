@@ -19,12 +19,9 @@ struct HostProjectsPage: View {
                     ForEach(section?.projects ?? []) { ProjectRowView(project: $0, sessions: counts[$0.id] ?? 0) }
                 }
             }
-            .listRowBackground(ServersView.card)
         }
         .listStyle(.insetGrouped)
         .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        .themedWindowBackground()
         .navigationTitle(Copy.phoneProjectsTitle())
         .navigationBarTitleDisplayMode(.inline)
     }

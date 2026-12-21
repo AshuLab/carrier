@@ -33,6 +33,8 @@ struct SessionRowView: View {
                     Text(note).scaledFont(12).foregroundStyle(row.kept ? Self.attention : .secondary).lineLimit(1)
                 }
             }
+            // under the words in every row: left to the system it starts at the tile's initials, at a place that changes with them
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         }
         .padding(.vertical, Tokens.Space.s2)
         // a server that does not answer keeps its rows as they were, dimmed and with no motion

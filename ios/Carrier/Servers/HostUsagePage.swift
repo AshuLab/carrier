@@ -33,8 +33,6 @@ struct HostUsagePage: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s16)
         .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        .themedWindowBackground()
         .navigationTitle(Copy.phoneUsageTitle())
         .navigationBarTitleDisplayMode(.inline)
         .task(id: store.days) { await store.load() }
@@ -69,7 +67,7 @@ struct HostUsagePage: View {
             }
         }
         .listRowBackground(Color.clear)
-        Section { chart(usageBars(snapshot, metric: .cost)) }.listRowBackground(ServersView.card)
+        Section { chart(usageBars(snapshot, metric: .cost)) }
         let costs = usageModelRows(snapshot)
         Section {
             ForEach(Array(zip(snapshot.byModel, costs)), id: \.1.id) { model, row in
@@ -78,7 +76,6 @@ struct HostUsagePage: View {
         } header: {
             label(Copy.usageByModel())
         }
-        .listRowBackground(ServersView.card)
         let projects = usageWorkspaceRows(snapshot)
         Section {
             // a project with chat and epic work is two rows: each says which
@@ -86,7 +83,6 @@ struct HostUsagePage: View {
         } header: {
             label(Copy.phoneUsageByProject())
         }
-        .listRowBackground(ServersView.card)
     }
 
     private func figure(_ value: String, _ name: String) -> some View {

@@ -16,9 +16,6 @@ struct ServersView: View {
     /// While the hosts are looked at again, what needed attention before: a row does not jump to the other group just because it is being asked.
     @State private var held: Set<String>?
 
-    /// The solid fill of a row, as the onboarding's cards: rows stay solid, glass is for the controls.
-    static let card = Color.primary.opacity(0.06)
-
     /// The screens fixture mode opens on at launch (`--fixture-open`), for a screenshot.
     enum Screen: String { case servers, server, usage, network, edit, icon, add, remove, code, feed }
 
@@ -42,7 +39,7 @@ struct ServersView: View {
         let hosts = servers.connections.connections
         return List {
             if attention.isEmpty {
-                Section { rows(hosts) }.listRowBackground(Self.card)
+                Section { rows(hosts) }
             } else {
                 group(Copy.phoneHostsNeedAttention(), hosts.filter { attention.contains($0.id) })
                 group(Copy.phoneServerConnected(), hosts.filter { attention.contains($0.id) == false })
@@ -53,15 +50,13 @@ struct ServersView: View {
                     NavigationLink("Code and diffs (fixture mode)", value: CodeShowcase.Route())
                     NavigationLink("The feed's work (fixture mode)", value: FeedShowcase.Route())
                 }
-                .listRowBackground(Self.card)
             }
             Section {} footer: {
                 Text(AppVersion.line()).scaledFont(12).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.top, Tokens.Space.s8)
             }
         }
+        .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
-        .scrollContentBackground(.hidden)
-        .themedWindowBackground()
         .smoothly(value: attention)
         .refreshable { await reconnect(servers.connections.connections) }
         .screenTitle(Copy.phoneServersLabel())
@@ -97,7 +92,6 @@ struct ServersView: View {
         } header: {
             CountHeader(title: title, count: hosts.count)
         }
-        .listRowBackground(Self.card)
     }
 
     private func rows(_ hosts: [HostConnection]) -> some View {
@@ -161,8 +155,10 @@ private struct ServerRow: View {
                 Text(record.name).scaledFont(15, weight: .medium).lineLimit(1)
                 detail(standing)
             }
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if record.hidden { Glyph(.eyeOff, size: 14).foregroundStyle(.tertiary).accessibilityHidden(true) }
         }
+        .padding(.vertical, Tokens.Space.s2)
         .accessibilityElement(children: .combine)
         .accessibilityValue(record.hidden ? Copy.phoneServerHidden() : "")
     }

@@ -97,6 +97,8 @@ struct ProjectsScreen: View {
         let color = servers.hostColors[section.id]
         return HStack(spacing: Tokens.Space.s8) {
             HostGlyph(icon: section.icon, size: 16).foregroundStyle(color?.textColor ?? Color.secondary).accessibilityHidden(true)
+                // the icon is taller than the words: it takes no height, so this header is as high as one without an icon
+                .frame(height: 0)
             Text(section.name).lineLimit(1)
             Spacer(minLength: Tokens.Space.s4)
             if section.answers {
@@ -125,6 +127,7 @@ struct ProjectRowView: View {
                     Text(project.row.name).scaledFont(15, weight: .medium).lineLimit(1)
                     Text(project.row.repo ?? project.row.path).scaledFont(12).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 Spacer(minLength: Tokens.Space.s4)
                 if sessions > 0 { Text(Copy.sessionsCount(count: sessions)).scaledFont(13).foregroundStyle(.secondary).lineLimit(1) }
             }

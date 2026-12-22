@@ -1,3 +1,3 @@
 # What the iPhone app does not do
 
-> Draft. This page answers: What is left on the Mac: terminal, engine, Fleet, settings of a server, notifications?
+> Draft. This page answers: What is left on the Mac: terminal, Fleet, replying to a quote, editing a project, pricing a model, notifications?

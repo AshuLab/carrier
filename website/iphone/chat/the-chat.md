@@ -1,3 +1,3 @@
 # Read and write in a chat
 
-> Draft. This page answers: How do I read the agent's work, write a message while it works, and change the agent or model?
+> Draft. This page answers: How do I read the agent's work, write while it works, stop it, and choose the agent and model of the next message?

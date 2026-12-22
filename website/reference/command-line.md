@@ -4,4 +4,4 @@
 >
 > Draft. To add (0.37.0): `carrier server status` prints the server code (a QR and its link); `--with-token` adds the token; `--json` never carries it.
 >
-> Draft. To add (unreleased): `carrier server status` lists devices; `block`, `allow` and `new-token`.
+> Draft. To add (0.39.0): `carrier server status` lists devices; `block`, `allow` and `new-token`.

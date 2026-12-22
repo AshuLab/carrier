@@ -288,16 +288,18 @@ export default defineConfig({
             items: [
               { text: 'Build and install the app', link: '/iphone/start/install' },
               { text: 'Set up on first launch', link: '/iphone/start/first-launch' },
+              { text: 'The four tabs', link: '/iphone/start/tour' },
             ],
           },
           {
-            text: 'Servers and security',
+            text: 'Remote Hosts',
             collapsed: true,
             items: [
-              { text: 'Add a server', link: '/iphone/servers/add-a-server' },
-              { text: 'Manage your servers', link: '/iphone/servers/manage-servers' },
-              { text: 'When a server does not connect', link: '/iphone/servers/when-a-server-wont-connect' },
-              { text: 'Lock with Face ID', link: '/iphone/servers/face-id' },
+              { text: 'Add a host', link: '/iphone/hosts/add-a-host' },
+              { text: 'Your hosts', link: '/iphone/hosts/your-hosts' },
+              { text: 'A host\'s page', link: '/iphone/hosts/host-page' },
+              { text: 'A host\'s usage', link: '/iphone/hosts/usage' },
+              { text: 'When a host does not connect', link: '/iphone/hosts/when-a-host-wont-connect' },
             ],
           },
           {
@@ -305,7 +307,16 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: 'Find your sessions', link: '/iphone/sessions/your-sessions' },
+              { text: 'Snoozed and Archive', link: '/iphone/sessions/snoozed-and-archive' },
               { text: 'Start a session', link: '/iphone/sessions/start-a-session' },
+            ],
+          },
+          {
+            text: 'Projects',
+            collapsed: true,
+            items: [
+              { text: 'Find your projects', link: '/iphone/projects/your-projects' },
+              { text: 'A project\'s page', link: '/iphone/projects/project-page' },
             ],
           },
           {
@@ -313,8 +324,19 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: 'Read and write in a chat', link: '/iphone/chat/the-chat' },
+              { text: 'Attach photos and files', link: '/iphone/chat/attachments' },
+              { text: 'The session menu and card', link: '/iphone/chat/session-actions' },
+              { text: 'Work in the background', link: '/iphone/chat/background-work' },
               { text: 'A step\'s whole output or diff', link: '/iphone/chat/step-detail' },
               { text: 'Answer what a session waits for', link: '/iphone/chat/approvals' },
+            ],
+          },
+          {
+            text: 'Settings',
+            collapsed: true,
+            items: [
+              { text: 'Appearance, chat and the list', link: '/iphone/settings/look-and-behavior' },
+              { text: 'Lock with Face ID', link: '/iphone/settings/face-id' },
             ],
           },
         ],

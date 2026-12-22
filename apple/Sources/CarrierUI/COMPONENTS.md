@@ -27,6 +27,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `FoldCard` | A card of the feed that is one 30 pt line (44 pt and growing with the text on the iPhone) of fixed slots and folds what is under it: a tool group, a delegation, the preparation of a session, a result; `FoldCardRow` for the rows inside | A row inside a list (`HoverRow`), a card that opens a screen (`NavigationRow`), a card with no line of its own (`WorkCard`) |
 | `MessageFooter` | The line under every message of the chat: Copy, Reply and Fork, the time, the model's chip and the turn's numbers, in view whole or not at all (on the iPhone always in view, and it is also the line that closes a turn) | A line of a card (`FoldCard`) |
 | `SuggestionList` | What `/` or `@` leads to, floating over the message box ([page](../../../docs/components/suggestion-list.md)) | A menu of a button or a select (`SelectMenu`), the command palette |
+| `QueuedMessageBar` | The message held while the agent works, one line in the Message box dock ([page](../../../docs/components/queued-message-bar.md)) | A notice or a problem (`AlertView`) |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 

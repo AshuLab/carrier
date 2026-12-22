@@ -31,10 +31,17 @@ struct FeedMeasure: Equatable {
     var insets = UIEdgeInsets.zero {
         didSet { if onScreen { apply(insets) } }
     }
+    var room: CGFloat? {
+        willSet { if following, room != nil, newValue != room { heldEnd = restingEnd } }
+        didSet { if room != oldValue, onScreen { apply(insets) } }
+    }
+    private var heldEnd: CGFloat?
     private var onScreen = true
     private var applied = UIEdgeInsets.zero
 
-    private func apply(_ now: UIEdgeInsets) {
+    private func apply(_ given: UIEdgeInsets) {
+        var now = given
+        now.bottom += room ?? 0
         guard now != applied else { return }
         let before = applied
         applied = now
@@ -271,11 +278,17 @@ struct FeedMeasure: Equatable {
 
     var endOffset: CGFloat { max(-collection.adjustedContentInset.top, collection.contentSize.height + collection.adjustedContentInset.bottom - collection.bounds.height) }
 
-    var isAtEnd: Bool { collection.contentOffset.y >= endOffset - Tokens.Space.s24 }
+    private var restingEnd: CGFloat { collection.contentSize.height + collection.adjustedContentInset.bottom - (room ?? 0) - collection.bounds.height }
+
+    var isAtEnd: Bool { collection.contentOffset.y >= endOffset - (room ?? 0) - Tokens.Space.s24 }
 
     /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed. Never while the person's scroll is still moving: past the end that is the system's bounce,
     /// which setting the offset would cut; what grew meanwhile is followed when the scroll comes to rest.
     private func stickIfFollowing() {
+        if let heldEnd {
+            if abs(restingEnd - heldEnd) < 0.5 { return }
+            self.heldEnd = nil
+        }
         guard following, isAnimating == false, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false, collection.isDecelerating == false else { return }
         collection.contentOffset.y = endOffset
     }

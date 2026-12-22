@@ -6,12 +6,14 @@ import SwiftUI
 /// so a key never draws it again; the message being written is read by its own row (`StreamingAnswer`).
 struct ChatFeed: View {
     let model: ConversationModel
+    let dock: ChatDock
     let host: String
     let script: FixtureScript?
     let retry: () -> Void
     let cancel: () -> Void
     @State private var commands = FeedCommands()
     @State private var atEnd = true
+    @State private var dockRoom: CGFloat?
     /// The last row the person saw at the end: the pill counts what came after it.
     @State private var seen: String?
     @State private var opened = FeedOpened()
@@ -39,7 +41,7 @@ struct ChatFeed: View {
             if model.loaded {
                 // the reader runs under the bar and the foot: what covers it comes in as insets. The geometry of the view that stays in the safe area has the bar's and the foot's (and the keyboard's), and the one that ignores it only the keyboard's, which already shrinks the feed
                 GeometryReader { inner in
-                    FeedRepresentable(items: items, measure: measure, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
+                    FeedRepresentable(items: items, measure: measure, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, room: dockRoom, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
                 }
                 .ignoresSafeArea(.container, edges: .vertical)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
@@ -65,16 +67,21 @@ struct ChatFeed: View {
         .onAppear { shown = true; covered = measured }
         .onDisappear { shown = false }
         .overlay(alignment: .bottom) {
-            let fresh = atEnd ? 0 : newRowCount(in: items, after: seen)
-            if fresh > 0 {
-                Button { commands.scrollToEnd() } label: {
-                    Text(Copy.phoneChatNew(count: fresh)).scaledFont(14, weight: .semibold).padding(.horizontal, Tokens.Space.s16).frame(minHeight: 44)
+            VStack(spacing: Tokens.Space.none) {
+                let fresh = atEnd ? 0 : newRowCount(in: items, after: seen)
+                if fresh > 0 {
+                    Button { commands.scrollToEnd() } label: {
+                        Text(Copy.phoneChatNew(count: fresh)).scaledFont(14, weight: .semibold).padding(.horizontal, Tokens.Space.s16).frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .glassSurface(.regular.interactive(), flat: Color.themeRaised, in: Capsule())
+                    .padding(.bottom, Tokens.Space.s8)
+                    .moving(.scale(scale: 0.8).combined(with: .opacity))
+                    .accessibilityHint(Copy.phoneChatNewHint())
                 }
-                .buttonStyle(.plain)
-                .glassSurface(.regular.interactive(), flat: Color.themeRaised, in: Capsule())
-                .padding(.bottom, Tokens.Space.s8)
-                .moving(.scale(scale: 0.8).combined(with: .opacity))
-                .accessibilityHint(Copy.phoneChatNewHint())
+                if model.loaded {
+                    dock.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                }
             }
         }
         .smoothly(0.2, value: atEnd)
@@ -104,6 +111,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     let openCard: (String) -> Void
     @Binding var atEnd: Bool
     @Binding var seen: String?
+    let room: CGFloat?
     let retry: () -> Void
     let cancel: () -> Void
     let insets: EdgeInsets
@@ -146,6 +154,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
         // never none at the foot (the foot or the home bar is always there): a zero is the geometry of a moment while another screen covers this one
         if insets.bottom > 0 { controller.insets = UIEdgeInsets(top: insets.top, left: 0, bottom: insets.bottom, right: 0) }
         controller.report.atEnd = { end in atEndBinding(end) }
+        controller.room = room
         controller.measure = measure
         controller.update(items: items)
         if let up = script?.feedUp, context.coordinator.scrolledUp == false, items.isEmpty == false {

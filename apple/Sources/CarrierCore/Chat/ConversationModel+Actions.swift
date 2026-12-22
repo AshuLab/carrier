@@ -14,8 +14,7 @@ extension ConversationModel {
             refusal = .folderGone
             return
         }
-        // the feed goes to its end, wherever the person was reading (a reply is often written from an old message)
-        submits += 1
+        if busy == false || whileWorking == .interrupt { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with
         if quote != nil {
             text = replyMessage(quote: quote, text: text, among: shownCommands)
@@ -277,6 +276,12 @@ extension ConversationModel {
         guard let held = queued else { return }
         queued = nil
         putBack(held)
+    }
+
+    public func takeBackQueued() -> Bool {
+        guard queued != nil, draft.isEmpty, files.isEmpty, quote == nil else { return false }
+        editQueued()
+        return true
     }
 
     /// Send now on the queued message: stops the turn, and the poll that sees the agent idle delivers it.

@@ -159,7 +159,7 @@ Nothing can be typed to a run, but an approval it waits for is the card above th
 The window's header names the run by its task (the title of its summary, "Run" with none) with the title of the session that started it under it, and offers no Archive or Rename (`WindowShell.run`, `runHeader`).
 Nothing the person does sends to a run: Try again and Continue are not offered, and the Stop shortcut (menu, palette) does nothing on one, since the agent that started it stops it with `provider_run_stop` (`ConversationModel.takesMessages`).
 The box draws nothing until the first reply says whether this is a run, so the message box never flashes before the note; a refusal of an approval's answer shows above the note.
-The run's `ConversationBox` has no notices, queued message or composer, and an archived run is still the read-only one, never the "Resume" notice.
+The run's `ConversationBox` has no notices or composer (and the dock shows no queued message), and an archived run is still the read-only one, never the "Resume" notice.
 Tested in `ChatConversationTests` (`aProviderRunKnowsItsParentAndAnyOtherSessionHasNone`, `aProviderRunTakesNothingFromThePerson`) and `SessionRowsTests` (the header) and `FixtureServerTests`; under `--fixture` the session "Hand-overs, one card each" opens a created session ("Move the sync worker to the new queue...", with its box) and three runs: done ("Review the diff..."), waiting for an approval ("Apply the migration to a scratch database...") and done on another account ("Run the tests of the chat...").
 A message another session sent here says so over its bubble ("Sent from …").
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
@@ -187,7 +187,7 @@ The line is not kept with the draft.
 The message goes with the quote as Markdown blockquote lines at its start, a blank line, then what was written (`replyMessage`, `CarrierCore/Chat/QuotedReply.swift`); the agent reads it as the quote it is and the host knows nothing of it.
 The conversation reads the same lines back and draws the quote inside the first bubble of words, over them (`QuoteInset`); a message that starts with a pasted text or a block of code gives it a bubble of its own.
 A text that invokes a `/command` is sent as it is, with no quote: a command is read only at the start of a message.
-A message that comes back to the box (the queued one taken back, one the host refused) gets its quote back as the line over the box (`putBack`); the queued card and the walk with Up show the words and the lines as written.
+A message that comes back to the box (the queued one taken back, one the host refused) gets its quote back as the line over the box (`putBack`); the queued bar and the walk with Up show the words and the lines as written.
 Attachments stay after the words, so the order is quote, words, files.
 Sending takes the feed to its end wherever the person was reading (`ConversationModel.submits`), so a reply written from an old message is seen going.
 

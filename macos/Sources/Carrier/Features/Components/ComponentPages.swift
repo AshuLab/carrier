@@ -22,6 +22,11 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case queuedMessageBar = "QueuedMessageBar"
     case attachmentRow = "AttachmentRow"
     case dockNotice = "DockNotice"
+    case composerSurface = "ComposerSurface"
+    case composerChip = "ComposerChip"
+    case quote = "Quote"
+    case replyPill = "ReplyPillView"
+    case historyRail = "HistoryRail"
 
     var id: Self { self }
     var name: String { rawValue }
@@ -50,6 +55,11 @@ struct ComponentVariants: View {
             case .queuedMessageBar: ComponentQueuedMessageBarVariants()
             case .attachmentRow: ComponentAttachmentRowVariants()
             case .dockNotice: ComponentDockNoticeVariants()
+            case .composerSurface: ComponentComposerSurfaceVariants()
+            case .composerChip: ComponentComposerChipVariants()
+            case .quote: ComponentQuoteVariants()
+            case .replyPill: ComponentReplyPillVariants()
+            case .historyRail: ComponentHistoryRailVariants()
             }
         }
     }

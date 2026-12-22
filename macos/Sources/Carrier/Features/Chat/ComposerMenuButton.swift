@@ -42,25 +42,9 @@ struct ComposerMenuButton: View {
     }
 
     private var pill: some View {
-        HStack(spacing: Tokens.Space.s8) {
+        ComposerChip([menu.pillModel ?? agent] + [menu.pillReasoning, menu.accessFlag].compactMap { $0 }, account: label) {
             AccountMark(account: agent, host: host, icon: icon)
-            // the dot is its own element so it sits the same distance from the word on each side
-            HStack(spacing: Tokens.Space.s5) {
-                if let label {
-                    Text(label).fontWeight(.semibold).lineLimit(1)
-                    Text("·").foregroundStyle(.secondary)
-                }
-                Text(menu.pillModel ?? agent).fontWeight(.medium).lineLimit(1)
-                ForEach([menu.pillReasoning, menu.accessFlag].compactMap { $0 }, id: \.self) { part in
-                    Text("·").foregroundStyle(.secondary)
-                    Text(part).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            Glyph(.chevronDown, size: 9).foregroundStyle(.secondary)
         }
-        .font(.callout).padding(.horizontal, Tokens.Space.s10).frame(height: CarrierButtonStyle.Size.large.height)
-        .glassSurface(.regular.interactive(), flat: Color.primary.opacity(0.08), in: Capsule())
-        .contentShape(Capsule())
     }
 
     // MARK: the panel

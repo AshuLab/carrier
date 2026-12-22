@@ -30,6 +30,11 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `QueuedMessageBar` | The message held while the agent works, one line in the Message box dock ([page](../../../docs/components/queued-message-bar.md)) | A notice or a problem (`AlertView`) |
 | `AttachmentRow` | The files that go with a message, one row that scrolls sideways ([page](../../../docs/components/attachment-row.md)) | Chips that wrap (`FlowLayout`: the files of a message already sent) |
 | `DockNotice` | How a session stands or what failed, in the Message box dock ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
+| `composerSurface` | The box that holds what a message is made of ([page](../../../docs/components/composer-surface.md)) | A card of the feed or of the dock |
+| `ComposerChip` | What the message runs with, in the message box ([page](../../../docs/components/composer-chip.md)) | The model of a role in Settings (`ModelPickerButton`), a tag (`Badge`) |
+| `Quote` | What a message replies to, in the box and over the sent words ([page](../../../docs/components/quote.md)) | A quote inside the Markdown of an answer |
+| `ReplyPillView` | Reply, Copy and ⋯ over words selected in an answer ([page](../../../docs/components/reply-pill.md)) | A menu of a button |
+| `HistoryRail` | The walk back through the messages sent, beside the box ([page](../../../docs/components/history-rail.md)) | The conversation's timeline |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 

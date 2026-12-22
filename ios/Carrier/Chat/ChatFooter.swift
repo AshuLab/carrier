@@ -83,6 +83,12 @@ private struct AgentChip: View {
     var body: some View {
         let tab = model.agentTabs(offers: offers).first { $0.name == (model.pendingAgent ?? model.agent) }
         let words = model.agentChip()
-        AgentButton(icon: tab?.icon, words: words, label: Copy.phoneAgentButton(agent: ([tab?.title].compactMap { $0 } + words).joined(separator: ", ")), twoRows: twoRows, action: open)
+        Button(action: open) {
+            ComposerChip(words, prominent: true, collapsed: twoRows == false) {
+                if let icon = tab?.icon { ProviderMark(name: icon, size: twoRows ? 14 : 17) } else { Text("…") }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Copy.phoneAgentButton(agent: ([tab?.title].compactMap { $0 } + words).joined(separator: ", ")))
     }
 }

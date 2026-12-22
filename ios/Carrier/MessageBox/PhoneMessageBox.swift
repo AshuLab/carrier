@@ -32,36 +32,11 @@ struct PhoneMessageBox<Chips: View>: View {
                 SendButton(written: canSend, canSend: canSend, sending: sending, send: send)
             }
         }
-        .padding(.horizontal, Tokens.Space.s10).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s6)
-        .glassSurface(.regular, flat: Color.themeCard, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .composerSurface(padding: EdgeInsets(top: Tokens.Space.s8, leading: Tokens.Space.s10, bottom: Tokens.Space.s6, trailing: Tokens.Space.s10))
         .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
         .onAppear { if autofocus { focused = true } }
     }
 }
 
-/// A chip inside the message box: what the message will be sent with (the branch, the agent), a button that opens the choice. `leading` is its mark.
-struct BoxChip<Leading: View>: View {
-    let title: String
-    /// What VoiceOver says: the chip's meaning and its value, which `title` alone does not give.
-    let label: String
-    let action: () -> Void
-    @ViewBuilder let leading: Leading
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Tokens.Space.s5) {
-                leading
-                Text(title).lineLimit(1).truncationMode(.middle)
-                Glyph(.chevronDown, size: 9).foregroundStyle(.tertiary)
-            }
-            .scaledFont(13, weight: .medium)
-            .padding(.horizontal, Tokens.Space.s10).frame(height: 32)
-            .background(Capsule().fill(Color.primary.opacity(0.08)))
-            // 44 pt to the finger
-            .padding(.vertical, 6).contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityValue(title)
     }
 }

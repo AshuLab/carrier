@@ -112,5 +112,5 @@ public struct SendButton: View {
     }
     #endif
 
-    private static let side: CGFloat = 34
+    private static let side = CarrierButtonStyle.Size.large.height
 }

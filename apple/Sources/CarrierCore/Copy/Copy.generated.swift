@@ -1752,6 +1752,10 @@ public enum Copy {
         String(localized: "sessionsSortBy", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionsSortFilter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSortFilter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sessionsFilter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsFilter", bundle: bundle ?? carrierResources, locale: locale)
     }

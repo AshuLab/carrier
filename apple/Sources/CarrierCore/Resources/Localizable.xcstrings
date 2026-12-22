@@ -76948,6 +76948,23 @@
         }
       }
     },
+    "sessionsSortFilter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort and filter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar y filtrar"
+          }
+        }
+      }
+    },
     "sessionsSubtitleActive %lld": {
       "extractionState": "manual",
       "localizations": {

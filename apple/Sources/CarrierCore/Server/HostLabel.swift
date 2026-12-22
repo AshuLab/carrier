@@ -59,7 +59,7 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// What the filter popover says at the right of the host: "not answering", "reading…"; nil while it answers.
+    /// What the filter menu says beside the host: "not answering", "reading…"; nil while it answers.
     public func filterNote(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         switch status {
         case .connected: nil

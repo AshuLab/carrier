@@ -14,7 +14,7 @@ final class MessageBoxEscapeKeyTests: XCTestCase {
         return nil
     }
 
-    private func pressed(queued: Bool, approval: ApprovalShown?, busy: Bool) throws -> [String] {
+    private func pressed(queued: Bool, approval: ApprovalShown?, busy: Bool) throws -> (done: [String], handled: Bool) {
         _ = NSApplication.shared
         var done: [String] = []
         let view = MessageBox(
@@ -29,14 +29,23 @@ final class MessageBoxEscapeKeyTests: XCTestCase {
         window.contentView = host
         self.window = window
         host.layoutSubtreeIfNeeded()
-        try XCTUnwrap(textView(in: host)).doCommand(by: #selector(NSResponder.cancelOperation(_:)))
-        return done
+        let text = try XCTUnwrap(textView(in: host))
+        let handled = try XCTUnwrap(text.delegate?.textView?(text, doCommandBy: #selector(NSResponder.cancelOperation(_:))))
+        return (done, handled)
     }
 
     func testEscapeInTheBoxDoesOneStepAndNeverStopsTheTurnWithAnApprovalWaiting() throws {
-        XCTAssertEqual(try pressed(queued: true, approval: .open, busy: true), ["queued"])
-        XCTAssertEqual(try pressed(queued: false, approval: .open, busy: true), [])
-        XCTAssertEqual(try pressed(queued: false, approval: nil, busy: true), ["turn"])
-        XCTAssertEqual(try pressed(queued: false, approval: nil, busy: false), [])
+        let queued = try pressed(queued: true, approval: .open, busy: true)
+        XCTAssertEqual(queued.done, ["queued"])
+        XCTAssertTrue(queued.handled)
+        let card = try pressed(queued: false, approval: .open, busy: true)
+        XCTAssertEqual(card.done, [])
+        XCTAssertFalse(card.handled)
+        let turn = try pressed(queued: false, approval: nil, busy: true)
+        XCTAssertEqual(turn.done, ["turn"])
+        XCTAssertTrue(turn.handled)
+        let idle = try pressed(queued: false, approval: nil, busy: false)
+        XCTAssertEqual(idle.done, [])
+        XCTAssertFalse(idle.handled)
     }
 }

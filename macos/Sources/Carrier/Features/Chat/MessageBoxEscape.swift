@@ -12,8 +12,7 @@ extension MessageBox {
         case .leaveWalk: if let draft = walk.cancel() { leaveWalk(with: draft) }
         case .takeBackQueued: takeBackQueued()
         case .stopTurn: stopTurn()
-        case .minimizeApproval: break
-        case nil: return false
+        case .minimizeApproval, nil: return false
         }
         return true
     }

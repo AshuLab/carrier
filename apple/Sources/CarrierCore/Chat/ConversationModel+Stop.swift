@@ -47,20 +47,21 @@ extension ConversationModel {
     }
 
     public func escapeTurn() async {
-        guard busy, takesMessages, holds.stopping == false else { return }
+        guard busy, takesMessages, holds.stopping == false, pendingApprovals(rows).isEmpty else { return }
         holds.stopping = true
         defer { holds.stopping = false }
         let writing = streaming.isEmpty == false
+        let settled = events.last { $0.kind == "turn_end" }?.id ?? 0
         await stopTurn()
         guard refusal == nil, writing == false else { return }
         await poll()
         while polling { try? await Task.sleep(for: .milliseconds(20)) }
-        giveBackUnanswered()
+        giveBackUnanswered(after: settled)
     }
 
-    private func giveBackUnanswered() {
+    private func giveBackUnanswered(after settled: Int) {
         guard draft.isEmpty, files.isEmpty, quote == nil,
-            let at = events.lastIndex(where: { $0.kind == "user" }), events[at].from == nil, let text = events[at].text
+            let at = events.lastIndex(where: { $0.kind == "user" }), events[at].id > settled, events[at].from == nil, let text = events[at].text
         else { return }
         let after = events[(at + 1)...]
         guard after.contains(where: { $0.kind == "turn_end" && $0.outcome == "interrupted" }),

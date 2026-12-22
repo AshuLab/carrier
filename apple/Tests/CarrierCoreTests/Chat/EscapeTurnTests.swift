@@ -35,3 +35,39 @@ import Testing
     await chat.escapeTurn()
     #expect(chat.draft == "and" && server.sessionsRequests["interrupt"] == 1)
 }
+
+@MainActor @Test func escapeDoesNotStopATurnWhoseApprovalArrivedAfterTheKey() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let chat = await working(server)
+    chat.draft = "why"
+    await chat.submit()
+    server.locked {
+        let session = chat.sessionId
+        let last = server.chatConversations[session]?.events.last?["id"] as? Int ?? 0
+        server.chatConversations[session]?.events.append(FixtureApprovals.event("permission").merging(["id": last + 1, "at": 0]) { kept, _ in kept })
+    }
+    await chat.poll()
+    #expect(chat.busy && pendingApprovals(chat.rows).isEmpty == false)
+    await chat.escapeTurn()
+    #expect(server.sessionsRequests["interrupt"] == nil)
+}
+
+@MainActor @Test func escapeOnALaterTurnDoesNotGiveAnOlderMessageBack() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let chat = await working(server)
+    chat.draft = "why"
+    await chat.submit()
+    chat.draft = "and"
+    await chat.escapeTurn()
+    chat.draft = ""
+    server.locked {
+        let at = server.chatSessions.firstIndex { $0["id"] as? String == chat.sessionId }!
+        server.chatSessions[at]["state"] = "working"
+    }
+    await chat.poll()
+    #expect(chat.busy)
+    await chat.escapeTurn()
+    #expect(server.sessionsRequests["interrupt"] == 2 && chat.draft.isEmpty)
+}

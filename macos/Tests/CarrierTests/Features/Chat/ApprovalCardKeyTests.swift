@@ -38,7 +38,7 @@ final class ApprovalCardKeyTests: XCTestCase {
                 uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
             ) { Text("Claude Code") }
         }
-        let host = NSHostingView(rootView: view.frame(width: 600))
+        let host = NSHostingView(rootView: view.frame(width: 600, height: 600, alignment: .top))
         host.frame = NSRect(x: 0, y: 0, width: 600, height: 600)
         let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -47,7 +47,9 @@ final class ApprovalCardKeyTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
         settle()
         let text = try XCTUnwrap(textView(in: host))
+        window.orderFrontRegardless()
         window.makeFirstResponder(text)
+        settle()
         return text
     }
 
@@ -86,5 +88,26 @@ final class ApprovalCardKeyTests: XCTestCase {
         XCTAssertEqual(answered, [])
         try press("1", "1", 18, .control)
         XCTAssertEqual(answered, ["accept"])
+    }
+
+    private func click(x: CGFloat, fromTop: CGFloat) throws {
+        let window = try XCTUnwrap(self.window)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: type, location: NSPoint(x: x, y: 600 - fromTop), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ))
+            window.sendEvent(event)
+        }
+        settle()
+    }
+
+    func testAClickOnTheChevronMinimizesAndOneOnTheLineOpensWithoutAnswering() throws {
+        _ = try shown()
+        try click(x: 579, fromTop: 25)
+        XCTAssertTrue(held.draft.minimized)
+        try click(x: 579, fromTop: 22)
+        XCTAssertFalse(held.draft.minimized)
+        XCTAssertEqual(answered, [])
     }
 }

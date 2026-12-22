@@ -1,4 +1,5 @@
 # Sessions
 
 > Draft. This page answers: How do I set what a new session starts with, when it sleeps, and when it is archived and deleted?
+>
 > Draft. To add (0.37.0): The Scratch sessions group (its two ages); it shows only for a host that has scratch sessions.

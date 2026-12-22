@@ -85,6 +85,7 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: 'Read an answer', link: '/conversation/read/read-an-answer' },
+              { text: 'The line under a message', link: '/conversation/read/under-a-message' },
               { text: 'Tool calls and work', link: '/conversation/read/tool-calls' },
               { text: 'Approvals and questions', link: '/conversation/read/approvals-and-questions' },
               { text: 'Subagents, processes and other sessions', link: '/conversation/read/subagents-and-background' },
@@ -246,7 +247,15 @@ export default defineConfig({
               { text: 'Connect a phone with the server code', link: '/server/open-your-server/server-code' },
               { text: 'Connect with Tailscale', link: '/server/open-your-server/tailscale' },
               { text: 'Connect with SSH', link: '/server/open-your-server/ssh' },
-              { text: 'The access token', link: '/server/open-your-server/access-token' },
+            ],
+          },
+          {
+            text: 'Devices and access',
+            collapsed: true,
+            items: [
+              { text: 'Devices that use your server', link: '/server/devices-and-access/devices' },
+              { text: 'The network map', link: '/server/devices-and-access/network-map' },
+              { text: 'The access token', link: '/server/devices-and-access/access-token' },
             ],
           },
           {

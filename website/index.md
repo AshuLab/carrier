@@ -62,7 +62,7 @@ brew install --cask ashulab/tap/carrier
 ```
 
 Or download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest), now **{{ theme.appVersion }}** ([what changed](https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md)).
-It needs a Mac on macOS 26 or later, [Node.js](https://nodejs.org) 22 or newer, and at least one agent installed and logged in: `claude`, `codex` or `agy`.
+It needs a Mac on macOS 26 or later and at least one agent installed and logged in: `claude`, `codex` or `agy`.
 More in [Install](/get-started/install).
 
 ::: warning Early software

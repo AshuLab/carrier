@@ -2,6 +2,7 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
 import { sessionsSocketIn } from '../config/places.ts';
 import { repoNamePattern } from '../config/schema.ts';
+import { instructionsLimit } from './config.ts';
 import { harnessNames } from '../harnesses/names.ts';
 import { ConfigRefused } from '../config/engine-edit.ts';
 import { openLocalListener } from '../connection/local/listener.ts';
@@ -41,7 +42,7 @@ const newSessionChange = z.union([z.record(z.string().max(100), z.union([z.strin
 export const editSessionsSettingsRequest = z.strictObject({
   id,
   cmd: z.literal('editSessionsSettings'),
-  changes: z.strictObject({ archiveAfterDays: settingValue.optional(), deleteAfterDays: settingValue.optional(), scratchArchiveAfterDays: settingValue.optional(), scratchDeleteAfterDays: settingValue.optional(), worktreeStart: settingValue.optional(), idleCloseMinutes: settingValue.optional(), newSession: newSessionChange.optional() }),
+  changes: z.strictObject({ archiveAfterDays: settingValue.optional(), deleteAfterDays: settingValue.optional(), scratchArchiveAfterDays: settingValue.optional(), scratchDeleteAfterDays: settingValue.optional(), worktreeStart: settingValue.optional(), idleCloseMinutes: settingValue.optional(), newSession: newSessionChange.optional(), instructions: z.union([z.string().max(instructionsLimit), z.null()]).optional() }),
 });
 // the `getSessionsSettings` request: the settings of `sessions.json` as the host reads them now, defaults in (what the Sessions page shows and a new session's draft starts from)
 export const getSessionsSettingsRequest = z.strictObject({ id, cmd: z.literal('getSessionsSettings') });

@@ -4,7 +4,7 @@ import Foundation
 // folder is a request, and Node's code writes the file. The host answers it when its hello lists `config`; otherwise `carrier config` takes the same request,
 // without its `id`, on standard input and prints the reply the socket would give, without its `id`, as one line of JSON.
 
-/// What `editSessionsSettings` changes in `sessions.json`: the keys of the two ages and the two of a scratch session, `worktreeStart`, `idleCloseMinutes` and `newSession`; a value equal to its default is removed from the file.
+/// What `editSessionsSettings` changes in `sessions.json`: the keys of the two ages and the two of a scratch session, `worktreeStart`, `idleCloseMinutes`, `newSession` and `instructions`; a value equal to its default is removed from the file.
 public struct SessionsSettingChanges: Equatable {
     public indirect enum Value: Equatable {
         case days(Int), text(String), remove
@@ -54,6 +54,11 @@ public struct SessionsSettingChanges: Equatable {
 
     public static func idleClose(_ close: IdleClose) -> SessionsSettingChanges {
         SessionsSettingChanges(["idleCloseMinutes": close == defaultIdleClose ? .remove : .days(close.rawValue)])
+    }
+
+    /// The person's own instructions; a blank text removes the key.
+    public static func instructions(_ text: String) -> SessionsSettingChanges {
+        SessionsSettingChanges(["instructions": text.allSatisfy(\.isWhitespace) ? .remove : .text(text)])
     }
 
     /// What a new session opens with and where it works, as `newSession`: the whole object, with only what is not the built-in default (the provider's own, the base folder); none of it removes the key.

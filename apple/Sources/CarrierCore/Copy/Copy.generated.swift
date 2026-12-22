@@ -1776,6 +1776,10 @@ public enum Copy {
         String(localized: "sessionsSortBy", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionsSortFilter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSortFilter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sessionsFilter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsFilter", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2310,6 +2314,38 @@ public enum Copy {
 
     public static func sessionsSettingsNewSessionsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsSettingsNewSessionsFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructionsAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructionsAdd", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructionsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructionsPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructionsPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructionsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructionsFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructionsCount(used: Int, max: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructionsCount \(used) \(max)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructionsTooLong(max: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructionsTooLong \(max)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsSettingsInstructionsSaved(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsSettingsInstructionsSaved", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sessionsSettingsStartsWith(bundle: Bundle? = nil, locale: Locale = .current) -> String {

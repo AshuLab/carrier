@@ -91,6 +91,16 @@ test('a settings request changes the scratch keys and a pair that is not in orde
   expect(getSessionsSettings(folder)).toMatchObject({ settings: { scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7 } });
 });
 
+test('the person\'s instructions are saved, read and removed, and more than 2000 characters are refused', () => {
+  expect(getSessionsSettings(folder)).toMatchObject({ settings: { instructions: '' } });
+  const longest = 'a'.repeat(2000);
+  expect(editSessionsSettings({ instructions: longest }, folder)).toEqual({ saved: { instructions: longest } });
+  expect(getSessionsSettings(folder)).toMatchObject({ settings: { instructions: longest } });
+  expect(() => editSessionsSettings({ instructions: `${longest}a` }, folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: expect.objectContaining({ path: 'instructions' }) }));
+  expect(getSessionsSettings(folder)).toMatchObject({ settings: { instructions: longest } });
+  expect(editSessionsSettings({ instructions: null }, folder)).toEqual({ saved: {} });
+});
+
 test('a file that is not JSON is an error that says so, and the message names the file and the key', () => {
   write('{ nope');
   const result = readSessionsConfig();
@@ -127,9 +137,9 @@ test('a bad newSession in the file is not written back when another key is edite
 });
 
 test('getSessionsSettings says the settings with the defaults in, and refuses a file that does not match as the host would not start on it', () => {
-  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: builtIn } });
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: builtIn, instructions: '' } });
   write(JSON.stringify({ deleteAfterDays: 'never', newSession: { agent: 'work', workIn: 'nope' } }));
-  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 'never', scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: { ...builtIn, agent: 'work' } } });
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 'never', scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: { ...builtIn, agent: 'work' }, instructions: '' } });
   write('{ nope');
   expect(() => getSessionsSettings(folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: { path: '(file)', problem: 'invalid' } }));
   write(JSON.stringify({ worktreeStart: 'origin' }));

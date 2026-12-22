@@ -76771,6 +76771,142 @@
         }
       }
     },
+    "sessionsSettingsInstructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your instructions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus instrucciones"
+          }
+        }
+      }
+    },
+    "sessionsSettingsInstructionsAdd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your own instructions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agrega tus propias instrucciones"
+          }
+        }
+      }
+    },
+    "sessionsSettingsInstructionsCount %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "sessionsSettingsInstructionsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They change how the agent behaves in every session, whatever the project. For the rules of one project, use its AGENTS.md or CLAUDE.md."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambian cómo se comporta el agente en todas las sesiones, sea cual sea el proyecto. Para las reglas de un proyecto, usa su AGENTS.md o CLAUDE.md."
+          }
+        }
+      }
+    },
+    "sessionsSettingsInstructionsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies the next time a session’s agent starts. Delegated sessions do not get them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplican la próxima vez que arranque el agente de una sesión. Las sesiones delegadas no las reciben."
+          }
+        }
+      }
+    },
+    "sessionsSettingsInstructionsPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example: answer in Spanish, and keep it short."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por ejemplo: responde en español y sé breve."
+          }
+        }
+      }
+    },
+    "sessionsSettingsInstructionsSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado"
+          }
+        }
+      }
+    },
+    "sessionsSettingsInstructionsTooLong %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved: over %1$lld characters"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guardó: supera los %1$lld caracteres"
+          }
+        }
+      }
+    },
     "sessionsSettingsNever": {
       "extractionState": "manual",
       "localizations": {
@@ -77090,6 +77226,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ordenar por"
+          }
+        }
+      }
+    },
+    "sessionsSortFilter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort and filter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar y filtrar"
           }
         }
       }

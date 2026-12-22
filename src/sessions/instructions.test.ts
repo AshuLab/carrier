@@ -61,6 +61,14 @@ test('the instructions name none of the old tools', () => {
   for (const text of [chatInstructions({ mcp: true }), chatInstructions({ mcp: true, child: true })]) for (const name of old) expect(text).not.toContain(name);
 });
 
+test('the person\'s own instructions go after Carrier\'s and before a handoff, and a delegated session is not given them', () => {
+  const text = chatInstructions({ mcp: true, user: '  Answer in Spanish.  ', handoff: 'HANDOFF TEXT' });
+  expect(text).toContain('## The person\'s instructions\nThey added this for every session on this host.\n\nAnswer in Spanish.\n\nHANDOFF TEXT');
+  expect(text.indexOf('## Carrier tools')).toBeLessThan(text.indexOf('## The person'));
+  expect(chatInstructions({ mcp: true, child: true, user: 'Answer in Spanish.' })).not.toContain('Spanish');
+  expect(chatInstructions({ mcp: true, user: '  \n ' })).not.toContain('## The person');
+});
+
 test('a handoff goes after everything else', () => {
   expect(chatInstructions({ mcp: true, handoff: 'HANDOFF TEXT' }).endsWith('\n\nHANDOFF TEXT')).toBe(true);
 });

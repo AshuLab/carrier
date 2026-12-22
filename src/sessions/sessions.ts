@@ -91,7 +91,7 @@ const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
 const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
-export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
+export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession' | 'instructions'>>;
 /** The two ages that rule a session: a scratch session's own (ADR 0105), or the common pair; settings that name no scratch ages have the defaults. */
 const agesOf = (scratch: boolean, settings: LiveSettings) =>
   scratch
@@ -1199,7 +1199,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; probe?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
     // `args.instructions` is the handoff, when there is one; a probe sends no message, so it is told nothing
-    const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, handoff: args.instructions });
+    const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, user: ages().instructions, handoff: args.instructions });
     try {
       return await runner.open({ ...args, ...(instructions !== undefined && { instructions }), command, launch, env });
     } catch (error) {
@@ -2162,7 +2162,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
 
   /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it; another scratch session when the caller is one and names none) with a worktree of its own when that is a repository with a branch to cut from (else the folder itself), on its agent or the one named, at the higher of its level and the person's default for that agent. */
-  async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string }): Promise<{ sessionId: string }> {
+  async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId, wake }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string; wake?: boolean }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
     if (seen !== undefined) return { sessionId: seen.id };
@@ -2192,7 +2192,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const options = { ...createdOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const { session } = await api.openPlan(
       { plan: { workspace: inScratch ? { kind: scratchKind } : { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
-      { createdBySessionId: callerId, creatorRequestId: requestId ?? null },
+      // a creator that asked not to be woken counts as told already (ADR 0099): no turn and no answer come back
+      { createdBySessionId: callerId, creatorRequestId: requestId ?? null, creatorTold: wake === false },
     );
     reach(callerId, [session.id]);
     return { sessionId: session.id };
@@ -2544,7 +2545,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /**
      * Opens a session from a plan: it exists at once as `preparing`, and the steps run in the background and record their events.
      */
-    async openPlan({ plan: requested }: { plan: PlanRequest }, creator?: { createdBySessionId: string; creatorRequestId: string | null }) {
+    async openPlan({ plan: requested }: { plan: PlanRequest }, creator?: { createdBySessionId: string; creatorRequestId: string | null; creatorTold?: boolean }) {
       if (requested.text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${requested.text.length} characters; the most a message can have is ${chatCaps.message}`, { length: requested.text.length, max: chatCaps.message });
       const { agent, options } = await startingWith(requested.agent, requested.options);
       const asked: Plan = { ...requested, agent, ...(options !== undefined && { options }) };

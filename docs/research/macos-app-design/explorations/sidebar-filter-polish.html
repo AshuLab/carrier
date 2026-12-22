@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Carrier: the sort and filter menu, and what is on, in the app's own style</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#161418;color:#e8e6ea;font:13px/1.4 -apple-system,BlinkMacSystemFont,sans-serif}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:30px 0 12px}
+.sub,p{color:#9b979f;margin:0;font-size:12px}
+.cols{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.col{width:300px}.col h3{font-size:13px;margin:0 0 2px}.col p{min-height:52px;margin-bottom:8px}
+.col.pick h3:after{content:"recommended";margin-left:8px;font-size:10px;background:#2f63d9;color:#fff;border-radius:99px;padding:1px 7px;font-weight:600}
+.win{background:#221f24;border:1px solid #ffffff14;border-radius:14px;padding:10px;position:relative}
+.menuwin{height:540px}
+.head{display:flex;align-items:center;gap:4px;padding:5px 6px;font-size:15px;font-weight:600}
+.head span{flex:1}
+.head .count{flex:none;font-size:11px;font-weight:500;color:#9b979f;background:#ffffff14;border-radius:99px;padding:1px 9px;margin-left:4px}
+.ib{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;position:relative}
+.ib.on{background:#ffffff1a}.ib.tint{color:#5b8cff}
+.num{position:absolute;top:-5px;right:-5px;background:#2f63d9;color:#fff;border-radius:99px;font-size:10px;min-width:16px;height:16px;display:grid;place-items:center}
+.dot{position:absolute;top:1px;right:1px;width:7px;height:7px;border-radius:50%;background:#5b8cff}
+svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pop{position:absolute;top:46px;right:26px;width:230px;background:#38353b;border:1px solid #ffffff1f;border-radius:16px;box-shadow:0 18px 40px #0008;padding:10px}
+.pop.native{border-radius:12px;padding:6px;width:210px}
+h5{margin:2px 8px 4px;font-size:11px;color:#9b979f;font-weight:600}
+hr{border:0;border-top:1px solid #ffffff17;margin:7px 8px}
+.row{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px 8px;border-radius:7px;cursor:pointer}
+.row:hover{background:#ffffff12}
+.row .r{margin-left:auto;color:#9b979f;font-size:12px;display:flex;align-items:center;gap:6px}
+.row .ck{width:12px;color:#e8e6ea;text-align:right}
+.sys .lead{width:10px;margin-right:-3px}
+.pill{background:#ffffff1a;border-radius:99px;padding:0 7px;font-size:11px}
+details summary{list-style:none}details summary::-webkit-details-marker{display:none}
+details[open] summary .chev{transform:rotate(90deg)}
+.kids{padding-left:14px}
+.st{width:8px;height:8px;border-radius:50%;margin:0 3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 6px 4px}
+.blue{background:#2f63d9;color:#fff;border-radius:99px;padding:2px 9px;font-weight:600;font-size:12px}
+.quiet{background:#ffffff14;border-radius:99px;padding:2px 6px 2px 9px;font-size:12px;display:inline-flex;gap:5px;align-items:center}
+.quiet svg,.line svg{width:11px;height:11px;color:#9b979f}
+.link{color:#5b8cff;font-size:13px}.muted{color:#9b979f;font-size:12px;margin-left:2px}
+.clear{margin-left:auto;width:18px;height:18px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center}
+.clear svg{width:9px;height:9px;stroke-width:2.5}
+.n{color:#9b979f;margin-left:-3px;font-size:12px}
+.sub-pop{right:auto;left:250px;top:207px;width:170px}
+.line{display:flex;align-items:center;gap:7px;padding:4px 8px;color:#9b979f;font-size:12px}
+.line b{color:#e8e6ea;font-weight:500}.line svg:last-child{margin-left:auto}
+</style></head><body>
+<h1>Two pieces that look foreign: the menu, and what is filtered</h1>
+<p class="sub">Today on the left of each block. Drawn after your screenshots, with the app's line icons.</p>
+
+<h2>0 · Your pick: native menu, quiet chips, × to clear</h2>
+<div class="cols" id="pick"></div>
+
+<h2>1 · The menu</h2>
+<div class="cols" id="menus"></div>
+
+<h2>2 · What is filtered, and the button's mark</h2>
+<div class="cols" id="marks"></div>
+
+<script>
+const P={folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',clock:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',
+state:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18',eye:'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+user:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M5 20c0-4 3-6 7-6s7 2 7 6',x:'M6 6l12 12M18 6L6 18',chev:'M9 6l6 6-6 6',
+filter:'M4 6h16M7 12h10M10 18h4',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4',pencil:'M4 20l4-1L19 8l-3-3L5 16z',plus:'M12 5v14M5 12h14',
+claude:'M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600L5.600 18.400',codex:'M8 8l-4 4 4 4M16 8l4 4-4 4'}
+const i=(n,cls='')=>`<svg viewBox="0 0 24 24" class="${cls}"><path d="${P[n]}"/></svg>`
+const head=(btn='',mark='')=>`<div class="head"><span>Sessions</span><div class="ib">${i('search')}</div><div class="ib ${btn}">${i('filter')}${mark}</div><div class="ib">${i('pencil')}</div><div class="ib">${i('plus')}</div><b class="count">26</b></div>`
+const SORTS=[['folder','Workspace'],['clock','Age'],['state','Status']]
+const dot=c=>`<span class="st" style="${c?`background:${c}`:'box-shadow:0 0 0 1.5px #9b979f inset'}"></span>`
+const SHOW=[[dot('#ff9f0a'),'Needs you',1],[dot('#30d158'),'Unread',3],[dot(),'Idle',19],[dot(),'Asleep',0],[dot('#bf5af2'),'Working',3]]
+const AGENTS=[[i('claude'),'claude',25],[i('codex'),'codex',1]]
+
+// today: the native menu
+const native=(clean)=>`<div class="pop native sys"><h5>Sort by</h5>${SORTS.map(([ic,l])=>`<button class="row"><span class="lead">${l==='Status'?'✓':''}</span>${i(ic)}${l}</button>`).join('')}<hr><h5>Filter</h5>
+<button class="row"><span class="lead"></span>${i('eye')}Show<span class="r">${clean?'1':'<span class="pill">1</span>'}${i('chev')}</span></button>
+<button class="row"><span class="lead"></span>${i('user')}Agent<span class="r">${i('chev')}</span></button><hr><button class="row"><span class="lead"></span>${i('x')}Clear filters</button></div>`
+// the app's own popover: check at the right, filters unfold in place and stay open
+const ticks=(rows,on)=>rows.map(([ic,l,n])=>`<button class="row tick">${ic}${l}<span class="r">${n}<span class="ck">${l===on?'✓':''}</span></span></button>`).join('')
+const group=(ic,title,rows,on,open)=>`<details ${open?'open':''}><summary class="row">${i(ic)}${title}<span class="r">${on||'All'}${i('chev','chev')}</span></summary><div class="kids">${ticks(rows,on)}</div></details>`
+const own=`<div class="pop"><h5>Sort by</h5>${SORTS.map(([ic,l])=>`<button class="row sort">${i(ic)}${l}<span class="r ck">${l==='Status'?'✓':''}</span></button>`).join('')}<hr><h5>Filter</h5>
+${group('eye','Show',SHOW,'',true)}${group('user','Agent',AGENTS,'claude',false)}<hr><button class="row">${i('x')}Clear filters</button></div>`
+
+const col=(title,line,body,pick)=>`<div class="col ${pick?'pick':''}"><h3>${title}</h3><p>${line}</p>${body}</div>`
+menus.innerHTML=
+ col('Today · native menu','System check on the left, system capsules, closes on every tick.',`<div class="win menuwin">${head('on')}${native()}</div>`)+
+ col('A · The app\'s popover','Like the old "Sort sessions" one: check at the right. Show and Agent unfold in place, it stays open while you tick, and each row says what is on.',`<div class="win menuwin">${head('on')}${own}</div>`,true)+
+ col('B · Native, quieter','Same menu, the app\'s thin icons and a plain number instead of the capsule. Cheapest; still looks like macOS.',`<div class="win menuwin">${head('on')}${native(true)}</div>`)
+
+const x=i('x')
+marks.innerHTML=
+ col('Today','Solid blue chip, blue link, a big number over the icon.',`<div class="win">${head('', '<span class="num">1</span>')}<div class="chips"><span class="blue">claude ×</span><span class="link">Clear filters</span></div></div>`)+
+ col('1 · Quiet chips','The grey of the "26" (Badge subtle). Each chip still removes itself. The button turns accent with a small dot.',`<div class="win">${head('tint','<span class="dot"></span>')}<div class="chips"><span class="quiet">claude ${x}</span><span class="quiet">Needs you ${x}</span><span class="muted">Clear</span></div></div>`,true)+
+ col('2 · One line','Says what is on and how much is left; one × clears all. Removing just one goes through the menu.',`<div class="win">${head('tint')}<div class="line">${i('filter')}<span><b>claude, Needs you</b> · 3 of 26</span>${x}</div></div>`)
+
+// the pick: a native menu cannot right-align a plain number, so it follows the word in grey
+const q=(t,on=true)=>`<span class="quiet">${t} ${x}</span>`
+const chips=(...t)=>`<div class="chips">${t.map(c=>q(c)).join('')}<span class="clear" title="Clear filters">${x}</span></div>`
+const item=(check,icon,label,n='',tail='')=>`<button class="row"><span class="lead">${check?'✓':''}</span>${icon}${label}${n!==''?`<span class="n">${n}</span>`:''}<span class="r">${tail}</span></button>`
+const picked=`<div class="pop native sys" style="left:70px;right:auto;width:180px"><h5>Sort by</h5>${SORTS.map(([ic,l])=>item(l==='Status',i(ic),l)).join('')}<hr><h5>Filter</h5>
+${item(false,i('eye'),'Show','',i('chev'))}${item(false,i('user'),'Agent',1,i('chev'))}<hr>${item(false,x,'Clear filters')}</div>
+<div class="pop native sys sub-pop">${AGENTS.map(([ic,l,n])=>item(l==='claude',ic,l,n)).join('')}</div>`
+pick.innerHTML=
+ `<div class="col" style="width:440px"><h3>Menu open</h3><p>App's thin icons, counts in grey after the word, no capsules.</p><div class="win menuwin" style="height:380px;width:300px">${head('tint','<span class="dot"></span>')}${chips('claude')}${picked}</div></div>`+
+ col('One filter','The × at the end clears all; its tooltip says "Clear filters".',`<div class="win">${head('tint','<span class="dot"></span>')}${chips('claude')}</div>`)+
+ col('Several','They wrap; the × stays after the last one.',`<div class="win">${head('tint','<span class="dot"></span>')}${chips('Needs you','Working','claude','codex','Mac Studio')}</div>`)
+
+// the popover ticks, for real
+menus.onclick=e=>{
+ const b=e.target.closest('.sort,.tick');if(!b)return
+ const ck=b.querySelector('.ck')
+ if(b.classList.contains('sort')){b.parentNode.querySelectorAll('.sort .ck').forEach(c=>c.textContent='');ck.textContent='✓'}
+ else{ck.textContent=ck.textContent?'':'✓';const d=b.closest('details'),on=[...d.querySelectorAll('.tick')].filter(t=>t.querySelector('.ck').textContent).map(t=>t.childNodes[1].textContent)
+  d.querySelector('summary .r').childNodes[0].textContent=on.length>1?on.length+' on':on[0]||'All'}
+}
+</script>
+</body></html>

@@ -4172,6 +4172,10 @@ public enum Copy {
         String(localized: "chatDictationFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatAttachFile(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAttachFile", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatDropToAttach(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDropToAttach", bundle: bundle ?? carrierResources, locale: locale)
     }

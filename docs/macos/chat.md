@@ -217,6 +217,8 @@ The held message carries its files as paths under `sessions/pending` on the host
 
 ### Attachments
 
+A file is attached by dropping it on the message box, by pasting it, or with the + at the left of the box, which opens the system panel (files and folders, several at once) and refuses what a drop refuses.
+The chips are one row that scrolls sideways ([AttachmentRow](../components/attachment-row.md)).
 A file dropped on the message box (or a picture dragged in as data, written to a temporary file first) is uploaded at once to the host of the session, This Mac's own included: the app keeps no copy of it, and the code does not ask whether the host is this Mac.
 `AttachmentUploads` (`CarrierCore/Chat/AttachmentUploads.swift`, one for the draft and one for each conversation, owned by their models) makes the chip and starts the upload; `SessionsClient.uploadAttachment` sends the file over one connection of its own in chunks of 32 KiB ([the requests](../specs/sessions-service.md#attachments)) and answers the path the host keeps it at.
 The message then names that path in the block "Attached files:", and the host moves the copy into the session when the message is sent.

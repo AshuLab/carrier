@@ -136,10 +136,10 @@ struct MessageBox<Selects: View>: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                 }
                 if attachments.isEmpty == false {
-                    FlowLayout(spacing: Tokens.Space.s8) {
+                    AttachmentRow {
                         ForEach(attachments) { file in
                             AttachmentChip(file: file, remove: { discard(file) }, open: file.canPreview ? { previewing = file } : nil)
-                                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                                .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
                         }
                     }
                     .animation(.smooth(duration: 0.2), value: attachments)
@@ -152,6 +152,7 @@ struct MessageBox<Selects: View>: View {
                     walk.changed(to: now)
                 }
                 HStack(spacing: Tokens.Space.s8) {
+                    IconButton(icon: .plus, name: Copy.chatAttachFile(), size: .control, action: chooseFiles).foregroundStyle(.secondary)
                     selects()
                     Spacer(minLength: 0)
                     if let caption = dictationPresentation?.caption {
@@ -313,13 +314,11 @@ struct MessageBox<Selects: View>: View {
         send()
     }
 
-    /// A round glass button, tinted like the New session pill when there is something to send and plain when there is not; it gives under the
-    /// finger and springs back. The arrow becomes the Stop square while the agent answers and bounces up on a send.
     @ViewBuilder private var button: some View {
         let active = (ready && sendAllowed) || busy
         let label = Glyph(busy ? .stopFilled : .arrowUp, size: busy ? 12 : 14, bold: true).foregroundStyle(active ? .white : .secondary)
             .glyphKick(sent)
-            .frame(width: 32, height: 32)
+            .frame(width: CarrierButtonStyle.Size.large.height, height: CarrierButtonStyle.Size.large.height)
             .contentShape(Circle())
         Button(action: busy ? stop : fire) { label }
             .buttonStyle(.plain)

@@ -10,6 +10,7 @@ import type { Providers } from '../config/providers.ts';
 import { openDatabase } from '../storage/db.ts';
 import { epics } from '../storage/schema.ts';
 import { executions, type ExecutionUsage } from '../storage/executions.ts';
+import { protoFields } from './agy.ts';
 import { createHistory, SCAN_VERSION, type HistoryFilter, type HistoryPorts, type HistoryRoots } from './history.ts';
 import { realHistoryPorts } from './real.ts';
 
@@ -330,7 +331,9 @@ const bytes = (field: number, value: number[] | string) => {
   return [...varint(field * 8 + 2), ...varint(body.length), ...body];
 };
 const agyUsage = (o: { input?: number; output?: number; cached?: number; id?: string }) => [...num(2, o.input ?? 0), ...num(3, o.output ?? 0), ...num(5, o.cached ?? 0), ...(o.id ? bytes(11, o.id) : [])];
-const generation = (model: string, usage: number[], seconds = Math.floor((NOW - HOUR) / 1000)) => Buffer.from(bytes(1, [...bytes(19, model), ...bytes(4, usage), ...bytes(9, bytes(4, num(1, seconds)))]));
+// field 2 as int64 -1, ten bytes long, as real databases hold next to the time
+const minusOne = [0x10, ...Array<number>(9).fill(0xff), 0x01];
+const generation = (model: string, usage: number[], seconds = Math.floor((NOW - HOUR) / 1000)) => Buffer.from(bytes(1, [...bytes(19, model), ...bytes(4, usage), ...bytes(9, [...minusOne, ...bytes(4, num(1, seconds))])]));
 const step = (model: string, usage: number[]) => Buffer.from([...bytes(24, bytes(12, model)), ...bytes(9, usage), ...bytes(8, num(1, Math.floor((NOW - HOUR) / 1000)))]);
 
 function agyDb(file: string, generations: Buffer[], steps: Buffer[]) {
@@ -355,6 +358,34 @@ test('Antigravity conversations are read from their databases once per call id, 
   expect(result.totals.tokens).toEqual({ input: 350, cachedInput: 100, cacheWrite: 0, output: 65, reasoning: 0 });
   expect(result.byModel).toMatchObject([{ model: 'gemini-2.5-pro', provider: 'agy', costStatus: 'priced' }]);
   expect(result.totals.turns).toBe(2);
+});
+
+test('a negative Antigravity count is nothing, and a varint over 64 bits is refused', async () => {
+  agyDb(join(dir, 'agy', 'conv-1.db'), [], [step('gemini-2.5-pro', [...minusOne, ...num(3, 5)])]); // field 2 is the input
+  const { run } = setup();
+  expect((await run()).totals.tokens).toMatchObject({ input: 0, output: 5 });
+  expect(() => protoFields(Uint8Array.from([...minusOne.slice(0, -1), 0x7f]))).toThrow('varint too long');
+});
+
+test('an Antigravity database not written since the window began is not read, and an empty -wal is no write', async () => {
+  for (const [name, wal, input] of [['idle', '', 1], ['live', 'x', 2]] as const) {
+    const file = join(dir, 'agy', `${name}.db`);
+    agyDb(file, [generation('gemini-2.5-pro', agyUsage({ input, id: name }))], []);
+    age(file, NOW - 400 * 24 * HOUR);
+    writeFileSync(`${file}-wal`, wal);
+    age(`${file}-wal`, NOW);
+  }
+  const { run } = setup();
+  expect((await run()).totals.tokens.input).toBe(2);
+});
+
+test('an Antigravity generation with no time takes the one of its step, not the last write of the file', async () => {
+  const file = join(dir, 'agy', 'conv-1.db');
+  agyDb(file, [generation('gemini-2.5-pro', agyUsage({ input: 7, id: 'call-1' }), 0)], [step('gemini-2.5-pro', agyUsage({ input: 7, id: 'call-1' }))]);
+  age(file, NOW - 3 * DAY);
+  const { run } = setup();
+  const week = await run({ days: 7 });
+  expect(week.days.at(-1)).toMatchObject({ date: '2026-11-13', turns: 1, tokens: { input: 7 } }); // the step's day
 });
 
 // ---- Carrier sources

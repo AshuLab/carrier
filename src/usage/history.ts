@@ -340,9 +340,10 @@ function codexLine(state: CodexState, line: string) {
   }
 }
 
-function agyFingerprint(ports: HistoryPorts, path: string) {
-  const part = (p: string) => ports.files.stat(p).then((s) => `${s.size}:${s.mtimeMs}`, () => '-');
-  return Promise.all([part(path), part(`${path}-wal`)]).then((parts) => parts.join('/'));
+/** A database and its write-ahead log. An empty log is left out: opening a database to read it creates or touches one. */
+async function agyStats(ports: HistoryPorts, path: string) {
+  const [db, wal] = await Promise.all([path, `${path}-wal`].map((p) => ports.files.stat(p).catch(() => undefined)));
+  return [db, wal?.size ? wal : undefined] as const;
 }
 
 const dayKey = (ms: number) => {
@@ -483,7 +484,7 @@ export function createHistory(ports: HistoryPorts, deps: { db: SessionsDb; engin
       }
     }
     const codex = await scanRoots(ports, deps.db, codexStore, roots.codex, '.jsonl', since, (): CodexState => ({ sessionId: '', model: 'unknown', workspace: '', records: [] }), codexLine);
-    const external: (External & { copiedIn?: string[] })[] = [...merged.values(), ...codex.flatMap(([path, state]) => state.records.map((r) => ({ ...r, sessionId: r.sessionId || basename(path, '.jsonl') }))), ...(await scanAgy(roots.agy))];
+    const external: (External & { copiedIn?: string[] })[] = [...merged.values(), ...codex.flatMap(([path, state]) => state.records.map((r) => ({ ...r, sessionId: r.sessionId || basename(path, '.jsonl') }))), ...(await scanAgy(roots.agy, since))];
     for (const r of external) {
       // a message one of whose files is a session another source counts is counted there, whichever file was listed first
       if ([r.sessionId, ...(r.copiedIn ?? [])].every((id) => taken.has(`${r.harness}:${id}`) === false)) turns.push({ at: r.at, source: 'external', harness: r.harness, model: r.model, workspace: r.workspace, isLocal: false, tokens: r.tokens, reportedCostUsd: null });
@@ -501,20 +502,23 @@ export function createHistory(ports: HistoryPorts, deps: { db: SessionsDb; engin
     return result;
   };
 
-  async function scanAgy(dirs: string[]): Promise<External[]> {
+  async function scanAgy(dirs: string[], since: number): Promise<External[]> {
     const listings = await Promise.all(dirs.map((dir) => listed(ports, dir, '.db')));
     const paths = new Set(listings.flat().filter((path): path is string => path !== undefined));
     forgetGone(agyCache, dirs.filter((_, at) => listings[at] !== undefined), paths);
     const found: External[] = [];
     for (const path of paths) {
       try {
-        const fingerprint = await agyFingerprint(ports, path);
+        const stats = await agyStats(ports, path);
+        // as in `scanLines`: nothing written since the window began holds nothing in it
+        if (Math.max(...stats.map((s) => s?.mtimeMs ?? 0)) < since) continue;
+        const fingerprint = stats.map((s) => (s === undefined ? '-' : `${s.size}:${s.mtimeMs}`)).join('/');
         let cached = agyCache.get(path);
         if (cached?.fingerprint !== fingerprint) {
           const db = ports.openReadonly(path);
           if (db === undefined) continue;
           try {
-            cached = { fingerprint, records: readAgyRecords(db, (await ports.files.stat(path)).mtimeMs) };
+            cached = { fingerprint, records: readAgyRecords(db, stats[0]!.mtimeMs) };
           } finally {
             db.close();
           }

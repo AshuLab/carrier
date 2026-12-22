@@ -12,9 +12,11 @@ export function protoFields(bytes: Uint8Array): Fields {
   let at = 0;
   const varint = (): number => {
     let value = 0;
-    for (let shift = 0; shift < 63; shift += 7) {
+    // ten bytes: what a negative int64 takes, and Antigravity writes some
+    for (let shift = 0; shift < 70; shift += 7) {
       const byte = bytes[at++];
       if (byte === undefined) throw new Error('truncated varint');
+      if (shift === 63 && byte > 1) break; // the tenth byte holds the 64th bit only
       value += (byte & 127) * 2 ** shift;
       if (byte < 128) return value;
     }
@@ -42,7 +44,8 @@ export function protoFields(bytes: Uint8Array): Fields {
 
 const numberAt = (fields: Fields, key: number) => {
   const value = fields.get(key)?.[0];
-  return typeof value === 'number' ? value : 0;
+  // from 2^63 up it is a negative int64, which no count or time is
+  return typeof value === 'number' && value < 2 ** 63 ? value : 0;
 };
 const bytesAt = (fields: Fields, key: number) => {
   const value = fields.get(key)?.[0];
@@ -80,7 +83,7 @@ function usageOf(usage: Fields): Tokens {
 }
 
 /** The usage of one blob: the model, the time, and each call it made (the first and its retries, which cost too). */
-function readBlob(blob: unknown, isStep: boolean, fallbackAt: number) {
+function readBlob(blob: unknown, isStep: boolean) {
   if (!(blob instanceof Uint8Array)) throw new Error('not a blob');
   const root = protoFields(blob);
   const data = isStep ? root : nested(root, 1);
@@ -88,7 +91,7 @@ function readBlob(blob: unknown, isStep: boolean, fallbackAt: number) {
   const model = isStep ? nested(data, 24) : data;
   const names = [textAt(model, isStep ? 12 : 19), textAt(model, isStep ? 8 : 21)].map(modelName);
   const modelId = numberAt(model, isStep ? 1 : 3);
-  const at = (isStep ? (timestamp(nested(data, 8)) ?? timestamp(nested(data, 1))) : timestamp(nested(nested(data, 9), 4))) ?? fallbackAt;
+  const at = isStep ? (timestamp(nested(data, 8)) ?? timestamp(nested(data, 1))) : timestamp(nested(nested(data, 9), 4));
   const usages: Fields[] = [];
   const first = bytesAt(data, isStep ? 9 : 4);
   if (first !== undefined) usages.push(protoFields(first));
@@ -102,12 +105,14 @@ function readBlob(blob: unknown, isStep: boolean, fallbackAt: number) {
 
 /**
  * The calls one conversation database holds. A call that shows up as a generation and as a step, or twice as a step, shares one of
- * its ids (fields 11, 12, 7) and is counted once, at its largest. Throws when the file is not a readable Antigravity database.
+ * its ids (fields 11, 12, 7) and is counted once, at its largest. A generation often holds no time and its step does; a call with
+ * neither is dated `fallbackAt`. Throws when the file is not a readable Antigravity database.
  */
 export function readAgyRecords(source: RowSource, fallbackAt: number): AgyRecord[] {
   if (source.hasTable('gen_metadata') === false && source.hasTable('steps') === false) throw new Error('not an Antigravity database');
-  const found = new Map<string, AgyRecord>();
-  const all: AgyRecord[] = [];
+  type Call = Omit<AgyRecord, 'at'> & { at: number | undefined };
+  const found = new Map<string, Call>();
+  const all: Call[] = [];
   const queries = [
     { sql: 'select data from gen_metadata', table: 'gen_metadata', column: 'data', isStep: false },
     { sql: 'select metadata from steps', table: 'steps', column: 'metadata', isStep: true },
@@ -116,7 +121,7 @@ export function readAgyRecords(source: RowSource, fallbackAt: number): AgyRecord
     if (source.hasTable(table) === false) continue;
     for (const row of source.rows(sql)) {
       if (row[column] === null) continue;
-      const { at, name, usages } = readBlob(row[column], isStep, fallbackAt);
+      const { at, name, usages } = readBlob(row[column], isStep);
       for (const usage of usages) {
         const tokens = usageOf(usage);
         if (tokens.input + tokens.cachedInput + tokens.cacheWrite + tokens.output === 0) continue;
@@ -127,10 +132,13 @@ export function readAgyRecords(source: RowSource, fallbackAt: number): AgyRecord
         const same = keys.map((key) => found.get(key)).find((record) => record !== undefined);
         const record = same ?? { at, model: name, tokens };
         if (same === undefined) all.push(record);
-        else for (const channel of Object.keys(tokens) as (keyof Tokens)[]) record.tokens[channel] = Math.max(record.tokens[channel], tokens[channel]);
+        else {
+          record.at ??= at;
+          for (const channel of Object.keys(tokens) as (keyof Tokens)[]) record.tokens[channel] = Math.max(record.tokens[channel], tokens[channel]);
+        }
         for (const key of keys) found.set(key, record);
       }
     }
   }
-  return all;
+  return all.map((call) => ({ ...call, at: call.at ?? fallbackAt }));
 }

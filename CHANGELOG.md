@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
 - Open folder is a tree that opens in place, with a filter, shortcuts to Home and to where your projects are, and a button that names the folder it takes.
 
+### Fixed
+
+- A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
+- Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
+
 ## [0.39.0] - 2026-12-22
 
 Carrier for iPhone grows into a full app: first run, Remote Hosts with their pages and usage, a chat with the Mac's cards, steps and message line, Settings, themes, and a New session flow.

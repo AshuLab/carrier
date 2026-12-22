@@ -90,12 +90,12 @@ struct FeedItemView: View {
     }
 }
 
-/// What the person wrote: a bubble on the right with the quote it replies to, the names of what was attached, its texts and its code in the order they were written. A long press offers Copy.
 struct UserMessage: View {
     let id: String
     let text: String
     let time: Int?
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.feedOpened) private var opened
     @AppStorage(Preference.chatLineSpacing) private var spacing
 
     var body: some View {
@@ -107,7 +107,7 @@ struct UserMessage: View {
         let quoteInBubble = parts.first.map { if case .typed = $0 { true } else { false } } ?? false
         VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
             if let quote = split.quote, quoteInBubble == false { Quote(sent: quote).padding(Tokens.Space.s12).background(bubble) }
-            if attached.paths.isEmpty == false { AttachedNames(paths: attached.paths) }
+            if attached.paths.isEmpty == false { AttachedChips(paths: attached.paths) }
             ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                 partView(part, index: index, quote: split.quote)
             }
@@ -133,7 +133,7 @@ struct UserMessage: View {
             }
             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s10).background(bubble)
         case .pasted(let pasted):
-            PastedText(id: "\(id)/\(index)", text: pasted)
+            PastedTextCard(text: pasted, open: Binding(get: { opened.isOpen("\(id)/\(index)") }, set: { opened.set("\(id)/\(index)", open: $0) }))
         case .code(let language, let code):
             CodeBlockView(language: language, code: code)
         }
@@ -146,57 +146,14 @@ struct UserMessage: View {
     }
 }
 
-/// The names of the files that came with a message, as chips.
-private struct AttachedNames: View {
+private struct AttachedChips: View {
     let paths: [String]
 
     var body: some View {
-        FlowLayout(spacing: Tokens.Space.s6) {
-            ForEach(paths, id: \.self) { path in
-                Label { Text((path as NSString).lastPathComponent).lineLimit(1) } icon: { Glyph(.fileText, size: 12) }
-                    .scaledFont(13).foregroundStyle(.secondary)
-                    .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s6)
-                    .background(Capsule().fill(Color.themeRaised))
-            }
+        FlowLayout(spacing: Tokens.Space.s8) {
+            ForEach(paths, id: \.self) { AttachmentChip(file: sentFile(at: $0, host: "", carrierFolder: "")) }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-    }
-}
-
-/// A text pasted into a message: its size, and the text itself when it is opened.
-private struct PastedText: View {
-    let id: String
-    let text: String
-    @Environment(\.feedOpened) private var opened
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let open = opened.isOpen(id)
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            Button {
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { opened.set(id, open: open == false) }
-            } label: {
-                HStack(spacing: Tokens.Space.s10) {
-                    Glyph(.fileText, size: 15, bold: true).foregroundStyle(.white).frame(width: 32, height: 32)
-                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(Color(Tokens.Attachment.log)))
-                    VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                        Text(Copy.dictationPastedText()).scaledFont(14, weight: .semibold).lineLimit(1)
-                        Text(PasteSummary(text).stats).scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer(minLength: Tokens.Space.s12)
-                    Glyph(open ? .chevronUp : .chevronDown, size: 11).foregroundStyle(.secondary)
-                }
-                .padding(Tokens.Space.s8)
-                .frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(open ? Copy.pieceExpanded() : Copy.pieceCollapsed())
-            if open {
-                ScrollView(.horizontal) { Text(text).codeFont(12).fixedSize().padding(Tokens.Space.s10).textSelection(.enabled) }
-                    .frame(maxHeight: 220)
-            }
-        }
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color.themeRaised))
     }
 }
 

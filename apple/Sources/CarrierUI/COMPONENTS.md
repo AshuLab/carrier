@@ -29,6 +29,8 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `SuggestionList` | What `/` or `@` leads to, floating over the message box ([page](../../../docs/components/suggestion-list.md)) | A menu of a button or a select (`SelectMenu`), the command palette |
 | `QueuedMessageBar` | The message held while the agent works, one line in the Message box dock ([page](../../../docs/components/queued-message-bar.md)) | A notice or a problem (`AlertView`) |
 | `AttachmentRow` | The files that go with a message, one row that scrolls sideways ([page](../../../docs/components/attachment-row.md)) | Chips that wrap (`FlowLayout`: the files of a message already sent) |
+| `AttachmentChip`, `AttachmentThumbnail` | A file of a message, in the box or sent; the thumbnail is the iPhone box's ([page](../../../docs/components/attachment-chip.md)) | A thing the text names (a pill) |
+| `PastedTextCard` | A long pasted text of a sent message ([page](../../../docs/components/pasted-text-card.md)) | A block of code (`CodeBlockView`) |
 | `DockNotice` | How a session stands or what failed, in the Message box dock ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
 | `composerSurface` | The box that holds what a message is made of ([page](../../../docs/components/composer-surface.md)) | A card of the feed or of the dock |
 | `ComposerChip` | What the message runs with, in the message box ([page](../../../docs/components/composer-chip.md)) | The model of a role in Settings (`ModelPickerButton`), a tag (`Badge`) |

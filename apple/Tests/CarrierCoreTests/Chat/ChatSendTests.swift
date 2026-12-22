@@ -131,6 +131,21 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     #expect(host.calls == ["send first", "interrupt", "send instead"] && chat.queued == nil)
 }
 
+@MainActor @Test func upTakesTheQueuedMessageBackOnlyIntoAnEmptyBox() async {
+    let chat = model(FakeChat())
+    chat.draft = "first"
+    await chat.submit()
+    #expect(chat.takeBackQueued() == false)
+    let submits = chat.submits
+    chat.draft = "instead"
+    await chat.submit()
+    #expect(chat.submits == submits)
+    chat.draft = "typing"
+    #expect(chat.takeBackQueued() == false && chat.queued == "instead")
+    chat.draft = ""
+    #expect(chat.takeBackQueued() && chat.queued == nil && chat.draft == "instead")
+}
+
 // MARK: interrupt
 
 @MainActor @Test func aRefusedStopWithInterruptKeepsTheMessageHeldAndSaysWhy() async {

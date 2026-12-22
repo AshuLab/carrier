@@ -88,3 +88,19 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     #expect(control(row("a", archived: true)).contains { $0.title == "Snooze" || $0.title == "Bring back" } == false)
 }
 
+
+// MARK: the info card
+
+@Test func theInfoCardSaysWhatTheSessionDoesAndWhenAnIdleOneAnswered() {
+    func line(_ r: SessionRow) -> String { sessionInfoState(r, now: now, calendar: utc, bundle: english.bundle, locale: Locale(identifier: "en_US")) }
+    #expect(line(row("a")).hasPrefix("Idle · answered 5:58"))
+    #expect(line(row("a", state: .working)) == "Working")
+    #expect(line(row("a", state: .waiting)) == "Waiting for you")
+    #expect(line(row("a", archived: true)) == "Archived")
+    var asleep = row("a")
+    asleep.asleep = true
+    #expect(line(asleep) == "Asleep")
+    var old = row("a")
+    old.updatedAt = date(2027, 1, 19, 9, 5)
+    #expect(line(old).contains("Jan 19"))
+}

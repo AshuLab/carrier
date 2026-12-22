@@ -50,7 +50,7 @@ public struct SettingsGroup<Content: View, Accessory: View>: View {
                 if let failure { ProblemLine(text: failure, size: 11) }
                 if footer != nil || action != nil {
                     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s16) {
-                        if let footer { Text(footer).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                        if let footer { Text(footer).scaledFont(settingsDetailSize).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                         Spacer(minLength: Tokens.Space.none)
                         if let action { action }
                     }
@@ -82,7 +82,7 @@ public struct SettingsGroup<Content: View, Accessory: View>: View {
             }
         } else if form {
             Section {
-                content.environment(\.settingsGroup, id ?? "")
+                content.environment(\.settingsGroup, id ?? "").themedRows()
             } header: {
                 if title.isEmpty == false {
                     HStack {

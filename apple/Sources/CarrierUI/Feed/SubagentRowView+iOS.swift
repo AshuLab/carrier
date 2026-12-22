@@ -7,6 +7,7 @@ struct SubagentRowView: View {
     let key: String
     let subagent: Subagent
     @Binding var flipped: Set<String>
+    @Environment(\.opensSubagent) private var opensSubagent
 
     private var result: String {
         switch subagent.status {
@@ -21,7 +22,8 @@ struct SubagentRowView: View {
     var body: some View {
         FoldCardRow(
             .call(label: subagent.type, subject: subagent.name), node: subagent.status == .running ? .running : .icon(StepKind.subagent.icon), result: result,
-            failed: subagent.status == .failed, spoken: subagent.spoken(), open: flipped.contains(key), toggle: hasDetail ? { flip(key, in: $flipped) } : nil
+            failed: subagent.status == .failed, spoken: subagent.spoken(), open: opensSubagent == nil && flipped.contains(key),
+            toggle: hasDetail ? { if let opensSubagent { opensSubagent(subagent) } else { flip(key, in: $flipped) } } : nil
         ) { detail }
     }
 

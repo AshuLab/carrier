@@ -1424,6 +1424,9 @@ private func compact(_ id: Int, trigger: String? = "manual", before: Double? = n
     #expect(Compaction(auto: false).sizes(bundle: english.bundle, locale: english.locale) == nil && Compaction(auto: false).saved == nil)
     #expect(Compaction(auto: true).sizes(bundle: english.bundle, locale: english.locale) == "auto")
     #expect(Compaction(after: 18_400).sizes(bundle: english.bundle, locale: english.locale) == "18.4K tokens left" && Compaction(before: 142_300).sizes(bundle: english.bundle, locale: english.locale) == nil)
+    // the phone's line under the capsule has the sizes alone
+    #expect(Compaction(auto: true, before: 369_000, after: 20_900).sizes(auto: false, bundle: english.bundle, locale: english.locale) == "369K → 20.9K tokens")
+    #expect(Compaction(auto: true).sizes(auto: false, bundle: english.bundle, locale: english.locale) == nil)
     // nothing was freed: no percentage
     #expect(Compaction(before: 10_000, after: 10_000).saved == nil)
     let failed = Compaction(error: "Not enough room")
@@ -2495,4 +2498,11 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     _ = await scroll.value
     // the page of the old database is not put in front of the events of the new one
     #expect(model.rows.first?.id == "e51" && model.rows.count == 100)
+}
+
+@Test func failureLineNamesTheErrorElseTheLastWords() {
+    func line(_ output: [String]) -> String? { ToolCall.failureLine(of: output) }
+    #expect(line(["Building...", "  /a/Card.swift:31:13: error: cannot find it", "error: fatalError"]) == "Card.swift:31:13: error: cannot find it")
+    #expect(line(["one", "Command not found", "  "]) == "Command not found")
+    #expect(line([]) == nil)
 }

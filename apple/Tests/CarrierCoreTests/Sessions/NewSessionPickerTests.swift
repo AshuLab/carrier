@@ -32,7 +32,7 @@ private func sections(_ hosts: [PickerHost], query: String = "") -> [PickerSecti
     let failed = sections([PickerHost(id: "a", name: "Studio", answers: true, rows: [project("alpha")], problem: "projects.json is not valid")])[0]
     #expect(failed.projects.isEmpty && failed.note == "projects.json is not valid" && failed.status == "Could not read its projects")
     let none = sections([PickerHost(id: "a", name: "Studio", answers: true)])[0]
-    #expect(none.note == "No projects on this server yet." && none.status == "0 projects")
+    #expect(none.note == "No projects on this host yet." && none.status == "0 projects")
 }
 
 @Test func theSearchMatchesNameRepositoryAndTagAcrossServersAndSaysWhenNothingMatches() {
@@ -54,6 +54,9 @@ private func sections(_ hosts: [PickerHost], query: String = "") -> [PickerSecti
     ])
     #expect(recentProjects(all).map(\.row.name) == ["b2", "a2", "b1"])
     #expect(recentProjects(all, limit: 1).map(\.row.name) == ["b2"])
+    // none worked in yet (or no server answers): nothing is offered
+    let none = sections([PickerHost(id: "a", name: "Studio", answers: true, rows: [project("never")]), PickerHost(id: "c", name: "Box", answers: false, rows: [project("c1", ago: 1)])])
+    #expect(recentProjects(none).isEmpty)
 }
 
 @Test func theSameFolderOnTwoServersAreTwoProjectsEachOnItsOwnServer() {

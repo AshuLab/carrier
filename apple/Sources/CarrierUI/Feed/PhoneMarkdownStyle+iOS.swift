@@ -23,12 +23,15 @@ public struct PhoneMarkdownStyle: Hashable, Sendable {
     /// The whole text quieter: a quote, a note under a report.
     public var dim = false
 
-    public init(size: CGFloat, accent: RGBA, dark: Bool, dim: Bool = false) {
-        (self.size, self.accent, self.dark, self.dim) = (size, accent, dark, dim)
+    /// The room between lines, as the person chose it in Settings.
+    public var spacing: ChatLineSpacing
+
+    public init(size: CGFloat, accent: RGBA, dark: Bool, dim: Bool = false, spacing: ChatLineSpacing = .normal) {
+        (self.size, self.accent, self.dark, self.dim, self.spacing) = (size, accent, dark, dim, spacing)
     }
 
     private static let leaves = "\u{202F}\u{2197}\u{FE0E}"
-    var lineSpacing: CGFloat { ChatLineSpacing.normal.extra(forSize: size) }
+    var lineSpacing: CGFloat { spacing.extra(forSize: size) }
     private var color: UIColor { dim ? .secondaryLabel : .label }
     private func points(_ atThirteen: CGFloat) -> CGFloat { size * atThirteen / 13 }
     /// How far each level of a list is from the one before it.

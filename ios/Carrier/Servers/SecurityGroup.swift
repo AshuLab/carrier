@@ -2,25 +2,28 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Servers view's Security group: Require Face ID and how long the app may be away before it asks.
+/// The Settings tab's Security group: Require Face ID and how long the app may be away before it asks.
 /// Turning it off asks for Face ID first; with no passcode on the iPhone it says so, because then the app cannot lock.
 struct SecurityGroup: View {
     @Environment(AppLock.self) private var lock
     @AppStorage(Preference.lockRequire.name) private var required = Preference.lockRequire.defaultValue
     @AppStorage(Preference.lockDelay.name) private var delay = Preference.lockDelay.defaultValue
 
+    /// Whether a search of Settings keeps the group: nothing typed, or a word of what it says.
+    static func matches(_ query: String) -> Bool {
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty || [Copy.phoneSecurityTitle(), Copy.phoneLockRequire(), Copy.phoneLockAfter()].contains { $0.localizedStandardContains(words) }
+    }
+
     var body: some View {
         Section {
-            Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, Copy.phoneLockRequire()) }
-            Picker(selection: $delay) {
-                ForEach(LockDelay.allCases, id: \.self) { Text($0.title()).tag($0) }
-            } label: {
-                row(.timer, Copy.phoneLockAfter())
+            Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, .green, Copy.phoneLockRequire()) }
+            NavigationLink(value: SettingsChoice.lockDelay) {
+                LabeledContent { Text(delay.title()) } label: { row(.timer, .indigo, Copy.phoneLockAfter()) }
             }
-            .pickerStyle(.menu)
             .disabled(required == false)
         } header: {
-            Label(Copy.phoneSecurityTitle(), icon: .lock, size: 12)
+            Text(Copy.phoneSecurityTitle())
         } footer: {
             if lock.canAsk {
                 Text(Copy.phoneLockAfterNote())
@@ -28,13 +31,12 @@ struct SecurityGroup: View {
                 Text(Copy.phoneLockNoPasscode()).foregroundStyle(.orange)
             }
         }
-        .listRowBackground(ServersView.card)
         .onAppear { lock.refreshAvailability() }
     }
 
-    private func row(_ icon: AppIcon, _ title: String) -> some View {
+    private func row(_ icon: AppIcon, _ color: Color, _ title: String) -> some View {
         HStack(spacing: Tokens.Space.s12) {
-            OnboardingTile { Glyph(icon, size: 18) }
+            SettingsTile(icon: icon, color: color)
             Text(title).scaledFont(17)
         }
     }

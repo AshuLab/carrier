@@ -154,6 +154,19 @@ public struct ThemeSurfaces: Equatable, Sendable {
     public var window: RGBA
     public var sidebar: RGBA
     public var accent: RGBA?
+    /// What sits on the page (a row, a pill, a bubble) on the iPhone; nil is the system's own.
+    public var card: RGBA? = nil
+}
+
+/// The iPhone's side of a theme: the page is the theme's window and what sits on it is the window lifted toward white. Carrier keeps the system's
+/// colors (a clear window and no card). A light theme whose window is white takes its sidebar color for the page, so the rows still stand out.
+public func phoneThemeSurfaces(_ theme: Theme, scheme: ThemeScheme, accent: AccentColor? = nil) -> ThemeSurfaces {
+    var surfaces = themeSurfaces(theme, scheme: scheme, accent: accent, translucent: theme == .carrier)
+    guard theme != .carrier else { return surfaces }
+    let window = surfaces.window
+    surfaces.card = window.covered(by: RGBA(red: 1, green: 1, blue: 1, alpha: scheme == .dark ? 0.08 : 0.75))
+    if scheme == .light, min(window.red, window.green, window.blue) > 0.98 { surfaces.window = surfaces.sidebar }
+    return surfaces
 }
 
 /// The surface colors and the accent for a theme, a scheme, an accent choice (nil is the theme's own), a tint and whether windows are

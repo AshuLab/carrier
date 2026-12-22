@@ -146,10 +146,10 @@ public struct Compaction: Equatable {
         error == nil ? Copy.chatCompactedTitle(bundle: bundle, locale: locale) : Copy.chatCompactionFailedTitle(bundle: bundle, locale: locale)
     }
 
-    /// `142.3K → 18.4K tokens` from the sizes the provider gave (`18.4K tokens left` when it gave only what is left), with `auto` before when the agent did it by itself; nil when there is nothing to say.
-    public func sizes(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+    /// `142.3K → 18.4K tokens` from the sizes the provider gave (`18.4K tokens left` when it gave only what is left), with `auto` before when the agent did it by itself (and `auto` is true); nil when there is nothing to say.
+    public func sizes(auto showAuto: Bool = true, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         guard error == nil else { return nil }
-        var parts: [String] = auto ? [Copy.chatCompactionAuto(bundle: bundle, locale: locale)] : []
+        var parts: [String] = auto && showAuto ? [Copy.chatCompactionAuto(bundle: bundle, locale: locale)] : []
         if let before, let after, before > 0 {
             parts.append(Copy.chatCompactionSizes(before: tokenCount(Int(before.rounded()), bundle: bundle, locale: locale), after: tokenCount(Int(after.rounded()), bundle: bundle, locale: locale), bundle: bundle, locale: locale))
         } else if let after, after > 0 {

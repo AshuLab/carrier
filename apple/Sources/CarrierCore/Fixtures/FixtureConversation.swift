@@ -62,7 +62,7 @@ enum FixtureConversation {
     }
 
     /// A short conversation the phone's UI tests walk (`fixtureTour` of a `hosts.json` session): `rich` has every kind of message the person writes (attached files, a pasted text, a quote and code), an answer that starts with a link,
-    /// a fork and a turn that was stopped; `stopped` and `failed` end on that cut, which offers Continue and Try again. Nothing is random.
+    /// a fork and a turn that was stopped; `stopped` and `failed` end on that cut, which offers Continue and Try again; `cuts` has a run of work, a compaction and a clear. Nothing is random.
     static func tour(_ kind: String, now: Int) -> [[String: Any]] {
         var events: [[String: Any]] = []
         func add(_ fields: [String: Any]) {
@@ -79,6 +79,22 @@ enum FixtureConversation {
             add(["kind": "user", "text": "Rename the feed's layout and tell me what moved."])
             add(["kind": "assistant", "text": "Starting with the first file."])
             end("interrupted")
+        case "cuts":
+            // a compaction, a clear and a run of work, to see the cuts of the context and a group card on the phone
+            add(["kind": "user", "text": "Fix the retry in the login session."])
+            add(["kind": "reasoning", "text": "Looking at what the retry touches before I write anything."])
+            add(["kind": "tool_start", "callId": "k1", "tool": "Read", "arg": "src/login/session.ts"])
+            add(["kind": "tool_end", "callId": "k1", "tool": "Read", "status": "ok", "output": ["ok"]])
+            add(["kind": "tool_start", "callId": "k2", "tool": "Edit", "arg": "src/login/session.ts"])
+            add(["kind": "tool_end", "callId": "k2", "tool": "Edit", "status": "ok", "output": ["ok"]])
+            add(["kind": "assistant", "text": "The retry waits before it tries again."])
+            end()
+            add(["kind": "compact", "trigger": "auto", "before": 369_000, "after": 20_900, "ms": 9_000])
+            add(["kind": "user", "text": "/clear"])
+            end()
+            add(["kind": "user", "text": "Thanks, that is all."])
+            add(["kind": "assistant", "text": "Glad it helped."])
+            end()
         case "failed":
             add(["kind": "user", "text": "Check the spec against the code."])
             add(["kind": "error", "text": "The provider answered 529: overloaded. Try again in a moment."])
@@ -221,6 +237,58 @@ enum FixtureConversation {
             add(["kind": "reasoning", "text": "Nothing else to do: one last thought with no step after it."])
             add(["kind": "assistant", "text": "That is all."])
             end()
+        }
+        return events
+    }
+
+    /// The conversations of the background work (`fixtureWork` of an entry of `hosts.json` that starts with `bg`): `bgsubagents` and `bgfour` have two subagents that run (one reading, one searching) and three that ended (finished, failed, stopped), `bgended` the three that ended and two processes that ended
+    /// (completed, failed), `bgprocesses` the two processes that ended (the one that runs is the entry's `background`), `bgruns` and `bgcreated` only the words of a chat that handed work over (its runs and sessions are entries of the file). Times are relative to `now`, so the timers read a run that goes.
+    static func background(_ kind: String, now: Int) -> [[String: Any]] {
+        var events: [[String: Any]] = []
+        func add(_ fields: [String: Any], at ago: Int) {
+            var event = fields
+            event["id"] = events.count + 1
+            event["at"] = now - ago
+            events.append(event)
+        }
+        func subagent(_ call: String, _ title: String, type: String, brief: String, startedAgo: Int, steps: [(tool: String, arg: String, ended: Bool)], end: (state: String, ago: Int, ms: Int, summary: String?)? = nil, tools: Int? = nil) {
+            add(["kind": "tool_start", "callId": call, "tool": "Agent", "arg": "{\"description\":\"\(title)\",\"prompt\":\"\(brief)\"}"], at: startedAgo)
+            add(["kind": "task", "text": title, "callId": call, "taskId": "t-\(call)", "state": "started", "agentType": type, "background": true], at: startedAgo)
+            for (index, step) in steps.enumerated() {
+                let id = "\(call)-\(index)"
+                add(["kind": "tool_start", "callId": id, "tool": step.tool, "arg": step.arg, "parentCallId": call], at: startedAgo - 2_000 * (index + 1))
+                if step.ended { add(["kind": "tool_end", "callId": id, "tool": step.tool, "status": "ok", "output": ["ok"], "parentCallId": call], at: startedAgo - 2_000 * (index + 1) - 800) }
+            }
+            if let end {
+                var fields: [String: Any] = ["kind": "task", "callId": call, "taskId": "t-\(call)", "state": end.state, "ms": end.ms, "tools": tools ?? steps.count]
+                if let summary = end.summary { fields["summary"] = summary }
+                add(fields, at: end.ago)
+                add(["kind": "tool_end", "callId": call, "tool": "Agent", "status": end.state == "completed" ? "ok" : "err", "output": [end.summary ?? end.state]], at: end.ago)
+            }
+        }
+        func process(_ id: String, _ command: String, _ state: String, ms: Int, ago: Int) {
+            add(["kind": "process", "taskId": id, "state": state, "taskType": "local_bash", "text": command, "ms": ms], at: ago)
+        }
+        let minute = 60_000
+        add(["kind": "user", "text": "Audit the feed layout, have Codex check the auth migration, and tell me what you find."], at: 16 * minute)
+        add(["kind": "assistant", "text": "I started the work in the background: subagents on the feed and a run for the auth check."], at: 15 * minute)
+        let subagents = kind == "bgsubagents" || kind == "bgfour" || kind == "bgended"
+        if subagents {
+            subagent("g5", "Count the call sites", type: "general-purpose", brief: "Count where the offset is set.", startedAgo: 14 * minute + 6_000, steps: [("Grep", "contentOffset", true)], end: ("stopped", 14 * minute, 6_000, nil))
+            subagent("g4", "Sketch the inset change", type: "Plan", brief: "Sketch how the inset moves.", startedAgo: 10 * minute + 12_000, steps: [("Read", "src/feed/Inset.swift", true)], end: ("failed", 9 * minute, 72_000, "The plan needs a design decision first."), tools: 4)
+            subagent(
+                "g3", "List the cell types", type: "Explore", brief: "List every cell type of the feed.", startedAgo: 4 * minute + 51_000,
+                steps: [("Read", "FeedRows.swift", true), ("Grep", "UICollectionViewCell", true), ("Read", "FeedController.swift", true)], end: ("completed", 4 * minute, 51_000, "Seven cell types: user, agent, run, card, cut, preparation and working."), tools: 12)
+        }
+        if kind == "bgsubagents" || kind == "bgfour" {
+            subagent("g2", "Compare with the Mac feed", type: "general-purpose", brief: "Compare the measuring of the Mac feed with the phone's.", startedAgo: 18_000, steps: [("Grep", "adjustedContentInset", false)])
+            subagent(
+                "g1", "Audit the feed layout", type: "Explore", brief: "Look at how the feed measures its rows and where the offset is set. Report which rows are measured after the offset changes. Do not edit anything.", startedAgo: 42_000,
+                steps: [("Read", "FeedController.swift", true), ("Grep", "adjustedContentInset", true), ("Read", "FeedLayout.swift", true), ("Read", "FeedLayout.swift", false)])
+        }
+        if kind == "bgended" || kind == "bgprocesses" {
+            process("e2", "pnpm typecheck", "failed", ms: 3_000, ago: 21 * minute)
+            process("e1", "pnpm build", "completed", ms: 8_000, ago: 8 * minute)
         }
         return events
     }

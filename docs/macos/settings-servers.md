@@ -30,7 +30,7 @@ Save writes the changes (the same checks as Add, `serverAddProblem`), and the se
   Add is off until the address is filled and while the server is being checked. The token is optional: left empty, the app sends none, and a server of the same Tailscale account lets this Mac in anyway.
   The address is what is typed (`mac-casa.tail1234.ts.net`, `100.101.102.103:47770`, `wss://host`): without a scheme it is `ws://`, and without a port it is 47770.
   A plain `ws://` address has to be on Tailscale (100.64.0.0/10, `fd7a:115c:a1e0::/48` or a `.ts.net` name) or loopback; anything else needs `wss://`, since the token would otherwise travel in the clear (`serverURL`).
-  The name may be left empty (its field says "Same as the address"): the server is then called by its host (at most 100 characters).
+  The name may be left empty (its field says "From the address"): the server is then called by its host, or by the machine's own label when it is a `.ts.net` name (at most 100 characters).
   The token (optional) is a `SecureField`, goes to the Keychain through `ServerRegistry.add` and is never shown again, written to `servers.json` or logged.
   The icon is chosen in a pop-up with the Carrier mark first (the default) and Desktop, Server, Home, Cloud, Chip, Drive and Terminal after it (`HostIcon`).
   Add first checks the server: it opens its sessions service with the token and reads its hello (`RemoteHostsModel.verify`), and only a server that answered is kept.

@@ -74,9 +74,10 @@ public struct FeedItem: Identifiable, Equatable {
 /// of the agent at work at the end: the card of its work when it has done nothing yet that shows, a line when it has the turn and no run is there to say so. The runs of steps stay in the feed as rows, whatever the Mac's tool setting is;
 /// the one that works now carries its `work`.
 public func feedItems(
-    rows: [FeedRow], groups: [PreparationGroup], times: [String: Int], agent: String, busy: Bool, preparing: Bool, waiting: Bool, takesMessages: Bool, refused: Bool
+    rows: [FeedRow], groups: [PreparationGroup], times: [String: Int], agent: String, busy: Bool, preparing: Bool, waiting: Bool, takesMessages: Bool, refused: Bool,
+    showsReasoning: Bool = true
 ) -> [FeedItem] {
-    let (feed, closing) = foldingClosingLines(visibleFeed(rows, mode: .collapsed))
+    let (feed, closing) = foldingClosingLines(visibleFeed(rows, mode: .collapsed, showsReasoning: showsReasoning))
     let open = openOutcome(rows)
     let agents = rowAgents(feed, now: agent)
     let places = groups.map { (group: $0, place: preparationGroupPlace(of: $0, in: feed)) }

@@ -4,6 +4,13 @@ import os
 import SwiftUI
 import UIKit
 
+/// What the person chose in Settings that the rows' heights depend on.
+struct FeedMeasure: Equatable {
+    var lineSpacing = ChatLineSpacing.normal
+    var messageSpacing = MessageSpacing.comfortable
+    var mono = MonospaceSettings()
+}
+
 /// The feed's list: one column of rows in a collection view with `FeedLayout`, each row a SwiftUI view in its cell. It is UIKit because the rest is the person's: the row they are reading stays where it is when older ones go in on top or a row
 /// above them is measured, the end is in view when it opens and follows what is written while they are at it, and none of that takes a pass of layout the person can see.
 @MainActor final class FeedController: UIViewController, UICollectionViewDataSource, UICollectionViewDataSourcePrefetching, UICollectionViewDelegate {
@@ -19,6 +26,34 @@ import UIKit
 
     private let layout = FeedLayout(gap: Tokens.Space.s12, top: Tokens.Space.s12, bottom: Tokens.Space.s12)
     private let collection: FeedCollectionView
+    /// What covers the feed on each side (the bar, the foot, the keyboard): the rows scroll under it and rest clear of it.
+    /// Another screen pushed over the chat shows its own keyboard and bars, which are not the chat's: the insets are kept while the feed is not on screen and applied when it comes back.
+    var insets = UIEdgeInsets.zero {
+        didSet { if onScreen { apply(insets) } }
+    }
+    private var onScreen = true
+    private var applied = UIEdgeInsets.zero
+
+    private func apply(_ now: UIEdgeInsets) {
+        guard now != applied else { return }
+        let before = applied
+        applied = now
+        collection.contentInset = now
+        collection.verticalScrollIndicatorInsets = now
+        // a bar that grows or shrinks moves what the person reads by as much as it took: the offset follows it, as the adjusted inset did
+        if placed { collection.contentOffset.y -= now.top - before.top }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        onScreen = false
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        onScreen = true
+        apply(insets)
+    }
     private var order: [String] = []
     private var items: [String: FeedItem] = [:]
     private var latest: [FeedItem] = []
@@ -30,6 +65,13 @@ import UIKit
     private struct Sizing: Equatable {
         var category: UIContentSizeCategory
         var scale: TypeScale
+        var measure = FeedMeasure()
+    }
+    var measure = FeedMeasure() {
+        didSet {
+            layout.gap = measure.messageSpacing.gap
+            sizingChanged()
+        }
     }
     private var sizing = Sizing(category: .large, scale: TypeScale())
     /// An animated scroll is running (the pill's, the status bar's, VoiceOver's): the layout does not cut it to a jump. `assisted` is one the person's own gesture asked for, which decides `following` as a drag does.
@@ -51,13 +93,14 @@ import UIKit
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: FeedController, _) in controller.sizingChanged() }
     }
 
-    private var currentSizing: Sizing { Sizing(category: traitCollection.preferredContentSizeCategory, scale: TextSize.shared.scale) }
+    private var currentSizing: Sizing { Sizing(category: traitCollection.preferredContentSizeCategory, scale: TextSize.shared.scale, measure: measure) }
 
     /// The phone's text got another size: every height is a guess again, and the row the person reads stays under their eye (the end stays the end: `following` sticks to it after the layout).
     private func sizingChanged() {
         let now = currentSizing
         guard now != sizing else { return }
         sizing = now
+        estimates = [:]
         guard placed else { return }
         layout.keeping = following ? nil : anchorRow()
         layout.resetHeights()
@@ -71,7 +114,11 @@ import UIKit
         collection.prefetchDataSource = self
         collection.backgroundColor = .clear
         collection.accessibilityIdentifier = "feed"
-        collection.contentInsetAdjustmentBehavior = .always
+        // the screen gives the feed the room the bar, the foot and the keyboard take (`insets`): the feed itself runs under them
+        collection.contentInsetAdjustmentBehavior = .never
+        // the rows pass under the bar and the foot: the system's soft edge keeps what is under them from fighting with the title and the box
+        collection.topEdgeEffect.style = .soft
+        collection.bottomEdgeEffect.style = .hard
         collection.keyboardDismissMode = .interactive
         collection.alwaysBounceVertical = true
         collection.showsHorizontalScrollIndicator = false
@@ -226,9 +273,10 @@ import UIKit
 
     var isAtEnd: Bool { collection.contentOffset.y >= endOffset - Tokens.Space.s24 }
 
-    /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed.
+    /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed. Never while the person's scroll is still moving: past the end that is the system's bounce,
+    /// which setting the offset would cut; what grew meanwhile is followed when the scroll comes to rest.
     private func stickIfFollowing() {
-        guard following, isAnimating == false, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false else { return }
+        guard following, isAnimating == false, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false, collection.isDecelerating == false else { return }
         collection.contentOffset.y = endOffset
     }
 
@@ -270,6 +318,12 @@ import UIKit
     }
 
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { animationEnds() }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { stickIfFollowing() }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if decelerate == false { Task { @MainActor in stickIfFollowing() } }
+    }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { animationEnds() }
 
@@ -376,6 +430,8 @@ final class FeedCell: UICollectionViewCell {
     /// What the cell measured, for the question that follows at once when the layout takes it (the collection asks again to confirm): it is answered with the same.
     var measured: (height: CGFloat, at: CFTimeInterval)?
     var grows = false
+    /// A row is as tall as its content wherever it sits: UIKit gives a cell under the bar or the home indicator that safe area, and the hosted view would add it to the height it asks for.
+    override var safeAreaInsets: UIEdgeInsets { .zero }
     /// How many times the cell was asked how tall it is, and how many of those it answered with what the layout had, for the numbers.
     nonisolated(unsafe) static var fitted = 0
     nonisolated(unsafe) static var skipped = 0

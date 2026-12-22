@@ -11,6 +11,8 @@ struct ChatScreen: View {
     let list: SessionsList
     @State private var made: MadeOnce<ConversationModel>
     @State private var choosingAgent = false
+    /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
+    @State private var openedFixtureBackground = false
     /// The height of the conversation's pane, for the card over the message box to leave the box room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
     /// The height of the whole screen of the chat, under what covers it included (`chatHeight`).
@@ -18,6 +20,8 @@ struct ChatScreen: View {
     @State private var cancelled: CancelledPlan?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openStep) private var openStep
+    @Environment(\.openBackground) private var openBackground
+    @Environment(\.openSubagent) private var openSubagent
 
     /// The plan a cancelled preparation gave back, for the draft that opens over this screen.
     struct CancelledPlan: Identifiable {
@@ -46,10 +50,16 @@ struct ChatScreen: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
                     .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
+                    // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
+                    .background(alignment: .bottom) {
+                        LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+                            .padding(.top, -Tokens.Space.s16).ignoresSafeArea(.container, edges: .bottom).allowsHitTesting(false)
+                    }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
             .overlay(alignment: .top) { CatchingUp(model: model) }
-            .modifier(ChatHeader(key: key, list: list, model: model))
+            .modifier(ChatHeader(key: key, servers: servers, list: list, model: model))
+            .themedWindowBackground()
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $choosingAgent) { agentSheet.themed() }
             .sheet(item: $cancelled, onDismiss: { dismiss() }) { NewSessionFlow(servers: servers, restoring: (key.host, $0.plan)).themed() }
@@ -57,6 +67,7 @@ struct ChatScreen: View {
                 if servers.fixtureMode { FeedMeter.opening = CACurrentMediaTime() }
                 list.open(key)
                 if servers.fixtureMode, servers.script.chatAgentSheet { choosingAgent = true }
+                if servers.fixtureMode, servers.script.chatAttach { model.files = fixtureAttachments(failed: servers.script.chatAttachFailed) }
                 if servers.fixtureMode, let draft = servers.script.chatDraft { model.draft = draft.replacingOccurrences(of: "\\n", with: "\n") }
                 // the person's first message shows while the host prepares the session, until it records it
                 if let first = servers.takeFirstMessage(of: key) { model.show(firstMessage: first) }
@@ -102,10 +113,24 @@ struct ChatScreen: View {
         }
     }
 
+    /// Fixture mode's `--fixture-bg-page <subagents|runs|created|processes>` and `--fixture-bg-subagent <title>`: the page, and the subagent's view over it, as the taps on the capsule and on the row would open them.
+    private func openFixtureBackground() async {
+        guard openedFixtureBackground == false, let page = servers.script.bgPage.flatMap(BackgroundKind.init(rawValue:)) ?? (servers.script.bgSubagent == nil ? nil : .subagents) else { return }
+        openedFixtureBackground = true
+        while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .milliseconds(600))
+        guard Task.isCancelled == false else { return }
+        openBackground(BackgroundRoute(model: model, kind: page, levels: 1))
+        guard let title = servers.script.bgSubagent, let subagent = model.subagents.subagents.first(where: { $0.name == title }) else { return }
+        try? await Task.sleep(for: .milliseconds(600))
+        openSubagent(SubagentRoute(model: model, call: subagent.id, levels: 2))
+    }
+
     /// Fixture mode's `--fixture-say <words>`: writes the message and sends it as a person would, a moment after the session is read, with no tapping; `--fixture-answer <choice label>` answers the approval the same way.
     private func playFixture() async {
         guard servers.fixtureMode else { return }
         if let name = StepFixture.current?.detail { await openFixtureStep(name) }
+        await openFixtureBackground()
         if let words = servers.script.chatSay {
             while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
             try? await Task.sleep(for: .milliseconds(servers.script.chatSayDelay))
@@ -122,21 +147,6 @@ struct ChatScreen: View {
     }
 }
 
-/// The bar: the session's title and under it where it runs (the server, the project and the branch of a worktree). The list's row names them at once; a session the list does not hold (deleted, or a child) says what the host said.
-private struct ChatHeader: ViewModifier {
-    let key: SessionKey
-    let list: SessionsList
-    let model: ConversationModel
-
-    func body(content: Content) -> some View {
-        let row = list.rows.first { $0.key == key }
-        let place = [list.hosts.count > 1 ? list.hosts.first { $0.id == key.host }?.name : nil, row?.workspace, row?.branch].compactMap { $0 }.joined(separator: " · ")
-        content
-            .navigationTitle(row?.title ?? model.hostTitle ?? "")
-            .navigationSubtitle(place)
-    }
-}
-
 /// The glass pill that says the screen shows what was kept and is reading what happened since.
 private struct CatchingUp: View {
     let model: ConversationModel
@@ -148,7 +158,7 @@ private struct CatchingUp: View {
                 Text(Copy.phoneChatCatchingUp()).scaledFont(13, weight: .medium)
             }
             .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
-            .glassSurface(.regular, flat: Color(.secondarySystemBackground), in: Capsule())
+            .glassSurface(.regular, flat: Color.themeRaised, in: Capsule())
             .padding(.top, Tokens.Space.s8)
             .transition(.opacity)
             .accessibilityElement(children: .combine)

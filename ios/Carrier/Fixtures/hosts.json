@@ -7,6 +7,7 @@
       "access": "open",
       "serverId": "5e1f0000-0000-4000-8000-0000000000a1",
       "offers": {
+        "scratch": true,
         "agents": [
           {
             "name": "claude",
@@ -17,6 +18,16 @@
             "name": "codex",
             "harness": "codex",
             "found": true
+          },
+          {
+            "name": "antigravity",
+            "harness": "agy",
+            "found": true
+          },
+          {
+            "name": "claude-work",
+            "harness": "claude",
+            "found": false
           }
         ],
         "accounts": [
@@ -29,9 +40,20 @@
             "name": "codex",
             "harness": "codex",
             "found": true
+          },
+          {
+            "name": "antigravity",
+            "harness": "agy",
+            "found": true
+          },
+          {
+            "name": "claude-work",
+            "harness": "claude",
+            "found": false
           }
         ]
       },
+      "usage": {"quotas": [{"account": "claude", "displayName": "Claude", "provider": "claude", "status": "ok", "planType": "max", "windows": [{"id": "five_hour", "label": "5h", "usedPercent": 42, "resetsIn": 8070000}, {"id": "seven_day", "label": "Weekly", "usedPercent": 18, "resetsIn": 259200000}]}, {"account": "claude-work", "displayName": "Claude Work", "provider": "claude", "status": "ok", "planType": "team", "windows": [{"id": "five_hour", "label": "5h", "usedPercent": 91, "resetsIn": 2430000}, {"id": "seven_day", "label": "Weekly", "usedPercent": 63, "resetsIn": 432000000}]}, {"account": "codex", "displayName": "Codex", "provider": "codex", "status": "ok", "planType": "plus", "windows": [{"id": "secondary", "label": "Weekly", "usedPercent": 7, "resetsIn": 259200000}]}, {"account": "agy", "displayName": "Antigravity", "provider": "agy", "status": "signed_out", "windows": []}, {"account": "local", "displayName": "Local servers", "provider": "local", "status": "ok", "windows": []}], "summary": {"tokens": {"input": 1240000, "cachedInput": 9920000, "cacheWrite": 620000, "output": 620000}, "costUsd": 42, "turns": 318}, "daily": [{"daysAgo": 6, "providers": {"claude": {"tokens": {"input": 120000, "cachedInput": 960000, "cacheWrite": 60000, "output": 60000}, "costUsd": 4.0, "turns": 30}, "codex": {"tokens": {"input": 30000, "cachedInput": 240000, "cacheWrite": 15000, "output": 15000}, "costUsd": 1.0, "turns": 8}}, "tokens": {"input": 150000, "cachedInput": 1200000, "cacheWrite": 75000, "output": 75000}, "costUsd": 5, "turns": 38}, {"daysAgo": 5, "providers": {"claude": {"tokens": {"input": 210000, "cachedInput": 1680000, "cacheWrite": 105000, "output": 105000}, "costUsd": 7, "turns": 52}}, "tokens": {"input": 210000, "cachedInput": 1680000, "cacheWrite": 105000, "output": 105000}, "costUsd": 7, "turns": 52}, {"daysAgo": 4, "providers": {"claude": {"tokens": {"input": 40000, "cachedInput": 320000, "cacheWrite": 20000, "output": 20000}, "costUsd": 1.5, "turns": 11}}, "tokens": {"input": 40000, "cachedInput": 320000, "cacheWrite": 20000, "output": 20000}, "costUsd": 1.5, "turns": 11}, {"daysAgo": 3, "providers": {"claude": {"tokens": {"input": 30000, "cachedInput": 240000, "cacheWrite": 15000, "output": 15000}, "costUsd": 1, "turns": 8}}, "tokens": {"input": 30000, "cachedInput": 240000, "cacheWrite": 15000, "output": 15000}, "costUsd": 1, "turns": 8}, {"daysAgo": 2, "providers": {"claude": {"tokens": {"input": 189000, "cachedInput": 1512000, "cacheWrite": 94500, "output": 94500}, "costUsd": 6.3, "turns": 50}, "codex": {"tokens": {"input": 54000, "cachedInput": 432000, "cacheWrite": 27000, "output": 27000}, "costUsd": 1.8, "turns": 14}, "agy": {"tokens": {"input": 27000, "cachedInput": 216000, "cacheWrite": 13500, "output": 13500}, "costUsd": 0.9, "turns": 7}}, "tokens": {"input": 270000, "cachedInput": 2160000, "cacheWrite": 135000, "output": 135000}, "costUsd": 9, "turns": 71}, {"daysAgo": 1, "providers": {"claude": {"tokens": {"input": 220000, "cachedInput": 1760000, "cacheWrite": 110000, "output": 110000}, "costUsd": 7.5, "turns": 57}}, "tokens": {"input": 220000, "cachedInput": 1760000, "cacheWrite": 110000, "output": 110000}, "costUsd": 7.5, "turns": 57}, {"daysAgo": 0, "providers": {"claude": {"tokens": {"input": 240000, "cachedInput": 1920000, "cacheWrite": 120000, "output": 120000}, "costUsd": 8.25, "turns": 61}, "codex": {"tokens": {"input": 80000, "cachedInput": 640000, "cacheWrite": 40000, "output": 40000}, "costUsd": 2.75, "turns": 20}}, "tokens": {"input": 320000, "cachedInput": 2560000, "cacheWrite": 160000, "output": 160000}, "costUsd": 11, "turns": 81}], "byModel": [{"model": "claude-opus-5-5", "provider": "claude", "tokens": {"input": 810000, "cachedInput": 6480000, "cacheWrite": 405000, "output": 405000}, "costUsd": 29, "turns": 190}, {"model": "claude-sonnet-5-5", "provider": "claude", "tokens": {"input": 320000, "cachedInput": 2560000, "cacheWrite": 160000, "output": 160000}, "costUsd": 9, "turns": 96}, {"model": "gpt-5.5-codex", "provider": "codex", "tokens": {"input": 110000, "cachedInput": 880000, "cacheWrite": 55000, "output": 55000}, "costUsd": 4, "turns": 32}, {"model": "qwen3-coder", "provider": "local", "isLocal": true, "costStatus": "local", "tokens": {"input": 90000, "cachedInput": 400000, "cacheWrite": 0, "output": 31000}, "costUsd": 0, "turns": 14}, {"model": "new-model-x", "provider": "claude", "costStatus": "unpriced", "tokens": {"input": 20000, "cachedInput": 90000, "cacheWrite": 0, "output": 8000}, "costUsd": 0, "turns": 5}], "byWorkspace": [{"workspace": "carrier", "source": "chat", "tokens": {"input": 830000, "cachedInput": 6640000, "cacheWrite": 415000, "output": 415000}, "costUsd": 28, "turns": 210}, {"workspace": "api-core", "source": "chat", "tokens": {"input": 300000, "cachedInput": 2400000, "cacheWrite": 150000, "output": 150000}, "costUsd": 10, "turns": 77}, {"workspace": "web", "source": "chat", "tokens": {"input": 110000, "cachedInput": 880000, "cacheWrite": 55000, "output": 55000}, "costUsd": 4, "turns": 31}]},
       "sessions": [
         {
           "id": "c3000000-0000-4000-8000-000000000001",
@@ -360,6 +382,23 @@
           "lastActiveAgo": 300000
         },
         {
+          "id": "c3000000-0000-4000-8000-0000000000fe",
+          "title": "Context cuts",
+          "state": "idle",
+          "fixtureTour": "cuts",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "nativeId": "p-feed",
+          "archived": false,
+          "live": true,
+          "createdAgo": 86400000,
+          "lastActiveAgo": 300000
+        },
+        {
           "id": "c3000000-0000-4000-8000-0000000000f6",
           "title": "Failed turn",
           "state": "idle",
@@ -531,6 +570,263 @@
           "live": true,
           "createdAgo": 86400000,
           "lastActiveAgo": 300000
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000100",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: subagents",
+          "nativeId": "p-bg256",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgsubagents"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000101",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: processes",
+          "nativeId": "p-bg257",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgprocesses",
+          "background": [
+            {
+              "id": "b1",
+              "kind": "local_bash",
+              "description": "pnpm test --watch",
+              "agentWork": false,
+              "startedAgo": 192000
+            }
+          ]
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000102",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: runs",
+          "nativeId": "p-bg258",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgruns"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000103",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: created",
+          "nativeId": "p-bg259",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgcreated"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000104",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: four",
+          "nativeId": "p-bg260",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgfour",
+          "background": [
+            {
+              "id": "b1",
+              "kind": "local_bash",
+              "description": "pnpm test --watch",
+              "agentWork": false,
+              "startedAgo": 192000
+            }
+          ]
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000105",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Background: ended",
+          "nativeId": "p-bg261",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureWork": "bgended"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000110",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Check the auth migration",
+          "nativeId": "p-bg272",
+          "state": "waiting_approval",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "fixtureApproval": "subagent",
+          "parentSessionId": "c3000000-0000-4000-8000-000000000102"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000111",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Review the retry policy",
+          "nativeId": "p-bg273",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "parentSessionId": "c3000000-0000-4000-8000-000000000102"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000112",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Run the integration tests (a run)",
+          "nativeId": "p-bg274",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "parentSessionId": "c3000000-0000-4000-8000-000000000102"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000113",
+          "agent": "codex",
+          "harness": "codex",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Review the retry policy (four)",
+          "nativeId": "p-bg275",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "parentSessionId": "c3000000-0000-4000-8000-000000000104"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000120",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Write the docs for the retry",
+          "nativeId": "p-bg288",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000103"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000121",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Update the changelog",
+          "nativeId": "p-bg289",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000103"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000122",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Fix the flaky login test",
+          "nativeId": "p-bg290",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000103"
+        },
+        {
+          "id": "c3000000-0000-4000-8000-000000000123",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Draft the release notes (four)",
+          "nativeId": "p-bg291",
+          "state": "working",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdBySessionId": "c3000000-0000-4000-8000-000000000104"
         }
       ],
       "projects": [
@@ -539,27 +835,178 @@
           "origin": "cloned",
           "name": "carrier",
           "repo": "AshuLab/carrier",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 540000,
+            "main": {
+              "branch": "main",
+              "bytes": 15400000000
+            },
+            "worktrees": [
+              {
+                "category": "sessions",
+                "branch": "carrier/kerrigan",
+                "bytes": 1790000000,
+                "verdict": "inUse",
+                "session": "Add the retry button"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/raynor",
+                "bytes": 1210000000,
+                "verdict": "safe",
+                "session": "Fix the sync loop"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/zeratul",
+                "bytes": 940000000,
+                "verdict": "unsaved",
+                "session": "Spike the new panel"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/artanis",
+                "bytes": 460000000,
+                "verdict": "pushed",
+                "session": "Trim the feed cache"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/tassadar",
+                "bytes": 190000000,
+                "verdict": "safe",
+                "session": "Rename the server pill"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/fenix",
+                "bytes": 310000000,
+                "verdict": "safe",
+                "session": "Port the lock screen"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/selendis",
+                "bytes": 120000000,
+                "verdict": "unsaved",
+                "session": "Draft the Projects page"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/karax",
+                "bytes": 50000000,
+                "verdict": "pushed",
+                "session": "Check the tab bar"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/talandar",
+                "bytes": 20000000,
+                "verdict": "pushed",
+                "session": "Index large repos"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/aldaris",
+                "bytes": 10000000,
+                "verdict": "pushed",
+                "session": "Document the filter"
+              },
+              {
+                "category": "other",
+                "branch": "spike/keyboard",
+                "bytes": 900000000,
+                "verdict": "pushed"
+              },
+              {
+                "category": "other",
+                "branch": "spike/widgets",
+                "bytes": 700000000,
+                "verdict": "pushed"
+              }
+            ],
+            "branches": {
+              "sessions": 3,
+              "other": 9
+            }
+          },
+          "tags": [
+            "swift",
+            "orchestrator"
+          ]
         },
         {
           "path": "/Users/dev/api-core",
           "origin": "cloned",
           "name": "api-core",
           "repo": "AshuLab/api-core",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 172800000,
+            "main": {
+              "branch": "main",
+              "bytes": 2100000000
+            },
+            "worktrees": [
+              {
+                "category": "epics",
+                "branch": "epic/queue-retries",
+                "bytes": 600000000,
+                "verdict": "inUse"
+              },
+              {
+                "category": "sessions",
+                "branch": "carrier/zealot",
+                "bytes": 200000000,
+                "verdict": "safe",
+                "session": "Fix retry logic 7"
+              }
+            ],
+            "branches": {
+              "other": 2
+            }
+          }
         },
         {
           "path": "/Users/dev/web",
           "origin": "cloned",
           "name": "web",
           "repo": "AshuLab/web",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 3600000,
+            "main": {
+              "branch": "develop",
+              "bytes": 800000000
+            },
+            "worktrees": [],
+            "branches": {}
+          },
+          "defaults": {
+            "agent": "claude",
+            "model": "opus",
+            "effort": "high",
+            "workIn": "worktree",
+            "baseBranch": "develop"
+          }
         },
         {
           "path": "/Users/dev/scheduler",
           "origin": "added",
           "name": "scheduler",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 7200000,
+            "main": {
+              "branch": "main",
+              "bytes": 300000000
+            },
+            "worktrees": [],
+            "branches": {
+              "other": 1
+            }
+          }
         },
         {
           "path": "/Users/dev/storefront",
@@ -722,6 +1169,7 @@
           }
         ]
       },
+      "usage": {"quotas": [{"account": "claude", "displayName": "Claude", "provider": "claude", "status": "rate_limited", "stale": true, "planType": "pro", "windows": [{"id": "five_hour", "label": "5h", "usedPercent": 55, "resetsIn": 3600000}, {"id": "seven_day", "label": "Weekly", "usedPercent": 30, "resetsIn": 345600000}]}]},
       "sessions": [
         {
           "id": "c3000000-0000-4000-8000-000000000004",
@@ -815,7 +1263,19 @@
           "origin": "cloned",
           "name": "docs",
           "repo": "AshuLab/docs",
-          "isGit": true
+          "isGit": true,
+          "page": {
+            "measuredAgo": 1800000,
+            "main": {
+              "branch": "main",
+              "bytes": 200000000
+            },
+            "worktrees": [],
+            "branches": {}
+          },
+          "defaults": {
+            "workIn": "baseFolder"
+          }
         },
         {
           "path": "/Users/dev/web",
@@ -831,6 +1291,13 @@
           "repo": "AshuLab/billing",
           "isGit": true,
           "refuseOpen": "That folder cannot be read"
+        },
+        {
+          "path": "/Users/dev/customer-onboarding-and-billing-portal-frontend",
+          "origin": "cloned",
+          "name": "customer-onboarding-and-billing-portal-frontend",
+          "repo": "AshuLab/customer-onboarding-and-billing-portal-frontend",
+          "isGit": true
         }
       ],
       "workspaces": {

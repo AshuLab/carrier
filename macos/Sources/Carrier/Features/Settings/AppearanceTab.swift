@@ -32,16 +32,8 @@ struct AppearanceTabView: View {
         Binding(get: { accentName.flatMap(AccentColor.init(rawValue:)) }, set: { accentName = $0?.rawValue })
     }
 
-    /// A few lines of code under the settings: a long line to wrap, and the pairs of characters a ligature joins.
-    private static let sample = """
-        func total(_ lines: [Int]) -> Int {
-            // a line that is longer than the room it has, so wrapping and scrolling sideways show: 0123456789 abcdefghij 0123456789
-            lines.filter { $0 != 0 && $0 >= 1 }.reduce(0, +)
-        }
-        """
-
     private func codePreview() -> some View {
-        SettingsPreview { CodeBlockView(language: "swift", code: Self.sample) }
+        SettingsPreview { CodeBlockView(language: "swift", code: appearanceCodeSample) }
     }
 
     /// A few of the icons as they are drawn now, larger than in a row so the stroke the weight sets can be seen.

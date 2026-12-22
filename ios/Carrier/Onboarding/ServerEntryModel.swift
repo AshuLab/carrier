@@ -57,6 +57,12 @@ import SwiftUI
         await add(entry: entry)
     }
 
+    /// Leaves what the last try said, and the token typed for it.
+    func dismiss() {
+        problem = nil
+        token = ""
+    }
+
     func edited() {
         if problem != nil, asksForToken == false { problem = nil }
     }

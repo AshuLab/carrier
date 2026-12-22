@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Carrier iPhone: Usage like the Mac's</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f7;color:#1d1d1f;font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;padding:30px 40px 80px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:0 0 10px}
+.lead{max-width:900px;color:#515154;margin:0 0 12px}
+.row{display:flex;gap:56px;align-items:flex-start;flex-wrap:wrap;padding:10px 6px}
+.scale{width:390px;height:844px;border-radius:54px;overflow:hidden;box-shadow:0 0 0 7px #c9c9d1,0 14px 40px rgba(0,0,0,.16);position:relative;margin:7px}
+.phone{position:absolute;inset:0;--bg:#0b0b0e;--card:#1d1d21;--line:rgba(255,255,255,.12);--text:#fff;--dim:#8e8e93;--acc:#f7e547;background:var(--bg);color:var(--text)}
+.cap{font-weight:700;margin:0 0 4px;font-size:15px}
+.sb{position:absolute;left:0;right:0;top:0;height:54px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:16px;font-weight:600}
+.bar{position:absolute;left:0;right:0;top:54px;height:50px;display:flex;align-items:center;gap:10px;padding:0 14px}
+.round{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 .5px var(--line);display:grid;place-items:center;flex:none}
+.bar b{flex:1;text-align:center;font-size:17px;margin-right:54px}
+.body{position:absolute;left:0;right:0;top:104px;bottom:0;overflow:auto;padding:4px 16px 60px}.body::-webkit-scrollbar{display:none}
+.seg{display:flex;background:#2a2a2f;border-radius:10px;padding:2px;gap:2px}.seg span{flex:1;text-align:center;padding:6px 0;border-radius:8px;font-size:13px;font-weight:600;color:#ddd;cursor:pointer}.seg span.on{background:#58585e;color:#fff}
+.chips{display:flex;gap:8px;margin:10px 0 4px}.chip{border-radius:99px;background:var(--card);padding:7px 14px;font-size:14px;display:flex;gap:6px;align-items:center;cursor:pointer;box-shadow:inset 0 0 0 .5px var(--line)}.chip.on{background:rgba(247,229,71,.16);color:var(--acc)}
+.hd{margin:20px 4px 8px;font-size:13px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.3px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.c{background:var(--card);border-radius:18px;padding:12px 14px;min-height:92px}.c.hl{background:rgba(247,229,71,.14)}
+.c small{display:block;font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.3px}.c b{display:block;font-size:24px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c i{font-style:normal;font-size:11px;color:var(--dim)}.c i.w{color:#ff9f0a}
+.box{background:var(--card);border-radius:20px;padding:14px 14px 12px}
+.mix{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-bottom:12px}.mix i{display:block;height:100%}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.leg div{font-size:12px;color:var(--dim)}.leg b{display:block;font-size:16px;color:var(--text);margin:1px 0}.leg u{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;text-decoration:none}
+.chart{display:flex;align-items:flex-end;gap:8px;height:130px;padding:0 4px}.chart div{flex:1;display:flex;flex-direction:column-reverse;border-radius:5px;overflow:hidden;cursor:pointer;opacity:.9}.chart div.on{opacity:1;outline:2px solid #fff;outline-offset:1px}.chart div i{display:block}
+.days{display:flex;gap:8px;padding:6px 4px 0;font-size:11px;color:var(--dim)}.days span{flex:1;text-align:center}
+.tip{margin-top:10px;border-radius:14px;background:#2a2a2f;padding:10px 12px;font-size:13px}.tip b{font-size:14px}.tip div{display:flex;justify-content:space-between;color:var(--dim);margin-top:3px}.tip div u{text-decoration:none;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.lst{background:var(--card);border-radius:20px;overflow:hidden}.li{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;position:relative}.li+.li::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--line)}
+.li div{flex:1;min-width:0}.li b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{color:var(--dim);font-size:12px}.li em{font-style:normal;color:var(--dim);font-size:14px}
+.bd{border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;background:rgba(255,159,10,.22);color:#ff9f0a;white-space:nowrap}
+.side{flex:1;min-width:380px;max-width:580px}.side li{margin-bottom:8px}.side table{border-collapse:collapse;font-size:13px}.side td,.side th{border-bottom:1px solid #ddd;padding:5px 10px 5px 0;text-align:left;vertical-align:top}
+</style></head><body>
+<h1>Usage on the iPhone, as the Mac has it</h1>
+<p class="lead">Tap the range, the switch and the bars. Sample data. It is the same numbers the Mac draws: <code>usageFigures</code>, <code>usageTokenMix</code>, <code>usageRecords</code> and <code>usageBars</code> are CarrierCore's, and <code>StatisticsCards</code> already puts two cards in a row on a narrow screen.</p>
+<div class="row">
+  <div><p class="cap">Now</p><div class="scale"><div class="phone" id="now"></div></div></div>
+  <div><p class="cap">Proposed</p><div class="scale"><div class="phone" id="new"></div></div></div>
+  <div class="side">
+    <h2>What the Mac has and the phone does not</h2>
+    <table>
+      <tr><th>Mac</th><th>Phone today</th></tr>
+      <tr><td>Cost / Tokens switch</td><td>Cost only</td></tr>
+      <tr><td>24h, 7, 14, 30 and 90 days</td><td>24h, 7 and 30</td></tr>
+      <tr><td>Provider and Source filters, search</td><td>None</td></tr>
+      <tr><td>Eight cards (cache hit, per turn, top model, reasoning…)</td><td>Three numbers</td></tr>
+      <tr><td>Where the tokens go (bar of four kinds)</td><td>No</td></tr>
+      <tr><td>Daily chart stacked by provider, tap for the day</td><td>One color, cost only</td></tr>
+      <tr><td>Records (busiest day, costliest day, top workspace, streak)</td><td>No</td></tr>
+      <tr><td>By model: in · cache · out, Local, Unpriced</td><td>Tokens and cost</td></tr>
+      <tr><td>By workspace and source</td><td>Yes</td></tr>
+      <tr><td>Map sheet (price a model)</td><td>No</td></tr>
+    </table>
+    <h2 style="margin-top:18px">Proposal, in three steps</h2>
+    <ul>
+      <li><b>1. Same top as the Mac:</b> the range as a row of chips (24h to 90d), the Cost / Tokens switch, Provider and Source as two menu chips, and the eight cards two by two (the first one tinted).</li>
+      <li><b>2. The story under them:</b> where the tokens go as one bar with a two-by-two legend and Reasoning told apart; the daily chart stacked by provider (cost or tokens by the switch), a tap on a bar opens that day under it; the four records as cards.</li>
+      <li><b>3. The tables:</b> By model with <code>in · cache · out</code> and the Local and Unpriced marks; By workspace and source. Pricing a model (the Map sheet) is a form of its own: left out of this pass, Unpriced is read only on the phone.</li>
+    </ul>
+    <h2>To decide</h2>
+    <ul>
+      <li>Search by model or project: on the Mac it is a field. Here it would be the native search of the screen. Worth it, or leave it out on a phone?</li>
+      <li>The page lives under the host (Servers › host › Usage), one host at a time. It stays that way: the Mac's page is also one host's.</li>
+    </ul>
+  </div>
+</div>
+<script>
+const C={claude:'#d97757',codex:'#4aa8e8',agy:'#a78bfa',local:'#8e8e93'};
+const days=['M','T','W','T','F','S','S'];
+const data=[[1.2,.4,0,.1],[2.6,.9,.3,0],[1.1,1.5,0,.2],[3.8,.6,.5,.1],[2.2,2.4,.2,0],[.4,.2,0,0],[1.6,.8,.1,.3]];
+const PH=(id,fn)=>{const e=document.getElementById(id);e.innerHTML=`<div class="sb"><span>9:48</span><span>●●● 88</span></div><div class="bar"><div class="round">‹</div><b>Usage</b></div><div class="body" id="${id}b"></div>`;fn(document.getElementById(id+'b'))};
+// NOW
+PH('now',b=>{b.innerHTML=`<div class="seg"><span>Today</span><span class="on">7 days</span><span>30 days</span></div>
+<div style="display:flex;margin:18px 4px 4px"><div style="flex:1"><b style="font-size:24px">$41.20</b><br><small style="color:var(--dim)">Cost</small></div><div style="flex:1"><b style="font-size:24px">1.8M</b><br><small style="color:var(--dim)">Tokens</small></div><div style="flex:1"><b style="font-size:24px">412</b><br><small style="color:var(--dim)">Turns</small></div></div>
+<div class="box" style="margin-top:12px"><div class="chart">${data.map(d=>`<div style="height:${d.reduce((a,x)=>a+x,0)*26}px"><i style="height:100%;background:#4a90e2"></i></div>`).join('')}</div><div class="days">${days.map(d=>`<span>${d}</span>`).join('')}</div></div>
+<div class="hd">By model</div><div class="lst"><div class="li"><div><b>sonnet 5.5</b></div><em>1.1M tokens</em><em>$22.10</em></div><div class="li"><div><b>opus 5.5</b></div><em>420K tokens</em><em>$14.80</em></div><div class="li"><div><b>gpt-5.5</b></div><em>280K tokens</em><em>$4.30</em></div></div>
+<div class="hd">By project</div><div class="lst"><div class="li"><div><b>carrier</b></div><em>$33.40</em></div><div class="li"><div><b>optyra</b></div><em>$7.80</em></div></div>`});
+// NEW
+let st={range:'7d',metric:'tokens',sel:3};
+function render(){
+ const b=document.getElementById('newb');
+ const tokens=st.metric==='tokens';
+ const cards=tokens?[['Total tokens','1.8M','input + cache + output',1],['Fresh input','142K','not cached'],['Cache hit rate','87%','of the input'],['Output tokens','61K','written'],['Tokens per turn','4.4K','412 turns'],['Reasoning','23%','of the output'],['Top model','sonnet 5.5','61% of the tokens'],['Turns','412','']]
+ :[['Est. API cost','$41.20','estimated',1,'1 model unpriced'],['Cost per day','$5.89','average of 7 days'],['Cost per turn','$0.100','412 turns'],['Per 1M tokens','$22.89','blended'],['Cache hit rate','87%','of the input'],['Local','9%','of the tokens · $0.00'],['Top model','sonnet 5.5','54% of the cost'],['Turns','412','']];
+ const mix=[['Fresh input','142K','7.9% of the tokens','#4a90e2',142],['Cache read','1.3M','72.6% of the tokens','#30d158',1300],['Cache write','280K','15.6% of the tokens','#ff9f0a',280],['Output','61K','3.4% of the tokens','#f7e547',61]];
+ const tot=mix.reduce((a,m)=>a+m[4],0);
+ const pr=['claude','codex','agy','local'];
+ const max=Math.max(...data.map(d=>d.reduce((a,x)=>a+x,0)));
+ const d=data[st.sel];
+ b.innerHTML=`<div class="chips" style="overflow:auto">${['24h','7d','14d','30d','90d'].map(r=>`<span class="chip ${st.range===r?'on':''}" data-r="${r}">${r}</span>`).join('')}</div>
+ <div class="seg" style="margin-top:6px"><span class="${!tokens?'on':''}" data-m="cost">Cost ($)</span><span class="${tokens?'on':''}" data-m="tokens"># Tokens</span></div>
+ <div class="chips"><span class="chip">All providers ⌄</span><span class="chip">All sources ⌄</span></div>
+ <div class="cards">${cards.map(c=>`<div class="c ${c[3]?'hl':''}"><small>${c[0]}</small><b>${c[1]}</b><i class="${c[4]?'w':''}">${c[4]||c[2]||'&nbsp;'}</i></div>`).join('')}</div>
+ <div class="hd">Where the tokens go</div><div class="box"><div class="mix">${mix.map(m=>`<i style="width:${m[4]/tot*100}%;background:${m[3]}"></i>`).join('')}</div>
+ <div class="leg">${mix.map(m=>`<div><u style="background:${m[3]}"></u>${m[0]}<b>${m[1]}</b>${m[2]}</div>`).join('')}<div><u style="background:#555"></u>Reasoning<b>14K</b>inside the output</div></div></div>
+ <div class="hd">${tokens?'Tokens':'Cost'} by day</div><div class="box"><div class="chart">${data.map((r,i)=>`<div class="${i===st.sel?'on':''}" data-d="${i}" style="height:${r.reduce((a,x)=>a+x,0)/max*120}px">${r.map((x,k)=>`<i style="height:${x/ r.reduce((a,x)=>a+x,0)*100}%;background:${C[pr[k]]}"></i>`).join('')}</div>`).join('')}</div><div class="days">${days.map(x=>`<span>${x}</span>`).join('')}</div>
+ <div class="tip"><b>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][st.sel]} · ${tokens?(d.reduce((a,x)=>a+x,0)*110).toFixed(0)+'K':'$'+(d.reduce((a,x)=>a+x,0)*1.4).toFixed(2)}</b>${d.map((x,k)=>x?`<div><span><u style="background:${C[pr[k]]}"></u>${['Claude','Codex','Antigravity','Local'][k]}</span><span>${tokens?(x*110).toFixed(0)+'K':'$'+(x*1.4).toFixed(2)}</span></div>`:'').join('')}</div></div>
+ <div class="hd">Records</div><div class="cards" style="margin-top:0">${[['Busiest day','620K','Thu, Dec 17'],['Costliest day','$8.10','Thu, Dec 17'],['Top workspace','carrier','$33.40'],['Longest streak','7 days','in a row']].map(c=>`<div class="c"><small>${c[0]}</small><b>${c[1]}</b><i>${c[2]}</i></div>`).join('')}</div>
+ <div class="hd">By model</div><div class="lst"><div class="li"><div><b>sonnet 5.5</b><small>1.1M in · 880K cache · 41K out</small></div><em>$22.10</em></div><div class="li"><div><b>opus 5.5</b><small>420K in · 310K cache · 15K out</small></div><em>$14.80</em></div><div class="li"><div><b>gpt-5.5</b><small>280K in · 90K cache · 5K out</small></div><em>$4.30</em></div><div class="li"><div><b>qwen3-coder</b><small>Local</small></div><em>$0.00</em></div><div class="li"><div><b>new-model-x</b><small>no price yet</small></div><span class="bd">Unpriced</span></div></div>
+ <div class="hd">By workspace and source</div><div class="lst"><div class="li"><div><b>carrier</b><small>Chat</small></div><em>$24.10</em></div><div class="li"><div><b>carrier</b><small>Epic</small></div><em>$9.30</em></div><div class="li"><div><b>optyra</b><small>Chat</small></div><em>$7.80</em></div></div>`;
+ b.querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{st.range=e.dataset.r;render()});
+ b.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{st.metric=e.dataset.m;render()});
+ b.querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{st.sel=+e.dataset.d;render()});
+}
+PH('new',()=>{});render();
+</script></body></html>

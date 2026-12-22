@@ -42,6 +42,13 @@ public struct ToolGroup: Equatable {
         (self.calls, self.thoughts, self.subagents, self.since) = (calls, thoughts, subagents, since)
     }
 
+    /// The run without its thoughts when the person does not want the reasoning.
+    public func showing(reasoning: Bool) -> ToolGroup {
+        var group = self
+        if reasoning == false { group.thoughts = [] }
+        return group
+    }
+
     /// The thoughts and the calls as one list, in the order they happened.
     public var steps: [WorkStep] {
         var steps: [WorkStep] = []

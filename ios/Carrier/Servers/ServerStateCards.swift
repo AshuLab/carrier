@@ -4,7 +4,7 @@ import SwiftUI
 
 enum ServerUpdate {
     /// What a server on an old Carrier is told to run, here and in the onboarding.
-    static let command = "brew upgrade carrier && carrier server install"
+    static let command = "brew upgrade carrier"
 }
 
 /// A server on a protocol the app does not speak, which the app does not talk to: which side to update and, for the server, the command (prototype 9.3). It shows on the server's page.
@@ -54,6 +54,8 @@ struct TokenCard: View {
                             .codeFont(15).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go)
                             .onSubmit { Task { await connect() } }
                             .onChange(of: token) { said = nil }
+                        PasteButton(payloadType: String.self) { token = $0.first ?? token }
+                            .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.small)
                     }
                     .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s10).frame(minHeight: 48)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.07)))
@@ -62,7 +64,7 @@ struct TokenCard: View {
                             if trying { ProgressView().controlSize(.small) }
                             Text(Copy.phoneTokenConnect()).scaledFont(17, weight: .semibold)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
                     .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || trying)

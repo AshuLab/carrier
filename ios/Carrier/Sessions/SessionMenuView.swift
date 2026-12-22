@@ -4,21 +4,21 @@ import UIKit
 
 /// The Mac's menu (`sessionMenu`) with what a phone can do, each item with the reason beside it when it cannot be done now.
 /// The list's long press offers Pin, Snooze with its options, Mark as unread, Stop, Rename, Archive and Delete.
-/// The chat's `…` (`inChat`) offers the Mac's order and groups without what the box or the list already has (Mark as unread, Stop): Pin, Snooze, Send to sleep, Rename, Regenerate title, New session on its branch, Copy, Archive and Delete.
+/// The chat's `…` (`inChat`) is what is done with the session in the list: Pin, Snooze, Send to sleep, Copy, Archive and Delete.
+/// Its name (Rename, Regenerate title) and New session on its branch are in the card the title opens (`SessionInfoSheet`), and Mark as unread and Stop are the list's.
 /// What a phone cannot do (a terminal, the project's settings, the filter) has no place in either.
 struct SessionMenuView: View {
     let row: SessionRow
     let list: SessionsList
     var inChat = false
-    /// Chat only: what Copy puts on the clipboard was put, to say it, and New session on the branch, which opens the draft.
+    /// Chat only: what Copy puts on the clipboard was put, to say it.
     var copied: () -> Void = {}
-    var newSession: () -> Void = {}
     /// Chat only: the session leaves the screen when this one succeeds (Archive, Delete): called when the person chooses them.
     var leaving: () -> Void = {}
     let rename: () -> Void
 
     var body: some View {
-        let context = SessionMenuContext(marksUnread: inChat == false, viewing: inChat, startsSessions: inChat)
+        let context = SessionMenuContext(marksUnread: inChat == false, viewing: inChat, startsSessions: false)
         let sections = sessionMenu(row, context: context)
             .map { $0.filter { offered($0.action) || $0.children.contains { offered($0.action) } } }
             .filter { $0.isEmpty == false }
@@ -30,9 +30,9 @@ struct SessionMenuView: View {
 
     private func offered(_ action: SessionMenuAction?) -> Bool {
         switch action {
-        case .pin, .unpin, .snooze, .unsnooze, .rename, .archive, .restore, .delete: true
-        case .stop, .markUnread, .markRead: inChat == false
-        case .sleep, .regenerateTitle, .newSession, .copy: inChat
+        case .pin, .unpin, .snooze, .unsnooze, .archive, .restore, .delete: true
+        case .stop, .markUnread, .markRead, .rename: inChat == false
+        case .sleep, .copy: inChat
         default: false
         }
     }
@@ -88,7 +88,6 @@ struct SessionMenuView: View {
         case .markUnread: list.setUnread(row.key, true)
         case .markRead: list.setUnread(row.key, false)
         case .sleep: list.sleep(row.key)
-        case .regenerateTitle: list.regenerateTitle(row.key)
         case .rename: rename()
         case .archive:
             leaving()
@@ -97,7 +96,6 @@ struct SessionMenuView: View {
         case .delete:
             leaving()
             list.delete(row)
-        case .newSession: newSession()
         case .copy(let text):
             UIPasteboard.general.string = text
             copied()

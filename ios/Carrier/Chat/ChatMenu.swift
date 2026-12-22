@@ -13,20 +13,9 @@ struct ChatHeader: ViewModifier {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openBackground) private var openBackground
     @State private var showingInfo = false
-    @State private var renaming: SessionRow?
-    @State private var newTitle = ""
-    @State private var starting: NewOnBranch?
     @State private var copied = false
     /// The person chose Archive or Delete: the chat goes back to the list once the session is no longer there to read.
     @State private var leaving = false
-
-    /// Where "New session on <branch>" starts: the session's project, and its branch when it works in a worktree.
-    struct NewOnBranch: Identifiable {
-        let id = UUID()
-        let host: String
-        let base: String
-        let branch: String?
-    }
 
     func body(content: Content) -> some View {
         let row = list.row(for: key)
@@ -52,9 +41,9 @@ struct ChatHeader: ViewModifier {
                 }
                 if let row { ToolbarItem(placement: .topBarTrailing) { menu(row) } }
             }
-            .sheet(isPresented: $showingInfo) { SessionInfoSheet(key: key, list: list, model: model).themed() }
-            .sheet(item: $starting) { NewSessionFlow(servers: servers, starting: ($0.host, $0.base, $0.branch)).themed() }
-            .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
+            .sheet(isPresented: $showingInfo) { SessionInfoSheet(key: key, servers: servers, list: list, model: model).themed() }
+            // the card renames; this is for the other alerts (the confirmation of Delete)
+            .sessionAlerts(list: list, renaming: .constant(nil), title: .constant(""))
             .overlay(alignment: .top) { if copied { copiedNote } }
             .smoothly(value: copied)
             .onChange(of: row?.archived == true) { _, archived in if archived, leaving { dismiss() } }
@@ -75,13 +64,7 @@ struct ChatHeader: ViewModifier {
 
     private func menu(_ row: SessionRow) -> some View {
         Menu {
-            SessionMenuView(
-                row: row, list: list, inChat: true, copied: showCopied,
-                newSession: { starting = NewOnBranch(host: row.host, base: row.base, branch: row.branch) }, leaving: { leaving = true }
-            ) {
-                newTitle = row.titled ? row.title : ""
-                renaming = row
-            }
+            SessionMenuView(row: row, list: list, inChat: true, copied: showCopied, leaving: { leaving = true }, rename: {})
         } label: {
             Image(systemName: "ellipsis")
         }

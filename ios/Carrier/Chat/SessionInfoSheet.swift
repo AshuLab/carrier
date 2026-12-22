@@ -2,62 +2,103 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What the title of the chat opens: a small card (medium detent) with the session's state and where it runs.
-/// The title with its pencil (rename) and Done, the state line, and a grid of tiles: the server, the project, the branch (a tap copies it) and the context.
+/// Where "New session on <branch>" starts: the session's project, and its branch when it works in a worktree.
+struct NewOnBranch: Identifiable {
+    let id = UUID()
+    let host: String
+    let base: String
+    let branch: String?
+}
+
+/// What the title of the chat opens: what the session is, and what is made from it (the `…` has what is done with it in the list).
+/// Its state and a close button at the top; its name as a field (a tap edits it where it is, Return saves) with the sparkle that writes a new one; where it runs, as a grouped list (the branch copies on a tap); the context on the Usage page's bar; and New session from it.
 /// A snoozed session has a block on top that says when it comes back, with Bring back now. `blocks` is the one place a later block goes in.
 struct SessionInfoSheet: View {
     let key: SessionKey
+    let servers: PhoneServers
     let list: SessionsList
     let model: ConversationModel
     @Environment(\.dismiss) private var dismiss
-    @State private var renaming: SessionRow?
-    @State private var newTitle = ""
+    @FocusState private var editing: Bool
+    @State private var name = ""
+    @State private var starting: NewOnBranch?
     @State private var branchCopied = false
 
     var body: some View {
         // a session the list lost (deleted elsewhere) leaves the card empty; the chat says so
         if let row = list.row(for: key) {
-            VStack(alignment: .leading, spacing: Tokens.Space.s12) {
-                header(row)
-                blocks(row)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Space.s12) {
+                    top(row)
+                    nameField(row)
+                    blocks(row)
+                }
+                .padding(.horizontal, Tokens.Space.s16).padding(.top, Tokens.Space.s16).padding(.bottom, Tokens.Space.s24)
             }
-            .padding(.horizontal, Tokens.Space.s16).padding(.top, Tokens.Space.s20)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .presentationDetents([.medium])
+            .scrollDismissesKeyboard(.interactively)
+            .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .alert(Copy.alertRenameTitle(), isPresented: Binding(get: { renaming != nil }, set: { if $0 == false { renaming = nil } }), presenting: renaming) { row in
-                TextField("", text: $newTitle)
-                Button(Copy.alertCancel(), role: .cancel) {}
-                Button(Copy.alertRenameButton()) { list.rename(row.key, to: newTitle) }
-            }
+            .sheet(item: $starting) { NewSessionFlow(servers: servers, starting: ($0.host, $0.base, $0.branch)).themed() }
+            .onAppear { name = TitleRegeneration.shared.title(of: row) }
+            // a new title (the sparkle's, or another device's) comes into the field unless the person is writing in it
+            .onChange(of: TitleRegeneration.shared.title(of: row)) { _, title in if editing == false { name = title } }
         }
     }
 
-    private func header(_ row: SessionRow) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s4) {
-            HStack(spacing: Tokens.Space.s12) {
-                Text(TitleRegeneration.shared.title(of: row)).scaledFont(19, weight: .semibold).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    newTitle = row.titled ? row.title : ""
-                    renaming = row
-                } label: {
-                    Image(systemName: "pencil").scaledFont(16).foregroundStyle(.secondary).frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Copy.sessionMenuRename())
-                Button(Copy.phoneInfoDone()) { dismiss() }.scaledFont(17, weight: .semibold)
+    private func top(_ row: SessionRow) -> some View {
+        HStack(spacing: Tokens.Space.s6) {
+            Circle().fill(stateColor(row)).frame(width: Tokens.Space.s8, height: Tokens.Space.s8).accessibilityHidden(true)
+            Text(sessionInfoState(row, now: Date())).scaledFont(13).foregroundStyle(.secondary)
+            Spacer(minLength: Tokens.Space.s8)
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").scaledFont(14, weight: .semibold).foregroundStyle(.secondary)
+                    .frame(width: 36, height: 36).background(Circle().fill(Color.primary.opacity(0.12)))
+                    // 44 pt to the finger
+                    .frame(width: 44, height: 44).contentShape(Circle())
             }
-            HStack(spacing: Tokens.Space.s6) {
-                Circle().fill(stateColor(row)).frame(width: Tokens.Space.s8, height: Tokens.Space.s8).accessibilityHidden(true)
-                Text(sessionInfoState(row, now: Date())).scaledFont(13).foregroundStyle(.secondary)
-            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Copy.phoneServersClose())
         }
+        .padding(.trailing, -Tokens.Space.s4)
+    }
+
+    /// The name is the field: what is written when Return is pressed or the field is left is the session's title (an empty one is not).
+    private func nameField(_ row: SessionRow) -> some View {
+        let waiting = TitleRegeneration.shared.waiting.contains(key)
+        return HStack(spacing: Tokens.Space.s6) {
+            TextField(Copy.alertRenameTitle(), text: $name)
+                .focused($editing)
+                .scaledFont(21, weight: .semibold)
+                .submitLabel(.done)
+                .onSubmit { editing = false }
+                .padding(.vertical, Tokens.Space.s14)
+            Button { list.regenerateTitle(key) } label: {
+                Group {
+                    if waiting { ProgressView() } else { Image(systemName: "sparkles").scaledFont(18) }
+                }
+                .frame(width: 40, height: 40).background(Circle().fill(Color.accentColor.opacity(0.14)))
+                .frame(width: 44, height: 44).contentShape(Circle())
+            }
+            .buttonStyle(.plain).disabled(waiting)
+            .accessibilityLabel(Copy.sessionMenuRegenerateTitle())
+        }
+        .padding(.leading, Tokens.Space.s16).padding(.trailing, Tokens.Space.s6)
+        .background(Color.themeRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
+        .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.roomy).strokeBorder(Color.accentColor, lineWidth: editing ? 1.5 : 0) }
+        .onChange(of: editing) { _, now in if now == false { save(row) } }
+    }
+
+    private func save(_ row: SessionRow) {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if title.isEmpty || title == TitleRegeneration.shared.title(of: row) { name = TitleRegeneration.shared.title(of: row) } else { list.rename(row.key, to: title) }
     }
 
     /// The blocks of the card, top to bottom.
     @ViewBuilder private func blocks(_ row: SessionRow) -> some View {
         if let until = row.snoozedUntil { snoozed(row, until: until) }
-        tiles(row)
+        places(row)
+        contextBlock
+        newSession(row)
     }
 
     private func snoozed(_ row: SessionRow, until: Date) -> some View {
@@ -70,26 +111,37 @@ struct SessionInfoSheet: View {
         .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
     }
 
-    private func tiles(_ row: SessionRow) -> some View {
+    /// Where it runs: the server, the project and the branch.
+    private func places(_ row: SessionRow) -> some View {
         let host = list.hosts.first { $0.id == row.host }
-        return Grid(horizontalSpacing: Tokens.Space.s10, verticalSpacing: Tokens.Space.s10) {
+        return Grid(alignment: .leading, horizontalSpacing: Tokens.Space.s16, verticalSpacing: 0) {
             GridRow {
-                tile(Copy.phoneInfoServer()) {
-                    HStack(spacing: Tokens.Space.s6) {
-                        Circle().fill(host?.status == .connected ? Color.green : Color.gray).frame(width: Tokens.Space.s8, height: Tokens.Space.s8).accessibilityHidden(true)
-                        Text(host?.name ?? "").lineLimit(1)
-                    }
+                label(Copy.phoneInfoServer())
+                HStack(spacing: Tokens.Space.s6) {
+                    Circle().fill(host?.status == .connected ? Color.green : Color.gray).frame(width: Tokens.Space.s8, height: Tokens.Space.s8).accessibilityHidden(true)
+                    Text(host?.name ?? "").lineLimit(1)
                 }
-                tile(Copy.phoneInfoProject()) { Text(row.workspace).lineLimit(1) }
             }
+            .frame(minHeight: 46)
+            Divider().gridCellColumns(2)
             GridRow {
-                branchTile(row)
-                contextTile
+                label(Copy.phoneInfoProject())
+                Text(row.workspace).lineLimit(1)
             }
+            .frame(minHeight: 46)
+            Divider().gridCellColumns(2)
+            GridRow { branchRow(row) }
         }
+        .scaledFont(16)
+        .padding(.horizontal, Tokens.Space.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.themeRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
     }
 
-    @ViewBuilder private func branchTile(_ row: SessionRow) -> some View {
+    private func label(_ words: String) -> some View { Text(words).foregroundStyle(.secondary).lineLimit(1) }
+
+    @ViewBuilder private func branchRow(_ row: SessionRow) -> some View {
+        label(Copy.phoneInfoBranch())
         if let branch = row.branch {
             Button {
                 UIPasteboard.general.string = branch
@@ -99,40 +151,50 @@ struct SessionInfoSheet: View {
                     branchCopied = false
                 }
             } label: {
-                tile(Copy.phoneInfoBranch()) {
-                    HStack(spacing: Tokens.Space.s6) {
-                        Text(branchCopied ? Copy.pieceCopied() : branch).lineLimit(1).truncationMode(.middle)
-                        Image(systemName: branchCopied ? "checkmark" : "doc.on.doc").scaledFont(12).foregroundStyle(.secondary)
-                    }
+                HStack(spacing: Tokens.Space.s6) {
+                    Text(branchCopied ? Copy.pieceCopied() : branch).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: Tokens.Space.s6)
+                    Image(systemName: branchCopied ? "checkmark" : "doc.on.doc").scaledFont(13).foregroundStyle(.secondary)
                 }
+                .frame(minHeight: 46).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         } else {
-            tile(Copy.phoneInfoBranch()) { Text("–").foregroundStyle(.tertiary) }
+            Text("–").foregroundStyle(.tertiary).frame(minHeight: 46)
         }
     }
 
-    private var contextTile: some View {
+    /// The context on the Usage page's bar: the number and its percent above it.
+    private var contextBlock: some View {
         let use = contextUse(model.rows)
-        return tile(Copy.phoneInfoContext()) {
-            VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                Text(use?.text() ?? "–").lineLimit(1).foregroundStyle(use == nil ? .tertiary : .primary)
-                if let share = use?.share {
-                    ProgressView(value: share).tint(Color.accentColor).scaleEffect(y: 0.6)
+        return VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+            HStack {
+                Text(Copy.phoneInfoContext())
+                Spacer(minLength: Tokens.Space.s8)
+                if let use {
+                    Text(use.text()).foregroundStyle(.secondary)
+                    if let share = use.share { QuotaPercent(used: share) }
+                } else {
+                    Text("–").foregroundStyle(.tertiary)
                 }
             }
+            .scaledFont(16)
+            if let share = use?.share { QuotaBar(solid: share, hatched: 0) }
         }
-    }
-
-    private func tile<Content: View>(_ label: String, @ViewBuilder _ value: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s4) {
-            Text(label).scaledFont(12).foregroundStyle(.secondary)
-            value().scaledFont(15, weight: .semibold)
-        }
-        .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
-        .padding(Tokens.Space.s12)
+        .padding(Tokens.Space.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.themeRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
         .accessibilityElement(children: .combine)
+    }
+
+    private func newSession(_ row: SessionRow) -> some View {
+        Button { starting = NewOnBranch(host: row.host, base: row.base, branch: row.branch) } label: {
+            Label(newSessionTitle(row), systemImage: row.branch == nil ? "plus" : "arrow.triangle.branch")
+                .scaledFont(17).lineLimit(1).truncationMode(.middle)
+                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).padding(.horizontal, Tokens.Space.s16).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(Color.themeRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
     }
 
     private func stateColor(_ row: SessionRow) -> Color {

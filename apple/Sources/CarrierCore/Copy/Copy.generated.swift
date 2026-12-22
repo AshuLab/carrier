@@ -20041,10 +20041,6 @@ public enum Copy {
         String(localized: "phoneInfoBringBack", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneInfoDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneInfoDone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneStepMoreLines(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneStepMoreLines \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

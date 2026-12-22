@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone, chat: the `…` is what is done with the session in the list (Pin, Snooze, Send to sleep, Copy, Archive, Delete).
+  The title's card is what the session is: its name is a field you edit where it is, with a sparkle that writes a new one, then where it runs, the context on the Usage page's bar and New session on its branch. The card has a ✕ in place of Done.
 - Carrier for iPhone: the message box goes to two rows before the text wraps, so the words no longer split in two lines for a moment; with two rows the words are 16 pt from the box's edge at the left, the right and the top, and the round buttons 11 pt from its edge. The line under an answer has room above and below.
 - Carrier for iPhone: the line under an answer is the Mac's: Copy, the time, the model and the numbers of the turn.
 - Carrier for iPhone: the opening animation is the mark alone, with no name under it.

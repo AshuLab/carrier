@@ -5188,7 +5188,6 @@
   "phoneInfoBranch": "Branch",
   "phoneInfoContext": "Context",
   "phoneInfoBringBack": "Bring back now",
-  "phoneInfoDone": "Done",
   "phoneStepMoreLines": "{count, plural, one {# more line} other {# more lines}}",
   "phoneStepStopped": "Stopped before it ended",
   "phoneStepSeeAll": "See all · {count, plural, one {# more line} other {# more lines}}",

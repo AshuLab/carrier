@@ -5188,7 +5188,6 @@
   "phoneInfoBranch": "Rama",
   "phoneInfoContext": "Contexto",
   "phoneInfoBringBack": "Traer de vuelta ahora",
-  "phoneInfoDone": "Listo",
   "phoneStepMoreLines": "{count, plural, one {# línea más} other {# líneas más}}",
   "phoneStepStopped": "Se detuvo antes de terminar",
   "phoneStepSeeAll": "Ver todo · {count, plural, one {# línea más} other {# líneas más}}",

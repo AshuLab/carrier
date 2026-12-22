@@ -47917,23 +47917,6 @@
         }
       }
     },
-    "phoneInfoDone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo"
-          }
-        }
-      }
-    },
     "phoneInfoIdle %@": {
       "extractionState": "manual",
       "localizations": {

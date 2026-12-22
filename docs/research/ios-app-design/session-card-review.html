@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Carrier iPhone: the chat's menu and the title's card</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f7;color:#1d1d1f;font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;padding:30px 40px 80px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:0 0 10px}
+.lead{max-width:900px;color:#515154;margin:0 0 12px}
+.row{display:flex;gap:56px;align-items:flex-start;flex-wrap:wrap;padding:10px 6px}
+.scale{width:390px;height:844px;border-radius:54px;overflow:hidden;box-shadow:0 0 0 7px #c9c9d1,0 14px 40px rgba(0,0,0,.16);position:relative;margin:7px}
+.phone{position:absolute;inset:0;--bg:#0b0b0e;--card:#1d1d21;--line:rgba(255,255,255,.14);--text:#fff;--dim:#8e8e93;--acc:#f7e547;background:var(--bg);color:var(--text)}
+.cap{font-weight:700;margin:0 0 4px;font-size:15px}
+.sb{position:absolute;left:0;right:0;top:0;height:54px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:16px;font-weight:600}
+.bar{position:absolute;left:0;right:0;top:54px;height:62px;display:flex;align-items:center;gap:10px;padding:0 14px}
+.round{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 .5px var(--line);display:grid;place-items:center;flex:none;cursor:pointer}
+.ttl{flex:1;min-width:0;cursor:pointer}.ttl b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttl span{font-size:12px;color:var(--dim);white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.chat{position:absolute;left:16px;right:16px;top:130px;bottom:90px;overflow:hidden;font-size:16px;color:#d8d8dc}
+.chat p{margin:0 0 14px}.me{margin-left:auto;width:fit-content;max-width:80%;background:rgba(247,229,71,.22);padding:8px 14px;border-radius:18px}
+.box{position:absolute;left:12px;right:12px;bottom:24px;background:var(--card);border-radius:26px;padding:14px 18px;color:var(--dim)}
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none}.veil.on{display:block}
+.menu{position:absolute;right:12px;top:116px;width:262px;background:#2b2b30;border-radius:22px;padding:6px 0;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}.menu.on{display:block}
+.mi{display:flex;align-items:center;gap:14px;padding:11px 18px;font-size:17px}.mi i{width:22px;text-align:center;color:var(--acc);font-style:normal}.mi em{margin-left:auto;font-style:normal;color:var(--dim)}.mi.red,.mi.red i{color:#ff6961}
+.sep{height:1px;background:var(--line);margin:5px 18px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#141417;border-radius:34px 34px 0 0;padding:10px 18px 28px;transform:translateY(105%);transition:transform .28s}.sheet.on{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:#555;margin:0 auto 14px}
+.sh{display:flex;align-items:center;gap:10px}.sh b{flex:1;font-size:21px;line-height:1.2}.done{color:var(--acc);font-weight:600;font-size:17px;cursor:pointer}
+.pen{color:var(--dim);width:40px;text-align:center}
+.state{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px;margin:6px 0 14px}.dot{width:9px;height:9px;border-radius:50%;background:#8e8e93;display:inline-block}.dot.g{background:#30d158}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border-radius:20px;padding:12px 14px}.tile small{display:block;color:var(--dim);font-size:12px}.tile b{display:block;font-size:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile.big{min-height:112px}
+.bartrack{height:5px;border-radius:3px;background:#3a3a3f;margin-top:8px;overflow:hidden}.bartrack i{display:block;height:100%;width:18%;background:#4a90e2}
+.list{background:var(--card);border-radius:22px;overflow:hidden;margin-top:12px}
+.li{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 16px;font-size:17px;position:relative}.li+.li::before{content:"";position:absolute;left:52px;right:0;top:0;border-top:.5px solid var(--line)}
+.li i{width:22px;text-align:center;color:var(--acc);font-style:normal}.li em{margin-left:auto;font-style:normal;color:var(--dim)}
+.hd{margin:16px 6px 6px;font-size:13px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.3px}
+.dl{background:var(--card);border-radius:22px;overflow:hidden}
+.dr{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;font-size:16px;position:relative}.dr+.dr::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--line)}.dr span{color:var(--dim);width:76px;flex:none;font-size:15px}.dr b{font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:15px;color:#d0d0d4;cursor:pointer;flex:none}
+.top2{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.ed{background:var(--card);border-radius:22px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:8px;border:1.5px solid transparent}.ed:focus-within{border-color:var(--acc)}
+.ed textarea{flex:1;background:none;border:0;outline:0;resize:none;color:var(--text);font:600 21px/1.25 -apple-system,sans-serif;padding:10px 0;height:56px}
+.ed .gen{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--acc);font-size:19px;cursor:pointer;flex:none;background:rgba(247,229,71,.12)}
+.cx{background:var(--card);border-radius:22px;padding:12px 16px 14px;margin-top:12px}.cx div{display:flex;justify-content:space-between;font-size:16px}.cx span{color:var(--dim)}
+.qb{height:8px;border-radius:4px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);margin-top:10px;overflow:hidden}.qb i{display:block;height:100%;width:18%;background:linear-gradient(90deg,rgba(247,229,71,.8),#f7e547)}
+.side{flex:1;min-width:380px;max-width:560px}.side li{margin-bottom:8px}
+.ctl button{font:600 13px -apple-system,sans-serif;border:0;border-radius:99px;padding:7px 14px;background:#e3e3e8;cursor:pointer}
+</style></head><body>
+<h1>The chat's menu and the title's card</h1>
+<p class="lead">Tap the title for its card and the <b>…</b> for its menu, on both phones. Sample data.</p>
+<div class="row">
+  <div><p class="cap">Now</p><div class="scale"><div class="phone" id="now"></div></div></div>
+  <div><p class="cap">Proposed</p><div class="scale"><div class="phone" id="new"></div></div></div>
+  <div class="side">
+    <h2>One rule for the two</h2>
+    <ul>
+      <li><b>The …</b> is what you do with the session in your list: Pin, Snooze, Send to sleep, Archive, Delete. Five rows, so it no longer scrolls.</li>
+      <li><b>The title</b> is what the session is, and what you make from it: its name, where it runs, its branch, a New session from it and the Copy of its path, branch and id.</li>
+    </ul>
+    <h2>The card, second pass</h2>
+    <ul>
+      <li><b>No Done.</b> A sheet closes by pulling it down, and the round ✕ at the top right (the same round button as the bar's) is there for who looks for a button.</li>
+      <li><b>The name is the field.</b> No pencil and no alert: tap the name and edit it where it is (Return saves), and the ✦ at its right writes a new title. Rename and Regenerate become one place.</li>
+      <li><b>The state is a line at the top left</b>, level with the ✕, so the title is the first big thing.</li>
+      <li><b>The context uses the Usage page's own bar</b> (<code>QuotaBar</code>: the accent in a gradient, orange from 90 %), with its number and percent on the line above.</li>
+      <li>Host, Project and Branch are one grouped list of rows of 46 pt; Branch copies on a tap.</li>
+    </ul>
+    <h2>To decide</h2>
+    <ul>
+      <li>New session on branch and Copy: they are about this session and not about your list, so they are in the card. If you use them from the …, they stay in both.</li>
+    </ul>
+  </div>
+</div>
+<script>
+const chat=`<div class="chat"><p>El iPhone está bloqueado y Xcode no pudo instalar. Desbloquealo y dejalo con la pantalla prendida.</p><p class="me">Ya está el teléfono disponible</p><p>Instalé la versión nueva en tu iPhone y la abrí. Tiene el merge con main y el arreglo del search.</p></div><div class="box">Message</div>`;
+const hdr=(t,p)=>`<div class="sb"><span>9:48</span><span>●●● 88</span></div><div class="bar"><div class="round">‹</div><div class="ttl" data-t><b>${t}</b><span>${p}</span></div><div class="round" data-m>···</div></div>`;
+const T="Controles de la vista Session",P="carrier · carrier/hardened-observer-hatchery";
+const menuNow=`<div class="mi"><i>⌖</i>Pin</div><div class="mi"><i>◷</i>Snooze<em>›</em></div><div class="mi"><i>☾</i>Send to sleep</div><div class="sep"></div><div class="mi"><i>✎</i>Rename…</div><div class="mi"><i>✦</i>Regenerate title</div><div class="sep"></div><div class="mi"><i>⑂</i>New session on carrier/hardened-observer-hatchery</div><div class="mi"><i>❐</i>Copy<em>›</em></div><div class="sep"></div><div class="mi"><i>▭</i>Archive</div><div class="mi red"><i>🗑</i>Delete…</div>`;
+const menuNew=`<div class="mi"><i>⌖</i>Pin</div><div class="mi"><i>◷</i>Snooze<em>›</em></div><div class="mi"><i>☾</i>Send to sleep</div><div class="sep"></div><div class="mi"><i>▭</i>Archive</div><div class="mi red"><i>🗑</i>Delete…</div>`;
+const sheetNow=`<div class="grab"></div><div class="sh"><b>${T}</b><span class="pen">✎</span><span class="done" data-x>Done</span></div><div class="state"><span class="dot"></span>Idle · answered 11:03 PM</div><div class="tiles"><div class="tile big"><small>Remote Host</small><b>● m2-max-mac-stu…</b></div><div class="tile big"><small>Project</small><b>carrier</b></div><div class="tile big"><small>Branch</small><b>carrier/…hatchery ❐</b></div><div class="tile big"><small>Context</small><b>185,5K of 1M</b><div class="bartrack"><i></i></div></div></div>`;
+const sheetNew=`<div class="grab"></div><div class="top2"><div class="state" style="margin:0"><span class="dot"></span>Idle · answered 11:03 PM</div><span class="x" data-x aria-label="Close">✕</span></div>
+<div class="ed"><textarea spellcheck="false">${T}</textarea><span class="gen" title="Regenerate title">✦</span></div>
+<div class="dl" style="margin-top:12px"><div class="dr"><span>Host</span><b><i class="dot g"></i>&nbsp; m2-max-mac-studio</b></div><div class="dr"><span>Project</span><b>carrier</b></div><div class="dr"><span>Branch</span><b>carrier/hardened-observer-hatchery</b><em style="color:var(--dim);font-style:normal">❐</em></div></div>
+<div class="cx"><div><b style="font-weight:500">Context</b><span>185,5K of 1M · 18%</span></div><div class="qb"><i></i></div></div>
+<div class="list"><div class="li"><i>⑂</i>New session on this branch</div><div class="li"><i>❐</i>Copy<em>path · branch · id ›</em></div></div>`;
+function phone(id,menu,sheet){const el=document.getElementById(id);el.innerHTML=hdr(T,P)+chat+`<div class="veil"></div><div class="menu">${menu}</div><div class="sheet">${sheet}</div>`;
+ const v=el.querySelector('.veil'),m=el.querySelector('.menu'),s=el.querySelector('.sheet');
+ const close=()=>{v.classList.remove('on');m.classList.remove('on');s.classList.remove('on')};
+ el.querySelector('[data-m]').onclick=()=>{close();v.classList.add('on');m.classList.add('on')};
+ el.querySelector('[data-t]').onclick=()=>{close();v.classList.add('on');s.classList.add('on')};
+ v.onclick=close;el.querySelector('[data-x]').onclick=close}
+phone('now',menuNow,sheetNow);phone('new',menuNew,sheetNew);
+</script></body></html>

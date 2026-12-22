@@ -20,6 +20,7 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case suggestionList = "SuggestionList"
     case approvalCard = "ApprovalCardView"
     case queuedMessageBar = "QueuedMessageBar"
+    case attachmentRow = "AttachmentRow"
 
     var id: Self { self }
     var name: String { rawValue }
@@ -46,6 +47,7 @@ struct ComponentVariants: View {
             case .suggestionList: ComponentSuggestionListVariants()
             case .approvalCard: ComponentApprovalCardVariants()
             case .queuedMessageBar: ComponentQueuedMessageBarVariants()
+            case .attachmentRow: ComponentAttachmentRowVariants()
             }
         }
     }

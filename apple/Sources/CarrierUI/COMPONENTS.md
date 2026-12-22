@@ -28,6 +28,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `MessageFooter` | The line under every message of the chat: Copy, Reply and Fork, the time, the model's chip and the turn's numbers, in view whole or not at all (on the iPhone always in view, and it is also the line that closes a turn) | A line of a card (`FoldCard`) |
 | `SuggestionList` | What `/` or `@` leads to, floating over the message box ([page](../../../docs/components/suggestion-list.md)) | A menu of a button or a select (`SelectMenu`), the command palette |
 | `QueuedMessageBar` | The message held while the agent works, one line in the Message box dock ([page](../../../docs/components/queued-message-bar.md)) | A notice or a problem (`AlertView`) |
+| `AttachmentRow` | The files that go with a message, one row that scrolls sideways ([page](../../../docs/components/attachment-row.md)) | Chips that wrap (`FlowLayout`: the files of a message already sent) |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 

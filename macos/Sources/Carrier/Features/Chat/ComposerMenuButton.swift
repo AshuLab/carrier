@@ -35,7 +35,7 @@ struct ComposerMenuButton: View {
             .buttonStyle(.plain)
             // the panel hangs from a point at the pill's left, not from the pill: the pill grows and shrinks with the model it names
             .background(alignment: .leading) {
-                Color.clear.frame(width: 1, height: 28).padding(.leading, Tokens.Space.s20).popover(isPresented: $open, arrowEdge: .top) { panel }
+                Color.clear.frame(width: 1, height: CarrierButtonStyle.Size.large.height).padding(.leading, Tokens.Space.s20).popover(isPresented: $open, arrowEdge: .top) { panel }
             }
             .help(Copy.chatComposerHelp()).accessibilityLabel(Copy.chatComposerHelp())
             .accessibilityValue([agent, menu.pillModel, menu.pillReasoning, menu.accessFlag].compactMap { $0 }.joined(separator: ", "))
@@ -58,7 +58,7 @@ struct ComposerMenuButton: View {
             }
             Glyph(.chevronDown, size: 9).foregroundStyle(.secondary)
         }
-        .font(.callout).padding(.horizontal, Tokens.Space.s10).frame(height: 28)
+        .font(.callout).padding(.horizontal, Tokens.Space.s10).frame(height: CarrierButtonStyle.Size.large.height)
         .glassSurface(.regular.interactive(), flat: Color.primary.opacity(0.08), in: Capsule())
         .contentShape(Capsule())
     }

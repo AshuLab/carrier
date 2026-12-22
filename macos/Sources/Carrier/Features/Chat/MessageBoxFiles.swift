@@ -1,3 +1,4 @@
+import AppKit
 import CarrierCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -55,6 +56,13 @@ extension MessageBox {
         }
         focus.wrappedValue = true
         return true
+    }
+
+    func chooseFiles() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        if panel.runModal() == .OK { _ = attach(panel.urls) }
     }
 
     func discard(_ file: AttachedFile) {

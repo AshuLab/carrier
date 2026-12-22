@@ -11,6 +11,7 @@ public struct IconButton: View {
         case mini
         /// 30 pt round with a 16 pt icon: the window's header.
         case large
+        case control
         /// A wide 28 pt one with a 12 pt icon, on a glass strip the caller draws.
         case bar
         /// A wide one as tall as the toolbar's own buttons.
@@ -77,7 +78,7 @@ public struct IconButton: View {
                     .fingerSquare()
             }
             .buttonStyle(.carrier(.bare, corners: .capsule))
-        case .row, .large:
+        case .row, .large, .control:
             if filled {
                 Button(action: action) {
                     Glyph(icon, size: 12).foregroundStyle(pressed ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
@@ -85,9 +86,9 @@ public struct IconButton: View {
                 }
                 .buttonStyle(.carrier(.secondary, size: .regular, iconOnly: true, selected: pressed))
             } else {
-                let side: CGFloat = size == .large ? 30 : Self.side
-                Button(action: action) { Glyph(icon, size: size == .large ? 16 : 14).frame(width: side, height: side).contentShape(Rectangle()) }
-                    .buttonStyle(.carrier(.bare, selected: pressed, corners: size == .large || round ? .capsule : .rounded))
+                let side: CGFloat = size == .control ? CarrierButtonStyle.Size.large.height : size == .large ? 30 : Self.side
+                Button(action: action) { Glyph(icon, size: size == .row ? 14 : 16).frame(width: side, height: side).contentShape(Rectangle()) }
+                    .buttonStyle(.carrier(.bare, selected: pressed, corners: size == .row && round == false ? .rounded : .capsule))
             }
         case .bar, .toolbar:
             let bar = size == .bar

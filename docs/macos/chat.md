@@ -74,7 +74,7 @@ No other message has it, and neither does a turn without the mark; it is there o
 The host marks no turn of a child session.
 It holds a turn's end back while it takes the snapshot, so a session can read as idle a moment before the button appears.
 Choosing it asks for `fork` with the id of that `turn_end` and opens the new session (`ConversationModel.fork(at:)`); the source stays as it was.
-A refusal is said in the host's words under the message box, or under the notice of an archived session, which can be forked too.
+A refusal is said in the host's words in the Message box dock ([`DockNotice`](../components/dock-notice.md)), or under the notice of an archived session, which can be forked too.
 The new session shows the preparation group at the top of its conversation (there is no first message to stand under) with the fork's own steps (the worktree, the files restored, the project's actions, the agent) and Try again like any preparation, with no message to send; its Cancel deletes the session and the window goes to a new one, as there is no draft to go back to.
 The first line of a fork is the host's notice that names the source and the turn, and says when the files are not rewound; a fork that went by handoff or left a file out says that too (how each is drawn is with the other notices, above).
 The messages the fork copied from its source are not drawn: the host does not send them.
@@ -157,8 +157,8 @@ The link of a provider run opens the run (a child session, which the list leaves
 Nothing can be typed to a run, but an approval it waits for is the card above that note, answered as in any session.
 The window's header names the run by its task (the title of its summary, "Run" with none) with the title of the session that started it under it, and offers no Archive or Rename (`WindowShell.run`, `runHeader`).
 Nothing the person does sends to a run: Try again and Continue are not offered, and the Stop shortcut (menu, palette) does nothing on one, since the agent that started it stops it with `provider_run_stop` (`ConversationModel.takesMessages`).
-The box draws nothing until the first reply says whether this is a run, so the message box never flashes before the note; a refusal of an approval's answer shows above the note.
-The run's `ConversationBox` has no notices or composer (and the dock shows no queued message), and an archived run is still the read-only one, never the "Resume" notice.
+The box draws nothing until the first reply says whether this is a run, so the message box never flashes before the note; a refusal of an approval's answer shows in the dock.
+The run's `ConversationBox` has no composer (and the dock shows no queued message and no notice of the session's state), and an archived run is still the read-only one, never the "Resume" notice.
 Tested in `ChatConversationTests` (`aProviderRunKnowsItsParentAndAnyOtherSessionHasNone`, `aProviderRunTakesNothingFromThePerson`) and `SessionRowsTests` (the header) and `FixtureServerTests`; under `--fixture` the session "Hand-overs, one card each" opens a created session ("Move the sync worker to the new queue...", with its box) and three runs: done ("Review the diff..."), waiting for an approval ("Apply the migration to a scratch database...") and done on another account ("Run the tests of the chat...").
 A message another session sent here says so over its bubble ("Sent from …").
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).

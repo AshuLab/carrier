@@ -42,8 +42,6 @@ struct ConversationBox: View {
             // whether it is a provider run is known from the first reply: until then neither the message box nor the note is drawn (the feed waits for it too)
             if model.loaded {
                 if let parent = model.parentId {
-                    // a provider run takes nothing from the person but the answer to what it asks, which is the card above; a refusal of that answer is said here
-                    refusals
                     ReadOnlyNote(words: Copy.chatRunReadOnly(), backToChat: { backToParent(parent) }, backTitle: Copy.chatSubagentBackToChat())
                 } else {
                     composer
@@ -54,10 +52,8 @@ struct ConversationBox: View {
         .animation(.smooth(duration: 0.25), value: model.quote)
         // a reply puts the caret in the box, ready to write what goes with the quote
         .onChange(of: model.quote) { _, quote in if quote != nil { boxFocused = true } }
-        .animation(.smooth(duration: 0.25), value: model.asleep)
         .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
-        // the window asks the box for its smallest size with no width at all, and a notice that wraps would answer with a word a line:
-        // taller than the window (a closed session's notice made it ask for 450 points more than it had)
+        // the window asks the box for its smallest size with no width at all, and a card that wraps would answer with a word a line, taller than the window
         .frame(minWidth: 320)
         .padding(.horizontal, Tokens.Space.s40).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
@@ -67,8 +63,6 @@ struct ConversationBox: View {
     }
 
     @ViewBuilder private var composer: some View {
-        if model.folderGone { FolderGoneNotice().transition(.opacity) }
-        else if model.asleep { ClosedSessionNotice(chosen: model.wakeOptions.isEmpty == false).transition(.opacity) }
         MessageBox(
             text: $model.draft, attachments: $model.files, placeholder: model.quote == nil ? Copy.chatComposerPlaceholder() : Copy.chatReplyPlaceholder(), minLines: 2,
             canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
@@ -94,19 +88,6 @@ struct ConversationBox: View {
                 emptyNote: model.pendingAgent.map { Copy.chatComposerTakingOver(agent: $0) } ?? (model.asleep ? Copy.chatComposerAsleep() : Copy.chatComposerReading()),
                 busy: model.busy, chooseAgent: { name in model.chooseAgent(name) }, choose: { option, value in Task { await model.setOption(option, value) } }
             )
-        }
-        if let refusal = model.optionRefusal { ProblemNotice(text: refusal) }
-        refusals
-    }
-
-    /// What the host refused of the last thing asked: the failed message with its Try again, or the refusal in words (a failed answer to an approval too).
-    @ViewBuilder private var refusals: some View {
-        if let refusal = model.refusal {
-            if model.refusedText == nil {
-                ProblemNotice(text: refusal.shown())
-            } else {
-                FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent, host: model.key.host), reason: refusal), agent: model.agent, host: model.key.host, copyDetails: false, retry: { Task { await model.retry() } })
-            }
         }
     }
 }

@@ -37,7 +37,8 @@ The caller makes the line (`messagePreview`) and passes `sendNow: nil` when send
 ## The Message box dock
 
 The dock is where this bar floats: `ConversationDock` on the Mac and `ChatDock` on the iPhone, a column as wide as the box, over the conversation.
-Its pieces are listed from top to bottom: the queued message, then the notices, then the waiting approval, which is the closest to the box.
-Today it holds the queued message; the notices and the approval are still in the flow under it.
+Its pieces are listed from top to bottom: the queued message, then the notices ([`DockNotice`](dock-notice.md)), then the waiting approval, which is the closest to the box.
+Today it holds the queued message and the notices; the approval is still in the flow under it.
+The note of a provider run, the notice of an archived session and the notes of New session stay where they are.
 A message that is only held does not take the feed to its end.
 The conversation gets the dock's height as room at its end and is not scrolled when something appears there (`docs/research/room-at-the-end-of-the-conversation.md`).

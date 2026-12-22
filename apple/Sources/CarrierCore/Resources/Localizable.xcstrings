@@ -5077,6 +5077,23 @@
         }
       }
     },
+    "chatApprovalPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve this plan?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Apruebas este plan?"
+          }
+        }
+      }
+    },
     "chatApprovalTheTool": {
       "extractionState": "manual",
       "localizations": {
@@ -9589,6 +9606,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elige una"
+          }
+        }
+      }
+    },
+    "chatQuestionCount %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld"
           }
         }
       }

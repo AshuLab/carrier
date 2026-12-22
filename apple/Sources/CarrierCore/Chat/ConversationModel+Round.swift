@@ -72,6 +72,7 @@ extension ConversationModel {
             changed = changed || reply.pending != pending
             pending = reply.pending
             assign(\.answerDrafts, answerDrafts.filter { pending.contains($0.key) })
+            assign(\.answeringApprovals, answeringApprovals.filter { pending.contains($0) })
             assign(\.preparation, reply.preparation)
             restoring = reply.preparation == .running && reply.state != .preparing
             progress = reply.progress

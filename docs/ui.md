@@ -68,7 +68,7 @@ A space token is named by its value (`s8` is 8) so that two areas that add the s
 - `card` (12): a card and the group of a sheet.
 - `roomy` (14): the corner of the conversation's surface, which has no step next to it to share.
 - `panel` (16): the cards of the starting and running windows, and the icon tiles of the stopped window.
-- `sheet` (18): the approval card of the conversation, drawn at that corner.
+- `sheet` (18): the approval card on the iPhone (the Mac's is `panel`).
 
 **Space** (padding and `spacing:`)
 

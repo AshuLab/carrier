@@ -1,111 +1,102 @@
 import CarrierCore
 import SwiftUI
 
-/// An approval waiting for the person, over the message box in glass tinted with the attention orange: the question, the tool's argument
-/// (drawn by the caller: the Mac's code block, the iPhone's own) and one numbered line per choice the provider listed, in its order. The first is the one to press (it wears the accent),
-/// a choice that does not allow turns red under the pointer, and ⌥1, ⌥2… answer from the keyboard (a plain digit would be a character
-/// of the message being written). With more than one waiting, the others come after this one is answered.
-/// A plan is this same card with its text as the argument.
 public struct ApprovalCardView<Argument: View>: View {
-    @Environment(\.pieceTheme) private var theme
     @Environment(\.alertSurface) private var surface
-    let card: ApprovalCard
-    /// How many more approvals wait behind this one.
-    let behind: Int
-    let answer: (String, String) -> Void
-    let argument: (String) -> Argument
-    @State private var hovered: String?
-    /// The height the tool's argument wants, to cap it (and scroll) when it would push the message box out of a short window.
-    @State private var argHeight: CGFloat = 0
     @Environment(\.conversationHeight) private var paneHeight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let card: ApprovalCard
+    let behind: Int
+    let answering: Bool
+    let answer: (String, String, [String: String]?) -> Void
+    let argument: (String) -> Argument
+    @Binding private var draft: ApprovalAnswer
+    @State private var middleHeight: CGFloat = 0
 
-    public init(card: ApprovalCard, behind: Int, answer: @escaping (String, String) -> Void, @ViewBuilder argument: @escaping (String) -> Argument) {
+    public init(
+        card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answering: Bool,
+        answer: @escaping (String, String, [String: String]?) -> Void, @ViewBuilder argument: @escaping (String) -> Argument
+    ) {
         self.card = card
         self.behind = behind
+        _draft = draft
+        self.answering = answering
         self.answer = answer
         self.argument = argument
     }
 
+    private var question: ChatQuestion? { card.questions.isEmpty ? nil : card.questions[card.step(of: draft)] }
+    private var waiting: String? { behind > 0 ? Copy.chatApprovalMoreWaiting(count: behind) : nil }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-            HStack(spacing: Tokens.Space.s10) {
-                Glyph(.exclamation, size: 12, bold: true).foregroundStyle(.white)
-                    .frame(width: 26, height: 26).background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.attention))
-                Text(card.question).scaledFont(14, weight: .semibold)
-                Spacer(minLength: 0)
-                Text(behind > 0 ? Copy.chatApprovalMoreWaiting(count: behind) : Copy.sessionWaitingForYou()).scaledFont(11).foregroundStyle(.secondary)
+            head
+            if card.arg != nil || question != nil {
+                ScrollView {
+                    Group {
+                        if let question {
+                            ApprovalOptions(card: card, question: question, draft: $draft, forward: forward)
+                        } else if let arg = card.arg {
+                            argument(arg)
+                        }
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { middleHeight = $0 }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: middleHeight > 0 ? min(middleHeight, cardRoom(in: paneHeight)) : nil)
             }
-            if let arg = card.arg {
-                ScrollView { argument(arg).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { argHeight = $0 } }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(height: argHeight > 0 ? min(argHeight, cardRoom(in: paneHeight)) : nil)
-            }
-            VStack(spacing: Tokens.Space.s2) {
-                ForEach(Array(card.choices.enumerated()), id: \.element.id) { index, choice in row(index, choice) }
-            }
+            ApprovalActions(card: card, draft: draft, answer: { answer(card.approvalId, $0, nil) }, back: { move { card.back(&$0) } }, forward: forward)
         }
-        .padding(Tokens.Space.s14)
+        .padding(Tokens.Space.s12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(ApprovalFace(surface: surface))
+        .disabled(answering)
+        .opacity(answering ? 0.6 : 1)
         .accessibilityElement(children: .contain)
+        .id(card.approvalId)
     }
 
-    private func row(_ index: Int, _ choice: ChatChoice) -> some View {
-        let first = index == 0
-        let line = Button { answer(card.approvalId, choice.id) } label: {
-            HStack(spacing: Tokens.Space.s10) {
-                badge(index, choice, first: first)
-                    .frame(width: 20, height: 20)
-                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous).fill(first ? theme.accent : Color.secondary.opacity(0.18)))
-                Text(choice.label).scaledFont(13, weight: .medium).foregroundStyle(choice.allow ? Color.primary : Color.red)
-                Spacer(minLength: 0)
-                #if os(macOS) // macOS only: the hint of the keyboard shortcut below
-                if index < 9 { Text("⌥\(index + 1)").scaledFont(11).foregroundStyle(.tertiary) }
-                #endif
+    private var head: some View {
+        HStack(spacing: Tokens.Space.s10) {
+            Glyph(question == nil ? .exclamation : .question, size: 12, bold: true).foregroundStyle(.white)
+                .frame(width: 26, height: 26).background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.attention))
+            VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                Text(question?.question ?? card.question).scaledFont(14, weight: .semibold).fixedSize(horizontal: false, vertical: true)
+                if let question {
+                    Text([question.header, question.multiSelect ? Copy.chatQuestionChooseAny() : Copy.chatQuestionChooseOne(), waiting].compactMap { $0 }.joined(separator: " · "))
+                        .scaledFont(11).foregroundStyle(.secondary)
+                }
             }
-            .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fingerTall()
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(fill(choice, first: first)))
-            .contentShape(Rectangle())
+            Spacer(minLength: 0)
+            if question == nil {
+                Text(waiting ?? Copy.sessionWaitingForYou()).scaledFont(11).foregroundStyle(.secondary)
+            } else {
+                Text(Copy.chatQuestionCount(step: card.step(of: draft) + 1, total: card.questions.count)).scaledFont(11).foregroundStyle(.secondary)
+                    .accessibilityLabel(Copy.chatQuestionProgress(step: card.step(of: draft) + 1, total: card.questions.count))
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(choice.label)
-        #if os(macOS) // macOS only: the pointer's hover, and ⌥1, ⌥2… from the keyboard
-        let hovering = line.onHover { hovered = $0 ? choice.id : (hovered == choice.id ? nil : hovered) }
-        return index < 9 ? AnyView(hovering.keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .option)) : AnyView(hovering)
-        #else
-        return line
-        #endif
     }
 
-    /// The Mac numbers the choices for its ⌥ shortcuts; the phone says what each does: a check allows, a cross does not.
-    @ViewBuilder private func badge(_ index: Int, _ choice: ChatChoice, first: Bool) -> some View {
-        let ink = first ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary)
-        #if os(macOS) // macOS only: the number is the shortcut's
-        Text("\(index + 1)").scaledFont(11, weight: .semibold, design: .monospaced).foregroundStyle(ink)
-        #else
-        Glyph(choice.allow ? .check : .close, size: 10, bold: true).foregroundStyle(ink)
-        #endif
+    private func forward() {
+        var answers: [String: String]?
+        move { answers = card.forward(&$0) }
+        if let answers { answer(card.approvalId, card.allowChoice, answers) }
     }
 
-    private func fill(_ choice: ChatChoice, first: Bool) -> Color {
-        if hovered == choice.id { return choice.allow ? Color.primary.opacity(0.1) : Color.red.opacity(0.16) }
-        return first ? Color.primary.opacity(0.06) : .clear
+    private func move(_ change: (inout ApprovalAnswer) -> Void) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { change(&draft) }
     }
 }
 
-/// The card's face: the glass of the conversation's cards (tinted with the attention color) where the alerts are glass, a flat tinted card where they are solid (the iPhone's).
 private struct ApprovalFace: ViewModifier {
     let surface: AlertSurface
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Tokens.Radius.sheet) }
 
     func body(content: Content) -> some View {
         switch surface {
         case .glass:
-            content.glassSurface(.regular.tint(Color.attention.opacity(0.16)), flat: Color.attention.opacity(0.14), in: shape)
+            content.glassSurface(.regular.tint(Color.attention.opacity(0.16)), flat: Color.attention.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
         case .solid:
+            let shape = RoundedRectangle(cornerRadius: Tokens.Radius.sheet)
             content
                 .background(shape.fill(Color.attention.opacity(0.12)))
                 .background(shape.fill(Color.primary.opacity(0.045)))

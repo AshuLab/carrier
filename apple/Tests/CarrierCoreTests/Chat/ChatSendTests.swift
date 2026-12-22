@@ -199,9 +199,12 @@ private let asked = ChatEvent(
     host.staleAnswers = true
     await chat.answer("p", choice: "allow")
     #expect(host.calls == ["answer p allow"] && pendingApprovals(chat.rows).count == 1 && chat.isAnswering("p"))
+    await chat.answer("p", choice: "deny")
+    #expect(host.calls == ["answer p allow"])
     // the host records it: the next round has no card, and nothing is waiting any more
     host.staleAnswers = false
-    await chat.answer("p", choice: "allow")
+    host.pending = []
+    await chat.poll()
     #expect(pendingApprovals(chat.rows).isEmpty && chat.isAnswering("p") == false)
     // a refused answer leaves the card answerable again
     let again = model(host)

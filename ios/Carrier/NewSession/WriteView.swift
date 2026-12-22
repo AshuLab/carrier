@@ -71,7 +71,11 @@ struct WriteView: View {
             send: { Task { if let id = await model.send() { sent(id, model.takeFirstMessage(of: id)) } } }
         ) {
             if let chip = model.branchChip {
-                BoxChip(title: chip.title, label: Copy.newSessionBranchOfFolder(), action: openBranch) { Glyph(.gitBranch, size: 13).foregroundStyle(.secondary) }
+                Button(action: openBranch) {
+                    ComposerChip([chip.title]) { Glyph(.gitBranch, size: 13).foregroundStyle(.secondary) }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Copy.newSessionBranchOfFolder()).accessibilityValue(chip.title)
             }
             agentChip
         }
@@ -79,9 +83,12 @@ struct WriteView: View {
 
     private var agentChip: some View {
         let tab = agentTabs(model.agents, offers: offers).first { $0.name == model.agent }
-        return BoxChip(title: model.agentChip.isEmpty ? "…" : model.agentChip.joined(separator: " · "), label: Copy.phoneAgentChip(), action: { choosingAgent = true }) {
-            if let tab { ProviderMark(name: tab.icon, size: 14) }
+        let title = model.agentChip.isEmpty ? "…" : model.agentChip.joined(separator: " · ")
+        return Button { choosingAgent = true } label: {
+            ComposerChip([title]) { if let tab { ProviderMark(name: tab.icon, size: 14) } }
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Copy.phoneAgentChip()).accessibilityValue(title)
     }
 
     // MARK: what is said before sending

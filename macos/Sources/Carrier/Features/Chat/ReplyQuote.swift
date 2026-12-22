@@ -5,54 +5,6 @@ import SwiftUI
 // Replying to a part of the conversation: a selection in the agent's text floats a pill (Reply, Copy, and ⋯ with a new session and another agent), the footer of a message has a
 // Reply button, and what was picked is one line in the message box that goes at the start of the message (`CarrierCore/Chat/QuotedReply.swift`).
 
-/// The quote in the message box: a bar in the accent and the words on one line, with a way to let go of it. It stands inside the box, above the chips and the text.
-struct QuoteLine: View {
-    @Environment(\.pieceTheme) private var theme
-    let text: String
-    let dismiss: () -> Void
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            Capsule().fill(theme.accent).frame(width: 3, height: 16)
-            Text(text.replacingOccurrences(of: "\n", with: " ")).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            IconButton(icon: .close, name: Copy.chatReplyDiscard(), size: .mini, action: dismiss).foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.chatReplyQuoted())
-    }
-}
-
-/// The quote of a message that was sent, inside its bubble over the words: the bar and up to two lines. A click on it goes to where the words were taken from and lights them up.
-struct QuoteInset: View {
-    @Environment(\.pieceTheme) private var theme
-    let text: String
-    let jump: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: jump) {
-            HStack(alignment: .top, spacing: Tokens.Space.s8) {
-                Capsule().fill(theme.accent).frame(width: 3)
-                Text(text).scaledFont(12).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s6)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(theme.accent.opacity(hovering ? 0.26 : 0.14)))
-            .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.tile))
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.12), value: hovering)
-        .pointerStyle(.link)
-        .help(Copy.chatReplyGoToQuote())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.chatReplyQuoted())
-        .accessibilityValue(text)
-        .accessibilityHint(Copy.chatReplyGoToQuote())
-    }
-}
-
 /// What a text view reports of its selection: the words and where its pill stands, in the content of the feed: `at.x`, and `at.y` of the line it sits over, or under when `below`.
 struct SelectedWords: Equatable {
     let text: String
@@ -118,7 +70,7 @@ struct ReplyPillLayer: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let selected = pill.words, actions.model != nil {
-                ReplyPillView(words: selected.text, done: { pill.hide() })
+                SelectionReplyPill(words: selected.text, done: { pill.hide() })
                     .onHover { pill.overPill = $0 }
                     .offset(x: max(0, selected.at.x - 6), y: selected.below ? selected.at.y + 6 : selected.at.y - 36)
                     .transition(.opacity)
@@ -149,42 +101,23 @@ struct ReplyableText: View {
     }
 }
 
-/// The pill: Reply, Copy and ⋯, which opens a session of its own with the words and asks another agent about them.
-struct ReplyPillView: View {
+/// What the Reply pill does with the selected words; ⋯ opens a session of its own with them and asks another agent about them.
+struct SelectionReplyPill: View {
     @Environment(\.feedActions) private var actions
     let words: String
     let done: () -> Void
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s2) {
-            word(Copy.chatReply(), icon: .reply) { actions.reply(words); done() }
-            Divider().frame(height: 14).padding(.horizontal, Tokens.Space.s2)
-            word(Copy.chatCopy(), icon: .copy) {
+        ReplyPillView(
+            reply: { actions.reply(words); done() },
+            copy: {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(words, forType: .string)
                 done()
             }
-            Divider().frame(height: 14)
-            NativeMenuButton(sections: menu) {
-                Glyph(.dots, size: 14).foregroundStyle(.primary).frame(width: 28, height: 26).contentShape(Capsule())
-            }
-            .buttonStyle(.carrier(.bare, corners: .capsule))
-            .help(Copy.chatReplyMore()).accessibilityLabel(Copy.chatReplyMore())
+        ) { label in
+            NativeMenuButton(sections: menu) { label }
         }
-        .padding(.horizontal, Tokens.Space.s3).padding(.vertical, Tokens.Space.s3)
-        // a solid base under the glass (`veil`) and a shadow, so the words read over the text and the selection behind it
-        .glassSurface(flat: Color.primary.opacity(0.07), veil: 0.92, in: Capsule())
-        .shadow(color: .black.opacity(0.28), radius: 10, y: 3)
-        .fixedSize()
-    }
-
-    private func word(_ title: String, icon: AppIcon, action: @escaping () -> Void) -> some View {
-        // the words keep their colour; the style only lights the fill under the pointer and takes it away when the pointer leaves
-        Button(action: action) {
-            Label(title, icon: icon).labelStyle(.titleAndIcon).scaledFont(12, weight: .medium).foregroundStyle(.primary)
-                .padding(.horizontal, Tokens.Space.s10).frame(height: 26).contentShape(Capsule())
-        }
-        .buttonStyle(.carrier(.bare, corners: .capsule))
     }
 
     /// A session of its own with these words, and each agent that can take them in this one.

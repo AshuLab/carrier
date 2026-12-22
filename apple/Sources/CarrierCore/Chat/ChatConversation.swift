@@ -79,9 +79,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// Called when a turn fails with a quota error (the Usage page's quotas are then out of date).
     @ObservationIgnored public var onQuotaError: (@MainActor () -> Void)?
     /// What is typed in the box; kept in `memory` as it changes, so it is still there when the person comes back to the session.
-    public var draft = "" {
-        didSet { if draft != oldValue { memory.saveDraft(key, draft) } }
-    }
+    public var draft = "" { didSet { if draft != oldValue { draftChanged() } } }
+    @ObservationIgnored var draftSyncTask: Task<Void, Never>?
+    @ObservationIgnored var hydratingDraft = false
+    @ObservationIgnored var draftDirty = false
     /// Whether a turn is open (the agent is answering) or the session waits for an approval: the host refuses a message then, so the box queues it and the
     /// send button is Stop. With only subagents running in the background the turn is closed and this is false (an older host does not say: it is `working`).
     public internal(set) var busy = false
@@ -317,13 +318,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         queued = kept.queued
     }
 
-    /// The host that owns this session. With that host gone (removed from the registry) the conversation sees a host that does not answer: nothing goes to another one.
-    func owner() throws -> SessionsHost {
-        guard let host = hosts(key) else { throw ControlError.closed }
-        return host
-    }
-
-    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked)) }
+    func owner() throws -> SessionsHost { guard let host = hosts(key) else { throw ControlError.closed }; return host }
 
     /// Reads until the task is cancelled or `sleep` throws. The host pushes (`liveEvents`): it is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
     /// Until the subscription holds (the first rounds, a host that dropped or did not answer) these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes:
@@ -331,6 +326,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public func run() async {
         running = true
         defer {
+            flushDraft()
             running = false
             following?.cancel()
             following = nil

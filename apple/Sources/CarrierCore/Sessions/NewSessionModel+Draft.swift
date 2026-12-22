@@ -112,6 +112,8 @@ extension NewSessionModel {
         quote = nil
         files = []
         pickedReferences = []
+        savedDraftId = nil
+        savedDraftHost = nil
     }
 
     /// The workspace chip's ✕: drops the workspace and what depends on it (branch, worktree choice and name).

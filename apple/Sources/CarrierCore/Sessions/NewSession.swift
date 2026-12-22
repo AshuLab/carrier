@@ -52,13 +52,27 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     @ObservationIgnored var defaults: SessionsDefaults { defaultsStore.defaults(host: hostId) }
     @ObservationIgnored var start: NewSessionStart { defaults.start }
     @ObservationIgnored var workIn: WorkIn { defaults.workIn }
-    public var text = ""
+    public var text = "" {
+        didSet {
+            if text != oldValue, hydratingDraft == false { scheduleDraftSync() }
+        }
+    }
+    /// The id and host of the server-stored New session draft currently being edited, nil for a fresh New session (ADR 0110).
+    public var savedDraftId: String?
+    public var savedDraftHost: String?
+    @ObservationIgnored var draftGeneration = 0
+    @ObservationIgnored var draftSyncTask: Task<Void, Never>?
+    @ObservationIgnored var hydratingDraft = false
     /// What the first message replies to (a selection of another session's conversation): a line in the box, sent as `> ` lines at the start of the message.
     public var quote: String?
     /// What was picked from the `@` list, which the first message may name.
     public var pickedReferences: [MessageReference] = []
     /// The files dropped on the box: kept, with the text, until the message is sent (see `reopen`, which keeps them).
-    public var files: [AttachedFile] = []
+    public var files: [AttachedFile] = [] {
+        didSet {
+            if files != oldValue, hydratingDraft == false { scheduleDraftSync() }
+        }
+    }
     /// Sends the files of the box to the draft's host as they are dropped.
     @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in self?.host }
     public internal(set) var sending = false

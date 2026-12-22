@@ -5,6 +5,42 @@ import type { StartState } from './snapshot.ts';
 
 export const sessionStates = ['working', 'waiting_approval', 'idle', 'preparing'] as const;
 
+export type DraftAttachment = {
+  id: string;
+  name: string;
+  path: string;
+  size: number;
+};
+
+export type DraftReference = {
+  kind: 'session' | 'agent';
+  sessionId?: string;
+  agent?: string;
+  label: string;
+};
+
+/** Unsent text, files and references kept on an existing session (ADR 0110). */
+export type SessionDraftData = {
+  text: string;
+  files?: DraftAttachment[];
+  references?: DraftReference[];
+  updatedAt: number; // ms since epoch
+};
+
+/** The workspace, branch and agent settings of an unsent New session draft (ADR 0110). */
+export type NewSessionDraftPlan = {
+  workspaceKind: 'folder' | 'repo' | 'newProject' | 'scratch' | 'none';
+  folder?: string;
+  repo?: string;
+  newProject?: string;
+  worktree?: boolean;
+  worktreeName?: string;
+  branch?: string;
+  startFrom?: 'local' | 'remote';
+  agent?: string;
+  options?: Record<string, string>;
+};
+
 /** `first_line`: the first line of the first message; `provider`: the title the agent's own provider gave; `generated`: the text generator's; `renamed`: the person's. */
 export const titleSources = ['first_line', 'provider', 'generated', 'renamed'] as const;
 
@@ -37,6 +73,7 @@ export const sessions = sqliteTable(
     pinned: integer({ mode: 'boolean' }).notNull().default(false), // the person's marks on the session, one set per server (ADR 0103)
     snoozedUntil: integer(), // ms since epoch: until when the person snoozed it; null when not snoozed
     seenAt: integer(), // ms since epoch: when the person last saw it; null when never
+    draft: text({ mode: 'json' }).$type<SessionDraftData>(), // unsent composer text/files/references kept on the host (ADR 0110)
     keptAt: integer(), // ms since epoch: when the clock's delete spared this archived session for unsaved work; null otherwise
     prRepo: text(), // `owner/name` of the pull request the session is linked to; the five below are null until one is found, and stay once it is
     prNumber: integer(),
@@ -139,4 +176,14 @@ export const projectSizes = sqliteTable('project_sizes', {
   bytes: integer().notNull(), // its main clone and its worktrees together
   parts: text({ mode: 'json' }).$type<Record<string, number>>().notNull(), // bytes of each folder measured, by path
   measuredAt: integer().notNull(), // ms since epoch
+});
+
+/** Unsent New session drafts kept on this host, listed in the sidebar's Drafts group and never expired by the clock (ADR 0110). */
+export const newSessionDrafts = sqliteTable('new_session_drafts', {
+  id: text().primaryKey(),
+  text: text().notNull().default(''),
+  files: text({ mode: 'json' }).$type<DraftAttachment[]>(),
+  references: text({ mode: 'json' }).$type<DraftReference[]>(),
+  plan: text({ mode: 'json' }).$type<NewSessionDraftPlan>().notNull(),
+  updatedAt: integer().notNull(), // ms since epoch
 });

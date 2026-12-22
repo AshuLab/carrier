@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Session drafts and New session drafts are now stored on each host's sessions service and synced across Mac and iPhone.
+  Unfocused sessions with unsent text or attachments show a Draft badge and one-line preview in the sidebar, and unsent New session drafts appear in a top Drafts group where they can be resumed or discarded with Undo.
 - Settings › Sessions has Your instructions: your own text, up to 2,000 characters, that every session of this Mac is told after what Carrier tells it, whatever the project. It applies the next time a session's agent starts.
 - An agent can create a session without being woken with its answer (`wake: false` in `session_create`), for a subject you move there.
 

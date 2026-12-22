@@ -48,6 +48,7 @@ struct SessionsRows: View {
     @State private var moves = 0
     /// Where each row is, for the one that is archived to fly from there (`SessionFlights`).
     @Environment(SessionFlights.self) private var flights: SessionFlights?
+    @Environment(PanelModel.self) private var panelModel: PanelModel?
 
     private func track(_ group: String, _ id: String) -> (Bool) -> Void {
         { inside in
@@ -154,6 +155,18 @@ struct SessionsRows: View {
         Task { await HostConnections.shared.connection(for: id)?.check() }
     }
 
+    /// The host-stored New session drafts, filtered by the sidebar's search query when open.
+    private var filteredNewDrafts: [NewSessionDraftRow] {
+        let all = AllSessions.shared.newDrafts
+        let q = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard q.isEmpty == false else { return all }
+        return all.filter {
+            $0.record.text.localizedCaseInsensitiveContains(q)
+                || $0.workspaceLabel().localizedCaseInsensitiveContains(q)
+                || ($0.branch?.localizedCaseInsensitiveContains(q) ?? false)
+        }
+    }
+
     /// The lines of the list in the order they are drawn: the Pinned group, then each host's header and groups (By host) or the groups of the sort.
     private func items(_ layout: SidebarSessions) -> [ListItem] {
         var items: [ListItem] = []
@@ -218,17 +231,33 @@ struct SessionsRows: View {
                 if SessionsHostStarter.shared.restartAdvised {
                     EmptyStateView(icon: .refresh, title: sessionsHostRestartNotice().title, line: sessionsHostRestartNotice().line, size: .compact)
                 }
+                let matchingDrafts = filteredNewDrafts
                 switch SidebarListState(shown: layout.shown, of: sessions.open, query: query ?? "") {
-                case .empty where SessionsHostStarter.shared.missing.isEmpty && sessions.open == 0:
+                case .empty where SessionsHostStarter.shared.missing.isEmpty && sessions.open == 0 && matchingDrafts.isEmpty:
                     let empty = EmptyState.noSessions
                     // the pill of the title bar's New session
                     EmptyStateView(state: empty, action: (Copy.sessionsNew(), newSession), actionIcon: .plus, actionStyle: .glass, size: .compact)
-                case .empty where sessions.open > 0 && filter.count > 0:
+                case .empty where sessions.open > 0 && filter.count > 0 && matchingDrafts.isEmpty:
                     // sessions that the filter leaves none of
                     let empty = EmptyState.noSessionsMatch
                     EmptyStateView(state: empty, action: (Copy.sessionsClearFilters(), { filter = SessionFilter() }), size: .compact)
-                case .noMatch(let typed): EmptyStateView.noResults(query: typed, clear: { query = "" })
-                case .rows, .empty: EmptyView()
+                case .noMatch(let typed) where matchingDrafts.isEmpty: EmptyStateView.noResults(query: typed, clear: { query = "" })
+                case .rows, .empty, .noMatch: EmptyView()
+                }
+                // New session drafts pinned at the top of Sessions regardless of sort order (ADR 0110)
+                if matchingDrafts.isEmpty == false {
+                    VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                        GroupHeader(title: Copy.chatDraftsTitle(), over: false, hover: { _ in }, add: nil)
+                        ForEach(matchingDrafts) { draft in
+                            let selected = selection == .newSession && panelModel?.newSession.savedDraftId == draft.record.id
+                            NewSessionDraftRowView(
+                                draft: draft,
+                                host: sessions.hosts.count > 1 ? sessions.hosts.first(where: { $0.id == draft.host && $0.isLocal == false }) : nil,
+                                delete: { panelModel?.discardNewDraft(draft) }
+                            )
+                            .selectableSidebarRow(selected: selected) { panelModel?.resumeNewDraft(draft) }
+                        }
+                    }
                 }
                 // one flat list, so a session that changes group (working to needs you, an answer to unread) or moves up as it gets newer keeps its
                 // identity and slides to its place, where nested lists would take it out of one group and put it into the other
@@ -259,7 +288,11 @@ struct SessionsRows: View {
                             .transition(reduceMotion ? .opacity : SessionListMotion.header)
                             .hostBox(boxes[item.id])
                         case .row(let row, let group, let pill, let showsWorkspace):
-                            SessionRowView(row: row, showsWorkspace: showsWorkspace, host: pill, hoverActions: true, roomy: true)
+                            SessionRowView(
+                                row: row, showsWorkspace: showsWorkspace, host: pill, hoverActions: true, roomy: true,
+                                focused: selection == .session(row.key),
+                                onDiscardDraft: { panelModel?.discardSessionDraft(row) }
+                            )
                                 .selectableSidebarRow(selected: selection == .session(row.key)) { selection = .session(row.key) }
                                 .background { RowCard(on: cards[row.key] != nil) }
                                 .onHover(perform: track(group, row.key.stored))

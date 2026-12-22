@@ -88,7 +88,7 @@ import SwiftUI
         }
         Task {
             await newSession.resumeDraft(row)
-            shell.selection = .newSession
+            if shell.selection != .newSession { shell.selection = .newSession }
         }
     }
 

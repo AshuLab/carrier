@@ -48,6 +48,8 @@ extension NewSessionModel {
     }
 
     func scheduleDraftSync() {
+        // Only auto-sync an already-saved draft while editing; a fresh New session enters the sidebar when focus leaves it.
+        guard savedDraftId != nil else { return }
         draftSyncTask?.cancel()
         draftSyncTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(500))

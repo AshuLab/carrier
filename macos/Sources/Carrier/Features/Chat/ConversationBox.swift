@@ -59,7 +59,7 @@ struct ConversationBox: View {
     @ViewBuilder private var composer: some View {
         MessageBox(
             text: $model.draft, attachments: $model.files, placeholder: model.quote == nil ? Copy.chatComposerPlaceholder() : Copy.chatReplyPlaceholder(), minLines: 2,
-            canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
+            canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, turn: model.sendTurn(whileWorking: whileWorking),
             focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, quote: $model.quote, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
             editQueued: { model.takeBackQueued() }, queued: model.queued != nil,
             approval: pendingApprovals(model.rows).isEmpty ? nil : .open, takeBackQueued: { model.editQueued() }, stopTurn: { Task { await model.escapeTurn() } },

@@ -1066,7 +1066,8 @@ Keep the sets few, since every new icon of the app has to be found in each.
 
 Every button wears `CarrierButtonStyle` ([components](../apple/Sources/CarrierUI/COMPONENTS.md#carrierbuttonstyle-and-carrierbuttongroup)).
 Built on it: `IconButton` (an icon with its name), `ToolbarPillButton` (a word on a glass pill of the toolbar) and `CheckButton` (Check again).
-These draw their own face on purpose, because what they draw is the control: `DictationButton`, `ContextUsageButton`, the key cap of `KeybindingsTab`, the theme tiles (`OnboardingThemeStrip`, `ThemeGallery`), `SelectButtonStyle`, `RestoreButton`, the header's counts (`BackgroundSegment`) and its Subagents and Processes capsule (`SessionHeaderCluster`).
+A message box's one button is `SendButton` ([its page](components/send-button.md)): never draw Send, Stop, Queue or Interrupt by hand.
+These draw their own face on purpose, because what they draw is the control: `SendButton`, `DictationButton`, `ContextUsageButton`, the key cap of `KeybindingsTab`, the theme tiles (`OnboardingThemeStrip`, `ThemeGallery`), `SelectButtonStyle`, `RestoreButton`, the header's counts (`BackgroundSegment`) and its Subagents and Processes capsule (`SessionHeaderCluster`).
 Here are only the rules of use.
 
 - One `.primary` per form or row, the rest `.secondary`; `.ghost` for the actions of a page header and the chevron.

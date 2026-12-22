@@ -4,7 +4,6 @@ import SwiftUI
 
 struct ConversationDock: View {
     let model: ConversationModel
-    @AppStorage(Preference.chatWhileWorking) private var whileWorking
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -16,7 +15,7 @@ struct ConversationDock: View {
                 if model.takesMessages, let queued = model.queued {
                     QueuedMessageBar(
                         text: messagePreview(queued), edit: { model.editQueued() },
-                        sendNow: whileWorking == .interrupt ? nil : { Task { await model.sendQueuedNow() } }, remove: { model.cancelQueued() }
+                        sendNow: { Task { await model.sendQueuedNow() } }, remove: { model.cancelQueued() }
                     )
                     .transition(appears)
                 }

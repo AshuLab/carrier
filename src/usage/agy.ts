@@ -12,7 +12,8 @@ export function protoFields(bytes: Uint8Array): Fields {
   let at = 0;
   const varint = (): number => {
     let value = 0;
-    for (let shift = 0; shift < 63; shift += 7) {
+    // ten bytes: what a negative int64 takes, and Antigravity writes some
+    for (let shift = 0; shift < 70; shift += 7) {
       const byte = bytes[at++];
       if (byte === undefined) throw new Error('truncated varint');
       value += (byte & 127) * 2 ** shift;

@@ -330,7 +330,9 @@ const bytes = (field: number, value: number[] | string) => {
   return [...varint(field * 8 + 2), ...varint(body.length), ...body];
 };
 const agyUsage = (o: { input?: number; output?: number; cached?: number; id?: string }) => [...num(2, o.input ?? 0), ...num(3, o.output ?? 0), ...num(5, o.cached ?? 0), ...(o.id ? bytes(11, o.id) : [])];
-const generation = (model: string, usage: number[], seconds = Math.floor((NOW - HOUR) / 1000)) => Buffer.from(bytes(1, [...bytes(19, model), ...bytes(4, usage), ...bytes(9, bytes(4, num(1, seconds)))]));
+// field 2 as int64 -1, ten bytes long, as real databases hold next to the time
+const minusOne = [0x10, ...Array<number>(9).fill(0xff), 0x01];
+const generation = (model: string, usage: number[], seconds = Math.floor((NOW - HOUR) / 1000)) => Buffer.from(bytes(1, [...bytes(19, model), ...bytes(4, usage), ...bytes(9, [...minusOne, ...bytes(4, num(1, seconds))])]));
 const step = (model: string, usage: number[]) => Buffer.from([...bytes(24, bytes(12, model)), ...bytes(9, usage), ...bytes(8, num(1, Math.floor((NOW - HOUR) / 1000)))]);
 
 function agyDb(file: string, generations: Buffer[], steps: Buffer[]) {

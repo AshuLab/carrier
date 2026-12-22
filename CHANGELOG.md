@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Carrier for iPhone: the message box goes to two rows before the text wraps, so the words no longer split in two lines for a moment; with two rows the words are 16 pt from the box's edge at the left, the right and the top, and the round buttons 11 pt from its edge. The line under an answer has room above and below.
 - Carrier for iPhone: the line under an answer is the Mac's: Copy, the time, the model and the numbers of the turn.
 - Carrier for iPhone: the opening animation is the mark alone, with no name under it.
 - Carrier for iPhone: a theme colors the whole app, not only its accent: the pages, the rows, the chat and the message box.

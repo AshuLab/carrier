@@ -256,11 +256,14 @@ private struct StreamingAnswer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             PhoneMarkdownView(text: streamed.text, key: "streaming", ended: false)
-            Text("\u{258D}").foregroundStyle(.secondary).frame(height: 24, alignment: .leading)
+            Text("\u{258D}").foregroundStyle(.secondary).frame(height: 24, alignment: .leading).padding(.vertical, footerAir)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+/// The room above and below the line under a message: on the Mac a pointer says where the line is, on a phone it would read as part of the text above and of the message below.
+private let footerAir = Tokens.Space.s8
 
 /// Under an answer: the Mac's line (`MessageFooter`), always in view because a phone has no pointer: Copy (as it was written, or as plain text from its menu), the time and what the turn says of itself.
 private struct AnswerFooter: View {
@@ -282,6 +285,7 @@ private struct AnswerFooter: View {
         ) {
             if let time { Text(Date(ms: time), format: .dateTime.hour().minute()).scaledFont(12).monospacedDigit().foregroundStyle(.secondary) }
         }
+        .padding(.vertical, footerAir)
     }
 
     private func copy(_ words: String) {
@@ -304,6 +308,7 @@ private struct TurnEndLine: View {
 
     var body: some View {
         MessageFooter(parts: .line, facts: summary.footer ?? MessageFooterFacts(summary), numbers: numbers, showsDuration: duration, agent: agent, host: host)
+            .padding(.vertical, footerAir)
     }
 }
 

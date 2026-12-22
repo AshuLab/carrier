@@ -24,8 +24,11 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
     @State private var expanded = false
     @State private var fieldHeight: CGFloat = 0
     @State private var lineHeight: CGFloat = 0
+    /// How wide the words are on one line, and how wide the one-row field is (read while the box is on one row): the box goes to two rows when the words stop fitting, before the narrow field shows them on two lines for a frame.
+    @State private var wordsWidth: CGFloat = 0
+    @State private var oneRowWidth: CGFloat = 0
 
-    private var wraps: Bool { lineHeight > 0 && fieldHeight > lineHeight * 1.5 }
+    private var wraps: Bool { (lineHeight > 0 && fieldHeight > lineHeight * 1.5) || (oneRowWidth > 0 && wordsWidth > oneRowWidth - Tokens.Space.s20 - Tokens.Space.s4) }
     private var twoRows: Bool { expanded || typeSize.isAccessibilitySize || tray != nil }
 
     var body: some View {
@@ -41,14 +44,22 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
                         // one line of the same font: what a wrapped field is measured against
                         Text("M").scaledFont(17).opacity(0).onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { lineHeight = $0 }
                     }
+                    .background(alignment: .topLeading) {
+                        // the words on one line, whatever the field's width (only the start of a long text: it is wider than the field either way)
+                        Text(String(text.prefix(300))).scaledFont(17).fixedSize().opacity(0).accessibilityHidden(true)
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { wordsWidth = $0 }
+                    }
                     .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fieldHeight = $0 }
-                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s6)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { if twoRows == false { oneRowWidth = $0 } }
+                    // the words are 16 pt from the box's edge at the left, the right and the top (the box adds 6 at the sides and 2 above), and 15 above the buttons
+                    .padding(.horizontal, Tokens.Space.s10).padding(.top, twoRows ? Tokens.Space.s14 : Tokens.Space.s6).padding(.bottom, twoRows ? Tokens.Space.s10 : Tokens.Space.s6)
                     .accessibilityLabel(placeholder)
                 agent(twoRows)
                 BoxSendButton(canSend: canSend, running: running, send: send, stop: stop)
             }
         }
-        .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s2)
+        // the round buttons are the same 11 pt from the edge at the sides and at the bottom (their circle is 34 in 44)
+        .padding(.horizontal, Tokens.Space.s6).padding(.top, Tokens.Space.s2).padding(.bottom, twoRows ? Tokens.Space.s6 : Tokens.Space.s2)
         .glassSurface(.regular, flat: Color.themeCard, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
         .smoothly(value: twoRows)

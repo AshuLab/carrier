@@ -35,6 +35,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `Quote` | What a message replies to, in the box and over the sent words ([page](../../../docs/components/quote.md)) | A quote inside the Markdown of an answer |
 | `ReplyPillView` | Reply, Copy and ⋯ over words selected in an answer ([page](../../../docs/components/reply-pill.md)) | A menu of a button |
 | `HistoryRail` | The walk back through the messages sent, beside the box ([page](../../../docs/components/history-rail.md)) | The conversation's timeline |
+| `SendButton` | The one button of a message box: Send, Queue, Interrupt or Stop ([page](../../../docs/components/send-button.md)) | A button with words of a form or a page (`CarrierButtonStyle`) |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 

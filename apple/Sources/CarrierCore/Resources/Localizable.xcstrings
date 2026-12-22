@@ -8291,6 +8291,40 @@
         }
       }
     },
+    "chatInterrupt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrumpir"
+          }
+        }
+      }
+    },
+    "chatInterruptHelp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the agent and send (%1$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener el agente y enviar (%1$@)"
+          }
+        }
+      }
+    },
     "chatLaunchAgeDays %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -9776,6 +9810,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu respuesta"
+          }
+        }
+      }
+    },
+    "chatQueue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner en cola"
+          }
+        }
+      }
+    },
+    "chatQueueHelp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send when the agent finishes (%1$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar cuando el agente termine (%1$@)"
           }
         }
       }
@@ -48389,23 +48457,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensaje"
-          }
-        }
-      }
-    },
-    "phoneMessageStop": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parar"
           }
         }
       }

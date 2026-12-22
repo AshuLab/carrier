@@ -133,7 +133,7 @@ public enum SendKey: String, CaseIterable {
 }
 
 /// What sending does while the agent answers: hold the message until the turn ends, or stop the turn and send it.
-public enum WhileWorking: String, CaseIterable {
+public enum WhileWorking: String, CaseIterable, Sendable {
     case queue, interrupt
 }
 

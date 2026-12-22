@@ -290,13 +290,13 @@ import XCTest
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 20), "an empty box offers Stop while the turn is open")
         box.tap()
         box.typeText("Then run the lint")
-        XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 5), "with words in the box the button is Send")
+        XCTAssertTrue(app.buttons["Queue"].waitForExistence(timeout: 5), "with words in the box the button queues")
         XCTAssertFalse(app.buttons["Stop"].exists)
         // the test types before the keyboard is up: once it is, the box has moved, and a tap made meanwhile would miss the button
         _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         sleep(1)
-        app.buttons["Send"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Sends when the turn ends"].waitForExistence(timeout: 10), "the message is held")
+        app.buttons["Queue"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Queued, Then run the lint"].waitForExistence(timeout: 10), "the message is held")
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5), "the box is empty and Stop is back")
     }
 

@@ -121,7 +121,7 @@ The button at the left of the message box (`ComposerMenuButton`) opens a panel w
 ### Naming a session or an agent
 
 Typing `@` at the start of a word in the message box lists the agents that can take a delegation (installed, and not Antigravity, which has no permission levels), then the person's other sessions, those of this repository first and each group the last active first; what is typed after it filters them, the agents by name and the sessions by title or by the start of the id.
-The list works as the one of `/`: arrows, Enter or Tab to take a row, Escape to close.
+The list is the one of `/`, floating over the box: tabs by kind, arrows, Enter or a click to take a row, Escape to close ([SuggestionList](../components/suggestion-list.md)).
 A taken row is a tag in the text: a session's has the session icon and its title, an agent's the mark and color of its account with the model and reasoning it will run with.
 An agent's tag always starts on its account's defaults, never on what was picked the time before; the pointer is a hand over it and a click opens a panel to change them for this message only.
 The send carries what the tags stand for beside the text (`references`), which is what lets the agent of this session read that session ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)); a name typed by hand, with no tag, gives no access.
@@ -162,7 +162,7 @@ Tested in `ChatConversationTests` (`aProviderRunKnowsItsParentAndAnyOtherSession
 A message another session sent here says so over its bubble ("Sent from …").
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
-The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`CarrierUI/Feed/ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
+The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `SuggestionList` (`CarrierUI`), `MessageBoxSuggestions.swift`, `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift` and `CallRowView` (`CarrierUI/Feed/ToolGroupSteps.swift`), with no tests; the calls on a session are `CarrierCore/Chat/SessionCall.swift`, tested in `ReferencesTests` (with the fixture `chat-events-reach.json`, case by case).
 Under `--fixture` the session "Reaching other sessions" has every one of these lines (the sessions it creates and the runs it starts draw as the cards above), and a last turn that reads three sessions (one gone) in one tool group.
 
 ### Replying to a part of the conversation

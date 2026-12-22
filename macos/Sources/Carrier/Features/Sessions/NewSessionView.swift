@@ -223,7 +223,7 @@ struct NewSessionView: View {
     private var box: some View {
         MessageBox(
             text: $model.text, attachments: $model.files, placeholder: model.hasWorkspace == false ? Copy.newSessionPlaceholderNone() : model.quote == nil ? Copy.newSessionPlaceholderWrite() : Copy.chatReplyPlaceholder(),
-            canSend: model.canSend, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
+            dimmed: model.hasWorkspace == false, canSend: model.canSend, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
             focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, quote: $model.quote, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, send: send
         ) {
             ComposerMenuButton(
@@ -238,8 +238,6 @@ struct NewSessionView: View {
                 choose: { option, value in model.choose(option: option, value: value) }
             )
         }
-        // nothing to write to until a workspace is chosen
-        .opacity(model.hasWorkspace ? 1 : 0.55)
     }
 
     private func send() {

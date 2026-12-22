@@ -3712,12 +3712,32 @@ public enum Copy {
         String(localized: "chatReferenceUntitled", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatReferenceSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatReferenceSessions", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSuggestions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatReferenceAgents(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatReferenceAgents", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSuggestionsAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsAll", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsAgents(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsAgents", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsNoCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsNoCommand", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsNoReference(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsNoReference", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsKeys(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeys", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReferenceNoEffort(bundle: Bundle? = nil, locale: Locale = .current) -> String {

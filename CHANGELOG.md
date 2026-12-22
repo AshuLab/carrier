@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The Sessions row of the sidebar has one button for sort and filter instead of two, and the Sessions page's Filter opens the same menu: the sort, then what to show by status, agent and server, each with its icon and how many sessions it has.
+
 ## [0.39.0] - 2026-12-22
 
 Carrier for iPhone grows into a full app: first run, Remote Hosts with their pages and usage, a chat with the Mac's cards, steps and message line, Settings, themes, and a New session flow.

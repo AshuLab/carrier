@@ -781,6 +781,7 @@
   "sessionsNoneToSearch": "No sessions to search",
   "sessionsSort": "Sort sessions",
   "sessionsSortBy": "Sort by",
+  "sessionsSortFilter": "Sort and filter",
   "sessionsFilter": "Filter",
   "sessionsFilterShow": "Show",
   "sessionsFilterAgent": "Agent",

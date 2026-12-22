@@ -34,12 +34,11 @@ struct SessionsRows: View {
     let newSessionIn: (String, String) -> Void
     /// The scratch session's button in the row and the Scratch group's +, each only for a host that offers scratch.
     let scratch: ScratchStart
-    @State private var sortOpen = false
-    @State private var filterOpen = false
     /// The search field's text while it is open, nil while it is closed; not remembered between launches.
     @State private var query: String?
     @FocusState private var searching: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pieceTheme) private var theme
     /// What the pointer is over, by group: the header and each row of it. A group's + shows while the pointer is anywhere in the group; a set
     /// and not a flag, because leaving one row and entering the next arrive in either order.
     @State private var hovering: [String: Set<String>] = [:]
@@ -91,7 +90,7 @@ struct SessionsRows: View {
     }
 
     @ViewBuilder private var header: some View {
-        SidebarSectionRow(title: Copy.sidebarSessions(), icon: .messages, selected: selected, keepActions: sortOpen || filterOpen || query != nil, action: select, actions: {
+        SidebarSectionRow(title: Copy.sidebarSessions(), icon: .messages, selected: selected, keepActions: query != nil, action: select, actions: {
             if sessions.open > 0 {
                 Badge("\(sessions.open)", style: .subtle, size: .small)
                     .accessibilityLabel(sessions.openLabel())
@@ -103,18 +102,10 @@ struct SessionsRows: View {
             ) {
                 if query == nil { openSearch() } else { query = nil }
             }
-            IconButton(icon: .filter, name: Copy.sessionsFilter(), enabled: sessions.open > 0, why: Copy.sessionsNoneToSearch(), pressed: filterOpen) { filterOpen.toggle() }
-                .overlay(alignment: .topTrailing) { if filter.count > 0 { filterBadge } }
-                .popover(isPresented: $filterOpen, arrowEdge: .bottom) {
-                    SessionFilterPopover(filter: $filter, agents: Set(sessions.rows.map(\.agent)).sorted(), hosts: sessions.hosts)
-                }
-            IconButton(icon: .dots, name: Copy.sessionsSort()) { sortOpen.toggle() }
-                .popover(isPresented: $sortOpen, arrowEdge: .bottom) {
-                    ChoiceMenu(
-                        title: Copy.sessionsSort(), options: offeredSessionSorts(hostCount: sessions.hosts.count).map { ($0.menuTitle, $0) },
-                        selection: $sort, close: { sortOpen = false }
-                    )
-                }
+            NativeMenuAnchor(sections: { sessionViewMenu(sort: $sort, filter: $filter, rows: sessions.rows, hosts: sessions.hosts, theme: theme) }) { open in
+                IconButton(icon: .filter, name: Copy.sessionsSortFilter(), enabled: sessions.open > 0, why: Copy.sessionsNoneToSearch(), action: open)
+                    .overlay(alignment: .topTrailing) { if filter.count > 0 { filterBadge } }
+            }
             if scratch.available {
                 IconButton(icon: ProjectIcon.scratchMark, name: Copy.sessionsNewScratch(), shortcut: ScratchStart.shortcut) { scratch.start(nil) }
             }

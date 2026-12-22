@@ -101,7 +101,6 @@ struct ReplyableText: View {
     }
 }
 
-/// What the Reply pill does with the selected words; ⋯ opens a session of its own with them and asks another agent about them.
 struct SelectionReplyPill: View {
     @Environment(\.feedActions) private var actions
     let words: String

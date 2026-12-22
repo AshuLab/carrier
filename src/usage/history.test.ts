@@ -10,6 +10,7 @@ import type { Providers } from '../config/providers.ts';
 import { openDatabase } from '../storage/db.ts';
 import { epics } from '../storage/schema.ts';
 import { executions, type ExecutionUsage } from '../storage/executions.ts';
+import { protoFields } from './agy.ts';
 import { createHistory, SCAN_VERSION, type HistoryFilter, type HistoryPorts, type HistoryRoots } from './history.ts';
 import { realHistoryPorts } from './real.ts';
 
@@ -357,6 +358,25 @@ test('Antigravity conversations are read from their databases once per call id, 
   expect(result.totals.tokens).toEqual({ input: 350, cachedInput: 100, cacheWrite: 0, output: 65, reasoning: 0 });
   expect(result.byModel).toMatchObject([{ model: 'gemini-2.5-pro', provider: 'agy', costStatus: 'priced' }]);
   expect(result.totals.turns).toBe(2);
+});
+
+test('a negative Antigravity count is nothing, and a varint over 64 bits is refused', async () => {
+  agyDb(join(dir, 'agy', 'conv-1.db'), [], [step('gemini-2.5-pro', [...minusOne, ...num(3, 5)])]); // field 2 is the input
+  const { run } = setup();
+  expect((await run()).totals.tokens).toMatchObject({ input: 0, output: 5 });
+  expect(() => protoFields(Uint8Array.from([...minusOne.slice(0, -1), 0x7f]))).toThrow('varint too long');
+});
+
+test('an Antigravity database not written since the window began is not read, and an empty -wal is no write', async () => {
+  for (const [name, wal, input] of [['idle', '', 1], ['live', 'x', 2]] as const) {
+    const file = join(dir, 'agy', `${name}.db`);
+    agyDb(file, [generation('gemini-2.5-pro', agyUsage({ input, id: name }))], []);
+    age(file, NOW - 400 * 24 * HOUR);
+    writeFileSync(`${file}-wal`, wal);
+    age(`${file}-wal`, NOW);
+  }
+  const { run } = setup();
+  expect((await run()).totals.tokens.input).toBe(2);
 });
 
 // ---- Carrier sources

@@ -16,6 +16,7 @@ export function protoFields(bytes: Uint8Array): Fields {
     for (let shift = 0; shift < 70; shift += 7) {
       const byte = bytes[at++];
       if (byte === undefined) throw new Error('truncated varint');
+      if (shift === 63 && byte > 1) break; // the tenth byte holds the 64th bit only
       value += (byte & 127) * 2 ** shift;
       if (byte < 128) return value;
     }
@@ -43,7 +44,8 @@ export function protoFields(bytes: Uint8Array): Fields {
 
 const numberAt = (fields: Fields, key: number) => {
   const value = fields.get(key)?.[0];
-  return typeof value === 'number' ? value : 0;
+  // from 2^63 up it is a negative int64, which no count or time is
+  return typeof value === 'number' && value < 2 ** 63 ? value : 0;
 };
 const bytesAt = (fields: Fields, key: number) => {
   const value = fields.get(key)?.[0];

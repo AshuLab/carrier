@@ -196,6 +196,27 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     #expect(chat.background.isEmpty)
 }
 
+@Test(arguments: [("request.invalid", 2), ("session.switching", 1)])
+func interruptTurnIsSentAgainOnlyWhenTheHostDoesNotKnowTheField(code: String, sent: Int) async throws {
+    var interrupts = 0
+    let server = TestServer { connection in
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
+        while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
+            if request["cmd"] as? String == "offers" {
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"rev\":\"r\",\"keepBackground\":true,\"agents\":[],\"accounts\":[]}}\n")
+            } else {
+                interrupts += 1
+                connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"no\",\"code\":\"\(code)\",\"params\":{}}\n")
+            }
+        }
+    }
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.path })
+    _ = try await host.offers()
+    await #expect(throws: ControlError.self) { try await host.interruptTurn("9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07") }
+    #expect(interrupts == sent)
+}
+
 @Test(arguments: [(true, true), (false, true), (true, false), (false, false)])
 func interruptTurnAsksWhatTheHeldOffersSayAndNothingBefore(takesIt: Bool, offersHeld: Bool) async throws {
     let url = testPaths().fixtures.appendingPathComponent("chat-interrupt.json")
@@ -210,7 +231,7 @@ func interruptTurnAsksWhatTheHeldOffersSayAndNothingBefore(takesIt: Bool, offers
             asked.append(command)
             if command == "interrupt" { interrupts.append(request["keepBackground"] as? Bool) }
             if command == "interrupt", takesIt == false, request["keepBackground"] != nil {
-                connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"unknown field\"}\n")
+                connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"invalid request\",\"code\":\"request.invalid\",\"params\":{}}\n")
             } else {
                 let data = command == "offers" ? "{\"rev\":\"r\",\(takesIt ? "\"keepBackground\":true," : "")\"agents\":[],\"accounts\":[]}" : "{}"
                 connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(data)}\n")

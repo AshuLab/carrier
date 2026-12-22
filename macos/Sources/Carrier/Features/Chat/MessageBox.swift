@@ -138,7 +138,7 @@ struct MessageBox<Selects: View>: View {
                 if attachments.isEmpty == false {
                     AttachmentRow {
                         ForEach(attachments) { file in
-                            AttachmentChip(file: file, remove: { discard(file) }, open: file.canPreview ? { previewing = file } : nil)
+                            AttachmentChip(file: file, open: file.opening { previewing = file }, retry: { uploads.retry(file) }, remove: { discard(file) })
                                 .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
                         }
                     }

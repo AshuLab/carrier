@@ -84,7 +84,7 @@ struct FeedRowView: View, Equatable {
                             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
                             .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                     case .pasted(let pasted):
-                        PastedTextCard(text: pasted).frame(maxWidth: 440)
+                        PastedTextCard(text: pasted)
                     case .code(let language, let code):
                         CodeBlockView(language: language, code: code).frame(maxWidth: 560)
                     }

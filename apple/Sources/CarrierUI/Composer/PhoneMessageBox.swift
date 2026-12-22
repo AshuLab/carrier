@@ -56,7 +56,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     }
 
     public var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: .zero) {
             if let tray { tray.padding(.top, Tokens.Space.s6) }
             BoxRows(twoRows: twoRows, gap: grows ? 0 : Tokens.Space.s16) {
                 HStack(spacing: Tokens.Space.s6) { leading }
@@ -79,7 +79,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
             .scaledFont(17)
             .focused($focused)
             .background(alignment: .topLeading) {
-                Text("M").scaledFont(17).opacity(0).accessibilityHidden(true).onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { lineHeight = $0 }
+                Text(" ").scaledFont(17).opacity(0).accessibilityHidden(true).onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { lineHeight = $0 }
             }
             .background(alignment: .topLeading) {
                 Text(String(text.prefix(300))).scaledFont(17).fixedSize().opacity(0).accessibilityHidden(true)

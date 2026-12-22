@@ -7,15 +7,10 @@ import { claudeChatRunner } from './claude.ts';
 import { codexChatRunner } from './codex.ts';
 import type { ChatEvent, ChatRunner } from './runner.ts';
 
-// What interrupting a turn leaves running (#2130, docs/research/interrupt-background-work.md), with the real agents, the
-// user's own binaries and logins, on the cheapest model of each. In a temporary folder the agent starts a background
-// command, a subagent that runs a command and then a second one, and (when the subagent is not waited on) a command that
-// holds the turn. The turn is interrupted through the adapter's `interrupt`, and the test prints what each process did.
 // Each agent only runs when its variable is set:
 //   CARRIER_IT_CLAUDE_CHAT=1   CARRIER_IT_CODEX_CHAT=1   CARRIER_IT_AGY_CHAT=1
 // (optional: CARRIER_IT_CLAUDE_COMMAND, CARRIER_IT_CODEX_COMMAND, CARRIER_IT_AGY_COMMAND, else the one on the path)
 
-// Writes its pid, then a mark every second; `.done` when it ran its whole time and `.signal` when it was told to stop.
 const BEAT = `import { appendFileSync, writeFileSync } from 'node:fs';
 const [name, seconds] = process.argv.slice(2);
 writeFileSync(name + '.pid', String(process.pid));

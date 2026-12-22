@@ -29,6 +29,7 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case quote = "Quote"
     case replyPill = "ReplyPillView"
     case historyRail = "HistoryRail"
+    case sendButton = "SendButton"
 
     var id: Self { self }
     var name: String { rawValue }
@@ -64,6 +65,7 @@ struct ComponentVariants: View {
             case .quote: ComponentQuoteVariants()
             case .replyPill: ComponentReplyPillVariants()
             case .historyRail: ComponentHistoryRailVariants()
+            case .sendButton: ComponentSendButtonVariants()
             }
         }
     }

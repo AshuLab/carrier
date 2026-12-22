@@ -13,7 +13,7 @@ The message held while the agent works, as one line in the Message box dock, on 
 - The × that drops it.
 
 `apple/Sources/CarrierUI/Feedback/QueuedMessageBar.swift` draws it from the line of text and three closures.
-The caller makes the line (`messagePreview`) and passes `sendNow: nil` when sending already stops the turn (`chat.whileWorking` is `interrupt`), and then Send now is not drawn.
+The caller makes the line (`messagePreview`).
 
 ## Measures
 

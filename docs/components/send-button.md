@@ -1,0 +1,44 @@
+# SendButton
+
+## Purpose
+
+The one button of a message box, on the Mac and the iPhone, saying what a press will do.
+
+## Parts
+
+- A circle: the arrow, or the Stop square.
+- On the Mac, during a turn with something written, a second drop before the circle with the word Queue or Interrupt.
+- On the iPhone there is no word; VoiceOver says the action.
+
+`apple/Sources/CarrierUI/Buttons/SendButton.swift` draws it.
+What it says is `sendButton` in `apple/Sources/CarrierCore/Chat/SendButton.swift`, from the `SendTurn` (turn running, agent work running, approval waiting, `chat.whileWorking`), whether something is written and when the last send was.
+A conversation makes its `SendTurn` with `ConversationModel.sendTurn`; a box with no turn (New session) passes none.
+
+The caller says `written` (the box is not empty) apart from `canSend` (it can go now: no file on its way, no dictation listening).
+`sends` counts the sends made by the keyboard: it kicks the arrow and starts the same pause as a click.
+
+## Measures
+
+- 34 across, 6 between the word and the circle; on the iPhone 44 to the finger.
+- The word is 12 semibold with 14 at each side.
+
+## Behaviour
+
+| Box | Turn or agent work | Button |
+|---|---|---|
+| Empty | Either runs | Stop |
+| Written | A turn runs | Queue or Interrupt, by the setting |
+| Written | An approval waits | Queue, whatever the setting |
+| Any other | | Send, off while it cannot go |
+
+- Background processes alone do not make it Stop.
+- For 0.6 s after a send, Stop ignores clicks, so a double click does not stop the turn just started.
+- Interrupt is orange; the rest of the Mac's drops are the accent's glass, flat with Glass off.
+- With Reduce Motion nothing animates.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| The key of Settings › Chat (↩ or ⌘↩) | Sends from the text, as the button does when something is written |
+| Space or Return on the focused button | Presses it |

@@ -46,7 +46,6 @@ struct ChatFooter: View {
     }
 }
 
-/// The message box of an open session with its agent button. A message written while a turn is open is held (`ConversationModel.submit`), and the send button is Stop while the turn is open and the box is empty.
 private struct ChatComposer: View {
     @Bindable var model: ConversationModel
     let offers: HostOffers?
@@ -56,7 +55,7 @@ private struct ChatComposer: View {
 
     var body: some View {
         ChatMessageBox(
-            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft, running: model.busy && model.preparation != .failed, autofocus: autofocus,
+            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft, turn: model.sendTurn(whileWorking: whileWorking), autofocus: autofocus,
             tray: model.files.isEmpty ? nil : AttachmentTray(files: model.files, remove: { discard($0) }, retry: { model.uploads.retry($0) }),
             send: { Task { await model.submitDraft(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } },
             plus: { AttachButton(attach: { data in Task { await model.uploads.attachPhoto(data) } }, attachFile: { model.uploads.attach([$0]) }, attachChosen: { await model.uploads.attachChosen($0) }) },

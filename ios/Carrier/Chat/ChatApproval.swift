@@ -13,7 +13,6 @@ extension EnvironmentValues {
 /// A refused answer makes the card answerable again.
 struct ChatApproval: View {
     @Bindable var model: ConversationModel
-    @State private var sending = false
     /// The height the card wants, and the room it may take (`room`): past it the card scrolls, so the message box under it stays in view at any text size.
     @State private var natural: CGFloat = 0
     @Environment(\.chatHeight) private var chatHeight
@@ -25,33 +24,17 @@ struct ChatApproval: View {
     var body: some View {
         let approvals = pendingApprovals(model.rows)
         if let card = approvals.first {
-            let sending = sending || model.isAnswering(card.approvalId)
             ScrollView {
-                Group {
-                    if card.questions.isEmpty {
-                        ApprovalCardView(card: card, behind: approvals.count - 1, answer: { approval, choice in send { await model.answer(approval, choice: choice) } }) { ApprovalArgumentView(text: $0) }
-                    } else {
-                        QuestionCardView(card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId]) { approval, choice, answers in send { await model.answer(approval, choice: choice, answers: answers) } }
-                            .id(card.approvalId)
-                    }
-                }
+                ApprovalCardView(
+                    card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
+                    answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
+                ) { ApprovalArgumentView(text: $0) }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { natural = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: natural > 0 ? min(natural, room) : room)
-            .disabled(sending)
-            .opacity(sending ? 0.6 : 1)
             .padding(.horizontal, Tokens.Space.s12)
             .moving(.move(edge: .bottom).combined(with: .opacity))
-        }
-    }
-
-    private func send(_ answer: @escaping () async -> Void) {
-        guard sending == false else { return }
-        sending = true
-        Task {
-            await answer()
-            sending = false
         }
     }
 }

@@ -20,6 +20,30 @@ struct ComponentComposerSurfaceVariants: View {
     }
 }
 
+struct ComponentPhoneMessageBoxVariants: View {
+    var body: some View {
+        ComponentSection("1 · the iPhone's message box") {
+            ComponentSample("chips: — New session, always two rows") {
+                PhoneMessageBox(text: .constant(""), placeholder: sample(.value), canSend: false, send: {}) {
+                    ComposerChip([sample(.value)]) { ProviderMark(name: "claude", size: 14) }
+                }
+                .frame(width: 360)
+            }
+            ComponentSample("plus:agent: — one row while the text fits") { chat("") }
+            ComponentSample("plus:agent: — two once it wraps") { chat(sample(.longDetail) + " " + sample(.longDetail)) }
+        }
+    }
+
+    private func chat(_ text: String) -> some View {
+        PhoneMessageBox(text: .constant(text), placeholder: sample(.value), canSend: text.isEmpty == false, tray: EmptyView?.none, send: {}, stop: {}) {
+            Button {} label: { Image(systemName: "plus") }.buttonStyle(.plain).frame(width: 44, height: 44)
+        } agent: { twoRows in
+            ComposerChip([sample(.value)], prominent: true, collapsed: twoRows == false) { ProviderMark(name: "claude", size: 14) }
+        }
+        .frame(width: 360)
+    }
+}
+
 struct ComponentComposerChipVariants: View {
     var body: some View {
         ComponentSection("1 · what the message runs with") {

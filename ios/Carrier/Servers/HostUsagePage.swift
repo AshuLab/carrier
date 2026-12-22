@@ -1,12 +1,20 @@
 import CarrierCore
 import CarrierUI
-import Charts
 import SwiftUI
 
-/// A host's consumption of the last 24 hours, 7 or 30 days: what it cost by the estimate of the price table, the tokens and turns, a bar a day, and by model and by project.
-/// It has a `UsageStore` of its own, so the period chosen here does not move the query behind the host page's limits.
+/// A host's consumption, as the Mac's Usage page tells it (`UsageConsumptionView`): the range, the Cost / Tokens switch and the Provider and Source filters, the eight cards,
+/// where the tokens go, the daily chart stacked by provider, the records and By model and By workspace. Every number and word is `CarrierCore`'s (`usageFigures`,
+/// `usageTokenMix`, `usageBars`, `usageRecords`, `usageModelRows`, `usageWorkspaceRows`); this only lays them out for a phone. There is no search and no price form:
+/// an unpriced model is told, not mapped. It has a `UsageStore` of its own, so what is chosen here does not move the query behind the host page's limits.
 struct HostUsagePage: View {
     @State private var store: UsageStore
+
+    /// What the host is asked: a change of any of them asks again.
+    private struct Ask: Hashable {
+        var days: Int
+        var provider: UsageProviderFilter
+        var source: UsageSourceFilter
+    }
 
     init(client: SessionsClient) {
         _store = State(initialValue: {
@@ -19,15 +27,7 @@ struct HostUsagePage: View {
     var body: some View {
         @Bindable var store = store
         ThemedList {
-            Section {
-                Picker(Copy.usageFilterRange(), selection: $store.days) {
-                    Text(Copy.phoneUsageToday()).tag(1)
-                    Text(Copy.phoneUsageDays(days: 7)).tag(7)
-                    Text(Copy.phoneUsageDays(days: 30)).tag(30)
-                }
-                .pickerStyle(.segmented)
-            }
-            .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            UsageControls(store: store)
             content
         }
         .listStyle(.insetGrouped)
@@ -35,7 +35,7 @@ struct HostUsagePage: View {
         .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
         .navigationTitle(Copy.phoneUsageTitle())
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: store.days) { await store.load() }
+        .task(id: Ask(days: store.days, provider: store.providerFilter, source: store.sourceFilter)) { await store.load() }
         .refreshable { await store.load(refresh: true) }
     }
 
@@ -43,94 +43,138 @@ struct HostUsagePage: View {
         if let error = store.error, store.snapshot == nil || store.isRefreshing == false {
             state(EmptyStateView(icon: .warning, title: Copy.phoneUsageFailed(), line: error.shown(), action: (Copy.phoneTryAgain(), { Task { await store.load() } }), actionStyle: .glass, size: .compact))
         } else if let snapshot = store.snapshot {
-            // the numbers of the period before stay, dimmed, until the new ones come
+            // what the range before said stays, dimmed, until the new numbers come
             if usageIsEmpty(snapshot) {
-                state(EmptyStateView(icon: .chartBar, title: store.days == 1 ? Copy.usageNoUsageTitleHours() : Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine(), size: .compact))
+                empty
             } else {
-                figures(snapshot).opacity(store.isRefreshing ? 0.5 : 1)
+                UsageSections(snapshot: snapshot, store: store).opacity(store.isRefreshing ? 0.5 : 1)
             }
         } else {
             state(ProgressView())
         }
     }
 
+    @ViewBuilder private var empty: some View {
+        if store.hasActiveFilters {
+            state(EmptyStateView(
+                icon: .chartBar, title: Copy.usageNoMatchTitle(), line: store.days == 1 ? Copy.usageNoMatchLineHours() : Copy.usageNoMatchLine(days: store.days),
+                action: (Copy.usageClearFilters(), { store.clearFilters() }), actionIcon: .close, size: .compact
+            ))
+        } else {
+            state(EmptyStateView(icon: .chartBar, title: store.days == 1 ? Copy.usageNoUsageTitleHours() : Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine(), size: .compact))
+        }
+    }
+
     private func state(_ view: some View) -> some View {
         Section { view.frame(maxWidth: .infinity) }.listRowBackground(Color.clear)
     }
+}
 
-    @ViewBuilder private func figures(_ snapshot: UsageSnapshot) -> some View {
-        Section {
-            HStack(alignment: .top) {
-                figure(usageMoney(snapshot.summary.costUsd), Copy.phoneUsageCost())
-                figure(tokenCount(usageTokenTotal(snapshot.summary.tokens)), Copy.phoneUsageTokensLabel())
-                figure(usageGrouped(snapshot.summary.turns), Copy.phoneUsageTurnsLabel())
-            }
-        }
-        .listRowBackground(Color.clear)
-        Section { chart(usageBars(snapshot, metric: .cost)) }
-        let costs = usageModelRows(snapshot)
-        Section {
-            ForEach(Array(zip(snapshot.byModel, costs)), id: \.1.id) { model, row in
-                line(row.model, Copy.phoneUsageTokens(tokens: tokenCount(usageTokenTotal(model.row.tokens))), row.cost ?? Copy.phoneUsageNoPrice())
-            }
-        } header: {
-            label(Copy.usageByModel())
-        }
-        let projects = usageWorkspaceRows(snapshot)
-        Section {
-            // a project with chat and epic work is two rows: each says which
-            ForEach(projects) { row in line(row.name, projects.count { $0.name == row.name } > 1 ? row.source : nil, row.cost) }
-        } header: {
-            label(Copy.phoneUsageByProject())
-        }
-    }
+/// The range as a row of chips, the Cost / Tokens switch and the two filters as menu chips, in one row of the list with no card. A change is the store's, and the page asks again.
+private struct UsageControls: View {
+    @Bindable var store: UsageStore
 
-    private func figure(_ value: String, _ name: String) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-            Text(value).scaledFont(24, weight: .semibold).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
-            Text(name).scaledFont(12).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func chart(_ bars: [UsageBar]) -> some View {
-        // a week names each day; a longer or an hourly range only a few, so the words do not run into each other
-        let step = bars.count > 24 ? 7 : bars.count > 10 ? 6 : 1
-        let marked = bars.indices.filter { (bars.count - 1 - $0).isMultiple(of: step) }.map { bars[$0] }
-        return Chart(bars) { bar in
-            BarMark(x: .value(Copy.usageChartDay(), bar.date), y: .value(Copy.phoneUsageCost(), bar.total), width: .ratio(0.6))
-                .cornerRadius(4)
-                .accessibilityLabel(bar.label)
-                .accessibilityValue(usageMoney(bar.total))
-        }
-        .chartXAxis {
-            AxisMarks(values: marked.map(\.date)) { value in
-                AxisValueLabel {
-                    if let date = value.as(String.self), let bar = marked.first(where: { $0.date == date }) {
-                        Text(bars.count <= 10 ? String(usageTooltip(bar, metric: .cost).weekday.prefix(1)) : bar.label)
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Tokens.Space.s8) {
+                        ForEach([1, 7, 14, 30, 90], id: \.self) { days in
+                            let name = days == 1 ? Copy.usageRangeHours(hours: 24) : Copy.usageRangeDays(days: days)
+                            UsageChip(title: name, on: store.days == days) { store.days = days }
+                                .accessibilityAddTraits(store.days == days ? .isSelected : [])
+                        }
+                    }
+                }
+                .accessibilityElement(children: .contain).accessibilityLabel(Copy.usageFilterRange())
+                Picker(Copy.usageFilterMetric(), selection: $store.metric) {
+                    Text(Copy.usageMetricName(metric: .cost)).tag(UsageMetric.cost)
+                    Text(Copy.usageMetricName(metric: .tokens)).tag(UsageMetric.tokens)
+                }
+                .pickerStyle(.segmented)
+                HStack(spacing: Tokens.Space.s8) {
+                    menu(Copy.usageFilterProvider(), all: Copy.usageAllProviders(), selection: $store.providerFilter, filter: UsageProviderFilter.allCases) {
+                        $0 == .all ? Copy.usageAllProviders() : usageProviderTitle($0.rawValue)
+                    }
+                    menu(Copy.usageFilterSource(), all: Copy.usageAllSources(), selection: $store.sourceFilter, filter: UsageSourceFilter.allCases) {
+                        $0 == .all ? Copy.usageAllSources() : sourceName($0)
                     }
                 }
             }
         }
-        .chartYAxis(.hidden)
-        .frame(height: 120)
-        .padding(.vertical, Tokens.Space.s4)
+        .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
     }
 
-    private func label(_ text: String) -> some View {
-        Text(text).scaledFont(13).foregroundStyle(.secondary).textCase(nil)
-    }
-
-    private func line(_ name: String, _ detail: String?, _ cost: String) -> some View {
-        HStack(spacing: Tokens.Space.s12) {
-            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                Text(name).scaledFont(15, weight: .medium).lineLimit(1).truncationMode(.middle)
-                if let detail { Text(detail).scaledFont(12).foregroundStyle(.secondary) }
-            }
-            Spacer(minLength: Tokens.Space.s8)
-            Text(cost).scaledFont(13).foregroundStyle(.secondary).monospacedDigit()
+    /// A chip that opens the choices of one filter; it is tinted while the filter narrows the history.
+    private func menu<Value: Hashable>(_ label: String, all: String, selection: Binding<Value>, filter: [Value], title: @escaping (Value) -> String) -> some View {
+        Menu {
+            Picker(label, selection: selection) { ForEach(filter, id: \.self) { Text(title($0)).tag($0) } }.pickerStyle(.inline)
+        } label: {
+            UsageChipFace(title: title(selection.wrappedValue), on: title(selection.wrappedValue) != all, chevron: true)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityLabel(label).accessibilityValue(title(selection.wrappedValue))
     }
+
+    private func sourceName(_ source: UsageSourceFilter) -> String {
+        switch source {
+        case .all: Copy.usageAllSources()
+        case .epic: Copy.usageSourceName(which: .epic)
+        case .chat: Copy.usageSourceName(which: .chat)
+        case .external: Copy.usageSourceName(which: .external)
+        }
+    }
+}
+
+/// One capsule of the controls, 44 pt to hit: a quiet fill and the accent while it is the choice (or a filter that is on).
+private struct UsageChipFace: View {
+    let title: String
+    let on: Bool
+    var chevron = false
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s4) {
+            Text(title).lineLimit(1)
+            if chevron { Glyph(.chevronDown, size: 10).accessibilityHidden(true) }
+        }
+        .scaledFont(14, weight: .medium)
+        .foregroundStyle(on ? Color.accentColor : Color.primary)
+        .padding(.horizontal, Tokens.Space.s14).frame(minHeight: 34)
+        .background(Capsule().fill(on ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.14)))
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct UsageChip: View {
+    let title: String
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View { Button(action: action) { UsageChipFace(title: title, on: on) }.buttonStyle(.plain) }
+}
+
+/// What the snapshot says, top to bottom: the cards, where the tokens go, the daily chart, the records and the two tables.
+private struct UsageSections: View {
+    let snapshot: UsageSnapshot
+    let store: UsageStore
+
+    var body: some View {
+        Section { StatisticsCards(usageFigures(snapshot, metric: store.metric, days: store.days)) }
+            .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+        UsageTokenMixSection(mix: usageTokenMix(snapshot))
+        UsageDailySection(snapshot: snapshot, store: store)
+        Section { StatisticsCards(usageRecords(snapshot)) } header: { UsageHeader(Copy.usageGroupRecords()) }
+            .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+        UsageModelsSection(snapshot: snapshot)
+        UsageWorkspacesSection(snapshot: snapshot)
+    }
+}
+
+/// The title over a group, as the other pages of the phone write them.
+struct UsageHeader: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View { Text(text).scaledFont(13).foregroundStyle(.secondary).textCase(nil) }
 }

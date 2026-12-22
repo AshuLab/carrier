@@ -73,7 +73,11 @@ Under the header (tile, name, a dot and the state) come:
 - The computer's name and its Carrier version.
 
 A hidden host's page shows its sessions and projects all the same (`SessionsList.allRows`).
-The Usage page (`HostUsagePage`) is Today (the last 24 hours), 7 or 30 days: estimated cost, tokens, turns, a bar chart, By model and By project, from its own `UsageStore`, so the page's Limits keep their query.
+The Usage page (`HostUsagePage`, with `HostUsageCharts` and `HostUsageTables`) is the Mac's consumption, from its own `UsageStore` (so the page's Limits keep their query), every number and word `CarrierCore`'s (`usageFigures`, `usageTokenMix`, `usageBars`, `usageTooltip`, `usageRecords`, `usageModelRows`, `usageWorkspaceRows`):
+- Controls: the range as chips (24h, 7d, 14d, 30d, 90d; it starts on 7d), the Cost / Tokens switch (Tokens first, as the Mac's store) and the Provider and Source menu chips, tinted while one narrows the history; a change asks the host again.
+- The eight cards (`StatisticsCards`, two by two), Where the tokens go (one stacked bar of the four kinds with a two by two legend and Reasoning told apart), the daily chart stacked by provider with the day's breakdown under it (a tap on a bar picks the day; the last day with use is shown until then), the four Records, By model (`in · cache · out`, Local, and an orange Unpriced that only says so: the price form is the Mac's) and By workspace & source, each ending in its total.
+- No usage says so (with Clear filters while a filter is on), a cost chart of only unpriced models offers Show tokens, a failure says why with Try again, and a pull reads again with the old numbers dimmed.
+There is no search on the phone.
 The Network page (`HostNetworkPage`) says only what the phone knows: address, port, what it goes over (`HostNetwork`), how long `/info` took, how it signs in and the protocol; a long press copies a value.
 
 Edit host (`EditHostSheet`) is a sheet kept until Save (`RemoteHostDraft`, written with `ServerRegistry.update` as the Mac's sheet does): name, address, token (empty keeps the saved one, which is never shown), Icon and color (the row shows the chosen tile), Show in Sessions and Remove Remote Host (its token goes with it).

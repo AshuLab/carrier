@@ -19681,36 +19681,12 @@ public enum Copy {
         String(localized: "phoneUsageTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneUsageToday(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageToday", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneUsageUnpriced(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUsageUnpriced", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneUsageDays(days: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageDays \(days)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneUsageCost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageCost", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneUsageTokensLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageTokensLabel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneUsageTurnsLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageTurnsLabel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneUsageByProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageByProject", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneUsageTokens(tokens: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageTokens \(tokens)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneUsageNoPrice(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneUsageNoPrice", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneUsageNoCostLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneUsageNoCostLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneUsageFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -51,7 +51,9 @@ struct ProjectsScreen: View {
         let hosts = picker.sections.map { (id: $0.id, name: $0.name) }
         return ThemedList {
             if sections.isEmpty, picker.sections.isEmpty == false {
-                Section { Text(Copy.phoneNewSessionNoMatch()).scaledFont(14).foregroundStyle(.secondary) }
+                // what the search typed, or else what the filter keeps (the Sessions tab's words for both), as the Sessions tab shows its own
+                Section { NoProjectsMatch(line: searching ? EmptyState.noResultsLine(for: picker.query.trimmingCharacters(in: .whitespacesAndNewlines)) : EmptyState.noSessionsMatch.line()) }
+                    .listRowBackground(Color.clear)
             }
             ForEach(sections) { section in
                 Section {
@@ -108,6 +110,15 @@ struct ProjectsScreen: View {
         .opacity(section.answers ? 1 : 0.55)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A search or a filter that leaves no project, as the Sessions tab says its own: the magnifier, "No results" and `line`.
+struct NoProjectsMatch: View {
+    let line: String
+
+    var body: some View {
+        EmptyStateView(icon: .search, title: EmptyState.noResults.title(), line: line).frame(maxWidth: .infinity)
     }
 }
 

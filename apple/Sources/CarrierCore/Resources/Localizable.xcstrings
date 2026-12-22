@@ -51163,57 +51163,6 @@
         }
       }
     },
-    "phoneUsageByProject": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "By project"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por proyecto"
-          }
-        }
-      }
-    },
-    "phoneUsageCost": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated cost"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Costo estimado"
-          }
-        }
-      }
-    },
-    "phoneUsageDays %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld days"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld días"
-          }
-        }
-      }
-    },
     "phoneUsageFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -51231,19 +51180,19 @@
         }
       }
     },
-    "phoneUsageNoPrice": {
+    "phoneUsageNoCostLine": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No price"
+            "value": "The models used have no price yet, so no cost is counted. Look at the tokens."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin precio"
+            "value": "Los modelos usados aún no tienen precio, así que no se cuenta ningún costo. Mira los tokens."
           }
         }
       }
@@ -51265,70 +51214,19 @@
         }
       }
     },
-    "phoneUsageToday": {
+    "phoneUsageUnpriced": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Today"
+            "value": "Unpriced"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoy"
-          }
-        }
-      }
-    },
-    "phoneUsageTokens %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ tokens"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ tokens"
-          }
-        }
-      }
-    },
-    "phoneUsageTokensLabel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tokens"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tokens"
-          }
-        }
-      }
-    },
-    "phoneUsageTurnsLabel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turns"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turnos"
+            "value": "Sin precio"
           }
         }
       }

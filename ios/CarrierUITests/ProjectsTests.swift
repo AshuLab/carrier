@@ -60,4 +60,16 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Without sessions"].waitForExistence(timeout: 5), "the line under the title says what the filter keeps")
         XCTAssertFalse(row("carrier").exists)
     }
+
+    func testASearchThatFindsNoProjectSaysSoWithWhatWasTyped() {
+        launch()
+        XCTAssertTrue(row("carrier").waitForExistence(timeout: 20))
+        app.buttons["Search"].firstMatch.tap()
+        let field = app.searchFields["Search projects"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("zzqx")
+        XCTAssertTrue(app.staticTexts["No results"].waitForExistence(timeout: 5), "the empty state's title")
+        XCTAssertTrue(app.staticTexts["Nothing matches “zzqx”"].exists, "and the line with what was typed")
+        XCTAssertFalse(row("carrier").exists)
+    }
 }

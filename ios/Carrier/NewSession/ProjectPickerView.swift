@@ -23,6 +23,8 @@ struct ProjectPickerView: View {
         let recent = searching ? [] : recentProjects(sections)
         let listed = Set(recent.map(\.id))
         let total = sections.reduce(0) { $0 + $1.projects.count }
+        // a search that no server's projects match: one empty state instead of a "no project matches" row under each server; a server that does not answer, still loads or has a problem keeps its own row
+        let nothingFound = searching && sections.contains(where: noMatch) && sections.allSatisfy { noMatch($0) || $0.answers == false }
         // with nothing recent, or nothing past it, there is nothing to hold back
         let collapsed = expanded == false && recent.isEmpty == false && total > recent.count
         ThemedList {
@@ -41,10 +43,13 @@ struct ProjectPickerView: View {
                     Text(Copy.phoneNewSessionRecent()).sectionTitle()
                 }
             }
+            if nothingFound {
+                Section { NoProjectsMatch(line: EmptyState.noResultsLine(for: picker.query.trimmingCharacters(in: .whitespacesAndNewlines))) }.listRowBackground(Color.clear)
+            }
             if collapsed {
                 Section { allRow(total) }
             } else {
-                ForEach(sections) { section in
+                ForEach(nothingFound ? sections.filter { noMatch($0) == false } : sections) { section in
                     let rest = section.projects.filter { listed.contains($0.id) == false }
                     // a server whose projects are all above has no group of its own
                     if section.loading || section.note != nil || rest.isEmpty == false || section.answers == false {
@@ -76,6 +81,10 @@ struct ProjectPickerView: View {
         }
         .task(id: picker.answering) { await picker.refresh() }
         .refreshable { await picker.refresh() }
+    }
+
+    private func noMatch(_ section: PickerSection) -> Bool {
+        section.answers && section.loading == false && section.projects.isEmpty && section.note == Copy.phoneNewSessionNoMatch()
     }
 
     private func allRow(_ total: Int) -> some View {

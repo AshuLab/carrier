@@ -10,12 +10,12 @@ hero:
       link: https://github.com/AshuLab/carrier/releases/latest
     - theme: alt
       text: Get started
-      link: /get-started/what-is-carrier
+      link: /what-is-carrier
 
 features:
   - title: Chat with your agents
     details: Claude Code, Codex and Antigravity in one app, with several accounts and local models. Each session works in your folder or in a worktree of its own.
-    link: /sessions/
+    link: /mac/sessions/
     linkText: Sessions
   - title: Ship epics without supervision
     details: Mark a GitHub epic as ready. An author agent builds it, a reviewer with another identity reviews it, and you test the result.
@@ -49,11 +49,11 @@ const { theme } = useData()
 
 ## And the rest
 
-- **[Files](/files/).** A read-only explorer with each session's changes, and a quick open for any file.
-- **[Terminal](/terminal/).** Carrier's own terminal, with tabs, splits and groups, and a drawer under every session.
-- **[Projects](/projects/).** Clone, create and clean up your repositories, and their worktrees and branches.
-- **[Dictation](/dictation/in-carrier).** Speak instead of typing, in Carrier or in any app.
-- **[Usage](/usage/).** Live quotas and history per account.
+- **[Files](/mac/files/).** A read-only explorer with each session's changes, and a quick open for any file.
+- **[Terminal](/mac/terminal/).** Carrier's own terminal, with tabs, splits and groups, and a drawer under every session.
+- **[Projects](/mac/projects/).** Clone, create and clean up your repositories, and their worktrees and branches.
+- **[Dictation](/mac/dictation/in-carrier).** Speak instead of typing, in Carrier or in any app.
+- **[Usage](/mac/usage/).** Live quotas and history per account.
 
 ## Install
 
@@ -63,8 +63,8 @@ brew install --cask ashulab/tap/carrier
 
 Or download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest), now **{{ theme.appVersion }}** ([what changed](https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md)).
 It needs a Mac on macOS 26 or later and at least one agent installed and logged in: `claude`, `codex` or `agy`.
-More in [Install](/get-started/install).
+More in [Install](/mac/get-started/install).
 
 ::: warning Early software
-Carrier is 0.x and built for personal use. Agents run with your permissions and with no isolation. Read [Security](/reference/security) before pointing it at anything you care about.
+Carrier is 0.x and built for personal use. Agents run with your permissions and with no isolation. Read [Security](/server/reference/security) before pointing it at anything you care about.
 :::

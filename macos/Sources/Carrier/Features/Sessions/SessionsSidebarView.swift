@@ -104,7 +104,10 @@ struct SessionsRows: View {
             }
             NativeMenuAnchor(sections: { sessionViewMenu(sort: $sort, filter: $filter, rows: sessions.rows, hosts: sessions.hosts, hidden: hostIds(hiddenStored), theme: theme) }) { open in
                 IconButton(icon: .filter, name: Copy.sessionsSortFilter(), action: open)
-                    .overlay(alignment: .topTrailing) { if filter.count > 0 { filterBadge } }
+                    // that something is filtered: the icon in the accent and a dot; the chips say what
+                    .foregroundStyle(filter.count > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .overlay(alignment: .topTrailing) { if filter.count > 0 { filterDot } }
+                    .accessibilityValue(filter.count > 0 ? Copy.pieceFiltersApplied(count: filter.count) : "")
             }
             if scratch.available {
                 IconButton(icon: ProjectIcon.scratchMark, name: Copy.sessionsNewScratch(), shortcut: ScratchStart.shortcut) { scratch.start(nil) }
@@ -123,10 +126,8 @@ struct SessionsRows: View {
         return { scratch.start(host) }
     }
 
-    /// How many filters are on, over the Filter button.
-    private var filterBadge: some View {
-        Badge("\(filter.count)", tone: .accent, style: .solid, size: .small)
-            .offset(x: Tokens.Space.s2, y: -Tokens.Space.s2).allowsHitTesting(false).accessibilityHidden(true)
+    private var filterDot: some View {
+        Circle().fill(.tint).frame(width: Tokens.Space.s6, height: Tokens.Space.s6).allowsHitTesting(false).accessibilityHidden(true)
     }
 
     /// Folds or unfolds a host's section, remembered by host id.

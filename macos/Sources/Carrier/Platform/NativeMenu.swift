@@ -22,8 +22,8 @@ struct NativeMenuItem {
     var disabledReason: String?
     /// Ticked: the choice that is on.
     var checked = false
-    /// A count at the end of the line.
-    var badge: Int?
+    /// A count said after the title, in grey (the system's badge is a capsule of its own).
+    var count: Int?
     /// The title of a section, not a line to press.
     var header = false
 }
@@ -50,7 +50,7 @@ struct NativeMenuItem {
     case nil: break
     }
     entry.state = item.checked ? .on : .off
-    if let badge = item.badge { entry.badge = NSMenuItemBadge(count: badge) }
+    if let count = item.count { entry.attributedTitle = countedTitle(item.title, count) }
     if item.destructive { entry.attributedTitle = NSAttributedString(string: item.title, attributes: [.foregroundColor: NSColor.systemRed]) }
     if item.children.isEmpty {
         if let action = item.action {
@@ -69,6 +69,13 @@ struct NativeMenuItem {
         entry.toolTip = reason
     }
     return entry
+}
+
+private func countedTitle(_ title: String, _ count: Int) -> NSAttributedString {
+    let font = NSFont.menuFont(ofSize: 0)
+    let text = NSMutableAttributedString(string: title, attributes: [.font: font])
+    text.append(NSAttributedString(string: "  \(count)", attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor]))
+    return text
 }
 
 private func dotImage(_ color: NSColor) -> NSImage {

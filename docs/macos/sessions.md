@@ -8,7 +8,8 @@ Selecting the Sessions row shows the Sessions home (`Carrier/Features/Sessions/S
 The list is grouped by workspace (or by age or status), one row per session with the state glyph, title, agent, the branch of a worktree session and the age; a session that waits for the person is orange and a click selects it.
 Search is a field in the group (Escape or ✕ closes and clears it) that finds by title, workspace and agent across active and archived sessions, flat, with the workspace as a tag and archived matches dimmed and tagged.
 Filter is one native menu, the sidebar's too (`sessionViewMenu` in `Carrier/Features/Sessions/SessionFilterMenu.swift`): the sort (`sidebar.sessionSort`, shared, so both agree), then what to show by status, by agent and, with two or more hosts, by host, each a submenu of ticks with how many sessions it has.
-The menu closes on every choice; the button shows how many filters are on, chips under the header remove one each and Clear filters removes them all.
+The menu closes on every choice; chips under the header remove one filter each and the × after them removes them all.
+The Sessions page's button shows how many filters are on; the sidebar's turns to the accent with a dot.
 The search and the filters are not remembered.
 Without sessions the page says "No sessions yet"; a search or filter that matches none says "No sessions match" with Clear filters.
 

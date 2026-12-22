@@ -32,10 +32,10 @@ import Testing
 
     @Test func anAgentCountsItsListedSessionsAndAPressTicksItOnAndOff() throws {
         let claude = try #require(menu[1].last?.children.first)
-        #expect(claude.badge == 1)
+        #expect(claude.count == 1)
         claude.action?()
         #expect(box.filter.agents == ["claude"])
-        #expect(menu[1].last?.badge == 1)
+        #expect(menu[1].last?.count == 1)
         try #require(menu[1].last?.children.first).action?()
         #expect(box.filter.agents.isEmpty)
     }
@@ -52,7 +52,7 @@ import Testing
         let rows = hosts.map { SessionRow(id: "1", host: $0.id, title: "T", workspace: "w", agent: "claude", state: .idle, updatedAt: Date()) }
         let menu = sessionViewMenu(sort: .constant(.status), filter: .constant(SessionFilter()), rows: rows, hosts: hosts, hidden: ["b"], theme: .standard)
         let agents = try #require(menu[1].first { $0.title == Copy.sessionsFilterAgent() })
-        #expect(agents.children.first?.badge == 1)
+        #expect(agents.children.first?.count == 1)
     }
 
     @Test func anAgentsMarkIsAShapeAndNotASquare() throws {

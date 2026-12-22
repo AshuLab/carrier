@@ -13,62 +13,69 @@ import SwiftUI
 
     /// A submenu of ticks; its line carries how many are on.
     func ticks<Value: Hashable>(
-        _ title: String, symbol: String, _ set: WritableKeyPath<SessionFilter, Set<Value>>, of value: (SessionRow) -> Value,
+        _ title: String, icon: AppIcon, _ set: WritableKeyPath<SessionFilter, Set<Value>>, of value: (SessionRow) -> Value,
         _ options: [(value: Value, title: String, image: NativeMenuItem.Image)]
     ) -> NativeMenuItem {
         let on = filter.wrappedValue[keyPath: set]
         let lines = options.map { option in
             NativeMenuItem(
                 title: option.title, image: option.image, action: { filter.wrappedValue[keyPath: set].formSymmetricDifference([option.value]) },
-                checked: on.contains(option.value), badge: listed.count { value($0) == option.value })
+                checked: on.contains(option.value), count: listed.count { value($0) == option.value })
         }
-        return NativeMenuItem(title: title, image: .symbol(symbol), children: lines, badge: on.isEmpty ? nil : on.count)
+        return NativeMenuItem(title: title, image: menuIcon(icon, theme: theme), children: lines, count: on.isEmpty ? nil : on.count)
     }
 
     let order = [NativeMenuItem(title: Copy.sessionsSortBy(), header: true)]
         + offeredSessionSorts(hostCount: hosts.count).map { option in
-            NativeMenuItem(title: option.title, image: .symbol(sortSymbol(option)), action: { sort.wrappedValue = option }, checked: sort.wrappedValue == option)
+            NativeMenuItem(title: option.title, image: menuIcon(sortIcon(option), theme: theme), action: { sort.wrappedValue = option }, checked: sort.wrappedValue == option)
         }
     var kinds = [
         NativeMenuItem(title: Copy.sessionsFilter(), header: true),
-        ticks(Copy.sessionsFilterShow(), symbol: "eye", \.statuses, of: \.status, SessionFilter.offeredStatuses.map { ($0, $0.title(), statusImage($0)) }),
+        ticks(Copy.sessionsFilterShow(), icon: .eye, \.statuses, of: \.status, SessionFilter.offeredStatuses.map { ($0, $0.title(), statusImage($0, theme: theme)) }),
     ]
     let agents = Set(rows.map(\.agent)).sorted()
     if agents.isEmpty == false {
-        kinds.append(ticks(Copy.sessionsFilterAgent(), symbol: "person.crop.circle", \.agents, of: \.agent, agents.map { agent in
+        kinds.append(ticks(Copy.sessionsFilterAgent(), icon: .user, \.agents, of: \.agent, agents.map { agent in
             (agent, agent, .picture(agentMenuImage(agent, host: rows.first { $0.agent == agent }?.host ?? ServerChoice.thisMacID)))
         }))
     }
     if hosts.count > 1 {
-        kinds.append(ticks(Copy.sessionsFilterHost(), symbol: "server.rack", \.hosts, of: \.host, hosts.map { host in
+        kinds.append(ticks(Copy.sessionsFilterHost(), icon: .server, \.hosts, of: \.host, hosts.map { host in
             // why a host is out of reach is said beside its name
             (host.id, [host.name, host.filterNote()].compactMap { $0 }.joined(separator: " · "), .picture(template(hostMenuIcon(host.icon, side: 14, theme: theme))))
         }))
     }
     var sections = [order, kinds]
     if filter.wrappedValue.count > 0 {
-        sections.append([NativeMenuItem(title: Copy.sessionsClearFilters(), image: .symbol("xmark.circle"), action: { filter.wrappedValue = SessionFilter() })])
+        sections.append([NativeMenuItem(title: Copy.sessionsClearFilters(), image: menuIcon(.close, theme: theme), action: { filter.wrappedValue = SessionFilter() })])
     }
     return sections
 }
 
-private func sortSymbol(_ sort: SessionSort) -> String {
+private func sortIcon(_ sort: SessionSort) -> AppIcon {
     switch sort {
-    case .host: "server.rack"
-    case .workspace: "folder"
-    case .age: "clock"
-    case .status: "circle.lefthalf.filled"
+    case .host: .server
+    case .workspace: .folder
+    case .age: .clock
+    case .status: .activity
     }
 }
 
+/// An icon of the app's set for a menu line, in the label's color: this menu draws the app's icons and not the system's.
+@MainActor private func menuIcon(_ icon: AppIcon, theme: PieceTheme) -> NativeMenuItem.Image {
+    let side: CGFloat = 14
+    let image = IconImages.inline(icon, side: side, set: theme.iconSet, weight: theme.iconWeight)
+    return .picture(template(image.tinted(.labelColor, size: NSSize(width: side, height: side))))
+}
+
 /// The state's mark, in the colors the menu bar's menu gives it.
-private func statusImage(_ status: SessionStatus) -> NativeMenuItem.Image {
+@MainActor private func statusImage(_ status: SessionStatus, theme: PieceTheme) -> NativeMenuItem.Image {
     switch status {
     case .needsYou: .dot(.systemOrange)
     case .unread: .dot(.systemGreen)
     case .working: .dot(.systemPurple)
-    case .idle: .symbol("circle")
-    case .asleep: .symbol("moon")
+    case .idle: menuIcon(.circle, theme: theme)
+    case .asleep: menuIcon(.sleep, theme: theme)
     }
 }
 
@@ -109,7 +116,7 @@ private func template(_ image: NSImage) -> NSImage {
     }
 }
 
-/// The filters that are on, one chip each that removes it, and Clear filters.
+/// The filters that are on, one quiet chip each that removes it, and a × at the end that clears them all.
 struct SessionFilterChips: View {
     let filter: SessionFilter
     let hosts: [HostLabel]
@@ -117,14 +124,15 @@ struct SessionFilterChips: View {
     let clear: () -> Void
 
     var body: some View {
-        FlowLayout(spacing: Tokens.Space.s6) {
-            ForEach(filter.chips(hosts: hosts), id: \.self) { chip in
-                Button { remove(chip) } label: {
-                    Badge(chip.title(), tone: .accent, trailingIcon: .close, style: .solid)
+        HStack(alignment: .bottom, spacing: Tokens.Space.s6) {
+            FlowLayout(spacing: Tokens.Space.s6) {
+                ForEach(filter.chips(hosts: hosts), id: \.self) { chip in
+                    Button { remove(chip) } label: { Badge(chip.title(), trailingIcon: .close, style: .subtle) }
+                        .buttonStyle(.plain).accessibilityLabel(Copy.sessionsRemoveFilter(name: chip.title()))
                 }
-                .buttonStyle(.plain).accessibilityLabel(Copy.sessionsRemoveFilter(name: chip.title()))
             }
-            Button(Copy.sessionsClearFilters(), action: clear).buttonStyle(.carrier(.link))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            IconButton(icon: .close, name: Copy.sessionsClearFilters(), size: .mini, action: clear)
         }
     }
 }

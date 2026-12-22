@@ -379,6 +379,15 @@ test('an Antigravity database not written since the window began is not read, an
   expect((await run()).totals.tokens.input).toBe(2);
 });
 
+test('an Antigravity generation with no time takes the one of its step, not the last write of the file', async () => {
+  const file = join(dir, 'agy', 'conv-1.db');
+  agyDb(file, [generation('gemini-2.5-pro', agyUsage({ input: 7, id: 'call-1' }), 0)], [step('gemini-2.5-pro', agyUsage({ input: 7, id: 'call-1' }))]);
+  age(file, NOW - 3 * DAY);
+  const { run } = setup();
+  const week = await run({ days: 7 });
+  expect(week.days.at(-1)).toMatchObject({ date: '2026-11-13', turns: 1, tokens: { input: 7 } }); // the step's day
+});
+
 // ---- Carrier sources
 
 test('an engine database that cannot be read is skipped', async () => {

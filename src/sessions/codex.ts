@@ -206,6 +206,8 @@ class CodexConversation implements ChatConversation {
   private threads = new Map<string, ThreadMeta>();
   /** What threads not yet known as subagents sent: a child may start its turn before the call that spawned it completes. */
   private early = new Map<string, { method: string; params: any }[]>();
+  /** Threads a message reached before this conversation knew them: what launches each as a subagent once it takes a turn. */
+  private reached = new Map<string, () => ChatEvent[]>();
   private openCommands = new Map<string, OpenCommand>(); // by the command item's id
   private terminals = new Map<string, Terminal>(); // by process id
   /** The file changes whose `tool_start` went out, by item id: a `fileChange` item has the changes at its start only when Codex knows them by then. */
@@ -734,17 +736,24 @@ class CodexConversation implements ChatConversation {
    * Its id is the launching call's, and the child's own thread says what it does. What it was asked is not in the item: its title is the name its path ends with.
    */
   private activity(item: { id: string; kind?: unknown; agentThreadId?: unknown; agentPath?: unknown }, from: Agent | undefined): ChatEvent[] {
-    if (typeof item.agentThreadId !== 'string') return [];
+    // A subagent that reports back names the conversation's own thread: it is no subagent, and a task for it would never end.
+    if (typeof item.agentThreadId !== 'string' || item.agentThreadId === this.nativeId) return [];
     const known = this.agents.get(item.agentThreadId);
     if (item.kind === 'interrupted') return [...this.settle(item.agentThreadId, 'interrupted'), ...this.backgroundChanged()];
     if (item.kind === 'completed') return [...this.settle(item.agentThreadId, 'completed', known?.last), ...this.backgroundChanged()];
     if (known !== undefined) return [];
-    // `started`, or `interacted` with a child this conversation has not met (a resumed one)
+    const threadId = item.agentThreadId;
     const title = text(item.agentPath)?.split('/').filter((part) => part !== '').at(-1)?.replaceAll('_', ' ');
     const own = from === undefined ? {} : { parentCallId: from.callId };
-    const events = this.register({ id: item.id, senderThreadId: from?.taskId }, item.agentThreadId, title);
     // the launching call, which the feed hides for the subagent's run line: the call has returned, the subagent goes on
-    return [{ kind: 'tool_start', callId: item.id, tool: 'Agent', arg: JSON.stringify({ description: title ?? 'Subagent' }), ...own }, { kind: 'tool_end', callId: item.id, tool: 'Agent', status: 'ok', ...own }, ...events, ...this.backgroundChanged()];
+    const launch = (): ChatEvent[] => {
+      this.reached.delete(threadId);
+      return [{ kind: 'tool_start', callId: item.id, tool: 'Agent', arg: JSON.stringify({ description: title ?? 'Subagent' }), ...own }, { kind: 'tool_end', callId: item.id, tool: 'Agent', status: 'ok', ...own }, ...this.register({ id: item.id, senderThreadId: from?.taskId }, threadId, title), ...this.backgroundChanged()];
+    };
+    // `interacted` with a thread this conversation has not met (a resumed one) may only queue a message: with no turn it is no task, or the task would never end
+    if (item.kind !== 'interacted' || this.early.get(threadId)?.some((said) => said.method === 'turn/started')) return launch();
+    this.reached.set(threadId, launch);
+    return [];
   }
 
   /** The subagent that a spawn started in `threadId`: its `task` starts, and what its thread said before this is told now. */
@@ -807,6 +816,8 @@ class CodexConversation implements ChatConversation {
   private subagent(threadId: string, method: string, params: any): ChatEvent[] {
     const agent = this.agents.get(threadId);
     if (agent === undefined) {
+      const launch = method === 'turn/started' ? this.reached.get(threadId) : undefined;
+      if (launch !== undefined) return [...launch(), ...this.subagent(threadId, method, params)];
       // not named yet: the `spawnAgent` call completes after the child has begun
       if (!['turn/started', 'item/started', 'item/completed', 'turn/completed', 'thread/tokenUsage/updated'].includes(method)) return [];
       const kept = this.early.get(threadId) ?? [];

@@ -621,6 +621,33 @@ test('a subagent that ends while a turn runs, one the person stopped and a subag
   expect(nested.wakes()).toEqual([]);
 });
 
+test('a subagent that reports back to the conversation\'s own thread does not make that thread a subagent', async () => {
+  const { events, transport } = await openWith(main);
+  transport.play(spawned());
+  const from = events.length;
+  transport.play({ method: 'item/started', params: { threadId: child, item: { type: 'subAgentActivity', id: 'call-report', kind: 'interacted', agentThreadId: threadId, agentPath: '/root' } } });
+  expect(said(events, from)).toEqual([]);
+});
+
+const messaged = { method: 'item/started', params: { threadId, item: { type: 'subAgentActivity', id: 'call-message', kind: 'interacted', agentThreadId: child, agentPath: '/root/list_directory' } } };
+const childTurn = { method: 'turn/started', params: { threadId: child, turn: { id: 'child-turn' } } };
+
+test('a message to a subagent this conversation has not met is no task while that thread takes no turn', async () => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  transport.play(messaged);
+  expect(said(events, from)).toEqual([]);
+});
+
+test.each([['after', [messaged, childTurn]], ['before', [childTurn, messaged]]])('a subagent this conversation has not met, with its turn %s the message, is a task that its turn ends', async (_, lines) => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  for (const line of lines) transport.play(line);
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'completed' } } });
+  expect(said(events, from).filter((e) => e.kind === 'task')).toMatchObject([{ state: 'started', taskId: child, text: 'list directory' }, { state: 'completed', taskId: child }]);
+  expect(events.at(-1)).toEqual({ kind: 'background', tasks: [] });
+});
+
 /** A conversation with `cmd` running in the background after its turn. */
 const withTerminal = async (command: string) => {
   const opened = await wakeable();

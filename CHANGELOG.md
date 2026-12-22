@@ -11,6 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Session drafts and New session drafts are now stored on each host's sessions service and synced across Mac and iPhone.
   Unfocused sessions with unsent text or attachments show a Draft badge and one-line preview in the sidebar, and unsent New session drafts appear in a top Drafts group where they can be resumed or discarded with Undo.
 
+### Fixed
+
+- A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
+- Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
+
 ## [0.39.0] - 2026-12-22
 
 Carrier for iPhone grows into a full app: first run, Remote Hosts with their pages and usage, a chat with the Mac's cards, steps and message line, Settings, themes, and a New session flow.

@@ -48,4 +48,5 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [lazyvstack-or-nstableview](lazyvstack-or-nstableview.md): whether the conversation's list stays on `LazyVStack` or moves to an `NSTableView`, with a prototype and its figures (2026-12-15).
 - [textkit-2-one-message](textkit-2-one-message.md): one message of the conversation drawn, selected and copied with TextKit 2 and layout fragments, and two ways of building it measured at 5,000 messages (2026-12-14).
 - [bun-aot](bun-aot.md): the engine compiled with Bun AOT against Node, measured on Carrier's own code (2026-12-18).
+- [room-at-the-end-of-the-conversation](room-at-the-end-of-the-conversation.md): how the conversation gets room under a floating dock without moving the messages in view, on the Mac and the iPhone (2026-12-22).
 - [interrupt-background-work](interrupt-background-work.md): what interrupting a turn leaves running in Claude Code, Codex and Antigravity (2026-12-22).

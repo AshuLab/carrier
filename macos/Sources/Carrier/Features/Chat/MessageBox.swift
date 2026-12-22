@@ -3,8 +3,6 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The message box of the draft and of an open session: a roomy text area with a hint and the send button, and beside it at the left the button of what the session runs with. The key chosen in Settings sends (Return or ⌘Return), the other
-/// and Shift+Return add a line.
 struct MessageBox<Selects: View>: View {
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

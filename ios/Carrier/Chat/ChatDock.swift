@@ -6,7 +6,6 @@ struct ChatDock: View {
     let model: ConversationModel
     let list: SessionsList
     let offers: HostOffers?
-    @AppStorage(Preference.chatWhileWorking) private var whileWorking
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
@@ -14,7 +13,7 @@ struct ChatDock: View {
                 if model.takesMessages, let queued = model.queued {
                     docked(QueuedMessageBar(
                         text: messagePreview(queued), edit: { model.editQueued() },
-                        sendNow: whileWorking == .interrupt ? nil : { Task { await model.sendQueuedNow() } }, remove: { model.cancelQueued() }
+                        sendNow: { Task { await model.sendQueuedNow() } }, remove: { model.cancelQueued() }
                     ))
                 }
                 notices

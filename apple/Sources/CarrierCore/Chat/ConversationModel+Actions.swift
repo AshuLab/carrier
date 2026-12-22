@@ -2,8 +2,6 @@ import Foundation
 import Observation
 
 extension ConversationModel {
-    /// Enter or the send button: sends what is typed, or holds it as the queued message while a turn is open (replacing
-    /// the one that was held); with only subagents running in the background the host takes it at once.
     public func submit(whileWorking: WhileWorking = .queue) async {
         guard takesMessages else { return }
         var text = draft.trimmingCharacters(in: .whitespacesAndNewlines)

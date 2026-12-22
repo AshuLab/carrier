@@ -4,10 +4,10 @@ import SwiftUI
 public struct QueuedMessageBar: View {
     private let text: String
     private let edit: () -> Void
-    private let sendNow: (() -> Void)?
+    private let sendNow: () -> Void
     private let remove: () -> Void
 
-    public init(text: String, edit: @escaping () -> Void, sendNow: (() -> Void)?, remove: @escaping () -> Void) {
+    public init(text: String, edit: @escaping () -> Void, sendNow: @escaping () -> Void, remove: @escaping () -> Void) {
         (self.text, self.edit, self.sendNow, self.remove) = (text, edit, sendNow, remove)
     }
 
@@ -25,12 +25,10 @@ public struct QueuedMessageBar: View {
             .help(Copy.chatQueuedEdit())
             #if os(macOS)
             Text(Copy.chatQueuedEditKey()).scaledFont(12).foregroundStyle(.secondary).accessibilityHidden(true)
-            if let sendNow {
-                DockButton(title: Copy.chatQueuedSendNow(), action: sendNow).help(Copy.chatQueuedSendNowHelp())
-            }
+            DockButton(title: Copy.chatQueuedSendNow(), action: sendNow).help(Copy.chatQueuedSendNowHelp())
             IconButton(icon: .close, name: Copy.chatQueuedCancel(), action: remove)
             #else
-            if let sendNow { DockButton(title: Copy.chatQueuedSendNow(), action: sendNow) }
+            DockButton(title: Copy.chatQueuedSendNow(), action: sendNow)
             finger(.arrowUp, Copy.chatQueuedEdit(), edit)
             finger(.close, Copy.chatQueuedCancel(), remove)
             #endif

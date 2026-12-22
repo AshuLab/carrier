@@ -79,8 +79,6 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public var draft = "" {
         didSet { if draft != oldValue { memory.saveDraft(key, draft) } }
     }
-    /// Whether a turn is open (the agent is answering) or the session waits for an approval: the host refuses a message then, so the box queues it.
-    /// With only subagents running in the background the turn is closed and this is false (an older host does not say: it is `working`).
     public internal(set) var busy = false
     /// Whether the session works at all, subagents running in the background included: a subagent keeps showing as running, and the poll stays fast, while no turn is open.
     public internal(set) var working = false

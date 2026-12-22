@@ -46,7 +46,6 @@ struct ChatFooter: View {
     }
 }
 
-/// The message box of an open session with its agent button. A message written while a turn is open is held (`ConversationModel.submit`).
 private struct ChatComposer: View {
     @Bindable var model: ConversationModel
     let offers: HostOffers?

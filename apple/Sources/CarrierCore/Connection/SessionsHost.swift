@@ -142,6 +142,12 @@ public protocol SessionsHost {
     func pin(_ id: String, _ pinned: Bool) async throws
     func snooze(_ id: String, until: Date?) async throws
     func seen(_ id: String, at: Date) async throws
+    /// Sets or clears the unsent composer draft on an existing session (ADR 0110).
+    func setDraft(_ id: String, draft: SessionDraftRecord?) async throws
+    /// Creates or updates a New session draft on this host (ADR 0110).
+    func saveNewDraft(id: String?, text: String, files: [DraftAttachmentRecord], references: [DraftReferenceRecord], plan: NewSessionDraftPlanRecord, updatedAt: Int?) async throws -> NewSessionDraftRecord?
+    /// Deletes a New session draft on this host (ADR 0110).
+    func deleteNewDraft(_ id: String) async throws
     /// Removes the session and its transcript, and the worktree and branch of one in a worktree; refused like `archive` for a working or waiting
     /// one, and for a worktree that cannot be removed (the session stays).
     func delete(_ id: String) async throws
@@ -220,4 +226,8 @@ extension SessionsHost {
     public func answer(_ id: String, approval: String, choice: String) async throws {
         try await answer(id, approval: approval, choice: choice, answers: nil)
     }
+
+    public func setDraft(_ id: String, draft: SessionDraftRecord?) async throws {}
+    public func saveNewDraft(id: String?, text: String, files: [DraftAttachmentRecord], references: [DraftReferenceRecord], plan: NewSessionDraftPlanRecord, updatedAt: Int?) async throws -> NewSessionDraftRecord? { nil }
+    public func deleteNewDraft(_ id: String) async throws {}
 }

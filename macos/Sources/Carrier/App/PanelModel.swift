@@ -79,6 +79,32 @@ import SwiftUI
     /// Holds the place of the sessions that work, so the lists do not move them with each event of their agents (`WorkingOrder`).
     @ObservationIgnored private var workOrder = WorkingOrder()
 
+    /// Shared undo state for discarded drafts (ADR 0110).
+    let draftUndo = MainActor.assumeIsolated { DraftUndo() }
+
+    @MainActor func resumeNewDraft(_ row: NewSessionDraftRow) {
+        if shell.selection == .newSession, newSession.savedDraftId != row.record.id {
+            newSession.saveAndBlank()
+        }
+        Task {
+            await newSession.resumeDraft(row)
+            if shell.selection != .newSession { shell.selection = .newSession }
+        }
+    }
+
+    @MainActor func discardNewDraft(_ row: NewSessionDraftRow) {
+        if shell.selection == .newSession && newSession.savedDraftId == row.record.id { newSession.blank() }
+        draftUndo.discardNewDraft(row, actions: actions)
+    }
+
+    @MainActor func discardSessionDraft(_ row: SessionRow) {
+        draftUndo.discardSessionDraft(row, actions: actions)
+    }
+
+    @MainActor func undoDeletedDraft() {
+        draftUndo.undo(actions: actions)
+    }
+
     /// A change of one host's sessions (`AllSessions.updates`), on the main thread. A list read in full says which of that host's sessions are gone, and the terminals of those go. The rows of every host
     /// that has answered become the window's.
     @MainActor func adopt(_ change: HostSessions) {

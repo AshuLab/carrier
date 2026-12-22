@@ -32,7 +32,7 @@ The names change at once; nothing keeps the old ones working, and the ADRs and s
 | `account_list` | `agents` | The accounts work can go to, with their models and efforts | `host`? |
 | `session_list` | `sessions` | The other sessions: title, repository, host, state, whether this one can reach it | `host`? |
 | `session_read` | `session_read` | Reads a session | `sessionId` |
-| `session_create` | `session_create` | Creates an independent session | `task`, `host`?, `account`?, `model`?, `effort`?, `project`?, `requestId`? |
+| `session_create` | `session_create` | Creates an independent session | `task`, `host`?, `account`?, `model`?, `effort`?, `project`?, `requestId`?, `wake`? |
 | `session_send` | `session_send` | Writes to a session | `sessionId`, `message`, `requestId`? |
 | `session_stop` | `session_stop` | Stops a session | `sessionId` |
 | `project_list` | (new) | The projects registered on this host, for `session_create`'s `project` ([spec](agent-names-the-project-of-a-created-session.md)) | `host`? |
@@ -70,6 +70,7 @@ A call that reads several sessions at once is one tool-group card with a node fo
 When the first task of a created session ends, well or not, the sessions service opens one turn in its creator with the answer as its input ([0099](../adr/sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md)).
 The first task ends when the session is idle for the first time with none of its own agent work running, so an answer that waits for its own subagents is not taken early.
 A mark on the created session's row says the creator was told, set once and kept across a restart: a retry, a failed preparation run again, or anything the person does in that session afterwards wakes nobody.
+`wake: false` sets that mark when the session is created, for a subject moved there: the creator is not woken, gets no answer and no handback row of the end, and still reaches the session.
 A creator closed for being idle is reopened for it.
 One that is working or switching its agent gets it when it is idle, with every session that ended meanwhile in that one turn, in the order they ended.
 One that was waiting for that session with `session_wait` when it ended gets the answer there and no turn; if that turn is cut off before the wait returned, the answer is a wake again.

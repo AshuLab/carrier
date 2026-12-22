@@ -23,6 +23,11 @@ struct SessionRowView: View {
     private static let attention = Color(Tokens.Status.attention)
     private static let tileSide: CGFloat = 38
 
+    private var activeDraft: SessionDraftRecord? {
+        guard let draft = row.draft, draft.isEmpty == false else { return nil }
+        return draft
+    }
+
     var body: some View {
         let parts = SessionRowParts(icon: showsIcon, branch: showsBranch, providers: showsProviders, age: showsAge, pullRequest: showsPullRequest, diff: showsDiff)
         let content = SessionRowContent(row, showsWorkspace: true, parts: parts, now: now)
@@ -34,10 +39,17 @@ struct SessionRowView: View {
                     Text(row.title).scaledFont(15, weight: .medium).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     if tag { Badge(Copy.sessionArchivedTag(), style: .outline, size: .small).fixedSize() }
                     Spacer(minLength: Tokens.Space.s4)
+                    if activeDraft != nil {
+                        Badge(Copy.sessionDraftBadge(), tone: .warning, icon: .pencil, style: .soft, size: .small).fixedSize()
+                    }
                     // switched off, the time goes; what the session waits for stays
                     if case .age = pill, content.age == nil {} else { SessionPillView(pill: pill) }
                 }
-                details(content)
+                if let draft = activeDraft {
+                    Text(draft.preview()).scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
+                } else {
+                    details(content)
+                }
                 if content.hasThirdLine { work(content) }
                 if let note {
                     Text(note).scaledFont(12).foregroundStyle(row.kept ? Self.attention : .secondary).lineLimit(1)

@@ -9,15 +9,23 @@ struct NativeMenuItem {
         case symbol(String)
         /// A dot that keeps its own colour (a template's).
         case dot(NSColor)
+        /// An image drawn by the caller: an account's or a host's mark.
+        case picture(NSImage)
     }
 
     let title: String
-    let image: Image
+    var image: Image?
     var action: (() -> Void)?
     var children: [NativeMenuItem] = []
     var destructive = false
     /// Why the item cannot be used now, in words for its tooltip; nil while it can.
     var disabledReason: String?
+    /// Ticked: the choice that is on.
+    var checked = false
+    /// A count said after the title, in grey (the system's badge is a capsule of its own).
+    var count: Int?
+    /// The title of a section, not a line to press.
+    var header = false
 }
 
 /// The sections as an `NSMenu`, a divider between sections. An item the menu cannot use stays off: with auto-enabling, the target it has would turn it on.
@@ -33,11 +41,16 @@ struct NativeMenuItem {
 }
 
 @MainActor private func nativeMenuEntry(_ item: NativeMenuItem) -> NSMenuItem {
+    if item.header { return NSMenuItem.sectionHeader(title: item.title) }
     let entry = NSMenuItem(title: item.title, action: nil, keyEquivalent: "")
     switch item.image {
     case .symbol(let name): showIcon(name, on: entry)
     case .dot(let color): showImage(dotImage(color), on: entry)
+    case .picture(let image): showImage(image, on: entry)
+    case nil: break
     }
+    entry.state = item.checked ? .on : .off
+    if let count = item.count { entry.attributedTitle = countedTitle(item.title, count) }
     if item.destructive { entry.attributedTitle = NSAttributedString(string: item.title, attributes: [.foregroundColor: NSColor.systemRed]) }
     if item.children.isEmpty {
         if let action = item.action {
@@ -56,6 +69,13 @@ struct NativeMenuItem {
         entry.toolTip = reason
     }
     return entry
+}
+
+private func countedTitle(_ title: String, _ count: Int) -> NSAttributedString {
+    let font = NSFont.menuFont(ofSize: 0)
+    let text = NSMutableAttributedString(string: title, attributes: [.font: font])
+    text.append(NSAttributedString(string: "  \(count)", attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor]))
+    return text
 }
 
 private func dotImage(_ color: NSColor) -> NSImage {
@@ -88,14 +108,24 @@ extension View {
 struct NativeMenuButton<Label: View>: View {
     let sections: () -> [[NativeMenuItem]]
     @ViewBuilder let label: Label
+
+    var body: some View {
+        NativeMenuAnchor(sections: sections) { open in Button(action: open) { label } }
+    }
+}
+
+/// Hands `content` the action that opens `sections` as a menu under it: for a face that is already a button (`IconButton`, `ToolbarPillButton`).
+struct NativeMenuAnchor<Content: View>: View {
+    let sections: () -> [[NativeMenuItem]]
+    @ViewBuilder let content: (_ open: @escaping () -> Void) -> Content
     @State private var anchor = MenuAnchor()
 
     var body: some View {
-        Button {
+        content {
             guard let view = anchor.view else { return }
             nativeMenu(sections()).popUp(positioning: nil, at: NSPoint(x: 0, y: view.bounds.height + 2), in: view)
-        } label: { label }
-            .background(AnchorView(anchor: anchor))
+        }
+        .background(AnchorView(anchor: anchor))
     }
 }
 

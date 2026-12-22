@@ -50,6 +50,7 @@ extension NewSessionModel {
         }
         firstMessages[id] = message
         hosts?.remember(hostId)
+        await deleteSavedDraft()
         blank()
         return id
     }

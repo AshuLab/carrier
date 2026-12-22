@@ -6,8 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Session drafts and New session drafts are now stored on each host's sessions service and synced across Mac and iPhone.
+  Unfocused sessions with unsent text or attachments show a Draft badge and one-line preview in the sidebar, and unsent New session drafts appear in a top Drafts group where they can be resumed or discarded with Undo.
+- Settings › Sessions has Your instructions: your own text, up to 2,000 characters, that every session of this Mac is told after what Carrier tells it, whatever the project. It applies the next time a session's agent starts.
+- An agent can create a session without being woken with its answer (`wake: false` in `session_create`), for a subject you move there.
+
 ### Changed
 
+- Agents are told that you may be reading from another Mac or an iPhone, not at the machine they run on.
+- The Sessions row of the sidebar has one button for sort and filter instead of two, and the Sessions page's Filter opens the same menu: the sort, then what to show by status, agent and server, each with its icon and how many sessions it has.
+  What is filtered shows as quiet chips with a × that clears them all, and the sidebar's button turns to the accent color with a dot.
 - The sheet that chooses where to work (and Settings' Add project) is redesigned: it starts at a large search field with the host beside it, nothing moves while it loads, Scratch, Open a folder… and New project… sit under the search, its screens slide in and back out, Cancel and the main button are larger and follow your theme, the current folder is marked, the repositories show the four last pushed with "Show all", and what cannot be read (a host, GitHub) says so in its place with a button to try again.
 - The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
 - Open folder is a tree that opens in place, with a filter, shortcuts to Home and to where your projects are, and a button that names the folder it takes.

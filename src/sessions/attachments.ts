@@ -81,8 +81,8 @@ export function releaseAttachments(text: string, sessionId: string, folder?: str
   return released;
 }
 
-/** Removes from pending the copies dropped more than a day before `now` and never sent. */
-export function sweepPending(now: number, folder?: string) {
+/** Removes from pending the copies dropped more than a day before `now` and never sent, sparing any id kept by a draft. */
+export function sweepPending(now: number, folder?: string, keep?: ReadonlySet<string>) {
   const pending = sessionsPlacesOf(folder).pending;
   let entries: string[];
   try {
@@ -91,11 +91,25 @@ export function sweepPending(now: number, folder?: string) {
     return; // nothing was ever dropped
   }
   for (const entry of entries) {
+    if (keep?.has(entry)) continue;
     const path = join(pending, entry);
     try {
       if (now - statSync(path).mtimeMs > DAY_MS) rmSync(path, { recursive: true, force: true });
     } catch (error) {
       log.error('an unsent attachment could not be swept', error, { path });
+    }
+  }
+}
+
+/** Removes specific pending attachment folders (e.g. when a draft is discarded and no other draft references them). */
+export function removePendingAttachments(ids: Iterable<string>, folder?: string) {
+  const pending = sessionsPlacesOf(folder).pending;
+  for (const id of ids) {
+    if (!safeId.test(id)) continue;
+    try {
+      rmSync(join(pending, id), { recursive: true, force: true });
+    } catch (error) {
+      log.error('a discarded draft attachment could not be removed', error, { id });
     }
   }
 }

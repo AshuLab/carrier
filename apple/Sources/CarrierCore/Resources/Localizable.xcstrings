@@ -5196,6 +5196,23 @@
         }
       }
     },
+    "chatAttachFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach a file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjuntar un archivo"
+          }
+        }
+      }
+    },
     "chatAttachmentCarrierOwn": {
       "extractionState": "manual",
       "localizations": {
@@ -6259,13 +6276,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Message the agent"
+            "value": "Message the agent · / for commands, @ to delegate"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe al agente"
+            "value": "Escribe al agente · / para comandos, @ para delegar"
           }
         }
       }
@@ -41650,13 +41667,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write the first message…"
+            "value": "Write the first message · / for commands, @ to delegate"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe el primer mensaje…"
+            "value": "Escribe el primer mensaje · / para comandos, @ para delegar"
           }
         }
       }

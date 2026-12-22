@@ -255,6 +255,15 @@ private func disk() -> BrowseHost {
     #expect(clone.placeholder(bundle: english.bundle, locale: english.locale) == clone.message(bundle: english.bundle, locale: english.locale))
 }
 
+@MainActor @Test func theScreensOfTheSheetAreDeeperTheFurtherTheyAreFromTheListAndBackGoesToTheOneAbove() {
+    func folders(_ purpose: FolderBrowserPurpose) -> ProjectSheetScreen { .folders(FolderBrowsing(purpose: purpose, model: model(BrowseHost()))) }
+    let open = folders(.openFolder(.newSession)), clone = folders(.cloneParent(repo: "acme/web")), parent = folders(.newProjectParent)
+    #expect([.list, .newProject, open, clone, parent].map(\.depth) == [0, 1, 1, 1, 2])
+    #expect(ProjectSheetScreen.list.parent == nil && ProjectSheetScreen.newProject.parent == .list && open.parent == .list && clone.parent == .list && parent.parent == .newProject)
+    // two browses are two screens, so one going out is not taken for the next
+    #expect(folders(.openFolder(.newSession)) != open && open == open)
+}
+
 @Test func theWordsOfEachPurposeAndTheFoldersAParentCannotBe() {
     let open = FolderBrowserPurpose.openFolder(.settings)
     #expect(open.message(bundle: english.bundle, locale: english.locale) == "Choose the folder of a project")

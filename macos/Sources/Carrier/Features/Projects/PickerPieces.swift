@@ -26,10 +26,15 @@ struct PickerPrimary {
     let action: () -> Void
 }
 
-/// The frame of every screen of a picker sheet: a head of fixed height (a button that goes back, the field and something about where, with a strip under them) over a body and a foot, so
+/// The frame of the screens of a picker sheet: a head of fixed height (a button that goes back, the field and something about where, with a strip under them) over a body and a foot, so
 /// nothing moves from one screen to another or while one loads. There is no title on screen: `title` is what VoiceOver calls the head. The foot is `footer`, then Cancel, then `primary`.
 /// Escape runs `escape`, whatever has the keyboard.
-struct PickerFrame<Place: View, Strip: View, Content: View, Footer: View>: View {
+///
+/// It is one view for every screen of `trail`, and everything it is given is of the current one; `strip` and `content` are asked for each screen drawn, with whether it is that one.
+/// On a change the head and the foot stay and morph (the field takes what the back button leaves, `place` gives way to the next, the accent button grows in), the strip crossfades,
+/// the body pushes (`PushLayers`) and the field takes the keyboard. With Reduce Motion nothing moves.
+struct PickerFrame<Screen: PushScreen, Place: View, Strip: View, Content: View, Footer: View>: View {
+    @Binding var trail: PushTrail<Screen>
     let title: String
     var back: (name: String, run: () -> Void)?
     let field: PickerField
@@ -37,26 +42,34 @@ struct PickerFrame<Place: View, Strip: View, Content: View, Footer: View>: View 
     let cancel: (name: String, run: () -> Void)
     var primary: PickerPrimary?
     @ViewBuilder let place: Place
-    @ViewBuilder let strip: Strip
-    @ViewBuilder let content: Content
+    @ViewBuilder let strip: (Screen, Bool) -> Strip
+    @ViewBuilder let content: (Screen, Bool) -> Content
     @ViewBuilder let footer: Footer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
                 head
                     .frame(height: Tokens.Space.s40)
+                    .animation(reduceMotion ? nil : PickerMotion.field, value: trail.current)
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(title)
                     .accessibilityAddTraits(.isHeader)
-                HStack(spacing: Tokens.Space.s8) { strip }.frame(height: Tokens.Space.s34).padding(.top, Tokens.Space.s10)
+                PushLayers(trail, motion: .fade) { screen, current in
+                    HStack(spacing: Tokens.Space.s8) { strip(screen, current) }
+                }
+                .frame(height: Tokens.Space.s34)
+                .padding(.top, Tokens.Space.s10)
             }
             .padding(.horizontal, Tokens.Space.s16)
             .padding(.top, Tokens.Space.s16)
             .padding(.bottom, Tokens.Space.s14)
 
             SettingsDivider()
-            VStack(spacing: Tokens.Space.none) { content }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            PushLayers(trail, motion: .slide) { screen, current in
+                VStack(spacing: Tokens.Space.none) { content(screen, current) }
+            }
             SettingsDivider()
 
             foot
@@ -66,6 +79,12 @@ struct PickerFrame<Place: View, Strip: View, Content: View, Footer: View>: View 
         // the one Escape of the sheet: a key equivalent wins over the field that has the keyboard, so the screen says what it does first (clear, go back, close)
         .background {
             Button(cancel.name, action: escape).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+        }
+        // for the first screen and after each change: the field has the keyboard, and what went out is dropped once it is gone
+        .task(id: trail.current) {
+            field.focus.wrappedValue = true
+            try? await Task.sleep(for: PushMotion.settles)
+            if Task.isCancelled == false { trail.settle() }
         }
     }
 
@@ -78,6 +97,12 @@ struct PickerFrame<Place: View, Strip: View, Content: View, Footer: View>: View 
                 .buttonStyle(CarrierButtonStyle(.neutralGlass, size: .toolbar, iconOnly: true))
                 .accessibilityLabel(back.name)
                 .help(back.name)
+                .transition(
+                    reduceMotion
+                        ? .opacity.animation(PickerMotion.host)
+                        : .asymmetric(
+                            insertion: .scale(scale: 0.4).combined(with: .opacity).animation(PickerMotion.backComes),
+                            removal: .scale(scale: 0.4).combined(with: .opacity).animation(PickerMotion.backGoes)))
             }
             GlassSearchField(text: field.text, prompt: field.prompt, size: .large, icon: field.icon, label: field.label, focus: field.focus)
                 .environment(\.settingsInvalid, field.invalid)
@@ -85,7 +110,12 @@ struct PickerFrame<Place: View, Strip: View, Content: View, Footer: View>: View 
                 .onSubmit(field.submit)
                 .onKeyPress(.upArrow) { field.step?(-1) ?? .ignored }
                 .onKeyPress(.downArrow) { field.step?(1) ?? .ignored }
+                // what is inside grows and shrinks with the capsule, instead of being where it will end up before the capsule is
+                .geometryGroup()
+            // the root's and the deeper screens' are two views: the new one fades in where the old one was
             place
+                .id(trail.current.depth == 0)
+                .transition(.asymmetric(insertion: .opacity.animation(PickerMotion.host), removal: .identity))
         }
     }
 
@@ -104,9 +134,25 @@ struct PickerFrame<Place: View, Strip: View, Content: View, Footer: View>: View 
                 }
                 .buttonStyle(CarrierButtonStyle(.glass, size: .large))
                 .disabled(primary.enabled == false)
+                // the foot does not move: Cancel takes its place at once, so the button only animates as it comes, into the room already made
+                .transition(
+                    .asymmetric(
+                        insertion: (reduceMotion ? AnyTransition.opacity : .scale(scale: 0.85).combined(with: .opacity)).animation(PickerMotion.primaryComes),
+                        removal: .identity))
             }
         }
     }
+}
+
+/// The timings of the head and the foot of a picker's frame as its screen changes.
+private enum PickerMotion {
+    static let field = Animation.timingCurve(0.22, 0.8, 0.3, 1, duration: 0.32)
+    static let backComes = Animation.timingCurve(0.22, 0.8, 0.3, 1, duration: 0.3).delay(0.06)
+    /// Quicker than it came: the field grows into its place.
+    static let backGoes = Animation.timingCurve(0.4, 0, 1, 1, duration: 0.14)
+    /// A moment after the field has started to make room.
+    static let host = Animation.easeOut(duration: 0.22).delay(0.08)
+    static let primaryComes = Animation.timingCurve(0.22, 0.8, 0.3, 1, duration: 0.26).delay(0.12)
 }
 
 /// The line at the start of a picker's foot that says what would happen, orange when it is what is wrong. It takes all the room the buttons leave.

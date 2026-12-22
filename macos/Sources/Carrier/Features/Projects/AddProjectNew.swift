@@ -5,55 +5,41 @@ import SwiftUI
 // The New project… screen of the shared sheet: a name and where the folder is made.
 
 extension AddProjectSheet {
-    /// Swaps the sheet for the form of New project…, with `name` already typed.
+    /// Goes to the form of New project…, with `name` already typed.
     func startNewProject(_ name: String) {
         form = NewProjectForm(defaultParent: defaultParent)
         form.name = name
         nameCheck = .idle
+        formOpenings += 1
         problem = nil
-        creating = true
+        show(.newProject)
     }
 
-    /// The form of New project…: a name (a plain folder name) in the field at the head, where it is made (`<projects folder>/local/<name>`, with Choose… for this one only) in the strip,
-    /// and the name's rule or what is wrong with it at the foot. Create asks the host to make the folder and register it, then closes the sheet and opens the project's page; a name
-    /// whose folder is there is refused with the reason and nothing is written.
-    var newProjectForm: some View {
-        let reason = form.problem(check: nameCheck)
-        let wrong = problem ?? reason
-        return PickerFrame(
-            title: Copy.projectsNewTitle(),
-            back: (Copy.projectsBack(), leaveForm),
-            field: PickerField(
-                text: $form.name, prompt: Copy.projectsNewFieldPlaceholder(), label: Copy.projectsNewNameLabel(), icon: .folderPlus, invalid: reason != nil,
-                focus: $nameFocused, submit: createProject),
-            escape: leaveForm,
-            cancel: (Copy.projectsCancel(), { dismiss() }),
-            primary: PickerPrimary(
-                title: mode.actsAtOnce ? Copy.projectsCreate() : Copy.projectsUseThisProject(), enabled: form.canCreate(check: nameCheck) && making == false, action: createProject)
-        ) {
-            place
-        } strip: {
-            destination
-        } content: {
-            VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                PickerSectionLabel(Copy.projectsNewWhatHappens())
-                Text(mode.actsAtOnce ? Copy.projectsNewDetailSettings() : Copy.projectsNewDetailNewSession())
-                    .scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Tokens.Space.s10)
-            }
-            .padding(.horizontal, Tokens.Space.s16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } footer: {
-            PickerStatus(text: wrong ?? Copy.projectsNewNameHint(), problem: wrong != nil, announces: true)
+    // The form of New project…: a name (a plain folder name) in the field at the head, where it is made (`<projects folder>/local/<name>`, with Choose… for this one only) in the strip,
+    // and the name's rule or what is wrong with it at the foot. Create asks the host to make the folder and register it, then closes the sheet and opens the project's page; a name
+    // whose folder is there is refused with the reason and nothing is written.
+
+    var newProjectBody: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            PickerSectionLabel(Copy.projectsNewWhatHappens())
+            Text(mode.actsAtOnce ? Copy.projectsNewDetailSettings() : Copy.projectsNewDetailNewSession())
+                .scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Tokens.Space.s10)
         }
-        .onAppear { nameFocused = true }
+        .padding(.horizontal, Tokens.Space.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: form.name) { problem = nil }
         // the host's listing of the folder says whether the name is taken, once typing pauses and again when the folder changes
-        .task(id: form.folder) { await checkName() }
+        .task(id: "\(formOpenings) \(form.folder)") { await checkName() }
+    }
+
+    var newProjectStatus: some View {
+        let wrong = problem ?? form.problem(check: nameCheck)
+        return PickerStatus(text: wrong ?? Copy.projectsNewNameHint(), problem: wrong != nil, announces: true)
     }
 
     /// Where the folder will be made, in the strip.
-    private var destination: some View {
+    var destination: some View {
         HStack(spacing: Tokens.Space.s8) {
             Text(Copy.projectsNewWillCreateIn()).scaledFont(12).foregroundStyle(.secondary).fixedSize()
             Text(abbreviatedSheetPath(form.folder, home: model.home))
@@ -71,11 +57,6 @@ extension AddProjectSheet {
         .padding(.horizontal, Tokens.Space.s10)
     }
 
-    private func leaveForm() {
-        problem = nil
-        creating = false
-    }
-
     /// Asks the host whether `<parent>/local/<name>` is taken: the name is `checking` at once, and the answer of a name that was typed over since is dropped.
     private func checkName() async {
         let name = form.name
@@ -90,7 +71,7 @@ extension AddProjectSheet {
         if Task.isCancelled == false { nameCheck = found }
     }
 
-    private func createProject() {
+    func createProject() {
         guard form.canCreate(check: nameCheck), making == false else { return }
         if let newSession {
             newSession.choose(newProject: form.name)

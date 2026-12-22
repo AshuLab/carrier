@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 /// The shared sheet for choosing a folder or project (docs/macos/projects.md): one search/path field, a strip with Scratch, Open a folder… and New project…, the projects and then
 /// the person's repositories that are not projects, a pasted GitHub address or a search over the repositories, drag and drop and keyboard navigation. Open a folder… and New project…
-/// are other screens of the same frame (`PickerFrame`). Driven by `ProjectSheetMode`: in Settings (Add project, which is This Mac's) a choice acts at once; in New session
+/// are deeper screens of the same frame (`PickerFrame`, `ProjectSheetScreen`; what each puts in it is in `AddProjectScreens`). Driven by `ProjectSheetMode`: in Settings (Add project, which is This Mac's) a choice acts at once; in New session
 /// (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the first message is sent, on the host the draft starts on (`projectSheetHosts`).
 struct AddProjectSheet: View {
     @Environment(\.pieceTheme) var theme
@@ -19,7 +19,7 @@ struct AddProjectSheet: View {
     /// Whether the person has moved the highlight: until then it is the state's default, as what it lists arrives.
     @State var moved = false
     /// What the button of the strip under the pointer does, for the line at the foot.
-    @State private var hint: String?
+    @State var hint: String?
     @State var problem: String?
     @State var dropping = false
     /// The sessions each host listed when the sheet opened, for when a session last worked in each project: taken once, so the rows do not reorder under the person.
@@ -30,9 +30,10 @@ struct AddProjectSheet: View {
     /// Whether the repositories have been asked for, so an empty list before that is not "no repositories".
     @State var repositoriesAsked = false
     @State var allRepositories = false
-    @State var creating = false
-    /// Set while the sheet shows the folder browser instead of the list or the New project… form.
-    @State var browsing: FolderBrowsing?
+    /// The screen the sheet is on, and those still going out.
+    @State var screens = PushTrail(ProjectSheetScreen.list)
+    /// Counts the times New project… was opened, so a form opened again has its name checked again.
+    @State var formOpenings = 0
     @State var form = NewProjectForm(defaultParent: "")
     /// What the host's listing says of the name typed in the New project… form.
     @State var nameCheck: NewProjectNameCheck = .idle
@@ -44,8 +45,8 @@ struct AddProjectSheet: View {
     /// What the other hosts said of their projects, by host id.
     @State var others: [String: OtherHost] = [:]
     @State var addingHost = false
-    @FocusState private var fieldFocused: Bool
-    @FocusState var nameFocused: Bool
+    /// The one field of the head, on every screen.
+    @FocusState var fieldFocused: Bool
     /// The listed row Tab has reached: it becomes the chosen one, so the foot says what it does and offers its Change….
     @FocusState var focusedRowId: String?
 
@@ -77,14 +78,49 @@ struct AddProjectSheet: View {
     }
 
     var body: some View {
-        Group {
-            if let browsing { browser(browsing) } else if creating { newProjectForm } else { chooser }
+        let current = state
+        // the reader is around the whole frame: ↑ and ↓ in the field, which is the frame's, scroll the list
+        ScrollViewReader { proxy in
+            PickerFrame(
+                trail: $screens,
+                title: screenTitle,
+                back: screens.current.parent == nil ? nil : (Copy.projectsBack(), goBack),
+                field: field(proxy),
+                escape: escape,
+                cancel: (Copy.projectsCancel(), { dismiss() }),
+                primary: primary
+            ) {
+                if screens.current == .list { hostSelect } else { place }
+            } strip: { screen, isCurrent in
+                switch screen {
+                case .list: strip(current, isCurrent: isCurrent)
+                case .newProject: destination
+                case .folders(let browsing): FolderBrowserStrip(model: browsing.model, isCurrent: isCurrent)
+                }
+            } content: { screen, _ in
+                switch screen {
+                case .list: list(current, proxy: proxy)
+                case .newProject: newProjectBody
+                case .folders(let browsing): FolderBrowserFolders(model: browsing.model, purpose: browsing.purpose) { choose(browsing) }
+                }
+            } footer: {
+                switch screens.current {
+                case .list: footer(current)
+                case .newProject: newProjectStatus
+                case .folders(let browsing): folderStatus(browsing)
+                }
+            }
+            .overlay { if dropping { dropVeil } }
+            // a folder dragged from Finder is a folder of this Mac: only the server that is this Mac can use it
+            .onDrop(of: screens.current == .list && model.hostIsHere ? [.fileURL] : [], isTargeted: $dropping) { handleDrop($0) }
+            .onKeyPress(.downArrow) { screens.current == .list ? move(1, proxy: proxy) : .ignored }
+            .onKeyPress(.upArrow) { screens.current == .list ? move(-1, proxy: proxy) : .ignored }
         }
         .windowSheetSize(maxWidth: 800)
         .sheet(isPresented: $addingHost) {
             AddRemoteHostSheet { addedHost() }.themed()
         }
-        // read once for the sheet and again when the draft's host is changed in it: New project… and the folder browser swap the chooser out, and what was read stays
+        // read once for the sheet and again when the draft's host is changed in it: what was read stays while another screen is up
         .task(id: hostEpoch) {
             // the model is the acting host's: This Mac's in Add project, so nothing here asks another host (the draft reloads itself when its host changes)
             async let ready: Void = model.refresh()
@@ -99,30 +135,10 @@ struct AddProjectSheet: View {
         }
     }
 
-    private var chooser: some View {
-        let current = state
-        return ScrollViewReader { proxy in
-            PickerFrame(
-                title: mode.title(),
-                field: PickerField(
-                    text: $query, prompt: mode.fieldPlaceholder(), label: mode.title(), focus: $fieldFocused, submit: submit, step: { move($0, proxy: proxy) }),
-                escape: { if query.isEmpty { dismiss() } else { query = "" } },
-                cancel: (Copy.projectsCancel(), { dismiss() })
-            ) {
-                hostSelect
-            } strip: {
-                strip(current)
-            } content: {
-                resultsList(current)
-            } footer: {
-                footer(current)
-            }
-            .overlay { if dropping { dropVeil } }
-            // a folder dragged from Finder is a folder of this Mac: only the server that is this Mac can use it
-            .onDrop(of: model.hostIsHere ? [.fileURL] : [], isTargeted: $dropping) { handleDrop($0) }
+    private func list(_ current: ProjectSheetState, proxy: ScrollViewProxy) -> some View {
+        resultsList(current)
             .onAppear {
                 fieldFocused = true
-                hint = nil
                 // back from the folder browser or the form, the row the person had moved to is still the chosen one (its Change… was what they went to)
                 if moved == false || highlightedId.map(current.stops.contains) != true { highlightedId = current.defaultResult?.id }
                 // after the field has the keyboard: a scroll while it is being given to it keeps it from arriving
@@ -141,14 +157,11 @@ struct AddProjectSheet: View {
                 if moved, let highlightedId, stops.contains(highlightedId) { return }
                 highlightedId = state.defaultResult?.id
             }
-            .onKeyPress(.downArrow) { move(1, proxy: proxy) }
-            .onKeyPress(.upArrow) { move(-1, proxy: proxy) }
-        }
     }
 
     // MARK: Strip & Footer
 
-    @ViewBuilder private func strip(_ current: ProjectSheetState) -> some View {
+    @ViewBuilder private func strip(_ current: ProjectSheetState, isCurrent: Bool) -> some View {
         if current.offersScratch {
             stripButton(Copy.sessionScratch(), icon: .pencil, help: Copy.newSessionScratchNote()) {
                 newSession?.chooseScratch()
@@ -156,7 +169,8 @@ struct AddProjectSheet: View {
             }
         }
         stripButton(Copy.projectsOpenFolder(), icon: .folder, keys: "⌘O", help: Copy.projectsOpenFolderHelp()) { browse(.openFolder(mode)) }
-            .keyboardShortcut("o", modifiers: .command)
+            // a list that is going out takes no key
+            .keyboardShortcut(isCurrent ? KeyboardShortcut("o", modifiers: .command) : nil)
         stripButton(Copy.projectsNewProjectEllipsis(), icon: .folderPlus, help: mode.actsAtOnce ? Copy.projectsNewProjectHelpSettings() : Copy.projectsNewProjectHelpNewSession()) {
             startNewProject("")
         }
@@ -201,7 +215,7 @@ struct AddProjectSheet: View {
 
     // `state` is asked for here and not handed over: the field keeps the closure it was first given, with what was listed then
 
-    private func move(_ step: Int, proxy: ScrollViewProxy) -> KeyPress.Result {
+    func move(_ step: Int, proxy: ScrollViewProxy) -> KeyPress.Result {
         let stops = state.stops
         guard stops.isEmpty == false else { return .ignored }
         let index = highlightedId.flatMap(stops.firstIndex(of:))
@@ -211,8 +225,8 @@ struct AddProjectSheet: View {
         return .handled
     }
 
-    /// Return: the chosen row, or what the empty list offers first.
-    private func submit() {
+    /// Return on the list: the chosen row, or what the empty list offers first.
+    func submit() {
         let current = state
         if highlightedId == ProjectSheetState.showAllStop {
             showAllRepositories()

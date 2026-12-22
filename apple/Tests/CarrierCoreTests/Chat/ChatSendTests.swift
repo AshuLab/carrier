@@ -206,6 +206,8 @@ private let asked = ChatEvent(
     host.pending = []
     await chat.poll()
     #expect(pendingApprovals(chat.rows).isEmpty && chat.isAnswering("p") == false)
+    await chat.answer("p", choice: "deny")
+    #expect(host.calls == ["answer p allow"] && chat.refusal == nil)
     // a refused answer leaves the card answerable again
     let again = model(host)
     host.events = [asked]

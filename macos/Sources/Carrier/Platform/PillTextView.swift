@@ -229,6 +229,8 @@ final class PillTextView: NSTextView {
 
     /// ⌘Return does not reach `insertNewline` on its own (the system reads it as a shortcut), so the box asks the coordinator itself.
     override func keyDown(with event: NSEvent) {
+        let optionOnly = event.modifierFlags.intersection([.command, .control, .option]) == .option
+        if optionOnly, string.isEmpty, window?.performKeyEquivalent(with: event) == true { return }
         let isReturn = event.keyCode == 36 || event.keyCode == 76
         guard isReturn, event.modifierFlags.contains(.command), let coordinator = delegate as? CommandTextView.Coordinator else {
             return super.keyDown(with: event)

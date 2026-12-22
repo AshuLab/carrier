@@ -60,7 +60,6 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored var opened = false
     @ObservationIgnored var atStart = false
     var answeringApprovals: Set<String> = []
-    /// What keeps the same thing from being asked twice: the read of older events in progress, a retry on its way.
     @ObservationIgnored var holds = ActionHolds()
     /// Why the last poll failed, nil when it worked; the polling goes on, as the host may come back.
     public internal(set) var failure: String?

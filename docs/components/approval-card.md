@@ -41,3 +41,6 @@ The caller holds what is half answered (`ApprovalAnswer`, kept by approval id in
 | ⌘↩ | Next or Send |
 | ↵ in the own answer | Next or Send |
 | ⌥⎋ | Skip the questions |
+
+On the Mac, ⌥ keys reach the card from the message box only while the box is empty.
+In a box with text they type their character (`@` is ⌥2 on a Spanish keyboard).

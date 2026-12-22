@@ -38,7 +38,7 @@ extension ConversationModel {
     /// A button of an approval card: passes the choice to the host and polls, so the card becomes the line once the host recorded the
     /// answer. A refusal (not pending any more, not one of the choices) is shown in words; the next poll draws what the host says.
     public func answer(_ approvalId: String, choice: String, answers: [String: String]? = nil) async {
-        guard answeringApprovals.insert(approvalId).inserted else { return }
+        guard pendingApprovals(rows).contains(where: { $0.approvalId == approvalId }), answeringApprovals.insert(approvalId).inserted else { return }
         do {
             try await owner().answer(sessionId, approval: approvalId, choice: choice, answers: answers)
         } catch {

@@ -41,6 +41,7 @@ struct ApprovalOptions: View {
             }
         }
         .modifier(OptionKey(down: $optionDown))
+        .onChange(of: step) { hovered = nil }
     }
 
     private func previewBlock(_ preview: String) -> some View {
@@ -52,7 +53,6 @@ struct ApprovalOptions: View {
 
     private func choose(_ index: Int) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { card.pick(index, in: &draft) }
-        hovered = nil
         if index == question.options.count, card.pickedOther(draft) { writing = true }
     }
 

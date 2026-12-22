@@ -53296,6 +53296,23 @@
         }
       }
     },
+    "projectsBrowseAdd %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add “%1$@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir “%1$@”"
+          }
+        }
+      }
+    },
     "projectsBrowseChosen": {
       "extractionState": "manual",
       "localizations": {
@@ -53330,6 +53347,23 @@
         }
       }
     },
+    "projectsBrowseFilter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter folders by name, or type a path…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtra carpetas por nombre o escribe una ruta…"
+          }
+        }
+      }
+    },
     "projectsBrowseGit": {
       "extractionState": "manual",
       "localizations": {
@@ -53343,23 +53377,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "git"
-          }
-        }
-      }
-    },
-    "projectsBrowseGitLabel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Git repository"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositorio git"
           }
         }
       }
@@ -53398,19 +53415,36 @@
         }
       }
     },
-    "projectsBrowseLoading": {
+    "projectsBrowseNoMatch": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reading the folder…"
+            "value": "No folder matches"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leyendo la carpeta…"
+            "value": "Ninguna carpeta coincide"
+          }
+        }
+      }
+    },
+    "projectsBrowseNoMatchLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try other letters, or type a path."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba con otras letras o escribe una ruta."
           }
         }
       }
@@ -53476,19 +53510,19 @@
         }
       }
     },
-    "projectsBrowseOpen %@": {
+    "projectsBrowseProject": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open %1$@"
+            "value": "Project"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir %1$@"
+            "value": "Proyecto"
           }
         }
       }
@@ -53510,23 +53544,6 @@
         }
       }
     },
-    "projectsBrowseRoot": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Root folder"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carpeta raíz"
-          }
-        }
-      }
-    },
     "projectsBrowseShowHidden": {
       "extractionState": "manual",
       "localizations": {
@@ -53540,57 +53557,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar carpetas ocultas"
-          }
-        }
-      }
-    },
-    "projectsBrowseSubtitleRemote %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@. This is %2$@'s disk, not this Mac's."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@. Es el disco de %2$@, no el de este Mac."
-          }
-        }
-      }
-    },
-    "projectsBrowseTitle %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a folder on %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige una carpeta en %1$@"
-          }
-        }
-      }
-    },
-    "projectsBrowseTruncated %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only the first %1$lld folders are listed"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo se listan las primeras %1$lld carpetas"
           }
         }
       }
@@ -53625,6 +53591,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carpeta contenedora"
+          }
+        }
+      }
+    },
+    "projectsBrowseUse %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use “%1$@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar “%1$@”"
           }
         }
       }
@@ -55485,23 +55468,6 @@
         }
       }
     },
-    "projectsNewCreateIn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create in"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear en"
-          }
-        }
-      }
-    },
     "projectsNewCreates %@": {
       "extractionState": "manual",
       "localizations": {
@@ -55553,6 +55519,23 @@
         }
       }
     },
+    "projectsNewFieldPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New project: name it…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyecto nuevo: ponle nombre…"
+          }
+        }
+      }
+    },
     "projectsNewNameHint": {
       "extractionState": "manual",
       "localizations": {
@@ -55587,23 +55570,6 @@
         }
       }
     },
-    "projectsNewNamePrompt": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "my-project"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "mi-proyecto"
-          }
-        }
-      }
-    },
     "projectsNewNameTaken %@": {
       "extractionState": "manual",
       "localizations": {
@@ -55617,23 +55583,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ya es un proyecto; elige otro nombre"
-          }
-        }
-      }
-    },
-    "projectsNewOn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En"
           }
         }
       }
@@ -55753,6 +55702,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proyecto nuevo"
+          }
+        }
+      }
+    },
+    "projectsNewWhatHappens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What happens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué ocurre"
           }
         }
       }
@@ -55940,6 +55906,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Explorar el disco del servidor y abrir una carpeta (⌘O)"
+          }
+        }
+      }
+    },
+    "projectsOpenFolderPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open folder: filter or type a path…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir carpeta: filtra o escribe una ruta…"
+          }
+        }
+      }
+    },
+    "projectsOpenFolderTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir carpeta"
           }
         }
       }
@@ -59351,6 +59351,40 @@
         }
       }
     },
+    "projectsSheetAddsFolder %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds %1$@ as a project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade %1$@ como proyecto"
+          }
+        }
+      }
+    },
+    "projectsSheetAlready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already a project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya es un proyecto"
+          }
+        }
+      }
+    },
     "projectsSheetAlreadyAt %@": {
       "extractionState": "manual",
       "localizations": {
@@ -59470,36 +59504,70 @@
         }
       }
     },
-    "projectsSheetEmptyLine": {
+    "projectsSheetCurrent": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste a GitHub address, type a path starting with ~ or /, drop folders here, or choose Open a folder… below."
+            "value": "Current"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega una dirección de GitHub, escribe una ruta que empiece por ~ o /, suelta carpetas aquí o elige Abrir una carpeta… abajo."
+            "value": "Actual"
           }
         }
       }
     },
-    "projectsSheetEmptyLineRemote": {
+    "projectsSheetFolderGone %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste a GitHub address, type a path starting with ~ or /, or choose Open a folder… below."
+            "value": "The folder is no longer at %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega una dirección de GitHub, escribe una ruta que empiece por ~ o / o elige Abrir una carpeta… abajo."
+            "value": "La carpeta ya no está en %1$@"
+          }
+        }
+      }
+    },
+    "projectsSheetFromTyped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From what you typed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De lo que escribiste"
+          }
+        }
+      }
+    },
+    "projectsSheetGithubProblem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't list your repositories"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer tus repositorios"
           }
         }
       }
@@ -59538,6 +59606,57 @@
         }
       }
     },
+    "projectsSheetMostRecentlyPushed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "most recently pushed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "con el push más reciente"
+          }
+        }
+      }
+    },
+    "projectsSheetNewNamed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New project “%1$@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo proyecto «%1$@»"
+          }
+        }
+      }
+    },
+    "projectsSheetNoDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No description"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin descripción"
+          }
+        }
+      }
+    },
     "projectsSheetNoMatchLine": {
       "extractionState": "manual",
       "localizations": {
@@ -59568,6 +59687,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay proyectos"
+          }
+        }
+      }
+    },
+    "projectsSheetNoProjectsLineNewSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a folder, start a new one or pick a repository below. It shows up here after your first session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre una carpeta, empieza una nueva o elige un repositorio abajo. Aparece aquí después de tu primera sesión."
+          }
+        }
+      }
+    },
+    "projectsSheetNoProjectsLineSettings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a folder, start a new one or clone a repository below."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre una carpeta, empieza una nueva o clona un repositorio abajo."
           }
         }
       }
@@ -59606,6 +59759,40 @@
         }
       }
     },
+    "projectsSheetNothingLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your first one from a folder, or start an empty project."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade el primero desde una carpeta, o empieza un proyecto vacío."
+          }
+        }
+      }
+    },
+    "projectsSheetNothingUntilSend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is created until you send"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se crea nada hasta que envíes"
+          }
+        }
+      }
+    },
     "projectsSheetPanelNewSession": {
       "extractionState": "manual",
       "localizations": {
@@ -59640,19 +59827,36 @@
         }
       }
     },
-    "projectsSheetPlaceholder": {
+    "projectsSheetPlaceholderNewSession": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste a GitHub address, search, or type a path…"
+            "value": "Choose where to work: search, paste an address, or type a path…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega una dirección de GitHub, busca o escribe una ruta…"
+            "value": "Elige dónde trabajar: busca, pega una dirección o escribe una ruta…"
+          }
+        }
+      }
+    },
+    "projectsSheetPlaceholderSettings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add project: search, paste an address, or type a path…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir proyecto: busca, pega una dirección o escribe una ruta…"
           }
         }
       }
@@ -59725,53 +59929,19 @@
         }
       }
     },
-    "projectsSheetReposNote %@ %@": {
+    "projectsSheetShowAll %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A repository is cloned into %1$@ on %2$@."
+            "value": "Show all %1$lld repositories"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un repositorio se clona en %1$@ de %2$@."
-          }
-        }
-      }
-    },
-    "projectsSheetSubtitleNewSession": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a project, a GitHub repository or a folder. Nothing is created until you send the first message."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. No se crea nada hasta que envíes el primer mensaje."
-          }
-        }
-      }
-    },
-    "projectsSheetSubtitleSettings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a project, a GitHub repository or a folder. It is added to the projects of This Mac."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de este Mac."
+            "value": "Ver los %1$lld repositorios"
           }
         }
       }
@@ -59844,19 +60014,36 @@
         }
       }
     },
-    "projectsSheetYourRepositories": {
+    "projectsSheetWorksIn %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your repositories"
+            "value": "Works in %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus repositorios"
+            "value": "Se trabaja en %1$@"
+          }
+        }
+      }
+    },
+    "projectsSheetWorksOn %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works in %1$@ on %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se trabaja en %1$@ en %2$@"
           }
         }
       }

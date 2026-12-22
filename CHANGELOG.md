@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The sheet that chooses where to work (and Settings' Add project) is redesigned: it starts at a large search field with the host beside it, nothing moves while it loads, Scratch, Open a folder… and New project… sit under the search, Cancel and the main button are larger and follow your theme, the current folder is marked, the repositories show the four last pushed with "Show all", and what cannot be read (a host, GitHub) says so in its place with a button to try again.
+- The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
+- Open folder is a tree that opens in place, with a filter, shortcuts to Home and to where your projects are, and a button that names the folder it takes.
+
 ## [0.39.0] - 2026-12-22
 
 Carrier for iPhone grows into a full app: first run, Remote Hosts with their pages and usage, a chat with the Mac's cards, steps and message line, Settings, themes, and a New session flow.

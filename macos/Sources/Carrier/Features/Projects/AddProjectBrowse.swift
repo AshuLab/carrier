@@ -10,7 +10,7 @@ struct FolderBrowsing {
 }
 
 extension AddProjectSheet {
-    /// Swaps the sheet for the folder browser, opened at `start` (the folder being replaced) or, with none, at the server's home. Back returns to what was there.
+    /// Swaps the sheet for the folder browser, opened at `start` (the folder being replaced) or, with none, where most of the server's projects are. Back returns to what was there.
     func browse(_ purpose: FolderBrowserPurpose, from start: String? = nil) {
         problem = nil
         browsing = FolderBrowsing(purpose: purpose, model: model.folderBrowser(starting: start))
@@ -18,8 +18,11 @@ extension AddProjectSheet {
 
     func browser(_ current: FolderBrowsing) -> some View {
         FolderBrowserView(
-            model: current.model, purpose: current.purpose, hostName: actingHostName, hostIsHere: model.hostIsHere, home: model.home,
-            carrierFolder: model.carrierFolder, choose: finishBrowsing, back: { browsing = nil }, cancel: { dismiss() })
+            model: current.model, purpose: current.purpose, home: model.home, carrierFolder: model.carrierFolder,
+            choose: finishBrowsing, back: { browsing = nil }, cancel: { dismiss() }
+        ) {
+            place
+        }
     }
 
     /// The path the person chose goes where a folder panel's answer went: a folder to open is added or used, a folder for a clone or a new project is that one's parent.

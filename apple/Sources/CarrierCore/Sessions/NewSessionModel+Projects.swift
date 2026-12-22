@@ -9,7 +9,6 @@ extension NewSessionModel {
         case .addPath(let path): await choose(folder: path)
         case .existingProject(let project): await choose(folder: project.path)
         case .cloneRepo(let repo, _): await choose(repo: repo)
-        case .scratch: chooseScratch()
         }
     }
 

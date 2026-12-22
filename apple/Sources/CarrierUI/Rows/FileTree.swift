@@ -4,6 +4,8 @@ import SwiftUI
 
 /// A tree of files and folders as a list of rows, with the keyboard of a tree (the keys are told, the owner answers with the rows and the selection) and, for VoiceOver,
 /// each row's kind, state and level. The chosen row is filled, in the accent and with a ring while the tree has the keyboard.
+/// With `choose`, Return calls it instead of opening or closing the folder (a tree that picks a folder). `label` is what VoiceOver calls the tree; `flat` is for a list of matches, whose
+/// folders do not open in place and have no chevron.
 /// With `menu`, a row has a context menu: the owner says, when it opens, the groups of actions the row offers (a divider between groups).
 public struct FileTree: View {
     /// One line of a row's menu.
@@ -18,13 +20,20 @@ public struct FileTree: View {
     let rows: [FileTreeRow]
     let selected: String?
     let menu: ((FileTreeRow) -> [[Action]])?
+    let choose: (() -> Void)?
+    let label: String
+    let flat: Bool
     /// A click: the row is chosen, and a folder opened or closed.
     let click: (FileTreeRow) -> Void
     let press: (FileTreeKey) -> Void
     @FocusState private var focused: Bool
 
-    public init(rows: [FileTreeRow], selected: String?, menu: ((FileTreeRow) -> [[Action]])? = nil, click: @escaping (FileTreeRow) -> Void, press: @escaping (FileTreeKey) -> Void) {
-        (self.rows, self.selected, self.menu, self.click, self.press) = (rows, selected, menu, click, press)
+    public init(
+        rows: [FileTreeRow], selected: String?, menu: ((FileTreeRow) -> [[Action]])? = nil, label: String = Copy.explorerTree(), flat: Bool = false, choose: (() -> Void)? = nil,
+        click: @escaping (FileTreeRow) -> Void, press: @escaping (FileTreeKey) -> Void
+    ) {
+        (self.rows, self.selected, self.menu, self.choose, self.click, self.press) = (rows, selected, menu, choose, click, press)
+        (self.label, self.flat) = (label, flat)
     }
 
     private static let keys: [KeyEquivalent: FileTreeKey] = [
@@ -36,7 +45,7 @@ public struct FileTree: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     ForEach(rows) { row in
-                        FileTreeLine(row: row, selected: row.selectable && row.path == selected, focused: focused, menu: menu) {
+                        FileTreeLine(row: row, selected: row.selectable && row.path == selected, focused: focused, flat: flat, menu: menu) {
                             focused = true
                             click(row)
                         }
@@ -50,7 +59,7 @@ public struct FileTree: View {
             .focusEffectDisabled()
             .onKeyPress(keys: Set(Self.keys.keys)) { event in
                 guard event.modifiers.contains(.command) == false, let key = Self.keys[event.key] else { return .ignored }
-                press(key)
+                if event.key == .return, let choose { choose() } else { press(key) }
                 return .handled
             }
             // the keyboard that arrives with nothing chosen chooses the first row, so there is something to see
@@ -60,7 +69,7 @@ public struct FileTree: View {
             .onAppear { if let selected { proxy.scrollTo(selected) } }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.explorerTree())
+        .accessibilityLabel(label)
     }
 }
 
@@ -69,6 +78,7 @@ private struct FileTreeLine: View {
     let row: FileTreeRow
     let selected: Bool
     let focused: Bool
+    let flat: Bool
     let menu: ((FileTreeRow) -> [[FileTree.Action]])?
     let click: () -> Void
     @State private var hovered = false
@@ -102,7 +112,7 @@ private struct FileTreeLine: View {
         Button(action: click) {
             HStack(spacing: Tokens.Space.s5) {
                 Group {
-                    if let open { Glyph(open ? .chevronDown : .chevronRight, size: 9).foregroundStyle(.secondary) }
+                    if let open, flat == false { Glyph(open ? .chevronDown : .chevronRight, size: 9).foregroundStyle(.secondary) }
                 }
                 .frame(width: 10)
                 FileIconView(path: open == nil ? row.path : row.path + "/", size: 16).frame(width: 16)

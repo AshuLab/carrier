@@ -1,215 +1,165 @@
-import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// The results of the shared sheet: the groups of projects and repositories as cards, and what a hovered or chosen row shows.
+// The list of the shared sheet: the groups of projects and repositories as cards, and what takes their place while they are read, when a host or GitHub cannot be asked and when there is nothing.
 
 extension AddProjectSheet {
     @ViewBuilder func resultsList(_ current: ProjectSheetState) -> some View {
-        if current.items.isEmpty && hasHostProblems == false {
-            emptyState(.regular).frame(maxWidth: .infinity, maxHeight: .infinity)
+        if let empty = current.empty, empty != .noProjects {
+            fullEmpty(empty, notice: current.notice)
         } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Tokens.Space.s14) {
-                    // the host the sheet acts on that could not be read says so first, under its heading, as the others do; with no rows at all it is all the list holds of it
-                    if let problem = model.hostReadProblem {
-                        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                            hostHeading(nil)
-                            HostProblemCard(problem: problem, host: hostName(nil)) { await retryChosenHost(reconnect: problem.reconnects) }
-                        }
-                    } else if current.items.isEmpty {
-                        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                            hostHeading(nil)
-                            emptyState(.compact)
-                        }
-                    }
-                    ForEach(Array(current.sections.enumerated()), id: \.element.id) { position, section in
-                        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                            // each host's projects go under its own heading, the one the sheet acts on first
-                            if showsHeading(of: section, at: position, in: current) { hostHeading(section.host) }
-                            if let title = section.title {
-                                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                                    Text(title).sectionLabel()
-                                    // where a clone goes is said once for the group, not by each row, so a row does not grow under the pointer
-                                    if section.id == "repos" { Text(reposNote).scaledFont(11).foregroundStyle(.secondary).lineLimit(2) }
-                                }
-                                .padding(.horizontal, Tokens.Space.s10)
-                            }
-                            if section.id == "path" {
-                                // what a pasted address or path answers: one card with the accent button
-                                ForEach(section.items) { item in resultCard(item).id(item.id) }
-                            } else {
-                                // a group is a card with a line between its rows, as in Settings
-                                VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                                    ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
-                                        VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                                            if index > 0 { SettingsDivider() }
-                                            resultRow(item, highlighted: highlightedId == item.id)
-                                            if item.problem != nil, highlightedId == item.id || hoveredId == item.id { destinationLine(item) }
-                                        }
-                                        .id(item.id)
-                                        // the row and its line are one hover region, so the pointer can go down to Change… and the switch; Return stays with the chosen row
-                                        .onHover { inside in
-                                            if inside { hoveredId = item.id } else if hoveredId == item.id { hoveredId = nil }
-                                        }
-                                    }
-                                }
-                                .padding(Tokens.Space.s4)
-                                .settingsCard()
-                            }
-                        }
-                    }
-                    unreachableHosts
-                }
-                .padding(.horizontal, Tokens.Space.s16)
-                .padding(.vertical, Tokens.Space.s14)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            groups(current)
         }
     }
 
-    /// Nothing to list: a folder or nothing that matches, as the host answered (a compact one sits under a host's heading, beside the cards of the hosts that could not be read).
-    private func emptyState(_ size: EmptyStateSize) -> some View {
-        let emptyQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return EmptyStateView(
-            icon: emptyQuery ? .folder : .search,
-            title: emptyQuery ? Copy.projectsSheetNoProjects() : Copy.projectsNothingMatches(),
-            // dropping a folder from Finder is only for the server that is this Mac
-            line: emptyQuery
-                ? (model.hostIsHere ? Copy.projectsSheetEmptyLine() : Copy.projectsSheetEmptyLineRemote())
-                : Copy.projectsSheetNoMatchLine(),
-            size: size
-        )
+    private func groups(_ current: ProjectSheetState) -> some View {
+        let repos = current.sections.first { $0.id == "repos" }
+        let typedPath = expandedSheetPath(query, home: model.home) != nil
+        // nothing has arrived yet: the shape of the rows keeps their place
+        let readingProjects = model.loaded == false && model.hostReadProblem == nil && typedPath == false && current.sections.contains { $0.id == "projects" } == false
+        let readingRepos = repos == nil && loadingRepos && model.repositories.isEmpty && typedPath == false
+        // not lazy: ↑ and ↓ scroll to a row of a card that may not be in sight yet
+        return ScrollView {
+            VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                // the host the sheet acts on that could not be read says so first, where its projects would be
+                if let problem = model.hostReadProblem {
+                    hostHeading(nil)
+                    HostProblemCard(problem: problem, host: hostName(nil)) { await retryChosenHost(reconnect: problem.reconnects) }
+                }
+                ForEach(current.sections.filter { $0.id != "repos" }) { section in
+                    PickerSectionLabel(section.title, note: section.note)
+                    card(section.items, typed: section.id == "path")
+                }
+                if readingProjects {
+                    PickerSectionLabel(Copy.projectsSheetProjects())
+                    skeletons(3)
+                }
+                if current.empty == .noProjects, let empty = current.empty {
+                    PickerSectionLabel(Copy.projectsSheetProjects())
+                    EmptyStateView(icon: .folder, title: empty.title(), line: empty.line(mode: mode), size: .compact).settingsCard()
+                }
+                unreachableHosts
+                if repos != nil || readingRepos || current.notice != nil {
+                    PickerSectionLabel(Copy.projectsGitHub(), note: repos?.note, busy: loadingRepos ? Copy.projectsSheetLoadingRepos() : nil)
+                    if let notice = current.notice { githubCard(notice).padding(.bottom, Tokens.Space.s8) }
+                    if let repos { card(repos.items, total: current.allRepositoriesCount) } else if readingRepos { skeletons(4) }
+                }
+            }
+            .padding(.horizontal, Tokens.Space.s16)
+            .padding(.bottom, Tokens.Space.s14)
+        }
     }
 
-    /// Whether a section starts with its host's heading: the first of each host's, unless the card of the host's problem already has it above.
-    func showsHeading(of section: ProjectSheetSection, at position: Int, in current: ProjectSheetState) -> Bool {
-        if position == 0 { return model.hostReadProblem == nil || section.host != nil }
-        return current.sections[position - 1].host != section.host
+    /// No project and no repository, or none that matches what was typed: the whole list says so, with the ways out.
+    private func fullEmpty(_ empty: ProjectSheetEmpty, notice: String?) -> some View {
+        VStack(spacing: Tokens.Space.none) {
+            if case .noMatch(let name) = empty {
+                let clear = (title: Copy.projectsClearSearch(), run: { query = "" })
+                EmptyStateView(
+                    icon: .search, title: empty.title(), line: empty.line(mode: mode),
+                    action: name.map { name in (Copy.projectsSheetNewNamed(name: name), { startNewProject(name) }) } ?? clear,
+                    other: name == nil ? nil : clear, actionStyle: name == nil ? .secondary : .primary)
+            } else {
+                EmptyStateView(
+                    icon: .folderPlus, title: empty.title(), line: empty.line(mode: mode),
+                    action: (Copy.projectsOpenFolder(), { browse(.openFolder(mode)) }),
+                    other: (Copy.projectsNewProjectEllipsis(), { startNewProject("") }), actionStyle: .primary)
+            }
+            if let notice { githubCard(notice).padding(Tokens.Space.s16) }
+        }
     }
 
-    /// The other hosts the list shows that could not be read.
-    var unreachableRows: [ServerRow] {
-        hostRows.filter { hosts.listed.contains($0.id) && others[$0.id]?.problem != nil }
+    private func githubCard(_ notice: String) -> some View {
+        RetryCard(title: Copy.projectsSheetGithubProblem(), line: notice, button: Copy.projectsBrowseTryAgain()) { await readRepositories() }
     }
 
-    /// Whether any host, the one the sheet acts on or another, could not be read.
-    var hasHostProblems: Bool { model.hostReadProblem != nil || unreachableRows.isEmpty == false }
-
-    /// A host whose projects could not be read says so under its own heading, so a missing host is not a host with no projects.
-    @ViewBuilder var unreachableHosts: some View {
-        ForEach(unreachableRows) { row in
+    /// The other hosts the list shows that could not be read, each under its own heading, so a missing host is not a host with no projects.
+    @ViewBuilder private var unreachableHosts: some View {
+        ForEach(hostRows.filter { hosts.listed.contains($0.id) }) { row in
             if let problem = others[row.id]?.problem {
-                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                    hostHeading(row.id)
-                    HostProblemCard(problem: problem, host: row.title) { await retryOtherHost(row.id, reconnect: problem.reconnects) }
-                }
+                hostHeading(row.id)
+                HostProblemCard(problem: problem, host: row.title) { await retryOtherHost(row.id, reconnect: problem.reconnects) }
             }
         }
     }
 
-    /// The answer to a pasted address or path, before anything is made: the tile, the name, public or private, the description or the folder, where a clone will be
-    /// saved with Change… for this clone only, and the sheet's one accent button.
-    private func resultCard(_ item: ProjectSheetResult) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-            HStack(spacing: Tokens.Space.s12) {
-                ProjectIcon(tile: item.tile)
-                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    HStack(spacing: Tokens.Space.s6) {
-                        Text(item.title).scaledFont(14, weight: .semibold).lineLimit(1).truncationMode(.tail)
-                        if let chip = item.chip { Badge(chip, tone: .neutral) }
-                    }
-                    if item.detail.isEmpty == false {
-                        Text(item.detail)
-                            .scaledFont(12, design: item.kind.isRepository ? .default : .monospaced)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .truncationMode(item.kind.isRepository ? .tail : .middle)
-                    }
-                }
-                Spacer(minLength: 8)
-                if item.checking { ProgressView().controlSize(.small).accessibilityLabel(Copy.projectsSheetCheckingRepo()) }
-                Button(item.actionTitle) { activate(item) }
-                    .buttonStyle(CarrierButtonStyle(.primary))
-                    .disabled(item.isEnabled == false)
-            }
-            destinationLine(item, inset: 0)
-        }
-        .padding(Tokens.Space.s14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .settingsCard()
-        .accessibilityElement(children: .contain)
+    private func skeletons(_ count: Int) -> some View {
+        PickerCard(count: count) { SkeletonRow(variant: $0, compact: true).padding(.horizontal, Tokens.Space.s10) }
     }
 
-    private func resultRow(_ item: ProjectSheetResult, highlighted: Bool) -> some View {
-        HoverRow(
-            action: { activate(item) },
+    /// `typed` is what a pasted address or path answers, which says its action on an accent capsule; `total` adds "Show all N repositories" after the rows.
+    private func card(_ items: [ProjectSheetResult], typed: Bool = false, total: Int? = nil) -> some View {
+        PickerCard(count: items.count + (total == nil ? 0 : 1)) { index in
+            if index < items.count {
+                resultRow(items[index], typed: typed)
+            } else if let total {
+                showAllRow(total)
+            }
+        }
+    }
+
+    private func showAllRow(_ total: Int) -> some View {
+        HoverRow(action: { showAllRepositories() }, fill: highlightedId == ProjectSheetState.showAllStop ? theme.accent.opacity(0.16) : nil) { _ in
+            Text(Copy.projectsSheetShowAll(count: total)).scaledFont(12).foregroundStyle(.tint).frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s8)
+        }
+        .id(ProjectSheetState.showAllStop)
+    }
+
+    private func resultRow(_ item: ProjectSheetResult, typed: Bool) -> some View {
+        let highlighted = highlightedId == item.id
+        // a repository with no description still has its second line
+        let detail = item.problem ?? (item.detail.isEmpty && item.kind.isRepository ? Copy.projectsSheetNoDescription() : item.detail)
+        let isPath = item.problem == nil && item.kind.detailIsPath
+        return HoverRow(
+            action: {
+                highlightedId = item.id
+                activate(item)
+            },
             fill: highlighted ? theme.accent.opacity(0.16) : nil
-        ) { hovering in
+        ) { _ in
             HStack(spacing: Tokens.Space.s12) {
-                // a folder that is gone is a grey tile, whatever the row is doing; Scratch's is the dashed one of its sessions
-                (item.kind == .scratch ? ProjectIcon(initials: "", color: ProjectIcon.scratchColor, scratch: true) : ProjectIcon(tile: item.tile)).environment(\.rowActive, item.isMissing == false)
+                // a folder that is gone is a grey tile, whatever the row is doing
+                ProjectIcon(tile: item.tile, images: ProjectsHostsModel.shared.existing(forHost: item.host ?? actingHost)?.iconImages)
+                    .environment(\.rowActive, item.isMissing == false)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     HStack(spacing: Tokens.Space.s6) {
-                        Text(item.title)
-                            .scaledFont(13, weight: .medium)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                        Text(item.title).scaledFont(13, weight: .medium).lineLimit(1).truncationMode(.tail)
+                        if item.isCurrent { Badge(Copy.projectsSheetCurrent(), tone: .accent) }
                         if let chip = item.chip { Badge(chip, tone: .neutral) }
                         // what asks for the person is orange, never red
                         if let attention = item.attention { Badge(attention, tone: .warning) }
+                        if let host = item.hostName { Badge(host, tone: .neutral) }
                     }
-                    Text(item.detail)
-                        .scaledFont(11, design: item.kind.detailIsPath ? .monospaced : .default)
-                        .foregroundStyle(.secondary)
+                    Text(detail)
+                        .scaledFont(11, design: isPath ? .monospaced : .default)
+                        .foregroundStyle(item.problem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
                         .lineLimit(1)
-                        .truncationMode(item.kind.detailIsPath ? .middle : .tail)
+                        .truncationMode(isPath ? .middle : .tail)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Tokens.Space.s8)
+                if item.checking { ProgressView().controlSize(.small).accessibilityLabel(Copy.projectsSheetCheckingRepo()) }
                 if item.trailing.isEmpty == false {
                     Text(item.trailing).scaledFont(11).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
                 }
-                actionBadge(item.actionTitle, shown: item.kind.isRepository || item.isMissing || ((hovering || highlighted) && item.isEnabled))
+                if item.isMissing {
+                    Badge(item.actionTitle).accessibilityHidden(true)
+                } else if typed {
+                    Badge(item.actionTitle, tone: .accent, style: .solid).opacity(item.isEnabled ? 1 : 0.4).accessibilityHidden(true)
+                }
+                Text(verbatim: "↵").scaledFont(12).foregroundStyle(.tint).opacity(highlighted && item.isEnabled ? 1 : 0).accessibilityHidden(true)
             }
             .padding(.horizontal, Tokens.Space.s10)
             .padding(.vertical, Tokens.Space.s8)
         }
+        .id(item.id)
         .focused($focusedRowId, equals: item.id)
+        // the row Tab reaches becomes the highlighted one, in the theme's accent; the system's own ring would be in the system's colour
+        .focusEffectDisabled()
         .disabled(item.isEnabled == false)
         .accessibilityLabel(item.accessibilityLabel())
         .accessibilityHint(item.isEnabled ? item.actionTitle : "")
         .accessibilityAddTraits(highlighted ? .isSelected : [])
-    }
-
-    /// Where a clone goes, with Change… to change it for this clone only; a repository the login cannot see says so in orange instead.
-    @ViewBuilder private func destinationLine(_ item: ProjectSheetResult, inset: Double = Tokens.Space.s10) -> some View {
-        if let problem = item.problem {
-            ProblemLine(text: problem).padding(.horizontal, inset).padding(.bottom, Tokens.Space.s4)
-        } else if let destination = item.destination, case .cloneRepo(let repo, _) = item.kind {
-            HStack(spacing: Tokens.Space.s8) {
-                Text(destination.line)
-                    .scaledFont(11, design: .monospaced)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(destination.parent + "/" + repo)
-                if destination.canChoose {
-                    Button(Copy.projectsChange()) { browse(.cloneParent(repo: repo), from: destination.parent) }
-                        .buttonStyle(CarrierButtonStyle())
-                        .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: repo))
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, inset).padding(.bottom, Tokens.Space.s4)
-        }
-    }
-
-    /// The quiet word of a row's action: a project's shows on hover or when the row is chosen, a repository's always; it keeps its place when it is not shown.
-    private func actionBadge(_ title: String, shown: Bool) -> some View {
-        Badge(title)
-            .opacity(shown ? 1 : 0)
-            .accessibilityHidden(true)
     }
 
     // MARK: Drop Veil

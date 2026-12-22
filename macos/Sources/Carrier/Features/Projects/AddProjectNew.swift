@@ -2,86 +2,78 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// The New project… form of the shared sheet: a name and where the folder is made.
+// The New project… screen of the shared sheet: a name and where the folder is made.
 
 extension AddProjectSheet {
-    /// The form of New project…: a name (a plain folder name) and where it is made, `<projects folder>/local/<name>` with Choose… for this one only. Create asks the
-    /// host to make the folder and register it, then closes the sheet and opens the project's page; a name whose folder is there is refused with the reason and nothing is written.
+    /// Swaps the sheet for the form of New project…, with `name` already typed.
+    func startNewProject(_ name: String) {
+        form = NewProjectForm(defaultParent: defaultParent)
+        form.name = name
+        nameCheck = .idle
+        problem = nil
+        creating = true
+    }
+
+    /// The form of New project…: a name (a plain folder name) in the field at the head, where it is made (`<projects folder>/local/<name>`, with Choose… for this one only) in the strip,
+    /// and the name's rule or what is wrong with it at the foot. Create asks the host to make the folder and register it, then closes the sheet and opens the project's page; a name
+    /// whose folder is there is refused with the reason and nothing is written.
     var newProjectForm: some View {
         let reason = form.problem(check: nameCheck)
-        return VStack(spacing: Tokens.Space.none) {
-            VStack(alignment: .leading, spacing: Tokens.Space.s14) {
-                HStack(spacing: Tokens.Space.s12) {
-                    Glyph(.folderPlus, size: 16).foregroundStyle(.tint)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(.tint.opacity(0.16)))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                        Text(Copy.projectsNewTitle()).scaledFont(16, weight: .semibold)
-                        Text(mode.actsAtOnce ? Copy.projectsNewDetailSettings() : Copy.projectsNewDetailNewSession()).scaledFont(12).foregroundStyle(.secondary)
-                    }
-                }
-                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                    Text(Copy.projectsNewOn()).sectionLabel()
-                    hostLine
-                }
-                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                    Text(Copy.projectsName()).sectionLabel()
-                    TextField("", text: $form.name, prompt: Text(Copy.projectsNewNamePrompt()))
-                        .settingsField(icon: .folder, focused: $nameFocused)
-                        .autocorrectionDisabled()
-                        .writingToolsBehavior(.disabled)
-                        .accessibilityLabel(Copy.projectsNewNameLabel())
-                        .onSubmit(createProject)
-                        .onChange(of: form.name) { problem = nil }
-                    Text(Copy.projectsNewNameHint()).scaledFont(11).foregroundStyle(.tertiary)
-                }
-                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                    Text(mode.actsAtOnce ? Copy.projectsNewCreateIn() : Copy.projectsNewWillCreateIn()).sectionLabel()
-                    HStack(spacing: Tokens.Space.s8) {
-                        Text(abbreviatedSheetPath(form.folder, home: model.home))
-                            .scaledFont(11, design: .monospaced)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .help(form.folder)
-                        if mode.actsAtOnce {
-                            Button(Copy.projectsChooseEllipsis()) { browse(.newProjectParent, from: form.parent) }
-                                .buttonStyle(CarrierButtonStyle())
-                                .accessibilityLabel(Copy.projectsNewChooseWhere())
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
-                if let line = problem ?? reason { ProblemLine(text: line) }
+        let wrong = problem ?? reason
+        return PickerFrame(
+            title: Copy.projectsNewTitle(),
+            back: (Copy.projectsBack(), leaveForm),
+            field: PickerField(
+                text: $form.name, prompt: Copy.projectsNewFieldPlaceholder(), label: Copy.projectsNewNameLabel(), icon: .folderPlus, invalid: reason != nil,
+                focus: $nameFocused, submit: createProject),
+            escape: leaveForm,
+            cancel: (Copy.projectsCancel(), { dismiss() }),
+            primary: PickerPrimary(
+                title: mode.actsAtOnce ? Copy.projectsCreate() : Copy.projectsUseThisProject(), enabled: form.canCreate(check: nameCheck) && making == false, action: createProject)
+        ) {
+            place
+        } strip: {
+            destination
+        } content: {
+            VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                PickerSectionLabel(Copy.projectsNewWhatHappens())
+                Text(mode.actsAtOnce ? Copy.projectsNewDetailSettings() : Copy.projectsNewDetailNewSession())
+                    .scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Tokens.Space.s10)
             }
-            .padding(.horizontal, Tokens.Space.s24)
-            .padding(.top, Tokens.Space.s22)
-            .padding(.bottom, Tokens.Space.s16)
+            .padding(.horizontal, Tokens.Space.s16)
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer(minLength: 0)
-            SettingsDivider()
-            HStack(spacing: Tokens.Space.s12) {
-                Button(Copy.projectsBack()) {
-                    problem = nil
-                    creating = false
-                }
-                .buttonStyle(CarrierButtonStyle())
-                Spacer(minLength: 8)
-                Button(Copy.projectsCancel()) { dismiss() }
-                    .buttonStyle(CarrierButtonStyle())
-                    .keyboardShortcut(.cancelAction)
-                Button(mode.actsAtOnce ? Copy.projectsCreate() : Copy.projectsUseThisProject(), action: createProject)
-                    .buttonStyle(CarrierButtonStyle(.primary))
-                    .disabled(form.canCreate(check: nameCheck) == false || making)
-            }
-            .padding(.horizontal, Tokens.Space.s20)
-            .padding(.vertical, Tokens.Space.s12)
+        } footer: {
+            PickerStatus(text: wrong ?? Copy.projectsNewNameHint(), problem: wrong != nil, announces: true)
         }
         .onAppear { nameFocused = true }
+        .onChange(of: form.name) { problem = nil }
         // the host's listing of the folder says whether the name is taken, once typing pauses and again when the folder changes
         .task(id: form.folder) { await checkName() }
+    }
+
+    /// Where the folder will be made, in the strip.
+    private var destination: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            Text(Copy.projectsNewWillCreateIn()).scaledFont(12).foregroundStyle(.secondary).fixedSize()
+            Text(abbreviatedSheetPath(form.folder, home: model.home))
+                .scaledFont(11, design: .monospaced)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(form.folder)
+            Spacer(minLength: Tokens.Space.none)
+            if mode.actsAtOnce {
+                Button(Copy.projectsChooseEllipsis()) { browse(.newProjectParent, from: form.parent) }
+                    .buttonStyle(CarrierButtonStyle(size: .regular))
+                    .accessibilityLabel(Copy.projectsNewChooseWhere())
+            }
+        }
+        .padding(.horizontal, Tokens.Space.s10)
+    }
+
+    private func leaveForm() {
+        problem = nil
+        creating = false
     }
 
     /// Asks the host whether `<parent>/local/<name>` is taken: the name is `checking` at once, and the answer of a name that was typed over since is dropped.

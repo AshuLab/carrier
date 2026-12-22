@@ -25,6 +25,33 @@ public struct AvailableRepo: Decodable, Equatable, Sendable {
     }
 }
 
+extension ProjectsModel {
+    /// Reads the person's repositories from the host, five pages of thirty at most (the newest pushes; a person with more types the address). The first read shows page by page;
+    /// a later one replaces what was kept when it ends, and one that fails keeps it. A second call while one runs does nothing.
+    public func refreshRepositories() async {
+        guard repositoriesLoading == false else { return }
+        repositoriesLoading = true
+        defer { repositoriesLoading = false }
+        let first = repositories.isEmpty
+        var read: [AvailableRepo] = []
+        for page in 1...5 {
+            do {
+                let listed = try await host.githubRepos(page: page)
+                read += listed.repos.filter { isRepoName($0.name) }
+                if first { repositories = read }
+                if listed.hasMore == false { break }
+            } catch ControlError.remote(let refusal) {
+                repositoriesProblem = refusal.shown(bundle: bundle, locale: locale)
+                return
+            } catch {
+                return
+            }
+        }
+        repositories = read
+        repositoriesProblem = nil
+    }
+}
+
 /// "pushed 3 d ago", "pushed 1 y 2 mo ago"; empty when GitHub gave no time.
 public func pushedLine(_ iso: String?, now: Date, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     guard let iso, let date = ISO8601DateFormatter().date(from: iso) else { return "" }

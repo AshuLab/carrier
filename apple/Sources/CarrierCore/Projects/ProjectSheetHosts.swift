@@ -24,3 +24,28 @@ public func projectSheetHosts(mode: ProjectSheetMode, draftHost: String?, hosts:
         return ProjectSheetHosts(acts: acts, offered: hosts, listed: showAll ? hosts.filter { $0 != acts } : [])
     }
 }
+
+/// What the sheet lists of a host other than the one it acts on: its projects, as `ProjectsModel.sheetRows` gives them.
+public struct ProjectSheetHost: Equatable, Sendable {
+    public let id: String
+    public let name: String
+    /// What `~` means on it.
+    public let home: String
+    public let projects: [ProjectRow]
+
+    public init(id: String, name: String, home: String, projects: [ProjectRow]) {
+        (self.id, self.name, self.home, self.projects) = (id, name, home, projects)
+    }
+}
+
+extension AllSessions {
+    /// The sessions each host lists right now, by host id: the sheet takes them once, when it opens, so its rows do not reorder under the person.
+    public func rowsByHost() -> [String: [SessionRow]] { Dictionary(uniqueKeysWithValues: hosts.map { ($0.host, $0.rows) }) }
+}
+
+extension ProjectsModel {
+    /// The rows as the sheet lists them: with when a session last worked in each (`sessions`: what the app held of this host when the sheet opened) and whether work is not pushed.
+    public func sheetRows(sessions: [SessionRow]) -> [ProjectRow] {
+        projectsWithUnpushed(projectsWithLastActive(rows, sessions: sessions, home: home), folders: unpushed, home: home)
+    }
+}

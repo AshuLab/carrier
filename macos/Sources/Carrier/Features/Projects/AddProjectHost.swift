@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// Where the shared sheet works: the host select beside the search field and the line that heads the results (docs/adr/server/0080). Add project is This Mac's and has no select; in New session the sheet acts
+// Where the shared sheet works: the host select beside the search field and what says which host a screen or a problem is of (docs/adr/server/0080). Add project is This Mac's and has no select; in New session the sheet acts
 // on the draft's host, and choosing another host in the select changes the host of that draft alone: no host becomes "the one in use", and the sheet reads the new one again.
 
 extension AddProjectSheet {
@@ -22,9 +22,6 @@ extension AddProjectSheet {
 
     /// The client of the host the sheet acts on, for what the model of its projects does not ask: the sessions, GitHub and the branches of a repository. nil when the app no longer holds the host.
     var client: SessionsClient? { HostConnections.shared.host(for: actingHost) }
-
-    /// The name of the host the sheet acts on as the person knows it.
-    var actingHostName: String { hostRows.first { $0.id == actingHost }?.title ?? actingHost }
 
     /// The select beside the search field, the app's own (`ChoicePopUp`): with several hosts, All hosts and each host by its icon and name (one that cannot be reached says so after its
     /// name and cannot be chosen), then Add Remote Host… under a line (an action of the select, not a choice), which opens the sheet of Settings › Remote Hosts; with one host it names it.
@@ -48,6 +45,7 @@ extension AddProjectSheet {
         return ChoicePopUp(
             label: Copy.projectsHostMenuLabel(), options: options, icons: icons,
             action: SelectMenu.Action(title: Copy.serversAddHost(), icon: Image(nsImage: plus)) { addingHost = true },
+            capsule: Tokens.Space.s40,
             selection: Binding(
                 get: { all ? Self.allHostsId : actingHost },
                 set: { id in
@@ -64,34 +62,31 @@ extension AddProjectSheet {
 
     static let allHostsId = "all-hosts"
 
-    /// The line over a host's results that says whose projects they are: its icon and name. `host` is nil for the host the sheet acts on.
+    /// The title over what the list says of one host when it could not be read: its icon and name. `host` is nil for the host the sheet acts on.
     func hostHeading(_ host: String?) -> some View {
-        let rows = hostRows
         let id = host ?? actingHost
-        let shown = rows.first(where: { $0.id == id })
-        return HStack(spacing: Tokens.Space.s6) {
+        let shown = hostRows.first(where: { $0.id == id })
+        return PickerSectionLabel(title: shown?.title ?? id) {
             hostIconImage(shown?.icon ?? .carrier, side: 12, theme: theme).foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(shown?.title ?? id).sectionLabel()
         }
-        .padding(.horizontal, Tokens.Space.s10)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 
-    /// The host the sheet works on as a quiet line (its icon and name), for the places that act on it: New project.
+    /// The host the sheet works on as a quiet line (its icon and name), where the list has its select, at the head of the screens that act on it.
     var hostLine: some View {
         let chosen = hostRows.first(where: { $0.id == actingHost })
         return HStack(spacing: Tokens.Space.s6) {
-            hostIconImage(chosen?.icon ?? .carrier, side: 14, theme: theme).accessibilityHidden(true)
-            Text(chosen?.title ?? actingHost).scaledFont(13)
+            hostIconImage(chosen?.icon ?? .carrier, side: 12, theme: theme).accessibilityHidden(true)
+            Text(chosen?.title ?? actingHost).scaledFont(13).lineLimit(1)
         }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Tokens.Space.s8)
+        .fixedSize()
         .accessibilityElement(children: .combine)
     }
 
-    /// What the group of repositories says under its title: the folder a clone goes in, on the host the sheet acts on.
-    var reposNote: String {
-        let home = model.home
-        return Copy.projectsSheetReposNote(path: abbreviatedSheetPath(defaultParent, home: home), host: actingHostName)
+    /// `hostLine` where the person can tell hosts apart; nothing with one.
+    @ViewBuilder var place: some View {
+        if hosts.offered.count > 1 { hostLine }
     }
 
     /// The host chosen is the draft's host and no one else's: what was read from the other is dropped and the sheet reads this one (`hostEpoch` restarts its task).
@@ -106,32 +101,26 @@ extension AddProjectSheet {
         Task { await loadOtherHosts() }
     }
 
-    /// The sections of the other hosts' projects, for what is typed, each as that host's rows; a host that did not answer has none (its heading line says why). Only New session lists other hosts.
-    var otherSections: [ProjectSheetSection] {
-        hosts.listed.flatMap { id -> [ProjectSheetSection] in
-            guard let read = others[id], read.problem == nil else { return [] }
-            let state = projectSheetState(mode: mode, query: query, projects: read.rows, home: read.home)
-            return ProjectSheetSection.projects(of: id, in: state)
-        }
-    }
-
     /// Asks each host the sheet lists besides the one it acts on for its projects, each through the model of its own host, so the list can show them all. Add project lists none and asks none.
     func loadOtherHosts() async {
         let rows = hostRows.filter { hosts.listed.contains($0.id) }
         var read: [String: OtherHost] = [:]
         await withTaskGroup(of: (String, OtherHost).self) { group in
-            for row in rows { group.addTask { (row.id, await Self.read(row)) } }
+            for row in rows {
+                let held = sessions[row.id] ?? []
+                group.addTask { (row.id, await Self.read(row, sessions: held)) }
+            }
             for await (id, host) in group { read[id] = host }
         }
         others = read
     }
 
-    /// What `row`'s host says of its projects, asked through its own connection; a host the menu already says does not answer is not asked.
-    @MainActor static func read(_ row: ServerRow) async -> OtherHost {
+    /// What `row`'s host says of its projects, asked through its own connection, with `sessions` for when each was last worked in; a host the menu already says does not answer is not asked.
+    @MainActor static func read(_ row: ServerRow, sessions: [SessionRow] = []) async -> OtherHost {
         guard row.tone != .bad || row.record == nil else { return OtherHost(rows: [], home: "", problem: .unreachable(detail: row.detail)) }
         let model = ProjectsHostsModel.shared.model(for: row.choice)
         await model.refresh()
-        return OtherHost(rows: model.rows, home: model.home, problem: model.hostReadProblem)
+        return OtherHost(rows: model.sheetRows(sessions: sessions), home: model.home, problem: model.hostReadProblem)
     }
 
     /// The name of the host a heading or a card is of: the host the sheet acts on when `id` is nil.
@@ -144,13 +133,14 @@ extension AddProjectSheet {
     func retryOtherHost(_ id: String, reconnect: Bool) async {
         if reconnect { await HostConnections.shared.connection(for: id)?.check() }
         guard let row = hostRows.first(where: { $0.id == id }) else { return }
-        others[id] = await Self.read(row)
+        others[id] = await Self.read(row, sessions: sessions[id] ?? [])
     }
 
     /// The same for the host the sheet acts on, whose projects are the model's.
     func retryChosenHost(reconnect: Bool) async {
         if reconnect { await HostConnections.shared.connection(for: actingHost)?.check() }
         await model.refresh()
+        await readRepositories()
     }
 
     /// A project of a host other than the one the sheet acts on is chosen (New session only): that host becomes the draft's, and the project is chosen on it once the draft has loaded for it.
@@ -163,7 +153,7 @@ extension AddProjectSheet {
     private func resetForHost() {
         others = [:]
         github = ProjectSheetGithub(defaultParent: "")
-        sessions = []
+        (repositoriesAsked, allRepositories, moved) = (false, false, false)
         problem = nil
         highlightedId = nil
         hostEpoch += 1

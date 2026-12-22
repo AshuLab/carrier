@@ -127,7 +127,7 @@ extension FixtureServer {
             }
             let reply: [String: Any] = [
                 "events": page, "cursor": page.last?["id"] as? Int ?? after, "more": older, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": conversation.1] as [String: Any],
-                "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [],
+                "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [], "commands": Self.sampleCommands,
                 "session": locked {
                     let listed = listedOrChild(session)
                     var summary: [String: Any] = ["state": listed?["state"] as? String ?? "idle"]

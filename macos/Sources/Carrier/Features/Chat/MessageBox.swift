@@ -63,11 +63,9 @@ struct MessageBox<Selects: View>: View {
     @ViewBuilder var selects: () -> Selects
     /// Counts the sends, so the arrow bounces up each time one goes.
     @State private var sent = 0
-    /// The row of the list of commands that Enter or Tab would take.
     @State var highlighted = 0
-    /// The word for which the list was closed with Escape: it opens again as soon as the word is another.
-    @State private var closedFor: CommandToken?
-    @State var closedWord: ReferenceWord?
+    @State var tab = 0
+    @State var closedWord: SuggestionWord?
     /// The agent tag whose panel is open, and where the tag is in the text.
     @State private var tuning: (token: String, at: CGRect)?
     /// Where the caret is in the text.
@@ -110,16 +108,6 @@ struct MessageBox<Selects: View>: View {
     /// Whether Send may send: not while a dictation listens.
     var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
 
-    /// The word under the caret, while it is a slash and what is typed of a name.
-    /// None while a walk through the messages sent is under way: a message that ends in a slash word would open the list under the caret, and Up and Down would move its marker and not the walk.
-    var token: CommandToken? { commands.isEmpty || walk.walking ? nil : commandToken(in: text, cursor: cursor) }
-
-    /// The commands that word leads to.
-    var matches: [ChatCommand] {
-        guard let token, closedFor != token else { return [] }
-        return commandMatches(commands, query: token.query)
-    }
-
     /// The text, with the panel of an agent's tag over it.
     private var textArea: some View {
         let references = picked?.wrappedValue ?? []
@@ -142,14 +130,6 @@ struct MessageBox<Selects: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-                if matches.isEmpty == false {
-                    commandList
-                    Divider()
-                }
-                if referenceRows.isEmpty == false {
-                    referenceList
-                    Divider()
-                }
                 if let quote, let words = quote.wrappedValue {
                     QuoteLine(text: words) { withAnimation(.smooth(duration: 0.2)) { quote.wrappedValue = nil } }
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
@@ -167,6 +147,7 @@ struct MessageBox<Selects: View>: View {
                 textArea
                 .onChange(of: text) { _, now in
                     highlighted = 0
+                    if word == nil { tab = 0 }
                     walk.changed(to: now)
                 }
                 HStack(spacing: Tokens.Space.s8) {
@@ -216,6 +197,9 @@ struct MessageBox<Selects: View>: View {
             .offset(y: dropping ? -3 : 0)
             .animation(.smooth(duration: 0.2), value: dropping)
             .onDrop(of: [.fileURL, .image], isTargeted: $dropping) { drop($0) }
+            .overlay(alignment: .topLeading) {
+                suggestionList.frame(maxWidth: 560).alignmentGuide(.top) { $0[.bottom] + Tokens.Space.s8 }
+            }
             if let failure = dictation.session.failure(for: dictationOwner) {
                 ProblemNotice(title: Copy.chatDictationFailed(), detail: failure.cause, failed: true)
             }
@@ -276,50 +260,36 @@ struct MessageBox<Selects: View>: View {
 
     /// The keys of the text that mean something to the list while it is open; Enter takes the marked row, or sends.
     private func handle(_ key: CommandTextView.Key) -> Bool {
-        // one list at a time: a word starts with `/` or `@`
-        let references = referenceRows
-        let count = matches.count + references.count
-        func takeMarked() {
-            let index = min(highlighted, count - 1)
-            if matches.isEmpty { take(references[index]) } else { take(matches[index]) }
-        }
+        let open = openWord
+        let rows = suggestions
+        let marked = min(highlighted, rows.count - 1)
         switch key {
         case .send:
             // Enter ends a dictation and does not send; the next one sends
-            if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if count > 0 { takeMarked() } else { fire() }
-        case .tab:
-            guard count > 0 else { return false }
-            takeMarked()
+            if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if marked >= 0 { take(rows[marked]) } else { fire() }
+        case .tab, .backTab:
+            guard let open else { return false }
+            showTab(nextTab(after: tab, of: open.tabs.count, backwards: key == .backTab))
         case .up:
-            guard count > 0 else { return false }
-            highlighted = max(0, highlighted - 1)
+            guard marked >= 0 else { return false }
+            highlighted = max(0, marked - 1)
         case .down:
-            guard count > 0 else { return false }
-            highlighted = min(count - 1, highlighted + 1)
+            guard marked >= 0 else { return false }
+            highlighted = min(rows.count - 1, marked + 1)
         case .older: return walkOlder()
         case .newer: return walkNewer()
         case .escape:
-            // Escape first cancels a dictation, keeping the text that is there; with none, it closes the list of commands
+            // Escape first cancels a dictation, keeping the text that is there; with none, it closes the list
             if dictation.cancel(ownedBy: dictationOwner) { return true }
-            if count == 0 {
+            if open == nil {
                 // with no list to close, Escape ends a walk and puts back what was typed
                 guard let draft = walk.cancel() else { return false }
                 leaveWalk(with: draft)
                 return true
             }
-            closedFor = token
-            closedWord = typedReference
+            closedWord = open
         }
         return true
-    }
-
-    /// A chosen command goes into the text in place of the word being typed, ready for what follows it.
-    func take(_ command: ChatCommand) {
-        guard let token else { return }
-        let taken = inserting(command, over: token, in: text)
-        text = taken.text
-        cursor = taken.cursor
-        focus.wrappedValue = true
     }
 
     /// Enter and the button: sends, and makes the arrow bounce when there is something to send.

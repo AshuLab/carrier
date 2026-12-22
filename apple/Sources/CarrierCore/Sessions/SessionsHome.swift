@@ -3,12 +3,12 @@ import Foundation
 // The Sessions home as plain values (docs/specs/sessions-in-the-app.md, "Sessions home"): what the filter keeps, the chips that say
 // so, the line under the title and which empty state the page shows. The sort is `sessionGroups` and the search `searchResults`; the view draws these.
 
-/// What the filter popover can tick: the session's status, its agent and, with more than one host, its host. Nothing ticked in a kind shows every value of it. The sidebar and the Sessions
+/// What the filter menu can tick: the session's status, its agent and, with more than one host, its host. Nothing ticked in a kind shows every value of it. The sidebar and the Sessions
 /// home share one, held by the window while the app runs and not remembered between launches.
 public struct SessionFilter: Equatable {
     public var statuses: Set<SessionStatus>
     public var agents: Set<String>
-    /// Only the row menu's "Filter by" sets it; the popover does not offer workspaces.
+    /// Only the row menu's "Filter by" sets it; the menu does not offer workspaces.
     public var workspaces: Set<String>
     /// The Scratch workspace, ticked by the row's `scratch` flag and not by the word, so a project called Scratch is another workspace.
     public var scratch: Bool
@@ -23,7 +23,7 @@ public struct SessionFilter: Equatable {
         self.hosts = hosts
     }
 
-    /// The statuses the popover offers.
+    /// The statuses the menu offers.
     public static let offeredStatuses: [SessionStatus] = SessionStatus.allCases
 
     public var count: Int { statuses.count + agents.count + workspaces.count + (scratch ? 1 : 0) + hosts.count }
@@ -50,7 +50,7 @@ public struct SessionFilter: Equatable {
         return kept
     }
 
-    /// One chip per ticked value: the statuses in the popover's order, then the agents by name, then the workspaces by name, then the hosts in their order (`hosts` names them).
+    /// One chip per ticked value: the statuses in the menu's order, then the agents by name, then the workspaces by name, then the hosts in their order (`hosts` names them).
     public func chips(hosts known: [HostLabel] = []) -> [SessionChip] {
         Self.offeredStatuses.filter(statuses.contains).map(SessionChip.status) + agents.sorted().map(SessionChip.agent) + workspaces.sorted().map(SessionChip.workspace)
             + (scratch ? [SessionChip.scratch] : [])

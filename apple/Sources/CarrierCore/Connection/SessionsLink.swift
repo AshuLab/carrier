@@ -127,6 +127,10 @@ public actor SessionsLink {
         }
     }
 
+    private(set) var offers: HostOffers?
+
+    func hold(_ offers: HostOffers) { self.offers = offers }
+
     let address: ServiceAddress
     let connection = KeptConnection()
     private let reader: SessionsReader

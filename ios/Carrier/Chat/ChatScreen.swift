@@ -42,7 +42,7 @@ struct ChatScreen: View {
     }
 
     var body: some View {
-        ChatFeed(model: model, dock: ChatDock(model: model, list: list), host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
+        ChatFeed(model: model, dock: ChatDock(model: model, list: list, offers: servers.connections.connection(for: key.host)?.offers), host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })

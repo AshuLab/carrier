@@ -197,7 +197,6 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var cleared: Set<String> = []
     /// The message whose send or resume the host refused, for the banner's Try again; nil with no refusal or when it was not a send.
     public internal(set) var refusedText: String?
-    /// Why the last send, resume, stop or answer was refused, said under the box; nil when it worked.
     public internal(set) var refusal: Refusal?
     /// The sessions and runs whose answer the row's button sent to this chat, which the host has not stored yet as a message of the person (`readAnswer`).
     public internal(set) var answersAsked: Set<String> = []

@@ -12,6 +12,7 @@ How the session stands, or what failed, as a compact card in the Message box doc
 
 `apple/Sources/CarrierUI/Feedback/DockNotice.swift` draws it from a variant (`AlertVariant`), a symbol, a title, a line and the way out.
 `DockNotice(refusal:retry:)` takes the banner of a refused send (`refusalBanner`): it warns for a provider that is not signed in, with the line that says where to sign in, and fails for the rest.
+Its title names the agent, so the card has no account mark.
 
 ## Measures
 
@@ -28,3 +29,7 @@ How the session stands, or what failed, as a compact card in the Message box doc
 ## Keys
 
 None of its own: the way out is a button, reached as any other.
+
+## Seeing it
+
+A listed session of the fixtures refuses its sends with the sentence in `fixtureRefuseSend` and its option changes with the one in `fixtureRefuseOption`, and `fixtureFolderGone` tells its folder as gone.

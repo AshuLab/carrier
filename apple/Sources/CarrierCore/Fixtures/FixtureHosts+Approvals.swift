@@ -3,6 +3,14 @@ import Foundation
 // What a fixture host (FixtureHosts) asks the person in a session of `hosts.json` that has `fixtureApproval`: `permission` (a command, with the provider's choices), `question` (an `AskUserQuestion` of two questions, one pick and several),
 // `plan` (the plan to approve, with its text as the argument) or `subagent` (a permission asked by a provider run, a session another one started: give the entry a `parentSessionId` too; the list leaves it out and its parent's `children` say it needs the person, as the real host's do, and the person answers it like any other). The session waits for the answer; `answer` records it and the turn goes on (`FixtureChats`).
 
+extension ApprovalCard {
+    public static func fixture(_ kind: String) -> ApprovalCard? {
+        guard let data = try? JSONSerialization.data(withJSONObject: FixtureApprovals.event(kind).merging(["id": 1, "at": 0]) { kept, _ in kept }),
+              let event = try? JSONDecoder().decode(ChatEvent.self, from: data) else { return nil }
+        return pendingApprovals(chatFeed([event], pending: [FixtureApprovals.id])).first
+    }
+}
+
 enum FixtureApprovals {
     /// The id of the approval these sessions ask, one at a time.
     static let id = "fixture-approval"
@@ -18,7 +26,7 @@ enum FixtureApprovals {
                 [
                     "question": "Which chevron stays for all the cards?", "header": "Chevron", "multiSelect": false,
                     "options": [
-                        ["label": "CardChevron", "description": "Rotates in 0.12 s; LogChevron is deleted."],
+                        ["label": "CardChevron", "description": "Rotates in 0.12 s; LogChevron is deleted.", "preview": "CardChevron(open: open)"],
                         ["label": "LogChevron", "description": "Smaller, no background."],
                     ],
                 ],

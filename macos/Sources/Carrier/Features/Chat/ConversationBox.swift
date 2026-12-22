@@ -6,6 +6,7 @@ import SwiftUI
 /// key, which for the whole conversation (its feed folded, filtered and laid out) made typing slow.
 struct ConversationBox: View {
     @Bindable var model: ConversationModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var boxFocused: Bool
     /// The times the global shortcut asked this box to dictate.
     var dictations: Int
@@ -27,17 +28,11 @@ struct ConversationBox: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             let approvals = pendingApprovals(model.rows)
             if let card = approvals.first {
-                Group {
-                    if card.questions.isEmpty {
-                        ApprovalCardView(card: card, behind: approvals.count - 1, answer: { approval, choice in Task { await model.answer(approval, choice: choice) } }) { arg in
-                            CodeBlockView(language: card.tool, code: arg)
-                        }
-                    } else {
-                        QuestionCardView(card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId]) { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
-                            .id(card.approvalId)
-                    }
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                ApprovalCardView(
+                    card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
+                    answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
+                ) { CodeBlockView(language: card.tool, code: $0) }
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             // whether it is a provider run is known from the first reply: until then neither the message box nor the note is drawn (the feed waits for it too)
             if model.loaded {
@@ -53,7 +48,6 @@ struct ConversationBox: View {
         // a reply puts the caret in the box, ready to write what goes with the quote
         .onChange(of: model.quote) { _, quote in if quote != nil { boxFocused = true } }
         .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
-        // the window asks the box for its smallest size with no width at all, and a card that wraps would answer with a word a line, taller than the window
         .frame(minWidth: 320)
         .padding(.horizontal, Tokens.Space.s40).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)

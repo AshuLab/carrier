@@ -62,7 +62,6 @@ public let fixtureForgeRegistry = """
 
 public final class FixtureServer {
     public let home: String
-    /// A listed session with `fixtureRefuseSend` or `fixtureRefuseOption` (a sentence) refuses its sends or option changes with it, so the refusal can be looked at; `fixtureFolderGone` puts its folder in the summary of `events`, so a folder that is not on disk is told as gone.
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
     public var sessionsSocketPath: String { CarrierPlaces(folder: home).sessionsSocket }
 

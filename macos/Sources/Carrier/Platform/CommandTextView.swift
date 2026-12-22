@@ -344,7 +344,9 @@ struct CommandTextView: NSViewRepresentable {
                 return true
             case #selector(NSResponder.moveUp(_:)): return parent.onKey(.up) || (caretIsOnEdge(of: textView).first && parent.onKey(.older))
             case #selector(NSResponder.moveDown(_:)): return parent.onKey(.down) || (caretIsOnEdge(of: textView).last && parent.onKey(.newer))
-            case #selector(NSResponder.cancelOperation(_:)): return parent.onKey(.escape)
+            case #selector(NSResponder.cancelOperation(_:)):
+                if let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return true }
+                return parent.onKey(.escape)
             // Home and End only scroll in a text view; in the message box they take the caret to the start and the end of the text
             case #selector(NSResponder.scrollToBeginningOfDocument(_:)):
                 textView.moveToBeginningOfDocument(nil)

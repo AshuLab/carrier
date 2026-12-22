@@ -377,7 +377,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     }
 
     /// Whether a round is under way, and whether another was asked for meanwhile.
-    @ObservationIgnored private var polling = false
+    @ObservationIgnored var polling = false
     @ObservationIgnored var again = false
 
     /// One round: reads pages until one is not full, then rebuilds the feed when something changed. A round asked for while one is under

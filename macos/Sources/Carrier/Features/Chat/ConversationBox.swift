@@ -61,7 +61,8 @@ struct ConversationBox: View {
             text: $model.draft, attachments: $model.files, placeholder: model.quote == nil ? Copy.chatComposerPlaceholder() : Copy.chatReplyPlaceholder(), minLines: 2,
             canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
             focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, quote: $model.quote, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
-            editQueued: { model.takeBackQueued() },
+            editQueued: { model.takeBackQueued() }, queued: model.queued != nil,
+            approval: pendingApprovals(model.rows).isEmpty ? nil : .open, takeBackQueued: { model.editQueued() }, stopTurn: { Task { await model.escapeTurn() } },
             history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
             // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
             uploads: model.uploads, host: model.key.host,

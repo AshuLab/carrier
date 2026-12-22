@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-22
+
+Carrier for iPhone grows into a full app: first run, Remote Hosts with their pages and usage, a chat with the Mac's cards, steps and message line, Settings, themes, and a New session flow.
+On the Mac, the line under each message is one shared component with its own settings, the Usage page has the new cards and records, and Settings › Server lists the devices that use this Mac with Block and Allow.
+
 ### Added
 
 - The iPhone app's Settings has the Mac's own pages that apply to it: Appearance (theme, light or dark, accent, icons, the font of code), Chat (line and message spacing, show reasoning, queue or interrupt while the agent works), Sessions list (what each row shows: project icon, branch, pull request, lines changed, providers, age), General (how times are written, ask before deleting a session) and About, with a search over their rows. The text size is the iPhone's own.

@@ -15,6 +15,8 @@ public struct SendButton: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Preference.chatSendKey) private var sendKey
+    @AppStorage(Preference.appearanceGlass) private var glassOn
+    @Namespace private var drops
     #endif
 
     public init(
@@ -69,18 +71,24 @@ public struct SendButton: View {
 
     private var face: some View {
         Button(action: press) {
-            HStack(spacing: Tokens.Space.s6) {
-                if let word {
-                    drop(Text(word).scaledFont(12, weight: .semibold).padding(.horizontal, Tokens.Space.s14).frame(height: Self.side), in: Capsule())
+            GlassEffectContainer(spacing: Tokens.Space.s6) {
+                HStack(spacing: Tokens.Space.s6) {
+                    if let word {
+                        drop(Text(word).scaledFont(12, weight: .semibold).padding(.horizontal, Tokens.Space.s14).frame(height: Self.side), in: Capsule())
+                            .glassEffectID("word", in: drops)
+                    }
+                    drop(
+                        Glyph(action == .stop ? .stopFilled : .arrowUp, size: action == .stop ? 12 : 14, bold: true).glyphKick(sends).frame(width: Self.side, height: Self.side),
+                        in: Circle()
+                    )
+                    .glassEffectID("circle", in: drops)
                 }
-                drop(
-                    Glyph(action == .stop ? .stopFilled : .arrowUp, size: action == .stop ? 12 : 14, bold: true).glyphKick(sends).frame(width: Self.side, height: Self.side),
-                    in: Circle())
             }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: enabled)
+        .animation(reduceMotion || glassOn == false ? nil : .bouncy(duration: 0.45), value: word)
         .help(help)
     }
 

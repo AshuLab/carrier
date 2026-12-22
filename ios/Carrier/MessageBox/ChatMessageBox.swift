@@ -9,8 +9,7 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
     @Binding var text: String
     let placeholder: String
     let canSend: Bool
-    /// A turn is open: with nothing written the button stops it, and with a message written it sends (the model holds it until the turn ends).
-    var running = false
+    var turn = SendTurn()
     var autofocus = false
     var tray: AttachmentTray?
     let send: () -> Void
@@ -55,7 +54,7 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
                     .padding(.horizontal, Tokens.Space.s10).padding(.top, twoRows ? Tokens.Space.s14 : Tokens.Space.s6).padding(.bottom, twoRows ? Tokens.Space.s10 : Tokens.Space.s6)
                     .accessibilityLabel(placeholder)
                 agent(twoRows)
-                BoxSendButton(canSend: canSend, running: running, send: send, stop: stop)
+                SendButton(turn: turn, written: tray != nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSend: canSend, send: send, stop: stop)
             }
         }
         // the round buttons are the same 11 pt from the edge at the sides and at the bottom (their circle is 34 in 44)

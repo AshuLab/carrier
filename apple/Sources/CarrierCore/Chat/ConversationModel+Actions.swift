@@ -3,8 +3,7 @@ import Observation
 
 extension ConversationModel {
     /// Enter or the send button: sends what is typed, or holds it as the queued message while a turn is open (replacing
-    /// the one that was held); with only subagents running in the background the host takes it at once. With `.interrupt` the turn is stopped as well: the host answers the stop once the turn has ended, and the
-    /// poll that sees the session idle delivers the held message.
+    /// the one that was held); with only subagents running in the background the host takes it at once.
     public func submit(whileWorking: WhileWorking = .queue) async {
         guard takesMessages else { return }
         var text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -14,7 +13,8 @@ extension ConversationModel {
             refusal = .folderGone
             return
         }
-        if busy == false || whileWorking == .interrupt { submits += 1 }
+        let interrupts = sendButton(sendTurn(whileWorking: whileWorking), written: true).action == .interrupt
+        if busy == false || interrupts { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with
         if quote != nil {
             text = replyMessage(quote: quote, text: text, among: shownCommands)
@@ -25,7 +25,7 @@ extension ConversationModel {
             queued = text
             draft = ""
             clearRefusal()
-            if whileWorking == .interrupt {
+            if interrupts {
                 await stopTurn()
                 await poll()
             }

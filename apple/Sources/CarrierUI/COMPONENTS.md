@@ -29,6 +29,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `SuggestionList` | What `/` or `@` leads to, floating over the message box ([page](../../../docs/components/suggestion-list.md)) | A menu of a button or a select (`SelectMenu`), the command palette |
 | `QueuedMessageBar` | The message held while the agent works, one line in the Message box dock ([page](../../../docs/components/queued-message-bar.md)) | A notice or a problem (`AlertView`) |
 | `DockNotice` | How a session stands or what failed, in the Message box dock ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
+| `SendButton` | The one button of a message box: Send, Queue, Interrupt or Stop ([page](../../../docs/components/send-button.md)) | A button with words of a form or a page (`CarrierButtonStyle`) |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 

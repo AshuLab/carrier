@@ -3,11 +3,9 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The message box of the draft and of an open session: a roomy text area with a hint and the send button, which is Stop while the
-/// agent answers, and beside it at the left the button of what the session runs with. The key chosen in Settings sends (Return or ⌘Return), the other
+/// The message box of the draft and of an open session: a roomy text area with a hint and the send button, and beside it at the left the button of what the session runs with. The key chosen in Settings sends (Return or ⌘Return), the other
 /// and Shift+Return add a line.
 struct MessageBox<Selects: View>: View {
-    @Environment(\.pieceTheme) private var theme
     @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,8 +19,7 @@ struct MessageBox<Selects: View>: View {
     var dimmed = false
     var canSend: Bool
     var sendHelp = Copy.chatSend()
-    /// Whether the agent is answering: the button is Stop, and Enter still sends (the session holds the message until the turn ends).
-    var busy = false
+    var turn = SendTurn()
     /// Set to true to put the caret in the text.
     var focus: Binding<Bool>
     /// What the person can invoke by typing a slash and its name (skills and the provider's own commands); empty when there is none to list.
@@ -63,7 +60,6 @@ struct MessageBox<Selects: View>: View {
     var send: () -> Void
     var stop: () -> Void = {}
     @ViewBuilder var selects: () -> Selects
-    /// Counts the sends, so the arrow bounces up each time one goes.
     @State private var sent = 0
     @State var highlighted = 0
     @State var tab = 0
@@ -293,7 +289,7 @@ struct MessageBox<Selects: View>: View {
 
     /// Enter and the button: sends, and makes the arrow bounce when there is something to send.
     private func fire() {
-        guard sendAllowed || busy, waitingForFiles == false else { return }
+        guard sendAllowed || turn.running, waitingForFiles == false else { return }
         // the walk ends with the send: what the box held before it comes back once the message is on its way, so the draft's files and texts are not lost
         let heldDraft = held
         walk.reset()
@@ -304,7 +300,7 @@ struct MessageBox<Selects: View>: View {
             mergeHeld()
             return
         }
-        if ready || busy { sent += 1 }
+        if ready { sent += 1 }
         // the files go as paths under what is typed (the long texts are in it already, where they were pasted); the files are taken out of the box once the message is on its way
         if ready {
             var message = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -318,19 +314,10 @@ struct MessageBox<Selects: View>: View {
         send()
     }
 
-    /// A round glass button, tinted like the New session pill when there is something to send and plain when there is not; it gives under the
-    /// finger and springs back. The arrow becomes the Stop square while the agent answers and bounces up on a send.
-    @ViewBuilder private var button: some View {
-        let active = (ready && sendAllowed) || busy
-        let label = Glyph(busy ? .stopFilled : .arrowUp, size: busy ? 12 : 14, bold: true).foregroundStyle(active ? .white : .secondary)
-            .glyphKick(sent)
-            .frame(width: 32, height: 32)
-            .contentShape(Circle())
-        Button(action: busy ? stop : fire) { label }
-            .buttonStyle(.plain)
-            .glassSurface(active ? .regular.tint(theme.accentGlass).interactive() : .regular, flat: active ? theme.accentGlass : Color.primary.opacity(0.08), in: Circle())
-            .disabled(active == false)
-            .animation(.smooth(duration: 0.25), value: active)
-        .help(busy ? Copy.chatStop() : waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩")).accessibilityLabel(busy ? Copy.chatStop() : Copy.chatSend())
+    private var button: some View {
+        SendButton(
+            turn: turn, written: canSend, canSend: ready && sendAllowed, sends: sent,
+            sendHelp: waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩"),
+            send: fire, stop: stop)
     }
 }

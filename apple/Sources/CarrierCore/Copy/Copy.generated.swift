@@ -3324,6 +3324,22 @@ public enum Copy {
         String(localized: "chatStop", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatQueue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatQueue", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatInterrupt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatInterrupt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatQueueHelp(key: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatQueueHelp \(key)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatInterruptHelp(key: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatInterruptHelp \(key)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatStopAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatStopAll", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19863,10 +19879,6 @@ public enum Copy {
 
     public static func phoneMessagePlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneMessagePlaceholder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneMessageStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneMessageStop", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneAttach(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -92,7 +92,7 @@ public struct SendButton: View {
     @ViewBuilder private var face: some View {
         if action == .stop {
             Button(action: press) {
-                Image(systemName: "square.fill").font(.system(size: 11)).foregroundStyle(Color.primary)
+                Image(systemName: "square.fill").scaledFont(11).foregroundStyle(Color.primary)
                     .frame(width: Self.side, height: Self.side)
                     .background(Circle().fill(Color.themeWindow))
                     .overlay(Circle().strokeBorder(Color.primary, lineWidth: 1.5))
@@ -102,7 +102,7 @@ public struct SendButton: View {
             ProgressView().frame(width: 44, height: 44).accessibilityLabel(Copy.phoneNewSessionSending())
         } else {
             Button(action: press) {
-                Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: "arrow.up").scaledFont(15, weight: .bold).foregroundStyle(.white)
                     .frame(width: Self.side, height: Self.side)
                     .background(Circle().fill(canSend ? Color.accentColor : Color(.systemGray3)))
                     .frame(width: 44, height: 44).contentShape(Circle())

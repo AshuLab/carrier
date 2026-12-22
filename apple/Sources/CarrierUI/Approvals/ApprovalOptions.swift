@@ -9,7 +9,7 @@ struct ApprovalOptions: View {
     @Binding var draft: ApprovalAnswer
     let forward: () -> Void
     @State private var hovered: Int?
-    @State private var optionDown = false
+    @State private var controlDown = false
     @FocusState private var writing: Bool
 
     private var step: Int { card.step(of: draft) }
@@ -40,7 +40,7 @@ struct ApprovalOptions: View {
                     .accessibilityLabel(Copy.chatQuestionOwnAnswer())
             }
         }
-        .modifier(OptionKey(down: $optionDown))
+        .modifier(ControlKey(down: $controlDown))
         .onChange(of: step) { hovered = nil }
     }
 
@@ -58,7 +58,7 @@ struct ApprovalOptions: View {
 
     private func row(_ index: Int, label: String, detail: String?) -> some View {
         let chosen = picked.contains(index)
-        let line = Button { choose(index) } label: {
+        let line = Button { if draft.takesPress(repeated: repeatedKey) { choose(index) } } label: {
             HStack(alignment: .top, spacing: Tokens.Space.s12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: question.multiSelect ? Tokens.Radius.small : Tokens.Radius.tile, style: .continuous).fill(chosen ? theme.accent : Color.primary.opacity(0.09))
@@ -74,7 +74,7 @@ struct ApprovalOptions: View {
                 Spacer(minLength: 0)
                 #if os(macOS)
                 if index < 9 {
-                    Text("⌥\(index + 1)").scaledFont(11, design: .monospaced).foregroundStyle(.tertiary).opacity(hovered == index || optionDown ? 1 : 0).padding(.top, Tokens.Space.s2)
+                    Text("⌃\(index + 1)").scaledFont(11, design: .monospaced).foregroundStyle(.tertiary).opacity(hovered == index || controlDown ? 1 : 0).padding(.top, Tokens.Space.s2)
                 }
                 #endif
             }
@@ -92,19 +92,19 @@ struct ApprovalOptions: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
         #if os(macOS)
         return line.onHover { hovered = $0 ? index : (hovered == index ? nil : hovered) }
-            .keyboardShortcut(index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .option) : nil)
+            .keyboardShortcut(index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control) : nil)
         #else
         return line
         #endif
     }
 }
 
-private struct OptionKey: ViewModifier {
+private struct ControlKey: ViewModifier {
     @Binding var down: Bool
 
     func body(content: Content) -> some View {
         #if os(macOS)
-        content.onModifierKeysChanged(mask: .option) { _, now in down = now.contains(.option) }
+        content.onModifierKeysChanged(mask: .control) { _, now in down = now.contains(.control) }
         #else
         content
         #endif

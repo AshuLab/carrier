@@ -1,0 +1,90 @@
+import AppKit
+import CarrierCore
+import SwiftUI
+import XCTest
+@testable import Carrier
+@testable import CarrierUI
+
+@MainActor @Observable
+private final class Held {
+    var draft = ApprovalAnswer()
+}
+
+@MainActor
+final class ApprovalCardKeyTests: XCTestCase {
+    private var window: NSWindow?
+    private let held = Held()
+    private var answered: [String] = []
+    private var typed = ""
+
+    private func textView(in host: NSView) -> PillTextView? {
+        if let view = host as? PillTextView { return view }
+        for sub in host.subviews { if let found = textView(in: sub) { return found } }
+        return nil
+    }
+
+    private func settle() { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2)) }
+
+    private func shown() throws -> PillTextView {
+        _ = NSApplication.shared
+        let card = try XCTUnwrap(ApprovalCard.fixture("permission"))
+        let view = VStack {
+            ApprovalCardView(
+                card: card, behind: 0, draft: Bindable(held).draft, answering: false,
+                answer: { _, choice, _ in self.answered.append(choice) }
+            ) { Text($0) }
+            MessageBox(
+                text: Binding(get: { self.typed }, set: { self.typed = $0 }), attachments: .constant([]), placeholder: "", canSend: false, focus: .constant(true),
+                uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
+            ) { Text("Claude Code") }
+        }
+        let host = NSHostingView(rootView: view.frame(width: 600))
+        host.frame = NSRect(x: 0, y: 0, width: 600, height: 600)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        self.window = window
+        host.layoutSubtreeIfNeeded()
+        settle()
+        let text = try XCTUnwrap(textView(in: host))
+        window.makeFirstResponder(text)
+        return text
+    }
+
+    private func press(_ characters: String, _ plain: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags, repeated: Bool = false) throws {
+        let window = try XCTUnwrap(self.window)
+        let event = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, characters: characters, charactersIgnoringModifiers: plain, isARepeat: repeated, keyCode: code
+        ))
+        NSApp.postEvent(event, atStart: true)
+        let next = try XCTUnwrap(NSApp.nextEvent(matching: .keyDown, until: Date(timeIntervalSinceNow: 1), inMode: .default, dequeue: true))
+        if window.performKeyEquivalent(with: next) == false { window.firstResponder?.keyDown(with: next) }
+        settle()
+    }
+
+    func testControlAndADigitAnswersFromTheMessageBoxAndOptionTypesItsCharacter() throws {
+        let text = try shown()
+        try press("@", "2", 19, .option)
+        XCTAssertEqual(answered, [])
+        XCTAssertEqual(text.string, "@")
+        try press("1", "1", 18, .control, repeated: true)
+        XCTAssertEqual(answered, [])
+        try press("1", "1", 18, .control)
+        XCTAssertEqual(answered, ["accept"])
+    }
+
+    func testOnAMinimizedCardControlOneOnlyOpensItAndTheHeldKeyDoesNotAnswer() throws {
+        held.draft.minimized = true
+        _ = try shown()
+        try press("2", "2", 19, .control)
+        XCTAssertEqual(answered, [])
+        XCTAssertTrue(held.draft.minimized)
+        try press("1", "1", 18, .control)
+        XCTAssertFalse(held.draft.minimized)
+        try press("1", "1", 18, .control, repeated: true)
+        XCTAssertEqual(answered, [])
+        try press("1", "1", 18, .control)
+        XCTAssertEqual(answered, ["accept"])
+    }
+}

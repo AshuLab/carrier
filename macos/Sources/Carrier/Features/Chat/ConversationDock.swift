@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 struct ConversationDock: View {
-    let model: ConversationModel
+    @Bindable var model: ConversationModel
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -20,8 +20,10 @@ struct ConversationDock: View {
                     .transition(appears)
                 }
                 notices
+                approval
             }
         }
+        .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
         .animation(.smooth(duration: 0.25), value: model.queued)
         .animation(.smooth(duration: 0.25), value: model.asleep)
         .animation(.smooth(duration: 0.25), value: model.folderGone)
@@ -29,6 +31,18 @@ struct ConversationDock: View {
         .animation(.smooth(duration: 0.25), value: model.refusal?.shown())
         .padding(.horizontal, Tokens.Space.s40)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var approval: some View {
+        let approvals = pendingApprovals(model.rows)
+        if let card = approvals.first {
+            ApprovalCardView(
+                card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
+                answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
+            ) { CodeBlockView(language: card.tool, code: $0) }
+            .environment(\.alertSurface, .glass)
+            .transition(appears)
+        }
     }
 
     @ViewBuilder private var notices: some View {

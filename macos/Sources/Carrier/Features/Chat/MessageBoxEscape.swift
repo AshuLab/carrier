@@ -11,8 +11,9 @@ extension MessageBox {
         case .closeList: closedWord = open
         case .leaveWalk: if let draft = walk.cancel() { leaveWalk(with: draft) }
         case .takeBackQueued: takeBackQueued()
+        case .minimizeApproval: minimizeApproval()
         case .stopTurn: stopTurn()
-        case .minimizeApproval, nil: return false
+        case nil: return false
         }
         return true
     }

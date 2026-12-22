@@ -1,5 +1,16 @@
 import Foundation
 
+extension ApprovalAnswer {
+    public mutating func takesPress(repeated: Bool) -> Bool {
+        if repeated { return false }
+        if minimized {
+            minimized = false
+            return false
+        }
+        return true
+    }
+}
+
 extension ApprovalCard {
     public var allowChoice: String { choices.first(where: \.allow)?.id ?? "allow" }
     public var declineChoice: String { choices.first { $0.allow == false }?.id ?? "deny" }

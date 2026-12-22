@@ -1178,6 +1178,8 @@
   "chatAudioUnreadable": "No se pudo leer el audio",
   "chatProcessesStopHelp": "{count, plural, one {Detener el proceso} other {Detener todos los procesos}}",
   "chatApprovalMoreWaiting": "{count, number} más esperando",
+  "chatApprovalMinimize": "Minimizar",
+  "chatApprovalShow": "Mostrar: {title}",
   "chatQuestionChooseAny": "Elige las que correspondan",
   "chatQuestionChooseOne": "Elige una",
   "chatQuestionSkip": "Omitir",

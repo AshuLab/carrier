@@ -17,9 +17,11 @@ struct ChatDock: View {
                     ))
                 }
                 notices
+                if pendingApprovals(model.rows).isEmpty == false { docked(ChatApproval(model: model)) }
             }
         }
         .frame(maxWidth: .infinity)
+        .smoothly(value: pendingApprovals(model.rows).first?.approvalId)
         .smoothly(value: model.queued)
         .smoothly(value: model.asleep)
         .smoothly(value: model.folderGone)

@@ -41,6 +41,7 @@ struct MessageBox<Selects: View>: View {
     var queued = false
     var approval: ApprovalShown?
     var takeBackQueued: () -> Void = {}
+    var minimizeApproval: () -> Void = {}
     var stopTurn: () -> Void = {}
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }

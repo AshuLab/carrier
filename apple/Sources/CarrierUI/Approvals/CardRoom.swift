@@ -1,5 +1,8 @@
 import CarrierCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 extension Color {
     /// What asks for the person's attention (approvals, questions): a dusty amber, less bright than the system orange.
@@ -7,13 +10,26 @@ extension Color {
 }
 
 extension EnvironmentValues {
-    /// The height of the conversation's pane, so what sits over the message box (an approval, a question) can leave the box room in a short window.
     @Entry public var conversationHeight: CGFloat = 0
 }
 
-/// How tall the long part of a card over the message box (a command, the options of a question) may be: a third of the pane, never less than a few lines,
-/// and a fixed height while the pane's is not known yet. Over it the part scrolls, so the card never covers the box.
-public func cardRoom(in paneHeight: CGFloat) -> CGFloat { paneHeight > 0 ? max(120, paneHeight / 3) : 300 }
+func cardHeight(in paneHeight: CGFloat) -> CGFloat { paneHeight > 0 ? min(440, paneHeight * 0.6) : 440 }
+
+@MainActor var repeatedKey: Bool {
+    #if os(macOS)
+    NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false
+    #else
+    false
+    #endif
+}
+
+@MainActor var strayPress: Bool {
+    #if os(macOS)
+    repeatedKey || NSApp.currentEvent.map { $0.type == .leftMouseUp && $0.clickCount > 1 } ?? false
+    #else
+    false
+    #endif
+}
 
 extension View {
     /// A 44 pt square to a finger on the iPhone around what is drawn smaller; the Mac's pointer needs nothing more than the mark.

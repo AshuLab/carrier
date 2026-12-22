@@ -46,3 +46,20 @@ private let second = card.questions[1].question
     #expect(ApprovalCard.fixture("plan")?.question == Copy.chatApprovalPlan())
     #expect(ApprovalCard.fixture("permission")?.question == Copy.chatApprovalAllow(tool: "Bash"))
 }
+
+@Test func aMinimizedCardOnlyOpensOnAKeyAndTheNextPressAnswers() {
+    var draft = ApprovalAnswer(minimized: true)
+    let opening = draft.takesPress(repeated: false)
+    #expect(opening == false && draft.minimized == false)
+    let answering = draft.takesPress(repeated: false)
+    #expect(answering)
+}
+
+@Test func aRepeatedKeyNeitherOpensNorAnswers() {
+    var minimized = ApprovalAnswer(minimized: true)
+    let held = minimized.takesPress(repeated: true)
+    #expect(held == false && minimized.minimized)
+    var open = ApprovalAnswer()
+    let again = open.takesPress(repeated: true)
+    #expect(again == false)
+}

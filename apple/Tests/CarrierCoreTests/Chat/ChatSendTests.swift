@@ -381,3 +381,19 @@ private func runningSubagent() -> [ChatEvent] {
     ]
 }
 
+
+@MainActor @Test func theCardMinimizesAndStaysSoAndTheNextApprovalArrivesOpen() async {
+    let host = FakeChat()
+    host.events = [asked]
+    host.pending = ["p"]
+    host.state = .waitingApproval
+    let chat = model(host)
+    #expect(chat.approvalShown == nil)
+    await chat.poll()
+    #expect(chat.approvalShown == .open)
+    chat.minimizeApproval()
+    await chat.poll()
+    #expect(chat.approvalShown == .minimized && chat[answerDraft: "p"].minimized)
+    #expect(chat[answerDraft: "another"].minimized == false)
+    #expect(host.calls == [])
+}

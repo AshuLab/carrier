@@ -18,6 +18,7 @@ struct MessageBox<Selects: View>: View {
     @Binding var attachments: [AttachedFile]
     var placeholder: String
     var minLines = 3
+    var dimmed = false
     var canSend: Bool
     var sendHelp = Copy.chatSend()
     /// Whether the agent is answering: the button is Stop, and Enter still sends (the session holds the message until the turn ends).
@@ -197,6 +198,7 @@ struct MessageBox<Selects: View>: View {
             .offset(y: dropping ? -3 : 0)
             .animation(.smooth(duration: 0.2), value: dropping)
             .onDrop(of: [.fileURL, .image], isTargeted: $dropping) { drop($0) }
+            .opacity(dimmed ? 0.55 : 1)
             .overlay(alignment: .topLeading) {
                 suggestionList.frame(maxWidth: 560).alignmentGuide(.top) { $0[.bottom] + Tokens.Space.s8 }
             }

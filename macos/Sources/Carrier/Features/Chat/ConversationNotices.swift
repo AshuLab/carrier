@@ -39,20 +39,3 @@ struct ArchivedSessionNotice: View {
             .detailLines(2)
     }
 }
-
-/// An idle session whose folder was deleted with its project: it stays as history and cannot go on.
-struct FolderGoneNotice: View {
-    var body: some View {
-        AlertView(icon: .trash, title: folderGoneNotice().title, line: folderGoneNotice().detail)
-    }
-}
-
-/// A session whose agent is not running: what it means and what a message does, above the box.
-struct ClosedSessionNotice: View {
-    /// Whether the person already chose something that will apply when the session wakes.
-    let chosen: Bool
-
-    var body: some View {
-        AlertView(icon: .sleep, title: closedSessionNotice().title, line: chosen ? closedSessionNotice().chosen : closedSessionNotice().detail)
-    }
-}

@@ -25,11 +25,8 @@ struct ChatFooter: View {
                 ChatApproval(model: model)
                 if model.takesMessages {
                     WaitingRuns(parent: model.key, connection: connection)
-                    notices
-                    if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
+                    if model.archived { archivedNotice } else { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
                 } else {
-                    // a run takes nothing from the person but the answer to what it asks, which is the card above; what the host refused of that answer is said under it
-                    refusalNotice.padding(.horizontal, Tokens.Space.s12)
                     RunReadOnlyNote(back: backToList)
                 }
             }
@@ -38,29 +35,10 @@ struct ChatFooter: View {
         .smoothly(value: pendingApprovals(model.rows).first?.approvalId)
     }
 
-    /// How the session stands, as the Mac says it above its box, and what the host refused of the last thing asked.
-    @ViewBuilder private var notices: some View {
-        VStack(spacing: Tokens.Space.s8) {
-            if model.archived {
-                AlertView(icon: .archive, title: archivedSessionNotice().title, line: archivedSessionNotice().detail, action: (Copy.sessionResume(), resume)).detailLines(2)
-            } else if model.folderGone {
-                AlertView(icon: .trash, title: folderGoneNotice().title, line: folderGoneNotice().detail)
-            } else if model.asleep {
-                AlertView(icon: .sleep, title: closedSessionNotice().title, line: model.wakeOptions.isEmpty ? closedSessionNotice().detail : closedSessionNotice().chosen)
-            }
-            if let failure = model.failure { AlertView(.warning, title: Copy.chatProblemReadFailed(), line: failure) }
-            if let refusal = model.optionRefusal { AlertView(.warning, title: Copy.chatProblemFailed(), line: refusal) }
-            refusalNotice
-        }
-        .padding(.horizontal, Tokens.Space.s12)
-    }
-
-    /// What the host refused of the last thing asked: a failed message with Try again, or the words of a refusal (a failed answer to an approval too).
-    @ViewBuilder private var refusalNotice: some View {
-        if let refusal = model.refusal {
-            let banner = refusalBanner(agent: offers?.shortName(of: model.agent) ?? model.agent, reason: refusal)
-            AlertView(banner.warns ? .warning : .error, title: banner.title, line: banner.detail, action: model.refusedText == nil ? nil : (Copy.pieceTryAgain(), { Task { await model.retry() } })).hint(banner.hint)
-        }
+    private var archivedNotice: some View {
+        AlertView(icon: .archive, title: archivedSessionNotice().title, line: archivedSessionNotice().detail, action: (Copy.sessionResume(), resume))
+            .detailLines(2)
+            .padding(.horizontal, Tokens.Space.s12)
     }
 
     private func resume() {

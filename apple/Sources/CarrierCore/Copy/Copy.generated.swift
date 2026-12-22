@@ -2806,6 +2806,10 @@ public enum Copy {
         String(localized: "chatApprovalAllow \(tool)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatApprovalPlan(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatApprovalPlan", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatApprovalTheTool(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatApprovalTheTool", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3386,6 +3390,10 @@ public enum Copy {
 
     public static func chatQuestionNextHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatQuestionNextHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatQuestionCount(step: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatQuestionCount \(step) \(total)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatQuestionProgress(step: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {

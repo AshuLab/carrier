@@ -2,12 +2,6 @@ import CarrierCore
 import SwiftUI
 
 public struct QueuedMessageBar: View {
-    #if os(macOS)
-    private static var height: CGFloat { 36 }
-    #else
-    private static var height: CGFloat { 44 }
-    #endif
-
     private let text: String
     private let edit: () -> Void
     private let sendNow: (() -> Void)?
@@ -24,7 +18,7 @@ public struct QueuedMessageBar: View {
             Text(Copy.chatQueued()).scaledFont(12).foregroundStyle(.secondary).accessibilityHidden(true)
             #endif
             Button(action: edit) {
-                Text(text).lineLimit(1).frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading).contentShape(Rectangle())
+                Text(text).lineLimit(1).frame(maxWidth: .infinity, minHeight: DockBar.height, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(Copy.chatQueued()), \(text)").accessibilityHint(Copy.chatQueuedEdit())
@@ -32,30 +26,16 @@ public struct QueuedMessageBar: View {
             #if os(macOS)
             Text(Copy.chatQueuedEditKey()).scaledFont(12).foregroundStyle(.secondary).accessibilityHidden(true)
             if let sendNow {
-                Button(Copy.chatQueuedSendNow(), action: sendNow).buttonStyle(.carrier(size: .small)).help(Copy.chatQueuedSendNowHelp())
+                DockButton(title: Copy.chatQueuedSendNow(), action: sendNow).help(Copy.chatQueuedSendNowHelp())
             }
             IconButton(icon: .close, name: Copy.chatQueuedCancel(), action: remove)
             #else
-            if let sendNow {
-                Button(action: sendNow) {
-                    Text(Copy.chatQueuedSendNow()).scaledFont(13, weight: .medium).padding(.horizontal, Tokens.Space.s10).frame(minHeight: 28)
-                        .background(Capsule().fill(Color.primary.opacity(0.1))).frame(minHeight: Self.height).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
+            if let sendNow { DockButton(title: Copy.chatQueuedSendNow(), action: sendNow) }
             finger(.arrowUp, Copy.chatQueuedEdit(), edit)
             finger(.close, Copy.chatQueuedCancel(), remove)
             #endif
         }
-        #if os(macOS)
-        .scaledFont(12)
-        .padding(.leading, Tokens.Space.s12).padding(.trailing, Tokens.Space.s6)
-        #else
-        .scaledFont(15)
-        .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s4)
-        #endif
-        .glassSurface(veil: CardGlass.veil, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
-        .accessibilityElement(children: .contain)
+        .modifier(DockBar(trailing: DockBar.buttonEdge, vertical: Tokens.Space.none))
     }
 
     #if os(iOS)

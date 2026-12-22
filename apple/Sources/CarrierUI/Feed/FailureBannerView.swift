@@ -10,14 +10,12 @@ public struct FailureBannerView: View {
     let host: String
     /// Copy details puts the provider's text on the pasteboard; a failed turn has it, a refusal says its reason in full already.
     let copyDetails: Bool
-    let retry: (() -> Void)?
 
-    public init(banner: FailureBanner, agent: String? = nil, host: String, copyDetails: Bool, retry: (() -> Void)?) {
+    public init(banner: FailureBanner, agent: String? = nil, host: String, copyDetails: Bool) {
         self.banner = banner
         self.agent = agent
         self.host = host
         self.copyDetails = copyDetails
-        self.retry = retry
     }
 
     /// An account with none of the three shows the title alone, as it always did.
@@ -28,8 +26,7 @@ public struct FailureBannerView: View {
 
     public var body: some View {
         AlertView(
-            banner.warns ? .warning : .error, title: banner.title, line: banner.detail,
-            action: retry.map { (Copy.pieceTryAgain(), $0) }, actionIcon: .refresh
+            banner.warns ? .warning : .error, title: banner.title, line: banner.detail
         )
         .hint(banner.hint)
         .copyDetails(copyDetails ? copy : nil)

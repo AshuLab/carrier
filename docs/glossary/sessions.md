@@ -117,3 +117,7 @@ It shows its states and subagents like any session, has the sessions MCP, and is
 A session an agent creates from a scratch session is another scratch session.
 It is not a New session draft, which is the plan the app shows before a first message, and it never enters `projects.json`.
 _Avoid_: draft (taken by New session draft), throwaway session, session without a project, sandbox (it isolates nothing).
+
+**Approval** - What a session waits on the person for before its turn goes on: a permission for a tool, a plan to accept, or questions to answer.
+Answered once, from any device, it leaves one line in the conversation.
+_Avoid_: prompt (what is told to an agent), request, permission (one of the three).

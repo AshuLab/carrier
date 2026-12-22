@@ -201,7 +201,7 @@ private final class FollowHost: SessionsHost, @unchecked Sendable {
         let host = host
         let model = ConversationModel(hosts: { _ in host }, key: SessionKey(host: "h", id: "a"), log: { _ in }, cacheRoot: root)
         await model.poll()
-        #expect(model.events.map(\.id) == Array(101...160) && model.cursor == 160)
+        #expect(model.events.map(\.id) == Array(51...160) && model.cursor == 160)
         // the host was asked for nothing but what is after the last event of the file, and that brought nothing
         let asked = host.asked.dropFirst(seen)
         #expect(asked.map { $0.after } == [160])

@@ -57,19 +57,26 @@ extension ConversationModel {
         defer { waking = false }
         // the box empties on Enter and not when the host has answered; a refusal puts the text back
         if refill, draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
+        sentTags = tags
         do {
-            try await switchToPendingAgent(message: text)
-            if try await owner().list(archived: false).first(where: { $0.id == sessionId })?.live != true {
-                try await owner().resume(sessionId)
-                await applyWakeOptions()
-            }
-            // a message that starts with the name of a command the session lists invokes it; the host composes what the provider is told
-            if let invoked = invokedCommand(in: text, among: shownCommands) {
-                try await owner().send(sessionId, invoked.arguments, command: invoked.command.id, references: sentReferences(in: invoked.arguments, picked: picked))
+            if pendingAgent == nil {
+                outgoing = Outgoing(text: text, afterId: events.last?.id ?? 0)
+                await remake()
             } else {
-                try await owner().send(sessionId, text, command: nil, references: tags)
+                try await switchToPendingAgent(message: text)
+            }
+            if try await runs() == false { try await wake() }
+            do {
+                try await hand(text, tags: tags)
+            } catch ControlError.remote(let refusal) where refusal.has("session.closed") {
+                try await wake()
+                try await hand(text, tags: tags)
             }
         } catch {
+            if outgoing?.switched == nil {
+                outgoing = nil
+                await remake()
+            }
             refusal = report(error, "send the message")
             refusedText = text
             if refill, draft.isEmpty { putBack(text) }
@@ -79,7 +86,6 @@ extension ConversationModel {
         if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
         // the tags went with the message: a later word typed like one is plain text, not a tag with the model and effort picked for this one;
         // what the box or the queue still names stays
-        sentTags = tags
         let stillNamed = sentReferences(in: [draft, queued ?? ""].joined(separator: "\n"), picked: picked)
         picked.removeAll { tags.contains($0) && stillNamed.contains($0) == false }
         sends += 1
@@ -89,6 +95,26 @@ extension ConversationModel {
         nap.wake()
         await poll()
         return true
+    }
+
+    /// Whether the session's agent runs: what the last reply said, else the host's list.
+    private func runs() async throws -> Bool {
+        if answered, failures == 0 { return live }
+        return try await owner().list(archived: false).first { $0.id == sessionId }?.live == true
+    }
+
+    private func wake() async throws {
+        try await owner().resume(sessionId)
+        await applyWakeOptions()
+    }
+
+    /// Gives the message to the host. One that starts with the name of a command the session lists invokes it; the host composes what the provider is told.
+    private func hand(_ text: String, tags: [MessageReference]) async throws {
+        if let invoked = invokedCommand(in: text, among: shownCommands) {
+            try await owner().send(sessionId, invoked.arguments, command: invoked.command.id, references: sentReferences(in: invoked.arguments, picked: picked))
+        } else {
+            try await owner().send(sessionId, text, command: nil, references: tags)
+        }
     }
 
     /// Sends the answer of a session this chat created, or of a provider run it started, as a message of the person (the answer row's "Read it in this chat"): the agent gets it as it would a typed message and a turn starts.

@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The conversation on the Mac has a new list: a session opens at its end or where you left it at once, the text you are reading stays still while older messages load or an answer is written, and the screen is never blank while you scroll.
+  A message shows the moment you send it, older messages are read before you reach the top, and a button takes you back to the end and says how many answers came meanwhile.
+- The last 8 sessions you opened reopen as you left them, with what you had unfolded.
 - Agents are told that you may be reading from another Mac or an iPhone, not at the machine they run on.
 - The Sessions row of the sidebar has one button for sort and filter instead of two, and the Sessions page's Filter opens the same menu: the sort, then what to show by status, agent and server, each with its icon and how many sessions it has.
   What is filtered shows as quiet chips with a × that clears them all, and the sidebar's button turns to the accent color with a dot.

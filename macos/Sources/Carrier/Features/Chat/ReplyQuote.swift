@@ -89,42 +89,17 @@ struct SelectedWords: Equatable {
 
     func hide() { (owner, words, overPill) = (nil, nil, false) }
 
-    /// The text that held the selection is gone (the lazy stack let its row go): its pill goes with it.
+    /// The text that held the selection is gone (the list let its row go): its pill goes with it.
     func release(_ id: UUID) { if owner == id { hide() } }
 }
 
 private struct DrawsReplyPillKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
-    /// Whether the text is in the feed, which has the layer that draws the Reply pill (`ReplyPillLayer`); the texts elsewhere (a subagent's, a transcript's) have no pill.
+    /// Whether the text is in the feed, whose list draws the Reply pill (`FeedPillHost`); the texts elsewhere (a subagent's, a transcript's) have no pill.
     var drawsReplyPill: Bool {
         get { self[DrawsReplyPillKey.self] }
         set { self[DrawsReplyPillKey.self] = newValue }
-    }
-}
-
-/// Lays the pill's layer over the feed's content and says so to the texts in it.
-struct RepliesOverRows: ViewModifier {
-    func body(content: Content) -> some View {
-        content.environment(\.drawsReplyPill, true).overlay(alignment: .topLeading) { ReplyPillLayer() }
-    }
-}
-
-/// The Reply pill over the content of the feed: drawn here and not by the text it is for, so no row, footer or card is over it. Laid over the feed's content, it scrolls with it.
-struct ReplyPillLayer: View {
-    @Environment(\.feedActions) private var actions
-    private let pill = ReplyPill.shared
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            if let selected = pill.words, actions.model != nil {
-                ReplyPillView(words: selected.text, done: { pill.hide() })
-                    .onHover { pill.overPill = $0 }
-                    .offset(x: max(0, selected.at.x - 6), y: selected.below ? selected.at.y + 6 : selected.at.y - 36)
-                    .transition(.opacity)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

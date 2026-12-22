@@ -4524,6 +4524,18 @@ public enum Copy {
         String(localized: "chatLoading", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatOlderReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatOlderReading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatOlderFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatOlderFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatFeedLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatFeedLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatTimelineLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatTimelineLabel", bundle: bundle ?? carrierResources, locale: locale)
     }

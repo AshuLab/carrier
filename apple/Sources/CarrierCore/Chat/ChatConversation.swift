@@ -5,35 +5,16 @@ import Observation
 // The events of the host's `events` reply are `ChatEvent.swift` and `ChatEventsReply.swift`, the feed of rows they make (a pure function) `FeedRow.swift`
 // and `ChatFeed.swift`; the model's rounds, actions and sends are `ConversationModel+{Round,Actions,Delivery}.swift`.
 
-/// What a row names beside its words: the references of a message, who sent it when another session did, and the session a notice is about.
-public struct RowMention: Equatable, Sendable {
-    public var references: [MessageReference] = []
-    public var from: ChatEvent.SentFrom?
-    public var session: String?
-
-    public init(references: [MessageReference] = [], from: ChatEvent.SentFrom? = nil, session: String? = nil) {
-        self.references = references
-        self.from = from
-        self.session = session
-    }
-}
-
-/// The mentions of the events that have any, by the id of their row.
-public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
-    Dictionary(events.compactMap { event -> (String, RowMention)? in
-        guard event.references != nil || event.from != nil || event.session != nil else { return nil }
-        return ("e\(event.id)", RowMention(references: event.references ?? [], from: event.from, session: event.session))
-    }, uniquingKeysWith: { _, last in last })
-}
-
 /// The conversation of one open session: polls `events` by cursor while `run()` is running (the view runs it in a task that ends
 /// when the person leaves the session), in pages of at most `ConversationModel.page`, and keeps the feed.
 @MainActor @Observable public final class ConversationModel {
     public static let page = 200
     /// How many events the first read of a session the app holds nothing of asks for (its tail), and how many a read for older ones does.
-    static let tail = 100
+    static let tail = 200
+    /// How many events a read of older ones takes from the cache, where a page costs only what it decodes.
+    static let olderCached = 400
     /// How many of the newest events a conversation draws from the cache before the host has answered.
-    static let cached = 60
+    static let cached = 400
 
     /// The session, by host and id (docs/adr/server/0077): what its memory is kept under.
     public let key: SessionKey
@@ -56,6 +37,12 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public func deleted(in list: SessionsList) -> Bool { gone || (answered && parentId == nil && list.isGone(key)) }
     /// Whether the session has events older than the first one held (the cache's, or the host's): scrolling up reads them (`loadOlder`).
     public internal(set) var hasOlder = false
+    /// Whether older events are being read, and whether the last read of them failed: what the row at the top of the feed says.
+    public internal(set) var readingOlder = false
+    public internal(set) var olderFailed = false
+    /// The rows the person flipped from how the tools show, by id, and where they left the feed: here so they are as they were when the session is opened again.
+    public var flipped: Set<String> = []
+    @ObservationIgnored public var place: FeedPlace?
     /// The session's file in the cache and the database it belongs to; nil with no cache folder, or before the cache has anything of it.
     @ObservationIgnored var cache: (store: SessionCache, dbId: String)?
     @ObservationIgnored let cacheRoot: URL?
@@ -68,12 +55,6 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var failure: String?
     /// The `after` of the next request.
     public internal(set) var cursor = 0
-    /// Whether new output scrolls the view to the end: the Follow new output setting, set by the view.
-    public var followsOutput = true
-    /// Whether the view is at the end of the conversation: the view reports it as the person scrolls.
-    public var atEnd = true
-    /// Counts the times the view is to scroll to the end: new output arrived while it follows and the person was at the end.
-    public internal(set) var scrolls = 0
     /// When each message, cut and notice happened (ms since the epoch), by the id of its row; the message in progress has none yet.
     public internal(set) var times: [String: Int] = [:]
     /// Called when a turn fails with a quota error (the Usage page's quotas are then out of date).
@@ -129,16 +110,9 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var pendingOffer: [ChatOption] = []
     public internal(set) var pendingOptions: [String: String] = [:]
     @ObservationIgnored var pendingRefresh: Task<Void, Never>?
-    /// The message that goes with a switch and the switch itself, shown in the feed from Enter, before the host has answered: the person's message at once and,
+    /// The message just sent and the switch it may go with, shown in the feed from Enter, before the host has answered: the person's message at once and,
     /// above it where the divider will be, the divider with a spinner in place of its arrow. Once the host records them they take these rows' places (`feed`).
     public internal(set) var outgoing: Outgoing?
-
-    public struct Outgoing: Equatable {
-        /// What the person sent, and the last event the app had when they sent it: what the host records after it is this message's.
-        public let text: String
-        public let afterId: Int
-        public let switched: ChatEvent.Switched
-    }
     /// The session's agent, as the summary of the host's `events` names it (its list, for a host that does not say); what the app saw last until the first answer, empty for a session that was never seen.
     public internal(set) var agent = "" { didSet { if pendingAgent == agent { pendingAgent = nil } } }
     /// Whether the session's agent process runs; a session that is not live shows the closed notice and resumes when a message is sent.
@@ -325,12 +299,11 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// the wait is then as often as who is looking and what the agent is doing call for, and must stay well under half of that.
     public func run() async {
         running = true
+        runs += 1
+        let mine = runs
         defer {
             flushDraft()
-            running = false
-            following?.cancel()
-            following = nil
-            pushed = false
+            if mine == runs { stopped() } else { nap.wake() }
         }
         watchViewing()
         repeat {
@@ -338,6 +311,13 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
             await follow()
             if gone { return }
         } while await rest()
+    }
+
+    private func stopped() {
+        running = false
+        following?.cancel()
+        following = nil
+        pushed = false
     }
 
     /// After a round that worked, asks the host to push this session's events when it is not followed yet: only a host that answered, so that a host that is down costs no wait here, and again at each round
@@ -359,6 +339,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     }
 
     @ObservationIgnored var running = false
+    /// The runs begun: the one a closed view leaves behind does not stop what the next view's began.
+    @ObservationIgnored private var runs = 0
 
     /// A change of who is looking (the window shows, hides, the Mac sleeps) cuts the wait short, so the model asks at the new pace at once.
     private func watchViewing() {
@@ -390,7 +372,9 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         defer { polling = false }
         repeat {
             again = false
-            await round()
+            // a round goes on when its view leaves: the model may be kept for the next one, and a cut round would read there as a host that failed
+            await Task { await round() }.value
+            await deliverQueued()
         } while again
     }
 }

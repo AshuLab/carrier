@@ -22,11 +22,12 @@ extension ConversationModel {
             draft = text
             quote = nil
         }
-        if busy {
+        // a message still on its way to the host is as good as a turn that is open
+        if busy || waking {
             queued = text
             draft = ""
             clearRefusal()
-            if whileWorking == .interrupt {
+            if whileWorking == .interrupt, busy {
                 await stop()
                 await poll()
             }

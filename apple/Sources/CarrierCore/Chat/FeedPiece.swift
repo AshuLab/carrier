@@ -169,6 +169,9 @@ func makeFeed(_ job: FeedJob) -> FeedMade {
 /// rows take the same ids, so nothing is drawn twice and nothing moves, and the divider's spinner turns back into its arrow where it stands.
 private func showing(_ outgoing: ConversationModel.Outgoing?, in rows: [FeedRow], events: [ChatEvent]) -> [FeedRow] {
     guard let outgoing else { return rows }
+    guard let switched = outgoing.switched else {
+        return events.contains(where: outgoing.isRecorded(by:)) ? rows : rows + [.user(id: "outgoing", text: outgoing.text)]
+    }
     let recordedSwitch = events.first { $0.id > outgoing.afterId && $0.switched != nil }
     let recordedMessage = events.first { $0.id > outgoing.afterId && $0.kind == "user" }
     var shown = rows.map { row -> FeedRow in
@@ -178,7 +181,7 @@ private func showing(_ outgoing: ConversationModel.Outgoing?, in rows: [FeedRow]
         default: row
         }
     }
-    if recordedSwitch == nil { shown.append(.switching(id: "outgoing-switch", outgoing.switched)) }
+    if recordedSwitch == nil { shown.append(.switching(id: "outgoing-switch", switched)) }
     if recordedMessage == nil { shown.append(.user(id: "outgoing", text: outgoing.text)) }
     return shown
 }

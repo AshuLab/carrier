@@ -37,6 +37,3 @@ struct PhoneMessageBox<Chips: View>: View {
         .onAppear { if autofocus { focused = true } }
     }
 }
-
-    }
-}

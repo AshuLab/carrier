@@ -28,6 +28,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `MessageFooter` | The line under every message of the chat: Copy, Reply and Fork, the time, the model's chip and the turn's numbers, in view whole or not at all (on the iPhone always in view, and it is also the line that closes a turn) | A line of a card (`FoldCard`) |
 | `SuggestionList` | What `/` or `@` leads to, floating over the message box ([page](../../../docs/components/suggestion-list.md)) | A menu of a button or a select (`SelectMenu`), the command palette |
 | `QueuedMessageBar` | The message held while the agent works, one line in the Message box dock ([page](../../../docs/components/queued-message-bar.md)) | A notice or a problem (`AlertView`) |
+| `DockNotice` | How a session stands or what failed, in the Message box dock ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 
@@ -49,7 +50,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 
 - Only what sits over the message box is glass, and the container says so (`.environment(\.alertSurface, .glass)`), never each alert.
 - Its modifiers go before any other modifier.
-- A problem in a session or a new one is `ProblemNotice`, a refused send `FailureBannerView`: they hold the words and nothing of the look.
+- In an open session the state and the refusals are `DockNotice` in the dock; a problem in New session is `ProblemNotice`, its refused send `FailureBannerView`.
 
 ## Badge
 

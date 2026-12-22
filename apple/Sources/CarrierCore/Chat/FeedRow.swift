@@ -271,3 +271,18 @@ public struct ApprovalCard: Equatable {
         (self.approvalId, self.question, self.tool, self.arg, self.choices, self.questions) = (approvalId, question, tool, arg, choices, questions)
     }
 }
+
+public struct ApprovalAnswer: Hashable, Sendable {
+    public var step = 0
+    public var picked: [Int: Set<Int>] = [:]
+    public var own: [Int: String] = [:]
+
+    public init(step: Int = 0, picked: [Int: Set<Int>] = [:], own: [Int: String] = [:]) {
+        (self.step, self.picked, self.own) = (step, picked, own)
+    }
+
+    public subscript(own question: Int) -> String {
+        get { own[question] ?? "" }
+        set { own[question] = newValue }
+    }
+}

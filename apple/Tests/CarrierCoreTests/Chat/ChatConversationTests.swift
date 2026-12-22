@@ -474,6 +474,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var refusingTasks: [String: ControlError] = [:]
     /// The state the host reports with its events; nil leaves the model's as it was (idle).
     var state: SessionRecord.State?
+    var pending: Set<String> = []
     /// Whether the host says a turn is open with its events; nil is an older host that does not say.
     var turn: Bool?
     /// The folder the summary of `events` says the session works from.
@@ -550,7 +551,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
         }
         let page = Array(events.filter { $0.id > after }.prefix(limit))
         // as the service answers: with nothing after `after`, the newest event the session has when that is below it
-        return ChatEvents(events: page, cursor: page.last?.id ?? min(after, events.last?.id ?? 0), streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
+        return ChatEvents(events: page, cursor: page.last?.id ?? min(after, events.last?.id ?? 0), streaming: streaming, state: state, turn: turn, pending: pending, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
     }
 
     func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
@@ -562,8 +563,40 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
         }
         let older = events.filter { $0.id < (before ?? .max) }
         let page = Array(older.suffix(limit))
-        return ChatEvents(events: page, cursor: page.last?.id ?? 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, more: older.count > page.count, dbId: dbId)
+        return ChatEvents(events: page, cursor: page.last?.id ?? 0, streaming: streaming, state: state, turn: turn, pending: pending, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, more: older.count > page.count, dbId: dbId)
     }
+}
+
+@MainActor @Test func theAnswerBeingWrittenIsKeptByApprovalUntilTheApprovalIsGone() async {
+    let host = ScriptedHost()
+    host.pending = ["a", "b"]
+    let suite = "carrier.tests.answers.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    let key = SessionKey(thisMac: suite)
+    let memory = OptionsMemory.stored(in: defaults)
+    defer {
+        defaults.removePersistentDomain(forName: suite)
+        memory.saveUnsent(key, Unsent())
+    }
+    let first = ConversationModel(hosts: { _ in host }, key: key, log: { _ in }, memory: memory)
+    await first.poll()
+    let a = ApprovalAnswer(step: 1, picked: [0: [2], 1: [0, 1]], own: [0: "mine"])
+    let b = ApprovalAnswer(picked: [0: [0]])
+    first.answerDrafts["a"] = a
+    first.answerDrafts["b"] = b
+
+    let back = ConversationModel(hosts: { _ in host }, key: key, log: { _ in }, memory: memory)
+    #expect(back.answerDrafts == ["a": a, "b": b])
+
+    host.failing = ControlError.closed
+    await back.poll()
+    #expect(back.answerDrafts == ["a": a, "b": b])
+
+    host.failing = nil
+    host.pending = ["b"]
+    await back.poll()
+    #expect(back.answerDrafts == ["b": b])
+    #expect(ConversationModel(hosts: { _ in host }, key: key, log: { _ in }, memory: memory).answerDrafts == ["b": b])
 }
 
 private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assistant", text: "m\(id)") }

@@ -57,6 +57,15 @@ extension ConversationModel {
         holds.answered.contains(approvalId) && pendingApprovals(rows).contains { $0.approvalId == approvalId }
     }
 
+    public subscript(answerDraft approval: String) -> ApprovalAnswer {
+        get { answerDrafts[approval] ?? ApprovalAnswer() }
+        set { answerDrafts[approval] = newValue }
+    }
+
+    /// Whether another device deleted the session: the host says so (`gone`), or the server's list, read, does not have it any more. A provider run is never in that list, so the list judges only a session the host has answered for and
+    /// that is not a run (`parentId` comes with the first answer, and the cache does not hold it): until then a run would read as deleted.
+    public func deleted(in list: SessionsList) -> Bool { gone || (answered && parentId == nil && list.isGone(key)) }
+
     /// Chooses a value in the options panel: asks the host and reads the session again, so the pill shows what the host says. A
     /// refusal is kept in words for the panel and nothing changes here.
     public func setOption(_ option: String, _ value: String) async {

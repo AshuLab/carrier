@@ -1,6 +1,5 @@
 import CarrierCore
 import CarrierUI
-import ImageIO
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -119,88 +118,10 @@ struct AttachmentTray: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Tokens.Space.s4) {
-                ForEach(files) { file in AttachmentThumb(file: file, remove: { remove(file) }, retry: { retry(file) }) }
+                ForEach(files) { file in AttachmentThumbnail(file: file, remove: { remove(file) }, retry: { retry(file) }) }
             }
             .padding(.horizontal, Tokens.Space.s6)
         }
         .scrollClipDisabled()
-    }
-}
-
-private struct AttachmentThumb: View {
-    let file: AttachedFile
-    let remove: () -> Void
-    let retry: () -> Void
-
-    @Environment(\.displayScale) private var scale
-    @State private var image: UIImage?
-    private let side: CGFloat = 64
-    /// A picture is a square; any other file is a tile with its name and size, wider.
-    private var isPicture: Bool { file.kind == .image }
-    private var width: CGFloat { isPicture ? side : 104 }
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            picture
-                .frame(width: width, height: side)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .padding(.top, 10).padding(.trailing, 10)
-            Button(action: remove) {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 20, height: 20).background(Circle().fill(Color.black.opacity(0.65)))
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityLabel(Copy.chatAttachmentRemove(name: file.name))
-        }
-        .frame(width: width + 10, height: side + 10)
-        .task(id: file.local) { image = isPicture ? await thumbnail(of: file.local, side: side * scale) : nil }
-    }
-
-    @ViewBuilder private var picture: some View {
-        ZStack {
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else if isPicture {
-                Color(.tertiarySystemFill).overlay { Image(systemName: "photo").foregroundStyle(.secondary) }
-            } else {
-                Color(.tertiarySystemFill).overlay { fileTile }
-            }
-            if file.problem != nil {
-                Color.black.opacity(0.5)
-                if file.source == nil {
-                    // nothing to send again (too big, gone): dimmed, the reason is on the tile, and the cross takes it out
-                    Color.clear.accessibilityElement().accessibilityLabel(file.name).accessibilityValue(file.problemText() ?? "")
-                } else {
-                    Button(action: retry) {
-                        Image(systemName: "arrow.clockwise").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: width, height: side).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityLabel(Copy.phoneAttachRetry(name: file.name)).accessibilityValue(file.problemText() ?? "")
-                }
-            } else if file.uploading != nil {
-                Color.black.opacity(0.35)
-                ProgressView().tint(.white).accessibilityLabel(file.detail())
-            }
-        }
-    }
-
-    /// A file that is no picture: its symbol, its name cut in the middle (the end says what it is) and its size, or why it does not go.
-    private var fileTile: some View {
-        VStack(spacing: 2) {
-            Image(systemName: phoneFileSymbol(file)).font(.system(size: 20)).foregroundStyle(.secondary)
-            Text(file.name).font(.caption2.weight(.medium)).lineLimit(1).truncationMode(.middle)
-            Text(file.problemText() ?? file.size.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "")
-                .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .padding(.horizontal, 6)
-    }
-
-    /// What the file is, scaled to the size it is drawn at, read off the main thread.
-    private func thumbnail(of path: String?, side: CGFloat) async -> UIImage? {
-        guard let path else { return nil }
-        return await Task.detached {
-            guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
-            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: side]
-            return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
-        }.value
     }
 }

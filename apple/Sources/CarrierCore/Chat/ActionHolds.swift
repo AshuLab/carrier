@@ -9,4 +9,5 @@ struct ActionHolds {
     var olderPause: Duration = .seconds(5)
     /// A retry of a refused message is on its way: a second tap on Try again sends nothing.
     var retrying = false
+    var stopping = false
 }

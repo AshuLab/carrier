@@ -38,6 +38,10 @@ struct MessageBox<Selects: View>: View {
     /// Counts the times the global shortcut asked this box to dictate: each change focuses the box and starts the dictation or stops the one that listens.
     var dictateRequest = 0
     var editQueued: () -> Bool = { false }
+    var queued = false
+    var approval: ApprovalShown?
+    var takeBackQueued: () -> Void = {}
+    var stopTurn: () -> Void = {}
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }
     /// Reads older messages when the walk is at the oldest held; false when nothing was read: the session has none older, or its host did not answer.
@@ -132,7 +136,7 @@ struct MessageBox<Selects: View>: View {
                 if attachments.isEmpty == false {
                     AttachmentRow {
                         ForEach(attachments) { file in
-                            AttachmentChip(file: file, remove: { discard(file) }, open: file.canPreview ? { previewing = file } : nil)
+                            AttachmentChip(file: file, open: file.opening { previewing = file }, retry: { uploads.retry(file) }, remove: { discard(file) })
                                 .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
                         }
                     }
@@ -269,14 +273,7 @@ struct MessageBox<Selects: View>: View {
             highlighted = min(rows.count - 1, marked + 1)
         case .older: return editQueued() || walkOlder()
         case .newer: return walkNewer()
-        case .escape:
-            if dictation.cancel(ownedBy: dictationOwner) { return true }
-            if open == nil {
-                guard let draft = walk.cancel() else { return false }
-                leaveWalk(with: draft)
-                return true
-            }
-            closedWord = open
+        case .escape: return escape(open)
         }
         return true
     }

@@ -21,6 +21,8 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case approvalCard = "ApprovalCardView"
     case queuedMessageBar = "QueuedMessageBar"
     case attachmentRow = "AttachmentRow"
+    case attachmentChip = "AttachmentChip"
+    case pastedTextCard = "PastedTextCard"
     case dockNotice = "DockNotice"
     case composerSurface = "ComposerSurface"
     case composerChip = "ComposerChip"
@@ -55,6 +57,8 @@ struct ComponentVariants: View {
             case .approvalCard: ComponentApprovalCardVariants()
             case .queuedMessageBar: ComponentQueuedMessageBarVariants()
             case .attachmentRow: ComponentAttachmentRowVariants()
+            case .attachmentChip: ComponentAttachmentChipVariants()
+            case .pastedTextCard: ComponentPastedTextCardVariants()
             case .dockNotice: ComponentDockNoticeVariants()
             case .composerSurface: ComponentComposerSurfaceVariants()
             case .composerChip: ComponentComposerChipVariants()

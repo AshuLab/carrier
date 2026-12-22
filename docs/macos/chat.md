@@ -62,7 +62,11 @@ While the subagent runs, a Stop pill sits next to its state: it stops only that 
 The pill asks the host (`stopTask`) and the view says Stopped, as the row does, when the host's `stopped` event arrives and not before; it is not offered once the subagent ended.
 The message box's Stop ([`SendButton`](../components/send-button.md)), which shows with an empty box while a turn or agent work runs, interrupts the turn and then asks the host to stop each subagent still running (a host that does not list `stopTask` gets only the interrupt); the Subagents list rows move to Finished saying Stopped as the events arrive.
 While an approval waits, a message sent is queued whatever `chat.whileWorking` says, so the card stays; Send now on the queued message sends it at once.
-Interrupt on send and Send now stop the turn and nothing else (`ConversationModel.stopTurn`): no `stopTask`, and the `interrupt` carries `keepBackground` when the host's last `offers` say it takes it (with none held yet it is tried, and it is sent again without it only when the host answers that it does not know the field), so a turn that ended meanwhile stops nothing either; what the agent ends itself when its turn is interrupted is in [the research](../research/interrupt-background-work.md).
+Esc, Interrupt on send and Send now stop the turn and nothing else (`ConversationModel.stopTurn`): no `stopTask`, and the `interrupt` carries `keepBackground` when the host's last `offers` say it takes it (with none held yet it is tried, and it is sent again without it only when the host answers that it does not know the field), so a turn that ended meanwhile stops nothing either; what the agent ends itself when its turn is interrupted is in [the research](../research/interrupt-background-work.md).
+Each press of Esc in the message box does only the first of these that applies: ends the dictation, closes the `/` or `@` list, leaves the walk through the messages sent, takes the queued message back into the box (above what is typed), minimizes the waiting approval, stops the turn (`escapeStep`, in `CarrierCore/Chat/EscapeStep.swift`).
+With no turn running it stops nothing, with an approval waiting it never stops the turn, and a key held down counts as one press.
+The card does not minimize yet, so with one waiting that step does nothing.
+A turn stopped with Esc that had answered nothing (no text and no tool call) gives the message back to an empty box, with its files, quote and tags, and the sent message stays in the conversation, marked stopped (`ConversationModel.escapeTurn`).
 Back leaves for the conversation, and so does choosing another session or page.
 Back from the last level puts the cursor in the message box again, as when the session opened.
 The place of the message box holds "Subagent work is read-only." and a ‹ Back to chat button, so nothing can be typed to it.
@@ -219,7 +223,7 @@ The held message carries its files as paths under `sessions/pending` on the host
 ### Attachments
 
 A file is attached by dropping it on the message box, by pasting it, or with the + at the left of the box, which opens the system panel (files and folders, several at once) and refuses what a drop refuses.
-The chips are one row that scrolls sideways ([AttachmentRow](../components/attachment-row.md)).
+Each is an [AttachmentChip](../components/attachment-chip.md), in one row that scrolls sideways ([AttachmentRow](../components/attachment-row.md)).
 A file dropped on the message box (or a picture dragged in as data, written to a temporary file first) is uploaded at once to the host of the session, This Mac's own included: the app keeps no copy of it, and the code does not ask whether the host is this Mac.
 `AttachmentUploads` (`CarrierCore/Chat/AttachmentUploads.swift`, one for the draft and one for each conversation, owned by their models) makes the chip and starts the upload; `SessionsClient.uploadAttachment` sends the file over one connection of its own in chunks of 32 KiB ([the requests](../specs/sessions-service.md#attachments)) and answers the path the host keeps it at.
 The message then names that path in the block "Attached files:", and the host moves the copy into the session when the message is sent.
@@ -230,6 +234,7 @@ The chip is the file's from the drop to the send (its `id` does not change; its 
 - When it is whole: the name over its size, as before.
   A click still opens the preview of the original on this Mac, as long as the original is there (a picture dragged in as data has no original left once it is uploaded, so its chip keeps the type's badge and cannot be previewed).
 - When it fails: the chip stays, in red, with the reason in words: the host's refusal ("The file is too big: the host keeps at most 25 MB", "The host holds too many files waiting for a message…"), "The sessions service is not answering", or "Could not upload" when this Mac could not read the file.
+  Its retry button sends it again while the original is there.
   A file that fails is left out of the message, as a file that is too big, gone or Carrier's own always was.
 - Taking its × out while it goes cancels the upload (the host drops what it has when the connection closes) and, once it is whole, sends `discardAttachment` so the host's copy goes too.
   A copy that does not go (the host does not answer) is swept by the host after a day.
@@ -243,7 +248,7 @@ The files of a message already sent are read from this Mac's disk (size, type, p
 ### Long pasted texts, in their place
 
 A text pasted into the box with more than `pastedTextThreshold` (2000) characters is not typed in: it goes into the text where the caret is as a card (`PasteAttachment`, drawn by `PasteCell`: the log icon, "Pasted text", its characters, lines and tokens, Expand and a ×), on lines of its own (`PillTextView.insertCard` and `keepCardsOnTheirOwnLines` put a break before it and after it where there is none). The text the box holds is plain, as for a command's pill: the card is its block, a fenced block marked `pasted` (`pastedBlock`, `pastedBlocks(in:)`), so what was typed before it, the card and what was typed after it are one message in that order, and there is no list of pasted texts beside the text. The caret crosses a card as one character, Delete takes it out as one, and Undo brings it back; a copy of it is its block, which pasted back (long as it is) is a card again.
-A click on the × takes the card out; a click on it anywhere else opens its text in a popover (`PastedTextEditor`) to read and edit, and what was edited goes into the card when the popover closes (an emptied text takes the card out). In the conversation the message is shown in the same order: the words in a bubble, each pasted text as `PastedTextCard`, and so on (`messageParts`). The card is drawn only in the box, so in the tests it is read through `render` and `plain`.
+A click on the × takes the card out; a click on it anywhere else opens its text in a popover (`PastedTextEditor`) to read and edit, and what was edited goes into the card when the popover closes (an emptied text takes the card out). In the conversation the message is shown in the same order: the words in a bubble, each pasted text as [`PastedTextCard`](../components/pasted-text-card.md), and so on (`messageParts`). The card is drawn only in the box, so in the tests it is read through `render` and `plain`.
 
 ### Blocks of code in the box
 

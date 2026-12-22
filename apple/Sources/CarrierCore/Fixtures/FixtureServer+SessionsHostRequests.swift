@@ -87,6 +87,18 @@ extension FixtureServer {
         (chatNames["checks"] as? [String: [String: Any]])?[name] ?? chatNames["free"] as? [String: Any] ?? ["valid": true, "free": true]
     }
 
+    func interrupt(_ session: String, keepBackground: Bool) {
+        locked {
+            guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return }
+            if keepBackground == false { chatSessions[at]["background"] = [] as [[String: Any]] }
+            guard chatSessions[at]["fixtureWorksOnSend"] as? Bool == true, chatSessions[at]["state"] as? String == "working" else { return }
+            chatSessions[at]["state"] = "idle"
+            var events = chatConversations[session]?.events ?? []
+            events.append(["id": (events.last?["id"] as? Int ?? 0) + 1, "at": Int(Date().timeIntervalSince1970 * 1000), "kind": "turn_end", "outcome": "interrupted"])
+            chatConversations[session, default: ([], "")].events = events
+        }
+    }
+
     /// `open`: a session in memory, in a worktree of the folder when asked; refused as the host does. A plan opens the same session with its
     /// text already sent and every step done at once.
     func openPlan(_ id: Int, _ plan: [String: Any]) -> Data {

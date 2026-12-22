@@ -43,7 +43,9 @@ public struct SessionsClient: SessionsHost {
 
     /// From the kept connection: it launches no agent and runs no probe, so it is cheap to ask whenever a host connects.
     public func offers() async throws -> HostOffers {
+        let link = link
         let reply: OffersReply = try await link.read("offers")
+        await link.hold(reply.offers)
         return reply.offers
     }
 
@@ -307,8 +309,11 @@ public struct SessionsClient: SessionsHost {
     public func interrupt(_ id: String) async throws { try await interrupt(id, extra: "") }
 
     public func interruptTurn(_ id: String) async throws {
-        let keeps = (try? await offers())?.keepsBackground == true
-        try await interrupt(id, extra: keeps ? ",\"keepBackground\":true" : "")
+        let keeps = await link.offers?.keepsBackground
+        if keeps != false {
+            do { return try await interrupt(id, extra: ",\"keepBackground\":true") } catch ControlError.remote where keeps == nil {}
+        }
+        try await interrupt(id)
     }
 
     private func interrupt(_ id: String, extra: String) async throws {

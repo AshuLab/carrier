@@ -127,6 +127,11 @@ public actor SessionsLink {
         }
     }
 
+    /// The last offers this service answered: what an action looks at to know what the host takes without asking it first.
+    private(set) var offers: HostOffers?
+
+    func hold(_ offers: HostOffers) { self.offers = offers }
+
     let address: ServiceAddress
     let connection = KeptConnection()
     private let reader: SessionsReader

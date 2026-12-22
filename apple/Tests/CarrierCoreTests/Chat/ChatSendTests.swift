@@ -196,27 +196,36 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     #expect(chat.background.isEmpty)
 }
 
-@Test func onlyAHostWhoseOffersSayItIsAskedToKeepTheBackgroundWork() async throws {
+@Test(arguments: [(true, true), (false, true), (true, false), (false, false)])
+func interruptTurnAsksWhatTheHeldOffersSayAndNothingBefore(takesIt: Bool, offersHeld: Bool) async throws {
     let url = testPaths().fixtures.appendingPathComponent("chat-interrupt.json")
     let golden = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])?["request"] as? [String: Any])
-    for says in [true, false] {
-        var interrupts: [[String: Any]] = []
-        let server = TestServer { connection in
-            connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
-            while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
-                if request["cmd"] as? String == "interrupt" { interrupts.append(request) }
-                let data = request["cmd"] as? String == "offers" ? "{\"rev\":\"r\",\(says ? "\"keepBackground\":true," : "")\"agents\":[],\"accounts\":[]}" : "{}"
+    let kept = try #require(golden["keepBackground"] as? Bool)
+    var asked: [String] = []
+    var interrupts: [Bool?] = []
+    let server = TestServer { connection in
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
+        while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
+            let command = request["cmd"] as? String ?? ""
+            asked.append(command)
+            if command == "interrupt" { interrupts.append(request["keepBackground"] as? Bool) }
+            if command == "interrupt", takesIt == false, request["keepBackground"] != nil {
+                connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"unknown field\"}\n")
+            } else {
+                let data = command == "offers" ? "{\"rev\":\"r\",\(takesIt ? "\"keepBackground\":true," : "")\"agents\":[],\"accounts\":[]}" : "{}"
                 connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(data)}\n")
             }
         }
-        defer { server.stop() }
-        let host = SessionsClient(socketPath: { server.path })
-        try await host.interruptTurn(session)
-        try await host.interrupt(session)
-        #expect(interrupts.count == 2)
-        #expect(interrupts.first?["keepBackground"] as? Bool == (says ? golden["keepBackground"] as? Bool : nil))
-        #expect(interrupts.last?["keepBackground"] == nil)
     }
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.path })
+    if offersHeld { _ = try await host.offers() }
+    try await host.interruptTurn(session)
+    let sent: [Bool?] = takesIt ? [kept] : (offersHeld ? [nil] : [kept, nil])
+    #expect(interrupts == sent)
+    #expect(asked.filter { $0 == "offers" }.count == (offersHeld ? 1 : 0))
+    try await host.interrupt(session)
+    #expect(interrupts == sent + [nil])
 }
 
 // MARK: approvals

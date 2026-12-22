@@ -800,7 +800,7 @@ test('getSessionsSettings answers the settings the host reads, defaults in, and 
   await open();
   const c = await client();
   expect(await c.ask('{"id":1,"cmd":"getSessionsSettings","extra":1}')).toMatchObject({ ok: false, code: 'request.invalid' });
-  seed(JSON.stringify({ agents: {}, deleteAfterDays: 60, newSession: { agent: 'claude', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } }));
+  seed(JSON.stringify({ agents: {}, deleteAfterDays: 60, newSession: { agent: 'claude', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' }, instructions: 'Answer in Spanish.' }));
   const request = { cmd: 'getSessionsSettings' };
   const { id, ...reply } = await c.ask(JSON.stringify({ id: 2, ...request }));
   expect(reply.data.settings).toMatchObject({ deleteAfterDays: 60, newSession: { agent: 'claude', workIn: 'newWorktree' } });

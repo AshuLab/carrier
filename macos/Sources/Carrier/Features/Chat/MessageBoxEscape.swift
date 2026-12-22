@@ -4,7 +4,7 @@ extension MessageBox {
     func escape(_ open: SuggestionWord?) -> Bool {
         let step = escapeStep(
             dictating: dictation.session.owner == dictationOwner && dictation.session.state != .idle,
-            listOpen: open != nil, walking: walk.walking, queued: queued, approval: approval, turnRunning: busy
+            listOpen: open != nil, walking: walk.walking, queued: queued, approval: approval, turnRunning: turn.running
         )
         switch step {
         case .endDictation: _ = dictation.cancel(ownedBy: dictationOwner)

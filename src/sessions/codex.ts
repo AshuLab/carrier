@@ -734,7 +734,8 @@ class CodexConversation implements ChatConversation {
    * Its id is the launching call's, and the child's own thread says what it does. What it was asked is not in the item: its title is the name its path ends with.
    */
   private activity(item: { id: string; kind?: unknown; agentThreadId?: unknown; agentPath?: unknown }, from: Agent | undefined): ChatEvent[] {
-    if (typeof item.agentThreadId !== 'string') return [];
+    // A subagent that reports back names the conversation's own thread: it is no subagent, and a task for it would never end.
+    if (typeof item.agentThreadId !== 'string' || item.agentThreadId === this.nativeId) return [];
     const known = this.agents.get(item.agentThreadId);
     if (item.kind === 'interrupted') return [...this.settle(item.agentThreadId, 'interrupted'), ...this.backgroundChanged()];
     if (item.kind === 'completed') return [...this.settle(item.agentThreadId, 'completed', known?.last), ...this.backgroundChanged()];

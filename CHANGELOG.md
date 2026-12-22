@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A Codex session no longer stays under Working after its subagent reports back to it.
+
 ## [0.39.0] - 2026-12-22
 
 Carrier for iPhone grows into a full app: first run, Remote Hosts with their pages and usage, a chat with the Mac's cards, steps and message line, Settings, themes, and a New session flow.

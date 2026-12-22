@@ -621,6 +621,14 @@ test('a subagent that ends while a turn runs, one the person stopped and a subag
   expect(nested.wakes()).toEqual([]);
 });
 
+test('a subagent that reports back to the conversation\'s own thread does not make that thread a subagent', async () => {
+  const { events, transport } = await openWith(main);
+  transport.play(spawned());
+  const from = events.length;
+  transport.play({ method: 'item/started', params: { threadId: child, item: { type: 'subAgentActivity', id: 'call-report', kind: 'interacted', agentThreadId: threadId, agentPath: '/root' } } });
+  expect(said(events, from)).toEqual([]);
+});
+
 /** A conversation with `cmd` running in the background after its turn. */
 const withTerminal = async (command: string) => {
   const opened = await wakeable();

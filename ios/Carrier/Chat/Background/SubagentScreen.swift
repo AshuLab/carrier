@@ -21,7 +21,7 @@ struct SubagentScreen: View {
 
     var body: some View {
         Group {
-            if let work = model.openSubagent, model.openedSubagent == route.call {
+            if let work = model.openSubagent, model.openCall == route.call {
                 flow(work)
                     .navigationTitle(work.header.title)
                     .navigationSubtitle(work.header.subtitle(of: chatTitle))
@@ -41,7 +41,7 @@ struct SubagentScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.show(subagent: route.call) }
         // a screen over this one (a page of what it launched) leaves it open; going back to the page that listed it gives the conversation back
-        .onDisappear { if model.openedSubagent == route.call { model.show(subagent: nil) } }
+        .onDisappear { if model.openCall == route.call { model.show(subagent: nil) } }
     }
 
     private func flow(_ work: SubagentWork) -> some View {

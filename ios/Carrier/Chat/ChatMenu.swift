@@ -23,7 +23,7 @@ struct ChatHeader: ViewModifier {
         // what the chat launched: its subagents and processes, and what it handed to other sessions (a run's list is the host's, read live)
         let capsule = BackgroundCapsule(
             subagents: model.subagents, processes: model.processesCard,
-            handed: model.openedSubagent == nil ? HandedOverLists(of: key.id, in: servers.connections.connection(for: key.host)?.sessions?.active ?? []) : .empty)
+            handed: model.openCall == nil ? HandedOverLists(of: key.id, in: servers.connections.connection(for: key.host)?.sessions?.active ?? []) : .empty)
         content
             .navigationTitle(row?.title ?? model.hostTitle ?? "")
             // a session the list holds draws its own title and place (the tap that opens the card); the native subtitle would say the place twice

@@ -14,7 +14,7 @@ public struct AccentSwatches<Custom: View>: View {
     }
 
     #if os(iOS)
-    private let spacing: CGFloat = 0 // the gaps share the row
+    private let spacing = Tokens.Space.none // the gaps share the row
     private let dividerHeight: CGFloat = 24
     #else
     private let spacing = Tokens.Space.s8

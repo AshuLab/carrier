@@ -21,7 +21,7 @@ struct BackgroundPageScreen: View {
 
     /// What the host lists as handed over by the open chat; a subagent's view launched none.
     private var handed: HandedOverLists {
-        model.openedSubagent == nil ? HandedOverLists(of: model.key.id, in: servers.connections.connection(for: model.key.host)?.sessions?.active ?? []) : .empty
+        model.openCall == nil ? HandedOverLists(of: model.key.id, in: servers.connections.connection(for: model.key.host)?.sessions?.active ?? []) : .empty
     }
 
     private var counts: BackgroundCounts {

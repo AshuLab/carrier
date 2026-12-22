@@ -260,14 +260,12 @@ struct MessageBox<Selects: View>: View {
         .padding(Tokens.Space.s14).frame(width: 260, alignment: .leading)
     }
 
-    /// The keys of the text that mean something to the list while it is open; Enter takes the marked row, or sends.
     private func handle(_ key: CommandTextView.Key) -> Bool {
         let open = openWord
         let rows = suggestions
         let marked = min(highlighted, rows.count - 1)
         switch key {
         case .send:
-            // Enter ends a dictation and does not send; the next one sends
             if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if marked >= 0 { take(rows[marked]) } else { fire() }
         case .tab, .backTab:
             guard let open else { return false }
@@ -281,10 +279,8 @@ struct MessageBox<Selects: View>: View {
         case .older: return walkOlder()
         case .newer: return walkNewer()
         case .escape:
-            // Escape first cancels a dictation, keeping the text that is there; with none, it closes the list
             if dictation.cancel(ownedBy: dictationOwner) { return true }
             if open == nil {
-                // with no list to close, Escape ends a walk and puts back what was typed
                 guard let draft = walk.cancel() else { return false }
                 leaveWalk(with: draft)
                 return true

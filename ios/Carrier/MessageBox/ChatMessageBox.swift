@@ -59,8 +59,7 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
             }
         }
         // the round buttons are the same 11 pt from the edge at the sides and at the bottom (their circle is 34 in 44)
-        .padding(.horizontal, Tokens.Space.s6).padding(.top, Tokens.Space.s2).padding(.bottom, twoRows ? Tokens.Space.s6 : Tokens.Space.s2)
-        .glassSurface(.regular, flat: Color.themeCard, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .composerSurface(padding: EdgeInsets(top: Tokens.Space.s2, leading: Tokens.Space.s6, bottom: twoRows ? Tokens.Space.s6 : Tokens.Space.s2, trailing: Tokens.Space.s6))
         .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
         .smoothly(value: twoRows)
         .smoothly(value: tray?.files.map(\.id))
@@ -71,45 +70,6 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
 
     private func refresh() {
         expanded = messageBoxExpanded(was: expanded, text: text, wraps: wraps, largeText: false)
-    }
-}
-
-/// The agent button of the chat's box: just the provider's mark in a round button, or on two rows a capsule with the model and reasoning in full.
-/// VoiceOver always gets the whole agent (`label`).
-struct AgentButton: View {
-    /// What `ProviderMark` looks up; nil while the agent is not known.
-    let icon: String?
-    let words: [String]
-    let label: String
-    let twoRows: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            if twoRows {
-                HStack(spacing: Tokens.Space.s5) {
-                    mark(size: 14)
-                    Text(words.isEmpty ? "…" : words.joined(separator: " · ")).lineLimit(1).truncationMode(.tail)
-                    Glyph(.chevronDown, size: 9).foregroundStyle(.tertiary)
-                }
-                .scaledFont(13, weight: .semibold)
-                .padding(.horizontal, Tokens.Space.s10).frame(height: 34)
-                .background(Capsule().fill(Color.primary.opacity(0.08)))
-                // 44 pt to the finger
-                .padding(.vertical, 5).contentShape(Capsule())
-            } else {
-                mark(size: 17)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(Color.primary.opacity(0.08)))
-                    .frame(width: 44, height: 44).contentShape(Circle())
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    @ViewBuilder private func mark(size: CGFloat) -> some View {
-        if let icon { ProviderMark(name: icon, size: size) } else { Text("…") }
     }
 }
 

@@ -106,7 +106,7 @@ struct UserMessage: View {
         // the quote is inside the first bubble of words; a message that starts with a pasted text or a block of code has it as a bubble of its own
         let quoteInBubble = parts.first.map { if case .typed = $0 { true } else { false } } ?? false
         VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
-            if let quote = split.quote, quoteInBubble == false { QuoteInset(text: quote).padding(Tokens.Space.s12).background(bubble) }
+            if let quote = split.quote, quoteInBubble == false { Quote(sent: quote).padding(Tokens.Space.s12).background(bubble) }
             if attached.paths.isEmpty == false { AttachedNames(paths: attached.paths) }
             ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                 partView(part, index: index, quote: split.quote)
@@ -128,7 +128,7 @@ struct UserMessage: View {
         switch part {
         case .typed(let words):
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                if index == 0, let quote { QuoteInset(text: quote) }
+                if index == 0, let quote { Quote(sent: quote) }
                 Text(words).scaledFont(16).lineSpacing(spacing.extraOverNormal(forSize: 16))
             }
             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s10).background(bubble)
@@ -143,23 +143,6 @@ struct UserMessage: View {
     private var bubble: some View {
         UnevenRoundedRectangle(topLeadingRadius: Tokens.Radius.sheet, bottomLeadingRadius: Tokens.Radius.sheet, bottomTrailingRadius: Tokens.Space.s5, topTrailingRadius: Tokens.Radius.sheet, style: .continuous)
             .fill(theme.accent.opacity(0.16))
-    }
-}
-
-/// The quote a message replies to: a bar in the accent and up to two lines.
-private struct QuoteInset: View {
-    let text: String
-    @Environment(\.pieceTheme) private var theme
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Tokens.Space.s8) {
-            Capsule().fill(theme.accent).frame(width: 3)
-            Text(text).scaledFont(13).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.chatReplyQuoted())
-        .accessibilityValue(text)
     }
 }
 

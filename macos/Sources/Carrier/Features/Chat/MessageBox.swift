@@ -8,7 +8,6 @@ import UniformTypeIdentifiers
 /// and Shift+Return add a line.
 struct MessageBox<Selects: View>: View {
     @Environment(\.pieceTheme) private var theme
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.promptDraftOrigin) var draftOrigin
@@ -133,7 +132,7 @@ struct MessageBox<Selects: View>: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 if let quote, let words = quote.wrappedValue {
-                    QuoteLine(text: words) { withAnimation(.smooth(duration: 0.2)) { quote.wrappedValue = nil } }
+                    Quote(line: words) { withAnimation(.smooth(duration: 0.2)) { quote.wrappedValue = nil } }
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                 }
                 if attachments.isEmpty == false {
@@ -174,25 +173,21 @@ struct MessageBox<Selects: View>: View {
                     button
                 }
             }
-            .padding(.horizontal, Tokens.Space.s16).padding(.top, Tokens.Space.s14).padding(.bottom, Tokens.Space.s12)
             // while it listens: the line with its arc that follows the voice, outside the box and under the text; a drop's veil makes it wait
-            .background {
+            .composerSurface {
                 if dictationEdgeShown(dictationPresentation, dropping: dropping) {
                     DictationIndicator(levels: dictation.voice).transition(.opacity)
                 }
             }
             .animation(.smooth(duration: 0.2), value: dictationEdgeShown(dictationPresentation, dropping: dropping))
-            // glass: the conversation that scrolls under the box is blurred, not seen through it
-            // flat: a notch darker than the window (a lighter fill read as flat against it), so the box is where the eye goes
-            .glassSurface(flat: scheme == .dark ? Color.black.opacity(0.22) : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
             .overlay { if dropping { dropVeil } }
             // while the person walks back through what they sent: where they are, outside the box at its left, where the text starts
             .overlay(alignment: .leading) {
                 if let place = walk.place {
-                    PromptRecallRail(back: place.back, count: place.of, nudges: nudges, wordFits: roomAtLeft >= PromptRecallRail.roomForWord)
-                        .offset(x: -(PromptRecallRail.width + 10)).transition(.opacity)
+                    HistoryRail(back: place.back, count: place.of, nudges: nudges, wordFits: roomAtLeft >= HistoryRail.roomForWord)
+                        .offset(x: -(HistoryRail.width + 10)).transition(.opacity)
                 }
-                if misses > 0 { PromptRecallNote().id(misses).offset(x: -10) }
+                if misses > 0 { HistoryRailNote().id(misses).offset(x: -10) }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: walk.walking)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(PromptPane.space)).minX } action: { roomAtLeft = $0 }

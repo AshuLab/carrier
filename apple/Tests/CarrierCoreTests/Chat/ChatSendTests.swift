@@ -78,6 +78,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
         events.append(ChatEvent(id: events.count + 1, at: 0, kind: "approval_answered", approvalId: approval, choiceId: choice))
         state = .working
     }
+    func stopTask(_ id: String, task: String) async throws { calls.append("stopTask \(task)") }
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
@@ -157,6 +158,65 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.draft = "instead"
     await chat.submit(whileWorking: .interrupt)
     #expect(chat.queued == "instead" && chat.refusal?.text == "This session is closed" && host.calls == ["send first", "interrupt"])
+}
+
+@MainActor @Test func interruptOnSendAndSendNowStopNoSubagentAndStopStillDoes() async {
+    let host = FakeChat()
+    host.events = runningSubagent()
+    let chat = model(host)
+    await chat.poll()
+    chat.draft = "first"
+    await chat.submit()
+    chat.draft = "instead"
+    await chat.submit(whileWorking: .interrupt)
+    chat.draft = "again"
+    await chat.submit()
+    chat.draft = "and this"
+    await chat.submit()
+    await chat.sendQueuedNow()
+    #expect(host.calls.contains { $0.hasPrefix("stopTask") } == false && host.calls.filter { $0 == "interrupt" }.count == 2)
+    await chat.stop()
+    #expect(host.calls.contains("stopTask t-a1"))
+}
+
+@MainActor @Test func sendNowOnATurnThatJustEndedKeepsTheBackgroundWorkOfTheFixtureHostAndStopEndsIt() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"))
+    await chat.poll()
+    let waited = chat.background
+    #expect(waited.isEmpty == false)
+    chat.queued = "next"
+    await chat.sendQueuedNow()
+    await chat.poll()
+    #expect(chat.background == waited && server.sessionsRequests["interrupt"] == 1 && server.sessionsRequests["stopTask"] == nil)
+    await chat.stop()
+    await chat.poll()
+    #expect(chat.background.isEmpty)
+}
+
+@Test func onlyAHostWhoseOffersSayItIsAskedToKeepTheBackgroundWork() async throws {
+    let url = testPaths().fixtures.appendingPathComponent("chat-interrupt.json")
+    let golden = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])?["request"] as? [String: Any])
+    for says in [true, false] {
+        var interrupts: [[String: Any]] = []
+        let server = TestServer { connection in
+            connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
+            while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
+                if request["cmd"] as? String == "interrupt" { interrupts.append(request) }
+                let data = request["cmd"] as? String == "offers" ? "{\"rev\":\"r\",\(says ? "\"keepBackground\":true," : "")\"agents\":[],\"accounts\":[]}" : "{}"
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(data)}\n")
+            }
+        }
+        defer { server.stop() }
+        let host = SessionsClient(socketPath: { server.path })
+        try await host.interruptTurn(session)
+        try await host.interrupt(session)
+        #expect(interrupts.count == 2)
+        #expect(interrupts.first?["keepBackground"] as? Bool == (says ? golden["keepBackground"] as? Bool : nil))
+        #expect(interrupts.last?["keepBackground"] == nil)
+    }
 }
 
 // MARK: approvals

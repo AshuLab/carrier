@@ -10,6 +10,8 @@ export type OffersReply = {
   rev: string;
   /** This host has scratch sessions ([ADR 0105](../../docs/adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)); a host before them leaves it out, which a client reads as none. */
   scratch: true;
+  /** This host's `interrupt` takes `keepBackground`; a host before it refuses the field, so a client sends it only to one that says so. */
+  keepBackground: true;
   agents: { name: string; harness: string; account: string; model?: string; found: boolean }[];
   accounts: { name: string; harness: HarnessName; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
 };

@@ -304,8 +304,15 @@ public struct SessionsClient: SessionsHost {
         let _: AnyReply = try await sessionsRequest(target, "send", fields: fields, timeout: 60)
     }
 
-    public func interrupt(_ id: String) async throws {
-        let fields = ",\"sessionId\":\"\(try wireId(id))\""
+    public func interrupt(_ id: String) async throws { try await interrupt(id, extra: "") }
+
+    public func interruptTurn(_ id: String) async throws {
+        let keeps = (try? await offers())?.keepsBackground == true
+        try await interrupt(id, extra: keeps ? ",\"keepBackground\":true" : "")
+    }
+
+    private func interrupt(_ id: String, extra: String) async throws {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\"" + extra
         let target = address()
         let _: AnyReply = try await sessionsRequest(target, "interrupt", fields: fields)
     }

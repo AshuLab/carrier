@@ -146,16 +146,12 @@ private let idle = PanelSnapshot(
 @Test func theConversationChoicesSurviveARelaunchResetWithTheChatPageAndABadValueReadsAsTheDefault() {
     let name = "prefs-\(UUID().uuidString)"
     let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(first.followsOutput && first.messageTimes == .hover)
+    #expect(first.followsOutput)
     first.followsOutput = false
-    first.messageTimes = .always
     let second = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(second.followsOutput == false && second.messageTimes == .always)
+    #expect(second.followsOutput == false)
     second.reset(.chat)
-    #expect(second.followsOutput && second.messageTimes == .hover)
-    let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
-    defaults.set("sometimes", forKey: AppPreferences.messageTimesKey)
-    #expect(AppPreferences(defaults: defaults).messageTimes == .hover)
+    #expect(second.followsOutput)
 }
 
 @Test func theConversationChoicesSurviveARelaunchAndABadSavedValueReadsAsTheDefault() {
@@ -465,7 +461,10 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.chatCorrectSpelling, "chat.correctSpelling", false, .chat),
     row(Preference.chatShowsContextUsage, "chat.showsContextUsage", true, .chat),
     row(Preference.chatFollowOutput, "chat.followOutput", true, .chat),
-    row(Preference.chatMessageTimes, "chat.messageTimes", MessageTimes(rawValue: "hover")!, .chat),
+    row(Preference.chatFooterShows, "chat.footerShows", FooterShows(rawValue: "last")!, .chat),
+    row(Preference.chatFooterNumbers, "chat.footerNumbers", FooterNumbers(rawValue: "context")!, .chat),
+    row(Preference.chatFooterDuration, "chat.footerDuration", true, .chat),
+    row(Preference.chatFooterTime, "chat.footerTime", true, .chat),
     row(Preference.chatToolOutput, "chat.toolOutput", ToolOutputMode(rawValue: "collapsed")!, .chat),
     row(Preference.chatOpensFailedCalls, "chat.opensFailedCalls", true, .chat),
     row(Preference.chatDiffStyle, "chat.diffStyle", DiffStyle(rawValue: "unified")!, .chat),

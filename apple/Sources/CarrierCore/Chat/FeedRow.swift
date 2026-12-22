@@ -115,10 +115,10 @@ public func clearedDetail(agent: String, bundle: Bundle? = nil, locale: Locale =
     Copy.chatClearedDetail(agent: agent, bundle: bundle, locale: locale)
 }
 
-/// `38.8k tokens freed`: what the capsule of a `/clear` says beside its title, nil when no turn before it said the context.
+/// `38.8K tokens freed`: what the capsule of a `/clear` says beside its title, nil when no turn before it said the context.
 public func clearedFreedText(_ freed: Double?, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     guard let freed, freed > 0 else { return nil }
-    return Copy.chatClearedFreed(tokens: TurnSummary.tokens(freed), bundle: bundle, locale: locale)
+    return Copy.chatClearedFreed(tokens: tokenCount(Int(freed.rounded()), bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
 
 /// What a `compact` event says: when it ran, the context it left and what it cost; `error` is set when it failed and nothing else is.
@@ -146,14 +146,14 @@ public struct Compaction: Equatable {
         error == nil ? Copy.chatCompactedTitle(bundle: bundle, locale: locale) : Copy.chatCompactionFailedTitle(bundle: bundle, locale: locale)
     }
 
-    /// `142.3k → 18.4k tokens` from the sizes the provider gave (`18.4k tokens left` when it gave only what is left), with `auto` before when the agent did it by itself (and `auto` is true); nil when there is nothing to say.
+    /// `142.3K → 18.4K tokens` from the sizes the provider gave (`18.4K tokens left` when it gave only what is left), with `auto` before when the agent did it by itself (and `auto` is true); nil when there is nothing to say.
     public func sizes(auto showAuto: Bool = true, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         guard error == nil else { return nil }
         var parts: [String] = auto && showAuto ? [Copy.chatCompactionAuto(bundle: bundle, locale: locale)] : []
         if let before, let after, before > 0 {
-            parts.append(Copy.chatCompactionSizes(before: TurnSummary.tokens(before), after: TurnSummary.tokens(after), bundle: bundle, locale: locale))
+            parts.append(Copy.chatCompactionSizes(before: tokenCount(Int(before.rounded()), bundle: bundle, locale: locale), after: tokenCount(Int(after.rounded()), bundle: bundle, locale: locale), bundle: bundle, locale: locale))
         } else if let after, after > 0 {
-            parts.append(Copy.chatCompactionLeft(after: TurnSummary.tokens(after), bundle: bundle, locale: locale))
+            parts.append(Copy.chatCompactionLeft(after: tokenCount(Int(after.rounded()), bundle: bundle, locale: locale), bundle: bundle, locale: locale))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
     }

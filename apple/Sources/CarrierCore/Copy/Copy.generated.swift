@@ -3560,12 +3560,40 @@ public enum Copy {
         String(localized: "chatSettingsFollowOutputDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSettingsMessageTimes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSettingsMessageTimes", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSettingsFooterTime(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterTime", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSettingsMessageTimesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSettingsMessageTimesDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSettingsFooterTimeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterTimeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsUnderAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsUnderAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsFooterShows(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterShows", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsFooterShowsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterShowsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsFooterNumbers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterNumbers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsFooterNumbersDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterNumbersDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsFooterDuration(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterDuration", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsFooterDurationDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsFooterDurationDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSettingsToolOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -11451,40 +11479,188 @@ public enum Copy {
         String(localized: "usageKpiTokens", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func usageKpiLocal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "usageKpiLocal", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func usageKpiActive(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "usageKpiActive", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func usageKpiUnpriced(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageKpiUnpriced \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func usageKpiWork(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "usageKpiWork", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func usageTurns(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageTurns \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func usageLocalTurns(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "usageLocalTurns \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func usageNoLocalModels(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageNoLocalModels", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum UsageCountUnit: Sendable { case billion; case million; case thousand }
-    public static func usageCountUnit(which: UsageCountUnit, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    public static func usageCardFresh(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardFresh", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardCacheHit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardCacheHit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardPerTurn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardPerTurn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardReasoning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardReasoning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardTopModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardTopModel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardTurns(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardTurns", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardPerDay(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardPerDay", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardCostPerTurn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardCostPerTurn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardPerMillion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardPerMillion", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageCardLocal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageCardLocal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineParts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineParts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineEstimated(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineEstimated", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineNotCached(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineNotCached", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineCacheHit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineCacheHit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineOfOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineOfOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineShareTokens(share: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineShareTokens \(share)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineShareCost(share: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineShareCost \(share)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineAverageDays(days: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineAverageDays \(days)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineAverageHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineAverageHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineBlended(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineBlended", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLineLocalTokens(tokens: String, cost: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLineLocalTokens \(tokens) \(cost)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageGroupMix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageGroupMix", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageGroupRecords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageGroupRecords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageMixFresh(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageMixFresh", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageMixCacheRead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageMixCacheRead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageMixCacheWrite(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageMixCacheWrite", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageMixOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageMixOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageMixReasoning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageMixReasoning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageMixOfTokens(share: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageMixOfTokens \(share)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageMixInsideOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageMixInsideOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum UsageRecordBusiest: Sendable { case hour; case day }
+    public static func usageRecordBusiest(unit: UsageRecordBusiest, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch unit {
+        case .hour: return String(localized: "usageRecordBusiest.hour", bundle: bundle ?? carrierResources, locale: locale)
+        case .day: return String(localized: "usageRecordBusiest.day", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum UsageRecordCostliest: Sendable { case hour; case day }
+    public static func usageRecordCostliest(unit: UsageRecordCostliest, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch unit {
+        case .hour: return String(localized: "usageRecordCostliest.hour", bundle: bundle ?? carrierResources, locale: locale)
+        case .day: return String(localized: "usageRecordCostliest.day", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func usageRecordWorkspace(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageRecordWorkspace", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageRecordStreak(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageRecordStreak", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum UsageRecordStreakValue: Sendable { case hour; case day }
+    public static func usageRecordStreakValue(unit: UsageRecordStreakValue, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch unit {
+        case .hour: return String(localized: "usageRecordStreakValue.hour \(count)", bundle: bundle ?? carrierResources, locale: locale)
+        case .day: return String(localized: "usageRecordStreakValue.day \(count)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func usageRecordInARow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageRecordInARow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageRecordNothing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageRecordNothing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum TokenCountUnit: Sendable { case billion; case million; case thousand }
+    public static func tokenCountUnit(which: TokenCountUnit, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
-        case .billion: return String(localized: "usageCountUnit.billion", bundle: bundle ?? carrierResources, locale: locale)
-        case .million: return String(localized: "usageCountUnit.million", bundle: bundle ?? carrierResources, locale: locale)
-        case .thousand: return String(localized: "usageCountUnit.thousand", bundle: bundle ?? carrierResources, locale: locale)
+        case .billion: return String(localized: "tokenCountUnit.billion", bundle: bundle ?? carrierResources, locale: locale)
+        case .million: return String(localized: "tokenCountUnit.million", bundle: bundle ?? carrierResources, locale: locale)
+        case .thousand: return String(localized: "tokenCountUnit.thousand", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
 
@@ -16152,16 +16328,28 @@ public enum Copy {
         String(localized: "choiceSurfaceFlat", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func choiceTimesNever(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceTimesNever", bundle: bundle ?? carrierResources, locale: locale)
+    public static func choiceFooterShowsHover(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFooterShowsHover", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func choiceTimesHover(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceTimesHover", bundle: bundle ?? carrierResources, locale: locale)
+    public static func choiceFooterShowsLast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFooterShowsLast", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func choiceTimesAlways(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceTimesAlways", bundle: bundle ?? carrierResources, locale: locale)
+    public static func choiceFooterShowsAlways(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFooterShowsAlways", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceFooterNumbersContext(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFooterNumbersContext", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceFooterNumbersRead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFooterNumbersRead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceFooterNumbersNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFooterNumbersNone", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func choiceToolsHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -16380,8 +16568,16 @@ public enum Copy {
         String(localized: "settingsIndexKeepAwakeTellMeWhenItStopsByItselfDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexChatMessageTimesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexChatMessageTimesDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsIndexChatFooterTimeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexChatFooterTimeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexChatFooterShowsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexChatFooterShowsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexChatFooterDurationDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexChatFooterDurationDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexChatOpenTheCallsThatFailedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

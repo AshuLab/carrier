@@ -13,9 +13,12 @@ public struct FeedActions: Equatable {
     public var opensNew: (String) -> Void = { _ in }
     /// Opens a step's whole output or diff in a view of its own (the iPhone's "See all"): the id of the row that holds the run, and the step.
     public var seesAll: (String, ToolCall) -> Void = { _, _ in }
+    /// The rows are a sample drawn in Settings: with no conversation behind them they still offer what a conversation does (Reply), and do nothing when it is used.
+    public var isSample = false
 
-    public init(model: ConversationModel?, opens: @escaping (String) -> Void = { _ in }, opensNew: @escaping (String) -> Void = { _ in }, seesAll: @escaping (String, ToolCall) -> Void = { _, _ in }) {
+    public init(model: ConversationModel?, isSample: Bool = false, opens: @escaping (String) -> Void = { _ in }, opensNew: @escaping (String) -> Void = { _ in }, seesAll: @escaping (String, ToolCall) -> Void = { _, _ in }) {
         self.model = model
+        self.isSample = isSample
         self.opens = opens
         self.opensNew = opensNew
         self.seesAll = seesAll
@@ -33,7 +36,7 @@ public struct FeedActions: Equatable {
     @MainActor public func newSession(quoting words: String) { opensNew(cutQuote(words)) }
     public func fork(at eventId: Int) { if let model { Task { await model.fork(at: eventId) } } }
 
-    public static func == (a: Self, b: Self) -> Bool { a.model === b.model }
+    public static func == (a: Self, b: Self) -> Bool { a.model === b.model && a.isSample == b.isSample }
 }
 
 extension EnvironmentValues {

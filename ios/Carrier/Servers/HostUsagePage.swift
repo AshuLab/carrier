@@ -62,7 +62,7 @@ struct HostUsagePage: View {
         Section {
             HStack(alignment: .top) {
                 figure(usageMoney(snapshot.summary.costUsd), Copy.phoneUsageCost())
-                figure(usageCount(usageTokenTotal(snapshot.summary.tokens)), Copy.phoneUsageTokensLabel())
+                figure(tokenCount(usageTokenTotal(snapshot.summary.tokens)), Copy.phoneUsageTokensLabel())
                 figure(usageGrouped(snapshot.summary.turns), Copy.phoneUsageTurnsLabel())
             }
         }
@@ -71,7 +71,7 @@ struct HostUsagePage: View {
         let costs = usageModelRows(snapshot)
         Section {
             ForEach(Array(zip(snapshot.byModel, costs)), id: \.1.id) { model, row in
-                line(row.model, Copy.phoneUsageTokens(tokens: usageCount(usageTokenTotal(model.row.tokens))), row.cost ?? Copy.phoneUsageNoPrice())
+                line(row.model, Copy.phoneUsageTokens(tokens: tokenCount(usageTokenTotal(model.row.tokens))), row.cost ?? Copy.phoneUsageNoPrice())
             }
         } header: {
             label(Copy.usageByModel())

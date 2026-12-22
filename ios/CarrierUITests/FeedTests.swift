@@ -177,7 +177,8 @@ import XCTest
         XCTAssertTrue(capsule.waitForExistence(timeout: 10), "the compaction cut is in the feed")
         XCTAssertLessThan(capsule.frame.height, 60, "the capsule is one line")
         XCTAssertTrue(capsule.label.contains("\u{2212}94%"), "it says what it saved")
-        XCTAssertTrue(app.staticTexts["369.0k \u{2192} 20.9k tokens"].exists, "the sizes are the quiet line under it")
+        // the decimal mark is the simulator's, a dot or a comma
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "369K \u{2192} 20[.,]9K tokens")).firstMatch.exists, "the sizes are the quiet line under it")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'summarized the earlier conversation'")).firstMatch.exists, "the paragraph is not on the phone")
     }
 

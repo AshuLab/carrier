@@ -1,20 +1,10 @@
 import Foundation
 
-// The consumption section of the Usage page (docs/specs/usage-and-limits.md): the four KPI cards, the stacked daily chart with its tooltip, the
-// two tables and the price override form's checks. The host filters the history (days, provider, source, search); everything the view draws
-// from its answer, and what is checked before an override is sent, is decided here so it can be tested.
+// The consumption section of the Usage page (docs/specs/usage-and-limits.md): the stacked daily chart with its tooltip, the two tables and the price override
+// form's checks (the cards and the bar of where the tokens go are in `UsageFigures.swift`). The host filters the history (days, provider, source, search);
+// everything the view draws from its answer, and what is checked before an override is sent, is decided here so it can be tested.
 
 public func usageTokenTotal(_ tokens: UsageTokens) -> Int { tokens.input + tokens.cachedInput + tokens.cacheWrite + tokens.output }
-
-/// `1.8M`, `702K`, `85`: a count of tokens short enough for a card or a table cell, with the decimal mark of the locale.
-public func usageCount(_ count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    let units: [(Double, Copy.UsageCountUnit)] = [(1e9, .billion), (1e6, .million), (1e3, .thousand)]
-    guard let (size, unit) = units.first(where: { Double(count) >= $0.0 }) else { return String(count) }
-    var number = String(format: "%.1f", locale: locale, Double(count) / size)
-    let whole = (locale.decimalSeparator ?? ".") + "0"
-    if number.hasSuffix(whole) { number.removeLast(whole.count) }
-    return number + Copy.usageCountUnit(which: unit, bundle: bundle, locale: locale)
-}
 
 /// A whole number with the thousands separators of the locale: `1,234`.
 public func usageGrouped(_ count: Int, locale: Locale = .current) -> String { count.formatted(.number.locale(locale)) }
@@ -48,43 +38,6 @@ private func usageSourceTitle(_ source: String, bundle: Bundle?, locale: Locale)
     }
 }
 
-// MARK: KPIs
-
-public struct UsageKpi: Equatable {
-    public var title: String
-    public var value: String
-    public var footnote: String?
-    /// The footnote says that the number is missing something (the unpriced models of the cost): it is drawn in orange.
-    public var warns = false
-}
-
-/// Est. API Cost (with a footnote while models are unpriced: their cost is missing, not zero), Total Tokens, Local Compute and the repos and
-/// folders that had epic or chat work (`—` with none).
-public func usageKpis(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> [UsageKpi] {
-    let unpriced = snapshot.byModel.filter { $0.costStatus == .unpriced }.count
-    let localTurns = snapshot.byModel.filter(\.isLocal).map(\.row.turns).reduce(0, +)
-    let epics = snapshot.byWorkspace.filter { $0.source == "epic" }.count
-    let chats = snapshot.byWorkspace.filter { $0.source == "chat" }.count
-    return [
-        UsageKpi(
-            title: Copy.usageKpiCost(bundle: bundle, locale: locale), value: usageMoney(snapshot.summary.costUsd, locale: locale),
-            footnote: unpriced > 0 ? Copy.usageKpiUnpriced(count: unpriced, bundle: bundle, locale: locale) : nil, warns: unpriced > 0
-        ),
-        UsageKpi(
-            title: Copy.usageKpiTokens(bundle: bundle, locale: locale), value: usageCount(usageTokenTotal(snapshot.summary.tokens), bundle: bundle, locale: locale),
-            footnote: Copy.usageTurns(count: snapshot.summary.turns, bundle: bundle, locale: locale)
-        ),
-        UsageKpi(
-            title: Copy.usageKpiLocal(bundle: bundle, locale: locale), value: usageMoney(0, locale: locale),
-            footnote: localTurns > 0 ? Copy.usageLocalTurns(count: localTurns, bundle: bundle, locale: locale) : Copy.usageNoLocalModels(bundle: bundle, locale: locale)
-        ),
-        UsageKpi(
-            title: Copy.usageKpiActive(bundle: bundle, locale: locale), value: epics + chats == 0 ? "—" : "\(epics) / \(chats)",
-            footnote: Copy.usageKpiWork(bundle: bundle, locale: locale)
-        ),
-    ]
-}
-
 // MARK: Chart
 
 public struct UsageSegment: Equatable, Identifiable {
@@ -116,14 +69,14 @@ private let utcCalendar: Calendar = {
 }()
 
 /// The host's `YYYY-MM-DD` as its day in UTC, where the host counted it.
-private func day(_ date: String) -> Date? {
+func day(_ date: String) -> Date? {
     let parts = date.split(separator: "-").compactMap { Int($0) }
     guard parts.count == 3 else { return nil }
     return utcCalendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
 }
 
 /// The host's `YYYY-MM-DDTHH` as its hour in UTC, where the host counted it; nil for a day's `YYYY-MM-DD`.
-private func hour(_ date: String) -> Date? {
+func hour(_ date: String) -> Date? {
     let halves = date.split(separator: "T")
     guard halves.count == 2, let hour = Int(halves[1]), let start = day(String(halves[0])) else { return nil }
     return utcCalendar.date(byAdding: .hour, value: hour, to: start)
@@ -133,7 +86,7 @@ private func hour(_ date: String) -> Date? {
 private func weekday(_ date: String) -> Int? { day(date).map { utcCalendar.component(.weekday, from: $0) } }
 
 /// A formatter of `template` ("MMMd", "EEEE") for the days of `day(_:)`, in `locale`.
-private func dayFormatter(_ template: String, locale: Locale) -> DateFormatter {
+func dayFormatter(_ template: String, locale: Locale) -> DateFormatter {
     let formatter = DateFormatter()
     (formatter.locale, formatter.calendar, formatter.timeZone) = (locale, utcCalendar, utcCalendar.timeZone)
     formatter.setLocalizedDateFormatFromTemplate(template)
@@ -147,7 +100,7 @@ public func usageValue(_ row: UsageRow, _ metric: UsageMetric) -> Double {
 }
 
 public func usageFormat(_ value: Double, _ metric: UsageMetric, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    metric == .cost ? usageMoney(value, locale: locale) : usageCount(Int(value.rounded()), bundle: bundle, locale: locale)
+    metric == .cost ? usageMoney(value, locale: locale) : tokenCount(Int(value.rounded()), bundle: bundle, locale: locale)
 }
 
 public func usageBars(_ snapshot: UsageSnapshot, metric: UsageMetric, locale: Locale = .current) -> [UsageBar] {
@@ -216,8 +169,8 @@ public struct UsageModelRow: Equatable, Identifiable {
 
 private func tokenDetail(_ tokens: UsageTokens, bundle: Bundle?, locale: Locale) -> String {
     Copy.usageTokenDetail(
-        input: usageCount(tokens.input, bundle: bundle, locale: locale), cache: usageCount(tokens.cachedInput + tokens.cacheWrite, bundle: bundle, locale: locale),
-        output: usageCount(tokens.output, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
+        input: tokenCount(tokens.input, bundle: bundle, locale: locale), cache: tokenCount(tokens.cachedInput + tokens.cacheWrite, bundle: bundle, locale: locale),
+        output: tokenCount(tokens.output, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
 
 public func usageModelRows(_ snapshot: UsageSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> [UsageModelRow] {
@@ -251,15 +204,20 @@ public struct UsageWorkspaceRow: Equatable, Identifiable {
 /// How many workspaces the table lists: the ones that spent the most tokens.
 public let usageWorkspaceLimit = 10
 
+/// A repository as `owner/repo`, a folder as its last two parts.
+func usageWorkspaceName(_ workspace: String, bundle: Bundle?, locale: Locale) -> String {
+    let parts = workspace.split(separator: "/", omittingEmptySubsequences: true)
+    let name = workspace.hasPrefix("/") ? parts.suffix(2).joined(separator: "/") : workspace
+    return name.isEmpty ? Copy.usageUnknown(bundle: bundle, locale: locale) : name
+}
+
 public func usageWorkspaceRows(_ snapshot: UsageSnapshot, limit: Int = usageWorkspaceLimit, bundle: Bundle? = nil, locale: Locale = .current) -> [UsageWorkspaceRow] {
     snapshot.byWorkspace.sorted { (usageTokenTotal($0.row.tokens), $0.row.costUsd) > (usageTokenTotal($1.row.tokens), $1.row.costUsd) }.prefix(limit).map { workspace in
-        let parts = workspace.workspace.split(separator: "/", omittingEmptySubsequences: true)
-        let name = workspace.workspace.hasPrefix("/") ? parts.suffix(2).joined(separator: "/") : workspace.workspace
-        return UsageWorkspaceRow(
-            id: "\(workspace.source)/\(workspace.workspace)", name: name.isEmpty ? Copy.usageUnknown(bundle: bundle, locale: locale) : name, path: workspace.workspace,
+        UsageWorkspaceRow(
+            id: "\(workspace.source)/\(workspace.workspace)", name: usageWorkspaceName(workspace.workspace, bundle: bundle, locale: locale), path: workspace.workspace,
             source: usageSourceTitle(workspace.source, bundle: bundle, locale: locale), sourceKind: workspace.source,
             detail: Copy.usageTokensTurns(
-                tokens: usageCount(usageTokenTotal(workspace.row.tokens), bundle: bundle, locale: locale), turns: workspace.row.turns, bundle: bundle, locale: locale),
+                tokens: tokenCount(usageTokenTotal(workspace.row.tokens), bundle: bundle, locale: locale), turns: workspace.row.turns, bundle: bundle, locale: locale),
             cost: usageMoney(workspace.row.costUsd, locale: locale)
         )
     }
@@ -285,7 +243,7 @@ public func usageWorkspaceTotal(_ snapshot: UsageSnapshot, limit: Int = usageWor
     return UsageWorkspaceRow(
         id: "total", name: title, path: "", source: "", sourceKind: "",
         detail: Copy.usageTokensTurns(
-            tokens: usageCount(usageTokenTotal(snapshot.summary.tokens), bundle: bundle, locale: locale), turns: snapshot.summary.turns, bundle: bundle, locale: locale),
+            tokens: tokenCount(usageTokenTotal(snapshot.summary.tokens), bundle: bundle, locale: locale), turns: snapshot.summary.turns, bundle: bundle, locale: locale),
         cost: usageMoney(snapshot.summary.costUsd, locale: locale)
     )
 }

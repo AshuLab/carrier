@@ -225,13 +225,16 @@ struct IndexBuilder {
                 ("correct-spelling-automatically", "chatSettingsCorrectSpelling", "chatSettingsCorrectSpellingDetail"),
                 ("context-and-limits", "chatSettingsContextAndLimits", "chatSettingsContextAndLimitsDetail"),
             ]) + page(.chat, "conversation", "chatSettingsConversation", [
-                ("follow-new-output", "chatSettingsFollowOutput", "chatSettingsFollowOutputDetail"), ("message-times", "chatSettingsMessageTimes", "settingsIndexChatMessageTimesDetail"),
+                ("follow-new-output", "chatSettingsFollowOutput", "chatSettingsFollowOutputDetail"),
                 ("tool-output", "chatSettingsToolOutput", "chatSettingsToolOutputDetail"), ("open-the-calls-that-failed", "chatSettingsOpenFailed", "settingsIndexChatOpenTheCallsThatFailedDetail"),
                 ("diff-style", "chatSettingsDiffStyle", "chatSettingsDiffStyleDetail"), ("output-length", "chatSettingsOutputLength", "chatSettingsOutputLengthDetail"),
                 ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"),
             ]) + page(.chat, "layout", "chatSettingsLayout", [
                 ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
                 ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"),
+            ]) + page(.chat, "under-an-answer", "chatSettingsUnderAnswer", [
+                ("show-it", "chatSettingsFooterShows", "settingsIndexChatFooterShowsDetail"), ("numbers", "chatSettingsFooterNumbers", "chatSettingsFooterNumbersDetail"),
+                ("how-long-it-took", "chatSettingsFooterDuration", "settingsIndexChatFooterDurationDetail"), ("time", "chatSettingsFooterTime", "settingsIndexChatFooterTimeDetail"),
             ]) + page(.chat, "sessions", "chatSettingsSessions", [
                 ("ask-before-deleting-a-session", "chatSettingsAskBeforeDeleting", "chatSettingsAskBeforeDeletingDetail"),
             ])

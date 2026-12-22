@@ -49,7 +49,7 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
         "allowed: Allowed Bash pnpm lint · Allow · by you",
         "tools: Worked | 1 command",
         "agent: The page is two componen",
-        "end: sonnet 5.5 · 12s · 46.8k context · 436 out",
+        "end: sonnet 5.5 · 12s · 46.8K context · 436 out",
         "user: Now run the tests.",
         // a turn that failed before using a token leaves the error to say it: no line of statistics under it
         "error: The turn failed",
@@ -142,12 +142,12 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
         return chatFeed(user + [end], bundle: english.bundle, locale: english.locale).compactMap { if case .turnEnd(_, let summary) = $0 { summary.text(bundle: english.bundle, locale: english.locale) } else { nil } }.first
     }
     func end(model: String? = nil, usage: [String: Double]? = nil, at: Int = 65_000) -> ChatEvent { ChatEvent(id: 2, at: at, kind: "turn_end", outcome: "ok", model: model, usage: usage) }
-    #expect(line(end(model: "m", usage: ["input_tokens": 12, "output_tokens": 2500, "total_cost_usd": 0.5])) == "m · 1m · 12 in · 2.5k out")
+    #expect(line(end(model: "m", usage: ["input_tokens": 12, "output_tokens": 2500, "total_cost_usd": 0.5])) == "m · 1m · 12 in · 2.5K out")
     // what the calls of the turn read added up is not the context, so it is not called that: only a host that says the last call's size does
-    #expect(line(end(model: "m", usage: ["input_tokens": 12, "cache_read_input_tokens": 500_000, "context_tokens": 181_200, "output_tokens": 130])) == "m · 1m · 181.2k context · 130 out")
-    #expect(line(end(model: "gpt", usage: ["inputTokens": 900_000, "contextTokens": 95_000], at: 4000)) == "gpt · 4s · 95.0k context")
+    #expect(line(end(model: "m", usage: ["input_tokens": 12, "cache_read_input_tokens": 500_000, "context_tokens": 181_200, "output_tokens": 130])) == "m · 1m · 181.2K context · 130 out")
+    #expect(line(end(model: "gpt", usage: ["inputTokens": 900_000, "contextTokens": 95_000], at: 4000)) == "gpt · 4s · 95K context")
     // the cache counts toward what the model read
-    #expect(line(end(model: "m", usage: ["input_tokens": 2, "cache_read_input_tokens": 22_000, "cache_creation_input_tokens": 100, "output_tokens": 130])) == "m · 1m · 22.1k in · 130 out")
+    #expect(line(end(model: "m", usage: ["input_tokens": 2, "cache_read_input_tokens": 22_000, "cache_creation_input_tokens": 100, "output_tokens": 130])) == "m · 1m · 22.1K in · 130 out")
     // Codex reports in camel case; a usage with only some of the counts shows only those
     #expect(line(end(model: "gpt", usage: ["inputTokens": 900], at: 4000)) == "gpt · 4s · 900 in")
     #expect(line(end(model: "m", usage: [:], at: 4000)) == "m · 4s")
@@ -218,7 +218,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
         "agent: One test still fails. Le",
         "tools: Worked | 1 web lookup",
         "agent: The server is fine, so t",
-        "end: sonnet 5.5 · 16s · 2.1k in · 310 out",
+        "end: sonnet 5.5 · 16s · 2.1K in · 310 out",
     ])
     let explored = group(rows)
     #expect(explored.calls.map { $0.result(bundle: english.bundle, locale: english.locale) } == ["3 lines", "3 lines", "2 matches"] && explored.durationMs == 1600 && explored.failed == 0)
@@ -1378,7 +1378,7 @@ private func turnEnd(_ id: Int, _ usage: [String: Double]?, outcome: String = "o
         person(6, "and now?"), say(7), turnEnd(8, ["context_tokens": 1_900, "output_tokens": 22]),
     ]
     let rows = texts(chatFeed(events, bundle: english.bundle, locale: english.locale))
-    #expect(rows == ["user: hi", "agent: m2", "end: sonnet 5.5 · 2s · 38.8k context · 27 out", "user: /clear", "cleared: 38.8k tokens freed", "user: and now?", "agent: m7", "end: sonnet 5.5 · 2s · 1.9k context · 22 out"])
+    #expect(rows == ["user: hi", "agent: m2", "end: sonnet 5.5 · 2s · 38.8K context · 27 out", "user: /clear", "cleared: 38.8K tokens freed", "user: and now?", "agent: m7", "end: sonnet 5.5 · 2s · 1.9K context · 22 out"])
 }
 
 @Test func theContextAfterAClearIsNoneUntilAnotherTurnTellsIt() {
@@ -1387,7 +1387,7 @@ private func turnEnd(_ id: Int, _ usage: [String: Double]?, outcome: String = "o
     #expect(contextUse(chatFeed([person(1, "hi"), turnEnd(2, ["context_tokens": 38_800])], bundle: english.bundle, locale: english.locale))?.tokens == 38_800)
     // a second clear frees nothing and says so by saying nothing of it
     let twice = texts(chatFeed([person(1, "a"), turnEnd(2, ["context_tokens": 5_000]), person(3, "/clear"), turnEnd(4, nil), person(5, "/clear"), turnEnd(6, nil)], bundle: english.bundle, locale: english.locale))
-    #expect(twice.filter { $0.hasPrefix("cleared") } == ["cleared: 5.0k tokens freed", "cleared: "])
+    #expect(twice.filter { $0.hasPrefix("cleared") } == ["cleared: 5K tokens freed", "cleared: "])
 }
 
 @Test func onlyTheWholeClearCommandAnsweredWithNothingMakesTheDivider() {
@@ -1412,20 +1412,20 @@ private func compact(_ id: Int, trigger: String? = "manual", before: Double? = n
         person(4, "/compact"), compact(5, before: 142_300, after: 18_400, ms: 14_000), turnEnd(6, ["input_tokens": 0, "output_tokens": 0]),
         person(7, "and now?"),
     ]
-    #expect(texts(chatFeed(events, bundle: english.bundle, locale: english.locale)) == ["user: hi", "agent: m2", "end: sonnet 5.5 · 2s · 142.3k context", "user: /compact", "compacted: Context compacted | 142.3k → 18.4k tokens | −87%", "user: and now?"])
+    #expect(texts(chatFeed(events, bundle: english.bundle, locale: english.locale)) == ["user: hi", "agent: m2", "end: sonnet 5.5 · 2s · 142.3K context", "user: /compact", "compacted: Context compacted | 142.3K → 18.4K tokens | −87%", "user: and now?"])
 }
 
 @Test func anAutoCompactInTheMiddleOfATurnCutsWithoutTheCommandAndTheTurnKeepsItsOwnLine() {
     let events = [person(1, "go"), say(2), compact(3, trigger: "auto", before: 181_000, after: 22_000), say(4), turnEnd(5, ["context_tokens": 25_000])]
-    #expect(texts(chatFeed(events, bundle: english.bundle, locale: english.locale)) == ["user: go", "agent: m2", "compacted: Context compacted | auto · 181.0k → 22.0k tokens | −88%", "agent: m4", "end: sonnet 5.5 · 4s · 25.0k context"])
+    #expect(texts(chatFeed(events, bundle: english.bundle, locale: english.locale)) == ["user: go", "agent: m2", "compacted: Context compacted | auto · 181K → 22K tokens | −88%", "agent: m4", "end: sonnet 5.5 · 4s · 25K context"])
 }
 
 @Test func whatACompactDoesNotSayIsLeftOutAndAFailureSaysWhyAndChangesNothing() {
     #expect(Compaction(auto: false).sizes(bundle: english.bundle, locale: english.locale) == nil && Compaction(auto: false).saved == nil)
     #expect(Compaction(auto: true).sizes(bundle: english.bundle, locale: english.locale) == "auto")
-    #expect(Compaction(after: 18_400).sizes(bundle: english.bundle, locale: english.locale) == "18.4k tokens left" && Compaction(before: 142_300).sizes(bundle: english.bundle, locale: english.locale) == nil)
+    #expect(Compaction(after: 18_400).sizes(bundle: english.bundle, locale: english.locale) == "18.4K tokens left" && Compaction(before: 142_300).sizes(bundle: english.bundle, locale: english.locale) == nil)
     // the phone's line under the capsule has the sizes alone
-    #expect(Compaction(auto: true, before: 369_000, after: 20_900).sizes(auto: false, bundle: english.bundle, locale: english.locale) == "369.0k → 20.9k tokens")
+    #expect(Compaction(auto: true, before: 369_000, after: 20_900).sizes(auto: false, bundle: english.bundle, locale: english.locale) == "369K → 20.9K tokens")
     #expect(Compaction(auto: true).sizes(auto: false, bundle: english.bundle, locale: english.locale) == nil)
     // nothing was freed: no percentage
     #expect(Compaction(before: 10_000, after: 10_000).saved == nil)
@@ -1462,8 +1462,8 @@ private func compact(_ id: Int, trigger: String? = "manual", before: Double? = n
     #expect(ContextUse(tokens: 1, window: 0).share == nil)
     #expect(contextUse([]) == nil)
     // the words: a window of a million is `1M`, not `1000.0k`
-    #expect(ContextUse(tokens: 45_700, window: 1_000_000).text(bundle: english.bundle, locale: english.locale) == "45.7k of 1M")
-    #expect(ContextUse(tokens: 45_700, window: 200_000).text(bundle: english.bundle, locale: english.locale) == "45.7k of 200.0k")
+    #expect(ContextUse(tokens: 45_700, window: 1_000_000).text(bundle: english.bundle, locale: english.locale) == "45.7K of 1M")
+    #expect(ContextUse(tokens: 45_700, window: 200_000).text(bundle: english.bundle, locale: english.locale) == "45.7K of 200K")
     #expect(ContextUse(tokens: 1_250_000, window: 1_500_000).text(bundle: english.bundle, locale: english.locale) == "1.3M of 1.5M")
     #expect(ContextUse(tokens: 900).text(bundle: english.bundle, locale: english.locale) == "900")
 }

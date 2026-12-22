@@ -14,10 +14,7 @@ public struct QuestionCardView: View {
     /// The approval, the choice (Send answers or Skip) and, for the first, the answer to each question by its text.
     let answer: (String, String, [String: String]?) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var step = 0
-    /// Per question: the options picked, and `options.count` for the person's own answer.
-    @State private var picked: [Set<Int>] = []
-    @State private var own: [String] = []
+    @Binding private var draft: ApprovalAnswer
     @State private var hovered: Int?
     @State private var optionDown = false
     /// The height the options want, to cap it (and scroll) when a question brings more than fits.
@@ -25,13 +22,15 @@ public struct QuestionCardView: View {
     @FocusState private var writing: Bool
     @Environment(\.conversationHeight) private var paneHeight
 
-    public init(card: ApprovalCard, behind: Int, answer: @escaping (String, String, [String: String]?) -> Void) {
+    public init(card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answer: @escaping (String, String, [String: String]?) -> Void) {
         self.card = card
         self.behind = behind
+        _draft = draft
         self.answer = answer
     }
 
-    private var question: ChatQuestion { card.questions[min(step, card.questions.count - 1)] }
+    private var step: Int { min(draft.step, card.questions.count - 1) }
+    private var question: ChatQuestion { card.questions[step] }
     private var last: Bool { step >= card.questions.count - 1 }
 
     public var body: some View {
@@ -56,7 +55,7 @@ public struct QuestionCardView: View {
                     VStack(spacing: Tokens.Space.none) {
                         ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
                             row(index, label: option.label, detail: option.description)
-                            if let preview = option.preview, picked[safe: step]?.contains(index) == true { previewBlock(preview) }
+                            if let preview = option.preview, picked(step).contains(index) { previewBlock(preview) }
                         }
                         row(question.options.count, label: Copy.chatQuestionOther(), detail: nil)
                     }
@@ -65,8 +64,8 @@ public struct QuestionCardView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: optionsHeight > 0 ? min(optionsHeight, cardRoom(in: paneHeight)) : nil)
                 .padding(.top, Tokens.Space.s6)
-                if picked.indices.contains(step), picked[step].contains(question.options.count) {
-                    TextField(Copy.chatQuestionYourAnswer(), text: $own[step]).textFieldStyle(.plain).scaledFont(13).focused($writing)
+                if picked(step).contains(question.options.count) {
+                    TextField(Copy.chatQuestionYourAnswer(), text: $draft[own: step]).textFieldStyle(.plain).scaledFont(13).focused($writing)
                         .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
                         .fingerTall()
                         .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
@@ -96,14 +95,12 @@ public struct QuestionCardView: View {
             .padding(.leading, -Tokens.Space.s10)
         }
         .modifier(OptionKey(down: $optionDown))
-        .onAppear { setUp() }
-        .onChange(of: card.approvalId) { _, _ in setUp() }
     }
 
     /// A pick moves on by itself, except the last question's: sending is final, so it waits for Send. A question with several picks, or the
     /// person's own words, always waits.
     private var needsButton: Bool {
-        question.multiSelect || last || picked[safe: step]?.contains(question.options.count) == true
+        question.multiSelect || last || picked(step).contains(question.options.count)
     }
 
     /// One dot per question, the current one filled.
@@ -127,11 +124,7 @@ public struct QuestionCardView: View {
     private var allowId: String { card.choices.first(where: \.allow)?.id ?? "allow" }
     private var declineId: String { card.choices.first(where: { $0.allow == false })?.id ?? "deny" }
 
-    private func setUp() {
-        step = 0
-        picked = card.questions.map { _ in [] }
-        own = card.questions.map { _ in "" }
-    }
+    private func picked(_ at: Int) -> Set<Int> { draft.picked[at] ?? [] }
 
     /// What the option looks like once picked (the provider's own sample), under its row.
     private func previewBlock(_ preview: String) -> some View {
@@ -143,18 +136,18 @@ public struct QuestionCardView: View {
 
     /// The answer to question `at`: the labels picked in the order of the options, then the person's own words, comma-separated.
     private func text(of at: Int) -> String {
-        guard card.questions.indices.contains(at), picked.indices.contains(at) else { return "" }
+        guard card.questions.indices.contains(at) else { return "" }
         let options = card.questions[at].options
-        var parts = picked[at].filter { $0 < options.count }.sorted().map { options[$0].label }
-        let mine = own[at].trimmingCharacters(in: .whitespacesAndNewlines)
-        if picked[at].contains(options.count), mine.isEmpty == false { parts.append(mine) }
+        var parts = picked(at).filter { $0 < options.count }.sorted().map { options[$0].label }
+        let mine = draft[own: at].trimmingCharacters(in: .whitespacesAndNewlines)
+        if picked(at).contains(options.count), mine.isEmpty == false { parts.append(mine) }
         return parts.joined(separator: ", ")
     }
 
     private var complete: Bool { text(of: step).isEmpty == false }
 
     private func go(_ to: Int) {
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { step = to }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { draft.step = to }
         hovered = nil
     }
 
@@ -166,18 +159,17 @@ public struct QuestionCardView: View {
     }
 
     private func choose(_ index: Int) {
-        guard picked.indices.contains(step) else { return }
         let other = index == question.options.count
         if question.multiSelect {
-            if picked[step].contains(index) { picked[step].remove(index) } else { picked[step].insert(index) }
+            draft.picked[step, default: []].formSymmetricDifference([index])
         } else {
-            picked[step] = [index]
+            draft.picked[step] = [index]
         }
-        if other, picked[step].contains(index) { writing = true } else if question.multiSelect == false, last == false { next() }
+        if other, picked(step).contains(index) { writing = true } else if question.multiSelect == false, last == false { next() }
     }
 
     private func row(_ index: Int, label: String, detail: String?) -> some View {
-        let chosen = picked[safe: step]?.contains(index) == true
+        let chosen = picked(step).contains(index)
         let line = Button { choose(index) } label: {
             HStack(alignment: .top, spacing: Tokens.Space.s12) {
                 ZStack {
@@ -229,9 +221,4 @@ private struct OptionKey: ViewModifier {
         content
         #endif
     }
-}
-
-
-private extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

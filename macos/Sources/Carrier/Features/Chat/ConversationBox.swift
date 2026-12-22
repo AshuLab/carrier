@@ -33,7 +33,7 @@ struct ConversationBox: View {
                             CodeBlockView(language: card.tool, code: arg)
                         }
                     } else {
-                        QuestionCardView(card: card, behind: approvals.count - 1) { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
+                        QuestionCardView(card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId]) { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
                             .id(card.approvalId)
                     }
                 }

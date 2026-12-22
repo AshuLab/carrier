@@ -12,7 +12,7 @@ extension EnvironmentValues {
 /// An answer goes to the host once: the card is disabled while the answer is on its way and until the approval is gone from the pending ones (`ConversationModel.isAnswering`: a round that was already running can still have it), so a second tap cannot ask a refusal of what the first one did.
 /// A refused answer makes the card answerable again.
 struct ChatApproval: View {
-    let model: ConversationModel
+    @Bindable var model: ConversationModel
     @State private var sending = false
     /// The height the card wants, and the room it may take (`room`): past it the card scrolls, so the message box under it stays in view at any text size.
     @State private var natural: CGFloat = 0
@@ -31,7 +31,7 @@ struct ChatApproval: View {
                     if card.questions.isEmpty {
                         ApprovalCardView(card: card, behind: approvals.count - 1, answer: { approval, choice in send { await model.answer(approval, choice: choice) } }) { ApprovalArgumentView(text: $0) }
                     } else {
-                        QuestionCardView(card: card, behind: approvals.count - 1) { approval, choice, answers in send { await model.answer(approval, choice: choice, answers: answers) } }
+                        QuestionCardView(card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId]) { approval, choice, answers in send { await model.answer(approval, choice: choice, answers: answers) } }
                             .id(card.approvalId)
                     }
                 }

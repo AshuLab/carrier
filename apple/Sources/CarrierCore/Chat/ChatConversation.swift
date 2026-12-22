@@ -51,9 +51,6 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// The host says the session does not exist: it was deleted from another device. The conversation stops reading it, and what it holds stays as the last state.
     public internal(set) var gone = false
 
-    /// Whether another device deleted the session: the host says so (`gone`), or the server's list, read, does not have it any more. A provider run is never in that list, so the list judges only a session the host has answered for and
-    /// that is not a run (`parentId` comes with the first answer, and the cache does not hold it): until then a run would read as deleted.
-    public func deleted(in list: SessionsList) -> Bool { gone || (answered && parentId == nil && list.isGone(key)) }
     /// Whether the session has events older than the first one held (the cache's, or the host's): scrolling up reads them (`loadOlder`).
     public internal(set) var hasOlder = false
     /// The session's file in the cache and the database it belongs to; nil with no cache folder, or before the cache has anything of it.
@@ -95,6 +92,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in try? self?.owner() }
     /// What was picked from the `@` list, which the draft or the queued message names (the host's own sessions and agents).
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
+    public var answerDrafts: [String: ApprovalAnswer] = [:] { didSet { if answerDrafts != oldValue { keepUnsent() } } }
     /// The chips a file explorer put in the box (`attach(chip:)`): the box draws the ones its text still holds as pills. Not kept with the draft, so a restored one is plain text.
     public internal(set) var lineChips: [String] = []
     /// What the next message replies to (a selection or a message of the feed): a line in the box, sent as `> ` lines at the start of the message (`replyMessage`). Not kept with the draft.
@@ -315,6 +313,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         }
         picked = kept.references
         queued = kept.queued
+        answerDrafts = kept.answerDrafts
     }
 
     /// The host that owns this session. With that host gone (removed from the registry) the conversation sees a host that does not answer: nothing goes to another one.
@@ -323,7 +322,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         return host
     }
 
-    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked)) }
+    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked, answerDrafts: answerDrafts)) }
 
     /// Reads until the task is cancelled or `sleep` throws. The host pushes (`liveEvents`): it is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
     /// Until the subscription holds (the first rounds, a host that dropped or did not answer) these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes:

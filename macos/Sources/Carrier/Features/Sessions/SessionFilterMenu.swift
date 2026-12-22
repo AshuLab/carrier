@@ -132,7 +132,7 @@ struct SessionFilterChips: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            IconButton(icon: .close, name: Copy.sessionsClearFilters(), size: .mini, action: clear)
+            ClearButton(name: Copy.sessionsClearFilters(), action: clear)
         }
     }
 }

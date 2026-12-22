@@ -70,6 +70,7 @@ A status that names a later record means that record changed part or all of this
 - [0103](sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md) - Pins, snoozes and what was seen are kept by the server (accepted) - one set per server, read and written by every front-end; the Mac stops keeping them
 - [0104](sessions/0104-an-agent-names-the-project-of-a-session-it-creates-from-the-registered-projects-only.md) - An agent names the project of a session it creates, from the registered projects only (proposed) - `project_list` and `session_create`'s `project`, never an arbitrary folder
 - [0105](sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md) - A scratch session works in a folder of its own that is never a project (proposed; narrows [0063](projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)) - deleted with its files, on its own shorter clock
+- [0110](sessions/0110-session-and-new-session-drafts-are-kept-by-the-server.md) - Session drafts and new session drafts are kept by the server (accepted; extends [0103](sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md) and amends [0018](sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)) - unsent composer text/attachments and New session plans live in SQLite per host, synced across Mac and iPhone
 
 ## projects
 

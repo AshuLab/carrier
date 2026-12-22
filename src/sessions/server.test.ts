@@ -89,6 +89,9 @@ const controls = (): ChatControls => ({
   pin: () => ({}),
   snooze: () => ({}),
   seen: () => ({}),
+  setDraft: ({ draft }) => ({ draft }),
+  saveNewDraft: ({ draftId, text, files = [], references = [], plan, updatedAt }) => ({ draft: { id: draftId ?? 'd1', text, files, references, plan, updatedAt: updatedAt ?? 1 } }),
+  deleteNewDraft: () => ({}),
   regenerateTitle: async ({ sessionId }) => {
     if (sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('title.noGenerator', 'Could not write a title: no text generator is chosen; choose one in Providers');
     return { title: 'A generated title' };

@@ -16,6 +16,8 @@ public struct HostSessions: Equatable {
     public var authoritative: Bool
     public var active: [SessionRow]
     public var archived: [SessionRow]
+    /// Unsent New session drafts kept on this host (ADR 0110), newest first.
+    public var newDrafts: [NewSessionDraftRow]
     /// When the rows were last read from the host; nil while none was.
     public var answeredAt: Date?
     /// Which address of the host the rows were read at (`HostConnection.addressEpoch`): a change says that what was kept of the host before is not its list now.
@@ -23,9 +25,9 @@ public struct HostSessions: Equatable {
 
     public init(
         host: String, reach: HostReach = .reading, read: Bool = false, stale: Bool = false, authoritative: Bool = false, active: [SessionRow] = [], archived: [SessionRow] = [],
-        answeredAt: Date? = nil, epoch: Int = 0
+        newDrafts: [NewSessionDraftRow] = [], answeredAt: Date? = nil, epoch: Int = 0
     ) {
-        (self.host, self.reach, self.read, self.stale, self.authoritative, self.active, self.archived) = (host, reach, read, stale, authoritative, active, archived)
+        (self.host, self.reach, self.read, self.stale, self.authoritative, self.active, self.archived, self.newDrafts) = (host, reach, read, stale, authoritative, active, archived, newDrafts)
         self.answeredAt = answeredAt
         self.epoch = epoch
     }
@@ -45,6 +47,7 @@ public struct HostSessions: Equatable {
     private struct Held {
         var active: [SessionRow]
         var archived: [SessionRow]
+        var newDrafts: [NewSessionDraftRow]
         var read: Bool
         var stale: Bool
         var authoritative: Bool
@@ -100,6 +103,17 @@ public struct HostSessions: Equatable {
     /// The archived sessions of every host, in the same order.
     public var archived: [SessionRow] { merged(hosts.map(\.archived)) }
 
+    /// The unsent New session drafts of every host, newest first (ADR 0110).
+    public var newDrafts: [NewSessionDraftRow] {
+        let tagged = hosts.enumerated().flatMap { place, host in host.newDrafts.enumerated().map { (place, $0.offset, $0.element) } }
+        return tagged.sorted { ($0.2.updatedAt, $1.0, $1.1) > ($1.2.updatedAt, $0.0, $0.1) }.map(\.2)
+    }
+
+    /// A New session draft by its key; nil when its host is not connected or does not list it.
+    public func newDraft(for key: DraftKey) -> NewSessionDraftRow? {
+        host(key.host)?.newDrafts.first { $0.record.id == key.id }
+    }
+
     /// A session by its key; nil when its host is not connected or does not list it.
     public func row(for key: SessionKey) -> SessionRow? {
         host(key.host)?.rows.first { $0.id == key.id }
@@ -115,7 +129,7 @@ public struct HostSessions: Equatable {
         let kept = connection.sessions == nil ? nil : held[connection.id]
         return HostSessions(
             host: connection.id, reach: connection.reach, read: kept?.read ?? false, stale: kept?.stale ?? false, authoritative: kept?.authoritative ?? false,
-            active: kept?.active ?? [], archived: kept?.archived ?? [], answeredAt: kept?.answeredAt, epoch: connection.addressEpoch
+            active: kept?.active ?? [], archived: kept?.archived ?? [], newDrafts: kept?.newDrafts ?? [], answeredAt: kept?.answeredAt, epoch: connection.addressEpoch
         )
     }
 
@@ -194,8 +208,9 @@ public struct HostSessions: Equatable {
         // the rows of a host that did not answer are the last good ones, and say so
         for index in rows.indices { rows[index].stale = update.stale }
         let known = held[id]?.read ?? false
+        let drafts = update.newDrafts.map { NewSessionDraftRow(host: id, record: $0, stale: update.stale) }
         held[id] = Held(
-            active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), read: known || update.stale == false, stale: update.stale,
+            active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), newDrafts: drafts, read: known || update.stale == false, stale: update.stale,
             authoritative: update.authoritative && update.stale == false, answeredAt: update.stale ? held[id]?.answeredAt : update.readAt,
             epoch: connections.connection(for: id)?.addressEpoch ?? 0
         )

@@ -1736,6 +1736,30 @@ public enum Copy {
         String(localized: "sessionsNewScratch", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionDraftBadge(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionDraftBadge", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionDraftDiscard(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionDraftDiscard", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionDraftDeleted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionDraftDeleted", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionDraftUndo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionDraftUndo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionDraftAttachments(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionDraftAttachments \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionDraftUntitled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionDraftUntitled", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sessionsSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsSearch", bundle: bundle ?? carrierResources, locale: locale)
     }

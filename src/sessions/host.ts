@@ -140,7 +140,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
   let stopped = false;
   let passInFlight: Promise<void> = Promise.resolve();
   const runPass = async () => {
-    sweepPending(deps.clock.now());
+    sweepPending(deps.clock.now(), undefined, sessions.draftAttachmentIds());
     try {
       const current = readSessionsConfig();
       if (current.ok) {

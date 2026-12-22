@@ -13,6 +13,7 @@
     "pinned": false,
     "snoozedUntil": null,
     "seenAt": null,
+    "draft": null,
     "parentSessionId": null,
     "createdBySessionId": null,
     "scratch": false,

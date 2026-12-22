@@ -66,7 +66,6 @@ struct ConversationBox: View {
         .onChange(of: model.loaded, initial: true) { _, loaded in if loaded { boxFocused = model.takesMessages } }
     }
 
-    /// What is under the approval card for a session the person talks to: the notices and the message box.
     @ViewBuilder private var composer: some View {
         if model.folderGone { FolderGoneNotice().transition(.opacity) }
         else if model.asleep { ClosedSessionNotice(chosen: model.wakeOptions.isEmpty == false).transition(.opacity) }

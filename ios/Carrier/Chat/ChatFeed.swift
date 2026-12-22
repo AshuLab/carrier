@@ -13,7 +13,7 @@ struct ChatFeed: View {
     let cancel: () -> Void
     @State private var commands = FeedCommands()
     @State private var atEnd = true
-    @State private var dockRoom: CGFloat = 0
+    @State private var dockRoom: CGFloat?
     /// The last row the person saw at the end: the pill counts what came after it.
     @State private var seen: String?
     @State private var opened = FeedOpened()
@@ -79,7 +79,9 @@ struct ChatFeed: View {
                     .moving(.scale(scale: 0.8).combined(with: .opacity))
                     .accessibilityHint(Copy.phoneChatNewHint())
                 }
-                dock.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                if model.loaded {
+                    dock.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                }
             }
         }
         .smoothly(0.2, value: atEnd)
@@ -109,7 +111,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     let openCard: (String) -> Void
     @Binding var atEnd: Bool
     @Binding var seen: String?
-    let room: CGFloat
+    let room: CGFloat?
     let retry: () -> Void
     let cancel: () -> Void
     let insets: EdgeInsets

@@ -14,7 +14,6 @@ extension ConversationModel {
             refusal = .folderGone
             return
         }
-        // the feed goes to its end, wherever the person was reading (a reply is often written from an old message); a message only held moves nothing
         if busy == false || whileWorking == .interrupt { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with
         if quote != nil {

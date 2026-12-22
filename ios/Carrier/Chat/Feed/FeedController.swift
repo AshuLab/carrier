@@ -31,8 +31,8 @@ struct FeedMeasure: Equatable {
     var insets = UIEdgeInsets.zero {
         didSet { if onScreen { apply(insets) } }
     }
-    var room: CGFloat = 0 {
-        willSet { if following, newValue != room { heldEnd = restingEnd } }
+    var room: CGFloat? {
+        willSet { if following, room != nil, newValue != room { heldEnd = restingEnd } }
         didSet { if room != oldValue, onScreen { apply(insets) } }
     }
     private var heldEnd: CGFloat?
@@ -41,7 +41,7 @@ struct FeedMeasure: Equatable {
 
     private func apply(_ given: UIEdgeInsets) {
         var now = given
-        now.bottom += room
+        now.bottom += room ?? 0
         guard now != applied else { return }
         let before = applied
         applied = now
@@ -278,9 +278,9 @@ struct FeedMeasure: Equatable {
 
     var endOffset: CGFloat { max(-collection.adjustedContentInset.top, collection.contentSize.height + collection.adjustedContentInset.bottom - collection.bounds.height) }
 
-    private var restingEnd: CGFloat { collection.contentSize.height + collection.adjustedContentInset.bottom - room - collection.bounds.height }
+    private var restingEnd: CGFloat { collection.contentSize.height + collection.adjustedContentInset.bottom - (room ?? 0) - collection.bounds.height }
 
-    var isAtEnd: Bool { collection.contentOffset.y >= endOffset - room - Tokens.Space.s24 }
+    var isAtEnd: Bool { collection.contentOffset.y >= endOffset - (room ?? 0) - Tokens.Space.s24 }
 
     /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed. Never while the person's scroll is still moving: past the end that is the system's bounce,
     /// which setting the offset would cut; what grew meanwhile is followed when the scroll comes to rest.

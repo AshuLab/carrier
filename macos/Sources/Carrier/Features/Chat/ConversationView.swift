@@ -362,8 +362,6 @@ struct ConversationView: View {
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }
 
-    /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the box with the
-    /// session's provider and the options the provider lists in one button, and what the host refused under it.
     private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
 }
 

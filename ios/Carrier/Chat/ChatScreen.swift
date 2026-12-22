@@ -2,9 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An open session: the frame of the chat. The title and where it runs in the bar, the conversation (`ChatFeed`) with the dock over it, and the message box at the foot with the agent chip that opens the agent sheet.
-/// The model is `CarrierCore`'s `ConversationModel`, the Mac's own: it draws what the app kept of the session at once (the cache) and catches up with the server, holds a message written while a turn is open and sends it when the turn ends, and
-/// says when the session was deleted from another device. Opening and leaving the session marks it seen (`SessionsList.open` and `leave`, the Mac's rules). A cancelled preparation gives the first message back to a new session's draft, which opens over this screen.
 struct ChatScreen: View {
     let key: SessionKey
     let servers: PhoneServers

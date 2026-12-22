@@ -43,8 +43,8 @@ struct MessageBox<Selects: View>: View {
     var dictation = DictationController.shared
     /// Counts the times the global shortcut asked this box to dictate: each change focuses the box and starts the dictation or stops the one that listens.
     var dictateRequest = 0
-    /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var editQueued: () -> Bool = { false }
+    /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }
     /// Reads older messages when the walk is at the oldest held; false when nothing was read: the session has none older, or its host did not answer.
     var loadOlderHistory: () async -> Bool = { false }

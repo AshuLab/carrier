@@ -2,7 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What stands under the conversation: the approval the session waits for, the notices of how the session stands and the message box with the agent chip. Nothing above it reads what is typed: the box is the only view the draft draws again.
 struct ChatFooter: View {
     @Bindable var model: ConversationModel
     let list: SessionsList

@@ -24,7 +24,7 @@ The caller makes the line (`messagePreview`) and passes `sendNow: nil` when send
 ## Behaviour
 
 - It floats: it is never in the flow, so queuing moves neither the box nor a message in view.
-- It comes and goes with a slide from below, a fade with Reduce Motion.
+- It comes and goes with a slide from below; with Reduce Motion it fades on the Mac and appears at once on the iPhone.
 - VoiceOver reads "Queued" and the message, with what a press does; Edit, Send now and Cancel are buttons of their own.
 
 ## Keys
@@ -39,4 +39,5 @@ The caller makes the line (`messagePreview`) and passes `sendNow: nil` when send
 The dock is where this bar floats: `ConversationDock` on the Mac and `ChatDock` on the iPhone, a column as wide as the box, over the conversation.
 Its pieces are listed from top to bottom: the queued message, then the notices, then the waiting approval, which is the closest to the box.
 Today it holds the queued message; the notices and the approval are still in the flow under it.
+A message that is only held does not take the feed to its end.
 The conversation gets the dock's height as room at its end and is not scrolled when something appears there (`docs/research/room-at-the-end-of-the-conversation.md`).

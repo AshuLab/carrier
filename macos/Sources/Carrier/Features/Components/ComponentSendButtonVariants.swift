@@ -17,7 +17,7 @@ struct ComponentSendButtonVariants: View {
         ComponentSection("2 · the word grows out of the circle") {
             ComponentSample("running, switch written on and off") {
                 HStack {
-                    Toggle("written", isOn: $written).toggleStyle(.switch)
+                    Toggle(sample(.value), isOn: $written).toggleStyle(.switch)
                     Spacer()
                     button(SendTurn(running: true), written: written)
                 }

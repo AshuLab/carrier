@@ -13,35 +13,10 @@ Read the doc of the area before you change it, and update it in the same change.
 
 - [The chat](../docs/ios/chat.md): the screen, the footer, the approvals, the feed (its layout, its measuring, its fixtures), a step's whole output and the background work (the bar's capsule, its pages, a subagent's view).
 - [Remote Hosts, onboarding and the lock](../docs/ios/servers.md): the tab bar and its four tabs, adding a host, the Remote Hosts tab and a host's pages, Face ID.
+- [Sessions](../docs/ios/sessions.md): the Sessions tab, its groups, rows, search, filter and menu, Snoozed and Archive.
+- [New session](../docs/ios/new-session.md): the project picker, the write screen and the branch screen.
 - [Fixture mode](../docs/ios/fixture-mode.md): `--fixture` and the arguments that open a screen or a state with no tapping; the chat's own are in the chat's doc.
 - [TestFlight](../docs/ios/testflight.md): what a build needs and how it is made.
-
-## Sessions
-
-`Carrier/Sessions/`: `SessionsScreen` is the content of the Sessions tab: the navigation stack and a native `List` of `CarrierCore`'s `SessionsList`, which the shell creates and hands in (`SessionsScreen(servers:list:)`), since the Projects tab and the tab's badge (`needsYouCount`) read it too.
-What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)` and `newSession()`.
-A host with Show in Sessions off in Edit host (`ServerRecord.hidden`) is left out of that list.
-The list is the Mac's (`sessionGroups` over the rows the filter keeps, `SessionsList.groups`): Pinned first (a pinned session is only there, with its own state pill), then the groups of the sort, empty ones left out, each newest first, each header the title and the count.
-By state, which is where the phone starts, they are the Mac's `SessionStatus.allCases` order: Needs you, Unread, Idle, Asleep and Working last; the others are By workspace (Scratch first), By age (Today, Yesterday, Last 7 days, Older) and, with two or more servers, By server (`SessionsList.sort`, `sorts`, `setSort`; the choice is kept on the device).
-The title is "Sessions" in large heavy type at the left of an inline bar, on the one row of the search and the filter (`Shell/ScreenTitle.swift`, `.screenTitle(_:)`: it never collapses, and the system title is kept for the back button of the pages pushed over it).
-There is no line under it, except while a filter or a search is on: what the filter keeps ("Mac Studio only", `SessionFilter.summary`), or the count of results (`SessionsList.subtitle`, shown by the view only then).
-A row (`SessionRowView`) is a solid tile of 38 pt with nothing on it (no ring, no badge, no unread dot), the title, then the agents, the project, the branch only for a branch or a scratch folder (never "Base folder") and the server pill only with two or more servers; the state is the pill at the right, decided by `sessionPill`: Needs you filled, Working (a spinner and how long) and Done (while unread) tinted, a snoozed one the time it comes back, anything else a plain age.
-The search is the native toolbar one (`.searchable(placement: .toolbar)`, `.searchToolbarBehavior(.minimize)` and `DefaultToolbarItem(kind: .search, placement: .topBarTrailing)`), the glass pill at the top right beside the filter button; the system draws the morph to the field and its glass X, and on iPhone it puts the open field above the keyboard.
-It matches what the Mac's search does (title, project, agent, and the server's name with two or more servers), with the archived sessions after the active ones, and with the field empty it offers the last five searches (`RecentSearches`, kept in `UserDefaults`, added when the search is sent or a result is opened).
-The one button for sort and filter (`SessionsFilterMenu`) is a native menu, as the Mac's filter button is: Sort by (an inline picker) and the submenus Show (the five statuses), Agent and Server (only with two or more), each saying how many ticks it holds ("All" with none) and keeping the menu open while several are ticked (`menuActionDismissBehavior(.disabled)`), then Clear filters while any is on; the button carries how many filters are on.
-The ticks are the Mac's `SessionFilter` sets, never a parallel model.
-Snoozed and Archive are the last two rows of the list itself (`SessionsFooter`: plain 40 pt rows with no card, a grey label, a quiet icon, the count and a small chevron at the right, and no tap at 0): after the last group, scrolling with it, in a short list as in a long one, and hidden while searching.
-Each opens a pushed page (`SnoozedView` by the day it comes back with the time at the right of each row, `ArchiveView` by when it was archived, from its last activity) with its own native search, always there, and with the rules of `snoozedDayGroups` and `phoneArchivePage`.
-`SessionsList` holds the rules (the groups, the filter, the search with the archived, Snoozed and Archive; the Mac sidebar's own orders stay in `CarrierCore` for the Mac) and the actions on the session's own server (pin, snooze, mark as unread, archive, restore, rename, delete), each optimistic and put back with a message when the server refuses.
-Its changes come from the servers' change notices (`AllSessions.updates()`), never a poll; the one timer is the minute that redraws the ages (`TickingTimeline`) and a one-shot wake for the next snooze.
-Swipes: leading pins, trailing archives (full swipe) and snoozes (a dialog of `snoozeOffers`); the long press is `SessionMenuView`, the Mac's `sessionMenu` without the terminal items.
-The chat's `…` (`Chat/ChatMenu.swift`) is the same view with `inChat`: the Mac's order and groups (Pin, Snooze, Send to sleep, Rename, Regenerate title, New session on its branch, Copy, Archive, Delete) without Mark as unread and Stop (the box has it), and `sleep` and `regenerateTitle` of `SessionsList` are the two actions it added to the list's.
-Every session row (the main list, Snoozed, Archive and the search results) opens the session the same way (`ChatScreen`, below); the rows are solid and Liquid Glass stays on the bars and the controls.
-New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
-The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
-no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Remote Hosts, the way back, through the shell).
-No server at all is the onboarding's, not a state of this list.
-A server that wants a token or speaks another protocol is never "not answering": `HostProblemRow`, at the top of the list, says "Needs a token" or "Host needs an update" and opens its page through the shell.
 
 ## UI tests
 
@@ -56,20 +31,6 @@ It has its own shared scheme, `CarrierUITests`, so `xcodebuild -scheme Carrier` 
 Run it on your own simulator, by UDID (never one other people look at), from the repository root:
 `xcodebuild test -project ios/Carrier.xcodeproj -scheme CarrierUITests -configuration Release -destination 'platform=iOS Simulator,id=<udid>' -derivedDataPath <folder> CODE_SIGNING_ALLOWED=NO`, and `-only-testing:CarrierUITests/FeedTests/testTryAgainOnAFailedTurn` for one.
 Tests that open a link leave the app for Safari and come back; the Simulator needs no network for that.
-
-## New session
-
-The round button of the tab bar (`+` on Sessions, Projects and Settings; Add Remote Host on Remote Hosts: [the shell](../docs/ios/servers.md#the-shell)) opens `NewSession/NewSessionFlow` as a sheet on the project picker, from the shell (`ShellActions.newSession` for a screen inside a tab), then the write screen, then the branch, one `NavigationStack`.
-The picker's first row is a Scratch session ("No project"; `NewSessionPicker.scratchDraft`, on the server of the latest project when it has scratch sessions, else the first that does, named on the row with two or more servers).
-The picker (`ProjectPickerView`, `CarrierCore`'s `NewSessionPicker`) opens at two thirds of the screen with the three recent projects and "All projects"; at full height (that row, a drag or the search) it adds the rest grouped by server, none twice. It reads the shell's project models (`sharing:`), read from launch, so it does not fill in while it rises. A server that does not answer says so and cannot be tapped.
-Choosing a project makes a `NewSessionModel` (the Mac's own rules: the branch, the worktree, the name check, the warnings, `send()`), and nothing exists on the server until the first message is sent.
-`WriteView` is the project, a line, the notices (uncommitted files, a refusal) and the message box.
-A failure keeps the draft and says why; a send creates the session and closes the sheet, and the list shows it by the change notice.
-`BranchView` is the Mac's branch sheet as a screen: new worktree or current folder, the name, the branch to start from, fetch.
-`MessageBox/PhoneMessageBox` is the new session's message box (a glass field that grows, a slot for chips, the send button) and `BoxChip` is the chip inside it; `MessageBox/ChatMessageBox` is the chat's (one row, or two once the text wraps, with the agent button, the `+` (`MessageBox/AttachMenu`: photos, videos, screenshots, any file from the Files app and the camera, and the row of thumbnails and file tiles above the field, see [the chat](../docs/ios/chat.md)) and a send button that turns into an outlined stop), and both draw `BoxSendButton`.
-`MessageBox/AgentSheet` is the agent chip's sheet, titled "Next message" with a Done button: the server's agents as tabs that scroll sideways, the models as cards that scroll sideways, and "Options", one grouped list of what the agent lists for the chosen model (a row with a native menu, or a switch for an on/off option; the access ones keep a dot from green to red). It takes what it shows from `CarrierCore`'s `AgentTab` and `ComposerMenu` (`others` and `OptionRow.isSwitch` are what the Mac does not draw).
-Fixture mode walks it with no tapping: `--fixture-new <picker|write|branch|agent>`, `--fixture-project <name>` (carrier by default), `--fixture-text <words>`, `--fixture-worktree` and `--fixture-send`.
-The fixture servers answer the projects, the workspace (branches, ahead and behind, fetch), the agents and their options, the worktree names and `open`; a project with `refuseOpen` in `hosts.json` refuses the session with that text (billing on Work Mac).
 
 ## Build and run
 

@@ -12,7 +12,7 @@ enum SVGImage {
     static let pixels: CGFloat = 192
 
     /// The image, `viewBox` points square-ish (24 by 24 for the icons) at `pixels` on its longer side; nil when the text is not an SVG with a shape.
-    static func image(_ svg: String) -> UIImage? {
+    static func image(_ svg: String, pixels: CGFloat = SVGImage.pixels) -> UIImage? {
         let reader = SVGReader()
         let parser = XMLParser(data: Data(svg.utf8))
         parser.delegate = reader

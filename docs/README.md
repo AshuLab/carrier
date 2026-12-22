@@ -41,7 +41,9 @@ Specs and research are history (each says whether it was built); the area docs s
 The iPhone app, whose code map is `ios/AGENTS.md`:
 
 - [chat](ios/chat.md): the chat's screen, its footer, the approvals, the feed and a step's whole output.
-- [servers](ios/servers.md): adding a server, the Servers view and the Face ID lock.
+- [sessions](ios/sessions.md): the Sessions tab, its groups, rows, search, filter and menu, Snoozed and Archive.
+- [new-session](ios/new-session.md): the project picker, the write screen and the branch screen.
+- [servers](ios/servers.md): adding a host, the Remote Hosts tab and a host's pages, and the Face ID lock.
 - [fixture-mode](ios/fixture-mode.md): the launch arguments that open a screen or a state with no server.
 - [testflight](ios/testflight.md): what a TestFlight build declares and how it is made.
 - [ui](ui.md): how every area looks: the rules of the look, the catalog of the pieces and what only macOS does.

@@ -11,6 +11,18 @@ public struct DelegationCard: View {
     let rowId: String
     @Environment(\.feedActions) private var actions
     @State private var local = FeedRowState()
+    #if os(iOS)
+    @Environment(\.opensCard) private var opensCard
+    #endif
+
+    /// Where the card opens apart from the feed (the phone's sheet): it stays folded and a tap asks for that.
+    private var apart: (() -> Void)? {
+        #if os(iOS)
+        opensCard.map { opens in { opens(rowId) } }
+        #else
+        nil
+        #endif
+    }
 
     public init(reach: SessionReach, host: String, rowId: String) {
         self.reach = reach
@@ -18,7 +30,7 @@ public struct DelegationCard: View {
         self.rowId = rowId
     }
 
-    private var open: Bool { actions.model?.state(ofRow: rowId).choice ?? local.choice ?? false }
+    private var open: Bool { apart == nil && (actions.model?.state(ofRow: rowId).choice ?? local.choice ?? false) }
 
     /// The account of the chat's own agent, as its host names it.
     private var own: String? {
@@ -31,10 +43,10 @@ public struct DelegationCard: View {
         let badge = badge
         var card = FoldCard(
             label: [reach.kindWords(), reach.firstLine, badge?.words, reach.problem == nil ? reach.whereWords() : nil].compactMap { $0 }.joined(separator: ", "),
-            open: open, toggle: toggle,
+            open: open, toggle: apart ?? toggle,
             status: .mark(reach.action == .created ? .messages : .cpu, .quiet), summary: reach.firstLine,
             title: reach.kindWords()
-        ) { detail }
+        ) { DelegationDetail(reach: reach, host: host).padding(.leading, Tokens.Space.s28) }
         if let badge {
             card = card.foldAccessory {
                 Badge {
@@ -62,10 +74,25 @@ public struct DelegationCard: View {
     }
 
     private func toggle() { flipCard { (actions.model?.state(ofRow: rowId) ?? local).choice = !open } }
+}
 
-    // MARK: what is under it
+/// What a delegation opens to: the task, what it runs on, where it works and its permissions.
+public struct DelegationDetail: View {
+    let reach: SessionReach
+    let host: String
+    @Environment(\.feedActions) private var actions
 
-    private var detail: some View {
+    public init(reach: SessionReach, host: String) {
+        self.reach = reach
+        self.host = host
+    }
+
+    /// The account of the chat's own agent, as its host names it.
+    private var own: String? {
+        ReferenceCatalog.of(host).sessions.first { $0.id == actions.sessionId }.map { ProviderIdentityStore.shared.offers(host: host)?.account(of: $0.agent) ?? $0.agent }
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s4) {
             if let task = reach.detail, task.isEmpty == false {
                 Text(Copy.chatDelegationTask()).sectionLabel()
@@ -79,7 +106,6 @@ public struct DelegationCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, Tokens.Space.s28)
     }
 
     @ViewBuilder private func section(_ title: String, _ words: String) -> some View {

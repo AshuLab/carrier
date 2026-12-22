@@ -78,7 +78,7 @@ public enum EmptyState: CaseIterable {
 public enum SessionsPlace: Equatable, Sendable {
     /// No server has answered yet: the list is being read.
     case reading
-    /// Every server was hidden from Sessions: nothing is listed and the way back is the Servers view.
+    /// Every server was hidden from Sessions: nothing is listed and the way back is the Remote Hosts view.
     case everyServerHidden
     /// Every server that is shown fails the same way, it does not answer: the person is asked about Tailscale, and what each last said stays below.
     case noServerAnswers

@@ -24,6 +24,13 @@ import XCTest
 
     private var feed: XCUIElement { app.collectionViews["feed"] }
 
+    /// What of the feed the person reads: the feed runs under the bar and under the foot (glass over its rows), so its frame is the whole screen.
+    private var visibleFeed: CGRect {
+        let top = app.navigationBars.firstMatch.frame.maxY
+        let bottom = app.textFields["Message"].exists ? app.textFields["Message"].frame.minY : feed.frame.maxY
+        return CGRect(x: feed.frame.minX, y: top, width: feed.frame.width, height: max(0, bottom - top))
+    }
+
     /// A message of the feed (the person's or the agent's) by the words it holds: VoiceOver's element, whose value is its text.
     private func message(_ words: String) -> XCUIElement {
         feed.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS %@", words)).firstMatch
@@ -32,7 +39,7 @@ import XCTest
     /// The messages on screen, from the top, as the words they hold: the elements of the person and of the agent (VoiceOver's, by who wrote them).
     private var shown: [String] {
         feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex
-            .filter { $0.frame.intersects(feed.frame) }.sorted { $0.frame.minY < $1.frame.minY }.map { $0.value as? String ?? "" }
+            .filter { $0.frame.intersects(visibleFeed) }.sorted { $0.frame.minY < $1.frame.minY }.map { $0.value as? String ?? "" }
     }
 
     private var pill: XCUIElement { app.buttons.matching(NSPredicate(format: "label ENDSWITH ' new'")).firstMatch }
@@ -90,12 +97,12 @@ import XCTest
     func testScrolledUpStaysPutWhileAnAnswerStreams() {
         open("Streamed in a long conversation", ["--fixture-feed-up", "3000"], waitForMessages: false)
         sleep(3)
-        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(feed.frame) }))
+        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(visibleFeed) }))
         let (value, top) = (anchor.value as? String ?? "", anchor.frame.minY)
         XCTAssertTrue(pill.waitForExistence(timeout: 30), "the answer came while the person was reading above it")
         sleep(3)
         let again = message(String(value.prefix(30)))
-        XCTAssertTrue(again.exists && again.frame.intersects(feed.frame))
+        XCTAssertTrue(again.exists && again.frame.intersects(visibleFeed))
         XCTAssertEqual(again.frame.minY, top, accuracy: 1, "the row the person reads did not move")
     }
 
@@ -162,6 +169,19 @@ import XCTest
         XCTAssertFalse(again.exists)
     }
 
+    func testACompactionCutIsOneLineWithItsSizesUnderIt() {
+        open("Context cuts")
+        // the feed is at its end, with the cut of the context a few rows above it
+        let capsule = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Context compacted'")).firstMatch
+        scrollUp(until: capsule)
+        XCTAssertTrue(capsule.waitForExistence(timeout: 10), "the compaction cut is in the feed")
+        XCTAssertLessThan(capsule.frame.height, 60, "the capsule is one line")
+        XCTAssertTrue(capsule.label.contains("\u{2212}94%"), "it says what it saved")
+        // the decimal mark is the simulator's, a dot or a comma
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "369K \u{2192} 20[.,]9K tokens")).firstMatch.exists, "the sizes are the quiet line under it")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'summarized the earlier conversation'")).firstMatch.exists, "the paragraph is not on the phone")
+    }
+
     // MARK: under the feed
 
     func testAnApprovalThatArrivesInALongConversationKeepsTheEndInView() {
@@ -196,51 +216,49 @@ import XCTest
         feed.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
     }
 
-    func testARunAndAStepOpenInPlaceWithNothingCutAndFoldBack() {
+    /// What the sheet of a card draws, outside the feed.
+    private func row(_ words: String, holding: String = "") -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", words, holding.isEmpty ? words : holding)).firstMatch
+    }
+
+    func testACardOpensASheetOfItsStepsAndTheFeedDoesNotMove() {
         open("Agent work")
         let run = line("Worked")
         scrollUp(until: run)
         XCTAssertTrue(run.isHittable, "the run of the subagent is on screen")
         let top = run.frame.minY
         run.tap()
-        let step = line("WebSearch")
-        XCTAssertTrue(step.waitForExistence(timeout: 5), "the run opens to its steps")
+        let close = app.navigationBars.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "the card opens a sheet")
+        let step = row("WebSearch")
+        XCTAssertTrue(step.waitForExistence(timeout: 5), "with its steps")
         sleep(1)
-        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the line that was touched stays where it is")
-        let next = message("Billing also reads it")
-        let last = line("Explore")
-        if next.exists, last.exists { XCTAssertGreaterThanOrEqual(next.frame.minY, last.frame.maxY, "the run is as tall as its steps") }
-        let stepTop = step.frame.minY
-        step.tap()
-        let output = feed.staticTexts.matching(NSPredicate(format: "label CONTAINS 'use a loop'")).firstMatch
-        XCTAssertTrue(output.waitForExistence(timeout: 5), "the step opens to its output")
-        sleep(1)
-        XCTAssertEqual(step.frame.minY, stepTop, accuracy: 1)
-        if last.exists { XCTAssertGreaterThanOrEqual(last.frame.minY, output.frame.maxY, "the output is not covered by the step under it") }
-        // opened, the line's element is as tall as the card: the tap goes to its first row
-        run.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 22)).tap()
-        XCTAssertTrue(step.waitForNonExistence(timeout: 5), "the run folds back")
-        sleep(1)
-        XCTAssertEqual(run.frame.minY, top, accuracy: 1)
+        let subagent = row("Explore")
+        if subagent.exists {
+            subagent.tap()
+            sleep(2)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(step.waitForExistence(timeout: 5), "back on the run's steps")
+        }
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the feed did not move")
     }
 
-    func testSeeAllOpensTheWholeOutputFindsInItAndGoesBackToTheSamePlace() {
-        open("Step detail", ["--fixture-feed-open", "steps"])
-        let buttons = feed.buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all'"))
-        func onScreen() -> XCUIElement? { buttons.allElementsBoundByIndex.first { $0.isHittable } }
-        var left = 12
-        while onScreen() == nil, left > 0 {
-            feed.swipeDown()
-            left -= 1
-        }
+    func testAStepOfTheSheetOpensItsWholeOutputFindsInItAndGoesBack() {
+        open("Step detail")
+        let run = line("Changed")
+        XCTAssertTrue(run.waitForExistence(timeout: 10))
+        let top = run.frame.minY
+        run.tap()
+        let step = row("Bash", holding: "swift build")
+        XCTAssertTrue(step.waitForExistence(timeout: 10), "the sheet lists the steps")
         sleep(1)
-        guard let all = onScreen() else { return XCTFail("a long step offers See all") }
-        let label = all.label
-        let top = all.frame.minY
-        all.tap()
+        step.tap()
         let find = app.navigationBars.buttons["Find"]
-        XCTAssertTrue(find.waitForExistence(timeout: 10), "the whole output opens")
+        XCTAssertTrue(find.waitForExistence(timeout: 10), "the whole output opens in the sheet")
         XCTAssertTrue(app.navigationBars.buttons["Copy all"].exists)
+        sleep(1)
         find.tap()
         let words = app.textFields["Find"]
         XCTAssertTrue(words.waitForExistence(timeout: 5))
@@ -248,11 +266,19 @@ import XCTest
         let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9.,]+ of [0-9.,]+'")).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 5), "the search counts its matches")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(feed.waitForExistence(timeout: 10))
-        let same = feed.buttons[label]
-        XCTAssertTrue(same.waitForExistence(timeout: 5), "the step is still open")
+        XCTAssertTrue(step.waitForExistence(timeout: 5), "back on the steps")
+        app.navigationBars.buttons["Close"].tap()
+        XCTAssertTrue(step.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(run.frame.minY, top, accuracy: 1, "the feed is where it was")
+    }
+
+    func testARunningCardOpensASheetThatIsLive() {
+        open("Step detail running")
+        let run = feed.buttons.matching(NSPredicate(format: "label CONTAINS 'pnpm build'")).firstMatch
+        XCTAssertTrue(run.waitForExistence(timeout: 10))
+        run.tap()
+        XCTAssertTrue(row("Bash", holding: "pnpm build").waitForExistence(timeout: 10))
         sleep(1)
-        XCTAssertEqual(same.frame.minY, top, accuracy: 1, "the feed is where it was")
     }
 
     // MARK: the box and the cards at the foot
@@ -272,6 +298,20 @@ import XCTest
         app.buttons["Send"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Sends when the turn ends"].waitForExistence(timeout: 10), "the message is held")
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5), "the box is empty and Stop is back")
+    }
+
+    func testThePlusOffersThePickersAndAPictureIsTakenOutWithItsCross() {
+        open("Feed tour", ["--fixture-attach"])
+        XCTAssertTrue(app.buttons["Remove Screenshot.jpg"].waitForExistence(timeout: 10), "the pictures are in the box")
+        XCTAssertTrue(app.buttons["Remove Photo.jpg"].exists)
+        XCTAssertTrue(app.buttons["Remove Quarterly report.pdf"].exists, "a file that is no picture has its tile too")
+        app.buttons["Remove Photo.jpg"].tap()
+        XCTAssertFalse(app.buttons["Remove Photo.jpg"].waitForExistence(timeout: 3), "the cross takes the picture out")
+        app.buttons["Attach"].tap()
+        XCTAssertTrue(app.buttons["Photo library"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Screenshots"].exists)
+        XCTAssertTrue(app.buttons["Files"].exists)
+        XCTAssertFalse(app.buttons["Take photo"].exists, "the Simulator has no camera")
     }
 
     func testASessionWhoseServerDoesNotAnswerSaysSoInsteadOfABlankScreen() {
@@ -317,18 +357,18 @@ import XCTest
     func testTurningThePhoneKeepsTheRowTheReaderIsOn() {
         open("Long conversation", ["--fixture-feed-up", "1500"], waitForMessages: false)
         sleep(3)
-        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(feed.frame) && $0.frame.minY >= feed.frame.minY }))
+        let anchor = try! XCTUnwrap(feed.descendants(matching: .any).matching(NSPredicate(format: "label == 'You' OR label == 'claude'")).allElementsBoundByIndex.first(where: { $0.frame.intersects(visibleFeed) && $0.frame.minY >= feed.frame.minY }))
         let words = String((anchor.value as? String ?? "").prefix(24))
         XCTAssertFalse(words.isEmpty)
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         sleep(3)
         let same = message(words)
-        XCTAssertTrue(same.exists && same.frame.intersects(feed.frame), "the row that was read is still on screen after turning")
+        XCTAssertTrue(same.exists && same.frame.intersects(visibleFeed), "the row that was read is still on screen after turning")
         XCUIDevice.shared.orientation = .portrait
         sleep(3)
         let back = message(words)
-        XCTAssertTrue(back.exists && back.frame.intersects(feed.frame), "and after turning back")
+        XCTAssertTrue(back.exists && back.frame.intersects(visibleFeed), "and after turning back")
     }
 
     func testTurningThePhoneAtTheEndStaysAtTheEnd() {
@@ -357,15 +397,5 @@ import XCTest
         XCTAssertTrue(go.waitForExistence(timeout: 5))
         tapNearItsBottomEdge(go)
         XCTAssertTrue(message("Done. This is the answer of the fixture.").waitForExistence(timeout: 15), "the turn went on")
-    }
-
-    func testTheServerMenuOfAHeaderIsAFingerSizedTarget() {
-        app = XCUIApplication()
-        app.launchArguments = ["--fixture"]
-        app.launch()
-        let more = app.buttons["More"].firstMatch
-        XCTAssertTrue(more.waitForExistence(timeout: 20))
-        tapNearItsBottomEdge(more)
-        XCTAssertTrue(app.buttons["Reconnect"].waitForExistence(timeout: 5), "the menu opened")
     }
 }

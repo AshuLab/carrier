@@ -37,6 +37,8 @@ final class HostAddress: Sendable {
     /// The id the host's server says in `hostInfo` (the one of its `GET /info`), read when it connects and again on the slow safety read while it is nil; This Mac's too. Nil while it is not said:
     /// a host whose `carrier server` never ran has none, and nil is never equal to anything (`sameServerHosts`).
     public private(set) var serverId: String?
+    /// The host's computer name, from the same `hostInfo`; nil while it has not said it.
+    public private(set) var computerName: String?
     /// How many times the host was given a new address or token: what was read before a change is not this host's list at its new address.
     public private(set) var addressEpoch = 0
     /// What the host says it offers: its chat agents and its accounts with the name and look each has (docs/adr/server/0079). Asked when the host connects, when it says they changed and on a slow safety read;
@@ -173,6 +175,7 @@ final class HostAddress: Sendable {
         reach = .reading
         sessions = nil
         serverId = nil
+        computerName = nil
         answeredAt = nil
         offers = nil
         offersReadAt = nil
@@ -220,9 +223,10 @@ final class HostAddress: Sendable {
         asking?.cancel()
         let (target, client) = (address.current, client)
         asking = Task { [weak self] in
-            let said = try? await client.hostInfo().serverId
+            let said = try? await client.hostInfo()
             guard let self, Task.isCancelled == false, target == address.current else { return }
-            if serverId != said { serverId = said }
+            if serverId != said?.serverId { serverId = said?.serverId }
+            if let name = said?.hostname, name.isEmpty == false, computerName != name { computerName = name }
         }
     }
 }

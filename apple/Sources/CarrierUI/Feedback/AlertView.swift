@@ -233,7 +233,7 @@ private struct AlertFace: ViewModifier {
     let variant: AlertVariant
     let surface: AlertSurface
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Tokens.Radius.card) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: surface == .glass ? WorkCard.radius : Tokens.Radius.card) }
     private var tint: Color { variant == .neutral ? .clear : variant.color.opacity(0.12) }
     private var edge: Color { variant == .neutral ? Color.primary.opacity(0.08) : variant.color.opacity(0.16) }
 

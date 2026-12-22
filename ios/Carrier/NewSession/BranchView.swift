@@ -18,7 +18,7 @@ struct BranchView: View {
 
     var body: some View {
         let picker = model.picker(query: query)
-        List {
+        ThemedList {
             if model.offersWorktree { Section { whereItWorks }.listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
             if model.worktree { Section { nameField } header: { Text(Copy.phoneNewSessionNameLabel()).sectionTitle() } footer: { nameProblem } }
             Section {

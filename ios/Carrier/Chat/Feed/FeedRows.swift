@@ -49,9 +49,9 @@ struct FeedItemView: View {
         case .agent(_, _, true):
             StreamingAnswer(streamed: model.streamed)
         case .agent(let id, let text, false):
-            AgentMessage(id: id, text: text, time: item.time, summary: item.summary, who: ProviderIdentityStore.shared.shortName(of: item.agent, host: host))
+            AgentMessage(id: id, text: text, time: item.time, summary: item.summary, agent: item.agent, host: host)
         case .turnEnd(_, let summary):
-            Text(summary.text()).scaledFont(13).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            TurnEndLine(summary: summary, agent: item.agent, host: host)
         case .tools(let id, let group):
             RunRow(id: id, group: group, work: item.work, model: model)
         case .handedOver(let id, let reach):
@@ -73,11 +73,12 @@ struct FeedItemView: View {
         case .switched(_, let switched), .switching(_, let switched):
             AgentSwitchDivider(switched: switched, host: host, working: { if case .switching = row { true } else { false } }())
         case .cleared(_, let freed):
-            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host)))
+            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 })
         case .compacted(_, let cut):
             ContextCutDivider(
-                glyph: cut.error == nil ? .arrowsMinimize : .warning, title: cut.title(), notes: [cut.sizes(), cut.saved].compactMap { $0 },
-                detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host)), tint: cut.error == nil ? nil : .red)
+                glyph: cut.error == nil ? .arrowsMinimize : .warning, title: cut.title(), notes: [cut.saved].compactMap { $0 },
+                // the phone says the sizes under the capsule; the paragraph only when the compaction failed, since it holds why
+                detail: cut.error == nil ? cut.sizes(auto: false) : cut.detail(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host)), tint: cut.error == nil ? nil : .red)
         case .error(let id, let text):
             ContextCutDivider(
                 glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: item.agent, host: host), error: text).title, tint: .red,
@@ -90,11 +91,12 @@ struct FeedItemView: View {
 }
 
 /// What the person wrote: a bubble on the right with the quote it replies to, the names of what was attached, its texts and its code in the order they were written. A long press offers Copy.
-private struct UserMessage: View {
+struct UserMessage: View {
     let id: String
     let text: String
     let time: Int?
     @Environment(\.pieceTheme) private var theme
+    @AppStorage(Preference.chatLineSpacing) private var spacing
 
     var body: some View {
         // the files that came with it are chips over the bubble, and the bubble is what the person wrote
@@ -127,7 +129,7 @@ private struct UserMessage: View {
         case .typed(let words):
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 if index == 0, let quote { QuoteInset(text: quote) }
-                Text(words).scaledFont(16)
+                Text(words).scaledFont(16).lineSpacing(spacing.extraOverNormal(forSize: 16))
             }
             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s10).background(bubble)
         case .pasted(let pasted):
@@ -171,7 +173,7 @@ private struct AttachedNames: View {
                 Label { Text((path as NSString).lastPathComponent).lineLimit(1) } icon: { Glyph(.fileText, size: 12) }
                     .scaledFont(13).foregroundStyle(.secondary)
                     .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s6)
-                    .background(Capsule().fill(Color(.secondarySystemBackground)))
+                    .background(Capsule().fill(Color.themeRaised))
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -211,7 +213,7 @@ private struct PastedText: View {
                     .frame(maxHeight: 220)
             }
         }
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color.themeRaised))
     }
 }
 
@@ -221,15 +223,17 @@ private struct AgentMessage: View {
     let text: String
     let time: Int?
     let summary: TurnSummary?
-    let who: String
+    let agent: String
+    let host: String
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
         // one element cannot open the links in its words: each is an action of it
         let links = voiceOver ? messageLinks(in: text) : []
+        let who = ProviderIdentityStore.shared.shortName(of: agent, host: host)
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             PhoneMarkdownView(text: text, key: id)
-            MessageFooter(text: text, time: time, summary: summary)
+            AnswerFooter(text: text, time: time, summary: summary, agent: agent, host: host)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // one element: who wrote it, then the words (what is selectable and what the footer offers stay for those who see the screen)
@@ -252,35 +256,36 @@ private struct StreamingAnswer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             PhoneMarkdownView(text: streamed.text, key: "streaming", ended: false)
-            Text("\u{258D}").foregroundStyle(.secondary).frame(height: MessageFooter.height, alignment: .leading)
+            Text("\u{258D}").foregroundStyle(.secondary).frame(height: 24, alignment: .leading).padding(.vertical, footerAir)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// Under an answer: Copy (as it was written, or as plain text from its menu), the time and the turn's summary.
-private struct MessageFooter: View {
-    static let height: CGFloat = 44
+/// The room above and below the line under a message: on the Mac a pointer says where the line is, on a phone it would read as part of the text above and of the message below.
+private let footerAir = Tokens.Space.s8
+
+/// Under an answer: the Mac's line (`MessageFooter`), always in view because a phone has no pointer: Copy (as it was written, or as plain text from its menu), the time and what the turn says of itself.
+private struct AnswerFooter: View {
     let text: String
     let time: Int?
     let summary: TurnSummary?
+    let agent: String
+    let host: String
     @State private var copied = false
+    @AppStorage(Preference.chatFooterTime) private var showsTime
+    @AppStorage(Preference.chatFooterNumbers) private var numbers
+    @AppStorage(Preference.chatFooterDuration) private var duration
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            Menu {
-                Button(Copy.chatCopyAsMarkdown()) { copy(text) }
-                Button(Copy.chatCopyAsPlainText()) { copy(plainText(of: text)) }
-            } label: {
-                Glyph(copied ? .check : .copy, size: 15).foregroundStyle(copied ? Color.green : Color.secondary).frame(width: 44, height: Self.height)
-            } primaryAction: { copy(text) }
-                .accessibilityLabel(Copy.chatCopyMessage())
+        MessageFooter(
+            parts: showsTime ? [.buttons, .time, .details] : [.buttons, .details], copied: copied, facts: summary.map { $0.footer ?? MessageFooterFacts($0) },
+            numbers: numbers, showsDuration: duration, agent: agent, host: host,
+            actions: MessageFooterActions(copy: { copy(text) }, copyPlain: { copy(plainText(of: text)) })
+        ) {
             if let time { Text(Date(ms: time), format: .dateTime.hour().minute()).scaledFont(12).monospacedDigit().foregroundStyle(.secondary) }
-            if let summary { Text(summary.text()).scaledFont(12).foregroundStyle(.secondary) }
-            Spacer(minLength: Tokens.Space.none)
         }
-        .frame(minHeight: Self.height)
-        .padding(.leading, -Tokens.Space.s14)
+        .padding(.vertical, footerAir)
     }
 
     private func copy(_ words: String) {
@@ -293,6 +298,20 @@ private struct MessageFooter: View {
     }
 }
 
+/// What a turn leaves when it has no answer to hang its line from: the same line, its details alone.
+private struct TurnEndLine: View {
+    let summary: TurnSummary
+    let agent: String
+    let host: String
+    @AppStorage(Preference.chatFooterNumbers) private var numbers
+    @AppStorage(Preference.chatFooterDuration) private var duration
+
+    var body: some View {
+        MessageFooter(parts: .line, facts: summary.footer ?? MessageFooterFacts(summary), numbers: numbers, showsDuration: duration, agent: agent, host: host)
+            .padding(.vertical, footerAir)
+    }
+}
+
 /// A run of the agent's steps: the Mac's card, with what is open in it kept in `FeedOpened`, outside the cell (cells are reused). It is its own view so that opening a step evaluates the runs and no other row.
 private struct RunRow: View {
     let id: String
@@ -300,6 +319,7 @@ private struct RunRow: View {
     let work: WorkState?
     let model: ConversationModel
     @Environment(\.feedOpened) private var opened
+    @AppStorage(Preference.chatShowReasoning) private var showsReasoning
 
     var body: some View {
         // a run that works carries no steps: they are read here, from the model, so a step does not draw the cell again (and measure it, when the card's height is the same)
@@ -312,7 +332,7 @@ private struct RunRow: View {
     }
 
     private var currentGroup: ToolGroup {
-        for case .tools(let rowId, let group) in model.rows where rowId == id { return group }
+        for case .tools(let rowId, let group) in model.rows where rowId == id { return group.showing(reasoning: showsReasoning) }
         return group
     }
 }

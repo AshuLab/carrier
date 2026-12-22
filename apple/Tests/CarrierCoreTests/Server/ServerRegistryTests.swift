@@ -110,7 +110,7 @@ func anAddressTheNetworkEncryptsOrWssIsAccepted(typed: String, expected: String)
 @Test func aServerWithNoNameIsCalledByItsHostAndTakesTheIconItWasGiven() throws {
     let registry = registry()
     let plain = try registry.add(name: "  ", address: "Mac-Casa.tail1234.ts.net", token: "t")
-    #expect(plain.name == "mac-casa.tail1234.ts.net" && plain.icon == .carrier)
+    #expect(plain.name == "mac-casa" && plain.icon == .carrier)
     let iconed = try registry.add(name: "Nube", address: "100.64.0.2", token: "t", icon: .cloud)
     #expect(iconed.name == "Nube" && iconed.icon == .cloud)
 }
@@ -149,7 +149,7 @@ func anAddressTheNetworkEncryptsOrWssIsAccepted(typed: String, expected: String)
     #expect(throws: ServerProblem.nameTooLong) { try first.setName(String(repeating: "x", count: 101), for: record) }
     #expect(remote(first)?.name == "Estudio")
     try first.setName(" ", for: record)
-    #expect(remote(first)?.name == "studio.tail1234.ts.net")
+    #expect(remote(first)?.name == "studio")
     try first.setName("Casa 2", for: record)
     // nothing else of the server moved, the token included, and a restart keeps it
     let second = registry(file: file, tokens: tokens)

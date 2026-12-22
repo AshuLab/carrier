@@ -259,7 +259,7 @@ public struct FoldCard<Content: View>: View {
 
     private var glow: some View {
         let state = live ?? last
-        return GlowEdge(color: state.erred ? .red : state.waiting ? Color(Tokens.Attention.approval) : .thought, waiting: state.waiting, moves: reduceMotion == false)
+        return GlowEdge(color: state.erred ? .red : state.waiting ? Color(Tokens.Attention.approval) : .thought, waiting: state.waiting, moves: reduceMotion == false, cornerRadius: WorkCard.radius)
             .opacity(live != nil ? 1 : 0).allowsHitTesting(false)
     }
 

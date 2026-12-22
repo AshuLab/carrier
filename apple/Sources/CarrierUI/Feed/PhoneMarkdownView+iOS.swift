@@ -41,6 +41,7 @@ public struct PhoneMarkdownView: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicType
+    @AppStorage(Preference.chatLineSpacing) private var spacing
 
     public init(text: String, key: String, dim: Bool = false, ended: Bool = true) {
         (self.text, self.key, self.dim, self.ended) = (text, key, dim, ended)
@@ -48,7 +49,7 @@ public struct PhoneMarkdownView: View {
 
     /// Makes the segments of messages about to come on screen, off the main thread, and measures their text at `width` between frames, so drawing one finds it done. What `PhoneMarkdownMemory` holds is what the view asks for, so a message made here is not made again.
     @MainActor public static func prefetch(_ texts: [String], width: CGFloat, dark: Bool) {
-        let style = PhoneMarkdownStyle(size: points, accent: AppTheme.shared.surfaces.accent ?? PieceTheme.systemAccent(dark ? .dark : .light), dark: dark)
+        let style = PhoneMarkdownStyle(size: points, accent: AppTheme.shared.surfaces.accent ?? PieceTheme.systemAccent(dark ? .dark : .light), dark: dark, spacing: AppPreferences().chatLineSpacing)
         Task.detached(priority: .utility) {
             for text in texts {
                 let segments = PhoneMarkdownMemory.shared.segments(of: text, ended: true, style: style)
@@ -67,7 +68,7 @@ public struct PhoneMarkdownView: View {
 
     public var body: some View {
         let _ = dynamicType
-        let style = PhoneMarkdownStyle(size: Self.points, accent: theme.accentRGBA(scheme == .dark ? .dark : .light), dark: scheme == .dark, dim: dim)
+        let style = PhoneMarkdownStyle(size: Self.points, accent: theme.accentRGBA(scheme == .dark ? .dark : .light), dark: scheme == .dark, dim: dim, spacing: spacing)
         PhoneSegmentsView(segments: PhoneMarkdownMemory.shared.segments(of: text, ended: ended, style: style), style: style, key: key)
     }
 }

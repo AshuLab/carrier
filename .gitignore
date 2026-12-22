@@ -29,6 +29,7 @@ dist-aot/
 macos/.build/
 apple/.build/
 ios/.build/
+ios/.build-ui/
 xcuserdata/
 DerivedData/
 macos/Carrier.app/

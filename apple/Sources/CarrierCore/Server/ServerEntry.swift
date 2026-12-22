@@ -21,7 +21,7 @@ public enum ServerEntryResult: Equatable, Sendable {
     case notKept
 }
 
-/// The server entry of the iPhone's onboarding and Servers view: from an address the person typed or a server code's link they scanned (and a token, when one was asked), it looks at the server's `/info`
+/// The server entry of the iPhone's onboarding and Remote Hosts view: from an address the person typed or a server code's link they scanned (and a token, when one was asked), it looks at the server's `/info`
 /// and decides, over the registry, whether to add it, update the one the app already has, or what to ask or say. The check is a parameter so a test can bring its own server; the app's is `checkServer`.
 public struct ServerEntry: Sendable {
     private let registry: ServerRegistry

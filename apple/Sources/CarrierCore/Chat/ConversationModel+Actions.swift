@@ -282,6 +282,8 @@ extension ConversationModel {
         do {
             try await owner().stopTask(sessionId, task: taskId)
             clearRefusal()
+            // like the other actions: the row reads as stopped now, not when the host's push or the next round gets here
+            await poll()
         } catch {
             refusedText = nil
             refusal = report(error, "stop the task")
@@ -297,6 +299,7 @@ extension ConversationModel {
                 _ = report(error, "stop the subagent")
             }
         }
+        await poll()
     }
 
     /// The Stop of the processes card's line: each process through `stopTask`, one at a time, and never `interrupt`, which with no turn running would stop

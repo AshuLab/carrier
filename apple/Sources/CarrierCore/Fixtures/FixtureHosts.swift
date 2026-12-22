@@ -30,8 +30,34 @@ public final class FixtureHosts: @unchecked Sendable {
                 guard let name = host["name"] as? String else { return nil }
                 let given = empty ? [] : host["sessions"] as? [[String: Any]] ?? []
                 let sessions = (given + (host["access"] as? String == "down" || empty ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String, host["access"] as? String, host)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], Self.relativeUsage(host["usage"] as? [String: Any] ?? [:], nowMs: now), host["serverId"] as? String, host["access"] as? String, host)
             }
+        }
+
+        /// A host's `usage` of `hosts.json` with its times as of now, so a reset is ahead and the last day is today: a window's `resetsIn` (milliseconds from now) and a day's `daysAgo`.
+        private static func relativeUsage(_ usage: [String: Any], nowMs: Int) -> [String: Any] {
+            var usage = usage
+            let day = DateFormatter()
+            (day.locale, day.dateFormat) = (Locale(identifier: "en_US_POSIX"), "yyyy-MM-dd")
+            if let quotas = usage["quotas"] as? [[String: Any]] {
+                usage["quotas"] = quotas.map { quota in
+                    var quota = quota
+                    quota["windows"] = (quota["windows"] as? [[String: Any]])?.map { window in
+                        var window = window
+                        if let ms = window.removeValue(forKey: "resetsIn") as? Int { window["resetsAt"] = nowMs + ms }
+                        return window
+                    } ?? []
+                    return quota
+                }
+            }
+            if let daily = usage["daily"] as? [[String: Any]] {
+                usage["daily"] = daily.map { entry in
+                    var entry = entry
+                    if let ago = entry.removeValue(forKey: "daysAgo") as? Int { entry["date"] = day.string(from: Date(timeIntervalSince1970: Double(nowMs) / 1000 - Double(ago) * 86_400)) }
+                    return entry
+                }
+            }
+            return usage
         }
 
         /// `count` sessions of a host, in a dozen projects, with a mix of states, agents, branches, pins, unread ones and archived ones, each with an id and a time of its own.
@@ -132,6 +158,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let helloDelay: TimeInterval
     /// What the host's entry of `hosts.json` says of its projects and folders (`projects`, `workspaces`), which a new session reads (FixtureHosts+NewSession.swift).
     private let book: [String: Any]
+    private let projectPages: FixtureProjectPages
     private let name: String
     /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
     private let serverId: String?
@@ -187,6 +214,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 3) throws {
         self.sessions = sessions
         self.book = book
+        projectPages = FixtureProjectPages(book: book)
         self.name = name
         self.serverId = serverId
         self.usage = ["summary": ["tokens": [String: Int](), "costUsd": 0, "turns": 0] as [String: Any]].merging(usage) { $1 }
@@ -327,9 +355,11 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
                 case "agents", "agentOptions", "listProjects", "workspace", "fetch", "suggestName", "checkName":
                     say(connection, newSessionReply(command, id: id, request: request))
+                case _ where FixtureProjectPages.commands.contains(command):
+                    say(connection, projectPages.reply(command, id: id, request: request) ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
                 case "open":
                     openSession(connection, id: id, plan: request["plan"] as? [String: Any])
-                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation":
+                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask":
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)

@@ -2,10 +2,9 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The app's icon as the welcome and the last step draw it: the mark, white, on a dark tile; with `badge`, the green check at its corner.
+/// The app's icon as the lock draws it: the mark, white, on a dark tile.
 struct OnboardingIcon: View {
     let side: CGFloat
-    var badge = false
 
     var body: some View {
         RoundedRectangle(cornerRadius: side * 0.235, style: .continuous)
@@ -14,31 +13,52 @@ struct OnboardingIcon: View {
             .overlay { BrandMark().foregroundStyle(.white).padding(side * 0.2) }
             .overlay(RoundedRectangle(cornerRadius: side * 0.235, style: .continuous).strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.25), radius: side * 0.12, y: side * 0.08)
-            .overlay(alignment: .bottomTrailing) {
-                if badge {
-                    Circle().fill(Color.green).frame(width: side * 0.44, height: side * 0.44)
-                        .overlay { Glyph(.check, size: side * 0.24, bold: true).foregroundStyle(.white) }
-                        .background(Circle().fill(Color(.systemBackground)).padding(-3))
-                        .offset(x: side * 0.12, y: side * 0.08)
-                }
-            }
             .accessibilityHidden(true)
     }
 }
 
-/// A step's title and the line under it.
+/// A screen's title and the line under it: 28 bold and 17, 8 apart.
 struct OnboardingHeading: View {
     let title: String
     let lead: String
-    var large = false
 
     var body: some View {
         VStack(spacing: Tokens.Space.s8) {
-            Text(title).scaledFont(large ? 30 : 25, weight: .bold).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-            Text(lead).scaledFont(16).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(title).scaledFont(28, weight: .bold).accessibilityAddTraits(.isHeader)
+            Text(lead).scaledFont(17).foregroundStyle(.secondary)
         }
+        .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    /// The solid box of a card, a row or a field.
+    func onboardingCard() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.primary.opacity(0.08)))
+    }
+
+    /// What a screen holds, in its column: 24 at the sides, and no wider than a phone on a bigger screen.
+    func onboardingColumn() -> some View {
+        padding(.horizontal, Tokens.Space.s24).frame(maxWidth: 520).frame(maxWidth: .infinity)
+    }
+
+    /// Comes up into place as its screen appears, the `order`th after `delay`; still with Reduce Motion.
+    func rise(_ order: Int, after delay: Double = 0) -> some View { modifier(Rise(delay: delay + Double(order) * 0.08)) }
+}
+
+private struct Rise: ViewModifier {
+    let delay: Double
+    @State private var up = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(up || reduceMotion ? 1 : 0)
+            .offset(y: up || reduceMotion ? 0 : 14)
+            .onAppear { withAnimation(.easeOut(duration: 0.6).delay(delay)) { up = true } }
     }
 }
 
@@ -54,72 +74,86 @@ struct OnboardingTile<Content: View>: View {
     }
 }
 
-/// A command the person runs elsewhere, in the code font, with a Copy button at its end.
-struct CommandChip: View {
+/// Copy of a command the person runs elsewhere: the glyph turns into a tick for two seconds.
+struct CopyButton: View {
     let command: String
+    var size = CGSize(width: 44, height: 44)
     @State private var copied = false
 
     var body: some View {
+        Button {
+            UIPasteboard.general.string = command
+            copied = true
+        } label: {
+            Glyph(copied ? .check : .copy, size: 18).frame(width: size.width, height: size.height).contentShape(.rect)
+        }
+        .accessibilityLabel(copied ? Copy.phoneCommandCopied() : Copy.onboardingCopy())
+        .accessibilityValue(command)
+        .sensoryFeedback(.success, trigger: copied)
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            copied = false
+        }
+    }
+}
+
+/// A command the person runs elsewhere, in the code font, with a Copy button at its end.
+struct CommandChip: View {
+    let command: String
+
+    var body: some View {
         HStack(spacing: Tokens.Space.s8) {
-            Text(command).codeFont(12.5).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
-            Button {
-                UIPasteboard.general.string = command
-                copied = true
-            } label: {
-                Glyph(copied ? .check : .copy, size: 14).frame(width: 34, height: 30)
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.roundedRectangle(radius: 9))
-            .accessibilityLabel(copied ? Copy.phoneCommandCopied() : Copy.onboardingCopy())
-            .sensoryFeedback(.success, trigger: copied)
-            .task(id: copied) {
-                guard copied else { return }
-                try? await Task.sleep(for: .seconds(2))
-                copied = false
-            }
+            Text(command).codeFont(13).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+            CopyButton(command: command, size: CGSize(width: 34, height: 30))
+                .buttonStyle(.glass)
+                .buttonBorderShape(.roundedRectangle(radius: 9))
         }
         .padding(.leading, Tokens.Space.s12).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.07)))
     }
 }
 
-/// The bar at the bottom of a step: Back (a round glass button, none on the first step) and the one main button, over the dots that say where the person is.
-struct OnboardingBar: View {
-    let position: Int
-    let count: Int
-    var back: (() -> Void)?
+/// The foot of every screen: the main button, always at the same height, the second action under it, and the dots that say where the person is (none without a `position`).
+struct OnboardingFoot<Secondary: View>: View {
+    let position: Int?
     let title: String
-    var icon: AppIcon?
+    var symbol: String?
     var busy = false
     var enabled = true
-    let next: () -> Void
+    let action: () -> Void
+    @ViewBuilder let secondary: Secondary
 
     var body: some View {
-        VStack(spacing: Tokens.Space.s16) {
-            HStack(spacing: Tokens.Space.s12) {
-                if let back {
-                    Button(action: back) { Glyph(.arrowLeft, size: 18, bold: true).frame(width: 30, height: 30) }
-                        .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
-                        .accessibilityLabel(Copy.onboardingBack())
+        VStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: Tokens.Space.s8) {
+                    if busy { ProgressView().controlSize(.small) } else if let symbol { Image(systemName: symbol) }
+                    Text(title).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                Button(action: next) {
-                    HStack(spacing: Tokens.Space.s8) {
-                        if busy { ProgressView().controlSize(.small) }
-                        Text(title).scaledFont(17, weight: .semibold).lineLimit(1).minimumScaleFactor(0.8)
-                        if icon != nil, busy == false, let icon { Glyph(icon, size: 14, bold: true) }
-                    }
-                    .frame(maxWidth: back == nil ? 280 : .infinity, minHeight: 30)
-                }
-                .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
-                .disabled(enabled == false || busy)
+                .scaledFont(17, weight: .semibold)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 420)
-            OnboardingDots(position: position, count: count)
+            .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
+            .disabled(enabled == false || busy)
+            ZStack { secondary.scaledFont(15, weight: .semibold) }.frame(maxWidth: .infinity, minHeight: 44)
+            if let position { OnboardingDots(position: position, count: 3) }
         }
-        .padding(.horizontal, Tokens.Space.s24).padding(.top, Tokens.Space.s16).padding(.bottom, Tokens.Space.s12)
+        .frame(maxWidth: 420)
+        .padding(.horizontal, Tokens.Space.s24).padding(.top, Tokens.Space.s16).padding(.bottom, Tokens.Space.s4)
         .frame(maxWidth: .infinity)
-        // what scrolls under the bar fades out instead of showing through between the buttons
-        .background(LinearGradient(stops: [.init(color: Color(.systemBackground).opacity(0), location: 0), .init(color: Color(.systemBackground), location: 0.3)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        // what scrolls under the foot, at large text sizes, fades out instead of showing through between the buttons
+        .background(LinearGradient(stops: [.init(color: Color.themeWindow.opacity(0), location: 0), .init(color: Color.themeWindow, location: 0.15)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+    }
+}
+
+/// A link under the main button, with a finger's height.
+struct OnboardingLink: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Text(title).frame(minHeight: 44).contentShape(.rect) }
     }
 }
 
@@ -132,7 +166,7 @@ private struct OnboardingDots: View {
     var body: some View {
         HStack(spacing: Tokens.Space.s6) {
             ForEach(1...count, id: \.self) { index in
-                Capsule().fill(index == position ? theme.accent : Color.primary.opacity(0.18)).frame(width: index == position ? 18 : 6, height: 6)
+                Capsule().fill(index == position ? theme.accent : Color.primary.opacity(0.2)).frame(width: index == position ? 22 : 6, height: 6)
             }
         }
         .smoothly(value: position)
@@ -141,7 +175,7 @@ private struct OnboardingDots: View {
     }
 }
 
-/// A state the step is in that is not the happy one: a tile with its glyph, a title, a line, and what the state needs under it (a field, a command).
+/// A state the address form is in that is not the happy one: a tile with its glyph, a title, a line, and what the state needs under it (a field, a command).
 struct OnboardingProblem<Extra: View>: View {
     let icon: AppIcon
     var tint: Color = .orange
@@ -154,15 +188,31 @@ struct OnboardingProblem<Extra: View>: View {
             HStack(alignment: .top, spacing: Tokens.Space.s12) {
                 OnboardingTile { Glyph(icon, size: 18).foregroundStyle(tint) }
                 VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                    Text(title).scaledFont(16, weight: .semibold).accessibilityAddTraits(.isHeader)
-                    Text(line).scaledFont(14).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(title).scaledFont(15, weight: .semibold).accessibilityAddTraits(.isHeader)
+                    Text(line).scaledFont(13).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             extra
         }
-        .padding(Tokens.Space.s14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.06)))
+        .padding(Tokens.Space.s16)
+        .onboardingCard()
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// A state in a word or two: a dot and the words, tinted. Tailscale on the connect step, the host's name once connected.
+struct OnboardingPill: View {
+    let text: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            Circle().frame(width: 7, height: 7).accessibilityHidden(true)
+            Text(text).scaledFont(13, weight: .semibold)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
+        .background(Capsule().fill(color.opacity(0.16)))
+        .accessibilityElement(children: .combine)
     }
 }

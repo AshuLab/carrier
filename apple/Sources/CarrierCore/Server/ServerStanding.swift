@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the Servers view says of a server: its connection's reach, and what a look at its `/info` found (a protocol the app does not speak is the one thing the connection cannot tell).
+/// What the Remote Hosts view says of a server: its connection's reach, and what a look at its `/info` found (a protocol the app does not speak is the one thing the connection cannot tell).
 public enum ServerStanding: Equatable, Sendable {
     case checking
     /// It answered; `version` is Carrier's on the server, when it said.
@@ -63,7 +63,7 @@ public enum ServerStanding: Equatable, Sendable {
     }
 }
 
-/// A look at the server `record` is, with the token the Keychain keeps for it: what the Servers view and a server's page read its protocol and Carrier version from.
+/// A look at the server `record` is, with the token the Keychain keeps for it: what the Remote Hosts view and a server's page read its protocol and Carrier version from.
 public func checkServer(_ record: ServerRecord, registry: ServerRegistry = .shared) async -> ServerCheck {
     guard case .webSocket(_, let token) = registry.address(of: record, for: .sessions) else { return .noAnswer }
     return await checkServer(record.url, token: token)

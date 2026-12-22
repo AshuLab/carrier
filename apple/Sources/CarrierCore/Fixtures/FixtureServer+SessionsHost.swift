@@ -308,7 +308,6 @@ extension FixtureServer {
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
         case "interrupt":
             guard let session = request?["sessionId"] as? String else { break }
-            // with no turn running it stops what the session waits for in the background, unless asked to keep it
             if request?["keepBackground"] as? Bool != true { locked { if let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) { chatSessions[at]["background"] = [] as [[String: Any]] } } }
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
         case "regenerateTitle":

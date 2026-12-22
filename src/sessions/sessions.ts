@@ -2773,7 +2773,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return {};
     },
 
-    /** Ends the turn that is running, if any, and leaves the session idle for the next message. With no turn running it stops what the agent waits for in the background, unless `keepBackground`, or changes nothing. */
     async interrupt({ sessionId, keepBackground }: { sessionId: string; keepBackground?: boolean }) {
       notSwitching(sessionId);
       row(sessionId);

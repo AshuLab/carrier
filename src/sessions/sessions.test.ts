@@ -818,7 +818,6 @@ test('a task can be stopped by itself: only the one named, refused in words when
   expect(one.conversation.stopped).toEqual(['b']);
   // one that is not there, or that the agent already finished
   await expect(s.sessions.stopTask({ sessionId: one.id, taskId: 'nope' })).rejects.toThrow('That task is not running');
-  // an interrupt that keeps the background work, with the turn already over, stops none of it
   await s.sessions.interrupt({ sessionId: one.id, keepBackground: true });
   expect(one.conversation.stopped).toEqual(['b']);
   // the whole of them is still what an interrupt with no turn running does

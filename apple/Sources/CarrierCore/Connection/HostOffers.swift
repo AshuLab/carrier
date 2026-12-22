@@ -7,7 +7,6 @@ public struct HostOffers: Equatable {
     public var rev: String
     /// Whether the host has scratch sessions (docs/adr/sessions/0105): a client shows the ways in, and sends a plan of the `scratch` kind, only for a host that says so. A host before them says nothing, which is none.
     public var scratch: Bool
-    /// Whether the host's `interrupt` takes `keepBackground`; an older host refuses the field.
     public var keepsBackground: Bool
     public var agents: [ChatAgent]
     /// The accounts of the host's `providers.json`, by account name.

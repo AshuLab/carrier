@@ -24,6 +24,7 @@ The preview and Show in Finder are the Mac's, given as `open:`.
 
 - Uploading: a spinner over the tile and "Uploading · 40%" under the name.
 - Failed: red, with the reason; retry shows when the original is still there to read.
+  A picture dropped as data is written to a temporary file, which is removed once it has gone up and stays after a failure, so it can be sent again (the system clears it later).
 - Warning (Carrier's own file): orange.
 - The × shows under the pointer or with the keyboard on it, and always on a problem.
 - A file with nothing to say under its name (sent to another host, whose disk is not read) is the name alone.

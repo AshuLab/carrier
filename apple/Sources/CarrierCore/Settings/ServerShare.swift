@@ -25,12 +25,13 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
         public var address: String? { state == "Running" ? ips?.first : nil }
     }
 
-    /// The login job of `carrier server install`: its file is there, and launchd has it loaded.
+    /// The login job of `carrier server install`: its file is there, launchd has it loaded, and what it runs is gone (`stale`; nil from a `carrier` that does not say).
     public struct Startup: Decodable, Equatable, Sendable {
         public let installed: Bool
         public let loaded: Bool
+        public let stale: Bool?
 
-        public init(installed: Bool, loaded: Bool = false) { (self.installed, self.loaded) = (installed, loaded) }
+        public init(installed: Bool, loaded: Bool = false, stale: Bool? = nil) { (self.installed, self.loaded, self.stale) = (installed, loaded, stale) }
     }
 
     /// The server code (`ServerCode`): the address a phone reaches, and the link without the token. Nil while the server does not run or listens only on this Mac, which no phone reaches.
@@ -41,6 +42,37 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
         public init(address: String, link: String) { (self.address, self.link) = (address, link) }
     }
 
+    /// A device that uses this server or used it in the last seven days (docs/adr/server/0109); times are milliseconds since 1970 and `connectedAt` is there while it is connected.
+    public struct Device: Decodable, Equatable, Identifiable, Sendable {
+        public let id: String
+        /// Its Tailscale machine name; empty for the one entry of everyone who comes through an SSH tunnel.
+        public let name: String
+        public let dnsName: String?
+        public let address: String?
+        /// The system, as Tailscale says it ("iOS", "macOS", "linux"…).
+        public let os: String?
+        /// It came in with the token and not as an own device.
+        public let token: Bool
+        public let connectedAt: Double?
+        public let lastSeenAt: Double
+
+        public init(id: String, name: String, dnsName: String? = nil, address: String? = nil, os: String? = nil, token: Bool = false, connectedAt: Double? = nil, lastSeenAt: Double) {
+            (self.id, self.name, self.dnsName, self.address, self.os, self.token, self.connectedAt, self.lastSeenAt) = (id, name, dnsName, address, os, token, connectedAt, lastSeenAt)
+        }
+
+        /// Everyone who comes through an SSH tunnel: nothing tells one from another, so it cannot be blocked.
+        public var isTunnel: Bool { id == "tunnel" }
+    }
+
+    /// A device the person keeps out.
+    public struct BlockedDevice: Decodable, Equatable, Identifiable, Sendable {
+        public let id: String
+        public let name: String
+        public let address: String?
+
+        public init(id: String, name: String, address: String? = nil) { (self.id, self.name, self.address) = (id, name, address) }
+    }
+
     public let running: Bool
     public let listen: Listen?
     public let pid: Int?
@@ -48,24 +80,38 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
     public let startedAt: Double?
     public let serverId: String?
     public let version: String?
-    public let startup: Startup?
+    public var startup: Startup?
     public let tokenFile: String
     public let tailscale: Tailscale
     public let code: Code?
+    /// Nil from a `carrier` that does not say who connects.
+    public var devices: [Device]?
+    /// Nil when its file cannot be read, or from a `carrier` that does not say it (`devices` is nil too then).
+    public var blocked: [BlockedDevice]?
 
     public init(
-        running: Bool, listen: Listen?, pid: Int? = nil, startedAt: Double? = nil, serverId: String? = nil, version: String? = nil, startup: Startup? = nil, tokenFile: String, tailscale: Tailscale, code: Code? = nil
+        running: Bool, listen: Listen?, pid: Int? = nil, startedAt: Double? = nil, serverId: String? = nil, version: String? = nil, startup: Startup? = nil, tokenFile: String, tailscale: Tailscale, code: Code? = nil, devices: [Device]? = nil, blocked: [BlockedDevice]? = nil
     ) {
-        (self.running, self.listen, self.pid, self.startedAt, self.serverId, self.version, self.startup, self.tokenFile, self.tailscale, self.code) = (running, listen, pid, startedAt, serverId, version, startup, tokenFile, tailscale, code)
+        (self.running, self.listen, self.pid, self.startedAt, self.serverId, self.version, self.startup, self.tokenFile, self.tailscale, self.code, self.devices, self.blocked) = (running, listen, pid, startedAt, serverId, version, startup, tokenFile, tailscale, code, devices, blocked)
     }
 
     /// The same, with the login job as given.
     public func with(startup: Startup) -> ServerShareStatus {
-        ServerShareStatus(running: running, listen: listen, pid: pid, startedAt: startedAt, serverId: serverId, version: version, startup: startup, tokenFile: tokenFile, tailscale: tailscale, code: code)
+        var copy = self
+        copy.startup = startup
+        return copy
     }
 }
 
 public func decodeServerShare(_ data: Data) -> ServerShareStatus? { try? JSONDecoder().decode(ServerShareStatus.self, from: data) }
+
+/// The `carrier server` arguments that write again a login job whose program is gone, such as `node …/main.js` an older app installed (ADR 0108), for the app's `carrier`, where it listens.
+/// A server that is up and not working for a person (`working`) is replaced now; one that is working is left until it is not; one that is down stays down, its job only rewritten for the next login.
+public func serverJobInstall(_ status: ServerShareStatus, working: Bool) -> [String]? {
+    guard status.startup?.installed == true, status.startup?.stale == true else { return nil }
+    guard status.running else { return ["install", "--at-login"] }
+    return working ? nil : ["install"]
+}
 
 /// Where the server listens when it is turned on: this Mac's Tailscale address when Tailscale runs (so a device on the tailnet reaches it from anywhere), else this Mac's loopback, which only an SSH tunnel reaches.
 public func serverShareListen(_ tailscale: ServerShareStatus.Tailscale, port: Int = 47770) -> String { "\(tailscale.address ?? "127.0.0.1"):\(port)" }

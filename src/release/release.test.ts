@@ -41,7 +41,6 @@ describe('release.yml', () => {
   it('publishes in the order npm, draft, tap, appcast, publish and no other', () => {
     const published = Object.entries(jobs).flatMap(([job, { steps }]) => steps.filter((step) => step.guarded).map((step) => `${job}: ${step.name}`));
     expect(published).toEqual([
-      'formula: Tap',
       'npm: Publish to npm',
       'release: Tap',
       'release: GitHub Release as a draft',
@@ -55,8 +54,14 @@ describe('release.yml', () => {
     expect(release?.needs.toSorted()).toEqual(Object.keys(jobs).filter((job) => job !== 'release').toSorted());
   });
 
-  it('holds npm back for the engine checks and the formula, and not for the app', () => {
-    expect(jobs['npm']?.needs.toSorted()).toEqual(['formula', 'pack', 'verify']);
+  it('holds npm back for the engine checks, and not for the app or the formula', () => {
+    expect(jobs['npm']?.needs.toSorted()).toEqual(['pack', 'verify']);
+  });
+
+  it('builds the formula from the server tarballs, and not from the npm package (ADR 0108)', () => {
+    expect(jobs['formula']?.needs.toSorted()).toEqual(['pack', 'server']);
+    expect(workflow).toContain('fill "https://github.com/AshuLab/carrier/releases/download/v$VERSION" > formula/carrier.rb');
+    expect((jobs['formula']?.steps ?? []).map((step) => step.text).join('\n')).not.toContain('registry.npmjs.org');
   });
 
   it('decides the dry run once, for every job', () => {
@@ -84,7 +89,7 @@ describe('release.yml, the two architectures', () => {
   const text = (name: string) => (app?.steps ?? []).find((step) => step.name === name)?.text ?? '';
 
   it('builds the app once for Apple Silicon and once for Intel, each named by its suffix', () => {
-    expect(workflow).toMatch(/matrix:\n\s+include:\n\s+- arch: arm64\n\s+suffix: ""\n\s+engine: arm64\n\s+- arch: x86_64\n\s+suffix: "-intel"\n\s+engine: x64/);
+    expect(workflow).toMatch(/matrix:\n\s+include:\n\s+- arch: arm64\n\s+suffix: ""\n\s+- arch: x86_64\n\s+suffix: "-intel"/);
     expect(workflow).toContain("CARRIER_ARCH: ${{ matrix.arch == 'x86_64' && 'x86_64' || '' }}");
     expect(workflow).toContain('name: app-${{ matrix.arch }}');
   });
@@ -95,13 +100,19 @@ describe('release.yml, the two architectures', () => {
     expect(names.indexOf('Check the disk image')).toBeLessThan(names.indexOf('Sign the disk image'));
   });
 
-  it('checks the app inside the disk image: its signature, the engine in it, and no Node, no claude-agent-sdk platform package and only its own native module', () => {
+  it('checks the app inside the disk image: its signature, the engine as one executable of its architecture, and no Node and no claude-agent-sdk platform package', () => {
     const check = text('Check the disk image');
     expect(check).toContain('codesign --verify --deep --strict mount/Carrier.app');
     expect(check).toContain('Contents/Resources/engine');
     expect(check).toContain("find mount/Carrier.app -name 'claude-agent-sdk-*'");
     expect(check).toContain('-type f -name node');
-    expect(check).toContain('darwin-$ENGINE_ARCH.node');
+    expect(check).toContain('for f in carrier sqlite.node; do');
+    expect(check).toContain('lipo -archs "$ENGINE/$f")" = "$ARCH"');
+  });
+
+  it('runs the engine the person gets, signed with the Developer ID and the hardened runtime, before the image is signed for Sparkle', () => {
+    const check = text('Check the disk image');
+    expect(check).toMatch(/if \[ "\$SIGNING_MODE" = developer-id \]; then\n[^]*scripts\/check-engine-aot\.sh --exe "\$PWD\/\$ENGINE\/carrier"/);
     expect(check).toContain('test "$(readlink mount/Applications)" = /Applications');
   });
 
@@ -168,12 +179,19 @@ describe('release.yml, the two architectures', () => {
     expect(check).toContain('com.apple.security.cs.');
   });
 
-  it('packs the server tarballs for the four platform and architecture pairs, and checks them', () => {
+  it('builds a server tarball on a runner of each platform and architecture (AOT does not cross-compile), packs it and checks it', () => {
     const server = jobs['server'];
-    const pack = (server?.steps ?? []).find((step) => step.name === 'Pack')?.text ?? '';
-    expect(pack).toContain('for TARGET in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do');
-    expect(pack).toContain('scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"');
-    expect((server?.steps ?? []).map((step) => step.name)).toContain('Check the tarballs');
+    const steps = server?.steps ?? [];
+    for (const leg of ['{ target: darwin-arm64, os: macos-26 }', '{ target: darwin-x64, os: macos-26 }', '{ target: linux-x64, os: ubuntu-latest }', '{ target: linux-arm64, os: ubuntu-24.04-arm }']) {
+      expect(workflow).toContain(`- ${leg}`);
+    }
+    const compile = steps.find((step) => step.name === 'Compile the engine')?.text ?? '';
+    expect(compile, 'the Intel Mac executable is made by an x64 Bun under Rosetta').toContain('if [ "$TARGET" = darwin-x64 ]; then export CARRIER_BUN="arch -x86_64 bun"; fi');
+    expect(compile).toContain('scripts/build-engine-aot.sh --out "$RUNNER_TEMP/engine"');
+    const pack = steps.find((step) => step.name === 'Pack')?.text ?? '';
+    expect(pack).toContain('scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --engine "$RUNNER_TEMP/engine" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"');
+    expect(steps.find((step) => step.name === 'Check the tarball')?.text).toContain('scripts/check-engine-aot.sh --exe "$PWD/$ROOT/bin/carrier"');
+    expect(steps.map((step) => step.name)).toEqual(expect.arrayContaining(['Bun', 'Bun for Intel', 'Rosetta']));
     expect(server?.needs).toEqual(['pack']);
   });
 

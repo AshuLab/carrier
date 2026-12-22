@@ -58,11 +58,10 @@ public let homebrewPrefix = "/usr/local"
 public let homebrewBin = homebrewPrefix + "/bin"
 public let homebrewCarrier = homebrewBin + "/carrier"
 
-/// Where the engine sits inside the app, from the app's `Contents/Resources`: the folder `build-app.sh` fills (`scripts/build-engine.sh`), with Node.js left out.
-public let embeddedCarrierRelativePath = "engine/dist/terminal/cli/main.js"
+/// Where the engine sits inside the app, from the app's `Contents/Resources`: the executable `build-app.sh` makes (`scripts/build-engine-aot.sh`), which needs no Node.js to run.
+public let embeddedCarrierRelativePath = "engine/carrier"
 
-/// The engine inside the app: the path of its entry point when `resources` (the app's `Contents/Resources`) has it, else nil. A dev build has none.
-/// It is a script, so it runs under the person's `node` (`carrierNeedsNode`).
+/// The engine inside the app: the path of its executable when `resources` (the app's `Contents/Resources`) has it, else nil. A dev build has none.
 public func embeddedCarrierPath(resources: String?, fileExists: (String) -> Bool) -> String? {
     guard let resources, resources.isEmpty == false else { return nil }
     let path = (resources as NSString).appendingPathComponent(embeddedCarrierRelativePath)

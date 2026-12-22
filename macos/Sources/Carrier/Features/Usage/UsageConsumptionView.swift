@@ -3,8 +3,9 @@ import Charts
 import CarrierCore
 import SwiftUI
 
-/// The consumption part of the Usage page (docs/specs/usage-and-limits.md): four cards, the filters, the stacked daily chart and the two tables.
-/// `usageKpis`, `usageBars`, `usageTooltip` and the row functions of `CarrierCore` decide every number and word; this only draws them. The
+/// The consumption part of the Usage page (docs/specs/usage-and-limits.md): the filters, eight cards, where the tokens go, the stacked daily chart, the records
+/// and the two tables. `usageFigures`, `usageTokenMix`, `usageBars`, `usageRecords`, `usageTooltip` and the row functions of `CarrierCore` decide every number and word;
+/// this only draws them: the cards are the ones of Dictation's statistics (`StatisticsCards`). The
 /// filters live in the store, and a change of one asks the host again.
 struct ConsumptionSection: View {
     @Bindable var store: UsageStore
@@ -15,8 +16,10 @@ struct ConsumptionSection: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s14) {
             filters
             if let snapshot = store.snapshot {
-                kpis(snapshot)
+                StatisticsCards(usageFigures(snapshot, metric: store.metric, days: store.days))
+                if usageIsEmpty(snapshot) == false { tokenMix(snapshot) }
                 chart(snapshot)
+                if usageIsEmpty(snapshot) == false { records(snapshot) }
                 modelTable(snapshot)
                 workspaceTable(snapshot)
             }
@@ -74,26 +77,56 @@ struct ConsumptionSection: View {
         }
     }
 
-    // MARK: cards
+    // MARK: where the tokens go and the records
 
-    private func kpis(_ snapshot: UsageSnapshot) -> some View {
-        SettingsTabCard {
-            HStack(alignment: .top, spacing: Tokens.Space.none) {
-                ForEach(Array(usageKpis(snapshot).enumerated()), id: \.offset) { index, kpi in
-                    if index > 0 { SettingsDivider(vertical: true).padding(.vertical, Tokens.Space.s12) }
-                    VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                        Text(kpi.title).sectionLabel()
-                        Text(kpi.value).scaledFont(20, weight: .semibold).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                        // the footnote of the cost is the one that matters: an unpriced model is missing from the number
-                        Text(kpi.footnote ?? " ").scaledFont(11).foregroundStyle(kpi.warns ? .orange : .secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+    private static let mixColors: [UsageMixPart.Kind: Color] = [.freshInput: .blue, .cacheRead: .green, .cacheWrite: .orange, .output: .accentColor]
+
+    /// One stacked bar of the four kinds of token, and under it each one's amount and share; reasoning is told last, since it is inside the output.
+    private func tokenMix(_ snapshot: UsageSnapshot) -> some View {
+        let mix = usageTokenMix(snapshot)
+        let titles = mix.parts.map(\.title)
+        return VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+            Text(Copy.usageGroupMix()).sectionLabel().padding(.leading, Tokens.Space.s14)
+            SettingsTabCard {
+                VStack(alignment: .leading, spacing: Tokens.Space.s12) {
+                    Chart(mix.parts) { part in
+                        BarMark(x: .value(Copy.usageGroupMix(), part.tokens), y: .value("", ""))
+                            .foregroundStyle(by: .value(Copy.usageGroupMix(), part.title))
+                            .accessibilityLabel(part.title).accessibilityValue("\(part.value) · \(part.line)")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Tokens.Space.s12).padding(.leading, index > 0 ? Tokens.Space.s14 : Tokens.Space.none)
-                    .accessibilityElement(children: .combine)
+                    .chartForegroundStyleScale(domain: titles, range: mix.parts.map { Self.mixColors[$0.kind] ?? .gray })
+                    .chartLegend(.hidden).chartXAxis(.hidden).chartYAxis(.hidden)
+                    .frame(height: 14).clipShape(Capsule())
+                    HStack(alignment: .top, spacing: Tokens.Space.s10) {
+                        ForEach(mix.parts) { part in
+                            mixColumn(title: part.title, value: part.value, line: part.line, color: Self.mixColors[part.kind])
+                        }
+                        mixColumn(title: mix.reasoningTitle, value: mix.reasoning, line: mix.reasoningLine, color: nil)
+                    }
                 }
+                .padding(.vertical, Tokens.Space.s12)
             }
-            // the cards' lines take the height of the tallest card
-            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func mixColumn(title: String, value: String, line: String, color: Color?) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+            HStack(spacing: Tokens.Space.s6) {
+                Circle().fill(color ?? Color.secondary.opacity(0.5)).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text(title).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Text(value).scaledFont(15, weight: .semibold).monospacedDigit().lineLimit(1)
+            Text(line).scaledFont(10).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The same four cards as Dictation's records.
+    private func records(_ snapshot: UsageSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+            Text(Copy.usageGroupRecords()).sectionLabel().padding(.leading, Tokens.Space.s14)
+            StatisticsCards(usageRecords(snapshot))
         }
     }
 

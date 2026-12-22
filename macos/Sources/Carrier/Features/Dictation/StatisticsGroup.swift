@@ -12,8 +12,6 @@ struct StatisticsGroup: View {
     @State private var metric = StatisticsMetric.words
     @State private var confirmingReset = false
     @State private var unparsable: Set<String> = []
-    @State private var cardsWidth = CGFloat.infinity
-    @Environment(\.textScale) private var textScale
 
     var body: some View {
         let records = dictation.records
@@ -52,31 +50,14 @@ struct StatisticsGroup: View {
     private func cards(_ figures: DictationFigures, wpm: Int) -> some View {
         let now = figures.current
         let before = figures.previous
-        let dictations = StatisticsCard(title: Copy.dictationCardDictations(), value: now.dictations.formatted(), line: statisticsChange(Double(now.dictations), from: before.map { Double($0.dictations) }))
-        let words = StatisticsCard(title: Copy.dictationCardWords(), value: now.words.formatted(), line: statisticsChange(Double(now.words), from: before.map { Double($0.words) }))
-        let speaking = StatisticsCard(title: Copy.dictationCardSpeaking(), value: statisticsDuration(now.seconds), line: statisticsChange(now.seconds, from: before?.seconds))
-        let saved = StatisticsCard(
-            title: Copy.dictationCardSaved(), value: statisticsDuration(now.saved(wpm: wpm).inSeconds),
-            line: statisticsChange(now.saved(wpm: wpm).inSeconds, from: before.map { $0.saved(wpm: wpm).inSeconds }), highlighted: true)
-        return cardGrid([dictations, words, speaking, saved])
-    }
-
-    /// The cards of a group, with no container behind them: four in a row while each has the room its longest title and value need (equal shares, at the
-    /// person's text size), two by two when the window is narrow. The group puts them outside the section's container (`SettingsGroup(card: false)`).
-    private func cardGrid(_ cards: [StatisticsCard]) -> some View {
-        let four = cardsWidth >= 4 * 130 * CGFloat(textScale.percent) / 100 + 30
-        return Group {
-            if four {
-                HStack(alignment: .top, spacing: Tokens.Space.s10) { ForEach(cards.indices, id: \.self) { cards[$0] } }
-            } else {
-                VStack(spacing: Tokens.Space.s10) {
-                    HStack(alignment: .top, spacing: Tokens.Space.s10) { cards[0]; cards[1] }
-                    HStack(alignment: .top, spacing: Tokens.Space.s10) { cards[2]; cards[3] }
-                }
-            }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardsWidth = $0 }
-        .padding(.vertical, Tokens.Space.s4)
+        let saved = now.saved(wpm: wpm).inSeconds
+        return StatisticsCards([
+            StatisticsFigure(title: Copy.dictationCardDictations(), value: now.dictations.formatted(), line: statisticsChange(Double(now.dictations), from: before.map { Double($0.dictations) })),
+            StatisticsFigure(title: Copy.dictationCardWords(), value: now.words.formatted(), line: statisticsChange(Double(now.words), from: before.map { Double($0.words) })),
+            StatisticsFigure(title: Copy.dictationCardSpeaking(), value: statisticsDuration(now.seconds), line: statisticsChange(now.seconds, from: before?.seconds)),
+            StatisticsFigure(
+                title: Copy.dictationCardSaved(), value: statisticsDuration(saved), line: statisticsChange(saved, from: before.map { $0.saved(wpm: wpm).inSeconds }), highlighted: true),
+        ])
     }
 
     /// 24 cells, one per hour, as strong as the dictations of that hour, and the line that says the hour the person dictates most.
@@ -114,11 +95,11 @@ struct StatisticsGroup: View {
     private func recordsGroup(_ records: StatisticsRecords) -> some View {
         func on(_ day: Date?) -> String { day?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? Copy.dictationNothingYet() }
         return SettingsGroup(id: "records", title: Copy.dictationGroupRecords(), footer: Copy.dictationRecordsFooter(), card: false) {
-            cardGrid([
-                StatisticsCard(title: Copy.dictationRecordMostDictations(), value: (records.mostDictations?.value ?? 0).formatted(), line: on(records.mostDictations?.day)),
-                StatisticsCard(title: Copy.dictationRecordMostWords(), value: (records.mostWords?.value ?? 0).formatted(), line: on(records.mostWords?.day)),
-                StatisticsCard(title: Copy.dictationRecordLongest(), value: statisticsDuration(records.longest?.value ?? 0), line: on(records.longest?.day)),
-                StatisticsCard(title: Copy.dictationRecordStreak(), value: Copy.dictationStreakDays(days: records.streak), line: Copy.dictationDaysInARow()),
+            StatisticsCards([
+                StatisticsFigure(title: Copy.dictationRecordMostDictations(), value: (records.mostDictations?.value ?? 0).formatted(), line: on(records.mostDictations?.day)),
+                StatisticsFigure(title: Copy.dictationRecordMostWords(), value: (records.mostWords?.value ?? 0).formatted(), line: on(records.mostWords?.day)),
+                StatisticsFigure(title: Copy.dictationRecordLongest(), value: statisticsDuration(records.longest?.value ?? 0), line: on(records.longest?.day)),
+                StatisticsFigure(title: Copy.dictationRecordStreak(), value: Copy.dictationStreakDays(days: records.streak), line: Copy.dictationDaysInARow()),
             ])
         }
     }
@@ -158,27 +139,6 @@ enum StatisticsMetric: CaseIterable {
     case words, dictations
 
     func title() -> String { self == .words ? Copy.dictationCardWords() : Copy.dictationCardDictations() }
-}
-
-private struct StatisticsCard: View {
-    let title: String
-    let value: String
-    let line: String?
-    var highlighted = false
-
-    var body: some View {
-        let face = VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-            Text(title).sectionLabel().lineLimit(1)
-            Text(value).scaledFont(24, weight: .bold).foregroundStyle(.primary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            Text(line ?? " ").scaledFont(10).foregroundStyle(.secondary)
-        }
-        // every card is as tall as the tallest, whatever each one wraps
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s12)
-        return Group {
-            if highlighted { face.background(RoundedRectangle(cornerRadius: Tokens.Radius.roomy).fill(.tint.opacity(0.14))) } else { face.settingsCard() }
-        }
-        .accessibilityElement(children: .combine)
-    }
 }
 
 /// A bar a day for the range (an hour for the last 24), the one with the most in the accent.

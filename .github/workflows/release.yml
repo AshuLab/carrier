@@ -1,12 +1,12 @@
 # A tag vX.Y.Z publishes @ashulab/carrier at X.Y.Z, puts the app's disk images (Apple Silicon and Intel, each with its dSYM) and the headless server's tarballs on the GitHub Release and rewrites the formula and the cask in the tap.
 # The versions stay in sync (one tag), but the work is split in jobs that run side by side:
-#   pack (the tarball)  ->  formula (tried in a throwaway tap)  ->  npm (which also waits for verify, the engine checks)
+#   pack (the npm tarball)  ->  npm (which also waits for verify, the engine checks)
 #   pack  ->  app (check, build with the engine inside, sign with the Developer ID, disk image, notarize and staple, appcast; once for Apple Silicon and once for Intel), and app-tests (the app's unit tests, the ones a PR runs) on their own
-#   server (the engine without Node as a tarball for darwin and linux, arm64 and x64), on its own
+#   server (the engine as one executable with no Node, as a tarball for darwin and linux, arm64 and x64), one runner each  ->  formula (those tarballs, tried in a throwaway tap, and installed on Linux too)
 # The macOS jobs do not wait for verify: macOS runners queue (10 minutes in the run of 0.19.0), so they start at once and the queue overlaps verify.
 # verify gates what publishes (npm, and `release` below); a macOS job that runs while it fails only wastes minutes.
 #   release (the cask, the Release as a draft, the tap, the appcasts, publish) waits for all of them.
-# npm publishes as soon as the engine's checks and the formula pass; it does not wait for the app. If the app then fails, the version is on npm and the run is
+# npm publishes as soon as the engine's checks pass; it does not wait for the app or the formula. If the app then fails, the version is on npm and the run is
 # finished by a re-run (or by a new version if the app needs a fix). Nothing reaches the tap or `releases/latest` (the app's update feed) before everything is green.
 # The order inside `release` never leaves the feed on a version without its appcast or its formula: the Release as a draft with the disk images and tarballs, the tap, the appcasts on the draft,
 # and only then the Release is published. A run that fails leaves a draft and the feed on the previous release; "Re-run failed jobs" finishes it.
@@ -41,10 +41,12 @@ env:
   HOMEBREW_NO_INSTALL_FROM_API: "1"
 
 jobs:
-  # The same checks a pull request ran, on Linux.
+  # The same checks a pull request ran, on Linux, except the AOT executable's: each server tarball checks its own on its own runner.
   verify:
     name: Verify
     uses: ./.github/workflows/_engine.yml
+    with:
+      aot: false
 
   # The app's unit tests, which a pull request runs (and a push to main when the app changed), here from a cold build: what is released has passed them.
   app-tests:
@@ -109,16 +111,24 @@ jobs:
           # "Re-run all jobs" uploads again to a run that already has the artifact.
           overwrite: true
 
-  # The headless server: the same engine as the app's, without Node, as one tarball for each platform and architecture, packed from one compile (ADR 0086).
-  # It runs on Linux for all four: the engine is JavaScript and its one native module, better-sqlite3, ships a prebuilt file for each platform (build-engine.sh picks it).
+  # The headless server: the engine as one AOT executable with no Node (ADR 0106, 0107), as a tarball for each platform and architecture.
+  # AOT builds for the machine it runs on, so each tarball is built on a runner of its kind. The Intel Mac one is built on the Apple Silicon runner, with an x64 Bun under Rosetta, the way the app's Intel build is made on that runner.
   server:
-    name: Server tarballs
+    name: Server tarball (${{ matrix.target }})
     needs: pack
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: darwin-arm64, os: macos-26 }
+          - { target: darwin-x64, os: macos-26 }
+          - { target: linux-x64, os: ubuntu-latest }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
     env:
       VERSION: ${{ needs.pack.outputs.version }}
-      CARRIER_REUSE_DIST: "1"
+      TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -127,7 +137,29 @@ jobs:
           node-version: 26
           cache: pnpm
 
-      # The tag is the version, in this runner's copy only (as in `pack`): the tarballs are named and stamped with package.json's.
+      - name: Rosetta
+        if: matrix.target == 'darwin-x64'
+        # The first x86_64 git of a fresh runner takes about 100 s to translate, longer than the 5 s the engine gives git to read a project's origin, so it is translated here once.
+        run: |
+          softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 /usr/bin/git --version
+
+      - name: Bun version
+        id: bun
+        run: echo "version=$(cat .bun-version)" >> "$GITHUB_OUTPUT"
+      - name: Bun
+        if: matrix.target != 'darwin-x64'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      # the x64 Bun of the same version, to run under Rosetta on the Apple Silicon runner
+      - name: Bun for Intel
+        if: matrix.target == 'darwin-x64'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v${{ steps.bun.outputs.version }}/bun-darwin-x64.zip
+
+      # The tag is the version, in this runner's copy only (as in `pack`): the executable embeds package.json, so `carrier --version` prints it.
       - name: Compile the engine
         run: |
           VERSION="$VERSION" node -e "
@@ -137,74 +169,67 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
           pnpm install --frozen-lockfile
-          pnpm build
+          if [ "$TARGET" = darwin-x64 ]; then export CARRIER_BUN="arch -x86_64 bun"; fi
+          scripts/build-engine-aot.sh --out "$RUNNER_TEMP/engine"
 
       - name: Pack
         run: |
           mkdir -p out
-          for TARGET in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
-            scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"
-          done
-          (cd out && for FILE in carrier-server-*.tar.gz; do sha256sum "$FILE" > "$FILE.sha256"; done)
+          scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --engine "$RUNNER_TEMP/engine" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"
+          (cd out && shasum -a 256 "carrier-server-$VERSION-$TARGET.tar.gz" > "carrier-server-$VERSION-$TARGET.tar.gz.sha256")
 
-      # Each tarball holds its own platform's native module and no Node; the one for this runner runs.
-      - name: Check the tarballs
-        env:
-          CARRIER_HOME: ${{ runner.temp }}/carrier-home
+      # The tarball is unpacked and its executable run as a person would: this runner runs every one of the four (the Intel Mac one through Rosetta).
+      - name: Check the tarball
         run: |
-          for TARGET in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
-            mkdir -p "run/$TARGET"
-            tar -xzf "out/carrier-server-$VERSION-$TARGET.tar.gz" -C "run/$TARGET"
-            ROOT="run/$TARGET/carrier-server-$VERSION"
-            test -x "$ROOT/bin/carrier" || { echo "the $TARGET tarball has no bin/carrier" >&2; exit 1; }
-            test -f "$ROOT/dist/terminal/cli/main.js" || { echo "the $TARGET tarball has no dist/terminal/cli/main.js" >&2; exit 1; }
-            test -z "$(find "$ROOT" -name 'claude-agent-sdk-*')" || { echo "the $TARGET tarball holds a platform package of the claude-agent-sdk" >&2; exit 1; }
-            test -z "$(find "$ROOT" -type f -name node -size +10M)" || { echo "the $TARGET tarball holds a Node binary: Node is the person's own" >&2; exit 1; }
-            PREBUILDS="$(ls "$ROOT/node_modules/better-sqlite3/prebuilds")"
-            test "$PREBUILDS" = "$TARGET.node" || { echo "the $TARGET tarball has the prebuilds '$PREBUILDS', expected only $TARGET.node" >&2; exit 1; }
-          done
-          test "$(run/linux-x64/carrier-server-$VERSION/bin/carrier --version)" = "$VERSION" || { echo "the linux-x64 tarball's carrier --version did not print $VERSION" >&2; exit 1; }
+          mkdir run
+          tar -xzf "out/carrier-server-$VERSION-$TARGET.tar.gz" -C run
+          ROOT="run/carrier-server-$VERSION"
+          test -x "$ROOT/bin/carrier" || { echo "the $TARGET tarball has no bin/carrier" >&2; exit 1; }
+          test -z "$(find "$ROOT" -name 'claude-agent-sdk-*')" || { echo "the $TARGET tarball holds a platform package of the claude-agent-sdk" >&2; exit 1; }
+          test "$(CARRIER_HOME="$RUNNER_TEMP/carrier-home" "$ROOT/bin/carrier" --version)" = "$VERSION" || { echo "the $TARGET tarball's carrier --version did not print $VERSION" >&2; exit 1; }
+          scripts/check-engine-aot.sh --exe "$PWD/$ROOT/bin/carrier"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: server
+          name: server-${{ matrix.target }}
           path: out
           retention-days: 7
           # "Re-run all jobs" uploads again to a run that already has the artifact.
           overwrite: true
 
-  # The formula, tried in a throwaway tap against the tarball, before anything is published.
+  # The formula, tried in a throwaway tap against the server tarballs, before anything is published.
   formula:
     name: Formula
-    needs: pack
-    environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
+    needs: [pack, server]
     runs-on: macos-26
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.pack.outputs.version }}
-      SHA256: ${{ needs.pack.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # the server's tarballs and their checksums: the formula installs the one of the machine (ADR 0108)
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tarball
+          pattern: server-*
+          merge-multiple: true
           path: out
 
-      - name: Tap
-        if: env.DRY_RUN != 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: AshuLab/homebrew-tap
-          token: ${{ secrets.TAP_TOKEN }}
-          path: tap
-
+      # .github/homebrew/carrier.rb is a template (ADR 0108): its @...@ are filled for the Release's own tarballs, and the tap's copy is replaced, never edited.
       - name: Formula
         run: |
           mkdir -p formula
-          # The tap's formula is rewritten; the one in this repo only seeds a tap that has none yet.
-          if [ -f tap/Formula/carrier.rb ]; then cp tap/Formula/carrier.rb formula/carrier.rb; else cp .github/homebrew/carrier.rb formula/carrier.rb; fi
-          URL="https://registry.npmjs.org/@ashulab/carrier/-/carrier-$VERSION.tgz"
-          sed -i '' -E "s|^  url \".*\"|  url \"$URL\"|; s|^  sha256 \".*\"|  sha256 \"$SHA256\"|" formula/carrier.rb
+          fill() {
+            sed -e "s|@BASE@|$1|g" -e "s|@VERSION@|$VERSION|g" \
+              -e "s|@SHA256_DARWIN_ARM64@|$(cut -d' ' -f1 "out/carrier-server-$VERSION-darwin-arm64.tar.gz.sha256")|" \
+              -e "s|@SHA256_DARWIN_X64@|$(cut -d' ' -f1 "out/carrier-server-$VERSION-darwin-x64.tar.gz.sha256")|" \
+              -e "s|@SHA256_LINUX_ARM64@|$(cut -d' ' -f1 "out/carrier-server-$VERSION-linux-arm64.tar.gz.sha256")|" \
+              -e "s|@SHA256_LINUX_X64@|$(cut -d' ' -f1 "out/carrier-server-$VERSION-linux-x64.tar.gz.sha256")|" \
+              .github/homebrew/carrier.rb
+          }
+          fill "https://github.com/AshuLab/carrier/releases/download/v$VERSION" > formula/carrier.rb
+          ! grep -n '@[A-Z0-9_]*@' formula/carrier.rb || { echo "the formula still holds a placeholder" >&2; exit 1; }
+          # the same formula with this runner's tarballs, to install below before anything is published
+          fill "file://$PWD/out" > formula-local.rb
           brew tap-new --no-git local/ci
           # Homebrew 7 refuses to load a formula from an untrusted tap; older ones have no `brew trust`.
           if brew trust --help >/dev/null 2>&1; then brew trust local/ci; fi
@@ -214,15 +239,17 @@ jobs:
           git clone --depth 1 https://github.com/Homebrew/homebrew-core "$(brew --repository homebrew/core)"
           brew audit --strict local/ci/carrier
 
+      # This runner's tarball (darwin-arm64), installed as a person would, and its sessions service started and stopped from a scratch Carrier folder: SQLite loads through the link.
       - name: Install the formula from the tarball
         run: |
-          TAP_DIR="$(brew --repository local/ci)/Formula"
-          sed -i '' -E "s|^  url \".*\"|  url \"file://$PWD/out/carrier-$VERSION.tgz\"|" "$TAP_DIR/carrier.rb"
+          cp formula-local.rb "$(brew --repository local/ci)/Formula/carrier.rb"
           brew install local/ci/carrier
           test "$(carrier --version)" = "$VERSION" || { echo "carrier --version printed: $(carrier --version)" >&2; exit 1; }
+          export CARRIER_HOME="$RUNNER_TEMP/carrier-home"
+          test "$(carrier chat --list)" = "No chat sessions." || { echo "the formula's carrier did not start its sessions service" >&2; exit 1; }
+          carrier chat --stop
           brew uninstall carrier
 
-      # The `release` job puts the sha of the tarball npm really serves into this file.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: formula
@@ -231,10 +258,43 @@ jobs:
           # "Re-run all jobs" uploads again to a run that already has the artifact.
           overwrite: true
 
-  # The engine is ready to publish once its checks and the formula pass: the app is a client matched by protocol, so it does not hold npm back.
+  # The same formula installed on Linux from the linux-x64 tarball: Homebrew patches the files of a Linux keg, and the executable has to survive that.
+  formula-linux:
+    name: Formula (linux-x64)
+    needs: [pack, formula]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.pack.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-linux-x64
+          path: out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: formula
+          path: formula
+      - name: Install the formula from the tarball
+        run: |
+          # Homebrew is on the runner's image, off the PATH, without homebrew/core cloned: gh and git come from the API
+          unset HOMEBREW_NO_INSTALL_FROM_API
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew tap-new --no-git local/ci
+          if brew trust --help >/dev/null 2>&1; then brew trust local/ci; fi
+          mkdir -p "$(brew --repository local/ci)/Formula"
+          sed "s|https://github.com/AshuLab/carrier/releases/download/v$VERSION|file://$PWD/out|" formula/carrier.rb > "$(brew --repository local/ci)/Formula/carrier.rb"
+          brew install local/ci/carrier
+          test "$(carrier --version)" = "$VERSION" || { echo "carrier --version printed: $(carrier --version)" >&2; exit 1; }
+          export CARRIER_HOME="$RUNNER_TEMP/carrier-home"
+          test "$(carrier chat --list)" = "No chat sessions." || { echo "the formula's carrier did not start its sessions service" >&2; exit 1; }
+          carrier chat --stop
+          brew uninstall carrier
+
+  # The npm package is ready to publish once the engine's checks pass: the app is a client matched by protocol, and the formula installs the server's tarball, so neither holds npm back.
   npm:
     name: npm
-    needs: [pack, verify, formula]
+    needs: [pack, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -242,8 +302,6 @@ jobs:
       id-token: write # npm trusted publishing
     env:
       VERSION: ${{ needs.pack.outputs.version }}
-    outputs:
-      sha256: ${{ steps.served.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -266,29 +324,9 @@ jobs:
             pnpm publish "out/carrier-$VERSION.tgz" --access public --no-git-checks
           fi
 
-      # The formula takes the sha of what npm serves (it can differ from the packed file); a dry run takes the packed one.
-      - name: The served tarball
-        id: served
-        env:
-          PACKED_SHA256: ${{ needs.pack.outputs.sha256 }}
-        run: |
-          if [ "$DRY_RUN" = true ]; then
-            echo "sha256=$PACKED_SHA256" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          URL="https://registry.npmjs.org/@ashulab/carrier/-/carrier-$VERSION.tgz"
-          # npm validates a version it was just given before it serves the tarball: about 5 minutes for 0.3.0, "minutes or hours" in
-          # npm's words. 11 tries 45 s apart is about 8 minutes; past that the step fails and a re-run finishes the release.
-          for i in $(seq 1 11); do
-            curl -fsSL "$URL" -o published.tgz && break
-            [ "$i" -lt 11 ] && sleep 45
-          done
-          test -f published.tgz || { echo "npm is not serving $URL yet: re-run the failed job once it does"; exit 1; }
-          echo "sha256=$(sha256sum published.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-
   # The app: its bundle checked, built with the engine inside, signed, put in a disk image, notarized, and in the appcast, once per architecture, both on this runner:
   # Apple Silicon builds natively, and Intel is cross-compiled to an x86_64-only binary (no universal one) with its own disk image, appcast and feed (ADR 0051).
-  # The disk image holds the engine without Node (the person's own Node 22 or newer runs it) and no provider CLI (ADR 0086).
+  # The disk image holds the engine as one executable that needs no Node.js, compiled with Bun AOT for each architecture (ADR 0108), and no provider CLI (ADR 0086).
   app:
     name: App (${{ matrix.arch }})
     needs: pack
@@ -302,21 +340,17 @@ jobs:
         include:
           - arch: arm64
             suffix: ""
-            engine: arm64
           - arch: x86_64
             suffix: "-intel"
-            engine: x64
     env:
       VERSION: ${{ needs.pack.outputs.version }}
       ARCH: ${{ matrix.arch }}
-      # the architecture's name for the engine's native module (better-sqlite3's prebuilds/darwin-<engine>.node)
-      ENGINE_ARCH: ${{ matrix.engine }}
+      # the Intel engine is compiled by the x64 Bun under Rosetta, on this Apple Silicon runner (build-engine-aot.sh)
+      CARRIER_BUN: ${{ matrix.arch == 'x86_64' && 'arch -x86_64 bun' || 'bun' }}
       # the names of this architecture's files: Carrier-X.Y.Z<suffix>.dmg and appcast<suffix>.xml
       SUFFIX: ${{ matrix.suffix }}
       # build-app.sh and check-app.sh: empty is this runner's own architecture (Apple Silicon)
       CARRIER_ARCH: ${{ matrix.arch == 'x86_64' && 'x86_64' || '' }}
-      # the engine inside the app is built from the dist this job compiles once, with the version of the tag
-      CARRIER_REUSE_DIST: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -325,8 +359,29 @@ jobs:
           node-version: 26
           cache: pnpm
 
-      # The engine goes into the app: its VERSION is package.json's, which the tag sets in this runner's copy only (as in `pack`), and its dist is compiled here.
-      - name: Compile the engine
+      - name: Rosetta
+        if: matrix.arch == 'x86_64'
+        # The first x86_64 git of a fresh runner takes about 100 s to translate, longer than the 5 s the engine gives git to read a project's origin, so it is translated here once.
+        run: |
+          softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 /usr/bin/git --version
+      - name: Bun version
+        id: bun
+        run: echo "version=$(cat .bun-version)" >> "$GITHUB_OUTPUT"
+      - name: Bun
+        if: matrix.arch != 'x86_64'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      # the x64 Bun of the same version, to run under Rosetta on the Apple Silicon runner
+      - name: Bun for Intel
+        if: matrix.arch == 'x86_64'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v${{ steps.bun.outputs.version }}/bun-darwin-x64.zip
+
+      # The engine goes into the app: the executable embeds package.json, whose version the tag sets in this runner's copy only (as in `pack`), so `carrier --version` prints it.
+      - name: The engine's version
         run: |
           VERSION="$VERSION" node -e "
             const fs = require('node:fs');
@@ -335,7 +390,6 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
           pnpm install --frozen-lockfile
-          pnpm build
 
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
       - name: Fetch libghostty-vt
@@ -453,14 +507,21 @@ jobs:
             case "$DETAILS" in *"Authority=Developer ID Application"*) ;; *) echo "the app in the image is not signed by a Developer ID Application certificate" >&2; exit 1 ;; esac
             test "$(codesign -d --entitlements - mount/Carrier.app 2>&1 | grep -c 'com.apple.security.cs.')" = 0 || { echo "the app holds a hardened-runtime exception (com.apple.security.cs.*): ADR 0087 gives none" >&2; exit 1; }
           fi
-          # the engine is inside, is this release's, and brings no Node, no provider CLI and no other platform's native module
+          # the engine is inside, is this release's, and is one executable of this architecture with its SQLite addon, no Node and no provider CLI (ADR 0108)
           ENGINE=mount/Carrier.app/Contents/Resources/engine
-          test -f "$ENGINE/dist/terminal/cli/main.js" || { echo "the engine is not in the app: $ENGINE/dist/terminal/cli/main.js is missing" >&2; exit 1; }
+          test -x "$ENGINE/carrier" || { echo "the engine is not in the app: $ENGINE/carrier is missing" >&2; exit 1; }
           test "$(cat "$ENGINE/VERSION")" = "$VERSION" || { echo "the engine says $(cat "$ENGINE/VERSION"), not $VERSION" >&2; exit 1; }
+          for f in carrier sqlite.node; do
+            test "$(lipo -archs "$ENGINE/$f")" = "$ARCH" || { echo "the engine's $f is $(lipo -archs "$ENGINE/$f"), not $ARCH" >&2; exit 1; }
+          done
+          test ! -e "$ENGINE/dist" || { echo "the Node engine is inside the app" >&2; exit 1; }
           test -z "$(find mount/Carrier.app -name 'claude-agent-sdk-*')" || { echo "a platform package of the claude-agent-sdk is inside the app" >&2; exit 1; }
-          test -z "$(find "$ENGINE" -type f -name node -size +10M)" || { echo "a Node binary is inside the engine: Node is the person's own" >&2; exit 1; }
-          PREBUILDS="$(ls "$ENGINE/node_modules/better-sqlite3/prebuilds")"
-          test "$PREBUILDS" = "darwin-$ENGINE_ARCH.node" || { echo "better-sqlite3's prebuilds are '$PREBUILDS', expected only darwin-$ENGINE_ARCH.node" >&2; exit 1; }
+          test -z "$(find "$ENGINE" -type f -name node)" || { echo "a Node binary is inside the engine" >&2; exit 1; }
+          # signed with the Developer ID and the hardened runtime, the engine as the person gets it must still start: its SQLite addon is refused when it is not signed with the app's Team ID (ADR 0108)
+          if [ "$SIGNING_MODE" = developer-id ]; then
+            case "$(codesign -dv --verbose=2 "$ENGINE/carrier" 2>&1)" in *"flags="*"runtime"*) ;; *) echo "the engine was signed without the hardened runtime" >&2; exit 1 ;; esac
+            scripts/check-engine-aot.sh --exe "$PWD/$ENGINE/carrier"
+          fi
           ditto mount/Carrier.app check/Carrier.app
           trap - EXIT
           hdiutil detach "$PWD/mount" -quiet || hdiutil detach "$PWD/mount" -force -quiet
@@ -516,7 +577,7 @@ jobs:
   # Everything is green: the cask, then the public steps, in the order that never leaves the feed ahead of the formula.
   release:
     name: Publish
-    needs: [pack, verify, app-tests, server, formula, npm, app]
+    needs: [pack, verify, app-tests, server, formula, formula-linux, npm, app]
     environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
     timeout-minutes: 20
@@ -524,7 +585,6 @@ jobs:
       contents: write # the GitHub Release of the tag
     env:
       VERSION: ${{ needs.pack.outputs.version }}
-      PUBLISHED_SHA256: ${{ needs.npm.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -539,7 +599,8 @@ jobs:
       # the server tarballs and their checksums, next to the app's files (their names never meet: carrier-server-*)
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: server
+          pattern: server-*
+          merge-multiple: true
           path: out
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -554,13 +615,10 @@ jobs:
           token: ${{ secrets.TAP_TOKEN }}
           path: tap
 
-      - name: Formula from the published tarball
-        run: sed -i '' -E "s|^  sha256 \".*\"|  sha256 \"$PUBLISHED_SHA256\"|" formula/carrier.rb
-
       - name: Cask
         run: |
           mkdir -p cask
-          # Like the formula: the tap's cask is rewritten; the one in this repo only seeds a tap that has none yet.
+          # The tap's cask is rewritten; the one in this repo only seeds a tap that has none yet.
           if [ -f tap/Casks/carrier.rb ]; then cp tap/Casks/carrier.rb cask/carrier.rb; else cp .github/homebrew/carrier-cask.rb cask/carrier.rb; fi
           ARM_SHA256="$(cut -d' ' -f1 "out/Carrier-$VERSION.dmg.sha256")"
           INTEL_SHA256="$(cut -d' ' -f1 "out/Carrier-$VERSION-intel.dmg.sha256")"

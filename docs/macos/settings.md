@@ -28,7 +28,7 @@ Behavior and Sessions keep what a Reset did before (the engine's eight values ba
 
 ## Where something that needs fixing shows
 
-What Carrier is missing (`carrier` or `node` not found, or being looked for) shows as a banner on the Server page only (Programs, where it is fixed, is on that page), and as a badge on the Server tile in the sidebar; it no longer sits over every page.
+What Carrier is missing (`carrier`, or the `node` a script `carrier` needs, not found, or being looked for) shows as a banner on the Server page only (Programs, where it is fixed, is on that page), and as a badge on the Server tile in the sidebar; it no longer sits over every page.
 
 A sessions service older than the app that a working session keeps alive (`SessionsHostStarter.restartAdvised`, [lifecycle](lifecycle.md#version-checks-and-replacement)) is said at the top of every page of Settings, in the same orange notice the Sessions section shows (`sessionsHostRestartNotice`: "The sessions service is older than Carrier", and to restart it when the session finishes); it is there while `restartAdvised` holds and not otherwise (`settingsRestartNotice`, `SessionsHostNoticeTests`), and a host that is idle is replaced as before.
 ## What the pages read

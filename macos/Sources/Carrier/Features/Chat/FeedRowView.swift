@@ -9,9 +9,9 @@ struct FeedRowView: View, Equatable {
     let row: FeedRow
     /// When the row's event happened, in ms; nil for a row that is not a stored message, a notice or a cut.
     let time: Int?
-    /// What the turn that ended on this message says of itself (the model, how long, the tokens), shown on hover.
+    /// What the turn that ended on this message says of itself (the model, how long, the tokens), shown by the line under the answer.
     let summary: TurnSummary?
-    /// Whether the footer stays in view without the pointer: the last answer of the conversation.
+    /// Whether this is the last answer of the conversation, the one `chat.footerShows` can keep the line of in view without the pointer.
     let pinned: Bool
     /// What the person flipped, to write: the row is drawn from `flippedHere` (its own keys), which is what is compared.
     @Binding var flipped: Set<String>
@@ -30,15 +30,9 @@ struct FeedRowView: View, Equatable {
     /// What the row names beside its words: the tags of a message, who sent it, the session a notice is about.
     let mention: RowMention?
     @Environment(\.feedActions) private var actions
-    @AppStorage(Preference.chatMessageTimes) private var messageTimes
     /// What the row keeps for itself (hover, the copy tick) is the conversation's model's, so it is there when the lazy stack makes the row again; a row with no model (the Settings preview) keeps it here.
     @State private var kept = FeedRowState()
     private var state: FeedRowState { actions.model?.state(ofRow: row.id) ?? kept }
-    private var hovering: Bool { state.hovering }
-    private var copied: Bool { state.copied }
-    private var overCopy: Bool { state.overCopy }
-    private var overFork: Bool { state.overFork }
-    private var overReply: Bool { state.overReply }
 
     init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, host: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil, mention: RowMention? = nil) {
         (self.row, self.time, self.summary, self.pinned, self.agent, self.host, self.commands, self.offersWayOut, self.work, self.forkAt, self.mention) = (row, time, summary, pinned, agent, host, commands, offersWayOut, work, forkAt, mention)
@@ -46,7 +40,7 @@ struct FeedRowView: View, Equatable {
         flippedHere = flippedKeys(of: row.id, in: flipped.wrappedValue)
     }
 
-    // everything the body draws from; `actions`, `messageTimes` and the other states and defaults of the row invalidate it by themselves
+    // everything the body draws from; `actions` and the other states and defaults of the row invalidate it by themselves
     static func == (a: Self, b: Self) -> Bool {
         a.row == b.row && a.time == b.time && a.summary == b.summary && a.pinned == b.pinned && a.flippedHere == b.flippedHere && a.agent == b.agent && a.host == b.host
             && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work && a.forkAt == b.forkAt && a.mention == b.mention
@@ -95,7 +89,7 @@ struct FeedRowView: View, Equatable {
                         CodeBlockView(language: language, code: code).frame(maxWidth: 560)
                     }
                 }
-                footer(text, summary: nil, asks: false)
+                MessageRowFooter(state: state, text: text, answer: false, summary: nil, time: time, pinned: false, forkAt: nil, canReply: actions.model != nil || actions.isSample, agent: agent, host: host)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.leading, Tokens.Space.bubbleMargin)
@@ -107,12 +101,12 @@ struct FeedRowView: View, Equatable {
         case .agent(_, let text, false):
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 MarkdownView(text: text, ended: true)
-                footer(text, summary: summary, asks: true, forkAt: forkAt)
+                MessageRowFooter(state: state, text: text, answer: true, summary: summary, time: time, pinned: pinned, forkAt: forkAt, canReply: actions.model != nil || actions.isSample, agent: agent, host: host)
             }
             .onHover { state.hovering = $0 }
             .onDisappear { state.hovering = false }
         case .turnEnd(_, let summary):
-            Text(summary.text()).scaledFont(12).foregroundStyle(.secondary).textSelection(.enabled)
+            TurnEndLine(summary: summary, agent: agent, host: host)
         case .tools(let id, let group):
             // a subagent keeps the line live while it runs, after the turn that launched it ended too
             ChatToolGroupView(id: id, group: group, live: work.live || group.runningSubagents > 0, waiting: work.waiting, since: work.since, flipped: $flipped)
@@ -159,93 +153,55 @@ struct FeedRowView: View, Equatable {
     private var arrives: Bool { time.map { (0..<3).contains(Date().timeIntervalSince(Date(ms: $0))) } ?? false }
 }
 
-extension FeedRowView {
-    /// Under a message: the copy button, Fork on the answer that offers it, its time and, for an agent message, what the turn that ended on it says of itself (the model as a
-    /// chip, how long, the tokens). The row is the same height with or without them, so showing them moves nothing; they fade in and out.
-    fileprivate func footer(_ text: String, summary: TurnSummary?, asks: Bool, forkAt: Int? = nil) -> some View {
-        // the copy button is AppKit's: the pointer over it can end the row's hover, so over the button it keeps the footer up itself, and the button
-        // stays hit-testable (it is only ever reached from inside the row, where the footer is already up)
-        let shown = hovering || overCopy || overFork || overReply || pinned || copied
-        return HStack(spacing: Tokens.Space.s14) {
-            copyControl(text, asks: asks).opacity(shown ? 1 : 0)
-            if actions.model != nil { replyControl(text).opacity(shown ? 1 : 0) }
-            if let forkAt { forkControl(forkAt).opacity(shown ? 1 : 0) }
-            stamp(shown: shown)
-            if let summary { summaryView(summary).opacity(shown ? 1 : 0) }
-        }
-        .frame(height: 24)
-        .animation(.easeInOut(duration: 0.18), value: shown)
-    }
+/// The line under a message, drawn by `MessageFooter` from what this view reads: the row's hover, its copy tick and the settings. They are read here and not in
+/// the row, so the pointer going over a message evaluates this line and not the row (nor the Markdown of its answer).
+struct MessageRowFooter: View {
+    let state: FeedRowState
+    let text: String
+    /// An answer (it offers the plain text of its Markdown, and the turn's line, at the left) and not the person's own message (Copy and Reply, at the right).
+    let answer: Bool
+    let summary: TurnSummary?
+    let time: Int?
+    let pinned: Bool
+    let forkAt: Int?
+    /// Whether Reply is offered: the conversation can take a quote (the sample of Settings offers it too).
+    let canReply: Bool
+    let agent: String
+    let host: String
+    @Environment(\.feedActions) private var feed
+    @AppStorage(Preference.chatFooterTime) private var showsTime
+    @AppStorage(Preference.chatFooterShows) private var shows
+    @AppStorage(Preference.chatFooterNumbers) private var numbers
+    @AppStorage(Preference.chatFooterDuration) private var duration
 
-    private func summaryView(_ summary: TurnSummary) -> some View {
-        let numbers = [summary.duration, summary.contextText(), summary.outText()]
-            .compactMap { $0 }.joined(separator: " · ")
-        return HStack(spacing: Tokens.Space.s10) {
-            if let model = summary.shortModel {
-                // an account that was given an icon, a color or a label says so here; one with none shows the model alone, as it always did
-                let identity = ProviderIdentityStore.shared.identity(of: agent, host: host)
-                Badge {
-                    HStack(spacing: Tokens.Space.s5) {
-                        if identity != .none {
-                            AccountMark(account: agent, host: host, size: 11)
-                            if let label = identity.label {
-                                Text(label).fontWeight(.semibold)
-                                Text("·")
-                            }
-                        }
-                        Text(model)
-                    }
+    var body: some View {
+        // the copy button is AppKit's: the pointer over it can end the row's hover, so each control tells the state it is over it and keeps the line up itself
+        let over = state.hovering || state.overCopy || state.overFork || state.overReply
+        MessageFooter(
+            parts: messageFooterParts(shows: shows, showsTime: showsTime, pointerOver: over, pinned: pinned, copied: state.copied),
+            copied: state.copied, facts: summary.map { $0.footer ?? MessageFooterFacts($0) }, numbers: numbers, showsDuration: duration,
+            agent: agent, host: host, actions: actions, trailing: answer == false, controlHover: { control, inside in
+                switch control {
+                case .copy: state.overCopy = inside
+                case .reply: state.overReply = inside
+                case .fork: state.overFork = inside
                 }
-                .help([identity.label == nil ? nil : agent, summary.model ?? model].compactMap { $0 }.joined(separator: " · "))
             }
-            if numbers.isEmpty == false {
-                Text(numbers).scaledFont(12).foregroundStyle(Color.secondary.opacity(0.8)).help(summary.breakdown())
-            }
+        ) {
+            if let time { MessageTimeLabel(ms: time) }
         }
     }
 
-    /// Copies the message as it was written (its Markdown) and says so with a green tick for a moment. An agent message also offers its plain text, with the
-    /// Markdown marks taken out, from the menu next to the button.
-    @ViewBuilder private func copyControl(_ text: String, asks: Bool) -> some View {
-        let label = footerIcon(copied ? .check : .copy, tint: copied ? .green : .secondary)
-        Group {
-            if asks {
-                Menu {
-                    Button(Copy.chatCopyAsMarkdown()) { copy(text) }
-                    Button(Copy.chatCopyAsPlainText()) { copy(plainText(of: text)) }
-                } label: { label } primaryAction: { copy(text) }
-                    .menuStyle(.button).menuIndicator(.hidden)
-            } else {
-                Button { copy(text) } label: { label }
-            }
-        }
-        .buttonStyle(.carrier(.bare)).fixedSize()
-        .onHover { state.overCopy = $0 }
-        .help(Copy.chatCopyMessage()).accessibilityLabel(Copy.chatCopyMessage())
+    private var actions: MessageFooterActions {
+        MessageFooterActions(
+            copy: { copy(text) }, copyPlain: answer ? { copy(plainText(of: text)) } : nil,
+            // Reply on the whole message: its start is the quote (a selection quotes just what is selected)
+            reply: canReply == false ? nil : { feed.reply(quoteExcerpt(ofMessage: plainForQuote(splitQuote(text).rest))) },
+            fork: forkAt.map { id in { feed.fork(at: id) } }
+        )
     }
 
-    /// Reply on the whole message: its start is the quote (a selection quotes just what is selected).
-    private func replyControl(_ text: String) -> some View {
-        Button { actions.reply(quoteExcerpt(ofMessage: plainForQuote(splitQuote(text).rest))) } label: { footerIcon(.reply, tint: .secondary) }
-            .buttonStyle(.carrier(.bare)).fixedSize()
-            .onHover { state.overReply = $0 }
-            .help(Copy.chatReplyToMessage()).accessibilityLabel(Copy.chatReplyToMessage())
-    }
-
-    private func forkControl(_ eventId: Int) -> some View {
-        Button { actions.fork(at: eventId) } label: { footerIcon(.gitBranch, tint: .secondary) }
-            .buttonStyle(.carrier(.bare)).fixedSize()
-            .onHover { state.overFork = $0 }
-            .help(Copy.chatForkFromHere()).accessibilityLabel(Copy.chatForkFromHere())
-    }
-
-    /// The face of a button of the footer; `.bare` gives it the fill under the pointer.
-    private func footerIcon(_ icon: AppIcon, tint: Color) -> some View {
-        Glyph(icon, size: 14).foregroundStyle(tint)
-            .frame(width: 26, height: 22)
-            .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.small))
-    }
-
+    /// Copies the message as it was written (its Markdown) and says so with a green tick for a moment.
     private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
@@ -256,9 +212,18 @@ extension FeedRowView {
             state.copied = false
         }
     }
+}
 
-    @ViewBuilder fileprivate func stamp(shown: Bool) -> some View {
-        if let time { MessageTimeLabel(ms: time, mode: messageTimes, hovering: shown) }
+/// What a turn leaves when it has no answer to hang its line from: the same line, its details alone.
+private struct TurnEndLine: View {
+    let summary: TurnSummary
+    let agent: String
+    let host: String
+    @AppStorage(Preference.chatFooterNumbers) private var numbers
+    @AppStorage(Preference.chatFooterDuration) private var duration
+
+    var body: some View {
+        MessageFooter(parts: .line, facts: summary.footer ?? MessageFooterFacts(summary), numbers: numbers, showsDuration: duration, agent: agent, host: host)
     }
 }
 
@@ -275,20 +240,16 @@ private struct StreamingMessage: View {
     }
 }
 
-/// The time a message was written, in the General format; a relative one reads "2m ago", since it sits beside how long the turn took. On hover it keeps its place and only fades in, so the rows do not jump.
+/// The time a message was written, in the General format; a relative one reads "2m ago", since it sits beside how long the turn took. `MessageFooter` builds it only
+/// when the time is in view, so a message at rest has no clock ticking under it.
 struct MessageTimeLabel: View {
     let ms: Int
-    let mode: MessageTimes
-    let hovering: Bool
     private let timeChanges = TimeFormatChanges()
 
     var body: some View {
-        if mode != .never {
-            // a relative time ages while the row stays on screen
-            TimelineView(.everyMinute) { context in
-                Text(timeTextWithAgo(Date(ms: ms), now: context.date, format: timeChanges.format)).scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
-                    .opacity(mode.shows(hovering: hovering) ? 1 : 0)
-            }
+        // a relative time ages while the row stays on screen
+        TimelineView(.everyMinute) { context in
+            Text(timeTextWithAgo(Date(ms: ms), now: context.date, format: timeChanges.format)).scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
         }
     }
 }

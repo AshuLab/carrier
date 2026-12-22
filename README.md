@@ -8,7 +8,6 @@
 </p>
 
 <p align="center">
-  <img alt="Node.js 22+" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white" />
   <img alt="Swift 6.2" src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white" />
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue" />
 </p>
@@ -34,7 +33,7 @@
 ## Install
 
 **The app (a Mac on macOS 26 or later):** download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest) (`Carrier-X.Y.Z.dmg` for Apple Silicon, `Carrier-X.Y.Z-intel.dmg` for Intel), open it and drag Carrier to the Applications folder.
-The app carries its own engine, so it does not need Homebrew, but it does need [Node.js](https://nodejs.org) 22 or newer: the first run checks it.
+The app carries its own engine, one executable, so it needs neither Homebrew nor Node.js.
 It is signed with a Developer ID and notarized, so it opens with no warning.
 Only a build from before notarization, or one you built yourself, may be stopped the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
 
@@ -45,7 +44,7 @@ brew install ashulab/tap/carrier          # the `carrier` command
 brew install --cask ashulab/tap/carrier   # the Mac app (optional, macOS 26+, Apple Silicon or Intel)
 ```
 
-**A headless server** (a Mac or a Linux box that you reach from the app): download `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` from the same release (`darwin` or `linux`, `arm64` or `x64`), extract it and run `bin/carrier server`. It needs Node.js 22 or newer too ([the server](docs/server.md)).
+**A headless server** (a Mac or a Linux box that you reach from the app): download `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` from the same release (`darwin` or `linux`, `arm64` or `x64`), extract it and run `bin/carrier server`. It is one executable and needs no Node.js ([the server](docs/server.md)).
 
 You also need at least one agent CLI (`claude`, `codex` or `agy`), installed and logged in.
 

@@ -57,14 +57,13 @@ public struct OnboardingProgress: Equatable, Sendable {
     }
 }
 
-/// What Carrier cannot start a session without: Node.js (the engine runs under the person's own), git, and at least one agent.
-public enum OnboardingMissing: Sendable { case node, git, agent }
+/// What Carrier cannot start a session without: git, and at least one agent.
+public enum OnboardingMissing: Sendable { case git, agent }
 
-/// What is missing for a session to start, in the order the step lists it (Node.js, git, an agent), from whether each is ready.
+/// What is missing for a session to start, in the order the step lists it (git, an agent), from whether each is ready.
 /// Empty means all set; the GitHub CLI is optional and is not asked.
-public func onboardingMissing(nodeReady: Bool, gitReady: Bool, agentReady: Bool) -> [OnboardingMissing] {
+public func onboardingMissing(gitReady: Bool, agentReady: Bool) -> [OnboardingMissing] {
     var missing: [OnboardingMissing] = []
-    if nodeReady == false { missing.append(.node) }
     if gitReady == false { missing.append(.git) }
     if agentReady == false { missing.append(.agent) }
     return missing
@@ -82,11 +81,10 @@ public func onboardingDoneLead(missing: [OnboardingMissing], bundle: Bundle? = n
     guard missing.isEmpty == false else { return Copy.onboardingDoneLead(bundle: bundle, locale: locale) }
     let names = missing.map { item in
         let which: Copy.OnboardingMissingName = switch item {
-        case .node: .node
         case .git: .git
         case .agent: .agent
         }
-        return Copy.onboardingMissingName(which: which, minimum: nodeMinimumMajor, bundle: bundle, locale: locale)
+        return Copy.onboardingMissingName(which: which, bundle: bundle, locale: locale)
     }
     return Copy.onboardingAlmostLead(names: names.formatted(.list(type: .and).locale(locale)), bundle: bundle, locale: locale)
 }

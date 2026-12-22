@@ -3,8 +3,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// One tool of step 3: its icon, its name and what is known of it, and its state at the right. A tool that is missing, too old or not signed in has under its words the command that fixes it
-/// in a field, with Copy and Open in Terminal; Node.js has also its download page first.
+/// One tool of step 3: its icon, its name and what is known of it, and its state at the right. A tool that is missing or not signed in has under its words the command that fixes it
+/// in a field, with Copy and Open in Terminal.
 struct OnboardingToolRowView: View {
     var id: String?
     let row: OnboardingToolRow
@@ -31,7 +31,7 @@ struct OnboardingToolRowView: View {
                 .frame(minHeight: onboardingTileSide)
                 if let command = row.command {
                     OnboardingCommandLine(
-                        name: onboardingToolTitle(row.id), command: command, link: onboardingToolLink(row.id, row.status),
+                        name: onboardingToolTitle(row.id), command: command,
                         openInTerminal: { _ = try onboardingInTerminal(row.id, row.status, opener: WorkspaceTerminalOpener()) })
                 }
             }
@@ -61,7 +61,7 @@ struct OnboardingToolRowView: View {
     private var tint: BadgeTone {
         switch row.status {
         case .ready: .success
-        case .notSignedIn, .tooOld, .serverUnavailable: .warning
+        case .notSignedIn, .serverUnavailable: .warning
         case .missing, .checking: .neutral
         }
     }
@@ -72,8 +72,6 @@ struct OnboardingCommandLine: View {
     /// The tool the command is for, named by the buttons' accessibility labels.
     let name: String
     let command: String
-    /// The page that installs the tool, opened by a button before the field.
-    var link: URL?
     let openInTerminal: () throws -> Void
     @State private var copied = false
     @State private var failure: String?
@@ -81,10 +79,6 @@ struct OnboardingCommandLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s4) {
             HStack(spacing: Tokens.Space.s6) {
-                if let link {
-                    Button { NSWorkspace.shared.open(link) } label: { Label(Copy.onboardingNodeDownload(), icon: .externalLink) }
-                        .accessibilityLabel("\(Copy.onboardingNodeDownload()), \(name)")
-                }
                 Text(command).scaledFont(11.5, design: .monospaced).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                     .padding(.horizontal, Tokens.Space.s8).frame(height: CarrierButtonStyle.Size.small.height)
                     .frame(maxWidth: .infinity, alignment: .leading)

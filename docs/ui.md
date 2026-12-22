@@ -142,7 +142,7 @@ Its pages are `Carrier/Features/Components/`.
 
 ## The catalog
 
-The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../apple/Sources/CarrierUI/COMPONENTS.md), and not here: `CarrierButtonStyle`, `CarrierButtonGroup`, `EmptyStateView`, `EmptyLine`, `AlertView`.
+The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../apple/Sources/CarrierUI/COMPONENTS.md), and not here: `CarrierButtonStyle`, `CarrierButtonGroup`, `EmptyStateView`, `EmptyLine`, `AlertView`, `MessageFooter`.
 
 One entry per piece: every type declared at the top level of a file under `CarrierUI/`, outside `Tokens/` and `Modifiers/`, and the pieces that are modifiers (`SettingsField`, `HoverCard`, `WorkCard`) or families of one file.
 `Kind` is the folder, `File` is where it lives, `Web` is its name in a web front-end, `Takes` is its API, `States` are the ones it has (hover and pressed are the live piece's, where a piece has them).
@@ -195,6 +195,12 @@ Kind: Cards · File: `apple/Sources/CarrierUI/Cards/SettingsTabCard.swift` · We
 Takes: Its rows as content.
 States: normal (drawn inside `SettingsGroup`, and alone under Rows).
 Use for: the card every group of rows sits on, rounded 14. Not for: a card in the feed (that is `WorkCard`).
+
+### StatisticsCards
+Kind: Cards · File: `apple/Sources/CarrierUI/Cards/StatisticsCards.swift` · Web: `<StatisticsCards>`
+Takes: `figures` (`StatisticsFigure`: `title`, `value`, `line`, `highlighted`, `warns`; made in `CarrierCore`, where their words are tested).
+States: four in a row while each has the room its longest title and value need, two by two when the window is narrow; eight are two rows of four; one tinted with the accent (`highlighted`); a line in orange (`warns`).
+Use for: the figures of a page of statistics, outside the section's container (`SettingsGroup(card: false)`): Dictation's overview and records, Usage's eight cards and records. Not for: a figure inside a row of Settings or a number that is part of a table (a `Text`).
 
 ### CardFactsGrid
 Kind: Cards · File: `apple/Sources/CarrierUI/Cards/CardFactsGrid.swift` · Web: `<CardFactsGrid>`
@@ -323,6 +329,24 @@ Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Sweep+macOS.swift` · 
 Takes: the same as `Sweep`; `tint`, `reduceMotion`, `looking`.
 States: drawn with `Sweep`.
 Use for: the AppKit view that holds the light, keeps its place in the cycle when the width changes and stops by the rings' rule. Not for: a view (that is `Sweep`).
+
+### FlowLines
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/FlowLines+macOS.swift` · Web: none
+Takes: `lines` (`FlowLine`), `pulse` (the rectangle rings leave from, optional), `pulseColor`.
+States: moving (two dots travel along each line, one when there are more than ten); still (nothing is drawn: a hidden window, `Viewing`, Reduce Motion).
+Use for: the motion over a map of who connects to whom (Settings › Server › Network map). It draws only what moves; the view under it draws the lines and their ends, so the map reads the same while still. Not for: a line that does not move, or progress.
+
+### FlowLine
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/FlowLines+macOS.swift` · Web: part of `FlowLines`
+Takes: `path` (from who connects to who accepts), `color`.
+States: drawn with `FlowLines`.
+Use for: one line of `FlowLines`. Not for: a view.
+
+### FlowLinesView
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/FlowLines+macOS.swift` · Web: part of `FlowLines`
+Takes: the same as `FlowLines`; `reduceMotion`, `looking`.
+States: drawn with `FlowLines`.
+Use for: the AppKit view that holds the dots and the rings and stops them by the rings' rule. It makes its layers again only when a path changes, never for a color. Not for: a view (that is `FlowLines`).
 
 ### GlowEdgeView
 Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/GlowEdge+macOS.swift` · Web: part of `<GlowEdge>`
@@ -856,9 +880,8 @@ The rest are small parts of its own layout (the heading, the 30 pt icon tile of 
   Reduce Motion makes it a crossfade, and the step the flow opens on is just there.
   A move that arrives while another is sliding does nothing.
 - **The column scrolls only when the window is too short for it**; the step is otherwise centered, so no step moves the window's content around.
-- **A state is a word in a `Badge`** (Ready green, Not signed in and Too old orange, Not installed grey, a spinner while it is being looked at), never the color alone.
+- **A state is a word in a `Badge`** (Ready green, Not signed in orange, Not installed grey, a spinner while it is being looked at), never the color alone.
 - **A command is a field with Copy and Open in Terminal**: the field is a 24 pt box with a quiet fill and monospaced text cut in the middle, with the whole command as its tip; the command is one of the fixed lines of `onboardingToolCommand`, never a value a probe returned.
-  A tool with a page to install from (Node.js) has a Download Node.js button with the `externalLink` icon before the field, which opens a fixed address (`onboardingToolLink`).
 
 ## Fleet's setup
 
@@ -968,6 +991,7 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
   The line goes under "Open session" when the two do not fit side by side.
   A row for each end and for each time an approval starts waiting, so a session that asks twice has two; the host's wake (the turn it opens in the creator) and its notices of the end draw no line of their own, since the row is what says it.
 - **The preparation of a new session is `PreparationGroupView`** (`CarrierUI/Feed/PreparationGroupView.swift`), a group of the log and not a card of its own: one `FoldCard` (not foldable while it goes) with its 30 pt line ("Preparing the session…", the running ring as the lead, Cancel as the `foldAction` at the right) and a `FoldCardRow` for each step that has started, never one ahead of it (the node of a call: a ring while it runs and the step's icon when it ended, no tick; the words in `primary`, the time of the running step in the result column at the right once it has run 5 seconds, and the chevron, shown only on a row that opens).
+- **The line under a message is `MessageFooter`** (`CarrierUI/Feed/MessageFooter.swift`; its rules, API and states are in `apple/Sources/CarrierUI/COMPONENTS.md`, its variants in the Components window), the only one: never a Copy button, a time or a model chip drawn by hand under a message. Its look: 24 pt tall; 26 × 22 pt buttons (Copy, Reply, Fork) with a 14 pt glyph in `secondary` and `.carrier(.bare)`, 14 pt apart; the time in 12 pt `secondary`; the model as a `Badge` (the account's mark and label only when it has them); and one line of 12 pt `secondary` at 80 % with how long and the tokens, 10 pt after the chip. It is in view whole or not at all, and starts at the edge of its message. Settings > Chat > Under an answer sets it (Show it, Numbers, How long it took, Message time).
   It stands right under the person's first message (`preparationGroupPlace`), not above the list; a fork's group is at the top of its conversation, with no first message, and a restore's right under the message that brought the folder back.
   A row opens only while it has a progress line or a reason: a running clone to git's percentage with a thin 4 pt capsule in the theme's accent (`QuotaBar`'s track and gradient, without its orange from 90 %) and its line, an action to the last line it wrote; a finished step shows no chevron and opens to nothing.
   A slow answer is a line under the rows in amber (`Color.slowCall`, "Still waiting for the agent · 0:25" and what it usually means) after 20 seconds in the step that waits for the agent; neither the time nor the notice shows for a failed or finished step.

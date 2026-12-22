@@ -11107,6 +11107,142 @@
         }
       }
     },
+    "chatSettingsFooterDuration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long it took"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto tardó"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterDurationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The time the turn took, beside the numbers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tiempo que tardó el turno, junto a los números"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterNumbers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Números"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterNumbersDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the line says about the tokens of the turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué dice la línea de los tokens del turno"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterShows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrarla"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterShowsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the line under an answer is in view: Copy, Reply and Fork, the model and what the turn says of itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo se ve la línea debajo de una respuesta: Copiar, Responder y Bifurcar, el modelo y lo que dice el turno de sí mismo"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora del mensaje"
+          }
+        }
+      }
+    },
+    "chatSettingsFooterTimeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The time the message was written, in the format set in General"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La hora a la que se escribió el mensaje, en el formato que se elige en General"
+          }
+        }
+      }
+    },
     "chatSettingsInterrupt": {
       "extractionState": "manual",
       "localizations": {
@@ -11256,40 +11392,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El espacio entre un mensaje y el siguiente"
-          }
-        }
-      }
-    },
-    "chatSettingsMessageTimes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Message times"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hora de los mensajes"
-          }
-        }
-      }
-    },
-    "chatSettingsMessageTimesDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When a message shows its time. The format is set in General"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuándo un mensaje muestra su hora. El formato se elige en General"
           }
         }
       }
@@ -11657,6 +11759,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cómo se muestran los comandos y las ediciones que hace el agente"
+          }
+        }
+      }
+    },
+    "chatSettingsUnderAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under an answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debajo de una respuesta"
           }
         }
       }
@@ -14231,6 +14350,108 @@
         }
       }
     },
+    "choiceFooterNumbersContext": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context and out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contexto y salida"
+          }
+        }
+      }
+    },
+    "choiceFooterNumbersNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        }
+      }
+    },
+    "choiceFooterNumbersRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se leyó"
+          }
+        }
+      }
+    },
+    "choiceFooterShowsAlways": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre"
+          }
+        }
+      }
+    },
+    "choiceFooterShowsHover": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On hover"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al pasar el cursor"
+          }
+        }
+      }
+    },
+    "choiceFooterShowsLast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last answer and hover"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última respuesta y al pasar el cursor"
+          }
+        }
+      }
+    },
     "choiceHeightLoose": {
       "extractionState": "manual",
       "localizations": {
@@ -15682,57 +15903,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zenburn"
-          }
-        }
-      }
-    },
-    "choiceTimesAlways": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Always"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siempre"
-          }
-        }
-      }
-    },
-    "choiceTimesHover": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On hover"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al pasar el cursor"
-          }
-        }
-      }
-    },
-    "choiceTimesNever": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Never"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nunca"
           }
         }
       }
@@ -24698,13 +24868,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asks your shell where node and the PATH are. Use it after installing a tool while the app was open"
+            "value": "Asks your shell for the PATH. Use it after installing a tool while the app was open"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le pregunta a tu shell dónde están node y el PATH. Úsalo después de instalar una herramienta con la app abierta"
+            "value": "Le pregunta a tu shell por el PATH. Úsalo después de instalar una herramienta con la app abierta"
           }
         }
       }
@@ -43879,40 +44049,6 @@
         }
       }
     },
-    "onboardingDetailNodeNeeded %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runs Carrier. Version %1$lld or newer. With nvm: nvm install %1$lld."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ejecuta Carrier. Versión %1$lld o posterior. Con nvm: nvm install %1$lld."
-          }
-        }
-      }
-    },
-    "onboardingDetailNodeTooOld %@ %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %1$@ is too old: %2$lld or newer is needed. With nvm: nvm install %2$lld."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La versión %1$@ es demasiado antigua: hace falta la %2$lld o posterior. Con nvm: nvm install %2$lld."
-          }
-        }
-      }
-    },
     "onboardingDetailNotFound": {
       "extractionState": "manual",
       "localizations": {
@@ -44236,23 +44372,6 @@
         }
       }
     },
-    "onboardingMissingName.node %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js %1$lld or newer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js %1$lld o posterior"
-          }
-        }
-      }
-    },
     "onboardingMoreServersDetail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -44283,23 +44402,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añade más servidores después."
-          }
-        }
-      }
-    },
-    "onboardingNodeDownload": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download Node.js"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descargar Node.js"
           }
         }
       }
@@ -44678,23 +44780,6 @@
         }
       }
     },
-    "onboardingToolName.node": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Node.js"
-          }
-        }
-      }
-    },
     "onboardingToolState.missing": {
       "extractionState": "manual",
       "localizations": {
@@ -44763,36 +44848,19 @@
         }
       }
     },
-    "onboardingToolState.tooOld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Too old"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demasiado antiguo"
-          }
-        }
-      }
-    },
     "onboardingToolsLead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier uses what you already have installed: Node.js, git and one agent are needed to start a session."
+            "value": "Carrier uses what you already have installed: git and one agent are needed to start a session."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier usa lo que ya tienes instalado: para iniciar una sesión hacen falta Node.js, git y un agente."
+            "value": "Carrier usa lo que ya tienes instalado: para iniciar una sesión hacen falta git y un agente."
           }
         }
       }
@@ -45898,6 +45966,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carrier %1$@ (%2$@) · iOS %3$@"
+          }
+        }
+      }
+    },
+    "phoneBlockedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the server, press Allow in Settings › Server › Devices, or run carrier server allow."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el servidor, pulsa Permitir en Ajustes › Servidor › Dispositivos, o ejecuta carrier server allow."
           }
         }
       }
@@ -47706,6 +47791,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta app necesita una actualización"
+          }
+        }
+      }
+    },
+    "phoneServerBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server blocked this device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor bloqueó este dispositivo"
           }
         }
       }
@@ -66680,6 +66782,57 @@
         }
       }
     },
+    "serverBlockConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear"
+          }
+        }
+      }
+    },
+    "serverBlockMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It disconnects now and cannot come back until you allow it. If you lost it, remove it from Tailscale too."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se desconecta ahora y no puede volver hasta que lo permitas. Si lo perdiste, quítalo también de Tailscale."
+          }
+        }
+      }
+    },
+    "serverBlockMessageToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It disconnects now and cannot come back until you allow it. It has the token, so it could still get in through an SSH tunnel: regenerate the token to shut it out."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se desconecta ahora y no puede volver hasta que lo permitas. Tiene el token, así que aún podría entrar por un túnel SSH: regenera el token para dejarlo fuera."
+          }
+        }
+      }
+    },
     "serverBlockRunning %@": {
       "extractionState": "manual",
       "localizations": {
@@ -66693,6 +66846,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha · %1$@"
+          }
+        }
+      }
+    },
+    "serverBlockTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block %1$@?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Bloquear %1$@?"
           }
         }
       }
@@ -66737,13 +66907,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Carrier on the iPhone, tap Scan code, and point it at this one."
+            "value": "Open Carrier on your mobile device, tap Scan code, and point it here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre Carrier en el iPhone, toca Escanear código y apunta a este."
+            "value": "Abre Carrier en tu dispositivo móvil, toca Escanear código y apunta aquí."
           }
         }
       }
@@ -66788,13 +66958,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add this server on an iPhone"
+            "value": "Add this server on a mobile device"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade este servidor en un iPhone"
+            "value": "Añade este servidor en un dispositivo móvil"
           }
         }
       }
@@ -66884,19 +67054,415 @@
         }
       }
     },
+    "serverDeviceAllow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        }
+      }
+    },
+    "serverDeviceBlock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear…"
+          }
+        }
+      }
+    },
+    "serverDeviceCannotConnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot connect to this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No puede conectarse a este Mac."
+          }
+        }
+      }
+    },
+    "serverDeviceOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Tailscale account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cuenta de Tailscale"
+          }
+        }
+      }
+    },
+    "serverDeviceSeen %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · last seen %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · visto por última vez %2$@"
+          }
+        }
+      }
+    },
+    "serverDeviceSince %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · connected %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · conectado %2$@"
+          }
+        }
+      }
+    },
+    "serverDeviceToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con el token"
+          }
+        }
+      }
+    },
+    "serverDeviceTunnel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH tunnel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Túnel SSH"
+          }
+        }
+      }
+    },
+    "serverDeviceTunnelInfo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone who comes in through an SSH tunnel shows here as one. To keep them out, regenerate the token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los que entran por un túnel SSH se ven aquí como uno. Para dejarlos fuera, regenera el token."
+          }
+        }
+      }
+    },
+    "serverDevicesBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueados"
+          }
+        }
+      }
+    },
+    "serverDevicesConnected %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Nobody connected now"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg connected now"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg connected now"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Nadie conectado ahora"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg conectado ahora"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg conectados ahora"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "serverDevicesNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectados ahora"
+          }
+        }
+      }
+    },
+    "serverDevicesNowEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each device shows here while it is connected."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada dispositivo se ve aquí mientras está conectado."
+          }
+        }
+      }
+    },
+    "serverDevicesRecent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seen recently"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vistos hace poco"
+          }
+        }
+      }
+    },
+    "serverDevicesSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who uses this server, and who cannot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién usa este servidor y quién no puede"
+          }
+        }
+      }
+    },
+    "serverDevicesTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivos"
+          }
+        }
+      }
+    },
+    "serverDevicesUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The carrier in use is older than the app and does not say who connects. Update it under Programs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El carrier en uso es anterior a la app y no dice quién se conecta. Actualízalo en Programas."
+          }
+        }
+      }
+    },
+    "serverDevicesUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of blocked devices cannot be read: see server/blocked.json in the Carrier folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer la lista de dispositivos bloqueados: revisa server/blocked.json en la carpeta de Carrier."
+          }
+        }
+      }
+    },
     "serverGroupCode": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Server code"
+            "value": "QR code"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Código del servidor"
+            "value": "Código QR"
+          }
+        }
+      }
+    },
+    "serverGroupMap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who connects to whom"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién se conecta con quién"
+          }
+        }
+      }
+    },
+    "serverGroupNetwork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red"
           }
         }
       }
@@ -66907,13 +67473,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect with SSH"
+            "value": "Without Tailscale"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectar con SSH"
+            "value": "Sin Tailscale"
           }
         }
       }
@@ -66975,13 +67541,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect with Tailscale"
+            "value": "With Tailscale"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectar con Tailscale"
+            "value": "Con Tailscale"
+          }
+        }
+      }
+    },
+    "serverGroupTest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba"
           }
         }
       }
@@ -66999,6 +67582,903 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token de acceso"
+          }
+        }
+      }
+    },
+    "serverGroupTools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas"
+          }
+        }
+      }
+    },
+    "serverGroupTunnel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up the tunnel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar el túnel"
+          }
+        }
+      }
+    },
+    "serverMapBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado"
+          }
+        }
+      }
+    },
+    "serverMapClientOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cliente"
+          }
+        }
+      }
+    },
+    "serverMapClosed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody can connect"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie puede conectarse"
+          }
+        }
+      }
+    },
+    "serverMapConnected %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Nobody connected to this Mac"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg connected to this Mac"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg connected to this Mac"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Nadie conectado a este Mac"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg conectado a este Mac"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg conectados a este Mac"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "serverMapFactAccess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso"
+          }
+        }
+      }
+    },
+    "serverMapFactAddress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección"
+          }
+        }
+      }
+    },
+    "serverMapFactAllowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitidos"
+          }
+        }
+      }
+    },
+    "serverMapFactIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comes in through"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra por"
+          }
+        }
+      }
+    },
+    "serverMapFactNotAllowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No permitidos"
+          }
+        }
+      }
+    },
+    "serverMapFactOthers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other devices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros dispositivos"
+          }
+        }
+      }
+    },
+    "serverMapFactOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac reaches it at"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac llega a él en"
+          }
+        }
+      }
+    },
+    "serverMapFactSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
+          }
+        }
+      }
+    },
+    "serverMapFactState": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
+          }
+        }
+      }
+    },
+    "serverMapFoot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The dots go from who connects (○) to who accepts (●). Access does not go back the same way."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los puntos van de quien se conecta (○) a quien acepta (●). El acceso no vuelve por el mismo camino."
+          }
+        }
+      }
+    },
+    "serverMapHosts %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "no remote hosts"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg remote host"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg remote hosts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "sin servidores remotos"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg servidor remoto"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg servidores remotos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "serverMapIdle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En reposo"
+          }
+        }
+      }
+    },
+    "serverMapIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usan este Mac"
+          }
+        }
+      }
+    },
+    "serverMapLetIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let it connect again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar que se conecte otra vez"
+          }
+        }
+      }
+    },
+    "serverMapMore %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%1$lld more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%1$lld más"
+          }
+        }
+      }
+    },
+    "serverMapNeedsYou %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg needs you"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg need you"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg te necesita"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg te necesitan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "serverMapNeedsYouLegend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te necesita"
+          }
+        }
+      }
+    },
+    "serverMapNoHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No remote hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin servidores remotos"
+          }
+        }
+      }
+    },
+    "serverMapNobody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie conectado"
+          }
+        }
+      }
+    },
+    "serverMapOpenHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Remote Hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Servidores remotos"
+          }
+        }
+      }
+    },
+    "serverMapOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac uses"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac usa"
+          }
+        }
+      }
+    },
+    "serverMapSaysBlocked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is blocked: it cannot connect to this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ está bloqueado: no puede conectarse a este Mac."
+          }
+        }
+      }
+    },
+    "serverMapSaysBoth %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ and %2$@ each see and drive the other’s sessions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ y %2$@ ven y manejan las sesiones del otro."
+          }
+        }
+      }
+    },
+    "serverMapSaysIn %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sees and drives the sessions of %2$@. %2$@ does not see its sessions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ve y maneja las sesiones de %2$@. %2$@ no ve las suyas."
+          }
+        }
+      }
+    },
+    "serverMapSaysOut %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sees and drives the sessions of %2$@. %2$@ does not see the ones of this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ve y maneja las sesiones de %2$@. %2$@ no ve las de este Mac."
+          }
+        }
+      }
+    },
+    "serverMapSaysOutBlocked %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sees and drives the sessions of %2$@. %2$@ is blocked: it cannot connect to this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ve y maneja las sesiones de %2$@. %2$@ está bloqueado: no puede conectarse a este Mac."
+          }
+        }
+      }
+    },
+    "serverMapSaysSeen %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not connected now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no está conectado ahora."
+          }
+        }
+      }
+    },
+    "serverMapSeen %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seen %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visto %1$@"
+          }
+        }
+      }
+    },
+    "serverMapStop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop it from connecting here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impedir que se conecte aquí"
+          }
+        }
+      }
+    },
+    "serverMapTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa de red"
+          }
+        }
+      }
+    },
+    "serverMapView": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View network map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver el mapa de red"
+          }
+        }
+      }
+    },
+    "serverMapWorking %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg working"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg working"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg trabajando"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg trabajando"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "serverMobileDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan a QR code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea un código QR"
+          }
+        }
+      }
+    },
+    "serverMobileNeedsTailscale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs Tailscale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita Tailscale"
+          }
+        }
+      }
+    },
+    "serverMobileTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivo móvil"
           }
         }
       }
@@ -67037,19 +68517,53 @@
         }
       }
     },
-    "serverProgramsSummary": {
+    "serverSSHDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI"
+            "value": "Tunnel and token"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI"
+            "value": "Túnel y token"
+          }
+        }
+      }
+    },
+    "serverSSHSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a device with no Tailscale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para un dispositivo sin Tailscale"
+          }
+        }
+      }
+    },
+    "serverSSHTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over SSH"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por SSH"
           }
         }
       }
@@ -67162,13 +68676,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier or Node.js was not found. Fix it under Programs, below."
+            "value": "carrier (or the Node.js your own carrier needs) was not found. Fix it under Programs, below."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró carrier o Node.js. Arréglalo en Programas, más abajo."
+            "value": "No se encontró carrier (ni el Node.js que necesita tu propio carrier). Arréglalo en Programas, más abajo."
           }
         }
       }
@@ -67989,6 +69503,74 @@
         }
       }
     },
+    "serverTokenRenew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerate…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerar…"
+          }
+        }
+      }
+    },
+    "serverTokenRenewConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerar"
+          }
+        }
+      }
+    },
+    "serverTokenRenewMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone who came in with the token is disconnected and needs the new one. Your own Tailscale devices stay connected."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los que entraron con el token se desconectan y necesitan el nuevo. Tus dispositivos de Tailscale siguen conectados."
+          }
+        }
+      }
+    },
+    "serverTokenRenewTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerate the token?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Regenerar el token?"
+          }
+        }
+      }
+    },
     "serverUptime %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -68325,6 +69907,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Servidores"
+          }
+        }
+      }
+    },
+    "serversHelpBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On that machine, press Allow in Settings › Server › Devices to let this one back in."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En esa máquina, pulsa Permitir en Ajustes › Servidor › Dispositivos para que este vuelva a entrar."
           }
         }
       }
@@ -69005,6 +70604,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esa dirección no parece correcta. Usa un nombre de equipo o una dirección IP, como mac-casa.tail1234.ts.net, con :puerto o wss:// si hace falta."
+          }
+        }
+      }
+    },
+    "serversReachBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server blocked this device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor bloqueó este dispositivo"
           }
         }
       }
@@ -73414,6 +75030,57 @@
         }
       }
     },
+    "settingsIndexChatFooterDurationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long the turn took, under its answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto tardó el turno, debajo de su respuesta"
+          }
+        }
+      }
+    },
+    "settingsIndexChatFooterShowsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When an answer shows its Copy, Reply and Fork and what the turn says of itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo una respuesta muestra Copiar, Responder y Bifurcar y lo que dice el turno de sí mismo"
+          }
+        }
+      }
+    },
+    "settingsIndexChatFooterTimeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a message shows the time it was written, under it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si un mensaje muestra la hora a la que se escribió, debajo de él"
+          }
+        }
+      }
+    },
     "settingsIndexChatLineSpacingDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -73448,23 +75115,6 @@
         }
       }
     },
-    "settingsIndexChatMessageTimesDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When a message shows the time it was written"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuándo un mensaje muestra la hora a la que se escribió"
-          }
-        }
-      }
-    },
     "settingsIndexChatOpenTheCallsThatFailedDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -73495,6 +75145,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El razonamiento del agente, plegado bajo su mensaje"
+          }
+        }
+      }
+    },
+    "settingsIndexDevicesKeywords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "block blocked allow regenerate connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bloquear bloqueado permitir regenerar conectados"
           }
         }
       }
@@ -74015,13 +75682,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looks for carrier and node again"
+            "value": "Looks for carrier and the PATH again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelve a buscar carrier y node"
+            "value": "Vuelve a buscar carrier y el PATH"
           }
         }
       }
@@ -74032,13 +75699,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What runs it"
+            "value": "Only for a carrier of yours that is a .ts or .js file"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que lo ejecuta"
+            "value": "Solo para un carrier tuyo que sea un archivo .ts o .js"
           }
         }
       }
@@ -74338,13 +76005,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI and PATH"
+            "value": "carrier, git, GitHub CLI and PATH"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier, Node.js, git, GitHub CLI y PATH"
+            "value": "carrier, git, GitHub CLI y PATH"
           }
         }
       }
@@ -91286,6 +92953,23 @@
         }
       }
     },
+    "text.app.server.blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server blocked this device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor bloqueó este dispositivo."
+          }
+        }
+      }
+    },
     "text.app.server.noService": {
       "extractionState": "manual",
       "localizations": {
@@ -91299,23 +92983,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servidor no tiene ese servicio. Puede ser más antiguo que esta app."
-          }
-        }
-      }
-    },
-    "text.app.server.originRefused": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The server refused the connection because it came from a browser."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor rechazó la conexión porque venía de un navegador."
           }
         }
       }
@@ -98578,6 +100245,57 @@
         }
       }
     },
+    "tokenCountUnit.billion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B"
+          }
+        }
+      }
+    },
+    "tokenCountUnit.million": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M"
+          }
+        }
+      }
+    },
+    "tokenCountUnit.thousand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K"
+          }
+        }
+      }
+    },
     "tokensUsed %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -99147,6 +100865,193 @@
         }
       }
     },
+    "usageCardCacheHit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache Hit Rate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aciertos de caché"
+          }
+        }
+      }
+    },
+    "usageCardCostPerTurn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost per Turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo por turno"
+          }
+        }
+      }
+    },
+    "usageCardFresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fresh Input"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrada nueva"
+          }
+        }
+      }
+    },
+    "usageCardLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Locally"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutado en local"
+          }
+        }
+      }
+    },
+    "usageCardOutput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output Tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens de salida"
+          }
+        }
+      }
+    },
+    "usageCardPerDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost per Day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo por día"
+          }
+        }
+      }
+    },
+    "usageCardPerMillion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost per 1M Tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo por 1M de tokens"
+          }
+        }
+      }
+    },
+    "usageCardPerTurn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens per Turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens por turno"
+          }
+        }
+      }
+    },
+    "usageCardReasoning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reasoning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Razonamiento"
+          }
+        }
+      }
+    },
+    "usageCardTopModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top Model"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo principal"
+          }
+        }
+      }
+    },
+    "usageCardTurns": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turnos"
+          }
+        }
+      }
+    },
     "usageChartDay": {
       "extractionState": "manual",
       "localizations": {
@@ -99449,57 +101354,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · Local"
-          }
-        }
-      }
-    },
-    "usageCountUnit.billion": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "B"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "B"
-          }
-        }
-      }
-    },
-    "usageCountUnit.million": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "M"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "M"
-          }
-        }
-      }
-    },
-    "usageCountUnit.thousand": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "K"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "K"
           }
         }
       }
@@ -99861,6 +101715,40 @@
         }
       }
     },
+    "usageGroupMix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the tokens go"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A dónde van los tokens"
+          }
+        }
+      }
+    },
+    "usageGroupRecords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récords"
+          }
+        }
+      }
+    },
     "usageHideDetails": {
       "extractionState": "manual",
       "localizations": {
@@ -99878,23 +101766,6 @@
         }
       }
     },
-    "usageKpiActive": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Active Epics / Chats"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Epics / chats activos"
-          }
-        }
-      }
-    },
     "usageKpiCost": {
       "extractionState": "manual",
       "localizations": {
@@ -99908,23 +101779,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Costo est. de API"
-          }
-        }
-      }
-    },
-    "usageKpiLocal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local Compute"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómputo local"
           }
         }
       }
@@ -100003,23 +101857,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "usageKpiWork": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repos and folders with work"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repos y carpetas con trabajo"
           }
         }
       }
@@ -100126,6 +101963,237 @@
         }
       }
     },
+    "usageLineAverageDays %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average over %#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promedio de %#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg día"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg días"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "usageLineAverageHours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average over 24 hours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promedio de 24 horas"
+          }
+        }
+      }
+    },
+    "usageLineBlended": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blended, cache included"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promedio, con la caché"
+          }
+        }
+      }
+    },
+    "usageLineCacheHit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Of input read from cache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la entrada, leída de la caché"
+          }
+        }
+      }
+    },
+    "usageLineEstimated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At API prices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A precios de API"
+          }
+        }
+      }
+    },
+    "usageLineLocalTokens %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tokens · %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tokens · %2$@"
+          }
+        }
+      }
+    },
+    "usageLineNotCached": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not served from cache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No vino de la caché"
+          }
+        }
+      }
+    },
+    "usageLineOfOutput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Of output tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De los tokens de salida"
+          }
+        }
+      }
+    },
+    "usageLineParts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input, cache and output"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrada, caché y salida"
+          }
+        }
+      }
+    },
+    "usageLineShareCost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of the cost"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ del costo"
+          }
+        }
+      }
+    },
+    "usageLineShareTokens %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of the tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de los tokens"
+          }
+        }
+      }
+    },
     "usageLoaded %@": {
       "extractionState": "manual",
       "localizations": {
@@ -100224,67 +102292,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Servidores locales"
-          }
-        }
-      }
-    },
-    "usageLocalTurns %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg local turn"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg local turns"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg turno local"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg turnos locales"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }
@@ -100731,6 +102738,125 @@
         }
       }
     },
+    "usageMixCacheRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lectura de caché"
+          }
+        }
+      }
+    },
+    "usageMixCacheWrite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache write"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritura de caché"
+          }
+        }
+      }
+    },
+    "usageMixFresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fresh input"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrada nueva"
+          }
+        }
+      }
+    },
+    "usageMixInsideOutput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inside the output"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro de la salida"
+          }
+        }
+      }
+    },
+    "usageMixOfTokens %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of the tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de los tokens"
+          }
+        }
+      }
+    },
+    "usageMixOutput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salida"
+          }
+        }
+      }
+    },
+    "usageMixReasoning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reasoning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Razonamiento"
+          }
+        }
+      }
+    },
     "usageNoAccountsLine": {
       "extractionState": "manual",
       "localizations": {
@@ -101101,6 +103227,264 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld h"
+          }
+        }
+      }
+    },
+    "usageRecordBusiest.day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busiest Day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día más activo"
+          }
+        }
+      }
+    },
+    "usageRecordBusiest.hour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busiest Hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora más activa"
+          }
+        }
+      }
+    },
+    "usageRecordCostliest.day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costliest Day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día más caro"
+          }
+        }
+      }
+    },
+    "usageRecordCostliest.hour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costliest Hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora más cara"
+          }
+        }
+      }
+    },
+    "usageRecordInARow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguidos"
+          }
+        }
+      }
+    },
+    "usageRecordNothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada todavía"
+          }
+        }
+      }
+    },
+    "usageRecordStreak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest Run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racha más larga"
+          }
+        }
+      }
+    },
+    "usageRecordStreakValue.day %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg día"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg días"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "usageRecordStreakValue.hour %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hour"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hora"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg horas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "usageRecordWorkspace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costliest Workspace"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio más caro"
           }
         }
       }

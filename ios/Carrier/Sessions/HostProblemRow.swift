@@ -25,5 +25,11 @@ struct HostProblemRow: View {
 
 extension ServerStanding {
     /// What the action that opens a server's page says for this state, which is where its token is given or its update told.
-    var actionTitle: String { self == .needsToken ? Copy.phoneHostEnterToken() : Copy.phoneHostHowToUpdate() }
+    var actionTitle: String {
+        switch self {
+        case .needsToken: Copy.phoneHostEnterToken()
+        case .blocked: Copy.phoneHostViewServer()
+        default: Copy.phoneHostHowToUpdate()
+        }
+    }
 }

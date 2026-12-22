@@ -74,7 +74,7 @@ public func fleetStartingRows(configured: Bool, bundle: Bundle? = nil, locale: L
     ]
 }
 
-/// The `carrier` row and the `PATH` row drawn on Server › Programs alongside the Onboarding-style `node`, `git` and `gh` rows.
+/// The `carrier` row and the `PATH` row drawn on Server › Programs alongside the Onboarding-style `git` and `gh` rows (and `node`, `nodeProgramRow`, for a script).
 public func carrierProgramRow(_ programs: EnginePrograms, bundle: Bundle? = nil, locale: Locale = .current) -> EngineRow {
     let nodeFound = programs.setup.node.isEmpty == false
     let offered: CarrierSource? = programs.carrierSource == .own ? (programs.hasEmbedded ? .embedded : .homebrew) : nil
@@ -102,57 +102,53 @@ public func pathEnvironmentRow(_ setup: SetupSettings, bundle: Bundle? = nil, lo
     )
 }
 
-/// Summary and health for the Programs navigation row on Server.
+/// The `node` row of Server › Programs, drawn only while the `carrier` in use is a script that runs under it (`carrierNeedsNode`).
+public func nodeProgramRow(_ programs: EnginePrograms, bundle: Bundle? = nil, locale: Locale = .current) -> EngineRow {
+    let setup = programs.setup
+    let nodeFound = setup.node.isEmpty == false
+    var row = EngineRow(id: .node, title: nodeProgram, detail: "", note: nodeFound ? setup.node : Copy.engineNotFound(bundle: bundle, locale: locale))
+    if nodeFound {
+        let version = versionLine(programs.nodeVersion, read: programs.versionsRead, program: nodeProgram, bundle: bundle, locale: locale)
+        row.detail = version.detail ?? ""
+        let tooOld = programs.nodeVersion.flatMap(parseNodeVersion).flatMap { $0.isSupported ? nil : Copy.engineNodeTooOld(minimum: nodeMinimumMajor, bundle: bundle, locale: locale) }
+        row.problem = tooOld ?? version.problem
+    }
+    return row
+}
+
+/// Summary and health for the Programs navigation row on Server. Node.js is in it only for a `carrier` that is a script run under it (`carrierNeedsNode`).
 public func serverProgramsRowSummary(
-    carrier: String?, carrierRuns: Bool, carrierVersion: String?, tools: [OnboardingToolRow], bundle: Bundle? = nil, locale: Locale = .current
+    carrier: String?, carrierRuns: Bool, carrierVersion: String?, setup: SetupSettings, nodeVersion: String?, tools: [OnboardingToolRow]
 ) -> (detail: String, needsAttention: Bool) {
     let carrierReady = carrier != nil && carrierRuns
-    let node = tools.first { $0.id == .node }
     let git = tools.first { $0.id == .git }
     let gh = tools.first { $0.id == .gh }
+    let usesNode = carrier.map(carrierNeedsNode) == true
+    let nodeTooOld = nodeVersion.flatMap(parseNodeVersion)?.isSupported == false
 
     let needsAttention = carrierReady == false
-        || (node?.status.needsAttentionForServer ?? false)
+        || (usesNode && (setup.node.isEmpty || nodeTooOld))
         || (git?.status.needsAttentionForServer ?? false)
 
     let carrierLabel = carrierVersion.map { "\(carrierProgram) \($0.trimmingCharacters(in: CharacterSet(charactersIn: "v")))" } ?? carrierProgram
     var parts = [carrierLabel]
-    if let node {
-        if case .ready(let info) = node.status, let v = info.version {
-            parts.append("Node.js \(v.trimmingCharacters(in: CharacterSet(charactersIn: "v")))")
-        } else {
-            parts.append("Node.js")
-        }
+    if usesNode {
+        parts.append(nodeVersion.map { "Node.js \($0.trimmingCharacters(in: CharacterSet(charactersIn: "v")))" } ?? "Node.js")
     }
     if let git {
         if case .ready(let info) = git.status, let v = info.version { parts.append("git \(v)") } else { parts.append("git") }
     }
     if gh != nil { parts.append("gh") }
-    let detail = parts.isEmpty ? Copy.serverProgramsSummary(bundle: bundle, locale: locale) : parts.joined(separator: " · ")
-    return (detail, needsAttention)
+    return (parts.joined(separator: " · "), needsAttention)
 }
 
 private extension OnboardingToolStatus {
     var needsAttentionForServer: Bool {
         switch self {
-        case .missing, .tooOld: true
+        case .missing: true
         case .checking, .ready, .notSignedIn, .serverUnavailable: false
         }
     }
-}
-
-/// Legacy grouping helper kept for unit tests covering `carrier`, `node`, and `PATH` formatting.
-public func programRows(_ programs: EnginePrograms, bundle: Bundle? = nil, locale: Locale = .current) -> [EngineRow] {
-    let setup = programs.setup
-    let nodeFound = setup.node.isEmpty == false
-    var nodeRow = EngineRow(id: .node, title: nodeProgram, detail: "", note: nodeFound ? setup.node : Copy.engineNotFound(bundle: bundle, locale: locale))
-    if nodeFound {
-        let version = versionLine(programs.nodeVersion, read: programs.versionsRead, program: nodeProgram, bundle: bundle, locale: locale)
-        nodeRow.detail = version.detail ?? ""
-        let tooOld = programs.nodeVersion.flatMap(parseNodeVersion).flatMap { $0.isSupported ? nil : Copy.engineNodeTooOld(minimum: nodeMinimumMajor, bundle: bundle, locale: locale) }
-        nodeRow.problem = tooOld ?? version.problem
-    }
-    return [carrierProgramRow(programs, bundle: bundle, locale: locale), nodeRow, pathEnvironmentRow(setup, bundle: bundle, locale: locale)]
 }
 
 /// What a row says of a version: still reading, the version, or that the program did not answer (a problem).

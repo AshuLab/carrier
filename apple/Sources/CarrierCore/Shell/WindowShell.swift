@@ -115,6 +115,12 @@ public struct ArchiveRequest: Equatable {
                 processes = nil
                 run = nil
             }
+            // Usage remembers where the window came from, and forgets it the moment the window goes anywhere else
+            if selection == .usage {
+                if oldValue != .usage { placeBeforeUsage = oldValue }
+            } else {
+                placeBeforeUsage = nil
+            }
             switch selection {
             case .sessions, .session, .newSession: open = .sessions
             case .terminals, .terminal: open = .terminal
@@ -124,8 +130,20 @@ public struct ArchiveRequest: Equatable {
             }
         }
     }
+    /// Where the window was when it came to Usage, nil when it is not on Usage or has nowhere to go back to.
+    @ObservationIgnored public private(set) var placeBeforeUsage: Selection?
+
+    /// The Usage button of the sidebar's foot is a toggle: from anywhere it opens Usage, and on Usage it goes back to where the window was. Going anywhere else
+    /// in between (a section, a session, ‹) makes Usage the place the window left, so the next click opens it again. The place that is gone (an archived session) is
+    /// not gone back to, and the draft of a new session is kept, as ‹ keeps it.
+    public func toggleUsage() {
+        guard selection == .usage else { selection = .usage; return }
+        navigate(to: placeBeforeUsage ?? .newSession)
+    }
+
     /// A session that was archived or deleted while it is on screen has nothing to show: the window goes to a new session, where the next task starts.
     public func sessionRemoved(_ key: SessionKey) {
+        if placeBeforeUsage == .session(key) { placeBeforeUsage = nil }
         if selection == .session(key) { selection = .newSession }
         history.forget(.session(key))
     }
@@ -155,7 +173,10 @@ public struct ArchiveRequest: Equatable {
     }
 
     /// A terminal that was closed leaves the history, as a session that is gone does.
-    public func terminalRemoved(_ id: UUID) { history.forget(.terminal(id: id)) }
+    public func terminalRemoved(_ id: UUID) {
+        if placeBeforeUsage == .terminal(id: id) { placeBeforeUsage = nil }
+        history.forget(.terminal(id: id))
+    }
 
     /// The call of the subagent view open over the open conversation, or over an epic's Agent output; empty with none open. Back leaves it, and so
     /// does leaving the session. It is a list for the views that bind it, and holds one call.

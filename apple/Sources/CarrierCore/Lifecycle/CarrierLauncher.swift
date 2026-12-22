@@ -76,7 +76,7 @@ public struct CarrierLauncher {
         }
     }
 
-    /// The engine needs Node.js `nodeMinimumMajor` or newer and the app brings none, so a `node` that says it is older is refused here, with its version, before the engine crashes on it
+    /// A script `carrier` (or Homebrew's) needs Node.js `nodeMinimumMajor` or newer and the app brings none, so a `node` that says it is older is refused here, with its version, before the engine crashes on it
     /// in a log line the person has to read. A `node` that does not answer or prints something else is left to the start, which says what went wrong.
     private func nodeTooOld(_ command: StartCommand, bundle: Bundle?, locale: Locale) async -> String? {
         guard let node = command.node else { return nil }

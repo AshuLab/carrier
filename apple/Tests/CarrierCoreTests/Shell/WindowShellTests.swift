@@ -279,3 +279,41 @@ private let aSubagentsList = SubagentsList(subagents: [Subagent(task: ChatEvent(
     shell.perform(.newScratch)
     #expect(asked == 1 && shell.selection == .carrier)
 }
+
+@Test func usageIsAToggleThatGoesBackToWhereTheWindowWas() {
+    let shell = WindowShell()
+    let key = SessionKey(thisMac: "s1")
+    shell.selection = .session(key)
+    shell.toggleUsage()
+    #expect(shell.selection == .usage && shell.placeBeforeUsage == .session(key))
+    shell.toggleUsage()
+    #expect(shell.selection == .session(key) && shell.placeBeforeUsage == nil)
+    // going somewhere else while on Usage forgets the place: the next click opens Usage again, and remembers the new place
+    shell.toggleUsage()
+    shell.selection = .archive
+    #expect(shell.placeBeforeUsage == nil)
+    shell.toggleUsage()
+    #expect(shell.selection == .usage && shell.placeBeforeUsage == .archive)
+    shell.toggleUsage()
+    #expect(shell.selection == .archive)
+}
+
+@Test func goingBackFromUsageKeepsTheDraftOfANewSessionAndSkipsASessionThatIsGone() {
+    let shell = WindowShell()
+    var opened = 0
+    shell.newSessionOpening = { _ in opened += 1 }
+    shell.toggleUsage()
+    shell.toggleUsage()
+    // back to the new session is not opening it: the draft is not restarted
+    #expect(shell.selection == .newSession && opened == 0)
+    let key = SessionKey(thisMac: "s1")
+    shell.selection = .session(key)
+    shell.toggleUsage()
+    shell.sessionRemoved(key)
+    shell.toggleUsage()
+    #expect(shell.selection == .newSession)
+    // opened on Usage with nowhere to go back to (the shortcut, a menu), a click leaves it for a new session
+    shell.selection = .usage
+    shell.toggleUsage()
+    #expect(shell.selection == .newSession)
+}

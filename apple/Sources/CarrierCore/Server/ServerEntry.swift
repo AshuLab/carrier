@@ -7,6 +7,8 @@ public enum ServerEntryResult: Equatable, Sendable {
     case updated(ServerRecord)
     /// 401: the server wants a token, or the one given is not accepted (the caller knows if it gave one).
     case needsToken
+    /// 403: this device is blocked on the server; a token does not change it.
+    case blocked
     /// Nothing answered, or what answered is not a Carrier server: "Is Tailscale on?".
     case noAnswer
     /// Something answered with an HTTP status that is neither of the above: it is up.
@@ -47,6 +49,7 @@ public struct ServerEntry: Sendable {
         let sent = given.isEmpty ? (sameAddress.map { registry.address(of: $0, for: .sessions) }.flatMap(Self.token) ?? "") : given
         switch await check(url, sent) {
         case .needsToken: return .needsToken
+        case .blocked: return .blocked
         case .noAnswer: return .noAnswer
         case .unexpectedStatus(let status): return .unexpectedStatus(status)
         case .differentVersion(let match, let info): return .differentVersion(match, info)

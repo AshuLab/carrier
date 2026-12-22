@@ -17,7 +17,7 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
     public var answeredAt: Date?
     /// The person hid this server from the sessions' list (`ServerRecord.hidden`); its connection stays.
     public var hidden: Bool
-    /// Why the server does not answer when the person can do something about it: it wants a token, or its protocol is not one the app speaks (`ServerStanding.needsToken`, `.needsUpdate`); nil otherwise.
+    /// Why the server does not answer when the person can do something about it: it wants a token, it blocked this device, or its protocol is not one the app speaks (`ServerStanding.needsToken`, `.blocked`, `.needsUpdate`); nil otherwise.
     /// Only the iPhone's lists say it (`phoneStatusText`): the Mac's keep "not answering".
     public var problem: ServerStanding?
 
@@ -74,7 +74,7 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
         switch reach {
         case .connected: return .connected
         case .reading: return .reading
-        case .unreachable, .refused, .sessionsDown, .differentVersion: return .notAnswering
+        case .unreachable, .refused, .blocked, .sessionsDown, .differentVersion: return .notAnswering
         }
     }
 }

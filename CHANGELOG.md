@@ -6,6 +6,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Server lists the devices that use this Mac and the ones seen in the last seven days, with Block, Allow and a Regenerate for the access token.
+  A blocked device's app, on the Mac and on the iPhone, says "This server blocked this device" instead of asking for a token.
+- A network map in Settings › Server shows who uses this Mac and which servers this Mac uses, with a line for each direction of access.
+- `carrier server status` lists the devices that use the server of this Mac and the ones seen in the last seven days, `carrier server block <device>` and `allow <device>` keep one out or let it back, and `carrier server new-token` replaces the access token.
+
+### Changed
+
+- The line under each message (Copy, Reply, Fork, the time, the model and the numbers of the turn) is one component, so it looks and moves the same in your messages, in the answers and in the line a turn leaves, and the pointer going over a message no longer redraws the message.
+- Settings › Chat has a group "Under an answer": when the line shows (on hover, last answer and hover, always), which numbers it says (context and out, what was read, none), whether it says how long the turn took, and whether it has the time of the message (on or off: the line shows or hides as one, the time never by itself; it used to be Never / On hover / Always).
+- A count of tokens is written the same everywhere in the app: `234.7K` and `1.8M`, with the decimal mark of your language (it was `234.7k` under an answer).
+- The Usage page shows eight cards in the style of Dictation's statistics, and opens on Tokens: Cost and Tokens each have their own eight (cache hit rate, cost per turn, top model and more). "Active Epics / Chats" and "Local Compute" are gone.
+- The Usage page has a bar of where the tokens go (fresh input, cache read, cache write, output) and records (busiest and costliest day, costliest workspace, longest run), in the order: cards, bar, daily chart, records, tables.
+- The Usage button of the sidebar is a toggle: a second click goes back to where the window was. If the window went anywhere else in between, the next click opens Usage again.
+- Settings › Server follows the order of use: the QR code for a phone and the steps for SSH are screens of their own, so the page is shorter.
+
+### Fixed
+
+- The ‹ › buttons of the Settings window no longer sit flush against the sidebar's edge.
+
+## [0.38.0] - 2026-12-20
+
+Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts faster and uses less memory.
+The remote connection of this Mac (the one other devices connect to) is brought up to the installed version when the app opens with no session working, and when the Server page's Start follows a Stop; before, it could stay on an old version for days.
+
+### Changed
+
+- Carrier no longer needs Node.js: the app and the Homebrew formula run the engine as one executable compiled with Bun, which starts in a fraction of the time and holds about a third of the memory.
+  The first run no longer asks for Node.js, and a remote connection kept running at login is moved to the new engine when the app updates; with the formula, run `carrier server install` once after `brew upgrade` if it ran at login.
+  Agents you installed with npm still use your own Node.js; the npm package `@ashulab/carrier` is unchanged.
+
+### Fixed
+
+- The "Preparing the session" card no longer keeps saying "Waiting for the agent" while the agent is already working: it folds as soon as the agent starts.
+
 ## [0.37.0] - 2026-12-19
 
 Carrier for iPhone follows and answers the sessions of your servers; you build it from `ios/`.
@@ -16,6 +52,8 @@ Pins, snoozes and what you have read are kept by the server, so update the app a
 
 ### Added
 
+- The engine can be built as one executable with Bun 1.5.0 (AOT, `pnpm build:aot`) that needs no Node: a short command takes about 20 ms and 25 MB instead of 600 ms or more and 205 MB, and the engine idles in 48 MB instead of 197 MB.
+  It is experimental and opt in: the app, the formula and the npm package are unchanged, and a dev build of the app embeds it with `CARRIER_ENGINE_AOT=1`.
 - Carrier for iPhone (iOS 27): an app that follows and answers the sessions of your servers over Tailscale, and is never a server itself.
   You add a server by scanning its code or typing its address, see the sessions of every server in one list, start a new one, and read and answer a chat with the agent's work, its steps and their whole output or diff.
   Permissions, questions, plans and the approvals of provider runs are answered from the phone.
@@ -59,6 +97,8 @@ Pins, snoozes and what you have read are kept by the server, so update the app a
 
 ### Changed
 
+- The headless server's tarball (`carrier-server-X.Y.Z-<platform>-<arch>.tar.gz`) is one executable and needs no Node.js.
+  It is built with Bun 1.5.0 (AOT) on a machine of each platform and checked unpacked; on a Mac it is signed ad hoc and not notarized, so download it with `curl` or `gh`.
 - Pins, snoozes and what you have read are kept by the server of each session, so every Mac and iPhone connected to it shows the same.
   The ones kept on the Mac until now are not carried over.
   The app and the servers it connects to have to be updated together: one on the other side of this change shows as a different version.

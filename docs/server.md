@@ -19,7 +19,7 @@ The words are in [the glossary](glossary/server.md), the decisions in [0068](adr
 | It inside your own supervisor | `carrier server --listen …` in the foreground | What your supervisor does |
 
 - `start` runs it detached from your shell and returns when it listens. `stop` ends it.
-- `install` is macOS only (it writes a launchd job, `~/Library/LaunchAgents/dev.ashulab.carrier.server.plist`, with no administrator needed) and starts the server as it loads it. It starts at every login and again after a crash, and `stop` ends it for good until the next login or a `start`, which loads the job again. `uninstall` removes the job and ends the server. Run `install` again with `--listen` to change where it listens; without it, it keeps where it was.
+- `install` is macOS only (it writes a launchd job, `~/Library/LaunchAgents/dev.ashulab.carrier.server.plist`, with no administrator needed) and starts the server as it loads it. It starts at every login and again after a crash, and `stop` ends it for good until the next login or a `start`, which loads it, and first writes it again for the `carrier` that runs it when what the job runs is gone (so a job an older app installed follows the app's new engine). `install --at-login` writes the job without starting it. `uninstall` removes the job and ends the server. Run `install` again with `--listen` to change where it listens; without it, it keeps where it was.
 - The job runs the `carrier` it was installed from, with the `CARRIER_HOME` it was installed with: install it again if `carrier` moves (a Homebrew upgrade can change its path).
 - In the app, Settings › Server has the same two things as switches: *Allow other devices to connect* (`start` and `stop`) and *Keep the server running* (`install` and `uninstall`).
 
@@ -44,8 +44,15 @@ The words are in [the glossary](glossary/server.md), the decisions in [0068](adr
 ### Who is let in without a token
 
 A connection that arrives on a Tailscale address is an **own device** when `tailscale whois` says the device has no tags and belongs to the same user as this Mac's Tailscale. That is checked when it connects, and what Tailscale said is kept 30 seconds, so a device you remove is out within the half minute.
-Loopback never counts, so a tunnel to a server that listens on loopback needs the token (checked: 401 without it, 200 with it). A tunnel to a server that listens on Tailscale's address arrives from this Mac's own tailnet address and so counts as an own device: it gets in with no token, which gives nobody more than the SSH login already did. So does a device shared with you from another account, and a tagged server.
+Loopback never counts, and neither does this Mac's own Tailscale address, so an SSH tunnel needs the token wherever the server listens. So does a device shared with you from another account, and a tagged server.
 The token is full control of the machine and so is an own device: keep `server.token` private and turn sharing off when it is not needed. A wrong token from an own device is let in anyway; one from any other is a 401 with no body.
+
+### Keeping a device out
+
+`carrier server status` lists the devices that use the server and the ones seen in the last seven days.
+`carrier server block <device>` keeps one out, even with the token, and `carrier server allow <device>` lets it back.
+`carrier server new-token` ends whoever came in with the token, SSH tunnels included; your own Tailscale devices stay.
+If you lost a device, remove it from Tailscale too: whoever was connected had full control of this Mac, and a device that joins your tailnet again is a new one for this list.
 
 ## Looking at it
 
@@ -63,10 +70,10 @@ The token is full control of the machine and so is an own device: keep `server.t
 
 ## A server with no screen
 
-On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need [Node.js](https://nodejs.org) 22 or newer and one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.
-It holds the engine and a launcher, `bin/carrier`, and no Claude, Codex or Antigravity: install the ones the server will use on that machine and sign in to them.
-The launcher refuses with one line when `node` is missing or older than 22.
-Unpack it where it can stay (it runs from there), link `bin/carrier` onto your `PATH`, then:
+On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.
+It holds `bin/carrier`, one executable with the engine inside and no need for Node, and no Claude, Codex or Antigravity: install the ones the server will use on that machine and sign in to them.
+On a Mac the executable is signed ad hoc and not notarized: download the tarball with `curl` or `gh release download`, which leaves it unquarantined (one saved by a browser is quarantined, and macOS refuses it until `xattr -dr com.apple.quarantine carrier-server-<version>`).
+Unpack it where it can stay, link `bin/carrier` onto your `PATH`, then:
 
 ```
 tar -xzf carrier-server-<version>-darwin-arm64.tar.gz
@@ -78,7 +85,9 @@ carrier server logs -f                      # what it is doing
 
 On a Mac you can instead install Carrier with Homebrew (the command line is enough, [install](install.md)) and skip the tarball.
 To update a server from the tarball, unpack the new one beside the old, point the link at it and run `carrier server install` again.
-The tarball is made by `scripts/pack-server.sh` from the same engine folder that `Carrier.app` carries (`scripts/build-engine.sh`), and `scripts/check-engine.sh` runs it with a bare `PATH`.
+The executable is built with Bun's AOT compiler (`scripts/build-engine-aot.sh`, [ADR 0106](adr/release/0106-the-engine-can-be-built-as-one-executable-with-bun-aot-while-the-release-stays-on-node.md)) and packed by `scripts/pack-server.sh` ([ADR 0107](adr/release/0107-the-headless-server-ships-as-the-aot-executable-built-on-a-runner-of-each-platform.md)), and `scripts/check-engine-aot.sh` runs it on a `PATH` with no Node.
+`carrier server install` from the executable puts the folder of the `node` on your `PATH` into the login job's `PATH`, so agents installed with npm (`#!/usr/bin/env node`) still start under it; install again after you change Node versions.
+In `ps` every process of the executable shows as `carrier` (the server, the engine and the sessions service), since a Bun executable cannot change the name `ps` shows; under Node they are `carrier-server`, `carrier-engine` and `carrier-sessions-host`.
 
 Then add its address from another Mac, with the token if that Mac is not on the same Tailscale account.
 Mind that a Mac starts the job at *login*, not at boot: with no one logged in (after a reboot with no automatic login) nothing runs.

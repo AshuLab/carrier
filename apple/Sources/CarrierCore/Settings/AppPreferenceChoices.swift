@@ -121,22 +121,6 @@ public enum MessageWidth: String, CaseIterable {
     }
 }
 
-/// When a message shows the time it was written.
-public enum MessageTimes: String, CaseIterable {
-    case never, hover, always
-
-    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch self {
-        case .never: Copy.choiceTimesNever(bundle: bundle, locale: locale)
-        case .hover: Copy.choiceTimesHover(bundle: bundle, locale: locale)
-        case .always: Copy.choiceTimesAlways(bundle: bundle, locale: locale)
-        }
-    }
-
-    /// Whether the time shows, given whether the pointer is over the message.
-    public func shows(hovering: Bool) -> Bool { self == .always || (self == .hover && hovering) }
-}
-
 /// The key that sends a message: Return, or ⌘Return. Shift+Return makes a new line whichever is chosen.
 public enum SendKey: String, CaseIterable {
     case `return`, commandReturn

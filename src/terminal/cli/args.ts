@@ -29,9 +29,12 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier server [--listen <host:port>]   run the server's remote connection in the foreground: one WebSocket port, behind a token, that joins a client to the engine's or the sessions service's socket (loopback or Tailscale addresses only; default 127.0.0.1:47770)
        carrier server start [--listen <host:port>]   the same as a detached run, which starts the sessions service when a client asks for it
        carrier server stop                 end it
-       carrier server install [--listen <host:port|tailscale>]   start it when you log in and again if it crashes (a launchd job); "tailscale" waits for Tailscale and listens on its address
+       carrier server install [--listen <host:port|tailscale>] [--at-login]   start it when you log in and again if it crashes (a launchd job); "tailscale" waits for Tailscale and listens on its address; --at-login writes the job and starts nothing now
        carrier server uninstall            remove that job and end the server it started
        carrier server logs [-n <lines>] [-f]   the end of the server's log (50 lines), and with -f what it writes after
+       carrier server block <device>       keep a device the server has seen out, by its name or id, even with the token (carrier server status lists them)
+       carrier server allow <device>       let a blocked device connect again
+       carrier server new-token            make a new token: whoever used the old one is out, and your own Tailscale devices stay
        carrier server status [--json] [--with-token]   whether it runs and where, the token file, what Tailscale says of this machine and the server code (a QR a phone scans); --with-token puts the token in the code
        carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the sessions service if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
@@ -93,6 +96,7 @@ const options = {
   yes: { type: 'boolean' },
   json: { type: 'boolean' },
   'with-token': { type: 'boolean' },
+  'at-login': { type: 'boolean' },
   list: { type: 'boolean' },
   stop: { type: 'boolean' },
   workspace: { type: 'string' },
@@ -126,8 +130,8 @@ export function extraReviewerOptionsOf(values: string[] = []): { ok: true; optio
 
 /** What `restart` and `recover` act on, from `owner/name#N`. */
 export type EpicTarget = { repo: string; issue: number };
-export type ServerAction = 'start' | 'stop' | 'status' | 'install' | 'uninstall' | 'logs';
-export type Parsed = { ok: true; command: CommandName | undefined; flags: Flags; target?: EpicTarget; action?: ServerAction } | { ok: false; message: string };
+export type ServerAction = 'start' | 'stop' | 'status' | 'install' | 'uninstall' | 'logs' | 'new-token' | 'block' | 'allow';
+export type Parsed = { ok: true; command: CommandName | undefined; flags: Flags; target?: EpicTarget; action?: ServerAction; device?: string } | { ok: false; message: string };
 
 const resumeStages: string[] = ['ship', 'review', 'fix'];
 const targetPattern = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#([1-9]\d*)$/;
@@ -152,7 +156,10 @@ export function parseCli(argv: string[]): Parsed {
     if (!extras.ok) return extras;
     return { ok: true, command, flags: parsed.values, target: { repo: repo!, issue: Number(match[2]) } };
   }
-  if (command === 'server' && extra.length === 1 && (['start', 'stop', 'status', 'install', 'uninstall', 'logs'] as string[]).includes(extra[0]!)) return { ok: true, command, flags: parsed.values, action: extra[0] as ServerAction };
+  if (command === 'server' && extra.length === 1 && (['start', 'stop', 'status', 'install', 'uninstall', 'logs', 'new-token'] as string[]).includes(extra[0]!)) return { ok: true, command, flags: parsed.values, action: extra[0] as ServerAction };
+  if (command === 'server' && (extra[0] === 'block' || extra[0] === 'allow')) {
+    return extra.length === 2 ? { ok: true, command, flags: parsed.values, action: extra[0], device: extra[1] } : { ok: false, message: `server ${extra[0]} takes one device, by its name or id (quote a name with spaces)` };
+  }
   if (extra.length > 0 || (command !== undefined && !(commandNames as readonly string[]).includes(command))) return { ok: false, message: `Unknown command: ${parsed.positionals.join(' ')}` };
   return { ok: true, command: command as CommandName | undefined, flags: parsed.values };
 }

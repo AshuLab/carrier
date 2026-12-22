@@ -146,6 +146,8 @@ struct ServerStep: View {
                     .modifier(FieldBox())
                     .id(Field.token)
             }
+        case .blocked:
+            OnboardingProblem(icon: .hand, title: Copy.phoneServerBlocked(), line: Copy.phoneBlockedDetail()) { EmptyView() }
         case .noAnswer:
             OnboardingProblem(icon: .cloudWarning, title: Copy.phoneNoAnswerTitle(), line: Copy.phoneNoAnswerDetail()) { EmptyView() }
         case .unexpectedStatus(let status):

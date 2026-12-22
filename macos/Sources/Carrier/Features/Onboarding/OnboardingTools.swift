@@ -3,11 +3,11 @@ import CarrierCore
 import Foundation
 import Observation
 
-/// What step 3 of the first-run flow shows: the six rows of `onboardingToolRows`, answered as each probe comes back and never all at once (git answers before the server does).
+/// What step 3 of the first-run flow shows: the five rows of `onboardingToolRows`, answered as each probe comes back and never all at once (git answers before the server does).
 /// The agents are asked of This Mac's server (the Providers page's request), which is started in the background when it does not run; with it unavailable they say so, which is not "not
 /// installed". It asks again on `refresh()` (the Check again button) and each time Carrier comes to the front, since the person installs and signs in somewhere else.
 @MainActor @Observable final class OnboardingTools {
-    /// The six rows, in `OnboardingToolID.allCases` order; every one is `.checking` until its probe answers.
+    /// The five rows, in `OnboardingToolID.allCases` order; every one is `.checking` until its probe answers.
     private(set) var rows: [OnboardingToolRow]
     /// A look is running; the rows keep their last answer meanwhile, so nothing flickers when Carrier comes to the front.
     private(set) var isChecking = false
@@ -31,7 +31,7 @@ import Observation
         rows = onboardingToolRows(facts)
     }
 
-    /// Node.js, git and at least one agent ready.
+    /// git and at least one agent ready.
     var canStartSession: Bool { onboardingCanStartSession(rows) }
     var agents: [OnboardingToolRow] { rows.filter { $0.id.isAgent } }
     var programs: [OnboardingToolRow] { rows.filter { $0.id.isAgent == false } }
@@ -77,10 +77,6 @@ import Observation
     private func run(_ mine: Int) async {
         await withTaskGroup(of: Void.self) { group in
             if includeAgents { group.addTask { await self.askAgents(mine) } }
-            group.addTask {
-                let node = await self.probes.node()
-                await self.settle(mine) { $0.node = node }
-            }
             group.addTask {
                 let git = await self.probes.git()
                 await self.settle(mine) { $0.git = git }

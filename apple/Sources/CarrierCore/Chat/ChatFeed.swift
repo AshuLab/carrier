@@ -133,7 +133,8 @@ public func chatFeed(
                 lastContext = nil
             } else if case .compacted? = rows.last {
                 // a `/compact` the agent answered with nothing more: the cut is what the turn said, and its own line of statistics would only be empty
-            } else if let summary = TurnSummary(event, turnStart: turnStart) {
+            } else if var summary = TurnSummary(event, turnStart: turnStart) {
+                summary.footer = MessageFooterFacts(summary, bundle: bundle, locale: locale)
                 rows.append(.turnEnd(id: id, summary))
                 lastContext = summary.contextTokens ?? lastContext
             }

@@ -15,7 +15,7 @@ public func startSessionsHostCommand(settings: SetupSettings, carrier: String?, 
     let run = carrierProgram(carrier: carrier, node: settings.node, arguments: ["sessions-host"])
     return StartCommand(
         program: run.program, arguments: run.arguments, environment: environment,
-        processDir: places.sessions, logPath: places.sessionsStartLog, socketPath: places.sessionsSocket, node: settings.node.isEmpty ? nil : settings.node
+        processDir: places.sessions, logPath: places.sessionsStartLog, socketPath: places.sessionsSocket, node: carrierNeedsNode(carrier) ? settings.node : nil
     )
 }
 

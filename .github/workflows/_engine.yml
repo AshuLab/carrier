@@ -1,9 +1,14 @@
 name: Carrier Engine
 
-# The TypeScript side (engine, sessions service, terminal CLI): one job per question, in parallel, on Linux.
+# The TypeScript side (engine, sessions service, terminal CLI): one job per question, in parallel, on Linux (the AOT executable's also on macOS).
 # Reusable: engine.yml (a pull request, a push to main) and release.yml (a tag) call it, so what a release checks is what a pull request checked.
 on:
   workflow_call:
+    inputs:
+      # the release checks the executable of each server tarball in its own job (ADR 0107), on the runner it was built on
+      aot:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -84,3 +89,27 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: .github/scripts/package-smoke.sh
+
+  # The engine as one executable (Bun AOT, ADR 0106) must still do what the Node one does: scripts/check-engine-aot.sh builds it and runs its lifecycle on a PATH with no Node.
+  # AOT does not cross-compile, so it is built and run on each platform it is meant for.
+  aot:
+    name: AOT executable (${{ matrix.os }})
+    if: inputs.aot
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/check-engine-aot.sh

@@ -6,6 +6,8 @@ import SwiftUI
 /// The Server page's Tailscale group, first of the ways in while the server is on and the one to recommend: one row with Tailscale's mark, how it stands, and the address another device adds. A device
 /// signed in to the same account needs no token (the server asks `tailscale whois` whose it is). With no Tailscale on the Mac the row invites the person to get the app and an account.
 struct ServerTailscaleGroup: View {
+    /// Opens the Mobile device screen; nil on that screen, which shows only how Tailscale stands.
+    var mobile: (() -> Void)?
     @Environment(\.pieceTheme) private var theme
     private let model = ServerShareModel.shared
     private static let download = URL(string: "https://tailscale.com/download")
@@ -20,6 +22,12 @@ struct ServerTailscaleGroup: View {
                     leading: AnyView(ShareTile(tone: tone(state)) { TailscaleMark(dimmed: state != .running) }),
                     titleAccessory: AnyView(InfoTip(text: Copy.serverShareTailscaleFooter()))
                 ) { control(state, status: status) }
+                if let mobile {
+                    NavigationRow(
+                        id: "mobile", title: Copy.serverMobileTitle(), detail: status.code == nil ? Copy.serverMobileNeedsTailscale() : Copy.serverMobileDetail(),
+                        leading: ShareTile(tone: nil) { Glyph(.phone, size: 18).foregroundStyle(.secondary) }, action: mobile
+                    ) {}
+                }
             }
         }
     }

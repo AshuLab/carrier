@@ -31,7 +31,6 @@ extension AppPreferences {
     public static let correctsSpellingKey = Preference.chatCorrectSpelling.name
     public static let showsContextUsageKey = Preference.chatShowsContextUsage.name
     public static let followsOutputKey = Preference.chatFollowOutput.name
-    public static let messageTimesKey = Preference.chatMessageTimes.name
     public static let toolOutputKey = Preference.chatToolOutput.name
     public static let opensFailedCallsKey = Preference.chatOpensFailedCalls.name
     public static let diffStyleKey = Preference.chatDiffStyle.name
@@ -112,7 +111,6 @@ extension AppPreferences {
     public static let defaultCorrectsSpelling = Preference.chatCorrectSpelling.defaultValue
     public static let defaultShowsContextUsage = Preference.chatShowsContextUsage.defaultValue
     public static let defaultFollowsOutput = Preference.chatFollowOutput.defaultValue
-    public static let defaultMessageTimes = Preference.chatMessageTimes.defaultValue
     public static let defaultToolOutput = Preference.chatToolOutput.defaultValue
     public static let defaultOpensFailedCalls = Preference.chatOpensFailedCalls.defaultValue
     public static let defaultDiffStyle = Preference.chatDiffStyle.defaultValue

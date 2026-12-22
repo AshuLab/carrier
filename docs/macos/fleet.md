@@ -10,7 +10,7 @@ Where the pages are: [Settings](settings.md) (the Fleet group: Watching, Roles, 
 
 - Not set up: the host answered that there is no file. The detail pane is the setup wizard.
 - Invalid: a file the engine would not load. Fleet keeps the last good settings and the page says why.
-- Stopped, with something in the way (no GitHub identity, no repository, `carrier` or `node` missing) or ready to start.
+- Stopped, with something in the way (no GitHub identity, no repository, `carrier` missing, or the `node` a script `carrier` needs) or ready to start.
 - Running: the engine answers with no problem.
 - Attention: the engine answers with a problem, or the app cannot read what it says.
 
@@ -63,7 +63,7 @@ A host that is not This Mac's is never set up from here: the Fleet pages are Thi
 
 ## Where it stands, stopped
 
-A stopped Fleet with a file shows "Ready to start" (and how many issues are marked ready) or "Can't start yet" with "Before you start": no GitHub identity yet (Open Identities), no repository to watch yet (Choose repositories…), or what `carrier`/`node` lack; a row of the repositories and one of the identity ("Both sign as…" or "Author … · Reviewer …"); the Start button; and the line "Identities, roles and pace: Settings › Fleet."
+A stopped Fleet with a file shows "Ready to start" (and how many issues are marked ready) or "Can't start yet" with "Before you start": no GitHub identity yet (Open Identities), no repository to watch yet (Choose repositories…), or what `carrier` lacks (and `node`, for a script); a row of the repositories and one of the identity ("Both sign as…" or "Author … · Reviewer …"); the Start button; and the line "Identities, roles and pace: Settings › Fleet."
 A file the engine cannot load says "Fleet can't read its settings" and that it keeps the last good ones.
 An engine with a problem says what GitHub refused (the Reviewer's identity, with Open Identities) or that review rounds ran out.
 

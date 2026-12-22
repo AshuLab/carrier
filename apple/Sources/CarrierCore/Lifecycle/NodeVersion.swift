@@ -1,6 +1,6 @@
 import Foundation
 
-// The Node.js the engine runs under: the app does not bundle one, so the person's own has to be new enough (`engines` of the engine's package.json).
+// The Node.js a script `carrier` runs under (the engine inside the app needs none): the app does not bundle one, so the person's own has to be new enough (`engines` of the engine's package.json).
 
 /// The oldest major version of Node.js the engine runs on.
 public let nodeMinimumMajor = 22

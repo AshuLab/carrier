@@ -225,13 +225,16 @@ struct IndexBuilder {
                 ("correct-spelling-automatically", "chatSettingsCorrectSpelling", "chatSettingsCorrectSpellingDetail"),
                 ("context-and-limits", "chatSettingsContextAndLimits", "chatSettingsContextAndLimitsDetail"),
             ]) + page(.chat, "conversation", "chatSettingsConversation", [
-                ("follow-new-output", "chatSettingsFollowOutput", "chatSettingsFollowOutputDetail"), ("message-times", "chatSettingsMessageTimes", "settingsIndexChatMessageTimesDetail"),
+                ("follow-new-output", "chatSettingsFollowOutput", "chatSettingsFollowOutputDetail"),
                 ("tool-output", "chatSettingsToolOutput", "chatSettingsToolOutputDetail"), ("open-the-calls-that-failed", "chatSettingsOpenFailed", "settingsIndexChatOpenTheCallsThatFailedDetail"),
                 ("diff-style", "chatSettingsDiffStyle", "chatSettingsDiffStyleDetail"), ("output-length", "chatSettingsOutputLength", "chatSettingsOutputLengthDetail"),
                 ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"),
             ]) + page(.chat, "layout", "chatSettingsLayout", [
                 ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
                 ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"),
+            ]) + page(.chat, "under-an-answer", "chatSettingsUnderAnswer", [
+                ("show-it", "chatSettingsFooterShows", "settingsIndexChatFooterShowsDetail"), ("numbers", "chatSettingsFooterNumbers", "chatSettingsFooterNumbersDetail"),
+                ("how-long-it-took", "chatSettingsFooterDuration", "settingsIndexChatFooterDurationDetail"), ("time", "chatSettingsFooterTime", "settingsIndexChatFooterTimeDetail"),
             ]) + page(.chat, "sessions", "chatSettingsSessions", [
                 ("ask-before-deleting-a-session", "chatSettingsAskBeforeDeleting", "chatSettingsAskBeforeDeletingDetail"),
             ])
@@ -303,11 +306,14 @@ struct IndexBuilder {
                     ("startup-switch", "serverStartupTitle", "serverStartupInfo"),
                 ])
                 + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
-                + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter")])
-                + page(.server, "code", "serverGroupCode", [("code-qr", "serverCodeTitle", "serverCodeDetail"), ("code-link", "serverCodeLinkTitle", ""), ("code-token", "serverCodeTokenTitle", "serverCodeTokenDetail")])
-                + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
-                + page(.server, "token", "serverGroupToken", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
-                + page(.server, "programs", "engineGroupPrograms", [("programs", "engineGroupPrograms", "settingsIndexProgramsDetail")])
+                + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter"), ("mobile", "serverMobileTitle", "serverMobileDetail")])
+                + page(.server, "code", "serverGroupCode", [("code-qr", "serverCodeTitle", "serverCodeDetail"), ("code-link", "serverCodeLinkTitle", ""), ("code-token", "serverCodeTokenTitle", "serverCodeTokenDetail")], path: ["mobile"])
+                + page(.server, "without-tailscale", "serverGroupSSH", [("over-ssh", "serverSSHTitle", "serverSSHDetail")])
+                + page(.server, "ssh", "serverGroupTunnel", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail")], path: ["ssh"])
+                + page(.server, "ssh-check", "serverGroupTest", [("ssh-test", "serverShareTestTitle", "serverShareTestInfo")], path: ["ssh"])
+                + page(.server, "network", "serverGroupNetwork", [("devices", "serverDevicesTitle", "serverDevicesSubtitle"), ("map", "serverMapView", "serverMapFoot")], keywords: ["devices": "settingsIndexDevicesKeywords"])
+                + page(.server, "token", "serverGroupToken", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")], path: ["devices"])
+                + page(.server, "programs", "serverGroupTools", [("programs", "engineGroupPrograms", "settingsIndexProgramsDetail")])
                 + page(.server, "programs", "engineGroupPrograms", [
                     ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"),
                     ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"),

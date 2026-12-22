@@ -1,6 +1,6 @@
 {
   "name": "@ashulab/carrier",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "description": "Autonomous epic orchestrator: ships and reviews Solve epics with AI agents on your machine.",
   "author": "Diego Ghersi",
   "license": "MIT",
@@ -25,6 +25,7 @@
     "access": "public"
   },
   "scripts": {
+    "build:aot": "rm -rf dist-aot && scripts/build-engine-aot.sh --out dist-aot",
     "build": "rm -rf dist && tsc -p tsconfig.build.json && cp -r src/storage/migrations dist/storage/migrations && cp -r src/sessions/migrations dist/sessions/migrations && chmod +x dist/terminal/cli/main.js",
     "prepublishOnly": "pnpm typecheck && pnpm test",
     "typecheck": "tsc --noEmit",

@@ -13,40 +13,45 @@ private func programs(
     )
 }
 
-private func rows(_ programs: EnginePrograms) -> [EngineRow] { programRows(programs, bundle: english.bundle, locale: english.locale) }
+private func carrierRow(_ programs: EnginePrograms) -> EngineRow { carrierProgramRow(programs, bundle: english.bundle, locale: english.locale) }
+private func nodeRow(_ programs: EnginePrograms) -> EngineRow { nodeProgramRow(programs, bundle: english.bundle, locale: english.locale) }
 
-@Test func programsSummaryShowsToolsAndFlagsMissingOrTooOldRequirements() {
-    let ready = [
-        OnboardingToolRow(id: .node, status: .ready(OnboardingToolDetail(path: "/usr/local/bin/node", version: "26.12.0"))),
+@Test func programsSummaryShowsToolsAndFlagsWhatTheCarrierInUseNeeds() {
+    let tools = [
         OnboardingToolRow(id: .git, status: .ready(OnboardingToolDetail(path: "/usr/bin/git", version: "2.47.1"))),
         OnboardingToolRow(id: .gh, status: .notSignedIn),
     ]
-    let ok = serverProgramsRowSummary(carrier: "/usr/local/bin/carrier", carrierRuns: true, carrierVersion: "0.32.0", tools: ready, bundle: english.bundle, locale: english.locale)
-    #expect(ok.needsAttention == false && ok.detail == "carrier 0.32.0 · Node.js 26.12.0 · git 2.47.1 · gh")
-    let oldNode = [
-        OnboardingToolRow(id: .node, status: .tooOld(version: "20.11.0")),
-        OnboardingToolRow(id: .git, status: .ready(OnboardingToolDetail(path: "/usr/bin/git", version: "2.47.1"))),
-        OnboardingToolRow(id: .gh, status: .missing),
-    ]
-    let warn = serverProgramsRowSummary(carrier: "/usr/local/bin/carrier", carrierRuns: true, carrierVersion: "0.32.0", tools: oldNode, bundle: english.bundle, locale: english.locale)
-    #expect(warn.needsAttention == true)
+    let node = SetupSettings(node: "/usr/local/bin/node", path: "/usr/bin")
+    // the executable inside the app runs with no Node.js: the summary does not name it and a missing one is no problem
+    let executable = serverProgramsRowSummary(
+        carrier: "/Applications/Carrier.app/Contents/Resources/engine/carrier", carrierRuns: true, carrierVersion: "0.32.0", setup: SetupSettings(), nodeVersion: nil, tools: tools
+    )
+    #expect(executable.needsAttention == false && executable.detail == "carrier 0.32.0 · git 2.47.1 · gh")
+    // a script the person chose runs under node
+    let script = serverProgramsRowSummary(carrier: "/work/main.ts", carrierRuns: true, carrierVersion: "0.32.0", setup: node, nodeVersion: "v26.12.0", tools: tools)
+    #expect(script.needsAttention == false && script.detail == "carrier 0.32.0 · Node.js 26.12.0 · git 2.47.1 · gh")
+    #expect(serverProgramsRowSummary(carrier: "/work/main.ts", carrierRuns: true, carrierVersion: nil, setup: node, nodeVersion: "v20.11.0", tools: tools).needsAttention)
+    #expect(serverProgramsRowSummary(carrier: "/work/main.ts", carrierRuns: true, carrierVersion: nil, setup: SetupSettings(), nodeVersion: nil, tools: tools).needsAttention)
+    // git is always needed
+    let noGit = [OnboardingToolRow(id: .git, status: .missing), OnboardingToolRow(id: .gh, status: .missing)]
+    #expect(serverProgramsRowSummary(carrier: "/Applications/Carrier.app/Contents/Resources/engine/carrier", carrierRuns: true, carrierVersion: nil, setup: SetupSettings(), nodeVersion: nil, tools: noGit).needsAttention)
 }
 
 @Test func theEngineInsideTheAppSaysSoAndAnOwnOneOffersGoingBackToIt() {
-    let inside = rows(programs(carrier: "/Applications/Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js", source: .embedded, hasEmbedded: true))[0]
+    let inside = carrierRow(programs(carrier: "/Applications/Carrier.app/Contents/Resources/engine/carrier", source: .embedded, hasEmbedded: true))
     #expect(inside.detail == "Inside this app · Version 1.4.2" && inside.offersDefault == nil)
-    let own = rows(programs(carrier: "/work/main.ts", source: .own, hasEmbedded: true))[0]
+    let own = carrierRow(programs(carrier: "/work/main.ts", source: .own, hasEmbedded: true))
     #expect(own.offersDefault == .embedded)
 }
 
 @Test func aNodeOlderThanTheEngineRunsOnSaysSoAndANewerOneDoesNot() {
-    #expect(rows(programs(nodeVersion: "v20.11.0"))[1].problem == "Carrier needs Node.js 22 or newer")
-    #expect(rows(programs(nodeVersion: "v22.0.0"))[1].problem == nil)
-    #expect(rows(programs(nodeVersion: "garbage"))[1].problem == nil)
+    #expect(nodeRow(programs(nodeVersion: "v20.11.0")).problem == "Carrier needs Node.js 22 or newer")
+    #expect(nodeRow(programs(nodeVersion: "v22.0.0")).problem == nil)
+    #expect(nodeRow(programs(nodeVersion: "garbage")).problem == nil)
 }
 
 @Test func aScriptWithNoNodeIsNotAskedItsVersionSoItHasNoProblemOfItsOwn() {
-    let row = rows(programs(carrier: "/Users/me/carrier/main.ts", source: .own, version: nil, node: "", nodeVersion: nil))[0]
+    let row = carrierRow(programs(carrier: "/Users/me/carrier/main.ts", source: .own, version: nil, node: "", nodeVersion: nil))
     #expect(row.detail == "Your own carrier" && row.problem == nil)
 }
 

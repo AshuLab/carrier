@@ -17,7 +17,7 @@ import Observation
     public private(set) var loadedAt: Date?
 
     // The filters are the person's; changing one is followed by `load`. The metric only changes what the page draws.
-    public var metric = UsageMetric.cost
+    public var metric = UsageMetric.tokens
     public var days = 30
     public var providerFilter = UsageProviderFilter.all
     /// One account of `providers.json` (a click on its row in a drawer); never on together with `providerFilter`.

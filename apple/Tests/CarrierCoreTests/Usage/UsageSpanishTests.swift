@@ -93,17 +93,21 @@ private func quota(_ json: String) throws -> UsageQuota { try JSONDecoder().deco
 
 // MARK: the cards
 
-@Test func theFourCardsSayWhatWasSpentAndWhatIsMissingInSpanish() throws {
-    let kpis = usageKpis(try golden(), bundle: b, locale: l)
-    #expect(kpis.map(\.title) == ["Costo est. de API", "Tokens totales", "Cómputo local", "Epics / chats activos"])
-    #expect(kpis[0].value == "$46,82" && kpis[0].footnote == "1 modelo sin precio no se cuenta" && kpis[0].warns)
-    #expect(kpis[1].value == "24,9M" && kpis[1].footnote == "318 turnos")
-    #expect(kpis[2].value == "$0,00" && kpis[2].footnote == "8 turnos locales")
-    #expect(kpis[3].value == "1 / 1" && kpis[3].footnote == "Repos y carpetas con trabajo" && kpis[3].warns == false)
+@Test func theCardsRecordsAndBarSpeakSpanish() throws {
+    let cost = usageFigures(try golden(), metric: .cost, days: 30, bundle: b, locale: l)
+    #expect(cost.map(\.title) == ["Costo est. de API", "Costo por día", "Costo por turno", "Costo por 1M de tokens", "Aciertos de caché", "Ejecutado en local", "Modelo principal", "Turnos"])
+    #expect(cost[0].value == "$46,82" && cost[0].line == "1 modelo sin precio no se cuenta" && cost[0].warns)
+    #expect(cost[1].line == "Promedio de 30 días" && cost[2].value == "$0,147" && cost[5].line == "No se usó ningún modelo local")
+    let tokens = usageFigures(try golden(), metric: .tokens, days: 30, bundle: b, locale: l)
+    #expect(tokens[0].title == "Tokens totales" && tokens[0].value == "24,9M" && tokens[2].value == "89%" && tokens[4].line == "318 turnos" && tokens[6].line == "56% de los tokens")
+    let records = usageRecords(try golden(), bundle: b, locale: l)
+    #expect(records.map(\.title) == ["Día más activo", "Día más caro", "Espacio más caro", "Racha más larga"] && records[3].value == "3 días" && records[3].line == "Seguidos")
+    let mix = usageTokenMix(try golden(), bundle: b, locale: l)
+    #expect(mix.parts.map(\.title) == ["Entrada nueva", "Lectura de caché", "Escritura de caché", "Salida"] && mix.parts[1].line == "86,1% de los tokens")
 }
 
 @Test func countsAndMoneyFollowTheLocaleOfTheLanguage() {
-    #expect([0, 999, 1_000, 1_840_000, 21_400_000, 3_200_000_000].map { usageCount($0, bundle: b, locale: l) } == ["0", "999", "1K", "1,8M", "21,4M", "3,2B"])
+    #expect([0, 999, 1_000, 1_840_000, 21_400_000, 3_200_000_000].map { tokenCount($0, bundle: b, locale: l) } == ["0", "999", "1K", "1,8M", "21,4M", "3,2B"])
     #expect(usageMoney(0, locale: l) == "$0,00" && usageMoney(0.001, locale: l) == "<$0,01" && usageMoney(1234.5, locale: l) == "$1.234,50")
     #expect(usageGrouped(1_234_567, locale: l) == "1.234.567")
 }

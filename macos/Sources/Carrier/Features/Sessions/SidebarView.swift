@@ -28,6 +28,8 @@ struct SidebarView: View {
     let chooseSnoozed: (SessionKey) -> Void
     /// Settings is a sheet over the window, not a page: the row opens it and is never the selected one.
     let openSettings: () -> Void
+    /// Usage is a toggle: from anywhere it opens, on it it goes back to where the window was (`WindowShell.toggleUsage`).
+    let toggleUsage: () -> Void
     /// The + of a workspace's header: a new session in that folder.
     let newSessionIn: (String, String) -> Void
     /// The ways into a scratch session.
@@ -218,7 +220,7 @@ struct SidebarView: View {
             HStack(spacing: Tokens.Space.none) {
                 IconButton(icon: .settings, name: Copy.sidebarSettings(), action: openSettings)
                 Spacer(minLength: 0)
-                IconButton(icon: .chartBar, name: Copy.sidebarUsage(), pressed: selection == .usage, action: { selection = .usage })
+                IconButton(icon: .chartBar, name: Copy.sidebarUsage(), pressed: selection == .usage, action: toggleUsage)
             }
             .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)
         }

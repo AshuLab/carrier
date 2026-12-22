@@ -47,6 +47,14 @@ import Testing
         #expect(box.filter.count == 0)
     }
 
+    @Test func aHiddenHostsSessionsAreNotCounted() throws {
+        let hosts = ["a", "b"].map { HostLabel(id: $0, name: $0) }
+        let rows = hosts.map { SessionRow(id: "1", host: $0.id, title: "T", workspace: "w", agent: "claude", state: .idle, updatedAt: Date()) }
+        let menu = sessionViewMenu(sort: .constant(.status), filter: .constant(SessionFilter()), rows: rows, hosts: hosts, hidden: ["b"], theme: .standard)
+        let agents = try #require(menu[1].first { $0.title == Copy.sessionsFilterAgent() })
+        #expect(agents.children.first?.badge == 1)
+    }
+
     @Test func anAgentsMarkIsAShapeAndNotASquare() throws {
         let image = agentMenuImage("claude", host: ServerChoice.thisMacID)
         let rep = try #require(NSBitmapImageRep(

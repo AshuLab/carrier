@@ -4,9 +4,12 @@ import SwiftUI
 
 /// The one menu of sort and filter, the sidebar's and the Sessions home's: the sort with a check, then what to show by status, by agent and, with more than one host, by host, each a
 /// submenu of ticks with how many sessions each has. Nothing ticked in a kind shows everything of it. Both edit the same `SessionFilter`, which the window holds (docs/adr/server/0078).
-/// A native menu closes on every choice, so what is on is read from the chips (`SessionFilterChips`).
-@MainActor func sessionViewMenu(sort: Binding<SessionSort>, filter: Binding<SessionFilter>, rows: [SessionRow], hosts: [HostLabel], theme: PieceTheme) -> [[NativeMenuItem]] {
-    let listed = rows.filter(\.listed)
+/// A native menu closes on every choice, so what is on is read from the chips (`SessionFilterChips`). The counts leave out the `hidden` hosts, which the sidebar does not list.
+@MainActor func sessionViewMenu(
+    sort: Binding<SessionSort>, filter: Binding<SessionFilter>, rows: [SessionRow], hosts: [HostLabel], hidden: Set<String> = [], theme: PieceTheme
+) -> [[NativeMenuItem]] {
+    // with one host there is nothing to hide, as `sidebarSessions` has it
+    let listed = rows.filter { $0.listed && (hosts.count < 2 || hidden.contains($0.host) == false) }
 
     /// A submenu of ticks; its line carries how many are on.
     func ticks<Value: Hashable>(
@@ -39,7 +42,7 @@ import SwiftUI
     if hosts.count > 1 {
         kinds.append(ticks(Copy.sessionsFilterHost(), symbol: "server.rack", \.hosts, of: \.host, hosts.map { host in
             // why a host is out of reach is said beside its name
-            (host.id, [host.name, host.filterNote()].compactMap { $0 }.joined(separator: " · "), .picture(hostMenuIcon(host.icon, side: 14, theme: theme)))
+            (host.id, [host.name, host.filterNote()].compactMap { $0 }.joined(separator: " · "), .picture(template(hostMenuIcon(host.icon, side: 14, theme: theme))))
         }))
     }
     var sections = [order, kinds]
@@ -69,16 +72,34 @@ private func statusImage(_ status: SessionStatus) -> NativeMenuItem.Image {
     }
 }
 
+/// An image with no color of its own as a template, so the menu draws it white on the highlighted line.
+private func template(_ image: NSImage) -> NSImage {
+    image.isTemplate = true
+    return image
+}
+
 /// An account's mark as a menu takes it: what `AccountMark` draws, in its color or the label's. Built from the parts, since a mark rendered from the view comes out on an
 /// opaque ground, which tinted is a solid square.
 @MainActor func agentMenuImage(_ agent: String, host: String) -> NSImage {
     let look = ProviderIdentityStore.shared.markLook(of: agent, icon: nil, host: host)
+    let image = drawnMark(look)
+    return look.color == nil ? template(image) : image
+}
+
+@MainActor private func drawnMark(_ look: AccountMarkLook) -> NSImage {
     let color = look.color.map { NSColor($0.color) } ?? .labelColor
     let size = NSSize(width: 14, height: 14)
     if let symbol = look.symbol, let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) {
         return image.withSymbolConfiguration(.init(paletteColors: [color])) ?? image
     }
-    if look.initials.isEmpty, let mark = ProviderMark.image(look.tool) { return mark.tinted(color, size: size) }
+    if look.initials.isEmpty, let mark = ProviderMark.image(look.tool) {
+        // centred on its drawing as `ProviderMark` does (Codex's sits high and left in its box); y grows upward here
+        let tinted = mark.tinted(color, size: size), center = ProviderMark.inkCenter(look.tool)
+        return NSImage(size: size, flipped: false) { rect in
+            tinted.draw(in: rect.offsetBy(dx: (0.5 - center.x) * size.width, dy: (center.y - 0.5) * size.height))
+            return true
+        }
+    }
     let letter = look.initials.isEmpty ? String(look.tool.prefix(1)).uppercased() : look.initials
     return NSImage(size: size, flipped: false) { rect in
         let words = NSAttributedString(string: letter, attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold), .foregroundColor: color])

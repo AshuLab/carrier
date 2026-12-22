@@ -102,8 +102,8 @@ struct SessionsRows: View {
             ) {
                 if query == nil { openSearch() } else { query = nil }
             }
-            NativeMenuAnchor(sections: { sessionViewMenu(sort: $sort, filter: $filter, rows: sessions.rows, hosts: sessions.hosts, theme: theme) }) { open in
-                IconButton(icon: .filter, name: Copy.sessionsSortFilter(), enabled: sessions.open > 0, why: Copy.sessionsNoneToSearch(), action: open)
+            NativeMenuAnchor(sections: { sessionViewMenu(sort: $sort, filter: $filter, rows: sessions.rows, hosts: sessions.hosts, hidden: hostIds(hiddenStored), theme: theme) }) { open in
+                IconButton(icon: .filter, name: Copy.sessionsSortFilter(), action: open)
                     .overlay(alignment: .topTrailing) { if filter.count > 0 { filterBadge } }
             }
             if scratch.available {

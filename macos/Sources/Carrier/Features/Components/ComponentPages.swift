@@ -18,6 +18,7 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case foldCard = "FoldCard"
     case messageFooter = "MessageFooter"
     case suggestionList = "SuggestionList"
+    case queuedMessageBar = "QueuedMessageBar"
 
     var id: Self { self }
     var name: String { rawValue }
@@ -42,6 +43,7 @@ struct ComponentVariants: View {
             case .foldCard: ComponentFoldCardVariants()
             case .messageFooter: ComponentMessageFooterVariants()
             case .suggestionList: ComponentSuggestionListVariants()
+            case .queuedMessageBar: ComponentQueuedMessageBarVariants()
             }
         }
     }

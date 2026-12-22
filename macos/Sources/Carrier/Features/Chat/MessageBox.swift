@@ -44,6 +44,7 @@ struct MessageBox<Selects: View>: View {
     /// Counts the times the global shortcut asked this box to dictate: each change focuses the box and starts the dictation or stops the one that listens.
     var dictateRequest = 0
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
+    var editQueued: () -> Bool = { false }
     var history: () -> [String] = { [] }
     /// Reads older messages when the walk is at the oldest held; false when nothing was read: the session has none older, or its host did not answer.
     var loadOlderHistory: () async -> Bool = { false }
@@ -276,7 +277,7 @@ struct MessageBox<Selects: View>: View {
         case .down:
             guard marked >= 0 else { return false }
             highlighted = min(rows.count - 1, marked + 1)
-        case .older: return walkOlder()
+        case .older: return editQueued() || walkOlder()
         case .newer: return walkNewer()
         case .escape:
             if dictation.cancel(ownedBy: dictationOwner) { return true }

@@ -3912,12 +3912,16 @@ public enum Copy {
         String(localized: "chatComposerReading", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatQueuedStops(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatQueuedStops", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatQueued", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatQueuedFinishes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatQueuedFinishes", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatQueuedEdit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatQueuedEdit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatQueuedEditKey(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatQueuedEditKey", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatQueuedSendNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -3930,10 +3934,6 @@ public enum Copy {
 
     public static func chatQueuedCancel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatQueuedCancel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatQueuedEditHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatQueuedEditHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatProblemReadFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19923,14 +19923,6 @@ public enum Copy {
 
     public static func phoneChatQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneChatQueued", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneChatQueuedEdit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneChatQueuedEdit", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneChatQueuedRemove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneChatQueuedRemove", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneChatCatchingUp(bundle: Bundle? = nil, locale: Locale = .current) -> String {

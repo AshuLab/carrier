@@ -29,6 +29,7 @@ struct ConversationView: View {
     @State private var readingOlder = false
     /// The height of the conversation's pane, for what sits over the message box to leave it room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
+    @State private var dockRoom: CGFloat = 0
     /// The room a scroll bar that stays on screen takes from the feed: the box under it leaves the same, so both are centred in the same width.
     @State private var scrollerRoom = ScrollerRoom.now
     @AppStorage(Preference.chatToolOutput) private var toolOutput
@@ -211,6 +212,7 @@ struct ConversationView: View {
             }
             .scrollTargetLayout()
             .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s16)
+            .padding(.bottom, dockRoom)
             .frame(maxWidth: messageWidth.points, alignment: .leading)
             .frame(maxWidth: .infinity)
             // the Reply pill is drawn over the rows, not by the text it is for (a footer or a card after it would cover it)
@@ -222,8 +224,9 @@ struct ConversationView: View {
         // the end of the conversation is what shows; it stays in view as it grows only when Follow new output is on (the model says when to scroll)
         .defaultScrollAnchor(followsOutput ? .bottom : nil)
         .defaultScrollAnchor(.top, for: .alignment)
+        .defaultScrollAnchor(dockRoom > 0 ? .top : (followsOutput ? .bottom : nil), for: .sizeChanges)
         .modifier(ScrollsWith(scroll: scroll))
-        .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY >= $0.contentSize.height - 24 } action: { _, atEnd in model.atEnd = atEnd }
+        .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY >= $0.contentSize.height - 24 - dockRoom } action: { _, atEnd in model.atEnd = atEnd }
         .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.minY <= 80 } action: { _, top in
             atTop = top
             if top { readOlder(above: shown.rows.first?.id) }
@@ -270,6 +273,11 @@ struct ConversationView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
+        .overlay(alignment: .bottom) {
+            ConversationDock(model: model)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                .padding(.trailing, scrollerRoom)
+        }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
             Group { if model.archived && model.parentId == nil { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
                 .padding(.trailing, scrollerRoom)
@@ -354,7 +362,7 @@ struct ConversationView: View {
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }
 
-    /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the queued message above it, then the box with the
+    /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the box with the
     /// session's provider and the options the provider lists in one button, and what the host refused under it.
     private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
 }

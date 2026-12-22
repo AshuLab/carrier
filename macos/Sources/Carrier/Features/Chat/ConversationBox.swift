@@ -51,7 +51,6 @@ struct ConversationBox: View {
             }
         }
         .environment(\.alertSurface, .glass)
-        .animation(.smooth(duration: 0.25), value: model.queued)
         .animation(.smooth(duration: 0.25), value: model.quote)
         // a reply puts the caret in the box, ready to write what goes with the quote
         .onChange(of: model.quote) { _, quote in if quote != nil { boxFocused = true } }
@@ -60,28 +59,22 @@ struct ConversationBox: View {
         // the window asks the box for its smallest size with no width at all, and a notice that wraps would answer with a word a line:
         // taller than the window (a closed session's notice made it ask for 450 points more than it had)
         .frame(minWidth: 320)
-        .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
+        .padding(.horizontal, Tokens.Space.s40).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
         .promptPane()
         // the box takes focus once it is known to be one the person types in
         .onChange(of: model.loaded, initial: true) { _, loaded in if loaded { boxFocused = model.takesMessages } }
     }
 
-    /// What is under the approval card for a session the person talks to: the notices, the queued message and the message box.
+    /// What is under the approval card for a session the person talks to: the notices and the message box.
     @ViewBuilder private var composer: some View {
         if model.folderGone { FolderGoneNotice().transition(.opacity) }
         else if model.asleep { ClosedSessionNotice(chosen: model.wakeOptions.isEmpty == false).transition(.opacity) }
-        if let queued = model.queued {
-            QueuedMessageCard(
-                text: queued, interrupts: whileWorking == .interrupt,
-                edit: { model.editQueued() }, sendNow: { Task { await model.sendQueuedNow() } }, cancel: { model.cancelQueued() }
-            )
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
         MessageBox(
             text: $model.draft, attachments: $model.files, placeholder: model.quote == nil ? Copy.chatComposerPlaceholder() : Copy.chatReplyPlaceholder(), minLines: 2,
             canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
             focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, quote: $model.quote, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
+            editQueued: { model.takeBackQueued() },
             history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
             // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
             uploads: model.uploads, host: model.key.host,

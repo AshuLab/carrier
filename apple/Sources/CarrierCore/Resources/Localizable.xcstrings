@@ -9729,6 +9729,23 @@
         }
       }
     },
+    "chatQueued": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cola"
+          }
+        }
+      }
+    },
     "chatQueuedCancel": {
       "extractionState": "manual",
       "localizations": {
@@ -9746,36 +9763,36 @@
         }
       }
     },
-    "chatQueuedEditHelp": {
+    "chatQueuedEdit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Click the message to edit it"
+            "value": "Edit the queued message"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en el mensaje para editarlo"
+            "value": "Editar el mensaje en cola"
           }
         }
       }
     },
-    "chatQueuedFinishes": {
+    "chatQueuedEditKey": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sends when the agent finishes"
+            "value": "↑ edit"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se envía cuando el agente termine"
+            "value": "↑ editar"
           }
         }
       }
@@ -9810,23 +9827,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener al agente y enviarlo ahora"
-          }
-        }
-      }
-    },
-    "chatQueuedStops": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sends when the agent stops"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se envía cuando el agente se detenga"
           }
         }
       }
@@ -46775,40 +46775,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se envía cuando termine el turno"
-          }
-        }
-      }
-    },
-    "phoneChatQueuedEdit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit the held message"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar el mensaje en espera"
-          }
-        }
-      }
-    },
-    "phoneChatQueuedRemove": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove the held message"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar el mensaje en espera"
           }
         }
       }

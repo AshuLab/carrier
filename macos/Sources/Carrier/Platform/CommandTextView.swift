@@ -337,7 +337,6 @@ struct CommandTextView: NSViewRepresentable {
                 if block.code.isEmpty { view.unwrap(block) }
                 return true
             case #selector(NSResponder.insertTab(_:)):
-                // with no list open, Tab goes on to the next control (the microphone, then Send) and types nothing
                 if parent.onKey(.tab) == false { textView.window?.selectNextKeyView(textView) }
                 return true
             case #selector(NSResponder.insertBacktab(_:)):

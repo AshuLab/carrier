@@ -22,8 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - A permission, a plan and the agent's questions are one card, with no on the left and yes on the right.
     It floats over the conversation, minimizes to one line, keeps what you had half answered when you leave the session, and takes no answer in its first 0.6 seconds.
     On the Mac its choices are ⌃1 to ⌃9 instead of ⌥1 to ⌥9.
-  - A queued message is a one-line bar over the box, and Up on an empty box edits it.
-  - A sleeping session, a deleted folder, a refused option and a refused send are said over the box.
+  - A queued message is a bar over the box, one line on the Mac and up to two on the iPhone, and Up on an empty box edits it.
+  - A sleeping session, a deleted folder, a refused option, a refused send, a failed dictation and a refused folder are said over the box; the last two close with a ×.
   - One button stops, queues, interrupts or sends, and while an approval waits your message is queued.
 - On the Mac, the `/` and `@` lists float over the message box, with a tab for each kind (⇥ and ⇧⇥), the letters you typed highlighted and the names you took last first.
   ⇥ no longer takes a row: Return or a click does.
@@ -40,6 +40,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
 - Interrupting with a new message, and Send now, no longer stop the subagents and background processes of an agent that can keep them: only Stop does.
 - A file that failed to upload on the Mac can be sent again from its chip.
+- A Codex command you approved that keeps running after its turn shows in the background and can be stopped.
+- On the iPhone, a tap on the status bar reaches the top of the conversation while older messages load.
+- The terminal's contrast and the token counts keep the decimal mark of your language, whatever was drawn before.
 
 ## [0.39.0] - 2026-12-22
 

@@ -78,7 +78,7 @@ carrier doctor    # checks the config and the machine, and says how to fix what 
 carrier           # starts Carrier and shows the live panel (Ctrl+C stops it)
 ```
 
-Then add the label `solve:epic:ready` to an epic in one of the watched repos.
+Then add the label `solve:ready` to an epic in one of the watched repos.
 Every question of `carrier init` has a flag ([the flags](docs/cli.md#carrier-init)).
 
 Carrier polls those repos and, for every ready epic, runs the whole loop:

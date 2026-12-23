@@ -17,7 +17,7 @@ import Testing
 
 @Test func noEpicsHasItsOwnIconTitleAndALineThatNamesTheLabelThatStartsOne() {
     #expect(EmptyState.noEpics.title(bundle: english.bundle, locale: english.locale) == "No epics yet")
-    #expect(EmptyState.noEpics.line(bundle: english.bundle, locale: english.locale).contains("solve:epic:ready"))
+    #expect(EmptyState.noEpics.line(bundle: english.bundle, locale: english.locale).contains("solve:ready"))
     #expect(EmptyState.allCases.filter { $0.icon == EmptyState.noEpics.icon }.count == 1)
 }
 

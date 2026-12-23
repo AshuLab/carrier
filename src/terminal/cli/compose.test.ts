@@ -276,7 +276,7 @@ test('a reload through the control socket applies the loader\'s next config, and
   // a first poll takes two epics at once, with the run limit it started with
   await clock.advance(MIN);
   expect(runner.tasks.map((t) => t.timeoutMs)).toEqual([2 * 3_600_000, 2 * 3_600_000]);
-  expect(await snapshot()).toEqual({ pollIntervalMs: MIN, readyLabel: 'solve:epic:ready', slots: 2, maxReviews: 4, finished: 1 });
+  expect(await snapshot()).toEqual({ pollIntervalMs: MIN, readyLabel: 'solve:ready', slots: 2, maxReviews: 4, finished: 1 });
 
   await client.request('reload');
   expect(seen.levels).toEqual(['warn']);

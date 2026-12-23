@@ -159,8 +159,8 @@ describe('invalid config', () => {
 });
 
 describe('labels', () => {
-  test('default to solve:epic and solve:epic:ready for Solve and carrier:status:* for Carrier, and take another name per role, trimmed', () => {
-    expect(load({})).toMatchObject({ ok: true, config: { labels: { epic: 'solve:epic', ready: 'solve:epic:ready', running: 'carrier:status:running', readyForTest: 'carrier:status:ready-for-test', needsHuman: 'carrier:status:needs-human' } } });
+  test('default to solve:epic and solve:ready for Solve and carrier:status:* for Carrier, and take another name per role, trimmed', () => {
+    expect(load({})).toMatchObject({ ok: true, config: { labels: { epic: 'solve:epic', ready: 'solve:ready', running: 'carrier:status:running', readyForTest: 'carrier:status:ready-for-test', needsHuman: 'carrier:status:needs-human' } } });
     expect(load({ labels: { ready: '  carrier go ', running: 'carrier:busy' } })).toMatchObject({ ok: true, config: { labels: { epic: 'solve:epic', ready: 'carrier go', running: 'carrier:busy', needsHuman: 'carrier:status:needs-human' } } });
   });
 

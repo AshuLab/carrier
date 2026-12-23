@@ -24256,13 +24256,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mark an epic solve:epic:ready in a watched repo to start one."
+            "value": "Mark an epic solve:ready in a watched repo to start one."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marca un epic con solve:epic:ready en un repo vigilado para empezar uno."
+            "value": "Marca un epic con solve:ready en un repo vigilado para empezar uno."
           }
         }
       }
@@ -24324,13 +24324,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Label an issue solve:epic:ready and Fleet will pick it up."
+            "value": "Label an issue solve:ready and Fleet will pick it up."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etiqueta un issue con solve:epic:ready y Fleet lo recogerá."
+            "value": "Etiqueta un issue con solve:ready y Fleet lo recogerá."
           }
         }
       }
@@ -24681,13 +24681,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Epics marked solve:epic:ready show up here."
+            "value": "Epics marked solve:ready show up here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los epics marcados con solve:epic:ready aparecen aquí."
+            "value": "Los epics marcados con solve:ready aparecen aquí."
           }
         }
       }
@@ -29705,13 +29705,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "solve:epic:ready goes back on the issue."
+            "value": "solve:ready goes back on the issue."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "solve:epic:ready vuelve a ponerse en el issue."
+            "value": "solve:ready vuelve a ponerse en el issue."
           }
         }
       }
@@ -36868,13 +36868,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An issue is ready when it has the label solve:epic:ready, added once its spec and tickets are prepared. Fleet builds each ready issue as an epic."
+            "value": "An issue is ready when it has the label solve:ready, added once its spec and tickets are prepared. Fleet builds each ready issue as an epic."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un issue está listo cuando tiene la etiqueta solve:epic:ready, que se añade cuando su especificación y sus tickets están preparados. Fleet construye cada issue listo como un epic."
+            "value": "Un issue está listo cuando tiene la etiqueta solve:ready, que se añade cuando su especificación y sus tickets están preparados. Fleet construye cada issue listo como un epic."
           }
         }
       }

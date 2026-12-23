@@ -33,7 +33,7 @@ extension FixtureServer {
         let path = CarrierPlaces(folder: home).engineConfig
         let defaults: [String: Any] = [
             "pollIntervalMinutes": 5, "finishedWindowDays": 15, "logLevel": "info",
-            "labels": ["epic": "solve:epic", "ready": "solve:epic:ready", "running": "carrier:status:running", "readyForTest": "carrier:status:ready-for-test", "needsHuman": "carrier:status:needs-human"],
+            "labels": ["epic": "solve:epic", "ready": "solve:ready", "running": "carrier:status:running", "readyForTest": "carrier:status:ready-for-test", "needsHuman": "carrier:status:needs-human"],
             "skills": ["ship": "ship", "review": ["review": "code-review", "publish": "code-post"], "fix": "code-resolve"] as [String: Any],
             "limits": ["maxConcurrentEpics": 3, "maxReviews": 5, "maxLeadRounds": 3, "maxExecutionRetries": 3, "maxExecutionHours": 4, "githubCallTimeoutSeconds": 30, "autoResume": false, "autoResumeMaxHours": 12] as [String: Any],
         ]

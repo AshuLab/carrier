@@ -23,6 +23,8 @@ The caller makes the line (`messagePreview`).
 
 ## Behaviour
 
+- One message is held: another one sent while it waits goes under it, a blank line between, with the files of both in one block at the end.
+  A `/command` is invoked only when the held text starts with it, so one added under a message goes as plain text.
 - It floats: it is never in the flow, so queuing moves neither the box nor a message in view.
 - It comes and goes with a slide from below; with Reduce Motion it fades on the Mac and appears at once on the iPhone.
 - VoiceOver reads "Queued" and the message, with what a press does; Edit, Send now and Cancel are buttons of their own.
@@ -38,7 +40,6 @@ The caller makes the line (`messagePreview`).
 
 The dock is where this bar floats: `ConversationDock` on the Mac and `ChatDock` on the iPhone, a column as wide as the box, over the conversation.
 Its pieces are listed from top to bottom: the queued message, then the notices ([`DockNotice`](dock-notice.md)), then the waiting approval, which is the closest to the box.
-Today it holds the queued message and the notices; the approval is still in the flow under it.
 The note of a provider run, the notice of an archived session and the notes of New session stay where they are.
 A message that is only held does not take the feed to its end.
 The conversation gets the dock's height as room at its end and is not scrolled when something appears there (`docs/research/room-at-the-end-of-the-conversation.md`).

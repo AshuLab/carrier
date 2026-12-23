@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ApprovalActions: View {
     let card: ApprovalCard
+    let takesCommandReturn: Bool
     @Binding var draft: ApprovalAnswer
     let answer: (String) -> Void
     let back: () -> Void
@@ -69,7 +70,8 @@ struct ApprovalActions: View {
                 let next = Button { if draft.takesPress(repeated: strayPress) { forward() } } label: { Text(last ? Copy.chatSend() : Copy.chatNext()).fingerTall() }
                     .buttonStyle(CarrierButtonStyle(.primary, size: .regular)).disabled(card.isComplete(draft) == false)
                 #if os(macOS)
-                next.keyboardShortcut(.return, modifiers: .command).help(last ? Copy.chatQuestionSendHelp() : Copy.chatQuestionNextHelp())
+                next.keyboardShortcut(takesCommandReturn ? KeyboardShortcut(.return, modifiers: .command) : nil)
+                    .help(takesCommandReturn ? (last ? Copy.chatQuestionSendHelp() : Copy.chatQuestionNextHelp()) : "")
                 #else
                 next
                 #endif

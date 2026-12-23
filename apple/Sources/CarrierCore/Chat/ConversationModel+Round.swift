@@ -121,6 +121,7 @@ extension ConversationModel {
         // which loaded it from `memory`: both would send it
         if busy == false, Task.isCancelled == false, let next = queued {
             queued = nil
+            if folderGone { putBack(next) }
             await deliver(next)
         }
     }

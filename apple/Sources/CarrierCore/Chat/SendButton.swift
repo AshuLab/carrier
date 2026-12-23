@@ -28,6 +28,8 @@ public func sendButton(_ turn: SendTurn, written: Bool, sentAt: Date? = nil, now
 }
 
 extension ConversationModel {
+    public var showsStop: Bool { takesMessages && sendButton(sendTurn(whileWorking: .queue), written: false).action == .stop }
+
     public func sendTurn(whileWorking: WhileWorking) -> SendTurn {
         SendTurn(
             running: busy && preparation != .failed, agentWork: background.contains { $0.agentWork },

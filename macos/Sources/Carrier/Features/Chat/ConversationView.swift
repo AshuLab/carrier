@@ -336,7 +336,7 @@ struct ConversationView: View {
         switch action {
         case .focusBox: boxFocused = true
         case .dictate: dictations += 1
-        case .stopAgent: if model.busy, model.takesMessages { Task { await model.stop() } }
+        case .stopAgent: if model.showsStop { Task { await model.stop() } }
         case .stopSubagent: Task { await model.stopOpenSubagent() }
         case .stopTask(let id): Task { await model.stopTask(id) }
         case .stopSubagents: Task { await model.stopSubagents() }

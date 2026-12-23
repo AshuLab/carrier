@@ -16,6 +16,7 @@ final class ApprovalCardKeyTests: XCTestCase {
     private let held = Held()
     private var answered: [String] = []
     private var typed = ""
+    private var sent = 0
 
     private func textView(in host: NSView) -> PillTextView? {
         if let view = host as? PillTextView { return view }
@@ -27,17 +28,17 @@ final class ApprovalCardKeyTests: XCTestCase {
 
     private func waited() { held.draft.show(now: .distantPast) }
 
-    private func shown() throws -> PillTextView {
+    private func shown(_ fixture: String = "permission") throws -> PillTextView {
         _ = NSApplication.shared
-        let card = try XCTUnwrap(ApprovalCard.fixture("permission"))
+        let card = try XCTUnwrap(ApprovalCard.fixture(fixture))
         let view = VStack {
             ApprovalCardView(
-                card: card, behind: 0, draft: Bindable(held).draft, answering: false,
+                card: card, behind: 0, draft: Bindable(held).draft, answering: false, takesCommandReturn: typed.isEmpty,
                 answer: { _, choice, _ in self.answered.append(choice) }
             ) { Text($0) }
             MessageBox(
                 text: Binding(get: { self.typed }, set: { self.typed = $0 }), attachments: .constant([]), placeholder: "", canSend: false, focus: .constant(true),
-                uploads: idleUploads, host: ServerChoice.thisMacID, attachNotice: .constant(nil), send: {}
+                uploads: idleUploads, host: ServerChoice.thisMacID, attachNotice: .constant(nil), send: { self.sent += 1 }
             ) { Text("Claude Code") }
         }
         let host = NSHostingView(rootView: view.frame(width: 600, height: 600, alignment: .top))
@@ -95,6 +96,30 @@ final class ApprovalCardKeyTests: XCTestCase {
         XCTAssertEqual(answered, [])
         try press("1", "1", 18, .control)
         XCTAssertEqual(answered, ["accept"])
+    }
+
+    private func commandReturnOnAQuestion(sendKey: SendKey, box: String) throws {
+        let kept = UserDefaults.standard.object(forKey: Preference.chatSendKey.name)
+        UserDefaults.standard.set(sendKey.rawValue, forKey: Preference.chatSendKey.name)
+        defer { UserDefaults.standard.set(kept, forKey: Preference.chatSendKey.name) }
+        let card = try XCTUnwrap(ApprovalCard.fixture("question"))
+        held.draft = ApprovalAnswer()
+        held.draft.step = card.questions.count - 1
+        held.draft.picked = [card.questions.count - 1: [0]]
+        (answered, typed, sent) = ([], box, 0)
+        _ = try shown("question")
+        try press("\r", "\r", 36, .command)
+    }
+
+    func testCommandReturnIsTheCardsOnlyWhileTheMessageBoxIsEmpty() throws {
+        for sendKey in SendKey.allCases {
+            try commandReturnOnAQuestion(sendKey: sendKey, box: "")
+            XCTAssertEqual(answered.count, 1, "\(sendKey)")
+            XCTAssertEqual(sent, 0, "\(sendKey)")
+            try commandReturnOnAQuestion(sendKey: sendKey, box: "next")
+            XCTAssertEqual(answered, [], "\(sendKey)")
+            XCTAssertEqual(sent, sendKey == .commandReturn ? 1 : 0, "\(sendKey)")
+        }
     }
 
     private func click(x: CGFloat, fromTop: CGFloat) throws {

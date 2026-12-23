@@ -14,6 +14,8 @@ The one button of a message box, on the Mac and the iPhone, saying what a press 
 What it says is `sendButton` in `apple/Sources/CarrierCore/Chat/SendButton.swift`, from the `SendTurn` (turn running, agent work running, approval waiting, `chat.whileWorking`), whether something is written and when the last send was.
 A conversation makes its `SendTurn` with `ConversationModel.sendTurn`; a box with no turn (New session) passes none.
 
+An attached file counts as written, on the Mac and the iPhone.
+
 The caller says `written` (the box is not empty) apart from `canSend` (it can go now: no file on its way, no dictation listening).
 `sends` counts the sends made by the keyboard: it kicks the arrow and starts the same pause as a click.
 

@@ -320,7 +320,7 @@ struct MessageBox<Selects: View>: View {
 
     private var button: some View {
         SendButton(
-            turn: turn, written: canSend, canSend: ready && sendAllowed, sends: sent,
+            turn: turn, written: canSend || attachments.isEmpty == false, canSend: ready && sendAllowed, sends: sent,
             sendHelp: waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩"),
             send: fire, stop: stop)
     }

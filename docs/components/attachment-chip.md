@@ -18,6 +18,7 @@ The preview and Show in Finder are the Mac's, given as `open:`.
 
 - Chip: 42 tall, tile 32 with radius `Tokens.Radius.tile`, 10 gap, name 12.5 pt, detail 11 pt, radius `Tokens.Radius.card`.
 - A name over 28 characters is cut in its middle, which keeps the extension.
+- On the iPhone a chip is no wider than what it is offered, so a sent message at the accessibility sizes cuts the name further, in its middle; in a row that scrolls sideways, and on the Mac, it keeps its own width.
 - Thumbnail: 64 tall, 64 wide for a picture and 104 for any other file, the × with a 44 pt target.
 
 ## Behaviour

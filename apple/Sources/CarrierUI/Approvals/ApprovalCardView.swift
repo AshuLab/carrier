@@ -8,6 +8,7 @@ public struct ApprovalCardView<Argument: View>: View {
     let card: ApprovalCard
     let behind: Int
     let answering: Bool
+    let takesCommandReturn: Bool
     let answer: (String, String, [String: String]?) -> Void
     let argument: (String) -> Argument
     @Binding private var draft: ApprovalAnswer
@@ -16,13 +17,14 @@ public struct ApprovalCardView<Argument: View>: View {
     @State private var actionsHeight: CGFloat = 0
 
     public init(
-        card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answering: Bool,
+        card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answering: Bool, takesCommandReturn: Bool = true,
         answer: @escaping (String, String, [String: String]?) -> Void, @ViewBuilder argument: @escaping (String) -> Argument
     ) {
         self.card = card
         self.behind = behind
         _draft = draft
         self.answering = answering
+        self.takesCommandReturn = takesCommandReturn
         self.answer = answer
         self.argument = argument
     }
@@ -61,7 +63,7 @@ public struct ApprovalCardView<Argument: View>: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: middleHeight > 0 ? min(middleHeight, middleRoom) : nil)
             }
-            ApprovalActions(card: card, draft: $draft, answer: { answer(card.approvalId, $0, nil) }, back: { move { card.back(&$0) } }, forward: forward)
+            ApprovalActions(card: card, takesCommandReturn: takesCommandReturn, draft: $draft, answer: { answer(card.approvalId, $0, nil) }, back: { move { card.back(&$0) } }, forward: forward)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
         }
         .padding(Tokens.Space.s12)
@@ -100,11 +102,16 @@ public struct ApprovalCardView<Argument: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Copy.chatApprovalShow(title: title))
+        .accessibilityValue(lineValue)
         #if os(macOS)
         return button.keyboardShortcut("1", modifiers: .control)
         #else
         return button
         #endif
+    }
+
+    var lineValue: String {
+        [question?.question ?? card.arg.map { String($0.prefix { $0 != "\n" }) }, count].compactMap { $0 }.joined(separator: ", ")
     }
 
     private var count: String? {

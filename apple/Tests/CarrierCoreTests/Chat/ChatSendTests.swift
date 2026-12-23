@@ -147,6 +147,56 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     #expect(chat.takeBackQueued() && chat.queued == nil && chat.draft == "instead")
 }
 
+@MainActor @Test func aSecondMessageQueuedGoesUnderTheFirstAndBothAreSentOnce() async {
+    for now in [false, true] {
+        let host = FakeChat()
+        let chat = model(host)
+        chat.draft = "first"
+        await chat.submit()
+        chat.draft = "one"
+        await chat.submit()
+        chat.draft = "two"
+        await chat.submit(whileWorking: now ? .interrupt : .queue)
+        if now == false {
+            #expect(chat.queued == "one\n\ntwo" && chat.draft == "")
+            await chat.sendQueuedNow()
+        }
+        #expect(host.calls == ["send first", "interrupt", "send one\n\ntwo"] && chat.queued == nil)
+    }
+}
+
+@MainActor @Test func twoQueuedMessagesTheHostRefusesComeBackToTheBoxTogether() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    chat.draft = "one"
+    await chat.submit()
+    chat.draft = "two"
+    await chat.submit()
+    host.state = .idle
+    host.refuse["send"] = ControlError.remote(.words("This session is closed"))
+    await chat.poll()
+    #expect(chat.queued == nil && chat.draft == "one\n\ntwo")
+}
+
+@Test func joinedMessagesKeepOneBlockOfFilesAtTheEnd() {
+    let first = "one\n\nAttached files:\n- /w/a.md"
+    #expect(joinedMessages(first, "two") == "one\n\ntwo\n\nAttached files:\n- /w/a.md")
+    let both = splitAttachments(joinedMessages(first, "Attached files:\n- /w/b/"))
+    #expect(both.text == "one" && both.paths == ["/w/a.md", "/w/b/"])
+}
+
+@MainActor @Test func stopIsOfferedForAgentWorkWithNoTurnRunning() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"))
+    #expect(chat.showsStop == false)
+    await chat.poll()
+    #expect(chat.busy == false && chat.showsStop)
+}
+
 // MARK: interrupt
 
 @MainActor @Test func aRefusedStopWithInterruptKeepsTheMessageHeldAndSaysWhy() async {

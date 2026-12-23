@@ -621,6 +621,18 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
 
 // A project deleted from disk leaves its idle sessions as history: a notice says their folder is gone and a send is refused (docs/adr/0040).
 
+@MainActor @Test func aQueuedMessageComesBackToTheBoxWhenTheFolderIsDeletedBeforeItIsSent() async {
+    let host = ScriptedHost()
+    host.state = .idle
+    host.baseFolder = "/projects/gone"
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, folderExists: { $0 != "/projects/gone" })
+    model.queued = "hello"
+    model.draft = "typing"
+    await model.poll()
+    #expect(model.folderGone && model.refusal == .folderGone && model.queued == nil && model.draft == "hello\ntyping")
+    #expect(host.sent.isEmpty)
+}
+
 @MainActor @Test func anIdleSessionWhoseFolderWasDeletedSaysSoAndRefusesASendWithoutAskingTheHost() async {
     let host = ScriptedHost()
     host.state = .idle

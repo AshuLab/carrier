@@ -421,6 +421,8 @@ test('a resume waiting for its second r says what it will do, in the status bar,
   const out = withKeys(s, { resume: true, ui: { selected: 'AshuLab/carrier#9', confirm: 'AshuLab/carrier#9' } }).join('\n');
   expect(out).toMatch(/─+\n {3}Resume AshuLab\/carrier#9\? It starts again from ship, on the same agents\.\n {3}r confirms · any other key cancels\n/);
   expect(out).toContain('r confirm ·'); // the key list says the same
+  const refining = withKeys(snap({ epics: [stoppedEpic({ stage: 'ship', preparing: 'refine' })] }), { resume: true, ui: { selected: 'AshuLab/carrier#9', confirm: 'AshuLab/carrier#9' } }).join('\n');
+  expect(refining).toContain('It starts again from refine, on the same agents.');
   expect(out).not.toContain('quota');
   // one that stopped on its quota points at the way to pick another agent, and every line fits the narrowest panel
   const quota = snap({ epics: [stoppedEpic({ needsHumanCode: 'epic.stop.usageLimit' })] });

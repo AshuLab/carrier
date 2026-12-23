@@ -35,6 +35,8 @@ Kept rows delete nothing: only a list the host answered does.
 The same owner-only permissions and exclusion from backups apply, the folder goes with a removed host or a changed address, and no reply holds a token.
 The Mac does not ask for them: it opens next to its own service.
 The iPhone follows no session in the background, but runs the same clean-up: at launch and at each list.
+It also has a limit, 200 MB, since the device is the person's: over it, the transcripts used longest ago go first (a file's date moves when its session is opened or written), and the newest one stays, as it may be on screen.
+The person can clear the whole cache in Settings › General.
 
 What is drawn is never cached: the rows are made from the events each time, for the newest ones only.
 There is no copy in memory beyond what the open conversation holds: reading the newest events of a file takes milliseconds.
@@ -57,8 +59,8 @@ It would move work to the one synchronous process that serves every client and m
 
 A session that was seen opens without waiting for the service, and one that was not, opens from its tail ([0095](0095-the-sessions-service-answers-any-stretch-of-a-transcript-and-says-which-database-it-is.md)); the cost of opening no longer grows with the length of the transcript.
 
-The app writes to disk for every event of a session it follows, and the cache grows with use, with no limit of its own: it is as large as what was opened, and goes as sessions go.
-If that proves too much, a limit is a later decision.
+The app writes to disk for every event of a session it follows, and the cache grows with use: on the Mac, with no limit of its own, it is as large as what was opened, and goes as sessions go.
+If that proves too much there, a limit is a later decision.
 
 The one event the service can take back (a message another session sent that could not be delivered) can be in a cache: the service must stop doing that, or say it did.
 

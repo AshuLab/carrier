@@ -8,9 +8,14 @@ public actor SessionCacheKeeper {
     private let files = FileManager.default
     private let log: @Sendable (String) -> Void
 
-    public init(root: URL, log: @escaping @Sendable (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }) {
+    /// The most the iPhone keeps.
+    public static let phoneLimit = 200_000_000
+    private let limit: Int?
+
+    public init(root: URL, limit: Int? = nil, log: @escaping @Sendable (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }) {
         self.root = root
         self.log = log
+        self.limit = limit
     }
 
     /// What an app with no follower (the iPhone) does with the cache for as long as it runs: keeps and shows the hosts' lists, sweeps once, and follows the lists and the hosts that go.
@@ -29,6 +34,7 @@ public actor SessionCacheKeeper {
     /// At app start: drops the folders of other formats (a format bump leaves the old plain-text transcripts behind) and the temporary files a `prepend` cut short left in the others.
     /// With `hosts`, the ones the app has, what is of another host goes too. An app that has never kept lists (the iPhone before this) never claimed a folder either, so its unclaimed ones go once.
     public func sweep(keeping hosts: Set<String>? = nil) {
+        defer { trim() }
         if let hosts { drop(allBut: hosts) }
         do { try SessionCache.removeOtherFormats(in: root) } catch { log("session cache: could not remove the folders of other formats: \(error.localizedDescription)") }
         for folder in folders() {
@@ -39,6 +45,7 @@ public actor SessionCacheKeeper {
     /// Deletes the files of the host's sessions that its list does not have, archived ones counting as in it. Only a list the host answered in full says a session is gone
     /// (`HostSessions.canPrune`): one that is stale, or was not read, deletes nothing. A file written after the list was read is not judged by it.
     public func reconcile(with list: HostSessions) {
+        defer { trim() }
         guard list.canPrune, let readAt = list.answeredAt else { return }
         let listed = Set(list.rows.map(\.id))
         for folder in folders() {
@@ -79,6 +86,34 @@ public actor SessionCacheKeeper {
     public func removed(host: String) {
         HostListsCache(root: root, host: host)?.remove()
         for folder in folders() where owner(of: folder) == host { remove(folder) }
+    }
+
+    /// The bytes of everything kept.
+    public func size() -> Int {
+        let found = files.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey])?.compactMap { $0 as? URL } ?? []
+        return found.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+    }
+
+    /// The person cleared the cache: every transcript and list goes. The service has them all.
+    public func clear() {
+        let lists = HostListsCache.folder(in: root)
+        folders().forEach(remove)
+        for name in (try? files.contentsOfDirectory(atPath: lists.path)) ?? [] { remove(lists.appendingPathComponent(name)) }
+    }
+
+    /// Over the limit, the transcripts used longest ago go first; the newest stays, as it may be on screen.
+    private func trim() {
+        guard let limit else { return }
+        var over = size() - limit
+        guard over > 0 else { return }
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
+        let transcripts = folders().flatMap { folder in sessions(in: folder).map { file($0, in: folder) } }
+            .compactMap { url in (try? url.resourceValues(forKeys: keys)).map { (url: url, used: $0.contentModificationDate ?? .distantPast, size: $0.fileSize ?? 0) } }
+            .sorted { $0.used < $1.used }
+        for transcript in transcripts.dropLast() where over > 0 {
+            remove(transcript.url)
+            over -= transcript.size
+        }
     }
 
     // MARK: - Files

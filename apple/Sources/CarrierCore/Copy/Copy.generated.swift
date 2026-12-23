@@ -20493,6 +20493,30 @@ public enum Copy {
         String(localized: "phoneAboutIntro", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneStorageTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStorageTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStorageCache(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStorageCache", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStorageFooter(limit: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStorageFooter \(limit)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStorageClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStorageClear", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStorageClearTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStorageClearTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneStorageClearMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneStorageClearMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneProjectsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneProjectsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

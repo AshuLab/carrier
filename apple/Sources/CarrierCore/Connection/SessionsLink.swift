@@ -42,7 +42,7 @@ public actor SessionsLink {
 
     private func keepList(_ read: Lined<SessionsListReply>, as name: HostListsCache.Name) {
         guard let lists, let line = read.line else { return }
-        if keptLists[name] == read.reply { return lists.touch(name) }
+        if keptLists[name] == read.reply, lists.touch(name) { return }
         keptLists[name] = read.reply
         lists.save(line, as: name)
     }

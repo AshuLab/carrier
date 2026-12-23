@@ -125,6 +125,45 @@ private final class Links: @unchecked Sendable {
         #expect(SessionCache.database(of: "b", in: root) == "after")
     }
 
+    @Test func overTheLimitTheTranscriptsUsedLongestAgoGoAndTheNewestStays() async throws {
+        let store = try SessionCache(root: root, dbId: "db")
+        let event = ChatEvent(id: 1, at: 1000, kind: "assistant", text: String(repeating: "x", count: 1000))
+        for (age, session) in ["newest", "older", "oldest"].enumerated() {
+            try await store.append([event], to: session)
+            let used = Date(timeIntervalSinceNow: Double(-age * 60))
+            try FileManager.default.setAttributes([.modificationDate: used], ofItemAtPath: root.appendingPathComponent("v\(SessionCache.format)-db/\(session).jsonl").path)
+        }
+        // opening the oldest one puts it first again
+        try await store.touch("oldest")
+        let one = await SessionCacheKeeper(root: root).size() / 3
+        await SessionCacheKeeper(root: root, limit: one * 2).sweep()
+        #expect(SessionCache.database(of: "older", in: root) == nil)
+        #expect(SessionCache.database(of: "oldest", in: root) == "db" && SessionCache.database(of: "newest", in: root) == "db")
+        await SessionCacheKeeper(root: root, limit: 1).sweep()
+        #expect(SessionCache.database(of: "oldest", in: root) == "db" && SessionCache.database(of: "newest", in: root) == nil)
+    }
+
+    @Test func clearingDropsEverythingAndTheNextAnswerIsKeptAgain() async throws {
+        let remote = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["a"])
+        defer { remote.stop() }
+        let registry = registry()
+        let id = try registry.add(name: "Casa", address: remote.url, token: "").id.uuidString
+        try await SessionCache(root: root, dbId: "db").append([ChatEvent(id: 1, at: 1000, kind: "assistant", text: "one")], to: "a")
+
+        let hosts = launch(registry)
+        hosts.keepLists(in: root)
+        hosts.start()
+        let file = lists(id).appendingPathComponent("active.json")
+        #expect(await until { FileManager.default.fileExists(atPath: file.path) })
+        let keeper = SessionCacheKeeper(root: root)
+        await keeper.clear()
+        #expect(SessionCache.database(of: "a", in: root) == nil)
+        // the list did not change, and it is written again all the same
+        hosts.refreshSessions()
+        #expect(await until { FileManager.default.fileExists(atPath: file.path) })
+        hosts.stop()
+    }
+
     @Test func rowsKeptOnDiskDoNotSayASessionIsGone() {
         let list = SessionsList(actions: SessionActions(hosts: { _ in nil }))
         list.setHosts([HostLabel(id: "h", name: "H")])

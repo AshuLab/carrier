@@ -50864,6 +50864,108 @@
         }
       }
     },
+    "phoneStorageCache": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline cache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caché sin conexión"
+          }
+        }
+      }
+    },
+    "phoneStorageClear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear cache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar caché"
+          }
+        }
+      }
+    },
+    "phoneStorageClearMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is deleted from your servers. Chats are read again when you open them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se borra nada en tus servidores. Los chats se vuelven a leer al abrirlos."
+          }
+        }
+      }
+    },
+    "phoneStorageClearTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the offline cache?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar la caché sin conexión?"
+          }
+        }
+      }
+    },
+    "phoneStorageFooter %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies of your chats and session lists, kept on this iPhone to open fast and read offline. Up to %1$@: the chats you opened longest ago go first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copias de tus chats y listas de sesiones, guardadas en este iPhone para abrir rápido y leer sin conexión. Hasta %1$@: primero salen los chats que hace más que no abres."
+          }
+        }
+      }
+    },
+    "phoneStorageTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almacenamiento"
+          }
+        }
+      }
+    },
     "phoneTabServersProblem": {
       "extractionState": "manual",
       "localizations": {

@@ -29,10 +29,9 @@ struct HostListsCache: Sendable {
         } catch { NSLog("Carrier: could not keep the host's %@: %@", name.rawValue, error.localizedDescription) }
     }
 
-    /// The host said the same again.
-    func touch(_ name: Name) {
-        // a file that is not there is written at the next change
-        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file(name).path)
+    /// The host said the same again; false when there is no file to date (the person cleared the cache), and it is written again.
+    func touch(_ name: Name) -> Bool {
+        (try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file(name).path)) != nil
     }
 
     func load<Reply: Decodable>(_ name: Name, as type: Reply.Type) -> (reply: Reply, at: Date)? {

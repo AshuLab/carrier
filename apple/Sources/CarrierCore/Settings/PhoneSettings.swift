@@ -4,7 +4,7 @@ import Foundation
 public let phoneSettingsRows: [SettingsPage: Set<String>] = [
     .appearance: ["theme", "color-scheme", "accent-color", "icon-set", "icon-weight", "font", "size", "line-height", "ligatures", "wrap-long-lines", "line-numbers"],
     .chat: ["line-spacing", "message-spacing", "show-reasoning", "while-the-agent-works"],
-    .general: ["time-format", "clock", "ask-before-deleting-a-session"],
+    .general: ["time-format", "clock", "ask-before-deleting-a-session", "offline-cache"],
     .sidebar: ["project-icon", "branch", "pull-request", "lines-changed", "providers", "age"],
     .about: [],
 ]
@@ -14,9 +14,10 @@ public func phonePageTitle(_ page: SettingsPage, bundle: Bundle? = nil, locale: 
     page == .sidebar ? Copy.phoneSettingsSessionsList(bundle: bundle, locale: locale) : page.title(bundle: bundle, locale: locale)
 }
 
-/// The index of the iPhone: the Mac's entries it draws. Asking before a session is deleted is on General here, not on Chat.
+/// The index of the iPhone: the Mac's entries it draws, and the cache, which only the phone has. Asking before a session is deleted is on General here, not on Chat.
 public func phoneSettingsIndex(_ entries: [SettingsEntry] = settingsIndex) -> [SettingsEntry] {
-    entries.compactMap { entry in
+    let cache = SettingsEntry(page: .general, groupID: "storage", group: Copy.phoneStorageTitle(), rowID: "offline-cache", title: Copy.phoneStorageCache(), keywords: "cache storage space")
+    return (entries + [cache]).compactMap { entry in
         if entry.rowID == "ask-before-deleting-a-session" {
             return SettingsEntry(page: .general, groupID: entry.groupID, group: entry.group, rowID: entry.rowID, title: entry.title, detail: entry.detail, keywords: entry.keywords)
         }

@@ -385,29 +385,13 @@ extension FixtureServer {
         case "archive", "delete":
             let verb = request?["cmd"] as? String ?? ""
             guard let session = request?["sessionId"] as? String, let archived = verb == "delete" ? false : request?["archived"] as? Bool else { break }
-            let refusal: String? = locked {
-                guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return "unknown session" }
-                // as the host does: a session that is working or waiting for an approval is not archived or deleted
-                let state = chatSessions[at]["state"] as? String
-                if verb == "delete" || archived, state != "idle" {
-                    return "This session is \(state == "working" ? "working" : "waiting for an approval"); interrupt or close it first, then \(verb) it"
-                }
-                if verb == "delete" { chatSessions.remove(at: at) } else { chatSessions[at]["archived"] = archived }
-                return nil
-            }
-            if let refusal { return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"\(refusal)\"}") }
-            return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
+            return archiveOrDelete(id, verb: verb, session: session, archived: archived)
         case "pin", "snooze", "seen":
             guard let session = request?["sessionId"] as? String, let request else { break }
             return markReply(id, session, request)
         case "deletePreview":
             guard let asked = request?["sessionIds"] as? [String] else { break }
-            let listed = locked { Set(chatSessions.compactMap { $0["id"] as? String }) }
-            // as the host does: one unknown id refuses the whole request
-            guard asked.allSatisfy(listed.contains) else { return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"There is no such session\"}") }
-            let sessions = asked.map { ["sessionId": $0, "worktree": sessionsWorktrees[$0] ?? NSNull()] as [String: Any] }
-            guard let body = try? JSONSerialization.data(withJSONObject: ["sessions": sessions], options: .sortedKeys) else { break }
-            return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}")
+            return deletePreviewReply(id, asked: asked)
         default: break
         }
         return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"unknown request\"}")

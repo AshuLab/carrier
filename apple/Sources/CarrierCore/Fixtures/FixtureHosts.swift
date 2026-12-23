@@ -221,8 +221,10 @@ private final class FixtureHostServer: @unchecked Sendable {
         self.harnessModels = harnessModels
         let builtIn: [String: Any] = ["archiveAfterDays": 15, "deleteAfterDays": 30, "scratchArchiveAfterDays": 3, "scratchDeleteAfterDays": 7, "worktreeStart": "remote", "idleCloseMinutes": 10, "newSession": ["agent": "", "model": "", "effort": "", "access": [String: String](), "workIn": "baseFolder"] as [String: Any]]
         self.settings = builtIn.merging(settings) { $1 }
-        let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)) ?? Data()
-        self.offers = offers.merging(["rev": SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()]) { _, rev in rev }
+        var advertised = offers
+        if advertised["steer"] == nil { advertised["steer"] = true }
+        let body = (try? JSONSerialization.data(withJSONObject: advertised, options: .sortedKeys)) ?? Data()
+        self.offers = advertised.merging(["rev": SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()]) { _, rev in rev }
         self.helloDelay = helloDelay
         self.protocolVersion = protocolVersion
         let options = NWProtocolWebSocket.Options()

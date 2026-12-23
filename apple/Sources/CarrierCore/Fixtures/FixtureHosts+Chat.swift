@@ -207,7 +207,7 @@ final class FixtureChats: @unchecked Sendable {
         guard let id = request["sessionId"] as? String, let listed = session(id) else { return FixtureNewSession.refused(requested, "session.unknown", "There is no such session") }
         switch command {
         case "events": return events(requested, id, listed, request)
-        case "send": return send(requested, id, listed, request["text"] as? String ?? "")
+        case "send": return send(requested, id, listed, request)
         case "stopTask": return stopTask(requested, id, listed, request["taskId"] as? String ?? "")
         case "interrupt":
             let was = lock.withLock { () -> Bool in
@@ -297,7 +297,39 @@ final class FixtureChats: @unchecked Sendable {
         return FixtureNewSession.line(requested, [String: Any]())
     }
 
-    private func send(_ requested: Int, _ id: String, _ listed: [String: Any], _ text: String) -> String {
+    private func send(_ requested: Int, _ id: String, _ listed: [String: Any], _ request: [String: Any]) -> String {
+        let text = request["text"] as? String ?? ""
+        if let raw = request["steer"], !(raw is Bool) { return FixtureNewSession.refused(requested, "request.invalid", "invalid request") }
+        let steer = request["steer"] as? Bool == true
+        if steer {
+            if request["command"] != nil { return FixtureNewSession.refused(requested, "session.notSteerable", "This turn cannot be steered right now") }
+            enum SteerOutcome { case steered, started, notSteerable }
+            let outcome: SteerOutcome = lock.withLock {
+                var held = chats[id] ?? chat(of: id, listed)
+                guard held.preparation == nil, held.pending == nil, listed["fixtureNotSteerable"] as? Bool != true else { return .notSteerable }
+                held.events.append(Self.event(held.events, ["kind": "user", "text": text]))
+                if held.turn {
+                    chats[id] = held
+                    return .steered
+                }
+                held.turn = true
+                chats[id] = held
+                return .started
+            }
+            switch outcome {
+            case .notSteerable:
+                return FixtureNewSession.refused(requested, "session.notSteerable", "This turn cannot be steered right now")
+            case .steered:
+                update(id, ["lastActiveAt": Self.now()])
+                told(id)
+                return FixtureNewSession.line(requested, [String: Any]())
+            case .started:
+                update(id, ["state": "working", "lastActiveAt": Self.now()])
+                told(id)
+                endTurn(of: id, after: Self.seconds(listed["fixtureTurn"]) ?? 3)
+                return FixtureNewSession.line(requested, [String: Any]())
+            }
+        }
         let sent = lock.withLock { () -> Bool in
             guard var held = chats[id], held.turn == false, held.preparation == nil else { return false }
             held.events.append(Self.event(held.events, ["kind": "user", "text": text]))

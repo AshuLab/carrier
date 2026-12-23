@@ -25,9 +25,10 @@ public actor SessionsLink {
         }
     }
 
-    private(set) var offers: HostOffers?
+    private nonisolated let heldOffers = Mutex<HostOffers?>(nil)
+    nonisolated var offers: HostOffers? { heldOffers.withLock { $0 } }
 
-    func hold(_ offers: HostOffers) { self.offers = offers }
+    func hold(_ offers: HostOffers) { heldOffers.withLock { $0 = offers } }
 
     let address: ServiceAddress
     let connection = KeptConnection()

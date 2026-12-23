@@ -33,8 +33,8 @@ public enum ServiceAddress: Hashable, Sendable, CustomStringConvertible {
 }
 
 extension ServiceConnection {
-    /// Opens the connection to the service at `address` and reads its hello.
+    /// Opens the connection to the service at `address` and reads its hello. A remote one gets at least 15 seconds for it: TCP, Tailscale's handshake and the server's check of who connects come first.
     public static func open(_ address: ServiceAddress, timeout: Duration = .seconds(5)) async throws -> ServiceConnection {
-        try await open(address.transport(), timeout: timeout)
+        try await open(address.transport(), timeout: address.isLocal ? timeout : max(timeout, .seconds(15)))
     }
 }

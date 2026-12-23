@@ -3,12 +3,7 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The message box of the draft and of an open session: a roomy text area with a hint and the send button, which is Stop while the
-/// agent answers, and beside it at the left the button of what the session runs with. The key chosen in Settings sends (Return or ⌘Return), the other
-/// and Shift+Return add a line.
 struct MessageBox<Selects: View>: View {
-    @Environment(\.pieceTheme) private var theme
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.promptDraftOrigin) var draftOrigin
@@ -18,10 +13,10 @@ struct MessageBox<Selects: View>: View {
     @Binding var attachments: [AttachedFile]
     var placeholder: String
     var minLines = 3
+    var dimmed = false
     var canSend: Bool
     var sendHelp = Copy.chatSend()
-    /// Whether the agent is answering: the button is Stop, and Enter still sends (the session holds the message until the turn ends).
-    var busy = false
+    var turn = SendTurn()
     /// Set to true to put the caret in the text.
     var focus: Binding<Bool>
     /// What the person can invoke by typing a slash and its name (skills and the provider's own commands); empty when there is none to list.
@@ -42,6 +37,12 @@ struct MessageBox<Selects: View>: View {
     var dictation = DictationController.shared
     /// Counts the times the global shortcut asked this box to dictate: each change focuses the box and starts the dictation or stops the one that listens.
     var dictateRequest = 0
+    var editQueued: () -> Bool = { false }
+    var queued = false
+    var approval: ApprovalShown?
+    var takeBackQueued: () -> Void = {}
+    var minimizeApproval: () -> Void = {}
+    var stopTurn: () -> Void = {}
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }
     /// Reads older messages when the walk is at the oldest held; false when nothing was read: the session has none older, or its host did not answer.
@@ -54,20 +55,18 @@ struct MessageBox<Selects: View>: View {
     var host: String
     /// Why a folder cannot be attached here, in words: the session is on another host, which cannot read a path on this Mac. Nil when folders can be attached. A file is never refused for its host.
     var folderRefusal: String?
-    /// What was said of a refused folder, until a file is accepted or the host changes.
-    @State var attachNotice: String?
+    @Binding var attachNotice: String?
+    var noticesInDock = false
+    var floating: (CGRect) -> Void = { _ in }
     /// What goes beside the microphone: the ring of the context and the limits in an open session; nothing in the draft, which has neither yet.
     var meter: AnyView?
     var send: () -> Void
     var stop: () -> Void = {}
     @ViewBuilder var selects: () -> Selects
-    /// Counts the sends, so the arrow bounces up each time one goes.
     @State private var sent = 0
-    /// The row of the list of commands that Enter or Tab would take.
     @State var highlighted = 0
-    /// The word for which the list was closed with Escape: it opens again as soon as the word is another.
-    @State private var closedFor: CommandToken?
-    @State var closedWord: ReferenceWord?
+    @State var tab = 0
+    @State var closedWord: SuggestionWord?
     /// The agent tag whose panel is open, and where the tag is in the text.
     @State private var tuning: (token: String, at: CGRect)?
     /// Where the caret is in the text.
@@ -110,16 +109,6 @@ struct MessageBox<Selects: View>: View {
     /// Whether Send may send: not while a dictation listens.
     var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
 
-    /// The word under the caret, while it is a slash and what is typed of a name.
-    /// None while a walk through the messages sent is under way: a message that ends in a slash word would open the list under the caret, and Up and Down would move its marker and not the walk.
-    var token: CommandToken? { commands.isEmpty || walk.walking ? nil : commandToken(in: text, cursor: cursor) }
-
-    /// The commands that word leads to.
-    var matches: [ChatCommand] {
-        guard let token, closedFor != token else { return [] }
-        return commandMatches(commands, query: token.query)
-    }
-
     /// The text, with the panel of an agent's tag over it.
     private var textArea: some View {
         let references = picked?.wrappedValue ?? []
@@ -142,23 +131,15 @@ struct MessageBox<Selects: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-                if matches.isEmpty == false {
-                    commandList
-                    Divider()
-                }
-                if referenceRows.isEmpty == false {
-                    referenceList
-                    Divider()
-                }
                 if let quote, let words = quote.wrappedValue {
-                    QuoteLine(text: words) { withAnimation(.smooth(duration: 0.2)) { quote.wrappedValue = nil } }
+                    Quote(line: words) { withAnimation(.smooth(duration: 0.2)) { quote.wrappedValue = nil } }
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                 }
                 if attachments.isEmpty == false {
-                    FlowLayout(spacing: Tokens.Space.s8) {
+                    AttachmentRow {
                         ForEach(attachments) { file in
-                            AttachmentChip(file: file, remove: { discard(file) }, open: file.canPreview ? { previewing = file } : nil)
-                                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                            AttachmentChip(file: file, open: file.opening { previewing = file }, retry: { uploads.retry(file) }, remove: { discard(file) })
+                                .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
                         }
                     }
                     .animation(.smooth(duration: 0.2), value: attachments)
@@ -167,9 +148,12 @@ struct MessageBox<Selects: View>: View {
                 textArea
                 .onChange(of: text) { _, now in
                     highlighted = 0
+                    if word == nil { tab = 0 }
+                    if now.isEmpty { closedWord = nil }
                     walk.changed(to: now)
                 }
                 HStack(spacing: Tokens.Space.s8) {
+                    IconButton(icon: .plus, name: Copy.chatAttachFile(), size: .control, action: chooseFiles).foregroundStyle(.secondary)
                     selects()
                     Spacer(minLength: 0)
                     if let caption = dictationPresentation?.caption {
@@ -191,36 +175,35 @@ struct MessageBox<Selects: View>: View {
                     button
                 }
             }
-            .padding(.horizontal, Tokens.Space.s16).padding(.top, Tokens.Space.s14).padding(.bottom, Tokens.Space.s12)
             // while it listens: the line with its arc that follows the voice, outside the box and under the text; a drop's veil makes it wait
-            .background {
+            .composerSurface {
                 if dictationEdgeShown(dictationPresentation, dropping: dropping) {
                     DictationIndicator(levels: dictation.voice).transition(.opacity)
                 }
             }
             .animation(.smooth(duration: 0.2), value: dictationEdgeShown(dictationPresentation, dropping: dropping))
-            // glass: the conversation that scrolls under the box is blurred, not seen through it
-            // flat: a notch darker than the window (a lighter fill read as flat against it), so the box is where the eye goes
-            .glassSurface(flat: scheme == .dark ? Color.black.opacity(0.22) : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
             .overlay { if dropping { dropVeil } }
             // while the person walks back through what they sent: where they are, outside the box at its left, where the text starts
             .overlay(alignment: .leading) {
                 if let place = walk.place {
-                    PromptRecallRail(back: place.back, count: place.of, nudges: nudges, wordFits: roomAtLeft >= PromptRecallRail.roomForWord)
-                        .offset(x: -(PromptRecallRail.width + 10)).transition(.opacity)
+                    HistoryRail(back: place.back, count: place.of, nudges: nudges, wordFits: roomAtLeft >= HistoryRail.roomForWord)
+                        .offset(x: -(HistoryRail.width + 10)).transition(.opacity)
                 }
-                if misses > 0 { PromptRecallNote().id(misses).offset(x: -10) }
+                if misses > 0 { HistoryRailNote().id(misses).offset(x: -10) }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: walk.walking)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(PromptPane.space)).minX } action: { roomAtLeft = $0 }
             .offset(y: dropping ? -3 : 0)
             .animation(.smooth(duration: 0.2), value: dropping)
             .onDrop(of: [.fileURL, .image], isTargeted: $dropping) { drop($0) }
-            if let failure = dictation.session.failure(for: dictationOwner) {
-                ProblemNotice(title: Copy.chatDictationFailed(), detail: failure.cause, failed: true)
+            .opacity(dimmed ? 0.55 : 1)
+            .overlay(alignment: .topLeading) {
+                floatingPieces
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PromptPane.space)) } action: { floating($0) }
+                    .alignmentGuide(.top) { $0[.bottom] + Tokens.Space.s8 }
             }
-            if let attachNotice, folderRefusal != nil { ProblemNotice(sentences: attachNotice) }
         }
+        .onChange(of: folderRefusal) { attachNotice = nil }
         // a walk that ends by typing keeps the message being edited with its files and texts, and what the box held before is added after them
         .onChange(of: walk.walking) { _, walking in
             guard walking == false else { return }
@@ -244,6 +227,18 @@ struct MessageBox<Selects: View>: View {
             focus.wrappedValue = true
             dictate()
         }
+    }
+
+    private var floatingPieces: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+            if openWord != nil {
+                suggestionList.frame(maxWidth: 560)
+            } else if noticesInDock == false {
+                BoxNotices(dictation: dictation, owner: dictationOwner, attachNotice: $attachNotice)
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: attachNotice)
+        .animation(.smooth(duration: 0.25), value: dictation.session.failure(for: dictationOwner)?.cause)
     }
 
     /// The click on the microphone: starts a dictation at the caret, or stops the one that listens.
@@ -274,57 +269,32 @@ struct MessageBox<Selects: View>: View {
         .padding(Tokens.Space.s14).frame(width: 260, alignment: .leading)
     }
 
-    /// The keys of the text that mean something to the list while it is open; Enter takes the marked row, or sends.
     private func handle(_ key: CommandTextView.Key) -> Bool {
-        // one list at a time: a word starts with `/` or `@`
-        let references = referenceRows
-        let count = matches.count + references.count
-        func takeMarked() {
-            let index = min(highlighted, count - 1)
-            if matches.isEmpty { take(references[index]) } else { take(matches[index]) }
-        }
+        let open = openWord
+        let rows = suggestions
+        let marked = min(highlighted, rows.count - 1)
         switch key {
         case .send:
-            // Enter ends a dictation and does not send; the next one sends
-            if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if count > 0 { takeMarked() } else { fire() }
-        case .tab:
-            guard count > 0 else { return false }
-            takeMarked()
+            if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if marked >= 0 { take(rows[marked]) } else { fire() }
+        case .tab, .backTab:
+            guard let open else { return false }
+            showTab(nextTab(after: tab, of: open.tabs.count, backwards: key == .backTab))
         case .up:
-            guard count > 0 else { return false }
-            highlighted = max(0, highlighted - 1)
+            guard marked >= 0 else { return false }
+            highlighted = max(0, marked - 1)
         case .down:
-            guard count > 0 else { return false }
-            highlighted = min(count - 1, highlighted + 1)
-        case .older: return walkOlder()
+            guard marked >= 0 else { return false }
+            highlighted = min(rows.count - 1, marked + 1)
+        case .older: return editQueued() || walkOlder()
         case .newer: return walkNewer()
-        case .escape:
-            // Escape first cancels a dictation, keeping the text that is there; with none, it closes the list of commands
-            if dictation.cancel(ownedBy: dictationOwner) { return true }
-            if count == 0 {
-                // with no list to close, Escape ends a walk and puts back what was typed
-                guard let draft = walk.cancel() else { return false }
-                leaveWalk(with: draft)
-                return true
-            }
-            closedFor = token
-            closedWord = typedReference
+        case .escape: return escape(open)
         }
         return true
     }
 
-    /// A chosen command goes into the text in place of the word being typed, ready for what follows it.
-    func take(_ command: ChatCommand) {
-        guard let token else { return }
-        let taken = inserting(command, over: token, in: text)
-        text = taken.text
-        cursor = taken.cursor
-        focus.wrappedValue = true
-    }
-
     /// Enter and the button: sends, and makes the arrow bounce when there is something to send.
     private func fire() {
-        guard sendAllowed || busy, waitingForFiles == false else { return }
+        guard sendAllowed || turn.running, waitingForFiles == false else { return }
         // the walk ends with the send: what the box held before it comes back once the message is on its way, so the draft's files and texts are not lost
         let heldDraft = held
         walk.reset()
@@ -335,11 +305,12 @@ struct MessageBox<Selects: View>: View {
             mergeHeld()
             return
         }
-        if ready || busy { sent += 1 }
+        if ready { sent += 1 }
         // the files go as paths under what is typed (the long texts are in it already, where they were pasted); the files are taken out of the box once the message is on its way
         if ready {
             var message = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if attachments.isEmpty == false { message = messageWithAttachments(message, files: attachments) }
+            closedWord = commandToken(in: message, cursor: (message as NSString).length).map(SuggestionWord.command)
             if message != text { text = message }
             attachments = heldDraft?.files ?? []
         } else {
@@ -349,19 +320,10 @@ struct MessageBox<Selects: View>: View {
         send()
     }
 
-    /// A round glass button, tinted like the New session pill when there is something to send and plain when there is not; it gives under the
-    /// finger and springs back. The arrow becomes the Stop square while the agent answers and bounces up on a send.
-    @ViewBuilder private var button: some View {
-        let active = (ready && sendAllowed) || busy
-        let label = Glyph(busy ? .stopFilled : .arrowUp, size: busy ? 12 : 14, bold: true).foregroundStyle(active ? .white : .secondary)
-            .glyphKick(sent)
-            .frame(width: 32, height: 32)
-            .contentShape(Circle())
-        Button(action: busy ? stop : fire) { label }
-            .buttonStyle(.plain)
-            .glassSurface(active ? .regular.tint(theme.accentGlass).interactive() : .regular, flat: active ? theme.accentGlass : Color.primary.opacity(0.08), in: Circle())
-            .disabled(active == false)
-            .animation(.smooth(duration: 0.25), value: active)
-        .help(busy ? Copy.chatStop() : waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩")).accessibilityLabel(busy ? Copy.chatStop() : Copy.chatSend())
+    private var button: some View {
+        SendButton(
+            turn: turn, written: canSend || attachments.isEmpty == false, canSend: ready && sendAllowed, sends: sent,
+            sendHelp: waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩"),
+            send: fire, stop: stop)
     }
 }

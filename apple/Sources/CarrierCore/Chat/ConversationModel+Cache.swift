@@ -51,6 +51,8 @@ extension ConversationModel {
             log("session \(sessionId): the cache was not removed: \(error)")
         }
         (cache, events, cursor, rows, loaded, hasOlder, atStart) = (nil, [], 0, [], false, false, false)
+        // its record was in what is dropped, and the ids start again
+        outgoing = nil
         resetSealed()
     }
 
@@ -81,13 +83,22 @@ extension ConversationModel {
         guard hasOlder, holds.olderRead == nil else { return false }
         // a read that failed is not asked again at once: the feed asks at each scroll tick near its top
         if let failed = holds.olderFailed, ContinuousClock.now - failed < holds.olderPause { return false }
+        readingOlder = true
+        assign(\.olderFailed, false)
         let read = Task {
             let read = await readOlder()
             holds.olderRead = nil
+            readingOlder = false
             return read
         }
         holds.olderRead = read
         return await read.value
+    }
+
+    /// Try again of the row at the top, which waits for no pause.
+    public func retryOlder() async {
+        holds.olderFailed = nil
+        await loadOlder()
     }
 
     private func readOlder() async -> Bool {
@@ -98,7 +109,7 @@ extension ConversationModel {
             while let first = gathered.first?.id ?? events.first?.id {
                 var older: [ChatEvent]
                 do {
-                    older = try await cache?.store.before(first, in: sessionId, count: Self.tail) ?? []
+                    older = try await cache?.store.before(first, in: sessionId, count: Self.olderCached) ?? []
                 } catch {
                     // a file that does not read is dropped, and what is older is asked of the host (which says again whether there is more)
                     log("session \(sessionId): its cache did not read older events, it is dropped: \(error)")
@@ -129,6 +140,7 @@ extension ConversationModel {
         } catch {
             log("session \(sessionId): older events were not read: \(Self.words(error))")
             holds.olderFailed = .now
+            olderFailed = true
         }
         hasOlder = exhausted == false
         guard gathered.isEmpty == false else {
@@ -173,10 +185,4 @@ extension ConversationModel {
     }
 
     private func startsAtMessage(_ events: [ChatEvent]) -> Bool { events.first.map { $0.kind == "user" && $0.parentCallId == nil } ?? false }
-}
-
-/// Whether the view reads older events now: the feed is in place, the person is at its top (a view at the end is never taken to the top by what is read), the session has older
-/// events and none are being read.
-public func readsOlder(positioned: Bool, atTop: Bool, hasOlder: Bool, reading: Bool) -> Bool {
-    positioned && atTop && hasOlder && reading == false
 }

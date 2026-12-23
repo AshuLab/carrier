@@ -27,7 +27,7 @@ The server also shows a **server code**, a QR of a link that carries its address
 onboarding and adding a server (the QR, or the address typed; the token asked when a server answers 401 and kept in the Keychain; a server that does not answer asks "Is Tailscale on?");
 the Servers view;
 the sessions of every server, by the Mac sidebar's rules (`sidebarSessions`, `SessionFilter` in `CarrierCore`), with swipes and the long-press menu;
-a new session (the project first, from every server that answers, then a write screen with the branch and the agent as chips in the message box);
+a new session (the project first, from every server that answers, then the new session's empty chat, with the branch as a chip and the agent in the message box);
 the chat's frame (the message box, a message held while a turn is open, the agent sheet, a failed preparation, catching up on return) with the approvals answered in it;
 Face ID;
 the empty and error states;

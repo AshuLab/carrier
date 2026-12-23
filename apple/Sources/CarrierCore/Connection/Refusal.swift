@@ -83,6 +83,7 @@ extension Refusal {
     }
 
     static let folderGone = Refusal(code: "app.session.folderGone", text: "Its folder was deleted, so it cannot go on")
+    static let commandQueues = Refusal(code: "app.session.commandQueues", text: "A command cannot wait with another message; send or remove the queued one first")
     /// An action on a session whose host is no longer in the registry (docs/adr/server/0077): it is not sent anywhere else.
     static let sessionHostGone = Refusal(code: "app.session.hostGone", text: "This session's host was removed, so nothing can be done to it")
     static let hostNotRunning = Refusal(code: "app.sessionsService.notRunning", text: CarrierCore.hostNotRunning)

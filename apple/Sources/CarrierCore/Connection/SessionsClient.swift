@@ -43,7 +43,9 @@ public struct SessionsClient: SessionsHost {
 
     /// From the kept connection: it launches no agent and runs no probe, so it is cheap to ask whenever a host connects.
     public func offers() async throws -> HostOffers {
+        let link = link
         let reply: OffersReply = try await link.read("offers")
+        await link.hold(reply.offers)
         return reply.offers
     }
 
@@ -303,12 +305,6 @@ public struct SessionsClient: SessionsHost {
         let target = address()
         // the first message of a session waits while the host keeps the state of its folder, which reads every file of a repository
         let _: AnyReply = try await sessionsRequest(target, "send", fields: fields, timeout: 60)
-    }
-
-    public func interrupt(_ id: String) async throws {
-        let fields = ",\"sessionId\":\"\(try wireId(id))\""
-        let target = address()
-        let _: AnyReply = try await sessionsRequest(target, "interrupt", fields: fields)
     }
 
     public func stopTask(_ id: String, task: String) async throws {

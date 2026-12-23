@@ -60,3 +60,11 @@ import Testing
     let fallback = try JSONDecoder().decode(SessionsListReply.self, from: Data(olderServer.utf8))
     #expect(fallback.newDrafts.isEmpty)
 }
+
+@MainActor @Test func answeringAQuestionDoesNotTouchTheDraftOfTheServer() {
+    let chat = ConversationModel(hosts: { _ in nil }, key: SessionKey(thisMac: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"), memory: .none)
+    chat.answerDrafts["p"] = ApprovalAnswer()
+    #expect(chat.draftDirty == false)
+    chat.draft = "typed"
+    #expect(chat.draftDirty)
+}

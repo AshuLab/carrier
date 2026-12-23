@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An open session: the frame of the chat. The title and where it runs in the bar, the conversation (`ChatFeed`), the held message and the message box at the foot with the agent chip that opens the agent sheet.
+/// An open session: the frame of the chat. The title and where it runs in the bar, the conversation (`ChatFeed`, with the dock over its end) and, at the foot, the message box with the agent chip that opens the agent sheet.
 /// The model is `CarrierCore`'s `ConversationModel`, the Mac's own: it draws what the app kept of the session at once (the cache) and catches up with the server, holds a message written while a turn is open and sends it when the turn ends, and
 /// says when the session was deleted from another device. Opening and leaving the session marks it seen (`SessionsList.open` and `leave`, the Mac's rules).
 /// A new session is this same screen before there is a session (`init(new:)`, `NewChat`): the empty chat (`EmptyChat`) over the same message box, its title a button that asks where again. Sending turns it into the session's chat where it is, and
@@ -22,7 +22,6 @@ struct ChatScreen: View {
     @State private var choosingAgent = false
     /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
     @State private var openedFixtureBackground = false
-    /// The height of the conversation's pane, for the card over the message box to leave the box room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
     /// The height of the whole screen of the chat, under what covers it included (`chatHeight`).
     @State private var screenHeight: CGFloat = 0
@@ -73,6 +72,7 @@ struct ChatScreen: View {
         ZStack { content(model) }
             // the first message rises from the box as the empty chat gives way to the conversation
             .smoothly(0.35, value: key)
+            .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) { foot(model) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
@@ -92,7 +92,8 @@ struct ChatScreen: View {
 
     @ViewBuilder private func content(_ model: ConversationModel?) -> some View {
         if let model {
-            ChatFeed(model: model, host: model.key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: { cancelPreparation(model) })
+            let dock = ChatDock(model: model, list: list, awaited: awaited, offers: servers.connections.connection(for: model.key.host)?.offers)
+            ChatFeed(model: model, dock: dock, host: model.key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: { cancelPreparation(model) })
                 // a new session's: from just over the box, not from under the keyboard
                 .moving(.offset(y: max(0, paneHeight - Tokens.Space.s40 * 2)).combined(with: .opacity))
         } else if let chat, let draft = chat.draft {
@@ -102,11 +103,13 @@ struct ChatScreen: View {
         }
     }
 
+    /// The session was just made here and the list has not had it yet.
+    private var awaited: Bool { chat != nil && listed == false }
+
     private func foot(_ model: ConversationModel?) -> some View {
         let host = key?.host ?? chat?.draft?.hostId
-        return ChatFooter(model: model, chat: chat, awaited: chat != nil && listed == false, list: list, connection: host.flatMap { servers.connections.connection(for: $0) }, choosingAgent: $choosingAgent,
+        return ChatFooter(model: model, chat: chat, awaited: awaited, list: list, connection: host.flatMap { servers.connections.connection(for: $0) }, choosingAgent: $choosingAgent,
             autofocus: (chat != nil && key == nil) || (servers.fixtureMode && servers.script.chatFocus), backToList: { dismiss() })
-            .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
             .background(alignment: .bottom) {
                 LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)

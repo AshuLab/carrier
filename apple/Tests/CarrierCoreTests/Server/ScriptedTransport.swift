@@ -10,6 +10,7 @@ final class ScriptedTransport: Transport, @unchecked Sendable {
     private var iterator: AsyncStream<Data>.Iterator
     private let lock = NSLock()
     private var closedCount = 0
+    private var probed: [Duration] = []
 
     init() {
         (messages, inbound) = AsyncThrowingStream<Data, Error>.makeStream()
@@ -27,6 +28,9 @@ final class ScriptedTransport: Transport, @unchecked Sendable {
     var isOpen: Bool { lock.withLock { closedCount == 0 } }
 
     var closes: Int { lock.withLock { closedCount } }
+
+    func probe(within limit: Duration) async { lock.withLock { probed.append(limit) } }
+    var probes: [Duration] { lock.withLock { probed } }
 
     func say(_ text: String) { inbound.yield(Data(text.utf8)) }
     func end(throwing error: Error? = nil) { inbound.finish(throwing: error) }

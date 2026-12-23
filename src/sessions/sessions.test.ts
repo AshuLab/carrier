@@ -818,6 +818,8 @@ test('a task can be stopped by itself: only the one named, refused in words when
   expect(one.conversation.stopped).toEqual(['b']);
   // one that is not there, or that the agent already finished
   await expect(s.sessions.stopTask({ sessionId: one.id, taskId: 'nope' })).rejects.toThrow('That task is not running');
+  await s.sessions.interrupt({ sessionId: one.id, keepBackground: true });
+  expect(one.conversation.stopped).toEqual(['b']);
   // the whole of them is still what an interrupt with no turn running does
   await s.sessions.interrupt({ sessionId: one.id });
   expect(one.conversation.stopped).toEqual(['b', 'a', 'b']);
@@ -1113,6 +1115,15 @@ test('an interrupt ends the running turn as interrupted and the session takes th
   sessions.send({ sessionId: id, text: 'next' });
   conversation.emit({ kind: 'turn_end', outcome: 'ok' });
   expect(rows('chat_turns').map((t) => t.outcome)).toEqual(['interrupted', 'ok']);
+});
+
+test('an interrupt that keeps the background work ends the running turn like any other and stops no task', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'run it' });
+  conversation.emit(bg('a'));
+  await sessions.interrupt({ sessionId: id, keepBackground: true });
+  expect([conversation.interrupts, conversation.stopped]).toEqual([1, []]);
+  expect(sessions.events({ sessionId: id, limit: 10 }).session?.state).toBe('idle');
 });
 
 test('an adapter that ends the turn on interrupt is recorded once, and a waiting approval is interrupted too', async () => {

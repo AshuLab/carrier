@@ -21,7 +21,7 @@ The screen is `ChatScreen(new:)` over a `NewChat` (`CarrierCore`), which holds t
 The bar says "New session" and where the draft is (server, project, branch); a tap opens the picker again, and another pick moves the draft with what was written.
 A draft holding a file only its server has (a resumed draft's) does not move to another server: it says why, and moves once the file is taken out (`NewSessionModel.canMove`).
 In the middle (`EmptyChat`) are the project, a line, the branch chip and the notices; the chip pushes `BranchView`, the Mac's branch sheet as a screen.
-The message box is the chat's own `MessageBox/ChatMessageBox`, on two rows from the start, with the `+` of attachments and the agent button (`MessageBox/AgentSheet`).
+The message box is the chat's own [`PhoneMessageBox`](../components/phone-message-box.md), on two rows from the start, with the `+` of attachments and the agent button, a [`ComposerChip`](../components/composer-chip.md) that opens `MessageBox/AgentSheet`; the branch chip is one too.
 
 A server that cannot be reached while the draft is read says so, with Try again; nothing is sent until a read gets through, and one starts when the server answers again.
 

@@ -307,3 +307,12 @@ private final class ScriptedServer: TextModelClient, @unchecked Sendable {
 
 // MARK: stopping everything but one owner (the window hides or the app leaves)
 
+
+@MainActor @Test func aDismissedFailureIsGoneOnlyForItsOwnBox() {
+    let session = DictationSession(capture: ScriptedCapture())
+    session.refuse(DictationFailure("No input device"), for: "box")
+    session.dismissFailure(for: "another")
+    #expect(session.failure(for: "box") != nil)
+    session.dismissFailure(for: "box")
+    #expect(session.failure(for: "box") == nil)
+}

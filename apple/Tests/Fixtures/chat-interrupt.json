@@ -1,0 +1,4 @@
+{
+  "request": { "id": 16, "cmd": "interrupt", "sessionId": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50", "keepBackground": true },
+  "reply": { "id": 16, "ok": true, "data": {} }
+}

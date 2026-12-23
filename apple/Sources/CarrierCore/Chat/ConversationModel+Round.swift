@@ -16,9 +16,9 @@ extension ConversationModel {
         do {
             var reply: ChatEvents
             var fresh: [ChatEvent]
+            var tail: Bool
             repeat {
                 let request = Signposts.poll.beginInterval("events request", id: Signposts.poll.makeSignpostID())
-                let tail = events.isEmpty
                 do {
                     reply = try await readPage()
                     Signposts.poll.endInterval("events request", request, "\(reply.events.count) events")
@@ -26,6 +26,8 @@ extension ConversationModel {
                     Signposts.poll.endInterval("events request", request, "failed")
                     throw error
                 }
+                // asked after the page came: finding another database drops what was held, and the page is then the tail
+                tail = events.isEmpty
                 // ids only grow (the host reads after the cursor, in order): one already here is never added twice
                 fresh = reply.events.filter { $0.id > (events.last?.id ?? 0) }
                 // kept as each page comes, so a later page that fails does not lose the cursor's progress
@@ -34,14 +36,9 @@ extension ConversationModel {
                 if let last = fresh.last(where: { $0.kind == "user" }) { lastUserText = last.text }
                 assign(\.cursor, max(cursor, reply.cursor))
                 changed = changed || fresh.isEmpty == false
-            // a full page that brought nothing new does not move the cursor: asking again would only get the same page
-            } while reply.events.count >= Self.page && fresh.isEmpty == false
+            // a full page that brought nothing new does not move the cursor: asking again would only get the same page; the tail is the newest there is
+            } while tail == false && reply.events.count >= Self.page && fresh.isEmpty == false
             let first = answered == false
-            if switchTargetsAsked == false {
-                switchTargetsAsked = true
-                if let agents = try? await owner().agents() { assign(\.switchTargets, agentChoices(agents)) }
-                changed = true
-            }
             if let facts = reply.facts {
                 // the summary of the reply says it, and the session answered: no list is asked
                 if let named = facts.agent { assign(\.agent, named) }
@@ -71,10 +68,11 @@ extension ConversationModel {
             streaming = reply.streaming
             changed = changed || reply.pending != pending
             pending = reply.pending
+            assign(\.answerDrafts, answerDrafts.filter { pending.contains($0.key) })
+            assign(\.answeringApprovals, answeringApprovals.filter { pending.contains($0) })
             assign(\.preparation, reply.preparation)
             restoring = reply.preparation == .running && reply.state != .preparing
             progress = reply.progress
-            assign(\.loaded, true)
             assign(\.answered, true)
             assign(\.failure, nil)
             failures = 0
@@ -111,14 +109,19 @@ extension ConversationModel {
         }
         // what the round does on the main thread with the events: the steps, and what the feed pass made (`remake` waits for it off the main thread and `apply` is its own interval)
         remakeGroups()
-        if changed {
-            await remake()
-            if followsOutput && atEnd { scrolls += 1 }
+        if changed { await remake() }
+        if answered { assign(\.loaded, true) }
+        if answered, switchTargetsAsked == false {
+            switchTargetsAsked = true
+            if let agents = try? await owner().agents() { assign(\.switchTargets, agentChoices(agents)) }
         }
-        // a round that ends after its view went away (its task is cancelled) leaves the held message to the model of the session's next view,
-        // which loaded it from `memory`: both would send it
-        if busy == false, Task.isCancelled == false, let next = queued {
+    }
+
+    /// A round that ends after its view went away (its task is cancelled) leaves the held message to the session's next view, which may load it from `memory`: both would send it.
+    func deliverQueued() async {
+        if busy == false, waking == false, Task.isCancelled == false, let next = queued {
             queued = nil
+            if folderGone { putBack(next) }
             await deliver(next)
         }
     }

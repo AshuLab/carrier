@@ -49,7 +49,7 @@ const harness = () => createSkills({ home: userHome(), folder: home(), now: () =
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
-  offers: () => ({ rev: offersRevNow, scratch: true, agents: [], accounts: [] }),
+  offers: () => ({ rev: offersRevNow, scratch: true, keepBackground: true, agents: [], accounts: [] }),
   harnessModels: async ({ harness }) => {
     if (harness === 'agy' && modelsRefusal) throw new ChatRefused(modelsRefusal, 'The models of agy could not be listed', { harness });
     return { harness, models: [{ id: 'fam-low', label: 'Fam (Low)' }] };
@@ -1195,7 +1195,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
-    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, agents: [], accounts: [] } });
+    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, keepBackground: true, agents: [], accounts: [] } });
     expect(await c.ask('{"id":2,"cmd":"subscribe","offers":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
     offersRevNow = 'r2';
     hub.offersChanged();
@@ -1243,12 +1243,20 @@ describe('subscribe and the notices (ADR 0076)', () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
     expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
     expect(sessionsRequest.safeParse(fixture.subscribe).success).toBe(true);
-    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'rev', 'scratch']);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'keepBackground', 'rev', 'scratch']);
     expect(typeof fixture.reply.data.rev).toBe('string');
     expect(fixture.reply.data.scratch).toBe(true);
     for (const agent of fixture.reply.data.agents) expect(Object.keys(agent).every((key) => ['name', 'harness', 'account', 'model', 'found'].includes(key))).toBe(true);
     for (const account of fixture.reply.data.accounts) expect(Object.keys(account).every((key) => ['name', 'harness', 'found', 'displayName', 'label', 'icon', 'color'].includes(key))).toBe(true);
     expect(Object.keys(fixture.notice).sort()).toEqual(['event', 'rev', 'topic']);
+  });
+
+  test('apple/Tests/Fixtures/chat-interrupt.json is a request the service takes, with keepBackground and without', () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-interrupt.json', import.meta.url)), 'utf8'));
+    expect(sessionsRequest.safeParse(fixture.request).data).toEqual(fixture.request);
+    const { keepBackground, ...older } = fixture.request;
+    expect(keepBackground).toBe(true);
+    expect(sessionsRequest.safeParse(older).success).toBe(true);
   });
 
   test('harnessModels answers what the controls say and a refusal reaches the client with its code', async () => {

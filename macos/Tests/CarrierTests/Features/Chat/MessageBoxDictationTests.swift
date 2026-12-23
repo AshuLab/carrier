@@ -43,20 +43,20 @@ func theMessageBoxBuildsInEveryStateOfADictationAtWideAndNarrowWidths(state: Dic
     for width in [320.0, 700.0] {
         let box = MessageBox(
             text: .constant("uno dos"), attachments: .constant([]), placeholder: "Message the agent", canSend: true, focus: .constant(false),
-            dictationOwner: "box", dictation: dictation, uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
+            dictationOwner: "box", dictation: dictation, uploads: idleUploads, host: ServerChoice.thisMacID, attachNotice: .constant(nil), send: {}
         ) { Text("Claude Code · Sonnet") }
         let renderer = ImageRenderer(content: box.frame(width: width))
         #expect(renderer.cgImage != nil, "\(state) at \(width)")
     }
 }
 
-@MainActor @Test func aFailureToStartShowsItsCauseUnderTheBoxAndAnotherBoxShowsNothing() async throws {
+@MainActor @Test func aFailureToStartShowsItsCauseOverTheBoxAndAnotherBoxShowsNothing() async throws {
     let dictation = await controller(in: .idle, failing: true)
     #expect(dictation.session.failure(for: "box")?.cause == "No input device")
     #expect(dictation.session.failure(for: "another")?.cause == nil)
     let box = MessageBox(
         text: .constant(""), attachments: .constant([]), placeholder: "Message the agent", canSend: false, focus: .constant(false),
-        dictationOwner: "box", dictation: dictation, uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
+        dictationOwner: "box", dictation: dictation, uploads: idleUploads, host: ServerChoice.thisMacID, attachNotice: .constant(nil), send: {}
     ) { Text("Claude Code") }
     #expect(ImageRenderer(content: box.frame(width: 320)).cgImage != nil)
 }
@@ -220,7 +220,7 @@ private let boxField = DictationField(owner: "box", text: { "" }, caret: { 0 }, 
             MessageBox(
                 text: .constant(""), attachments: .constant([]), placeholder: "", canSend: false,
                 focus: Binding(get: { false }, set: { if $0 { self.focused = true } }),
-                dictationOwner: "box", dictation: dictation, dictateRequest: request, uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
+                dictationOwner: "box", dictation: dictation, dictateRequest: request, uploads: idleUploads, host: ServerChoice.thisMacID, attachNotice: .constant(nil), send: {}
             ) { Text("Claude Code") }.frame(width: 600))
         host.frame = NSRect(x: 0, y: 0, width: 600, height: 300)
         host.layoutSubtreeIfNeeded()

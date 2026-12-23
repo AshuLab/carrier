@@ -5,7 +5,7 @@ Dictation in the message boxes and in any app: the recognizers, the microphone, 
 ## Recognizer and microphone
 
 A real build registers Apple's recognizer (`Carrier/Platform/AppleRecognizer.swift`, over SpeechAnalyzer: native partial text, nothing to download, the language chosen on the Dictation page, which starts on the first language of macOS that it supports) and the microphone capture (`Carrier/Platform/MicrophoneCapture.swift`, which gives the buffers to the recognizer and the level, `CarrierCore/Dictation/AudioLevel.swift`, about thirty times a second).
-The first click asks macOS for the microphone; a denied one draws `mic.slash` and a click opens a popover with Open System Settings; a failure to start shows its cause in red under the box and is appended, cause only, to `<Carrier folder>/app/logs/dictation.log` (`DictationLog.swift`).
+The first click asks macOS for the microphone; a denied one draws `mic.slash` and a click opens a popover with Open System Settings; a failure to start shows its cause in a notice over the box ([`DockNotice`](../components/dock-notice.md)) and is appended, cause only, to `<Carrier folder>/app/logs/dictation.log` (`DictationLog.swift`).
 SpeechAnalyzer needs only the microphone permission, not `NSSpeechRecognitionUsageDescription`.
 
 ## The model ready before the press
@@ -59,7 +59,7 @@ The 30 s the recognizer has to answer is its own clock.
 ## Under `--fixture`
 
 Under `--fixture` the app registers the fixture recognizer instead (`CarrierCore/Fixtures/FixtureRecognizer.swift`) and asks macOS for nothing: the microphone in the message box of the new session and of a conversation answers a click with a canned Spanish phrase, word by word as partial text (the words before the last as normal text, the last one in the normal colour with a touch of the accent and a dotted underline) and then final (plain), at the caret.
-`--fixture-dictation-at-the-end` gives the phrase only after the click that stops it (the box says "Transcribing…" if it takes more than 250 ms) and `--fixture-dictation-fails` fails to start with a cause shown in red under the box; the global shortcut dictates the same canned phrase into the widget.
+`--fixture-dictation-at-the-end` gives the phrase only after the click that stops it (the box says "Transcribing…" if it takes more than 250 ms) and `--fixture-dictation-fails` fails to start with a cause shown in a notice over the box; the global shortcut dictates the same canned phrase into the widget.
 
 ## The Dictation page
 

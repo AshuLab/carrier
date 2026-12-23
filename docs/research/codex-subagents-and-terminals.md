@@ -17,8 +17,8 @@ How `codex app-server` 0.175.0 reports a subagent and a command that outlives it
 
 ## Background terminals
 
-- A command that Codex starts with a process id is a `commandExecution` item with `processId` and `source: unifiedExecStartup`. A command that outlives the turn stays `inProgress` with no `item/completed` until the process ends.
-- No notification says that the set of terminals changed. `thread/backgroundTerminals/list { threadId, cursor?, limit? }` answers `{ data: [{ itemId, processId, command, cwd, osPid?, cpuPercent?, rssKb? }], nextCursor }`. The adapter asks it once a turn has ended with a command still open, and when a subagent's turn ends.
+- A command is a `commandExecution` item. When it waits for an approval, its `item/started` has `processId: null` ([interrupt-background-work](interrupt-background-work.md#when-codex-gives-the-processid)). A command that outlives the turn stays `inProgress` with no `item/completed` until the process ends.
+- No notification says that the set of terminals changed. `thread/backgroundTerminals/list { threadId, cursor?, limit? }` answers `{ data: [{ itemId, processId, command, cwd, osPid?, cpuPercent?, rssKb? }], nextCursor }`. The adapter asks it once a turn has ended with a command still open, and when a subagent's turn ends, and matches its answer by `itemId`.
 - `thread/backgroundTerminals/terminate { threadId, processId }` answers `{ terminated }`. After a `terminate` Codex's `item/completed` of the command comes as failed; the adapter has already written the record as stopped.
 - `thread/closed { threadId }`: unloading a thread kills its terminals with no `item/completed`.
 

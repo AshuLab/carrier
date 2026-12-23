@@ -27,7 +27,7 @@ private func literals(in folder: String) throws -> [String: Set<String>] {
 
 /// Every refusal the app raises itself, each with a code of its own (`app.`); the copy of each is checked in `ContractTests`.
 let appRefusals: [Refusal] = [
-    .folderGone, .sessionHostGone, .hostNotRunning, .hostNotAnswering, .hostTookTooLong, .hostNotUnderstood,
+    .folderGone, .commandQueues, .sessionHostGone, .hostNotRunning, .hostNotAnswering, .hostTookTooLong, .hostNotUnderstood,
     .folderUnusable, .sessionIdInvalid, .rangeInvalid, .fileInvalid, .epicInvalid, .executionInvalid, .projectNameEmpty, .projectNameTooLong, .projectNameBadStart,
     .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun, .serverUnauthorized, .serverBlocked, .serverHasNoService, .serverServiceDown,
 ]

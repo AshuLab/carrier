@@ -22,10 +22,23 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `Avatar`, `AvatarGroup` | Who or what a thing is, on its own: a project, a bot, an account, a provider, a server, a tile at the left of a row; several that are one, as a group | A mark in a line of text or a menu (`AccountMark`), a file's type (`FileIconView`), a state (`Disc`) |
 | `AlertView` | Everything the app tells the person: notices, banners, problems | Nothing to show, a word that goes away (`Toast`), something that happened to a conversation (`ContextCutDivider`), a question that stops the app (the system's `.alert`) |
 | `Badge` | A short word that says a state, a count or a tag: every capsule of the app, with content of its own through the slot | A pull request in a line (`PullRequestChip`), a button on glass (`ToolbarPillButton`) |
-| `ApprovalCardView`, `QuestionCardView`, `ApprovalDecidedView` | What a session waits for, over the message box: a permission or a plan (one card, the argument drawn by the caller: the Mac's code block, the iPhone's own), an `AskUserQuestion`, and the line an answer leaves in the feed; the Mac keys (⌥1…, ⌥⎋, ⌘↩) and the pointer are `#if os(macOS)`, the iPhone's rows are 44 pt tall | A notice or a problem (`AlertView`), a question that stops the app (the system's `.alert`) |
+| `ApprovalCardView`, `ApprovalDecidedView` | What a session waits for, over the message box: a permission, a plan or an `AskUserQuestion` in one card that minimizes to one line (the argument drawn by the caller, the half answer and whether one is on its way passed in), and the line an answer leaves in the feed ([approval card](../../../docs/components/approval-card.md)) | A notice or a problem (`AlertView`), a question that stops the app (the system's `.alert`) |
 | `ChatToolGroupView`, `KindChipView`, `DelegationCard`, `HandBackRow`, `PreparationGroupView`, `DiffView`, `FailureBannerView` | What the agent did, in the feed (`Feed/`): a run of steps with the detail of a call, the chip of the kind of step, what it handed over, what came back, the preparation of a session, an edit's lines and the banner of a failed turn. They are the Mac's views, moved with no change of look: what a tap does (`FeedActions`, the environment) and the text of an answer (`HandBackRow`'s `markdown`) come from the screen | A card of another area (`FoldCard` and its rows are what they are built from) |
 | `FoldCard` | A card of the feed that is one 30 pt line (44 pt and growing with the text on the iPhone) of fixed slots and folds what is under it: a tool group, a delegation, the preparation of a session, a result; `FoldCardRow` for the rows inside | A row inside a list (`HoverRow`), a card that opens a screen (`NavigationRow`), a card with no line of its own (`WorkCard`) |
 | `MessageFooter` | The line under every message of the chat: Copy, Reply and Fork, the time, the model's chip and the turn's numbers, in view whole or not at all (on the iPhone always in view, and it is also the line that closes a turn) | A line of a card (`FoldCard`) |
+| `SuggestionList` | What `/` or `@` leads to, floating over the message box ([page](../../../docs/components/suggestion-list.md)) | A menu of a button or a select (`SelectMenu`), the command palette |
+| `QueuedMessageBar` | The message held while the agent works, a bar in the Message box dock ([page](../../../docs/components/queued-message-bar.md)) | A notice or a problem (`AlertView`) |
+| `AttachmentRow` | The files that go with a message, one row that scrolls sideways ([page](../../../docs/components/attachment-row.md)) | Chips that wrap (`FlowLayout`: the files of a message already sent) |
+| `AttachmentChip`, `AttachmentThumbnail` | A file of a message, in the box or sent; the thumbnail is the iPhone box's ([page](../../../docs/components/attachment-chip.md)) | A thing the text names (a pill) |
+| `PastedTextCard` | A long pasted text of a sent message ([page](../../../docs/components/pasted-text-card.md)) | A block of code (`CodeBlockView`) |
+| `DockNotice` | How a session stands or what failed, in the Message box dock ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
+| `composerSurface` | The box that holds what a message is made of ([page](../../../docs/components/composer-surface.md)) | A card of the feed or of the dock |
+| `PhoneMessageBox` | The iPhone's message box, of New session and of the chat ([page](../../../docs/components/phone-message-box.md)) | The Mac's message box (`MessageBox`) |
+| `ComposerChip` | What the message runs with, in the message box ([page](../../../docs/components/composer-chip.md)) | The model of a role in Settings (`ModelPickerButton`), a tag (`Badge`) |
+| `Quote` | What a message replies to, in the box and over the sent words ([page](../../../docs/components/quote.md)) | A quote inside the Markdown of an answer |
+| `ReplyPillView` | Reply, Copy and ⋯ over words selected in an answer ([page](../../../docs/components/reply-pill.md)) | A menu of a button |
+| `HistoryRail` | The walk back through the messages sent, beside the box ([page](../../../docs/components/history-rail.md)) | The conversation's timeline |
+| `SendButton` | The one button of a message box: Send, Queue, Interrupt or Stop ([page](../../../docs/components/send-button.md)) | A button with words of a form or a page (`CarrierButtonStyle`) |
 
 ## CarrierButtonStyle and CarrierButtonGroup
 
@@ -48,7 +61,8 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 
 - Only what sits over the message box is glass, and the container says so (`.environment(\.alertSurface, .glass)`), never each alert.
 - Its modifiers go before any other modifier.
-- A problem in a session or a new one is `ProblemNotice`, a refused send `FailureBannerView`: they hold the words and nothing of the look.
+- In an open session the state and the refusals are `DockNotice` in the dock; a problem in New session is `ProblemNotice`, its refused send `FailureBannerView`.
+- A failed dictation and a refused folder are `DockNotice` over the message box, in New session too.
 
 ## Badge
 

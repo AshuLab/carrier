@@ -26,6 +26,8 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 - `gateway.ts`: the HTTP server (`GET /info`), the upgrade to a WebSocket, and the join of a WebSocket to a socket with its heartbeat and backpressure. `serviceNames` is what a client can ask for (an allowlist: the name picks a socket path, never builds one).
 
 - Authentication comes before everything else, so a wrong token is a 401 whatever the path says, and an unknown path tells nothing to a client without the token. The token is not the only way in: the `device` option says which device a connection is, and the owner's own Tailscale device gets in without it (`deviceLookup` in `access/tailscale.ts`: a tailnet address, untagged, same user as this machine's Tailscale, asked of `tailscale whois`, kept 30 s). A loopback or tunnelled client, or one from this machine's own address, never passes it: it takes the token.
+  The command line hangs now and then, so a check gets a short try and a longer one; still unanswered, it is never kept, it lets nobody in without the token, and the caller gets a 503 and not a 401.
+  It runs with `TAILSCALE_BE_CLI=1`, or the binary inside the Mac app tries to open the app and exits 0 with no answer.
 - A request with an `Origin` is a browser and is refused: a page must never be able to drive this machine.
 - A new service is a name in `serviceNames` and a socket path in `ServiceSockets`; nothing else in the gateway knows what a service says.
 - The gateway does not read a connection's requests, so authorization per request is not its job: a token is full control of the machine.

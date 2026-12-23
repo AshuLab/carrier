@@ -18,14 +18,24 @@ private final class ScriptHost: @unchecked Sendable {
     private var activeIds: [String] = []
     private var archivedIds: [String] = []
     private var gate: DispatchSemaphore?
+    private var dropping = 0
+    private var refusing = false
+    private var onDrop: @Sendable () -> Void = {}
+    private var muted: DispatchSemaphore?
     private var open: [ServerConnection] = []
     private(set) var server: TestServer!
 
     init(path: String? = nil) {
         server = TestServer(path: path) { [self] connection in
-            locked { connected += 1; open.append(connection) }
+            let mute = locked { () -> DispatchSemaphore? in
+                connected += 1
+                open.append(connection)
+                defer { muted = nil }
+                return muted
+            }
             // what is shut down later must still be open: the server closes the descriptor after this returns, and another test may be given its number
             defer { locked { open.removeAll { $0.fd == connection.fd } } }
+            mute?.wait()
             connection.send(hello)
             while let line = connection.readLine() {
                 let request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
@@ -33,6 +43,12 @@ private final class ScriptHost: @unchecked Sendable {
                 let wait = locked { () -> DispatchSemaphore? in
                     asked[command, default: 0] += 1
                     return command == "list" ? gate : nil
+                }
+                if command == "stall" { continue }
+                if command == "list", locked({ () -> Bool in defer { dropping -= 1 }; return dropping > 0 }) { return locked { onDrop }() }
+                if command == "list", locked({ refusing }) {
+                    connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"no\",\"code\":\"list.failed\"}\n")
+                    continue
                 }
                 if command == "subscribe" {
                     connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"rev\":1,\"cursors\":{}}}\n")
@@ -60,6 +76,16 @@ private final class ScriptHost: @unchecked Sendable {
         }
         held?.signal()
     }
+    /// The next `count` asks for a list end their connection with no answer.
+    func drop(_ count: Int, then: @escaping @Sendable () -> Void = {}) { locked { (dropping, onDrop) = (count, then) } }
+    /// The next connection says no hello until `release`.
+    func holdHello() -> DispatchSemaphore {
+        let held = DispatchSemaphore(value: 0)
+        locked { muted = held }
+        return held
+    }
+    /// `list` is refused from now on.
+    func refuse() { locked { refusing = true } }
     /// What is connected is closed; the host still takes a connection.
     func closeConnections() { locked { open.forEach { _ = Darwin.shutdown($0.fd, SHUT_RDWR) } } }
 
@@ -225,32 +251,172 @@ private final class Collected: @unchecked Sendable {
     defer { listening.cancel() }
     #expect(await until { await rig.ticker.waits.count == 1 })
     rig.host.stop()
-    for count in 2...6 {
+    for count in 2...7 {
         await rig.ticker.release()
         #expect(await until { await rig.ticker.waits.count == count })
     }
     // a host restarted by hand is seen within 10 seconds, as the window's own poll did
-    #expect(await rig.ticker.waits == [PollPace.safetyLookingSeconds, 4, 8, 10, 10, 10])
+    #expect(await rig.ticker.waits == [PollPace.safetyLookingSeconds, 0.25, 4, 8, 10, 10, 10])
 }
 
-private final class LockedLog: @unchecked Sendable {
-    private let lock = NSLock()
-    private var all: [String] = []
-    func add(_ line: String) { lock.lock(); all.append(line); lock.unlock() }
-    var lines: [String] { lock.lock(); defer { lock.unlock() }; return all }
+// A miss, and what is not one yet.
+
+@Test func theFirstFailureIsReadAgainAtOnceAndQuietly() async throws {
+    let rig = Rig()
+    defer { rig.host.stop() }
+    rig.host.set(active: ["a"])
+    var updates = await rig.link.sessions().makeAsyncIterator()
+    _ = await updates.next()
+    // the read and the one made again on a new connection both find it closed
+    rig.host.drop(2)
+    await rig.ticker.release()
+    #expect(await until { await rig.ticker.waits.last == 0.25 })
+    rig.host.set(active: ["b"])
+    await rig.ticker.release()
+    let update = try #require(await updates.next())
+    #expect(update.stale == false && ids(update) == ["b"])
 }
 
-// The kept connection: what it does when one it kept is found closed, or the address is another.
-
-private final class Attempts: @unchecked Sendable {
-    private let lock = NSLock()
-    private var count = 0
-    func next() -> Int { lock.lock(); defer { lock.unlock() }; count += 1; return count }
-    var total: Int { lock.lock(); defer { lock.unlock() }; return count }
+@Test func theSecondFailureInARowIsToldAsAMiss() async throws {
+    let rig = Rig()
+    defer { rig.host.stop() }
+    rig.host.set(active: ["a"])
+    var updates = await rig.link.sessions().makeAsyncIterator()
+    _ = await updates.next()
+    rig.host.drop(4)
+    await rig.ticker.release()
+    await rig.ticker.release()
+    let update = try #require(await updates.next())
+    #expect(update.stale && ids(update) == ["a"])
+    #expect(await until { await rig.ticker.waits.count == 3 })
+    #expect(await rig.ticker.waits.suffix(2) == [0.25, 4])
 }
 
-// The pace: what a recovery resets, and what a refresh cuts.
+@Test func aFailureThatTookTenSecondsIsToldAtOnce() async throws {
+    let rig = Rig()
+    defer { rig.host.stop() }
+    rig.host.set(active: ["a"])
+    var updates = await rig.link.sessions().makeAsyncIterator()
+    _ = await updates.next()
+    let clock = rig.clock
+    rig.host.drop(2) { clock.advance(5) }
+    await rig.ticker.release()
+    let update = try #require(await updates.next())
+    #expect(update.stale)
+    #expect(await rig.ticker.waits.contains(0.25) == false)
+}
 
-/// A link that waits as it does in the app (the nap `refresh` cuts), and what it was told.
-private func napping(path: String, pace: TimeInterval = 10) -> SessionsLink { SessionsLink(address: .unix(path: path), pace: { pace }, looking: { false }, log: { _ in }) }
+@Test func aRefusalIsToldAtOnce() async throws {
+    let rig = Rig()
+    defer { rig.host.stop() }
+    rig.host.set(active: ["a"])
+    var updates = await rig.link.sessions().makeAsyncIterator()
+    _ = await updates.next()
+    rig.host.refuse()
+    await rig.ticker.release()
+    let update = try #require(await updates.next())
+    #expect(update.stale)
+    #expect(await rig.ticker.waits.contains(0.25) == false)
+}
 
+// The kept connection after a timeout.
+
+private func stall(_ link: SessionsLink) async {
+    await #expect(throws: ControlError.timeout) { let _: SessionsListReply = try await link.read("stall", timeout: 0.2) }
+}
+
+@Test func aRemoteConnectionIsKeptAfterOneTimeoutAndDroppedAfterTwo() async throws {
+    let server = try RemoteHostServer(.serving(version: "x"))
+    defer { server.stop() }
+    let link = SessionsLink(address: .webSocket(url: try #require(URL(string: server.url)), token: ""))
+    _ = try await link.list(archived: false)
+    await stall(link)
+    _ = try await link.list(archived: false)
+    #expect(server.accepted == 1)
+    // the answer in between started the count again
+    await stall(link)
+    _ = try await link.list(archived: false)
+    #expect(server.accepted == 1)
+    await stall(link)
+    await stall(link)
+    _ = try await link.list(archived: false)
+    #expect(server.accepted == 2)
+}
+
+@Test func twoRequestsThatRunOutInTheSameStallAreOneTimeout() async throws {
+    let server = try RemoteHostServer(.serving(version: "x"))
+    defer { server.stop() }
+    let link = SessionsLink(address: .webSocket(url: try #require(URL(string: server.url)), token: ""))
+    _ = try await link.list(archived: false)
+    async let first: Void = stall(link)
+    async let second: Void = stall(link)
+    _ = await (first, second)
+    _ = try await link.list(archived: false)
+    #expect(server.accepted == 1)
+}
+
+@Test func aResetWhileAConnectionOpensLeavesTheNextRequestANewOne() async throws {
+    let host = ScriptHost()
+    defer { host.stop() }
+    let hello = host.holdHello()
+    let link = SessionsLink(address: .unix(path: host.path))
+    let waiting = Task { try await link.list(archived: false) }
+    #expect(await until { host.connections == 1 })
+    await link.recover(replacing: true)
+    // another list than the one that waits, which would be shared
+    _ = try await link.list(archived: true)
+    #expect(host.connections == 2)
+    hello.signal()
+    // it is answered on the connection it waited for or told that one closed, and either way it ends
+    _ = await waiting.result
+    _ = try await link.list(archived: false)
+    #expect(host.connections == 2)
+}
+
+@Test func theSocketConnectionIsDroppedAtTheFirstTimeout() async throws {
+    let host = ScriptHost()
+    defer { host.stop() }
+    let link = SessionsLink(address: .unix(path: host.path))
+    _ = try await link.list(archived: false)
+    await stall(link)
+    _ = try await link.list(archived: false)
+    #expect(host.connections == 2)
+}
+
+// What a recovery resets.
+
+/// A link that waits as it does in the app: the nap `recover` cuts.
+private func napping(path: String) -> SessionsLink { SessionsLink(address: .unix(path: path), pace: { 30 }, looking: { false }, log: { _ in }) }
+
+@Test func recoverCutsTheBackOffShort() async throws {
+    let host = ScriptHost()
+    host.set(active: ["a"])
+    let path = host.path
+    let link = napping(path: path)
+    var updates = await link.sessions().makeAsyncIterator()
+    _ = await updates.next()
+    host.stop()
+    let miss = try #require(await updates.next())
+    #expect(miss.stale)
+    let back = ScriptHost(path: path)
+    defer { back.stop() }
+    back.set(active: ["b"])
+    let started = ContinuousClock.now
+    await link.recover(replacing: false)
+    let update = try #require(await updates.next())
+    // the wait it cut was 30 seconds
+    #expect(ids(update) == ["b"] && ContinuousClock.now - started < .seconds(15))
+}
+
+@Test func recoverWithReplacingOpensANewConnectionAndWithoutItKeepsTheOneThatAnswers() async throws {
+    let host = ScriptHost()
+    defer { host.stop() }
+    let link = SessionsLink(address: .unix(path: host.path))
+    _ = try await link.list(archived: false)
+    await link.recover(replacing: false)
+    _ = try await link.list(archived: false)
+    #expect(host.connections == 1)
+    await link.recover(replacing: true)
+    _ = try await link.list(archived: false)
+    #expect(host.connections == 2)
+}

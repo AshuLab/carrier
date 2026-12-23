@@ -46,6 +46,7 @@ app.server.blocked||=
 app.server.noService||=
 app.server.serviceDown||=
 app.server.unauthorized||=
+app.session.commandQueues||=
 app.session.folderGone||=
 app.session.hostGone||=
 app.sessionsService.notAnswering||=

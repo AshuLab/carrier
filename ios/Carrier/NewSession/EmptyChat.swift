@@ -28,7 +28,11 @@ struct EmptyChat: View {
                 Text(chat.scratch ? Copy.phoneNewSessionScratchWriteTitle() : Copy.phoneNewSessionWriteTitle(project: chat.name())).scaledFont(20, weight: .bold).multilineTextAlignment(.center)
                 Text(model.scratchNote ?? Copy.phoneNewSessionWriteLine()).scaledFont(14).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 if let chip = model.branchChip {
-                    BoxChip(title: chip.title, label: Copy.newSessionBranchOfFolder(), action: openBranch) { Glyph(.gitBranch, size: 13).foregroundStyle(.secondary) }
+                    Button(action: openBranch) {
+                        ComposerChip([chip.title]) { Glyph(.gitBranch, size: 13).foregroundStyle(.secondary) }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Copy.newSessionBranchOfFolder()).accessibilityValue(chip.title)
                 }
                 notices.padding(.top, Tokens.Space.s8)
             }
@@ -89,32 +93,5 @@ struct EmptyChat: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// A chip of the draft: what the message will be sent with (the branch), a button that opens the choice. `leading` is its mark.
-struct BoxChip<Leading: View>: View {
-    let title: String
-    /// What VoiceOver says: the chip's meaning and its value, which `title` alone does not give.
-    let label: String
-    let action: () -> Void
-    @ViewBuilder let leading: Leading
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Tokens.Space.s5) {
-                leading
-                Text(title).lineLimit(1).truncationMode(.middle)
-                Glyph(.chevronDown, size: 9).foregroundStyle(.tertiary)
-            }
-            .scaledFont(13, weight: .medium)
-            .padding(.horizontal, Tokens.Space.s10).frame(height: 32)
-            .background(Capsule().fill(Color.primary.opacity(0.08)))
-            // 44 pt to the finger
-            .padding(.vertical, 6).contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityValue(title)
     }
 }

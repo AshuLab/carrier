@@ -18,10 +18,10 @@ func sessionsExchange<Reply: Decodable & Sendable>(_ connection: ServiceConnecti
 }
 
 /// Connects, reads the hello, makes one request, decodes its reply and closes the connection.
-func sessionsRequest<Reply: Decodable & Sendable>(_ address: ServiceAddress, _ command: String, fields: String = "", timeout: TimeInterval = 5) async throws -> Reply {
+func sessionsRequest<Reply: Decodable & Sendable>(_ address: ServiceAddress, _ command: String, fields: String = "", timeout: TimeInterval = 5, connect: TimeInterval? = nil) async throws -> Reply {
     let signpost = Signposts.poll.beginInterval("sessions request", id: Signposts.poll.makeSignpostID(), "\(command, privacy: .public)")
     defer { Signposts.poll.endInterval("sessions request", signpost) }
-    let connection = try await ServiceConnection.open(address, timeout: .seconds(timeout))
+    let connection = try await ServiceConnection.open(address, timeout: .seconds(connect ?? timeout))
     do {
         let reply: Reply = try await sessionsExchange(connection, command, fields: fields, timeout: timeout)
         await connection.close()

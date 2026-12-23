@@ -263,6 +263,16 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     #expect(rig.list.missed == 2 && rig.list.sidebar.pinned == nil)
 }
 
+@MainActor @Test func aDraftOfAServerThatDoesNotAnswerStaysAndIsCountedForTheToast() {
+    let rig = Rig()
+    defer { rig.clean() }
+    var gone = studio
+    gone.status = .notAnswering
+    rig.answer([gone, box], [studioId: [row("s1", host: studioId)], boxId: []])
+    rig.list.discardSessionDraft(row("s1", host: studioId))
+    #expect(rig.list.missed == 1 && rig.list.draftUndo.deleted == nil)
+}
+
 @MainActor @Test func aMarkTheServerRefusesIsTakenBackAndToldInWords() async {
     let rig = Rig()
     defer { rig.clean() }

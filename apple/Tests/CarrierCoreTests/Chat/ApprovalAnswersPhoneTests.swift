@@ -162,4 +162,5 @@ private final class Readers: @unchecked Sendable {
     #expect(list.isGone(other.key) && other.deleted(in: list) == false, "the host has not answered for it yet")
     other.answered = true
     #expect(other.deleted(in: list), "answered, not a run, and the list does not have it")
+    #expect(other.deleted(in: list, awaited: true) == false, "a session just made, which the list has not had yet")
 }

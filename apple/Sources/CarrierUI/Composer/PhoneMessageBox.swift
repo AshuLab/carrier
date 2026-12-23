@@ -10,7 +10,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     private let offline: Bool
     private let autofocus: Bool
     private let tray: Tray?
-    private let grows: Bool
+    private let tall: Bool
     private let send: () -> Void
     private let stop: () -> Void
     private let leading: Leading
@@ -26,41 +26,29 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @State private var oneRowWidth: CGFloat = 0
 
     public init(
-        text: Binding<String>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), offline: Bool = false, autofocus: Bool = false, tray: Tray?,
+        text: Binding<String>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?,
         send: @escaping () -> Void, stop: @escaping () -> Void, @ViewBuilder plus: () -> Leading, @ViewBuilder agent: @escaping (_ twoRows: Bool) -> Agent
     ) {
-        (_text, self.placeholder, self.canSend, self.turn, sending, self.offline, self.autofocus) = (text, placeholder, canSend, turn, false, offline, autofocus)
-        (self.tray, grows, self.send, self.stop, leading, self.agent) = (tray, true, send, stop, plus(), agent)
-    }
-
-    public init(
-        text: Binding<String>, placeholder: String, canSend: Bool, sending: Bool = false, autofocus: Bool = false,
-        send: @escaping () -> Void, @ViewBuilder chips: () -> Leading
-    ) where Tray == EmptyView, Agent == EmptyView {
-        (_text, self.placeholder, self.canSend, turn, self.sending, offline, self.autofocus) = (text, placeholder, canSend, SendTurn(), sending, false, autofocus)
-        (tray, grows, self.send, stop, leading, agent) = (nil, false, send, {}, chips(), { _ in EmptyView() })
+        (_text, self.placeholder, self.canSend, self.turn, self.sending, self.offline, self.autofocus) = (text, placeholder, canSend, turn, sending, offline, autofocus)
+        (self.tall, self.tray, self.send, self.stop, leading, self.agent) = (tall, tray, send, stop, plus(), agent)
     }
 
     private var wraps: Bool { (lineHeight > 0 && fieldHeight > lineHeight * 1.5) || (oneRowWidth > 0 && wordsWidth > oneRowWidth - Tokens.Space.s20 - Tokens.Space.s4) }
-    private var twoRows: Bool { grows == false || expanded || typeSize.isAccessibilitySize || tray != nil }
+    private var twoRows: Bool { tall || expanded || typeSize.isAccessibilitySize || tray != nil }
 
     private var fieldInsets: EdgeInsets {
-        let side = grows ? Tokens.Space.s10 : Tokens.Space.s6
-        let top = grows && twoRows ? Tokens.Space.s14 : Tokens.Space.s6
-        let bottom = grows ? (twoRows ? Tokens.Space.s10 : Tokens.Space.s6) : Tokens.Space.s2
-        return EdgeInsets(top: top, leading: side, bottom: bottom, trailing: side)
+        EdgeInsets(top: twoRows ? Tokens.Space.s14 : Tokens.Space.s6, leading: Tokens.Space.s10, bottom: twoRows ? Tokens.Space.s10 : Tokens.Space.s6, trailing: Tokens.Space.s10)
     }
 
     private var surfaceInsets: EdgeInsets {
-        guard grows else { return EdgeInsets(top: Tokens.Space.s8, leading: Tokens.Space.s10, bottom: Tokens.Space.s6, trailing: Tokens.Space.s10) }
-        return EdgeInsets(top: Tokens.Space.s2, leading: Tokens.Space.s6, bottom: twoRows ? Tokens.Space.s6 : Tokens.Space.s2, trailing: Tokens.Space.s6)
+        EdgeInsets(top: Tokens.Space.s2, leading: Tokens.Space.s6, bottom: twoRows ? Tokens.Space.s6 : Tokens.Space.s2, trailing: Tokens.Space.s6)
     }
 
     public var body: some View {
         VStack(spacing: .zero) {
             if let tray { tray.padding(.top, Tokens.Space.s6) }
-            BoxRows(twoRows: twoRows, gap: grows ? 0 : Tokens.Space.s16) {
-                HStack(spacing: Tokens.Space.s6) { leading }
+            BoxRows(twoRows: twoRows) {
+                ZStack { leading }
                 field
                 ZStack { agent(twoRows) }
                 SendButton(turn: turn, written: tray != nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSend: canSend, sending: sending, send: send, stop: stop).disabled(offline).opacity(offline ? 0.4 : 1)
@@ -100,7 +88,6 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
 
 private struct BoxRows: Layout {
     let twoRows: Bool
-    let gap: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 320
@@ -117,7 +104,7 @@ private struct BoxRows: Layout {
     private func place(width: CGFloat, _ subviews: Subviews) -> [CGRect] {
         let agent = subviews[2].sizeThatFits(.unspecified), send = subviews[3].sizeThatFits(.unspecified)
         if twoRows {
-            let leading = subviews[0].sizeThatFits(ProposedViewSize(width: max(0, width - send.width - gap), height: nil))
+            let leading = subviews[0].sizeThatFits(.unspecified)
             let field = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
             let rowHeight = max(leading.height, agent.height, send.height)
             let top = field.height

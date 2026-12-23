@@ -32,7 +32,7 @@ When the server answers again the capsule goes, with no message.
 
 **Where it shows.**
 Sessions and Projects say it for any server that is shown.
-A chat and New session's write screen say it only for their own server.
+A chat, a new session's empty one too, says it only for its own server.
 Remote Hosts says it in each row and shows no capsule; its tab carries "!" only for a server that needs the person.
 
 **What needs the server is off while it does not answer**: send, Allow and Deny, Stop, the queued message, the agent change and New session's start.

@@ -5,13 +5,15 @@ import SwiftUI
 struct ChatDock: View {
     let model: ConversationModel
     let list: SessionsList
+    /// The session was just made and the list does not hold it yet: not holding it is not a deletion.
+    var awaited = false
     let offers: HostOffers?
     /// The server does not answer: what needs it is off.
     let offline: Bool
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
-            if model.loaded, model.deleted(in: list) == false {
+            if model.loaded || model.firstMessage != nil, model.deleted(in: list, awaited: awaited) == false {
                 if model.takesMessages, let queued = model.queued {
                     docked(QueuedMessageBar(
                         text: messagePreview(queued), offline: offline, edit: { model.editQueued() },

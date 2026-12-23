@@ -47,6 +47,23 @@ import XCTest
         attach("sheet-all-down")
     }
 
+    func testAChatThatWasReadIsReadAgainFromTheCacheWhileItsServerIsDown() {
+        let cache = "/tmp/carrier-uitest-cache-\(UUID().uuidString)"
+        addTeardownBlock { try? FileManager.default.removeItem(atPath: cache) }
+        app.launchEnvironment = ["CARRIER_SESSION_CACHE": cache]
+        app.launchArguments = ["--fixture", "--fixture-session", "Run the integration tests", "--fixture-host-down"]
+        continueAfterFailure = false
+        app.launch()
+        XCTAssertTrue(button("Yes").waitForExistence(timeout: 30))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(button("3 hosts need attention").waitForExistence(timeout: 60), "Mac Studio is down too, with the one that never answers and the one that wants a token")
+        button("Run the integration tests").tap()
+        XCTAssertTrue(app.buttons["Copy message"].firstMatch.waitForExistence(timeout: 10), "what was read is still there")
+        XCTAssertTrue(button("Offline").waitForExistence(timeout: 60))
+        XCTAssertFalse(app.staticTexts["Not on this iPhone yet"].exists)
+        attach("chat-offline-cached")
+    }
+
     func testAnApprovalCannotBeAnsweredWhileItsServerDoesNotAnswer() {
         launch(["--fixture-session", "Run the integration tests", "--fixture-host-down"])
         let capsule = button("Offline")

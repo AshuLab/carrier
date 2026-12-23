@@ -120,6 +120,12 @@ public actor SessionCache {
         try keepOutOfBackups(file(session))
     }
 
+    /// The person opened the session: what goes for room starts with the ones used longest ago.
+    public func touch(_ session: String) throws {
+        try Self.check(session)
+        try files.setAttributes([.modificationDate: Date()], ofItemAtPath: file(session).path)
+    }
+
     public func remove(_ session: String) throws {
         try Self.check(session)
         try removeIfThere(file(session))

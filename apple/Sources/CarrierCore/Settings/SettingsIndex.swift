@@ -109,6 +109,8 @@ struct IndexBuilder {
                 ("list-epics-in-the-menu", "generalListEpics", "generalListEpicsDetail"),
             ]) + page(.general, "display", "generalDisplay", [
                 ("time-format", "generalTimeFormat", "generalTimeFormatDetail"), ("clock", "generalClock", "generalClockDetail"),
+            ]) + page(.general, "storage", "storageTitle", [
+                ("offline-cache", "storageCache", "storageCacheDetail"), ("cache-limit", "storageLimit", "storageLimitDetail"),
             ])
         case .providers:
             return page(.providers, "accounts-that-need-attention", "providersGroupAttention", [("accounts-that-need-attention", "providersGroupAttention", "settingsIndexProvidersAccountsThatNeedAttentionDetail")])

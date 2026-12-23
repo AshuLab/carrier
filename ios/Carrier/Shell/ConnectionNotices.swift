@@ -11,9 +11,11 @@ extension View {
         }
     }
 
-    /// The capsule with room of its own, for a list whose first line is at the top of the screen and would be covered.
-    func connectionCapsuleAbove(_ servers: PhoneServers, only: String? = nil) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { ConnectionCapsule(servers: servers, only: only, otherwise: nil) }
+    /// The capsule with room of its own, for a screen whose first line is at the top and would be covered. `otherwise` takes no room: it comes and goes at each opening.
+    func connectionCapsuleAbove(_ servers: PhoneServers, only: String? = nil, otherwise: String? = nil, hidden: Bool = false) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            if hidden == false { ConnectionCapsule(servers: servers, only: only, otherwise: otherwise) }
+        }
     }
 
     /// A toast at the foot each time `count` grows: something the person asked for could not be done because the server does not answer.
@@ -49,6 +51,7 @@ private struct ConnectionCapsule: View {
                         .transition(.opacity)
                 }
             }
+            .frame(height: notice == nil ? 0 : nil, alignment: .top)
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: text == nil)
             .onChange(of: notice?.kind) {
                 if let text, notice != nil { AccessibilityNotification.Announcement(text).post() }

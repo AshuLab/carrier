@@ -9,6 +9,10 @@ The bar of the menu icon bounces only while the setting is on, the screens and t
 The window hiding does not stop it, as it is there to be seen with the window closed, but it costs the window server about four points of a core.
 The row says "except in Low Power Mode", so a switch that is on with no bounce is explained.
 
+The last group, Storage, is the offline cache (ADR 0094): how much it takes on disk, chats and lists (`SessionCacheKeeper.size`), with Clear cache, which asks first and deletes nothing on a server, and Cache limit (500 MB, 1 GB, 2 GB or 5 GB, 1 GB unless another is chosen, `storage.cacheLimit`, `CacheLimit`).
+A new limit applies as it is picked.
+The page's Reset returns it to 1 GB and clears nothing.
+
 ## Providers
 
 Settings has a Providers page (`Carrier/Features/Settings/Providers/ProvidersTab.swift`, `SettingsPage.providers`, in the Work group, first after Remote Hosts) for the AI providers of this Mac: Claude Code, Codex, Antigravity and the local servers LM Studio and Ollama.

@@ -282,6 +282,27 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.nameState == .problem("Every name that was tried (50) is already taken; type one instead") && model.canSend == false)
 }
 
+@MainActor @Test func aNameTheServerCouldNotCheckIsAskedAgainAndATakenOneStays() async {
+    let host = FakeChat()
+    host.taken["one"] = NameCheck(valid: true, free: false, reason: "taken")
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    await model.load()
+    await model.choose(folder: "/w/api")
+    await model.useWorktree(true)
+    host.refuse["checkName"] = ControlError.closed
+    model.worktreeName = "two"
+    await model.verifyName()
+    #expect(model.canSend == false)
+    host.refuse["checkName"] = nil
+    await model.checkNameAgain()
+    #expect(model.nameState == .free && model.worktreeName == "two")
+    model.worktreeName = "one"
+    await model.verifyName()
+    let asked = host.calls.count
+    await model.checkNameAgain()
+    #expect(host.calls.count == asked && model.worktreeName == "one")
+}
+
 @MainActor @Test func aNameTypedOverWhileItWasBeingCheckedDropsTheOlderAnswer() async {
     let host = FakeChat()
     host.taken["one"] = NameCheck(valid: true, free: false, reason: "taken")
@@ -1326,22 +1347,25 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(rig.chats["b"]?.plans.count == 1 && rig.chats[thisMac]?.plans.isEmpty == true)
 }
 
-// MARK: the phone's chips
+// MARK: the phone's card and chip
 
-@MainActor @Test func theBranchChipSaysWhereTheSessionWorksAndIsAbsentWhereThereIsNoBranchToChoose() async {
+@MainActor @Test func theCardSaysWhereTheSessionWorksAndHasNoRowsWhereThereIsNoBranchToChoose() async {
     let host = FakeChat()
     host.workspaces["/w/plain"] = WorkspaceInfo(folder: "/w/plain", git: false)
     let model = await draft(host)
-    #expect(model.branchChip == nil)
+    #expect(model.workplace == nil)
     await model.choose(folder: "/w/plain")
-    #expect(model.branchChip == nil)
+    #expect(model.workplace == nil)
     await model.choose(folder: "/w/api")
-    #expect(model.branchChip == BranchChip(title: "main", worktree: false))
-    // another branch for the folder is what the chip says, and the worktree is a start point of its own
+    #expect(model.workplace == Workplace(worktree: false, newBranch: nil, from: "main"))
+    // another branch for the folder is what the card says, and sending says it switches the folder; a worktree's own steps are the card's
     model.choose(startBranch: "origin/main")
-    #expect(model.branchChip?.title == "origin/main")
+    #expect(model.workplace?.from == "origin/main" && model.folderSteps.map(\.title) == ["Change the folder's branch"])
     await model.useWorktree(true)
-    #expect(model.branchChip == BranchChip(title: "Worktree · origin/main", worktree: true))
+    #expect(model.workplace?.worktree == true && model.workplace?.newBranch == "carrier/" + model.worktreeName && model.workplace?.from == "origin/main")
+    #expect(model.folderSteps.isEmpty && model.sendSteps.isEmpty == false)
+    model.worktreeName = ""
+    #expect(model.workplace?.newBranch == "carrier/…")
 }
 
 @MainActor @Test func theAgentChipIsTheModelThenTheReasoningAndThenTheAccessWhenItIsFreerThanTheCarefulDefault() async {
@@ -1562,4 +1586,27 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(draft.inScratch && draft.hasWorkspace && draft.canSend)
     #expect(await draft.send() == opened)
     #expect(rig.chats[thisMac]?.plans == [SessionPlan(agent: "claude", workspace: .scratch, text: "again")])
+}
+
+@MainActor @Test func aBoxThatKeepsItsFilesBesideTheTextSendsThemAsPathsAndARefusalKeepsBoth() async throws {
+    let host = FakeChat()
+    let model = await draft(host)
+    await model.choose(folder: "/w/web")
+    var file = AttachedFile(path: "/w/pending/notes.md", kind: .other)
+    model.files = [file]
+    // a file alone is something to send, and one that is still on its way is waited for
+    #expect(model.canSendBox && model.canSend == false)
+    file.uploading = 0
+    model.files = [file]
+    #expect(model.canSendBox == false)
+    file.uploading = nil
+    model.files = [file]
+    host.refuse["open"] = ControlError.remote(.words("That folder cannot be read"))
+    #expect(await model.sendWithFiles() == nil)
+    #expect(model.text == "" && model.files == [file] && model.refusal != nil)
+    host.refuse["open"] = nil
+    model.text = "  Read these  "
+    #expect(await model.sendWithFiles() != nil)
+    #expect(host.plans.last?.text == messageWithAttachments("Read these", files: [file]).trimmingCharacters(in: .whitespacesAndNewlines))
+    #expect(host.plans.last?.text.contains("/w/pending/notes.md") == true && model.files.isEmpty && model.text == "")
 }

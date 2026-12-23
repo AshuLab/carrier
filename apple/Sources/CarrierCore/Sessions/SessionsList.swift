@@ -36,8 +36,9 @@ public struct SessionQuestion: Identifiable {
     public private(set) var archivedCount = 0
     /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
     public private(set) var reading = true
-    /// The servers whose list was read: a session of one of them that its list does not have any more is gone.
+    /// The servers whose list was read: a session of one of them that its list does not have any more is gone. Rows still kept on disk (`keptHosts`) say nothing of that.
     private var readHosts: Set<String> = []
+    @ObservationIgnored private var keptHosts: Set<String> = []
     /// What the list is about: reading, nothing shown (every server hidden, none answers, no sessions), or the sessions.
     public private(set) var place = SessionsPlace.reading
     /// The servers the person hid from the list (`ServerRecord.hidden`, the Remote Hosts view's "Show in Sessions" switch), by server id; their sessions are left out.
@@ -130,7 +131,7 @@ public struct SessionQuestion: Identifiable {
 
     /// A change of one server's sessions (`AllSessions.updates`). A server that is gone, or has no list, takes its rows with it.
     public func adopt(_ change: HostSessions) {
-        if change.read { hostRows[change.host] = change.rows } else { hostRows[change.host] = nil }
+        (hostRows[change.host], keptHosts) = (change.read ? change.rows : nil, change.kept ? keptHosts.union([change.host]) : keptHosts.subtracting([change.host]))
         refresh()
     }
 
@@ -150,14 +151,14 @@ public struct SessionQuestion: Identifiable {
 
     /// Pin or unpin.
     public func pin(_ key: SessionKey, _ pinned: Bool) {
-        guard reaches(key) else { return }
+        guard reaches(key.host) else { return }
         guard let row = held(key) else { return }
         mark(.pinned(pinned), of: row) { await $0.pin(key, pinned) }
     }
 
     /// Snooze until a time, or bring the session back with nil. A time that is not in the future cannot hold (`activeSnoozes` would drop it at once), so it is refused.
     public func snooze(_ key: SessionKey, until date: Date?) {
-        guard reaches(key) else { return }
+        guard reaches(key.host) else { return }
         guard let row = held(key) else { return }
         if let date {
             if date <= clock() { return }
@@ -168,7 +169,7 @@ public struct SessionQuestion: Identifiable {
 
     /// Mark as unread or as read: unread is the epoch, which the server keeps for every client.
     public func setUnread(_ key: SessionKey, _ unread: Bool) {
-        guard reaches(key) else { return }
+        guard reaches(key.host) else { return }
         guard let row = held(key) else { return }
         let at = unread ? Date(timeIntervalSince1970: 0) : row.updatedAt
         seen.marked(key, at: at)
@@ -177,7 +178,7 @@ public struct SessionQuestion: Identifiable {
 
     /// Archive; one with background processes asks first what the archive stops. What the host refuses (a session that works) is told.
     public func archive(_ row: SessionRow) {
-        guard reaches(row.key) else { return }
+        guard reaches(row.key.host) else { return }
         if let why = archiveBlock(row) { return refusal = why }
         guard let question = archiveStopsQuestion(row) else { return archiveNow(row) }
         asking = SessionQuestion(question: question, destructive: false) { [weak self] in self?.archiveNow(row) }
@@ -189,13 +190,13 @@ public struct SessionQuestion: Identifiable {
 
     /// Ends the turn that is in progress.
     public func stop(_ key: SessionKey) {
-        guard reaches(key) else { return }
+        guard reaches(key.host) else { return }
         Task { if let refusal = await actions.stop(key) { tell(refusal) } }
     }
 
     /// Closes the session's agent: the row reads asleep at once, and a refusal puts it back awake with the words. A message wakes it.
     public func sleep(_ key: SessionKey) {
-        guard reaches(key) else { return }
+        guard reaches(key.host) else { return }
         guard held(key) != nil else { return }
         setAsleep(true, on: key)
         Task { [actions] in
@@ -213,7 +214,7 @@ public struct SessionQuestion: Identifiable {
 
     /// Has the host write the title again; `TitleRegeneration` keeps the old one shown while it is written, for the bar to say it works. What the host refuses is told.
     public func regenerateTitle(_ key: SessionKey) {
-        guard reaches(key) else { return }
+        guard reaches(key.host) else { return }
         guard let row = held(key) else { return }
         Task { [actions, titles] in
             if let refusal = await titles.regenerate(key, showing: row.title, write: { await actions.regeneratedTitle(key) }) { self.tell(refusal) }
@@ -221,12 +222,12 @@ public struct SessionQuestion: Identifiable {
     }
 
     public func restore(_ row: SessionRow) {
-        guard reaches(row.key) else { return }
+        guard reaches(row.key.host) else { return }
         Task { if let refusal = await actions.restore(row.key) { tell(refusal) } }
     }
 
     public func rename(_ key: SessionKey, to title: String) {
-        guard reaches(key) else { return }
+        guard reaches(key.host) else { return }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.isEmpty == false else { return }
         Task { if let refusal = await actions.rename(key, title) { tell(refusal) } }
@@ -234,7 +235,7 @@ public struct SessionQuestion: Identifiable {
 
     /// Delete after asking what it discards, unless the person switched the question off and it stops nothing.
     public func delete(_ row: SessionRow) {
-        guard reaches(row.key) else { return }
+        guard reaches(row.key.host) else { return }
         if let why = deleteBlock(row) { return refusal = why }
         Task { [weak self, actions] in
             switch await actions.confirmDelete(row) {
@@ -249,9 +250,17 @@ public struct SessionQuestion: Identifiable {
         Task { if let refusal = await actions.delete(row.key) { self.refusal = refusal } }
     }
 
-    public func discardNewDraft(_ row: NewSessionDraftRow) { draftUndo.discardNewDraft(row, actions: actions) }
+    /// False when its server does not answer: the draft stays.
+    @discardableResult public func discardNewDraft(_ row: NewSessionDraftRow) -> Bool {
+        guard reaches(row.host) else { return false }
+        draftUndo.discardNewDraft(row, actions: actions)
+        return true
+    }
 
-    public func discardSessionDraft(_ row: SessionRow) { draftUndo.discardSessionDraft(row, actions: actions) }
+    public func discardSessionDraft(_ row: SessionRow) {
+        guard reaches(row.key.host) else { return }
+        draftUndo.discardSessionDraft(row, actions: actions)
+    }
 
     public func undoDeletedDraft() { draftUndo.undo(actions: actions) }
 
@@ -262,9 +271,9 @@ public struct SessionQuestion: Identifiable {
         if words == Refusal.hostNotAnswering.shown() || words == Refusal.hostTookTooLong.shown() { missed += 1 } else { refusal = words }
     }
 
-    /// Whether the server of `key` can be asked now; if not, the toast says so and nothing is tried.
-    private func reaches(_ key: SessionKey) -> Bool {
-        guard hosts.first(where: { $0.id == key.host })?.notAnswering == true else { return true }
+    /// Whether the server `host` can be asked now; if not, the toast says so and nothing is tried.
+    private func reaches(_ host: String) -> Bool {
+        guard hosts.first(where: { $0.id == host })?.notAnswering == true else { return true }
         missed += 1
         return false
     }
@@ -350,7 +359,7 @@ public struct SessionQuestion: Identifiable {
             if leaving.contains(key) { rows[index].archived = true }
         }
         sendOwedSeen(rows)
-        if readHosts != Set(hostRows.keys) { readHosts = Set(hostRows.keys) }
+        if readHosts != Set(hostRows.keys).subtracting(keptHosts) { readHosts = Set(hostRows.keys).subtracting(keptHosts) }
         scheduleWake(holding.values.min())
         let visible = rows.filter { hidden.contains($0.host) == false }
         self.rows = visible

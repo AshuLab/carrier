@@ -18,12 +18,13 @@ struct ProjectsScreen: View {
     /// The shell's picker, which reads the servers while the app is on screen: the round button's menu offers its latest projects too, and the page reads each server's project model from it.
     @Bindable var picker: NewSessionPicker
     @State private var filter = PhoneProjectFilter()
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
 
-    init(servers: PhoneServers, list: SessionsList, picker: NewSessionPicker) {
+    init(servers: PhoneServers, list: SessionsList, picker: NewSessionPicker, path: Binding<NavigationPath>) {
         self.servers = servers
         self.list = list
         self.picker = picker
+        _path = path
     }
 
     var body: some View {

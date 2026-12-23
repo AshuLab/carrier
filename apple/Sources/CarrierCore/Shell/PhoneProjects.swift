@@ -80,7 +80,7 @@ public func phoneProjectSections(_ sections: [PickerSection], counts: [String: I
             return x == y ? a.offset < b.offset : x > y
         }.map(\.element)
         }
-        return PickerSection(id: section.id, name: section.name, icon: section.icon, status: section.status, answers: section.answers, loading: section.loading, projects: order, note: section.note)
+        return PickerSection(id: section.id, name: section.name, icon: section.icon, status: section.status, answers: section.answers, loading: section.loading, projects: order, note: section.note, unmatched: section.unmatched)
     }
 }
 

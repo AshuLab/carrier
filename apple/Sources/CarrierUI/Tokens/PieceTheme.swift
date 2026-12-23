@@ -33,6 +33,9 @@ public struct PieceTheme: Equatable, Sendable {
         surfaces.accent ?? Self.systemAccent(scheme)
     }
 
+    /// What is drawn on a solid fill of the accent, in `scheme` (`inkOnAccent`).
+    public func onAccent(_ scheme: ColorScheme) -> Color { Color(inkOnAccent(accentRGBA(scheme == .dark ? .dark : .light))) }
+
     /// The accent a main action is tinted with on glass (the New session pill, the message box's send button): darkened, so white reads on it and it is not as loud as the system's prominent button.
     public var accentGlass: Color { accent.mix(with: .black, by: 0.4) }
 

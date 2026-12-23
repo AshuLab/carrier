@@ -368,9 +368,9 @@ Use for: a text field of a form: a quiet fill and the accent as its ring. Not fo
 
 ### GlassSearchField
 Kind: Fields · File: `apple/Sources/CarrierUI/Fields/GlassSearchField.swift` · Web: `<SearchField>`
-Takes: `text` (a binding) and `prompt`; `size` (`.regular` or `.large`), `icon`, `label` (what VoiceOver says; the prompt when nil) and `focus` (the caller's own, which then owns Escape too).
-States: empty; with text (the clear button); focus (live: the system's focus colour as the ring, the theme's accent on `.large`); invalid (`\.settingsInvalid`: an orange ring).
-Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name at the top of its tree's column: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. `.large` (40 pt, 15 pt text) heads a sheet in the place of its title (`PickerFrame`). Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
+Takes: `text` (a binding) and `prompt`; `size` (`.regular`, `.large` or the iPhone's `.touch`), `icon`, `label` (what VoiceOver says; the prompt when nil) and `focus` (the caller's own, which then owns Escape too).
+States: empty; with text (the clear button); focus (live: the system's focus colour as the ring, the theme's accent on `.large` and `.touch`); invalid (`\.settingsInvalid`: an orange ring).
+Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name at the top of its tree's column: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. `.large` (40 pt, 15 pt text) heads a sheet in the place of its title (`PickerFrame`). `.touch` (46 pt, 16 pt text) is the iPhone's search that floats at the foot of a list (New session's project picker). Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
 
 ### FindBar
 Kind: Fields · File: `apple/Sources/CarrierUI/Fields/FindBar.swift` · Web: `<FindBar>` (`role="search"`)

@@ -29,6 +29,7 @@ agent.startFailed||=agent:s
 agent.unknown||=agent:s
 app.config.carrierNotFound||=
 app.config.notRun||=
+app.draft.filesHeld||=host:s
 app.folder.unusable||=
 app.projectName.badCharacters||=
 app.projectName.badStart||=

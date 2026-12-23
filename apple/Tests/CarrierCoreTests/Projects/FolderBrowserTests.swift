@@ -363,6 +363,42 @@ private func disk() -> BrowseHost {
     }
 }
 
+@MainActor @Test func oneFolderAtATimeItHasTheSameFoldersRulesAndWordsAsTheTree() async throws {
+    let host = disk()
+    let browsing = await opened(host)
+    guard case .folders(let entries, let cut) = browsing.level(ana) else { return #expect(Bool(false), "the home is read on the way") }
+    #expect(entries.map(\.name) == ["code", "Desktop", "Library"] && cut == nil && entries.first?.note == "git" && entries.first?.spokenNote == "Git repository")
+    browsing.toggleHidden()
+    guard case .folders(let all, _) = browsing.level(ana) else { return #expect(Bool(false)) }
+    #expect(all.first?.name == ".carrier" && all.first?.hidden == true)
+    // a folder not read yet, then read: the projects of the server say so
+    #expect(browsing.level(ana + "/code/web") == .reading)
+    await browsing.open(ana + "/code/web")
+    #expect(browsing.level(ana + "/code/web") == .folders([FolderEntry(path: ana + "/code/web/src", name: "src", git: false, hidden: false, note: nil, spokenNote: nil)], cut: nil))
+    #expect(browsing.level(ana + "/Desktop") == .reading)
+    await browsing.open(ana + "/Desktop")
+    #expect(browsing.level(ana + "/Desktop") == .folders([], cut: nil) && browsing.emptyLine(of: ana + "/Desktop") == "There are no folders in here")
+    guard case .folders(let code, _) = browsing.level(ana + "/code") else { return #expect(Bool(false)) }
+    #expect(code.map(\.note) == ["Project", nil, "Project"])
+    // one the server cannot list says why, and asking again reads it
+    await browsing.open(ana + "/Library")
+    #expect(browsing.level(ana + "/Library") == .failed("That folder cannot be read"))
+    host.answers[ana + "/Library"] = .success(listing(ana + "/Library", ["Caches"], truncated: true))
+    await browsing.open(ana + "/Library")
+    guard case .folders(let library, let cutAt) = browsing.level(ana + "/Library") else { return #expect(Bool(false)) }
+    #expect(library.map(\.name) == ["Caches"] && cutAt == 1)
+}
+
+@MainActor @Test func thePathOfALevelStartsAtTheHomeWhenTheFolderIsInItAndAtTheRootElsewhere() {
+    let browsing = model(disk())
+    #expect(browsing.crumbs(to: ana + "/code/web").map(\.title) == ["Home", "code", "web"])
+    #expect(browsing.crumbs(to: ana + "/code/web").map(\.path) == [ana, ana + "/code", ana + "/code/web"])
+    #expect(browsing.crumbs(to: ana).map(\.title) == ["Home"])
+    #expect(browsing.crumbs(to: "/Users/Shared").map(\.title) == ["/", "Users", "Shared"])
+    #expect(browsing.crumbs(to: "/Users/Shared").map(\.path) == ["/", "/Users", "/Users/Shared"])
+    #expect(browsing.name(of: ana) == "Home" && browsing.name(of: "/") == "/")
+}
+
 // MARK: The host
 
 private final class BrowseHost: SessionsHost, @unchecked Sendable {

@@ -66,9 +66,10 @@ import Foundation
     public func moved(from old: (any SessionsHost)?) {
         guard let box else { return }
         for file in box.files {
+            // a copy with no original here (a saved draft's) is the only one there is: it is not taken away
+            guard let source = file.source else { continue }
             tasks.removeValue(forKey: file.id)?.cancel()
             if let copy = file.copy { discard(copy, on: old) }
-            guard let source = file.source else { continue }
             begin(id: file.id, from: URL(fileURLWithPath: source))
         }
     }

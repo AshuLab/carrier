@@ -40,7 +40,8 @@ struct ChatFeed: View {
         // what the rows' heights depend on: a change of it measures them again
         let measure = FeedMeasure(lineSpacing: lineSpacing, messageSpacing: messageSpacing, mono: MonospaceStyle.shared.settings)
         ZStack {
-            if model.loaded {
+            // a session made from this screen shows its first message at once, while the server is asked
+            if model.loaded || model.firstMessage != nil {
                 // the reader runs under the bar and the foot: what covers it comes in as insets. The geometry of the view that stays in the safe area has the bar's and the foot's (and the keyboard's), and the one that ignores it only the keyboard's, which already shrinks the feed
                 GeometryReader { inner in
                     FeedRepresentable(items: items, measure: measure, showsReasoning: showsReasoning, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, room: dockRoom, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
@@ -50,11 +51,14 @@ struct ChatFeed: View {
                     .accessibilityElement(children: .contain)
             } else if model.unreachable, let connection {
                 // nothing kept of the session and the server does not answer, until a read works and the feed takes its place
-                EmptyStateView(
-                    icon: .cloudOff, title: Copy.phoneNoticeColdTitle(), line: Copy.phoneNoticeColdLine(name: connection.name),
-                    action: (Copy.phoneTryAgain(), { Task { await connection.check() } }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }),
-                    actionIcon: .refresh, actionStyle: .glass)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // what only the person can fix is the capsule's to say
+                if ServerStanding(of: connection).needsPerson == false {
+                    EmptyStateView(
+                        icon: .cloudOff, title: Copy.phoneNoticeColdTitle(), line: Copy.phoneNoticeColdLine(name: connection.name),
+                        action: (Copy.phoneTryAgain(), { Task { await connection.check() } }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }),
+                        actionIcon: .refresh, actionStyle: .glass)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             } else if let failure = model.failure {
                 // nothing kept of the session and the read was refused (a deleted session says so in the footer)
                 if model.gone == false {
@@ -88,7 +92,7 @@ struct ChatFeed: View {
                     .moving(.scale(scale: 0.8).combined(with: .opacity))
                     .accessibilityHint(Copy.phoneChatNewHint())
                 }
-                if model.loaded {
+                if model.loaded || model.firstMessage != nil {
                     dock.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
                 }
             }

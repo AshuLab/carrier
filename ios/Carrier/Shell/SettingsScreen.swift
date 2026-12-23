@@ -11,13 +11,16 @@ struct SettingsRoute: Hashable {
 /// The Settings tab: what belongs to this iPhone and not to a server. The Mac's own pages that mean something here, Face ID, and a search over their rows.
 struct SettingsScreen: View {
     let servers: PhoneServers
+    /// For the chat of a new session started from this tab.
+    let list: SessionsList
+    @Binding var path: NavigationPath
     @State private var query = ""
     @AppStorage(Preference.appearanceTheme) private var theme
 
     private var searching: Bool { query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ThemedList {
                 if searching {
                     results
@@ -38,7 +41,9 @@ struct SettingsScreen: View {
             .searchMinimized()
             .navigationDestination(for: SettingsRoute.self) { SettingsPageScreen(route: $0, servers: servers) }
             .navigationDestination(for: SettingsChoice.self) { SettingsChoiceScreen(choice: $0) }
+            .chatDestinations(servers: servers, list: list)
         }
+        .opensChats($path)
     }
 
     @ViewBuilder private var results: some View {

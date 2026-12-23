@@ -471,6 +471,7 @@
   "text.resume.extraRoundsNeedReviewLimit": "--extra-rounds grants rounds to an epic that stopped on the review limit, and this epic stopped for another reason.",
   "text.resume.extraRoundsNeedStage": "--extra-rounds needs --from review or --from fix: a restart from ship starts the rounds over.",
   "text.resume.noPullRequest": "The epic has no pull request yet, so it can only be restarted from ship.",
+  "text.resume.notShippedYet": "The issue is still being triaged or refined, so there is nothing to restart from ship, review or fix. Restart it with no --from: it goes on from the stage where it stopped.",
   "text.resume.notStopped": "The epic is not stopped",
   "text.resume.optionUnknown": "That account is not declared in providers.json. Use a name declared there.",
   "text.resume.pullRequestHeadChanged": "The pull request has a different head than the one Carrier saved, so nothing was changed. Restart it with --from review to review the new head, or from ship to start over.",

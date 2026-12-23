@@ -236,6 +236,7 @@ An epic that stopped on the review limit and is resumed at `review` or `fix` get
 `--extra-rounds` needs `--from review` or `--from fix`, and an epic that stopped on the review limit: it is refused otherwise, with the reason printed.
 The epic stops again with `review_limit` when it has used them, and the panel shows its own cap in the round.
 `--from ship`, or no `--from`, starts from ship with the review rounds reset, as before.
+An issue that stopped in triage or refine goes on from that stage, in a new worktree and session: reply on the issue first, then restart it with no `--from` (naming a stage is refused, since it never shipped).
 A Carrier that does not list `resumeFromStage` in its hello is not asked for `--from` or `--extra-rounds`, and the command says it is too old (restart it).
 Every restart is an event of the epic, `resumed`, that says a command asked for it and from which stage (`ship` when none is named).
 It prints one line and exits 0; a refusal prints the engine's reason and exits 1 (so does no Carrier running), a malformed argument or another protocol exits 2.

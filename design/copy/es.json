@@ -471,6 +471,7 @@
   "text.resume.extraRoundsNeedReviewLimit": "--extra-rounds concede rondas a un epic que se detuvo por el límite de revisión, y este epic se detuvo por otro motivo.",
   "text.resume.extraRoundsNeedStage": "--extra-rounds necesita --from review o --from fix: un reinicio desde ship empieza las rondas de nuevo.",
   "text.resume.noPullRequest": "El epic aún no tiene pull request, así que solo se puede reiniciar desde ship.",
+  "text.resume.notShippedYet": "El issue todavía está en triage o en refinamiento, así que no hay nada que reiniciar desde ship, review o fix. Reinícialo sin --from: sigue desde la etapa en la que se detuvo.",
   "text.resume.notStopped": "El epic no está detenido",
   "text.resume.optionUnknown": "Esa cuenta no está declarada en providers.json. Usa un nombre declarado allí.",
   "text.resume.pullRequestHeadChanged": "La pull request tiene un head distinto del que Carrier guardó, así que no se cambió nada. Reiníciala con --from review para revisar el nuevo head, o desde ship para empezar de nuevo.",

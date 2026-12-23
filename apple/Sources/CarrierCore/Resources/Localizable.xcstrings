@@ -99507,6 +99507,23 @@
         }
       }
     },
+    "text.resume.notShippedYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The issue is still being triaged or refined, so there is nothing to restart from ship, review or fix. Restart it with no --from: it goes on from the stage where it stopped."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El issue todavía está en triage o en refinamiento, así que no hay nada que reiniciar desde ship, review o fix. Reinícialo sin --from: sigue desde la etapa en la que se detuvo."
+          }
+        }
+      }
+    },
     "text.resume.notStopped": {
       "extractionState": "manual",
       "localizations": {

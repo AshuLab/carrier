@@ -14,6 +14,9 @@ public struct NewChatMachine: Equatable, Identifiable, Sendable {
 }
 
 extension NewChat {
+    /// The draft's server is down: the connection capsule says so, and the screen does not say it again.
+    public var serverDown: Bool { draft.flatMap { picker.connections.connection(for: $0.hostId)?.downSince } != nil }
+
     /// The icon of the draft's server.
     public var machineIcon: HostIcon { draft.flatMap { picker.connections.connection(for: $0.hostId)?.icon } ?? .carrier }
 

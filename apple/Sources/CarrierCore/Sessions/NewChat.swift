@@ -45,6 +45,8 @@ public enum NewChatStart {
     /// What was typed while that message was on its way, which the session's box takes.
     @ObservationIgnored private var typedSince: String?
     @ObservationIgnored private var start: NewChatStart?
+    /// The server the way in named.
+    @ObservationIgnored private let startHost: String?
     @ObservationIgnored private var preparing: Task<Void, Never>?
     /// The person picked on the sheet: what the way in finds later does not go over it.
     @ObservationIgnored private var picked = false
@@ -63,6 +65,12 @@ public enum NewChatStart {
     public init(picker: NewSessionPicker, start: NewChatStart, pause: Duration = .milliseconds(100)) {
         self.picker = picker
         self.pause = pause
+        startHost = switch start {
+        case .chosen(.project(let project)): project.host
+        case .chosen(.scratch(let host)), .chosen(.newProject(let host, _)): host
+        case .folder(let host, _, _), .plan(let host, _): host
+        case .draft(let row): row.host
+        }
         // what was picked is there at once, so the screen is never drawn without it
         if case .chosen(let choice) = start { choose(choice) } else { self.start = start }
     }
@@ -72,7 +80,11 @@ public enum NewChatStart {
         self.picker = picker
         self.pause = pause
         self.draft = draft
+        startHost = nil
     }
+
+    /// The server this screen is about, from the way in on: the draft's once there is one.
+    public var hostId: String? { draft?.hostId ?? startHost }
 
     /// Follows a way in that has to wait for the servers, to its end whatever happens to the screen that asked. Asked again it waits for that same end.
     public func prepare() async {
@@ -167,6 +179,7 @@ public enum NewChatStart {
             await before?.value
             await draft.load()
             await draft.loadOptions()
+            await draft.checkNameAgain()
         }
         loading = (draft.starts, task)
         await task.value

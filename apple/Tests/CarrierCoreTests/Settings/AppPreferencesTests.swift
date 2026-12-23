@@ -130,17 +130,29 @@ private let idle = PanelSnapshot(
     #expect(store.messageWidth == .medium)
 }
 
-@Test func whileTheAgentWorksQueuesByDefaultSurvivesARelaunchFallsBackAndResetsWithChat() {
+@Test func whileTheAgentWorksSteersByDefaultPreservesExplicitChoicesFallsBackAndResetsWithChat() {
+    #expect(WhileWorking.allCases == [.steer, .queue, .interrupt])
+    #expect(Preference.chatWhileWorking.defaultValue == .steer && AppPreferences.defaultWhileWorking == .steer)
     let name = "prefs-\(UUID().uuidString)"
     let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(first.whileWorking == .queue)
+    #expect(first.whileWorking == .steer)
     first.whileWorking = .interrupt
     #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).whileWorking == .interrupt)
+    first.whileWorking = .queue
+    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).whileWorking == .queue)
     first.reset(.chat)
-    #expect(first.whileWorking == .queue)
+    #expect(first.whileWorking == .steer)
+    // explicit stored values from existing installations stay intact
+    let storedQueue = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
+    storedQueue.set("queue", forKey: AppPreferences.whileWorkingKey)
+    #expect(AppPreferences(defaults: storedQueue).whileWorking == .queue)
+    let storedInterrupt = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
+    storedInterrupt.set("interrupt", forKey: AppPreferences.whileWorkingKey)
+    #expect(AppPreferences(defaults: storedInterrupt).whileWorking == .interrupt)
+    // unknown values fall back to the default (.steer)
     let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
     defaults.set("stop", forKey: AppPreferences.whileWorkingKey)
-    #expect(AppPreferences(defaults: defaults).whileWorking == .queue)
+    #expect(AppPreferences(defaults: defaults).whileWorking == .steer)
 }
 
 @Test func theConversationChoicesSurviveARelaunchResetWithTheChatPageAndABadValueReadsAsTheDefault() {
@@ -455,7 +467,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.chatLineSpacing, "chat.lineSpacing", ChatLineSpacing(rawValue: "normal")!, .chat),
     row(Preference.chatMessageSpacing, "chat.messageSpacing", MessageSpacing(rawValue: "comfortable")!, .chat),
     row(Preference.chatSendKey, "chat.sendKey", SendKey(rawValue: "return")!, .chat),
-    row(Preference.chatWhileWorking, "chat.whileWorking", WhileWorking(rawValue: "queue")!, .chat),
+    row(Preference.chatWhileWorking, "chat.whileWorking", WhileWorking(rawValue: "steer")!, .chat),
     row(Preference.chatWritingTools, "chat.writingTools", false, .chat),
     row(Preference.chatCheckSpelling, "chat.checkSpelling", true, .chat),
     row(Preference.chatCorrectSpelling, "chat.correctSpelling", false, .chat),

@@ -82,6 +82,16 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     #expect(chat.scratch == false && draft.inScratch == false && draft.folder == "/Users/dev/carrier" && draft.text == "Check why the feed jumps")
 }
 
+@MainActor @Test func theScreenKnowsItsServerBeforeThereIsADraft() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let billing = try rig.project("billing", on: "Work Mac")
+    let chat = NewChat(picker: rig.picker, start: .folder(host: billing.host, path: billing.row.path, branch: nil))
+    #expect(chat.draft == nil && chat.hostId == billing.host)
+    await chat.prepare()
+    #expect(chat.draft?.hostId == billing.host && chat.hostId == billing.host)
+}
+
 @MainActor @Test func theFirstMessageTurnsTheScreenIntoTheSessionAndARefusalKeepsIt() async throws {
     let rig = try await ready()
     defer { rig.stop() }

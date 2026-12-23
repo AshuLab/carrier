@@ -13,7 +13,7 @@ public enum SessionCacheError: Error, Equatable {
 /// Nothing else reads these files, and the service stays the authority: a file that is missing or unreadable is simply empty.
 public actor SessionCache {
     /// Changes with any change of what a `ChatEvent` writes (`SessionCacheTests` holds the keys of each format): a folder of another format is dropped, not converted.
-    public static let format = 2
+    public static let format = 3
 
     /// The app's folder for the cache, in the caches folder that backups leave out; `CARRIER_SESSION_CACHE` names another one, and `--fixture` has none unless it does,
     /// as a run on the fixture must not touch what a real run kept.

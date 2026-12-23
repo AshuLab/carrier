@@ -43,7 +43,7 @@ extension ConversationModel {
     /// to the box when it came from there or from the queue (`refill`); on success the box is emptied unless the person has typed something else.
     /// Whether the host took the message.
     @discardableResult
-    func deliver(_ text: String, refill: Bool = true) async -> Bool {
+    func deliver(_ text: String, refill: Bool = true, typed: Bool = true) async -> Bool {
         guard takesMessages else { return false }
         // the project's folder was deleted: nothing is asked of the host, and what was typed stays in the box
         if folderGone {
@@ -78,7 +78,7 @@ extension ConversationModel {
                 await remake()
             }
             refusal = report(error, "send the message")
-            refusedText = text
+            (refusedText, refusedTyped) = (text, typed)
             if refill, draft.isEmpty { putBack(text) }
             return false
         }
@@ -95,6 +95,89 @@ extension ConversationModel {
         nap.wake()
         await poll()
         return true
+    }
+
+    /// Steers an active turn by sending `send(..., steer: true)` without calling `interruptTurn`.
+    /// Shows `outgoing` until the host records the `user` event, leaves any already-queued message intact, and moves the message
+    /// cleanly into `queued` without showing an error banner if the host refuses with `session.notSteerable` or `request.invalid`.
+    @discardableResult
+    func steer(_ text: String, fromQueue: Bool) async -> Bool {
+        guard takesMessages else { return false }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.isEmpty == false else { return false }
+        if folderGone {
+            refusal = .folderGone
+            if fromQueue { requeue(trimmed) }
+            return false
+        }
+        if canSteerTurn == false || pendingApprovals(rows).isEmpty == false || invokedCommand(in: trimmed, among: shownCommands) != nil {
+            if fromQueue {
+                requeue(trimmed)
+            } else {
+                if draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+                queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
+                clearRefusal()
+            }
+            return false
+        }
+        let tags = sentReferences(in: trimmed, picked: picked)
+        sends += 1
+        waking = true
+        asleep = false
+        defer { waking = false }
+        if fromQueue == false, draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+        sentTags = tags
+        outgoing = Outgoing(text: trimmed, afterId: events.last?.id ?? 0)
+        await remake()
+        do {
+            do {
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+            } catch ControlError.remote(let refusal) where refusal.has("session.closed") {
+                try await wake()
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+            }
+        } catch ControlError.remote(let refusal) where refusal.has("session.notSteerable") || refusal.has("request.invalid") {
+            outgoing = nil
+            await remake()
+            clearRefusal()
+            if fromQueue {
+                requeue(trimmed)
+            } else if let existing = queued, invokedCommand(in: existing, among: shownCommands) != nil {
+                giveBack(trimmed)
+                self.refusal = .commandQueues
+            } else {
+                queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
+            }
+            return false
+        } catch {
+            outgoing = nil
+            await remake()
+            refusal = report(error, "send the message")
+            // one that came from the queue is there again: held here too, it could be sent twice
+            (refusedText, refusedTyped) = (fromQueue ? nil : trimmed, true)
+            if fromQueue { requeue(trimmed) } else { giveBack(trimmed) }
+            return false
+        }
+        clearRefusal()
+        if fromQueue == false, draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+        let stillNamed = sentReferences(in: [draft, queued ?? ""].joined(separator: "\n"), picked: picked)
+        picked.removeAll { tags.contains($0) && stillNamed.contains($0) == false }
+        sends += 1
+        busy = true
+        working = true
+        nap.wake()
+        await poll()
+        return true
+    }
+
+    /// A message taken from the queue goes back to its start.
+    private func requeue(_ text: String) {
+        queued = queued.map { joinedMessages(text, $0) } ?? text
+    }
+
+    /// A steer that did not go returns to the box, above what was typed meanwhile, unless a try before this one left it there.
+    private func giveBack(_ text: String) {
+        if draft.contains(text) == false { putBack(text) }
     }
 
     /// Whether the session's agent runs: what the last reply said, else the host's list.
@@ -122,7 +205,7 @@ extension ConversationModel {
     public func readAnswer(_ back: HandBack) async {
         guard busy == false, answersAsked.contains(back.session) == false else { return }
         answersAsked.insert(back.session)
-        if await deliver(back.message(), refill: false) == false { answersAsked.remove(back.session) }
+        if await deliver(back.message(), refill: false, typed: false) == false { answersAsked.remove(back.session) }
     }
 
     /// The choices made while the session was closed, now that its agent runs: the model first, as the reasoning levels depend on it. One
@@ -139,7 +222,21 @@ extension ConversationModel {
         }
     }
 
-    func clearRefusal() {
+    /// A send that did not reach the server gets no banner with a Try again, so the person's words go back to the box first.
+    public func giveBackUnsent() {
+        if let refusedText, refusedTyped { giveBack(refusedText) }
+        clearRefusal()
+    }
+
+    /// An option the server could not be asked to change is the toast's to say: true when that is what the notice said, which goes.
+    public func dropUnreachedOption() -> Bool {
+        guard let optionRefusal, Refusal.saysConnection(optionRefusal) else { return false }
+        self.optionRefusal = nil
+        return true
+    }
+
+    /// The refusal was told some other way: the banner goes.
+    public func clearRefusal() {
         refusal = nil
         refusedText = nil
     }

@@ -50,6 +50,8 @@ import Observation
     @ObservationIgnored var holds = ActionHolds()
     /// Why the last poll failed, nil when it worked; the polling goes on, as the host may come back.
     public internal(set) var failure: String?
+    /// The last poll failed because the server cannot be talked to (`isConnectionFailure`).
+    public internal(set) var unreachable = false
     /// The `after` of the next request.
     public internal(set) var cursor = 0
     /// When each message, cut and notice happened (ms since the epoch), by the id of its row; the message in progress has none yet.
@@ -170,6 +172,8 @@ import Observation
     public internal(set) var cleared: Set<String> = []
     /// The message whose send or resume the host refused, for the banner's Try again; nil with no refusal or when it was not a send.
     public internal(set) var refusedText: String?
+    /// Those words are the person's, not the app's own ("Continue", an answer handed back).
+    @ObservationIgnored var refusedTyped = true
     public internal(set) var refusal: Refusal?
     /// The sessions and runs whose answer the row's button sent to this chat, which the host has not stored yet as a message of the person (`readAnswer`).
     public internal(set) var answersAsked: Set<String> = []
@@ -223,6 +227,18 @@ import Observation
     @ObservationIgnored public internal(set) var openCall: String? // the subagent view open now (nil: the conversation); a screen that opened one gives it back only if it is still the open one
     /// Whether the agents the session could switch to were asked: once, after the first round that worked.
     @ObservationIgnored var switchTargetsAsked = false
+    /// Whether the session's host advertises `steer: true` in its offers; nil until offers have been read.
+    public internal(set) var hostSteers: Bool?
+    @ObservationIgnored var offersAsked = false
+    /// Whether the session's host can steer an active turn: what its offers say when known, or true before offers have been read
+    /// (an older host that does not know `steer` then refuses with `request.invalid` and the message queues).
+    public var canSteerHost: Bool {
+        // read first and always, so a view is drawn again when a round reads other offers: the ones held are not observed
+        let read = hostSteers
+        return (try? owner().heldOffers)?.steers ?? read ?? true
+    }
+    /// Whether a message can go into the turn now: not while the session is being prepared, when no agent has answered yet and the message waits for the turn's end.
+    var canSteerTurn: Bool { canSteerHost && preparation == nil }
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 
@@ -286,6 +302,7 @@ import Observation
         picked = kept.references
         queued = kept.queued
         answerDrafts = kept.answerDrafts
+        hostSteers = hosts(key)?.heldOffers?.steers
     }
 
     func owner() throws -> SessionsHost { guard let host = hosts(key) else { throw ControlError.closed }; return host }

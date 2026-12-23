@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 extension ConversationModel {
-    public func submit(whileWorking: WhileWorking = .queue) async {
+    public func submit(whileWorking: WhileWorking = .steer) async {
         guard takesMessages else { return }
         var text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else { return }
@@ -13,20 +13,24 @@ extension ConversationModel {
         }
         // a message still on its way to the host is as good as a turn that is open
         let waits = busy || waking
-        if waits, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
+        let action = sendButton(sendTurn(whileWorking: whileWorking), written: true).action
+        let steers = waits && action == .steer
+        let interrupts = waits && action == .interrupt
+        if waits, steers == false, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
             refusedText = nil
             refusal = .commandQueues
             return
         }
-        let interrupts = sendButton(sendTurn(whileWorking: whileWorking), written: true).action == .interrupt
-        if waits == false || interrupts { submits += 1 }
+        if waits == false || interrupts || steers { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with
         if quote != nil {
             text = replyMessage(quote: quote, text: text, among: shownCommands)
             draft = text
             quote = nil
         }
-        if waits {
+        if steers {
+            await steer(text)
+        } else if waits {
             queued = queued.map { joinedMessages($0, text) } ?? text
             draft = ""
             clearRefusal()
@@ -169,7 +173,7 @@ extension ConversationModel {
     }
 
     /// Continue on the mark of a stopped turn.
-    public func continueTurn() async { await deliver("Continue", refill: false) }
+    public func continueTurn() async { await deliver("Continue", refill: false, typed: false) }
 
     /// Fork under an answer: the host makes the new session and the app opens it; this one stays as it was. A refusal is said in words.
     public func fork(at eventId: Int) async {
@@ -227,10 +231,17 @@ extension ConversationModel {
     /// Try again on a banner: the refused message again, or the person's last message when the turn failed.
     public func retry() async {
         // two taps on Try again are one send
-        guard holds.retrying == false, let text = refusedText ?? lastUserText else { return }
+        guard holds.retrying == false else { return }
         holds.retrying = true
         defer { holds.retrying = false }
-        await deliver(text, refill: false)
+        // a steer that failed is steered again while its turn runs: the queued one from the queue, where it stayed
+        if busy, refusedText == nil, canSendQueuedNow {
+            await sendQueuedNow()
+        } else if busy, let refusedText, canSteerTurn {
+            await steer(refusedText)
+        } else if let text = refusedText ?? lastUserText {
+            await deliver(text, refill: false, typed: refusedText == nil || refusedTyped)
+        }
     }
 
     /// The first message the draft sent with the plan of this session: it shows as the person's message until the host records it.
@@ -300,11 +311,29 @@ extension ConversationModel {
         return true
     }
 
-    /// Send now on the queued message: stops the turn, and the poll that sees the agent idle delivers it.
+    /// Whether Send now on the queued bar can steer the queued message into the running turn:
+    /// false when nothing is queued, when the queued message invokes a `/command`, when the host cannot steer, while the session is being prepared, or while an approval waits.
+    public var canSendQueuedNow: Bool {
+        guard takesMessages, let queued else { return false }
+        guard canSteerTurn else { return false }
+        guard pendingApprovals(rows).isEmpty else { return false }
+        return invokedCommand(in: queued, among: shownCommands) == nil
+    }
+
+    /// Steers the running turn with `text` without interrupting it, keeping any already-queued message intact for the end of the turn.
+    /// If the host refuses with `session.notSteerable` or `request.invalid`, moves `text` cleanly into `queued` without an error banner.
+    @discardableResult
+    public func steer(_ text: String) async -> Bool {
+        await steer(text, fromQueue: false)
+    }
+
+    /// Send now on the queued message: steers a queued non-command message into the running turn without calling `interruptTurn`.
+    /// Keeps the message queued without an error banner if the host refuses with `session.notSteerable` or `request.invalid`.
     public func sendQueuedNow() async {
-        guard queued != nil else { return }
-        await stopTurn()
-        await poll()
+        guard canSendQueuedNow, let held = queued else { return }
+        queued = nil
+        submits += 1
+        await steer(held, fromQueue: true)
     }
 }
 

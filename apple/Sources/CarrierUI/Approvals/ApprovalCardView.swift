@@ -8,6 +8,7 @@ public struct ApprovalCardView<Argument: View>: View {
     let card: ApprovalCard
     let behind: Int
     let answering: Bool
+    let offline: Bool
     let takesCommandReturn: Bool
     let answer: (String, String, [String: String]?) -> Void
     let argument: (String) -> Argument
@@ -17,13 +18,14 @@ public struct ApprovalCardView<Argument: View>: View {
     @State private var actionsHeight: CGFloat = 0
 
     public init(
-        card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answering: Bool, takesCommandReturn: Bool,
+        card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answering: Bool, offline: Bool = false, takesCommandReturn: Bool,
         answer: @escaping (String, String, [String: String]?) -> Void, @ViewBuilder argument: @escaping (String) -> Argument
     ) {
         self.card = card
         self.behind = behind
         _draft = draft
         self.answering = answering
+        self.offline = offline
         self.takesCommandReturn = takesCommandReturn
         self.answer = answer
         self.argument = argument
@@ -53,7 +55,7 @@ public struct ApprovalCardView<Argument: View>: View {
                 ScrollView {
                     Group {
                         if let question {
-                            ApprovalOptions(card: card, question: question, draft: $draft, forward: forward)
+                            ApprovalOptions(card: card, question: question, draft: $draft, forward: forward).disabled(offline).opacity(offline ? 0.6 : 1)
                         } else if let arg = card.arg {
                             argument(arg)
                         }
@@ -65,6 +67,8 @@ public struct ApprovalCardView<Argument: View>: View {
             }
             ApprovalActions(card: card, takesCommandReturn: takesCommandReturn, draft: $draft, answer: { answer(card.approvalId, $0, nil) }, back: { move { card.back(&$0) } }, forward: forward)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
+                // only answering needs the server: the card still minimizes and its argument is still copied
+                .disabled(offline).opacity(offline ? 0.6 : 1)
         }
         .padding(Tokens.Space.s12)
         .frame(maxWidth: .infinity, alignment: .leading)

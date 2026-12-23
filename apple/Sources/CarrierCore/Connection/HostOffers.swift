@@ -8,14 +8,17 @@ public struct HostOffers: Equatable {
     /// Whether the host has scratch sessions (docs/adr/sessions/0105): a client shows the ways in, and sends a plan of the `scratch` kind, only for a host that says so. A host before them says nothing, which is none.
     public var scratch: Bool
     public var keepsBackground: Bool
+    /// Whether the host's `send` accepts `steer: true` to steer an active turn; an older host leaves it out, which reads as false.
+    public var steers: Bool
     public var agents: [ChatAgent]
     /// The accounts of the host's `providers.json`, by account name.
     public var accounts: [String: HostAccount]
 
-    public init(rev: String, scratch: Bool = false, keepsBackground: Bool = false, agents: [ChatAgent] = [], accounts: [String: HostAccount] = [:]) {
+    public init(rev: String, scratch: Bool = false, keepsBackground: Bool = false, steers: Bool = false, agents: [ChatAgent] = [], accounts: [String: HostAccount] = [:]) {
         self.rev = rev
         self.scratch = scratch
         self.keepsBackground = keepsBackground
+        self.steers = steers
         self.agents = agents
         self.accounts = accounts
     }
@@ -72,6 +75,8 @@ struct OffersReply: Decodable {
     /// Left out by a host before scratch sessions.
     let scratch: Bool?
     let keepBackground: Bool?
+    /// Left out by a host before mid-turn steering.
+    let steer: Bool?
     let agents: [ChatAgent]
     let accounts: [Account]
 
@@ -83,7 +88,7 @@ struct OffersReply: Decodable {
                 harness: account.harness, displayName: name?.isEmpty == false ? name : nil,
                 identity: ProviderIdentity(icon: account.icon, color: account.color, label: account.label), found: account.found ?? false)
         }
-        return HostOffers(rev: rev, scratch: scratch ?? false, keepsBackground: keepBackground ?? false, agents: agents, accounts: found)
+        return HostOffers(rev: rev, scratch: scratch ?? false, keepsBackground: keepBackground ?? false, steers: steer ?? false, agents: agents, accounts: found)
     }
 }
 

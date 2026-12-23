@@ -87,6 +87,10 @@ _Avoid_: permission mode (Claude's own option), sandbox (Codex's own option), ac
 A session is working only during a turn or while it has agent work; what is left running after the turn ended is not the model working.
 _Avoid_: run, job, activity (anything that is not the model acting).
 
+**Steer** - Sending a message into an active turn so the agent incorporates it without cancelling the work already in flight.
+Unlike queueing (which holds the message until the turn ends) and interrupting (which stops the turn before starting a new one), steering keeps the running turn open and ends with a single turn completion.
+_Avoid_: mid-turn interrupt, inject, nudge, redirect (in code and English copy; Spanish copy uses "Redirigir").
+
 **Background task** - Anything the agent started that is still running after its turn ended, as the host lists it in a session's `background`: an agent work or a background process.
 _Avoid_: job, pending task.
 

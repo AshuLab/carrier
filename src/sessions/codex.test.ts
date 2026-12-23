@@ -958,3 +958,268 @@ test('a rate limit Codex retries is no usage limit, and the failed turn that ran
     { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {}, providerTurnId: expect.any(String) },
   ]);
 });
+
+/** Scripted Codex app-server transport for testing mid-turn steering without the recorded fixture. */
+function scriptedCodex(handlers: Record<string, (message: Line, play: (msg: Line) => void) => void> = {}) {
+  let listener: (line: string) => void = () => {};
+  let exited: () => void = () => {};
+  const written: Line[] = [];
+  let turnSeq = 0;
+  const play = (message: Line) => listener(JSON.stringify(message));
+  const transport: CodexTransport & { play: typeof play; exit: () => void } = {
+    play,
+    exit: () => exited(),
+    onLine: (l) => void (listener = l),
+    onExit: (l) => void (exited = l),
+    write(text) {
+      const m = JSON.parse(text) as Line;
+      written.push(m);
+      if (m.id === undefined) return;
+      if (handlers[m.method] !== undefined) {
+        handlers[m.method]!(m, play);
+        return;
+      }
+      const results: Record<string, () => unknown> = {
+        initialize: () => ({ userAgent: 'carrier/0.179.0' }),
+        'config/read': () => ({ config: { developer_instructions: null } }),
+        'thread/start': () => ({ thread: { id: 'thread-steer' }, model: 'gpt-fake' }),
+        'model/list': () => ({ data: [] }),
+        'skills/list': () => ({ data: [] }),
+        'turn/start': () => ({ turn: { id: `turn-${++turnSeq}` } }),
+        'turn/steer': () => ({ turnId: m.params?.expectedTurnId }),
+      };
+      if (results[m.method] !== undefined) play({ id: m.id, result: results[m.method]!() });
+    },
+  };
+  return { transport, written };
+}
+
+test('steer sends turn/steer with expectedTurnId while a turn is open and emits a single turn_end on turn/completed', async () => {
+  const { transport, written } = scriptedCodex();
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+
+  conversation.send('run step 1 then step 2');
+  await vi.waitFor(() => expect(written.some((m) => m.method === 'turn/start')).toBe(true));
+  transport.play({ method: 'item/started', params: { threadId: 'thread-steer', item: { type: 'commandExecution', id: 'cmd-1', command: 'node step.mjs 1 5', status: 'inProgress' } } });
+
+  await conversation.steer!('skip step 2 and say STEERED');
+  expect(written.filter((m) => m.method === 'turn/steer')).toMatchObject([
+    {
+      method: 'turn/steer',
+      params: {
+        threadId: 'thread-steer',
+        expectedTurnId: 'turn-1',
+        input: [{ type: 'text', text: 'skip step 2 and say STEERED', text_elements: [] }],
+      },
+    },
+  ]);
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+
+  // Real Codex emits userMessage items for the steer, finishes the in-flight tool, then completes the single turn once.
+  transport.play({ method: 'item/started', params: { threadId: 'thread-steer', item: { type: 'userMessage', id: 'u-2' } } });
+  transport.play({ method: 'item/completed', params: { threadId: 'thread-steer', item: { type: 'userMessage', id: 'u-2' } } });
+  transport.play({ method: 'item/completed', params: { threadId: 'thread-steer', item: { type: 'commandExecution', id: 'cmd-1', command: 'node step.mjs 1 5', status: 'completed', exitCode: 0, aggregatedOutput: 'STEP 1 DONE' } } });
+  transport.play({ method: 'item/completed', params: { threadId: 'thread-steer', item: { type: 'agentMessage', id: 'a-1', text: 'STEERED' } } });
+  transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-1', status: 'completed' } } });
+
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([{ kind: 'turn_end', outcome: 'ok', model: 'gpt-fake', usage: {}, providerTurnId: 'turn-1' }]);
+  expect(events.map((e) => e.kind)).toEqual(['tool_start', 'tool_end', 'assistant', 'turn_end']);
+});
+
+test('steer waits briefly for turnId when turn/start has not answered yet', async () => {
+  let replyStart: (() => void) | undefined;
+  const { transport, written } = scriptedCodex({
+    'turn/start': (m, play) => {
+      replyStart = () => play({ id: m.id, result: { turn: { id: 'turn-delayed' } } });
+    },
+  });
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {} });
+
+  conversation.send('start slow');
+  const steering = conversation.steer!('pivot early');
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  expect(written.some((m) => m.method === 'turn/steer')).toBe(false);
+  replyStart!();
+  await steering;
+
+  expect(written.find((m) => m.method === 'turn/steer')?.params).toEqual({
+    threadId: 'thread-steer',
+    expectedTurnId: 'turn-delayed',
+    input: [{ type: 'text', text: 'pivot early', text_elements: [] }],
+  });
+});
+
+test('steer falls back to turn/start when the turn just ended (no active turn to steer) or when idle, and steers the turn that runs when Codex names another', async () => {
+  const { transport, written } = scriptedCodex({
+    'turn/steer': (m, play) => {
+      // Turn 1 finishes right before turn/steer rejects with -32600 "no active turn to steer".
+      play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-1', status: 'completed' } } });
+      play({ id: m.id, error: { code: -32600, message: 'no active turn to steer' } });
+    },
+  });
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+
+  conversation.send('first');
+  await vi.waitFor(() => expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1));
+  await conversation.steer!('second after race');
+
+  const starts = written.filter((m) => m.method === 'turn/start');
+  expect(starts).toHaveLength(2);
+  expect(starts[1]!.params.input).toEqual([{ type: 'text', text: 'second after race', text_elements: [] }]);
+  expect(events.map((e) => e.kind)).toEqual(['turn_end', 'turn_start']);
+
+  transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-2', status: 'completed' } } });
+  expect(events.filter((e) => e.kind === 'turn_end')).toHaveLength(2);
+
+  // When already idle, steer goes straight to turn/start without sending turn/steer.
+  const steersBefore = written.filter((m) => m.method === 'turn/steer').length;
+  await conversation.steer!('while idle');
+  expect(written.filter((m) => m.method === 'turn/steer')).toHaveLength(steersBefore);
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(3);
+  expect(written.filter((m) => m.method === 'turn/start')[2]!.params.input).toEqual([{ type: 'text', text: 'while idle', text_elements: [] }]);
+
+  // Codex names the turn that runs: the steer goes to it, and no second turn starts beside it.
+  const mismatch = scriptedCodex({
+    'turn/steer': (m, play) => {
+      if (m.params.expectedTurnId === 'turn-9') play({ id: m.id, result: { turnId: 'turn-9' } });
+      else play({ id: m.id, error: { code: -32600, message: 'expected active turn id `turn-1` but found `turn-9`' } });
+    },
+  });
+  const conv2 = await codexChatRunner(deps(mismatch.transport)).open({ folder: '/work', env: {} });
+  conv2.send('first');
+  await vi.waitFor(() => expect(mismatch.written.filter((m) => m.method === 'turn/start')).toHaveLength(1));
+  await conv2.steer!('fallback on mismatch');
+  expect(mismatch.written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+  expect(mismatch.written.filter((m) => m.method === 'turn/steer').map((m) => m.params.expectedTurnId)).toEqual(['turn-1', 'turn-9']);
+});
+
+test('a steer refused before the end of the turn arrives waits for that end, so it does not close the turn the steer opens', async () => {
+  const { transport, written } = scriptedCodex({
+    'turn/steer': (m, play) => play({ id: m.id, error: { code: -32600, message: 'no active turn to steer' } }),
+  });
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+  conversation.send('first');
+  const steering = conversation.steer!('second');
+  await vi.waitFor(() => expect(written.some((m) => m.method === 'turn/steer')).toBe(true));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+  transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-1', status: 'completed' } } });
+  await steering;
+  expect(events.map((e) => e.kind)).toEqual(['turn_end', 'turn_start']);
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(2);
+});
+
+test.each([
+  ['data.codexErrorInfo object', { code: -32600, message: 'cannot steer', data: { codexErrorInfo: { activeTurnNotSteerable: { turnKind: 'compact' } } } }],
+  ['codexErrorInfo on error', { code: -32600, message: 'cannot steer', codexErrorInfo: { activeTurnNotSteerable: { turnKind: 'review' } } }],
+  ['error message', { code: -32600, message: 'activeTurnNotSteerable: /review turn cannot be steered' }],
+])('steer refuses with session.notSteerable on activeTurnNotSteerable (%s) and leaves the running turn untouched', async (_, rpcError) => {
+  const { transport, written } = scriptedCodex({
+    'turn/steer': (m, play) => play({ id: m.id, error: rpcError }),
+  });
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+
+  conversation.send('compact please');
+  await vi.waitFor(() => expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1));
+
+  const refused = await conversation.steer!('follow up').catch((error: unknown) => error);
+  expect(refused).toBeInstanceOf(ChatRefused);
+  expect(refused).toMatchObject({ code: 'session.notSteerable', message: 'This turn cannot be steered right now' });
+
+  // No fallback turn/start, no turn/interrupt, and no turn_end while the active turn is still running.
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+  expect(written.some((m) => m.method === 'turn/interrupt')).toBe(false);
+  expect(events).toEqual([]);
+
+  // The active turn completes normally afterwards.
+  transport.play({ method: 'item/completed', params: { threadId: 'thread-steer', item: { type: 'agentMessage', id: 'a-1', text: 'COMPACTED' } } });
+  transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-1', status: 'completed' } } });
+  expect(events).toEqual([
+    { kind: 'assistant', text: 'COMPACTED' },
+    { kind: 'turn_end', outcome: 'ok', model: 'gpt-fake', usage: {}, providerTurnId: 'turn-1' },
+  ]);
+});
+
+test('unexpected turn/steer errors reject without dropping the running turn, and a dead process does not fall back to turn/start', async () => {
+  const { transport, written } = scriptedCodex({
+    'turn/steer': (m, play) => play({ id: m.id, error: { code: -32603, message: 'internal error' } }),
+  });
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+
+  conversation.send('working');
+  await vi.waitFor(() => expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1));
+  await expect(conversation.steer!('hello')).rejects.toThrow(/internal error/);
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+  expect(events).toEqual([]);
+  transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-1', status: 'completed' } } });
+  expect(events).toEqual([{ kind: 'turn_end', outcome: 'ok', model: 'gpt-fake', usage: {}, providerTurnId: 'turn-1' }]);
+
+  // If the process exits while turn/steer is in flight, steer rejects without starting a phantom turn.
+  const dying = scriptedCodex({
+    'turn/steer': () => dying.transport.exit(),
+  });
+  const conv2 = await codexChatRunner(deps(dying.transport)).open({ folder: '/work', env: {} });
+  conv2.send('working');
+  await vi.waitFor(() => expect(dying.written.filter((m) => m.method === 'turn/start')).toHaveLength(1));
+  await expect(conv2.steer!('hello')).rejects.toThrow(/Codex process ended/);
+  expect(dying.written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+});
+
+test('the host steers a Codex session mid-turn, refuses on activeTurnNotSteerable, and recovers cleanly when turn/steer races turn/completed', async () => {
+  const db = openSessionsDatabase(join(dir, 'steer.db'));
+  let steerMode: 'ok' | 'notSteerable' | 'race' = 'ok';
+  const { transport, written } = scriptedCodex({
+    'turn/steer': (m, play) => {
+      if (steerMode === 'notSteerable') {
+        play({ id: m.id, error: { code: -32600, message: 'activeTurnNotSteerable', data: { codexErrorInfo: { activeTurnNotSteerable: { turnKind: 'compact' } } } } });
+        return;
+      }
+      if (steerMode === 'race') {
+        play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: m.params.expectedTurnId, status: 'completed' } } });
+        play({ id: m.id, error: { code: -32600, message: 'no active turn to steer' } });
+        return;
+      }
+      play({ id: m.id, result: { turnId: m.params.expectedTurnId } });
+    },
+  });
+  const sessions = createSessions({ db, agents: [{ name: 'claude', account: 'claude' }, { name: 'codex', account: 'codex' }], clock: new FakeClock(), runners: { codex: codexChatRunner(deps(transport)) }, env: {}, git: new FakeGit(), projects: fakeProjects(new FakeGit()), binaryFound: () => true, ages: () => ({ archiveAfterDays: 15, deleteAfterDays: 30 }), onLiveChange: () => {} });
+  try {
+    const { session } = await sessions.open({ agent: 'codex', folder: join(dir, 'work') });
+    await sessions.send({ sessionId: session.id, text: 'first' });
+    await vi.waitFor(() => expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1));
+
+    // Mid-turn steer succeeds inside the same turn.
+    await sessions.send({ sessionId: session.id, text: 'steered', steer: true });
+    // Non-steerable refusal does not store a user event or close the running turn.
+    steerMode = 'notSteerable';
+    await expect(sessions.send({ sessionId: session.id, text: 'blocked', steer: true })).rejects.toMatchObject({ code: 'session.notSteerable' });
+    transport.play({ method: 'item/completed', params: { threadId: 'thread-steer', item: { type: 'agentMessage', id: 'a-1', text: 'DONE' } } });
+    transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-1', status: 'completed' } } });
+    await vi.waitFor(() => expect(sessions.events({ sessionId: session.id, limit: 1 }).session?.state).toBe('idle'));
+    expect(sessions.events({ sessionId: session.id, limit: 50 }).events.map((e) => e.kind)).toEqual(['user', 'user', 'assistant', 'turn_end']);
+
+    // Race: turn ends right before turn/steer rejects with no active turn to steer -> fallback turn runs and closes cleanly.
+    steerMode = 'race';
+    await sessions.send({ sessionId: session.id, text: 'second' });
+    await vi.waitFor(() => expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(2));
+    await sessions.send({ sessionId: session.id, text: 'after race', steer: true });
+    expect(sessions.events({ sessionId: session.id, limit: 1 }).session?.state).toBe('working');
+    transport.play({ method: 'item/completed', params: { threadId: 'thread-steer', item: { type: 'agentMessage', id: 'a-2', text: 'RECOVERED' } } });
+    transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-3', status: 'completed' } } });
+    await vi.waitFor(() => expect(sessions.events({ sessionId: session.id, limit: 1 }).session?.state).toBe('idle'));
+    expect(sessions.events({ sessionId: session.id, limit: 50 }).events.map((e) => e.kind)).toEqual(['user', 'user', 'assistant', 'turn_end', 'user', 'turn_end', 'user', 'assistant', 'turn_end']);
+  } finally {
+    await sessions.closeAll();
+    db.$client.close();
+  }
+});

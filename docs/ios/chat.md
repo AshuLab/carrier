@@ -11,7 +11,7 @@ Mark as unread, Stop, Project settings and Open in Terminal are not offered on t
 Archive and Delete go back to the list once the session is archived or gone.
 `SessionInfoSheet` opens at the medium height and pulls up to the large: the state line with a round ✕ (a sheet has no Done), the name as a field (a tap edits it where it is, Return or leaving the field saves it, and an empty one is not saved) with the sparkle that writes a new title (the `…` has neither Rename nor Regenerate title), a block on top with when it comes back and Bring back now only while the session is snoozed, a grouped list of where it runs (the server with an online dot, the project, the branch: a tap copies it), the context on the Usage page's bar (`QuotaBar` and `QuotaPercent`, with the number the turn footer shows) and New session on its branch (the card closes and [the new session's chat](new-session.md) is pushed).
 A later block goes in `blocks`.
-Its model is `CarrierCore`'s `ConversationModel`, made once (`HeldConversation`) and cache-first: what the last visit left shows at once, "Catching up" says the server has not answered yet, and the host's change notices (`liveEvents`) drive it, never a poll.
+Its model is `CarrierCore`'s `ConversationModel`, made once (`HeldConversation`) and cache-first: what the last visit left shows at once, "Catching up" says the server has not answered yet (the same capsule then says the server does not answer, [Connection notices](servers.md#connection-notices)), and the host's change notices (`liveEvents`) drive it, never a poll.
 `CarrierApp` feeds `Viewing.shared` on every scene change, since the model's pace depends on it.
 The feed is `ChatFeed` (`Chat/ChatFeed.swift`), which turns the model's rows into `FeedItem`s (`CarrierCore`'s `feedItems`) and hands them to `FeedController` (`Chat/Feed/`).
 It is a `UICollectionView` with its own `FeedLayout`, each row a SwiftUI view hosted in a cell (`FeedRows.swift`: `FeedItemView` picks the kind), and not a SwiftUI `ScrollView`, because only the layout can say, row by row, what a row measured above the screen does to the offset.
@@ -43,7 +43,7 @@ What a row costs to show is kept low in four ways: the estimates are kept by row
 Before a new session's first message there is no feed and no dock: the footer is the box, which writes the draft, and a refusal over it.
 The other notices (folder gone, asleep, a failed read, a refused option, a refusal with Try again) float in the dock as [`DockNotice`](../components/dock-notice.md), above which is the held message and under which is the waiting approval.
 The held message (one written while a turn is open) floats over the end of the feed in the dock (`ChatDock`) as a [`QueuedMessageBar`](../components/queued-message-bar.md): the message in up to two lines, Send now, edit and remove; `ConversationModel` sends it when the turn ends.
-Send now stops the turn so the message goes out at once.
+Send now steers the running turn with it, without stopping the turn, and is hidden when the message cannot steer.
 Up on an empty box, with a hardware keyboard, puts the held message back in the box.
 The dock's height is room at the end of the feed (`FeedController.room`): queuing moves no message in view, and a session that opens with a message already held opens at its end above the bar.
 An approval that arrives alone moves nothing either; one that arrives in the same read as new output, a step of a run that is already live included (`FeedTail`), while following, leaves that output above the card (`FeedController.update`).

@@ -32,13 +32,13 @@ struct ChatFooter: View {
         VStack(spacing: Tokens.Space.s8) {
             above
             if boxed {
-                ChatComposer(model: model, draft: model == nil ? chat?.draft : nil, sendDraft: { Task { await chat?.send() } }, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus, tall: chat != nil)
+                ChatComposer(model: model, draft: model == nil ? chat?.draft : nil, sendDraft: { Task { await chat?.send() } }, offers: offers, offline: connection?.downSince != nil, choosingAgent: $choosingAgent, autofocus: autofocus, tall: chat != nil)
             }
         }
         .smoothly(value: deleted)
         // a new session that could not start, or could not move, is said too to someone who does not see the notice come in
         .onChange(of: chat?.draft?.refusal) { _, refusal in
-            if let refusal { AccessibilityNotification.Announcement("\(refusal.newSessionTitle). \(refusal.shown())").post() }
+            if let refusal, refusal.isConnection == false { AccessibilityNotification.Announcement("\(refusal.newSessionTitle). \(refusal.shown())").post() }
         }
     }
 
@@ -76,6 +76,7 @@ private struct ChatComposer: View {
     let draft: NewSessionModel?
     let sendDraft: () -> Void
     let offers: HostOffers?
+    let offline: Bool
     @Binding var choosingAgent: Bool
     let autofocus: Bool
     let tall: Bool
@@ -91,8 +92,8 @@ private struct ChatComposer: View {
 
     var body: some View {
         PhoneMessageBox(
-            text: text, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
-            sending: draft?.sending ?? false, autofocus: autofocus, tall: tall,
+            text: text, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend && offline == false, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
+            sending: draft?.sending ?? false, offline: offline, autofocus: autofocus, tall: tall,
             // the files of a first message on its way are what goes: none is added or taken out meanwhile (what is typed goes to the session's box)
             tray: files.isEmpty ? nil : AttachmentTray(files: files, remove: { if draft?.sending != true { discard($0) } }, retry: { uploads?.retry($0) }),
             send: { if let model { Task { await model.submitDraft(whileWorking: whileWorking) } } else { sendDraft() } }, stop: { Task { await model?.stop() } },
@@ -102,7 +103,7 @@ private struct ChatComposer: View {
                         .disabled(draft?.sending == true)
                 }
             },
-            agent: { twoRows in AgentChip(model: model, draft: draft, offers: offers, twoRows: twoRows) { choosingAgent = true } }
+            agent: { twoRows in AgentChip(model: model, draft: draft, offers: offers, twoRows: twoRows) { choosingAgent = true }.disabled(offline) }
         )
         .smoothly(value: files.map(\.id))
         .onKeyPress(.upArrow) { model?.takeBackQueued() == true ? .handled : .ignored }

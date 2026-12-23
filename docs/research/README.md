@@ -50,3 +50,4 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [bun-aot](bun-aot.md): the engine compiled with Bun AOT against Node, measured on Carrier's own code (2026-12-18).
 - [room-at-the-end-of-the-conversation](room-at-the-end-of-the-conversation.md): how the conversation gets room under a floating dock without moving the messages in view, on the Mac and the iPhone (2026-12-22).
 - [interrupt-background-work](interrupt-background-work.md): what interrupting a turn leaves running in Claude Code, Codex and Antigravity (2026-12-22).
+- [steer-mid-turn](steer-mid-turn.md): steering an active turn in Claude Code, Codex and Antigravity, and the wire events each emits (2026-12-23).

@@ -210,6 +210,12 @@ extension NewSessionModel {
         }
     }
 
+    /// The server was read again: a name it could not suggest or check is asked once more. One it answered about is left as it is.
+    func checkNameAgain() async {
+        guard worktree, case .problem = nameState else { return }
+        if worktreeName.isEmpty { await rollName() } else { await verifyName() }
+    }
+
     /// Fetch now: the host fetches `origin` and answers what the folder is after it, with the remote branches and the time of the fetch.
     public func fetchNow() async { await fetch(whenChosen: false) }
 

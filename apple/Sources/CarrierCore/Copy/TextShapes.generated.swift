@@ -220,6 +220,7 @@ session.gone||=
 session.host.notReachable||=host:s own:s
 session.list.child||=
 session.message.tooLong||=length:n max:n
+session.notSteerable||=
 session.notice.actionWentOn||=reason:s
 session.notice.actionsNotRun||=path:s problem:s
 session.notice.agentSwitched||=from:s to:s

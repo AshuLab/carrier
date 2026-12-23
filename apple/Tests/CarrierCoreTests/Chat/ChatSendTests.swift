@@ -33,7 +33,12 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     /// Runs in `events` after its reply is built and before it is returned: a poll that is already on its way when something else happens.
     var afterReply: (() async -> Void)?
 
+    /// Whether the host advertises `steer: true` in its offers.
+    var steers = true
+    var heldOffers: HostOffers? { HostOffers(rev: "r", steers: steers) }
+
     func agents() async throws -> [ChatAgent] { [] }
+    func offers() async throws -> HostOffers { HostOffers(rev: "r", steers: steers) }
     func open(plan: SessionPlan) async throws -> String { "" }
     func workspace(_ folder: String) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
@@ -58,6 +63,15 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
         calls.append("send \(text)")
         await beforeSend?()
         if let error = refuse["send"] { throw error }
+        record("user", text: text)
+        state = .working
+        if turn != nil { turn = true }
+    }
+    func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool) async throws {
+        guard steer else { return try await send(id, text) }
+        calls.append("steer \(text)")
+        await beforeSend?()
+        if let error = refuse["steer"] ?? refuse["send"] { throw error }
         record("user", text: text)
         state = .working
         if turn != nil { turn = true }
@@ -109,7 +123,7 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.draft = "first"
     await chat.submit()
     chat.draft = "next"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     host.state = .idle
     host.refuse["send"] = ControlError.remote(.words("This session is closed"))
     await chat.poll()
@@ -122,14 +136,14 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.draft = "first"
     await chat.submit()
     chat.draft = "instead"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     chat.draft = "typing"
     chat.editQueued()
     #expect(chat.queued == nil && chat.draft == "instead\ntyping")
     chat.draft = "instead"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     await chat.sendQueuedNow()
-    #expect(host.calls == ["send first", "interrupt", "send instead"] && chat.queued == nil)
+    #expect(host.calls == ["send first", "steer instead"] && chat.queued == nil)
 }
 
 @MainActor @Test func upTakesTheQueuedMessageBackOnlyIntoAnEmptyBox() async {
@@ -139,7 +153,7 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     #expect(chat.takeBackQueued() == false)
     let submits = chat.submits
     chat.draft = "instead"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     #expect(chat.submits == submits)
     chat.draft = "typing"
     #expect(chat.takeBackQueued() == false && chat.queued == "instead")
@@ -154,14 +168,16 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
         chat.draft = "first"
         await chat.submit()
         chat.draft = "one"
-        await chat.submit()
+        await chat.submit(whileWorking: .queue)
         chat.draft = "two"
         await chat.submit(whileWorking: now ? .interrupt : .queue)
         if now == false {
             #expect(chat.queued == "one\n\ntwo" && chat.draft == "")
             await chat.sendQueuedNow()
+            #expect(host.calls == ["send first", "steer one\n\ntwo"] && chat.queued == nil)
+        } else {
+            #expect(host.calls == ["send first", "interrupt", "send one\n\ntwo"] && chat.queued == nil)
         }
-        #expect(host.calls == ["send first", "interrupt", "send one\n\ntwo"] && chat.queued == nil)
     }
 }
 
@@ -173,7 +189,7 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
         chat.draft = "first"
         await chat.submit()
         chat.draft = held
-        await chat.submit()
+        await chat.submit(whileWorking: .queue)
         chat.draft = next
         await chat.submit(whileWorking: .interrupt)
         #expect(chat.queued == held && chat.draft == next && chat.refusal == .commandQueues && host.calls == ["send first"])
@@ -186,9 +202,9 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.draft = "first"
     await chat.submit()
     chat.draft = "one"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     chat.draft = "two"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     host.state = .idle
     host.refuse["send"] = ControlError.remote(.words("This session is closed"))
     await chat.poll()
@@ -235,11 +251,11 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.draft = "instead"
     await chat.submit(whileWorking: .interrupt)
     chat.draft = "again"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     chat.draft = "and this"
-    await chat.submit()
+    await chat.submit(whileWorking: .queue)
     await chat.sendQueuedNow()
-    #expect(host.calls.contains { $0.hasPrefix("stopTask") } == false && host.calls.filter { $0 == "interrupt" }.count == 2)
+    #expect(host.calls.contains { $0.hasPrefix("stopTask") } == false && host.calls.filter { $0 == "interrupt" }.count == 1 && host.calls.contains("steer again\n\nand this"))
     await chat.stop()
     #expect(host.calls.contains("stopTask t-a1"))
 }
@@ -255,7 +271,7 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.queued = "next"
     await chat.sendQueuedNow()
     await chat.poll()
-    #expect(chat.background == waited && server.sessionsRequests["interrupt"] == 1 && server.sessionsRequests["stopTask"] == nil)
+    #expect(chat.background == waited && chat.queued == nil && server.sessionsRequests["send"] == 1 && server.sessionsSteers == 1 && server.sessionsRequests["interrupt"] == nil && server.sessionsRequests["stopTask"] == nil)
     await chat.stop()
     await chat.poll()
     #expect(chat.background.isEmpty)
@@ -461,4 +477,350 @@ private func runningSubagent() -> [ChatEvent] {
     #expect(chat.approvalShown == .minimized && chat[answerDraft: "p"].minimized)
     #expect(chat[answerDraft: "another"].minimized == false)
     #expect(host.calls == [])
+}
+
+// MARK: steering
+
+@MainActor @Test func steerSendsWithoutInterruptingShowsOutgoingUntilRecordedAndKeepsQueuedMessageIntact() async {
+    let host = FakeChat()
+    host.records = true
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    chat.draft = "after turn"
+    await chat.submit(whileWorking: .queue)
+    #expect(chat.queued == "after turn" && chat.busy)
+
+    // stop auto-recording for the steer so outgoing stays visible until the host records the user event
+    host.records = false
+    var sawOutgoingDuringSend = false
+    host.beforeSend = { [chat] in
+        await MainActor.run {
+            sawOutgoingDuringSend = chat.rows.contains(.user(id: "outgoing", text: "focus on tests"))
+        }
+    }
+    chat.draft = "focus on tests"
+    await chat.steer("focus on tests")
+    #expect(sawOutgoingDuringSend)
+    #expect(host.calls == ["send first", "steer focus on tests"])
+    #expect(chat.draft == "" && chat.queued == "after turn" && chat.refusal == nil && chat.busy)
+    #expect(chat.rows.contains(.user(id: "outgoing", text: "focus on tests")))
+
+    // once the host records the user event, the synthetic outgoing row gives way to the host's event
+    host.events.append(ChatEvent(id: host.events.count + 1, at: 2, kind: "user", text: "focus on tests"))
+    await chat.poll()
+    #expect(chat.rows.contains(.user(id: "outgoing", text: "focus on tests")) == false)
+    #expect(chat.rows.filter { if case .user(_, let text) = $0 { text == "focus on tests" } else { false } }.count == 1)
+    #expect(chat.queued == "after turn")
+
+    // when the turn ends, the previously queued message is delivered
+    host.records = true
+    host.state = .idle
+    await chat.poll()
+    #expect(chat.queued == nil && host.calls == ["send first", "steer focus on tests", "send after turn"])
+}
+
+@MainActor @Test(arguments: ["session.notSteerable", "request.invalid"])
+func steerMovesTextIntoQueuedWithoutErrorBannerWhenHostRefuses(code: String) async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    host.refuse["steer"] = ControlError.remote(Refusal(code: code, text: "cannot steer"))
+
+    chat.draft = "change plan"
+    await chat.steer("change plan")
+    #expect(chat.queued == "change plan" && chat.draft == "" && chat.outgoing == nil && chat.refusal == nil && chat.refusedText == nil)
+    #expect(host.calls == ["send first", "steer change plan"])
+
+    // a second refused steer joins with the already-queued message
+    chat.draft = "also check lint"
+    await chat.steer("also check lint")
+    #expect(chat.queued == "change plan\n\nalso check lint" && chat.draft == "" && chat.refusal == nil)
+    #expect(host.calls.contains("interrupt") == false)
+}
+
+@MainActor @Test(arguments: ["session.notSteerable", "request.invalid"])
+func sendQueuedNowKeepsMessageQueuedWithoutErrorBannerWhenHostRefuses(code: String) async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    chat.draft = "instead"
+    await chat.submit(whileWorking: .queue)
+    host.refuse["steer"] = ControlError.remote(Refusal(code: code, text: "cannot steer"))
+
+    await chat.sendQueuedNow()
+    #expect(chat.queued == "instead" && chat.outgoing == nil && chat.refusal == nil && chat.refusedText == nil)
+    #expect(host.calls == ["send first", "steer instead"])
+}
+
+@MainActor @Test func canSendQueuedNowRejectsEmptyQueueCommandsOlderHostsAndPendingApprovals() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.rememberedCommands = [ChatCommand(id: "compact", name: "compact", description: "", kind: .command)]
+    chat.draft = "first"
+    await chat.submit()
+    #expect(chat.canSendQueuedNow == false)
+
+    // normal queued message on a steerable host
+    chat.draft = "focus on tests"
+    await chat.submit(whileWorking: .queue)
+    #expect(chat.canSendQueuedNow)
+
+    // older host that does not advertise steer
+    host.steers = false
+    #expect(chat.canSteerHost == false && chat.canSendQueuedNow == false)
+    await chat.sendQueuedNow()
+    #expect(chat.queued == "focus on tests" && host.calls == ["send first"])
+    host.steers = true
+    #expect(chat.canSendQueuedNow)
+
+    // queued /command cannot use Send now
+    chat.cancelQueued()
+    chat.draft = "/compact"
+    await chat.submit()
+    #expect(chat.queued == "/compact" && chat.canSendQueuedNow == false)
+    await chat.sendQueuedNow()
+    #expect(chat.queued == "/compact" && host.calls == ["send first"])
+
+    // pending approval disables Send now even for a plain message
+    chat.cancelQueued()
+    host.events = [asked]
+    host.pending = ["p"]
+    host.state = .waitingApproval
+    await chat.poll()
+    chat.queued = "wait a second"
+    #expect(chat.canSendQueuedNow == false)
+    await chat.sendQueuedNow()
+    #expect(chat.queued == "wait a second" && host.calls == ["send first"])
+}
+
+@MainActor @Test func conversationModelSteersAndFallsBackAgainstTheFixtureServer() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "a1000000-0000-4000-8000-000000000001"), folderExists: { _ in true })
+    await chat.poll()
+    #expect(host.heldOffers?.steers == true && chat.canSteerHost)
+
+    // start a running turn on the fixture session (`fixtureWorksOnSend: true`)
+    chat.draft = "start work"
+    await chat.submit()
+    #expect(chat.busy && server.sessionsRequests["send"] == 1 && server.sessionsSteers == 0)
+
+    // steer mid-turn: records the user event, stays busy, never calls interrupt
+    await chat.steer("focus on tests")
+    #expect(chat.busy && server.sessionsSteers == 1 && server.sessionsRequests["interrupt"] == nil && chat.refusal == nil)
+    #expect(chat.rows.contains { if case .user(_, let text) = $0 { text == "focus on tests" } else { false } })
+
+    // host refuses steer with session.notSteerable -> moves to queued with no error banner
+    server.setSteerRefusal("session.notSteerable")
+    await chat.steer("also check docs")
+    #expect(chat.queued == "also check docs" && chat.refusal == nil && server.sessionsRequests["interrupt"] == nil)
+
+    // Send now steers the queued message once steering is allowed again
+    server.setSteerRefusal(nil)
+    #expect(chat.canSendQueuedNow)
+    await chat.sendQueuedNow()
+    #expect(chat.queued == nil && chat.busy && server.sessionsRequests["interrupt"] == nil)
+    #expect(chat.rows.contains { if case .user(_, let text) = $0 { text == "also check docs" } else { false } })
+
+    // Send now keeps the queued message on request.invalid without showing an error banner
+    server.setSteerRefusal("request.invalid")
+    chat.queued = "one more check"
+    await chat.sendQueuedNow()
+    #expect(chat.queued == "one more check" && chat.refusal == nil && server.sessionsRequests["interrupt"] == nil)
+}
+
+@MainActor @Test func sessionsClientEncodesSteerOnTheWireAndConversationModelHandlesAnOlderHost() async throws {
+    let url = testPaths().fixtures.appendingPathComponent("chat-send-steer.json")
+    let golden = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])?["request"] as? [String: Any])
+    var sentRequests: [[String: Any]] = []
+    let server = TestServer { connection in
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
+        while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
+            let cmd = request["cmd"] as? String ?? ""
+            if cmd == "send" {
+                sentRequests.append(request)
+                if request["steer"] != nil {
+                    connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"invalid request\",\"code\":\"request.invalid\",\"params\":{}}\n")
+                } else {
+                    connection.send("{\"id\":\(id),\"ok\":true,\"data\":{}}\n")
+                }
+            } else if cmd == "offers" {
+                // older host omits `steer`
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"rev\":\"old\",\"agents\":[],\"accounts\":[]}}\n")
+            } else if cmd == "events" {
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":{\"id\":0,\"from\":0,\"text\":\"\"},\"approvals\":[],\"options\":[],\"session\":{\"state\":\"working\",\"turn\":true,\"agent\":\"claude\",\"live\":true,\"archived\":false}}}\n")
+            } else if cmd == "agents" {
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":[]}\n")
+            } else {
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":{}}\n")
+            }
+        }
+    }
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.path })
+    #expect(host.heldOffers == nil)
+
+    // wire encoding: normal send omits `steer`, steered send carries `steer: true` matching the golden fixture
+    try await host.send(session, "plain", command: nil, references: [], steer: false)
+    #expect(sentRequests.last?["steer"] == nil)
+
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: session), folderExists: { _ in true })
+    // before offers are read, steer tries the wire with `steer: true` and falls back to queued on `request.invalid`
+    await chat.steer(golden["text"] as? String ?? "Switch to tests first")
+    #expect(sentRequests.last?["cmd"] as? String == golden["cmd"] as? String)
+    #expect(sentRequests.last?["steer"] as? Bool == golden["steer"] as? Bool)
+    #expect(sentRequests.last?["text"] as? String == golden["text"] as? String)
+    #expect(chat.queued == (golden["text"] as? String ?? "Switch to tests first") && chat.refusal == nil)
+
+    // once poll reads offers from the older host, heldOffers.steers is false and Send now is disabled
+    await chat.poll()
+    #expect(host.heldOffers?.steers == false && chat.canSteerHost == false && chat.canSendQueuedNow == false)
+}
+
+@MainActor @Test func submitWithSteerSteersImmediatelyKeepsQueuedIntactAndQueuesCommandsAndOlderHosts() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.rememberedCommands = [ChatCommand(id: "compact", name: "compact", description: "", kind: .command)]
+    chat.draft = "first"
+    await chat.submit()
+
+    // hold a queued /command first (e.g. from an approval or queue mode)
+    chat.draft = "/compact"
+    await chat.submit(whileWorking: .steer)
+    #expect(chat.queued == "/compact" && chat.draft == "" && host.calls == ["send first"])
+
+    // submitting a plain message in steer mode steers immediately while the queued /command stays intact
+    let submits = chat.submits
+    chat.draft = "focus on tests"
+    await chat.submit(whileWorking: .steer)
+    #expect(chat.submits == submits + 1 && chat.draft == "" && chat.queued == "/compact" && chat.refusal == nil)
+    #expect(host.calls == ["send first", "steer focus on tests"])
+
+    // older host (canSteer == false) falls back to queueing on submit without calling steer
+    chat.cancelQueued()
+    host.steers = false
+    chat.draft = "wait for turn"
+    await chat.submit(whileWorking: .steer)
+    #expect(chat.queued == "wait for turn" && chat.draft == "" && host.calls == ["send first", "steer focus on tests"])
+
+    // host refusal on submit(.steer) moves the message into queued without an error banner
+    host.steers = true
+    chat.cancelQueued()
+    host.refuse["steer"] = ControlError.remote(Refusal(code: "session.notSteerable", text: "cannot steer"))
+    chat.draft = "refused steer"
+    await chat.submit(whileWorking: .steer)
+    #expect(chat.queued == "refused steer" && chat.draft == "" && chat.refusal == nil)
+    #expect(host.calls == ["send first", "steer focus on tests", "steer refused steer"])
+}
+
+@MainActor @Test func submitWithSteerAgainstFixtureServerSteersAndFallsBackCleanly() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "a1000000-0000-4000-8000-000000000001"), folderExists: { _ in true })
+    await chat.poll()
+
+    // start a running turn
+    chat.draft = "start work"
+    await chat.submit(whileWorking: .steer)
+    #expect(chat.busy && server.sessionsRequests["send"] == 1 && server.sessionsSteers == 0)
+
+    // submit with default (.steer) while a message is already queued -> steers immediately and leaves queued untouched
+    chat.queued = "after turn"
+    let submits = chat.submits
+    chat.draft = "focus on tests"
+    await chat.submit()
+    #expect(chat.submits == submits + 1 && chat.draft == "" && chat.queued == "after turn" && chat.busy && chat.refusal == nil)
+    #expect(server.sessionsSteers == 1 && server.sessionsRequests["interrupt"] == nil)
+    #expect(chat.rows.contains { if case .user(_, let text) = $0 { text == "focus on tests" } else { false } })
+
+    // submitDraft (iPhone) also steers by default
+    chat.draft = "from phone"
+    await chat.submitDraft()
+    #expect(chat.draft == "" && chat.queued == "after turn" && server.sessionsSteers == 2 && server.sessionsRequests["interrupt"] == nil)
+
+    // submit(.steer) falls back to queued on session.notSteerable and request.invalid without an error banner
+    chat.cancelQueued()
+    for code in ["session.notSteerable", "request.invalid"] {
+        server.setSteerRefusal(code)
+        chat.draft = "fallback \(code)"
+        await chat.submit(whileWorking: .steer)
+        #expect(chat.refusal == nil && chat.draft == "" && server.sessionsRequests["interrupt"] == nil)
+    }
+    #expect(chat.queued == "fallback session.notSteerable\n\nfallback request.invalid")
+}
+
+@MainActor @Test func aMessageWrittenWhileTheSessionIsPreparedWaitsInTheQueueAndSendNowIsNotOffered() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    chat.preparation = .running
+    chat.draft = "and this"
+    await chat.submit()
+    #expect(chat.queued == "and this" && chat.draft == "" && chat.refusal == nil && chat.canSendQueuedNow == false)
+    #expect(host.calls == ["send first"])
+    chat.preparation = nil
+    #expect(chat.canSendQueuedNow)
+}
+
+@MainActor @Test func tryAgainOnASteerThatFailedSteersAgainAndAQueuedOneIsHeldOnce() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    host.refuse["steer"] = ControlError.remote(Refusal(code: "session.deliveryFailed", text: "not delivered"))
+    chat.draft = "typed"
+    await chat.submit()
+    #expect(chat.draft == "typed" && chat.refusedText == "typed" && chat.refusal != nil)
+    await chat.retry()
+    #expect(chat.draft == "typed" && host.calls == ["send first", "steer typed", "steer typed"])
+    host.refuse = [:]
+    await chat.retry()
+    #expect(chat.draft == "" && chat.refusal == nil && host.calls.last == "steer typed")
+
+    host.refuse["steer"] = ControlError.remote(Refusal(code: "session.deliveryFailed", text: "not delivered"))
+    chat.queued = "held"
+    await chat.sendQueuedNow()
+    #expect(chat.queued == "held" && chat.refusedText == nil && chat.refusal != nil)
+    host.refuse = [:]
+    await chat.retry()
+    #expect(chat.queued == nil && chat.refusal == nil && host.calls.last == "steer held")
+}
+
+@MainActor @Test func aRefusedSteerIsNotLostWhenSomethingElseWasTypedAndACommandIsQueued() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.rememberedCommands = [ChatCommand(id: "compact", name: "compact", description: "", kind: .command)]
+    chat.draft = "first"
+    await chat.submit()
+    chat.queued = "/compact"
+    for code in ["session.notSteerable", "session.deliveryFailed"] {
+        host.refuse["steer"] = ControlError.remote(Refusal(code: code, text: "no"))
+        host.beforeSend = { @MainActor in chat.draft = "typed since" }
+        chat.draft = "the steer"
+        await chat.submit()
+        #expect(chat.draft == "the steer\ntyped since" && chat.queued == "/compact")
+    }
+}
+
+@MainActor @Test func aSendThatDidNotReachTheServerGivesTheWordsBackAboveWhatWasTypedSince() async {
+    let host = FakeChat()
+    let chat = model(host)
+    host.refuse["send"] = ControlError.closed
+    host.beforeSend = { @MainActor in chat.draft = "typed since" }
+    chat.draft = "important"
+    await chat.submit()
+    chat.giveBackUnsent()
+    #expect(chat.draft == "important\ntyped since" && chat.refusal == nil && chat.refusedText == nil)
+    // the app's own words are not put in the box
+    host.beforeSend = nil
+    chat.draft = ""
+    await chat.continueTurn()
+    chat.giveBackUnsent()
+    #expect(chat.draft == "" && chat.refusal == nil)
 }

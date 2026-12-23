@@ -4,7 +4,7 @@ extension SessionsClient {
     public func interrupt(_ id: String) async throws { try await interrupt(id, extra: "") }
 
     public func interruptTurn(_ id: String) async throws {
-        if await link.offers?.keepsBackground != false {
+        if link.offers?.keepsBackground != false {
             do { return try await interrupt(id, extra: ",\"keepBackground\":true") } catch ControlError.remote(let refusal) where refusal.has("request.invalid") {}
         }
         try await interrupt(id)

@@ -10024,13 +10024,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop the agent and send it now"
+            "value": "Steer the agent with it now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detener al agente y enviarlo ahora"
+            "value": "Redirigir al agente con este mensaje ahora"
           }
         }
       }
@@ -11804,6 +11804,23 @@
         }
       }
     },
+    "chatSettingsSteer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirigir"
+          }
+        }
+      }
+    },
     "chatSettingsSurfacesDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -11990,13 +12007,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A message you send waits for the turn to end, or stops it and goes now"
+            "value": "A message you send steers the running turn, waits for it to end, or stops it and goes now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El mensaje que envías espera a que termine el turno, o lo detiene y sale ya"
+            "value": "El mensaje que envías redirige el turno en curso, espera a que termine, o lo detiene y sale ya"
           }
         }
       }
@@ -12354,6 +12371,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha %1$@"
+          }
+        }
+      }
+    },
+    "chatSteer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirigir"
+          }
+        }
+      }
+    },
+    "chatSteerHelp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steer the agent (%1$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirigir al agente (%1$@)"
           }
         }
       }
@@ -47917,23 +47968,6 @@
         }
       }
     },
-    "phoneHostEnterToken": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter token…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingresar token…"
-          }
-        }
-      }
-    },
     "phoneHostHide": {
       "extractionState": "manual",
       "localizations": {
@@ -47947,23 +47981,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar de Sesiones"
-          }
-        }
-      }
-    },
-    "phoneHostHowToUpdate": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How to update"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo actualizar"
           }
         }
       }
@@ -48019,23 +48036,6 @@
         }
       }
     },
-    "phoneHostProblem %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@: %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@: %2$@"
-          }
-        }
-      }
-    },
     "phoneHostUsageWeek": {
       "extractionState": "manual",
       "localizations": {
@@ -48049,23 +48049,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uso, últimos 7 días"
-          }
-        }
-      }
-    },
-    "phoneHostViewServer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View host"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver servidor"
           }
         }
       }
@@ -48903,23 +48886,6 @@
         }
       }
     },
-    "phoneNewSessionNoServer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No host answers. Check that Tailscale is on and the host is running."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ningún servidor responde. Comprueba que Tailscale está activo y que el servidor está en marcha."
-          }
-        }
-      }
-    },
     "phoneNewSessionNotMoved": {
       "extractionState": "manual",
       "localizations": {
@@ -49395,6 +49361,339 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada pospuesto"
+          }
+        }
+      }
+    },
+    "phoneNoticeAppUpdate %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update this app for %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza esta app para %1$@"
+          }
+        }
+      }
+    },
+    "phoneNoticeBlocked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ blocked this iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ bloqueó este iPhone"
+          }
+        }
+      }
+    },
+    "phoneNoticeColdLine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to %1$@ once to read this session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conéctate una vez a %1$@ para leer esta sesión."
+          }
+        }
+      }
+    },
+    "phoneNoticeColdTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on this iPhone yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no está en este iPhone"
+          }
+        }
+      }
+    },
+    "phoneNoticeHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows what to do"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra qué hacer"
+          }
+        }
+      }
+    },
+    "phoneNoticeHostOffline %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ offline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sin conexión"
+          }
+        }
+      }
+    },
+    "phoneNoticeNeedsToken %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ needs a token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ pide un token"
+          }
+        }
+      }
+    },
+    "phoneNoticeNeedsUpdate %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ needs an update"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ necesita actualizarse"
+          }
+        }
+      }
+    },
+    "phoneNoticeOffline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión"
+          }
+        }
+      }
+    },
+    "phoneNoticeOfflineAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline. Try again when the host answers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión. Inténtalo cuando el servidor responda."
+          }
+        }
+      }
+    },
+    "phoneNoticeOfflineSince %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline · %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión · %1$@"
+          }
+        }
+      }
+    },
+    "phoneNoticeReachLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can read what's saved. Check that Tailscale is on and the computer is awake."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes leer lo guardado. Comprueba que Tailscale esté encendido y el equipo despierto."
+          }
+        }
+      }
+    },
+    "phoneNoticeReachTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se llega a %1$@"
+          }
+        }
+      }
+    },
+    "phoneNoticeReconnecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectando…"
+          }
+        }
+      }
+    },
+    "phoneNoticeSeveral %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg host needs attention"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hosts need attention"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg servidor necesita atención"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg servidores necesitan atención"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phoneNoticeTailscaleLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on to reach your hosts. You can read what's saved meanwhile."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciéndelo para llegar a tus servidores. Mientras, puedes leer lo guardado."
+          }
+        }
+      }
+    },
+    "phoneNoticeTailscaleOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale is off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale está apagado"
           }
         }
       }
@@ -50551,6 +50850,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "“Listo” y “Te necesita” se muestran siempre."
+          }
+        }
+      }
+    },
+    "phoneSettingsSteerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends your message into the running turn without stopping it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía tu mensaje al turno en curso sin detenerlo"
           }
         }
       }
@@ -100520,6 +100836,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "text.session.notSteerable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This turn cannot be steered right now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este turno no se puede redirigir ahora mismo"
           }
         }
       }

@@ -67,6 +67,7 @@ struct ProjectsScreen: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
         .smoothly(value: sections)
+        .connectionCapsuleAbove(servers)
         .projectsTitle(Copy.phoneProjectsTitle(), subtitle: subtitle(sections, hosts: hosts))
         .searchable(text: $picker.query, placement: .toolbar, prompt: Copy.projectsSearch())
         .searchMinimized()

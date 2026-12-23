@@ -282,6 +282,27 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.nameState == .problem("Every name that was tried (50) is already taken; type one instead") && model.canSend == false)
 }
 
+@MainActor @Test func aNameTheServerCouldNotCheckIsAskedAgainAndATakenOneStays() async {
+    let host = FakeChat()
+    host.taken["one"] = NameCheck(valid: true, free: false, reason: "taken")
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    await model.load()
+    await model.choose(folder: "/w/api")
+    await model.useWorktree(true)
+    host.refuse["checkName"] = ControlError.closed
+    model.worktreeName = "two"
+    await model.verifyName()
+    #expect(model.canSend == false)
+    host.refuse["checkName"] = nil
+    await model.checkNameAgain()
+    #expect(model.nameState == .free && model.worktreeName == "two")
+    model.worktreeName = "one"
+    await model.verifyName()
+    let asked = host.calls.count
+    await model.checkNameAgain()
+    #expect(host.calls.count == asked && model.worktreeName == "one")
+}
+
 @MainActor @Test func aNameTypedOverWhileItWasBeingCheckedDropsTheOlderAnswer() async {
     let host = FakeChat()
     host.taken["one"] = NameCheck(valid: true, free: false, reason: "taken")

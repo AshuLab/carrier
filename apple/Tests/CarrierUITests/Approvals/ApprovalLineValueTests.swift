@@ -6,7 +6,7 @@ import Testing
 @MainActor @Test func theMinimizedLineSaysTheCommandOrTheQuestionAndTheCount() throws {
     func value(_ fixture: String, behind: Int) throws -> String {
         let card = try #require(ApprovalCard.fixture(fixture))
-        return ApprovalCardView(card: card, behind: behind, draft: .constant(ApprovalAnswer()), answering: false, answer: { _, _, _ in }) { Text($0) }.lineValue
+        return ApprovalCardView(card: card, behind: behind, draft: .constant(ApprovalAnswer()), answering: false, takesCommandReturn: true, answer: { _, _, _ in }) { Text($0) }.lineValue
     }
     let permission = try #require(ApprovalCard.fixture("permission"))
     let command = try #require(permission.arg?.split(separator: "\n").first)

@@ -165,6 +165,21 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     }
 }
 
+@MainActor @Test func aCommandDoesNotWaitWithAnotherMessageAndStaysInTheBox() async {
+    for (held, next) in [("/compact", "also run the tests"), ("fix the bug", "/compact")] {
+        let host = FakeChat()
+        let chat = model(host)
+        chat.rememberedCommands = [ChatCommand(id: "compact", name: "compact", description: "", kind: .command)]
+        chat.draft = "first"
+        await chat.submit()
+        chat.draft = held
+        await chat.submit()
+        chat.draft = next
+        await chat.submit(whileWorking: .interrupt)
+        #expect(chat.queued == held && chat.draft == next && chat.refusal == .commandQueues && host.calls == ["send first"])
+    }
+}
+
 @MainActor @Test func twoQueuedMessagesTheHostRefusesComeBackToTheBoxTogether() async {
     let host = FakeChat()
     let chat = model(host)

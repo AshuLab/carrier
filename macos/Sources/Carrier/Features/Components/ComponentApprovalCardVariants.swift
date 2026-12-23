@@ -32,7 +32,7 @@ struct ComponentApprovalCardVariants: View {
 
         var body: some View {
             if let card {
-                ApprovalCardView(card: card, behind: behind, draft: $draft, answering: answering, answer: { _, _, _ in
+                ApprovalCardView(card: card, behind: behind, draft: $draft, answering: answering, takesCommandReturn: true, answer: { _, _, _ in
                     draft = ApprovalAnswer()
                     draft.show()
                 }) {

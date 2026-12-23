@@ -96124,6 +96124,23 @@
         }
       }
     },
+    "text.app.session.commandQueues": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A command cannot wait with another message; send or remove the queued one first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un comando no puede esperar junto a otro mensaje; envía o quita antes el que está en cola"
+          }
+        }
+      }
+    },
     "text.app.session.folderGone": {
       "extractionState": "manual",
       "localizations": {

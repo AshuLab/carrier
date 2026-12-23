@@ -40,7 +40,7 @@ What a row costs to show is kept low in four ways: the estimates are kept by row
 `FeedMeter` records, in fixture mode only, the time to show the end of a session and the frames of a scripted scroll (a display link), to the log (`FEED ...`) and to `feed-meter.txt` in the app's temporary folder.
 `ChatFooter` is everything under the feed: the waiting runs, and `ChatComposer` or, for an archived session, its notice with Resume.
 The other notices (folder gone, asleep, a failed read, a refused option, a refusal with Try again) float in the dock as [`DockNotice`](../components/dock-notice.md), above which is the held message and under which is the waiting approval.
-The held message (one written while a turn is open) floats over the end of the feed in the dock (`ChatDock`) as a [`QueuedMessageBar`](../components/queued-message-bar.md): the message in one line, Send now, edit and remove; `ConversationModel` sends it when the turn ends.
+The held message (one written while a turn is open) floats over the end of the feed in the dock (`ChatDock`) as a [`QueuedMessageBar`](../components/queued-message-bar.md): the message in up to two lines, Send now, edit and remove; `ConversationModel` sends it when the turn ends.
 Send now stops the turn so the message goes out at once.
 Up on an empty box, with a hardware keyboard, puts the held message back in the box.
 The dock's height is room at the end of the feed (`FeedController.room`): queuing moves no message in view, and a session that opens with a message already held opens at its end above the bar.

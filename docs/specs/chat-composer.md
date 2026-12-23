@@ -106,7 +106,7 @@ Every story that draws something is also done only when it works in light and da
 - On the iPhone: the `/` and `@` list, the quote line and a native text field that draws code blocks and pasted text (later, on this base).
 - Files in `@` (later).
 - Answering an approval with written text.
-- Changing how the queued message is held or delivered.
+- Changing how the queued message is held or delivered, except that a second one goes under the first instead of replacing it, and one whose folder was deleted comes back to the box.
 
 ## Open questions
 

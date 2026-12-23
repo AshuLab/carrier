@@ -1,20 +1,29 @@
 import Foundation
 
-// What the two chips of the phone's message box say (docs/research/ios-app-design, "3. New session"): where the session works and what runs it, as short as the box has room for. The rules are the draft's own
-// (`worktree`, `startPoint`, `picked`, `shownOptions`); this only words them.
+// What the phone's empty chat and its message box say (docs/ios/new-session.md): where the session works (the card's rows) and what runs it (the box's chip, as short as it has room for). The rules are the draft's own
+// (`worktree`, `startPoint`, `picked`, `shownOptions`, `sendSteps`); this only words them.
 
-/// The branch chip: "Worktree · main" when the session gets a worktree cut from `main`, else the branch the folder is on (or will be switched to).
-public struct BranchChip: Equatable, Sendable {
-    public let title: String
+/// Where the session works, as the empty chat's card says it: in a new worktree with the branch that will be made, or in the folder itself.
+public struct Workplace: Equatable, Sendable {
     public let worktree: Bool
+    /// The branch the worktree makes, `carrier/…` while the host has not suggested a name; nil in the folder itself.
+    public let newBranch: String?
+    /// The branch the worktree starts from, or the one the folder is on (or will be switched to).
+    public let from: String
 }
 
 extension NewSessionModel {
-    /// The branch chip; nil while the host has not said what the folder is, and for a folder that offers no branch to choose (not a git repository, a bare one, a new project): the sentence says that in words.
-    public var branchChip: BranchChip? {
+    /// The card's rows of the folder; nil while the host has not said what the folder is, and for a folder that offers no branch to choose (not a git repository, a bare one, a new project).
+    public var workplace: Workplace? {
         guard let workspace, workspace.offersWorktree else { return nil }
-        if worktree { return BranchChip(title: Copy.phoneNewSessionChipWorktree(branch: startPoint?.ref ?? "…", bundle: bundle, locale: locale), worktree: true) }
-        return BranchChip(title: picked ?? workspace.branch ?? Copy.newSessionDetachedHead(bundle: bundle, locale: locale), worktree: false)
+        guard worktree else { return Workplace(worktree: false, newBranch: nil, from: picked ?? workspace.branch ?? Copy.newSessionDetachedHead(bundle: bundle, locale: locale)) }
+        return Workplace(worktree: true, newBranch: worktreeBranchPrefix + (worktreeName.isEmpty ? "…" : worktreeName), from: startPoint?.ref ?? "…")
+    }
+
+    /// The uncommitted files of the folder, which a new worktree does not have; nil in the folder itself (`warning` says it there) and with none.
+    public var leftBehindNote: String? {
+        guard worktree, let workspace, workspace.dirty > 0 else { return nil }
+        return Copy.phoneNewSessionUncommittedStay(count: workspace.dirty, bundle: bundle, locale: locale)
     }
 
     /// The agent chip's words, the Mac's pill: the model (the agent's own name until it lists one), then the reasoning, then the access when it is freer than the careful value.

@@ -19,7 +19,8 @@ public struct DraftAttachmentRecord: Codable, Equatable, Hashable, Sendable {
     }
 
     public var attachedFile: AttachedFile {
-        var file = AttachedFile(path: path, kind: .other, size: Int64(size), id: id)
+        // a size of 0 is one that was never known (a file named by a cancelled preparation)
+        var file = AttachedFile(path: path, kind: attachmentKind(ofExtension: (path as NSString).pathExtension), size: size > 0 ? Int64(size) : nil, id: id)
         file.copy = HostCopy(id: id, at: Date())
         file.onHost = true
         return file

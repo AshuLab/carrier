@@ -14,7 +14,7 @@ Read the doc of the area before you change it, and update it in the same change.
 - [The chat](../docs/ios/chat.md): the screen, the footer, the approvals, the feed (its layout, its measuring, its fixtures), a step's whole output and the background work (the bar's capsule, its pages, a subagent's view).
 - [Remote Hosts, onboarding and the lock](../docs/ios/servers.md): the tab bar and its four tabs, adding a host, the Remote Hosts tab and a host's pages, Face ID.
 - [Sessions](../docs/ios/sessions.md): the Sessions tab, its groups, rows, search, filter and menu, Snoozed and Archive.
-- [New session](../docs/ios/new-session.md): the project picker, the write screen and the branch screen.
+- [New session](../docs/ios/new-session.md): the project picker's sheet, the empty chat, the branch sheet and the ways in.
 - [Fixture mode](../docs/ios/fixture-mode.md): `--fixture` and the arguments that open a screen or a state with no tapping; the chat's own are in the chat's doc.
 - [TestFlight](../docs/ios/testflight.md): what a build needs and how it is made.
 
@@ -22,6 +22,7 @@ Read the doc of the area before you change it, and update it in the same change.
 
 `CarrierUITests/OnboardingTests.swift` walks the first run: every screen and state, the main button 50 pt high and at the same height, and the splash only at a cold launch ([Onboarding](../docs/ios/servers.md#onboarding)).
 `CarrierUITests/BackgroundTests.swift` taps the background work (the capsule, its pages, Stop all and Clear, a subagent and Back to chat, a process's Stop, a run that needs you).
+`CarrierUITests/NewSessionMenuTests.swift` taps a new session: the sheet, its server selector and `+`, the empty chat, its card and the branch sheet, sending, the title's repick, the draft and the ways in.
 `CarrierUITests/ProjectsTests.swift` taps the Projects tab: its groups, a project's page and back, New session, the project's sessions, the filter.
 `CarrierUITests/SettingsTests.swift` taps the Settings tab: each page's rows and none of the Mac's alone, a choice that opens its own screen, the screen of the themes, Reset asking first, and a search that opens its row.
 `CarrierUITests/RemoteHostsTests.swift` taps the Remote Hosts tab: the groups of the list, a host's page, a host that does not answer, Edit host and Network.

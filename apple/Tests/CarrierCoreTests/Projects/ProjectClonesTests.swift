@@ -351,6 +351,18 @@ private func temporaryFolder() throws -> String {
     // a folder the host lists, whatever its case
     #expect(await model.checkNewProjectName("mine", into: "/Users/x/proj") == .taken)
     #expect(await model.checkNewProjectName("free", into: "/Users/x/proj") == .free)
+    // as the form has it typed: a name that cannot be used asks nothing, a usable one is being checked and then has its answer
+    var said: [NewProjectNameCheck] = []
+    await model.checkTypedProjectName("no spaces", into: "/Users/x/proj", pause: .zero) { said.append($0) }
+    await model.checkTypedProjectName("mine", into: "/Users/x/proj", pause: .zero) { said.append($0) }
+    #expect(said == [.idle, .checking, .taken])
+    // typed over before the pause ends: the old name's answer is never said
+    said = []
+    let old = Task { await model.checkTypedProjectName("mine", into: "/Users/x/proj", pause: .seconds(60)) { said.append($0) } }
+    while said.isEmpty { await Task.yield() }
+    old.cancel()
+    await old.value
+    #expect(said == [.checking])
     // a parent the host does not have yet is free, and a listing it cannot give is unknown (the host refuses a taken name itself)
     #expect(await model.checkNewProjectName("free", into: "/Users/x/none") == .free)
     host.listFailure = ControlError.timeout

@@ -1,7 +1,7 @@
 # Sessions on the iPhone
 
 `Carrier/Sessions/`: `SessionsScreen` is the content of the Sessions tab: the navigation stack and a native `List` of `CarrierCore`'s `SessionsList`, which the shell creates and hands in (`SessionsScreen(servers:list:)`), since the Projects tab and the tab's badge (`needsYouCount`) read it too.
-What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)` and `newSession()`.
+What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)`, `newSession(only)` and `startSession(start)` ([New session](new-session.md)).
 A host with Show in Sessions off in Edit host (`ServerRecord.hidden`) is left out of that list.
 The list is the Mac's (`sessionGroups` over the rows the filter keeps, `SessionsList.groups`): Pinned first (a pinned session is only there, with its own state pill), then the groups of the sort, empty ones left out, each newest first, each header the title and the count.
 By state, which is where the phone starts, they are the Mac's `SessionStatus.allCases` order: Needs you, Unread, Idle, Asleep and Working last; the others are By workspace (Scratch first), By age (Today, Yesterday, Last 7 days, Older) and, with two or more servers, By server (`SessionsList.sort`, `sorts`, `setSort`; the choice is kept on the device).

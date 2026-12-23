@@ -29,7 +29,7 @@ private final class Readers: @unchecked Sendable {
     }
 }
 
-@MainActor private final class Rig {
+@MainActor final class PhoneRig {
     let fixtureHosts: FixtureHosts
     let hosts: HostConnections
     let picker: NewSessionPicker
@@ -45,7 +45,6 @@ private final class Readers: @unchecked Sendable {
     }
 
     func stop() {
-        picker.stop()
         hosts.stop()
         fixtureHosts.stop()
         try? FileManager.default.removeItem(atPath: scratch)
@@ -57,7 +56,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func theProjectsOfEveryServerThatAnswersAreListedByServerAndThoseThatDoNotAreNotPickable() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -79,7 +78,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aDraftStartsOnTheServerOfItsProjectWithTheBranchAndTheAgentTheMacDecidesAndSendingMakesTheSessionThereAndTheListSeesIt() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -88,12 +87,14 @@ private final class Readers: @unchecked Sendable {
     await draft.load()
     await draft.loadOptions()
     #expect(draft.hostId == carrier.host && draft.folder == "/Users/dev/carrier" && draft.agent == "claude")
-    // the folder is a repository on main with uncommitted files: the base folder, the chip says its branch, and the agent chip its model and reasoning
-    #expect(draft.worktree == false && draft.branchChip == BranchChip(title: "main", worktree: false) && draft.warning != nil)
+    // the folder is a repository on main with uncommitted files: the base folder, the card says its branch, and the agent chip its model and reasoning
+    #expect(draft.worktree == false && draft.workplace == Workplace(worktree: false, newBranch: nil, from: "main") && draft.warning != nil && draft.leftBehindNote == nil)
     #expect(draft.agentChip == ["Opus 5.5", "High"])
     // a worktree from the branch asked for, and a model with its own reasoning levels
     await draft.useWorktree(true)
-    #expect(draft.branchChip?.title == "Worktree · origin/main")
+    #expect(draft.workplace == Workplace(worktree: true, newBranch: "carrier/" + draft.worktreeName, from: "origin/main") && draft.worktreeName.isEmpty == false)
+    // the folder's uncommitted files are not in a new worktree, which the card's warnings say
+    #expect(draft.warning == nil && draft.leftBehindNote == "3 uncommitted files stay in your folder, not in the worktree.")
     draft.choose(option: "model", value: "haiku")
     #expect(draft.agentChip == ["Haiku 5.5"])
     // nothing exists on the server until the message is sent
@@ -112,7 +113,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aServerThatRefusesTheSessionIsSaidInItsWordsAndTheDraftKeepsTheMessage() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -127,7 +128,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aMessageKeptByThePickerStartsTheNextDraftOnceAndWhateverTheyLeftEmptyKeepsNothing() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -151,7 +152,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aScratchDraftHasNoProjectAndStartsOnTheServerOfTheLatestProjectWhenItHasScratchSessionsElseOnOneThatDoes() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.allSatisfy { $0.offers != nil } })
@@ -165,11 +166,11 @@ private final class Readers: @unchecked Sendable {
     #expect(rig.picker.scratchDraft(on: work) == nil)
     let draft = try #require(rig.picker.scratchDraft(on: studio))
     await draft.load()
-    #expect(draft.hostId == studio && draft.inScratch && draft.folder == nil && draft.hasWorkspace && draft.branchChip == nil)
+    #expect(draft.hostId == studio && draft.inScratch && draft.folder == nil && draft.hasWorkspace && draft.workplace == nil)
 }
 
-@MainActor @Test func aPickerThatSharesAnotherOpensWithItsProjectsAlreadyReadAndClosingItLeavesThemFollowed() async throws {
-    let rig = try Rig()
+@MainActor @Test func aPickerThatSharesAnotherOpensWithItsProjectsAlreadyRead() async throws {
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -178,12 +179,11 @@ private final class Readers: @unchecked Sendable {
     let carrier = try rig.project("carrier", on: "Mac Studio")
     let model = try #require(sheet.projectsModel(for: carrier.host))
     #expect(model === rig.picker.projectsModel(for: carrier.host))
-    sheet.stop()
     #expect(model.isListening)
 }
 
 @MainActor @Test func aProjectsPageIsReadFromTheModelThePickerHoldsAndCheckAgainMeasuresIt() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -205,4 +205,16 @@ private final class Readers: @unchecked Sendable {
     await refs.checkAgain(nil)
     let after = try #require(model.disk[hostFolder(carrier.row.path, home: model.home)]?.measuredAt)
     #expect(after > before && refs.checkFailed == false)
+}
+
+// a draft says its server by name ("Mac Studio is not answering"), from the start and not only once it has moved
+@MainActor @Test func aDraftNamesItsServerTheWayThePersonKnowsIt() async throws {
+    let rig = try PhoneRig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let draft = try #require(rig.picker.draft(for: try rig.project("carrier", on: "Mac Studio")))
+    #expect(draft.draftHost.name == "Mac Studio")
+    let other = try #require(rig.picker.draft(for: try rig.project("billing", on: "Work Mac")))
+    #expect(other.draftHost.name == "Work Mac")
 }

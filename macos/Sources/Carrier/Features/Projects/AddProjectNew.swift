@@ -59,16 +59,7 @@ extension AddProjectSheet {
 
     /// Asks the host whether `<parent>/local/<name>` is taken: the name is `checking` at once, and the answer of a name that was typed over since is dropped.
     private func checkName() async {
-        let name = form.name
-        guard name.isEmpty == false, projectNameProblem(name) == nil else {
-            nameCheck = .idle
-            return
-        }
-        nameCheck = .checking
-        try? await Task.sleep(for: .milliseconds(300))
-        guard Task.isCancelled == false else { return }
-        let found = await model.checkNewProjectName(name, into: form.parent)
-        if Task.isCancelled == false { nameCheck = found }
+        await model.checkTypedProjectName(form.name, into: form.parent) { nameCheck = $0 }
     }
 
     func createProject() {

@@ -35,6 +35,7 @@ extension NewSessionModel {
 
     /// The person picks another host for this draft (the sheet's host select): it is where this session starts, and the workspace, agents and options start over for it.
     public func choose(host id: String) {
+        refusal = nil
         hostPicked = true
         noHostAnswers = false
         switchHost(to: id)
@@ -42,15 +43,24 @@ extension NewSessionModel {
 
     /// The person picks a project that is on another host: that host is where the draft starts, and the project is chosen there once the draft has loaded for it.
     public func choose(host id: String, folder path: String) {
+        let allowed = canMove(to: id)
         choose(host: id)
+        guard allowed else { return }
         startFolder = path
         startBranchName = nil
         startFolderHost = id
     }
 
+    /// Whether the draft can go to the host `id`: a file with no original here (a saved draft's) is only on the host it is on, and stays with the draft there.
+    public func canMove(to id: String) -> Bool { id == hostId || files.allSatisfy { $0.source != nil || $0.copy == nil } }
+
+    /// Says why the draft stays on its host.
+    func refuseMove() { refusal = .filesHeld(draftHost.name) }
+
     /// Makes `id` the draft's host, with everything that was read from the other dropped; the draft starting on `id` already, or a host the app does not hold, changes nothing.
     private func switchHost(to id: String) {
         guard id != hostId, let next = hosts?.resolve(id) else { return }
+        guard canMove(to: id) else { return refuseMove() }
         let previous = host
         draftHost = next
         reset(folder: nil)

@@ -16,12 +16,6 @@ import Observation
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
     /// Keeps the session cache with the servers and their lists (ADR 0094); none when the app has no cache folder (`SessionCache.appRoot`).
     let cacheKeeper = SessionCacheKeeper.app
-    /// The first message of each session the new session sheet made, until the chat of that session takes it (`takeFirstMessage`): the host records it as the preparation ends, and the chat shows it meanwhile, as the Mac's does.
-    @ObservationIgnored private var firstMessages: [SessionKey: String] = [:]
-
-    func keepFirstMessage(_ text: String?, of key: SessionKey) { firstMessages[key] = text }
-
-    func takeFirstMessage(of key: SessionKey) -> String? { firstMessages.removeValue(forKey: key) }
 
     /// Fixture mode's `--fixture-chat-down`.
     func stopFixtureHosts() { fixtureHosts?.stopAll() }
@@ -94,7 +88,7 @@ struct FixtureScript {
     private(set) var openName: String?
     /// `--fixture-tab <sessions|projects|servers|settings>` opens the app on that tab (`--fixture-open` opens the Remote Hosts tab).
     private(set) var tab: PhoneTab?
-    /// `--fixture-new <picker|write|branch|agent>` opens New session on that screen over the list, `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,
+    /// `--fixture-new <picker|folder|new-project|write|branch|agent>` opens New session on that screen over the list (`folder` and `new-project` on the first server), `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,
     /// `--fixture-worktree` asks for a worktree and `--fixture-send` sends it, with no tapping.
     private(set) var newSession: String?
     private(set) var project: String?

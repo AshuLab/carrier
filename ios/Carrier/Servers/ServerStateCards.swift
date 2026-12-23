@@ -14,7 +14,7 @@ struct VersionNeededCard: View {
     let info: ServerInfo?
 
     var body: some View {
-        EmptyStateView(icon: .download, title: title, line: line, size: .compact, tint: .orange)
+        EmptyStateView(icon: .download, title: title, line: line, tint: .orange)
             .footer {
                 if match == .carrierOlder {
                     VStack(alignment: .leading, spacing: Tokens.Space.s6) {
@@ -45,7 +45,7 @@ struct TokenCard: View {
     @State private var tries = 0
 
     var body: some View {
-        EmptyStateView(icon: .lock, title: Copy.phoneServerTokenTitle(name: record.name), line: said ?? Copy.phoneTokenDetail(), size: .compact)
+        EmptyStateView(icon: .lock, title: Copy.phoneServerTokenTitle(name: record.name), line: said ?? Copy.phoneTokenDetail())
             .footer {
                 VStack(spacing: Tokens.Space.s12) {
                     HStack(spacing: Tokens.Space.s8) {

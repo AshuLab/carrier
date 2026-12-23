@@ -30,7 +30,9 @@ final class HostAddress: Sendable {
     /// The registry's record of the host as it is now; a rename or a new icon changes it in place.
     public private(set) var choice: ServerChoice
     /// What the host answered; `reading` until it has.
-    public private(set) var reach = HostReach.reading
+    public private(set) var reach = HostReach.reading { didSet { noteReach() } }
+    /// When it stopped answering or first failed to, for the iPhone's status capsule; nil while it answers.
+    public private(set) var downSince: Date?
     /// When the host stopped answering, having answered before in this run (to the second read that missed): what "Not answering · 2 m ago" counts from. Nil while it has not answered yet, and it is not touched while the host answers.
     public private(set) var answeredAt: Date?
     /// The sessions as of the last read, with `stale` set when the host did not answer that time; nil until the first read.
@@ -92,6 +94,16 @@ final class HostAddress: Sendable {
 
     /// The key of a session of this host (docs/adr/server/0077).
     public func key(for sessionId: String) -> SessionKey { SessionKey(host: id, id: sessionId) }
+
+    private func noteReach() {
+        let next = CarrierCore.downSince(downSince, reach: reach, now: Date())
+        if downSince != next { downSince = next }
+    }
+
+    /// Back from the background: a server that was down may answer now, so its time starts over. What needs the person stays.
+    func forgetSilence() {
+        if ServerStanding(of: self).needsPerson == false { downSince = nil }
+    }
 
     public var isLocal: Bool { choice.isLocal }
     public var name: String { choice.displayName() }
@@ -230,6 +242,7 @@ final class HostAddress: Sendable {
         serverId = nil
         computerName = nil
         answeredAt = nil
+        downSince = nil
         offers = nil
         offersReadAt = nil
         usage.forget()

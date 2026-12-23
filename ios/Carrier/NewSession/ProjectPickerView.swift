@@ -34,11 +34,6 @@ struct ProjectPickerView: View {
         let nothingFound = words.isEmpty == false && groups.isEmpty && asked.contains(where: \.unmatched) && asked.allSatisfy { $0.unmatched || $0.answers == false }
         let mixed = picker.narrowed == nil && picker.hosts.count > 1
         ThemedList {
-            if sections.isEmpty == false, sections.allSatisfy({ $0.answers == false }) {
-                Section {
-                    Label(Copy.phoneNewSessionNoServer(), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention))
-                }
-            }
             if groups.isEmpty == false {
                 Section {
                     ForEach(groups) { group in

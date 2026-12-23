@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The empty states of the iPhone app are larger, with a full-width button.
+- The iPhone app tells a connection problem in one capsule at the top of the screen instead of rows, cards and alerts: it waits a few seconds, says "Reconnecting…" and then "Offline", turns orange when you have to act, and a tap shows what to do.
+  While a host does not answer, sending, answering permissions and stopping are off and what you wrote stays in the box.
 - Settings › Chat › "While the agent works" starts on Steer instead of Queue; a choice you already made is kept.
 - Send now on a queued message steers the running turn instead of stopping it.
 - New session on the iPhone: the sheet is one list of projects by last use, a project that is on several servers on one row with a chip per server, with a server selector and, beside the search, a `+` for Scratch, Open folder and New project.

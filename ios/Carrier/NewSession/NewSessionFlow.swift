@@ -26,6 +26,7 @@ enum PickerRoute: Hashable {
 /// a new project). What is picked goes to `picked`, and whoever presented the sheet closes it and shows the chat (`RootShell` pushes a new one, `ChatScreen` moves the one it shows).
 /// From a server's page the picker offers that server alone.
 struct NewSessionFlow: View {
+    let servers: PhoneServers
     let picker: NewSessionPicker
     /// The color the person gave each server, by id.
     let colors: [String: HostColor]
@@ -54,6 +55,7 @@ struct NewSessionFlow: View {
                 picker: picker, colors: colors, current: current, expanded: Binding(get: { detent == .large }, set: { if $0 { detent = .large } }), pick: picked, open: open,
                 close: { dismiss() }
             )
+            .connectionCapsuleAbove(servers, only: picker.hosts.count == 1 ? picker.hosts.first?.id : nil)
             .navigationDestination(for: PickerRoute.self) { screen($0) }
         }
         .presentationDetents([Self.part, .large], selection: $detent)

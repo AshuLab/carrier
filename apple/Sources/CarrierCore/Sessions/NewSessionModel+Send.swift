@@ -45,6 +45,9 @@ extension NewSessionModel {
         return await open(files.isEmpty ? written : messageWithAttachments(written, files: files).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
+    /// The words over the box go: a connection failure is said by the toast and the capsule.
+    public func clearRefusal() { refusal = nil }
+
     private func open(_ written: String) async -> String? {
         guard let place = planWorkspace, let agent else { return nil }
         let message = replyMessage(quote: quote, text: written, among: agentCommands)

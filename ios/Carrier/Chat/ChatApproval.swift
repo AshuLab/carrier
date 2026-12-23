@@ -9,6 +9,8 @@ extension EnvironmentValues {
 
 struct ChatApproval: View {
     @Bindable var model: ConversationModel
+    /// The server does not answer: it cannot be answered.
+    let offline: Bool
     @State private var natural: CGFloat = 0
     @Environment(\.chatHeight) private var chatHeight
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -20,7 +22,7 @@ struct ChatApproval: View {
         if let card = approvals.first {
             ScrollView {
                 ApprovalCardView(
-                    card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
+                    card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId), offline: offline,
                     takesCommandReturn: model.boxIsEmpty,
                     answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
                 ) { ApprovalArgumentView(text: $0) }

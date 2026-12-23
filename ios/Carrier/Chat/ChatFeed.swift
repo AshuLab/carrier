@@ -7,6 +7,7 @@ import SwiftUI
 struct ChatFeed: View {
     let model: ConversationModel
     let dock: ChatDock
+    let connection: HostConnection?
     let host: String
     let script: FixtureScript?
     let retry: () -> Void
@@ -26,6 +27,7 @@ struct ChatFeed: View {
     @State private var card: WorkCardRoute?
     @Environment(\.openSession) private var openSession
     @Environment(\.openStep) private var openStep
+    @Environment(\.openURL) private var openURL
     @AppStorage(Preference.chatShowReasoning) private var showsReasoning
     @AppStorage(Preference.chatLineSpacing) private var lineSpacing
     @AppStorage(Preference.chatMessageSpacing) private var messageSpacing
@@ -47,8 +49,22 @@ struct ChatFeed: View {
                 .ignoresSafeArea(.container, edges: .vertical)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
                     .accessibilityElement(children: .contain)
+            } else if model.unreachable, let connection {
+                // nothing kept of the session and the server does not answer, until a read works and the feed takes its place
+                // what only the person can fix is the capsule's to say
+                if ServerStanding(of: connection).needsPerson == false {
+                    // it scrolls: on its side or with large text it does not fit
+                    ScrollView {
+                        EmptyStateView(
+                            icon: .cloudOff, title: Copy.phoneNoticeColdTitle(), line: Copy.phoneNoticeColdLine(name: connection.name),
+                            action: (Copy.phoneTryAgain(), { Task { await connection.check() } }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }),
+                            actionIcon: .refresh, actionStyle: .glass)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(.center, for: .alignment)
+                }
             } else if let failure = model.failure {
-                // nothing kept of the session and the server does not answer: what happened, until a read works and the feed takes its place (a deleted session says so in the footer)
+                // nothing kept of the session and the read was refused (a deleted session says so in the footer)
                 if model.gone == false {
                     AlertView(.warning, title: Copy.chatProblemReadFailed(), line: failure).padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s16).frame(maxHeight: .infinity, alignment: .top)
                 }

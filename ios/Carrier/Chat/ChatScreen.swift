@@ -20,6 +20,8 @@ struct ChatScreen: View {
     /// The picker's sheet, over a new session's screen.
     @State private var picking = false
     @State private var choosingAgent = false
+    /// Sends and answers that the server did not take, for the toast.
+    @State private var missed = 0
     /// The branch sheet, over a new session's screen.
     @State private var choosingBranch = false
     /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
@@ -62,6 +64,23 @@ struct ChatScreen: View {
         }
     }
 
+    /// The server of the screen: the session's, or the draft's.
+    private var host: String? { key?.host ?? chat?.hostId }
+    private var connection: HostConnection? { host.flatMap { servers.connections.connection(for: $0) } }
+    private var offline: Bool { connection?.downSince != nil }
+
+    /// Nothing of the session is kept and its server does not answer: the feed says so in place of the capsule.
+    private func cold(_ model: ConversationModel?) -> Bool {
+        guard let model, model.loaded == false, model.firstMessage == nil, model.unreachable else { return false }
+        return connection.map { ServerStanding(of: $0).needsPerson } != true
+    }
+
+    /// The screen shows what was kept and is reading what happened since.
+    private func catchingUp(_ model: ConversationModel?) -> String? {
+        guard let model, model.loaded, model.answered == false, model.gone == false else { return nil }
+        return model.failure == nil || model.unreachable ? Copy.phoneChatCatchingUp() : nil
+    }
+
     private static func makeModel(key: SessionKey, servers: PhoneServers) -> ConversationModel {
         // fixture mode keeps nothing: no preferences and, unless `CARRIER_SESSION_CACHE` names a folder, no cache
         let model = ConversationModel(hosts: { servers.connections.client(for: $0) }, key: key, memory: servers.fixtureMode ? .none : .userDefaults, offers: .shared, cacheRoot: SessionCache.appRoot)
@@ -76,9 +95,23 @@ struct ChatScreen: View {
             .smoothly(0.35, value: key)
             .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
+            // under the foot's inset, so the toast stands over the box and not on it
+            .offlineToast(missed + list.missed)
             .safeAreaInset(edge: .bottom, spacing: 0) { foot(model) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
-            .overlay(alignment: .top) { if let model { CatchingUp(model: model) } }
+            .connectionCapsuleAbove(servers, only: host, otherwise: catchingUp(model), hidden: model == nil || cold(model))
+            .onChange(of: model?.refusal) {
+                // the server did not take it: the words stay in the box, and no banner blames the agent
+                guard let model, model.refusal?.isConnection == true else { return }
+                model.giveBackUnsent()
+                missed += 1
+            }
+            .onChange(of: model?.optionRefusal) { if model?.dropUnreachedOption() == true { missed += 1 } }
+            .onChange(of: chat?.draft?.refusal) { _, refusal in
+                guard refusal?.isConnection == true else { return }
+                chat?.draft?.clearRefusal()
+                missed += 1
+            }
             .modifier(ChatHeader(key: key, chat: chat, servers: servers, list: list, model: model, repick: { picking = true }))
             .themedWindowBackground()
             .navigationBarTitleDisplayMode(.inline)
@@ -95,12 +128,15 @@ struct ChatScreen: View {
 
     @ViewBuilder private func content(_ model: ConversationModel?) -> some View {
         if let model {
-            let dock = ChatDock(model: model, list: list, awaited: awaited, offers: servers.connections.connection(for: model.key.host)?.offers)
-            ChatFeed(model: model, dock: dock, host: model.key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: { cancelPreparation(model) })
+            let dock = ChatDock(model: model, list: list, awaited: awaited, offers: connection?.offers, offline: offline)
+            ChatFeed(model: model, dock: dock, connection: connection, host: model.key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: { cancelPreparation(model) })
                 // a new session's: from just over the box, not from under the keyboard
                 .moving(.offset(y: max(0, paneHeight - Tokens.Space.s40 * 2)).combined(with: .opacity))
         } else if let chat, let draft = chat.draft {
-            EmptyChat(chat: chat, model: draft, colors: servers.hostColors, openBranch: { choosingBranch = true }).moving(.opacity)
+            EmptyChat(chat: chat, model: draft, colors: servers.hostColors, openBranch: { choosingBranch = true })
+                // room of its own: the project's name would be under it
+                .connectionCapsuleAbove(servers, only: host)
+                .moving(.opacity)
         } else {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -110,8 +146,7 @@ struct ChatScreen: View {
     private var awaited: Bool { chat != nil && listed == false }
 
     private func foot(_ model: ConversationModel?) -> some View {
-        let host = key?.host ?? chat?.draft?.hostId
-        return ChatFooter(model: model, chat: chat, awaited: awaited, list: list, connection: host.flatMap { servers.connections.connection(for: $0) }, choosingAgent: $choosingAgent,
+        ChatFooter(model: model, chat: chat, awaited: awaited, list: list, connection: connection, choosingAgent: $choosingAgent,
             autofocus: (chat != nil && key == nil) || (servers.fixtureMode && servers.script.chatFocus), backToList: { dismiss() })
             // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
             .background(alignment: .bottom) {
@@ -122,7 +157,7 @@ struct ChatScreen: View {
 
     @ViewBuilder private var picker: some View {
         if let chat {
-            NewSessionFlow(picker: chat.picker, colors: servers.hostColors, current: chat.project?.id) { choice in
+            NewSessionFlow(servers: servers, picker: chat.picker, colors: servers.hostColors, current: chat.project?.id) { choice in
                 chat.choose(choice)
                 picking = false
             }
@@ -283,24 +318,5 @@ struct ChatScreen: View {
         guard task != .invalid else { return }
         UIApplication.shared.endBackgroundTask(task)
         task = .invalid
-    }
-}
-
-/// The glass pill that says the screen shows what was kept and is reading what happened since.
-private struct CatchingUp: View {
-    let model: ConversationModel
-
-    var body: some View {
-        if model.loaded, model.answered == false, model.failure == nil, model.gone == false {
-            HStack(spacing: Tokens.Space.s8) {
-                ProgressView().controlSize(.small)
-                Text(Copy.phoneChatCatchingUp()).scaledFont(13, weight: .medium)
-            }
-            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
-            .glassSurface(.regular, flat: Color.themeRaised, in: Capsule())
-            .padding(.top, Tokens.Space.s8)
-            .transition(.opacity)
-            .accessibilityElement(children: .combine)
-        }
     }
 }

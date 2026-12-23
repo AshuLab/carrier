@@ -50,6 +50,8 @@ import Observation
     @ObservationIgnored var holds = ActionHolds()
     /// Why the last poll failed, nil when it worked; the polling goes on, as the host may come back.
     public internal(set) var failure: String?
+    /// The last poll failed because the server cannot be talked to (`isConnectionFailure`).
+    public internal(set) var unreachable = false
     /// The `after` of the next request.
     public internal(set) var cursor = 0
     /// When each message, cut and notice happened (ms since the epoch), by the id of its row; the message in progress has none yet.
@@ -170,6 +172,8 @@ import Observation
     public internal(set) var cleared: Set<String> = []
     /// The message whose send or resume the host refused, for the banner's Try again; nil with no refusal or when it was not a send.
     public internal(set) var refusedText: String?
+    /// Those words are the person's, not the app's own ("Continue", an answer handed back).
+    @ObservationIgnored var refusedTyped = true
     public internal(set) var refusal: Refusal?
     /// The sessions and runs whose answer the row's button sent to this chat, which the host has not stored yet as a message of the person (`readAnswer`).
     public internal(set) var answersAsked: Set<String> = []

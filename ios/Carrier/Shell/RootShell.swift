@@ -74,7 +74,7 @@ struct RootShell: View {
         .background(ActionTabGate(act: act))
         .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
         .sheet(item: $picking) { picking in
-            NewSessionFlow(picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
+            NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
         }
         .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
         .task {

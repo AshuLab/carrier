@@ -2,8 +2,8 @@ import Foundation
 
 // What the iPhone's tab bar and its Remote Hosts and Projects tabs say, as values the views draw: whether the Remote Hosts icon carries the amber dot and each project's sessions.
 
-/// Whether a server needs the person (it does not answer, wants a token, or speaks another protocol): the amber dot on the Remote Hosts icon, so a server that fails shows on every tab.
-public func serversNeedAttention(_ standings: [ServerStanding]) -> Bool { standings.contains { $0.needsAttention } }
+/// Whether a server needs the person (it wants a token, blocked this device or needs an update): the amber dot on the Remote Hosts icon, so it shows on every tab. One that does not answer may come back by itself.
+public func serversNeedAttention(_ standings: [ServerStanding]) -> Bool { standings.contains { $0.needsPerson } }
 
 /// The active (not archived) sessions of a project's server whose base folder is the project's folder, written with `~` or a trailing slash or not: what the project's count and its list of sessions are made of.
 public func sessionsOfProject(_ project: PickerProject, in sessions: [SessionRow]) -> [SessionRow] {

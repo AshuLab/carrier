@@ -24,6 +24,6 @@ At launch the list is what each server last answered, read from the cache folder
 Those rows are never a reason to delete anything or to call a session gone (`HostSessions.kept`).
 `PhoneServers.cacheKeeper` sweeps the cache at launch and follows the lists and the removed servers for as long as the app runs.
 The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
-no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Remote Hosts, the way back, through the shell).
+no sessions (a server answers and none has any), no server answers and nothing is kept (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale), and every server hidden (Open Remote Hosts, the way back, through the shell).
 No server at all is the onboarding's, not a state of this list.
-A server that wants a token or speaks another protocol is never "not answering": `HostProblemRow`, at the top of the list, says "Needs a token" or "Host needs an update" and opens its page through the shell.
+While there are rows to show, a server that does not answer or needs the person is told by the status capsule and not by the list ([Connection notices](servers.md#connection-notices)).

@@ -27,6 +27,7 @@ struct ProjectPageScreen: View {
             }
         }
         .titleOnScroll(project?.row.name ?? "")
+        .connectionCapsule(servers, only: project?.host, hidden: project == nil)
     }
 
     private func page(_ project: PickerProject, _ model: ProjectsModel) -> some View {
@@ -104,9 +105,7 @@ struct ProjectPageScreen: View {
 
     /// What is wrong before anything else: the server does not answer (the page shows what it last said), or the folder is not on it any more.
     @ViewBuilder private func notice(_ project: PickerProject) -> some View {
-        if answers == false {
-            Section { Label(Copy.projectsDetailHostDown(host: project.hostName), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention)) }
-        } else if project.row.status != .ready {
+        if answers, project.row.status != .ready {
             Section { Label(Copy.projectsDetailFolderGone(host: project.hostName), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention)) }
         }
     }

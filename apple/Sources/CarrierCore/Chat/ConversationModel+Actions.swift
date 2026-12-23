@@ -173,7 +173,7 @@ extension ConversationModel {
     }
 
     /// Continue on the mark of a stopped turn.
-    public func continueTurn() async { await deliver("Continue", refill: false) }
+    public func continueTurn() async { await deliver("Continue", refill: false, typed: false) }
 
     /// Fork under an answer: the host makes the new session and the app opens it; this one stays as it was. A refusal is said in words.
     public func fork(at eventId: Int) async {
@@ -240,7 +240,7 @@ extension ConversationModel {
         } else if busy, let refusedText, canSteerTurn {
             await steer(refusedText)
         } else if let text = refusedText ?? lastUserText {
-            await deliver(text, refill: false)
+            await deliver(text, refill: false, typed: refusedText == nil || refusedTyped)
         }
     }
 

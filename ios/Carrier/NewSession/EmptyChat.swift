@@ -178,7 +178,9 @@ struct EmptyChat: View {
         }
         if let refusal = model.refusal { say(.error, refusal.newSessionTitle, line: refusal.shown()) }
         if model.stalled {
-            say(.warning, Copy.hostStrip(name: model.draftHost.name), action: (Copy.phoneTryAgain(), { tries += 1 }))
+            if chat.serverDown == false {
+                say(.warning, Copy.hostStrip(name: model.draftHost.name), action: (Copy.phoneTryAgain(), { tries += 1 }))
+            }
         } else if let problem = model.workspaceProblem {
             say(.error, Copy.newSessionFolderFailed(), line: problem)
         }

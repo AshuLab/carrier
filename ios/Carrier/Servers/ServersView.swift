@@ -80,7 +80,7 @@ struct ServersView: View {
         case .projects(let id):
             HostProjectsPage(host: id, list: list, picker: picker)
         case .usage(let id):
-            if let connection = servers.connections.connection(for: id) { HostUsagePage(client: connection.client) }
+            if let connection = servers.connections.connection(for: id) { HostUsagePage(connection: connection, servers: servers) }
         case .network(let id):
             if let connection = servers.connections.connection(for: id) { HostNetworkPage(connection: connection, checks: checks) }
         }
@@ -141,7 +141,7 @@ struct ServersView: View {
     }
 }
 
-/// One server: its tile with the state's dot, its name, and under it the address and version when it answers, or what is wrong in orange.
+/// One server: its tile with the state's dot, its name, and under it the address and version when it answers, or what is wrong, in orange when the person has to act.
 private struct ServerRow: View {
     let connection: HostConnection
     let record: ServerRecord
@@ -171,7 +171,7 @@ private struct ServerRow: View {
         } else {
             // the state the person has to act on is timed live: "2 min ago" keeps counting while the view is open
             TimelineView(.everyMinute) { context in
-                Text(standing.words(now: context.date)).scaledFont(12).foregroundStyle(.orange).lineLimit(1)
+                Text(standing.words(now: context.date)).scaledFont(12).foregroundStyle(standing.needsPerson ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary)).lineLimit(1)
             }
         }
     }
@@ -193,13 +193,9 @@ struct ServerTile: View {
 }
 
 extension ServerStanding {
-    /// The dot of a host's state: green when it answers, orange when something needs the person, grey while it is being looked at.
+    /// The dot of a host's state: green when it answers, orange when something needs the person, grey while it is being looked at or does not answer.
     var dot: Color {
-        switch self {
-        case .connected: .green
-        case .checking: Color(.systemGray3)
-        default: .orange
-        }
+        if case .connected = self { .green } else { needsPerson ? .orange : Color(.systemGray3) }
     }
 }
 

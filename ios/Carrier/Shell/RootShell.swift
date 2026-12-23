@@ -64,7 +64,11 @@ struct RootShell: View {
         .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession = true }))
         .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, sharing: picker).themed() }
         .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
-        .task { list.start(following: .shared) }
+        .task {
+            // a deleted session's transcript goes at once, without waiting for its server's next list
+            list.actions.didDeleteSession = { [keeper = servers.cacheKeeper] key in Task { await keeper?.deleted(key) } }
+            list.start(following: .shared)
+        }
         .task(id: picker.answering) { await picker.refresh() }
         .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
     }

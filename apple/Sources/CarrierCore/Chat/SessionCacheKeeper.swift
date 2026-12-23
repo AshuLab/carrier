@@ -13,8 +13,23 @@ public actor SessionCacheKeeper {
         self.log = log
     }
 
+    /// What an app with no follower (the iPhone) does with the cache for as long as it runs: keeps and shows the hosts' lists, sweeps once, and follows the lists and the hosts that go.
+    @MainActor public func keep(with connections: HostConnections, all: AllSessions) {
+        connections.keepLists(in: root)
+        let hosts = Set(connections.connections.map(\.id))
+        let changes = all.updates()
+        Task {
+            await sweep(keeping: hosts)
+            for await change in changes {
+                if await connections.connection(for: change.host) == nil { await removed(host: change.host) } else { await reconcile(with: change) }
+            }
+        }
+    }
+
     /// At app start: drops the folders of other formats (a format bump leaves the old plain-text transcripts behind) and the temporary files a `prepend` cut short left in the others.
-    public func sweep() {
+    /// With `hosts`, the ones the app has, what is of another host goes too. An app that has never kept lists (the iPhone before this) never claimed a folder either, so its unclaimed ones go once.
+    public func sweep(keeping hosts: Set<String>? = nil) {
+        if let hosts { drop(allBut: hosts) }
         do { try SessionCache.removeOtherFormats(in: root) } catch { log("session cache: could not remove the folders of other formats: \(error.localizedDescription)") }
         for folder in folders() {
             for name in ((try? files.contentsOfDirectory(atPath: folder.path)) ?? []) where name.hasSuffix(".jsonl.tmp") { remove(folder.appendingPathComponent(name)) }
@@ -48,8 +63,21 @@ public actor SessionCacheKeeper {
         }
     }
 
-    /// The person removed the host in Settings: the folder of its database goes whole.
+    private func drop(allBut hosts: Set<String>) {
+        let lists = HostListsCache.folder(in: root)
+        let neverSwept = files.fileExists(atPath: lists.path) == false
+        for folder in folders() {
+            if let owner = owner(of: folder) { if hosts.contains(owner) == false { remove(folder) } } else if neverSwept { remove(folder) }
+        }
+        for name in (try? files.contentsOfDirectory(atPath: lists.path)) ?? [] where hosts.contains(name) == false { remove(lists.appendingPathComponent(name)) }
+        do { try files.createDirectory(at: lists, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]) } catch {
+            log("session cache: could not make the lists folder: \(error.localizedDescription)")
+        }
+    }
+
+    /// The person removed the host in Settings: the folder of its database goes whole, and its lists.
     public func removed(host: String) {
+        HostListsCache(root: root, host: host)?.remove()
         for folder in folders() where owner(of: folder) == host { remove(folder) }
     }
 

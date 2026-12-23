@@ -14,6 +14,8 @@ import Observation
     /// What the person keeps of the Sessions list (the sort, the servers folded and hidden): the device's preferences, or in fixture mode a store that starts empty at each launch.
     let sidebarStore: SidebarStore
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
+    /// Keeps the session cache with the servers and their lists (ADR 0094); none when the app has no cache folder (`SessionCache.appRoot`).
+    let cacheKeeper = SessionCache.appRoot.map { SessionCacheKeeper(root: $0) }
     /// The first message of each session the new session sheet made, until the chat of that session takes it (`takeFirstMessage`): the host records it as the preparation ends, and the chat shows it meanwhile, as the Mac's does.
     @ObservationIgnored private var firstMessages: [SessionKey: String] = [:]
 
@@ -34,6 +36,7 @@ import Observation
             registry.use(file: StateFile(fileURL: URL(fileURLWithPath: places.servers), label: "servers"), tokens: KeychainTokenStore(), thisMac: false)
             script = FixtureScript()
             sidebarStore = SidebarStore()
+            cacheKeeper?.keep(with: connections, all: .shared)
             return
         }
         let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
@@ -71,6 +74,7 @@ import Observation
             FileHandle.standardError.write(Data("carrier: --fixture failed: \(error)\n".utf8))
             exit(1)
         }
+        cacheKeeper?.keep(with: connections, all: .shared)
     }
 }
 

@@ -27,7 +27,25 @@ public actor SessionsLink {
 
     private(set) var offers: HostOffers?
 
-    func hold(_ offers: HostOffers) { self.offers = offers }
+    func keep(in lists: HostListsCache?) {
+        self.lists = lists
+        keptLists = [:]
+    }
+
+    /// Reads `offers`, and keeps the line.
+    func readOffers() async throws -> HostOffers {
+        let read: Lined<OffersReply> = try await self.read("offers")
+        if let line = read.line { lists?.save(line, as: .offers) }
+        offers = read.reply.offers
+        return read.reply.offers
+    }
+
+    private func keepList(_ read: Lined<SessionsListReply>, as name: HostListsCache.Name) {
+        guard let lists, let line = read.line else { return }
+        if keptLists[name] == read.reply { return lists.touch(name) }
+        keptLists[name] = read.reply
+        lists.save(line, as: name)
+    }
 
     let address: ServiceAddress
     let connection = KeptConnection()
@@ -47,6 +65,9 @@ public actor SessionsLink {
     private var listeners: [Int: AsyncStream<SessionsUpdate>.Continuation] = [:]
     private var listenerCount = 0
     private var latest: SessionsUpdate?
+    /// Where what this host answers is kept; nil unless the app asked (`HostConnections.keepLists`).
+    private var lists: HostListsCache?
+    private var keptLists: [HostListsCache.Name: SessionsListReply] = [:]
     private var loop: Task<Void, Never>?
     private var answering = true
     /// The reads in a row that were told as missed: what the back-off doubles on.
@@ -175,8 +196,9 @@ public actor SessionsLink {
         if let read = reads[archived], read.generation == generation { return try await read.task.value }
         let read = Task<(sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord]), Error> {
             defer { if reads[archived]?.generation == generation { reads[archived] = nil } }
-            let reply: SessionsListReply = try await self.read("list", fields: ",\"archived\":\(archived)")
-            return (reply.sessions, reply.newDrafts)
+            let read: Lined<SessionsListReply> = try await self.read("list", fields: ",\"archived\":\(archived)")
+            keepList(read, as: archived ? .archived : .active)
+            return (read.reply.sessions, read.reply.newDrafts)
         }
         reads[archived] = (generation, read)
         return try await read.value

@@ -39,6 +39,8 @@ private let watchNetworkPath: NetworkWatch = { changed in
     @ObservationIgnored private let offersSafety: @Sendable (Bool) -> TimeInterval
     @ObservationIgnored private var observation: RegistryObservation?
     @ObservationIgnored private var started = false
+    /// The cache folder the hosts' lists are kept in; nil keeps none (the Mac).
+    @ObservationIgnored private var listsRoot: URL?
     @ObservationIgnored private var wasStopped = false
     @ObservationIgnored private let watchNetwork: NetworkWatch
     @ObservationIgnored private var unwatch: (@Sendable () -> Void)?
@@ -135,6 +137,12 @@ private let watchNetworkPath: NetworkWatch = { changed in
         for connection in connections { connection.client.refreshSessions(archived: false) }
     }
 
+    /// Keeps each host's last lists and offers under `root`, and shows them until the host answers, for the hosts there are and each one added.
+    public func keepLists(in root: URL) {
+        listsRoot = root
+        connections.forEach { $0.keep(in: HostListsCache(root: root, host: $0.id)) }
+    }
+
     /// Begins reading every host, and each one added from now on. A second call does nothing.
     public func start() {
         guard started == false else { return }
@@ -182,6 +190,7 @@ private let watchNetworkPath: NetworkWatch = { changed in
             } else if case .remote = choice, let remote {
                 let made = HostConnection(
                     choice: choice, address: HostAddress(remote: remote, local: { remote }), links: links, offerStore: offerStore, offersSafety: offersSafety)
+                if let listsRoot { made.keep(in: HostListsCache(root: listsRoot, host: made.id)) }
                 if started { made.start() }
                 next.append(made)
             }

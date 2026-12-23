@@ -28,6 +28,14 @@ A cache is compared only with a list the host answered: a host that is off says 
 A session is cached once the person opens it or the app follows it, and the file goes with the session: the app compares the cache with the list of sessions, archived ones included, when it starts and whenever the list changes, and deletes the file of one that is not there, whether the clock removed it or the person did.
 The service stays the authority; the app never answers for it, and a cache that is lost or deleted is rebuilt from the service.
 
+An app that asks for it (the iPhone, `HostConnections.keepLists`) also keeps, for each host, its last list of active sessions, its last archived one and its last offers, in `lists/<host id>/` of the same folder, each as the line the service sent.
+They are what the app shows when it opens, marked as old, until the host answers, and for as long as it does not.
+No format number: the line is read by the decoder that reads it from the wire, and one that does not read is nothing kept.
+Kept rows delete nothing: only a list the host answered does.
+The same owner-only permissions and exclusion from backups apply, the folder goes with a removed host or a changed address, and no reply holds a token.
+The Mac does not ask for them: it opens next to its own service.
+The iPhone follows no session in the background, but runs the same clean-up: at launch and at each list.
+
 What is drawn is never cached: the rows are made from the events each time, for the newest ones only.
 There is no copy in memory beyond what the open conversation holds: reading the newest events of a file takes milliseconds.
 

@@ -43,10 +43,7 @@ public struct SessionsClient: SessionsHost {
 
     /// From the kept connection: it launches no agent and runs no probe, so it is cheap to ask whenever a host connects.
     public func offers() async throws -> HostOffers {
-        let link = link
-        let reply: OffersReply = try await link.read("offers")
-        await link.hold(reply.offers)
-        return reply.offers
+        try await link.readOffers()
     }
 
     public func offerNotices() async -> AsyncStream<String>? { await link.offerNotices() }

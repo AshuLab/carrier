@@ -126,6 +126,7 @@ A status that names a later record means that record changed part or all of this
 - [0093](app/0093-the-explorer-reads-through-read-only-requests-of-the-sessions-service-that-name-a-session-and-never-a-path-of-this-mac.md) - The explorer reads through read-only requests of the sessions service that name a session, and never a path of this Mac (proposed)
 - [0096](app/0096-the-text-of-the-conversation-is-drawn-with-textkit-2-and-the-apps-own-layout-fragments.md) - The text of the conversation is drawn with TextKit 2 and the app's own layout fragments (proposed)
 - [0098](app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md) - The preparation of a session is a group of the conversation's log, under the first message, and it stays after the agent answers (accepted; amends [0018](sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md))
+- [0112](app/0112-the-macs-feed-is-a-list-of-our-own-that-measures-and-places-its-rows-in-one-pass.md) - The Mac's feed is a list of our own that measures and places its rows in one pass (proposed)
 
 ## server
 

@@ -201,9 +201,9 @@ Sending takes the feed to its end wherever the person was reading (`Conversation
 
 A click on the quote of a sent reply goes to where its words were taken from and lights them up for a moment (`Quote`, `ConversationModel.jumpToQuote`, `CarrierCore/Chat/QuoteSource.swift`).
 The message carries only the words, so the source is found by looking for them: in the rows before the reply, nearest first, comparing them as the eye reads them (Markdown marks, bullets and white space left out); a quote cut with an ellipsis is found by its start.
-The feed glides to the row (0.45 s, `ScrollState.glide`, `ScrollsToQuote`): the lazy stack knows a row's height only once it is drawn, so from far away (more than 8 rows) it first hops, without easing, to three rows short of the place, where the rows are drawn and measured, and glides the rest, then corrects without easing (it moves nothing when the place was right); with Reduce Motion it is the jump.
+The feed glides to the row (0.38 s, `FeedListView.go(to:)`, `FeedGlide`) and leaves it in the middle of the pane; the place is found again at each frame, since rows on the way are measured as they come in, and from more than two panes away the glide starts one pane short of it; with Reduce Motion it is the jump.
 Then the text that holds the words points them out with the system find indicator, the bubble Find draws (`MarkdownTextView.flash`, from the row's `FeedRowState.flash`).
-Sending a message glides the feed to its end the same way (`ScrollsToEnd`, `ConversationModel.submits`), at once when it is already there.
+Sending a message glides the feed to its end the same way (`ConversationModel.submits`).
 When no row before holds them (the quote came from another session, or from messages not read yet) the click does nothing.
 A message the person typed that starts with `>` lines and has words after them is drawn as a quote too: it is the same Markdown.
 
@@ -287,7 +287,6 @@ The feed of a long session holds only its newest events, so when Up is pressed w
 It reads a page at a time until there is a message to walk to, at most ten pages for one Up (a rare prefix does not read a whole transcript: the next Up goes on), and VoiceOver hears that it is reading.
 An Up while that read goes on waits for it.
 The nudge is for when there is no older message; when the host did not answer, VoiceOver hears so instead of "Oldest message" (the log says why).
-With Follow new output off the feed does not keep its place while the walk reads: known, in #1950.
 With some text typed when the walk starts, only the messages that begin with it are visited, capitals ignored; when none does, a note at the left of the box says so (`HistoryRailNote`) and the caret stays.
 A message comes back as it was written: its long pasted texts are cards, where they were pasted, and its files chips (copies the host swept are chips that say why), and what was in the box before comes back when the walk ends by Down or Escape (text, cards and chips), when the session is left mid-walk (the same), and after a send of a recalled message (the cards and chips only: the text typed was what the walk filtered by, and went with the message) (`HeldDraft`). The message of a step is saved as the session's draft like any text, so quitting the app mid-walk leaves it as the draft. Typing over a message, or dropping, pasting, removing or editing a file or card, ends the walk: the message with what it went with is the draft, and what the box held before is added after them. A walk starts only with nothing selected, stops a dictation, and keeps the list of commands closed (a message that ends in a slash word would open it under the caret). The caret is at the start after Up and at the end after Down, so the key can be pressed again.
 [`HistoryRail`](../components/history-rail.md) shows where the walk is, outside the box at its left, where the text starts: a column of ticks, oldest at the top, 76 pt tall whatever the number of messages (it holds those read so far: it gets more ticks as Up reads older ones), of the conversation timeline's look (the shown tick in the theme's colour and longest, the others shrinking around it as a bell). What does not fit scrolls inside it and fades over 16 pt at each end, which the first and last tick are never under; Up at the oldest message there is gives it a nudge. A word beside the shown tick (`latest`, `3 back`) goes after a second and a half and is left out when the box has less than 100 pt at its left (`PromptPane`, the pane the box measures itself in). With Reduce Motion the column does not scroll or nudge, and VoiceOver is told how far back the walk is.
@@ -315,17 +314,39 @@ Every read and write goes through the one actor, off the main thread, and the ev
 Session and database ids come from the host, so they are checked against `[A-Za-z0-9_-]` before they reach a path.
 
 Opening a session (`ConversationModel+Cache.swift`):
-A session the app has a file of draws the rows of its newest 60 events at once, with no loading row, and its first request asks only for the events after the last one in the file (`events` by cursor); the database the file belongs to is found from its folder (`SessionCache.database(of:in:)`), since the host has not said yet.
-A session the app holds nothing of asks the host once for its tail (`eventsBefore` from the end, 100 events), draws it and keeps it.
+A session the app has a file of draws the rows of its newest 400 events at once, with no loading row, and its first request asks only for the events after the last one in the file (`events` by cursor); the database the file belongs to is found from its folder (`SessionCache.database(of:in:)`), since the host has not said yet.
+A session the app holds nothing of asks the host once for its tail (`eventsBefore` from the end, 200 events), draws it and keeps it.
 Every event a read brings is added to the file; a file that does not read, or that cannot take what follows it, is dropped and filled again from the next read.
 A reply that names another database than the file's drops everything the app kept of that database, and the session opens as one never seen; a reply whose cursor is below the one held (the database was restored under the same id) drops that session's file, and it opens the same way.
 The follower drops a file with a line that does not decode, and the next notice reads the tail again.
 The feed of the events held starts where it can be cut: at a message of the person after a turn that ended, with no subagent running (`FeedPiece.cut`, the rule the sealed stretches use; a message another session delivered in the middle of a turn is not a place, since a feed made from the middle of a turn draws orphans, [where the feed can be cut](../research/where-the-feed-can-be-cut.md)).
-When the person scrolls to the top of the feed (or the feed is shorter than the pane, and the feed is in place) the view calls `loadOlder()`: it reads 100 events before the first one held from the file, then from the host (`before`, kept in the file in front), until what was read holds a place to cut that is not where it joins the events held, or the host says there are none, and keeps the view on the row it was on.
-A view that is at the end never calls it: `readsOlder` is false unless the person is at the top, so opening a session leaves it at its end.
+When less than a pane and a quarter of rows is left above the person (at least 700 pt, and more the faster they go up: `olderReach`) the list asks for `loadOlder()`: it reads the 400 events before the first one held from the file, then 200 at a time from the host (`before`, kept in the file in front), until what was read holds a place to cut that is not where it joins the events held, or the host says there are none.
+The row at the top says it is reading, or that it could not with Try again (`OlderRowsRow`, `retryOlder`); after a failure scrolling asks again once a pause has passed.
 A file that does not decode while reading older events is dropped and the host is asked for them instead.
 `hasOlder` says whether there is more to read.
-The view takes the feed to its end out of sight and fades it in; with Reduce Motion on it shows at once, the scroll to the end that follows new output (and the timeline's) is not animated, and rows are not animated in.
+The last 8 conversations opened are kept in memory (`OpenConversations`): opening one of them again shows its rows, what was unfolded and the place it was left at from the first frame, while the host is asked for what came after.
+A round that was reading when its view left goes on to its end, so the next view does not find a failure that nobody had.
+The loading line shows only after 400 ms of waiting.
+
+Sending (`ConversationModel+Delivery.swift`):
+The message is in the feed from Enter (`Outgoing`), before the host has answered, and the host's own record of it takes its place; when the host refuses it, it leaves the feed and goes back to the box.
+The list of sessions is not asked to know whether the agent runs when the last read said so; a session that closed meanwhile refuses the message with `session.closed`, and is opened again and given it.
+
+The feed's list ([ADR 0112](../adr/app/0112-the-macs-feed-is-a-list-of-our-own-that-measures-and-places-its-rows-in-one-pass.md); `Features/Chat/Feed/`):
+`FeedListView` is an `NSScrollView` that hosts one SwiftUI view per row, only for the rows near the screen (`FeedRowHost`), where `FeedGeometry` (`CarrierCore`, tested with no window) says they stand.
+Whatever changes (rows, a row's height, the window, the message box, a scroll) ends in one pass, `arrange`: it finds where the feed has to be, makes and measures the rows that are seen there, and puts everything in place, so no frame shows a blank or a row out of place.
+The feed is moved under the scroll view, whose own position the list never sets: a wheel that is still turning holds a place of its own to go to and would undo it.
+Where it has to be is its end while it follows it, and otherwise the place that keeps the row the person reads where it was.
+Following is let go by the person going up, however little, or unfolding something (a row that grows within 0.4 s of a press on it, the answer being written excepted), and never by the feed growing; it comes back when they reach the end (24 pt), send a message or press the button that goes there (`FeedFollow`).
+What floats over the end (the Message box dock) gets its height as room there (`FeedListView.leave(room:)`), which moves nothing in view: a feed that follows its end stands where it is (`FeedStill`) until something at the end changes, and then goes to the end above the dock.
+Two cases go there at once: a session that opens with something in the dock, and an approval that comes with new output.
+The room does not count for being at the end: the button that goes there does not show while the dock covers the last lines.
+With Follow new output off the feed opens at its end and stays where it is, but a message sent still takes it to the end.
+Rows that move because of a change are drawn coming from where they were (0.24 s, Core Animation over rows that are already in place) and a new one fades in; with Reduce Motion neither happens.
+The rows a pane above and below are made ahead, 5 ms at each turn of the run loop.
+While the person reads further up, a button over the message box goes back to the end and says how many answers came since (`FeedEndButton`).
+A new input of a row goes into `FeedRowContent`, which is what the list compares to know that the row changed.
+The system's soft edge under the header is only for SwiftUI's scroll views, so the list fades its own top out with a mask.
 
 The feed (`ConversationModel+Feed.swift`, `FeedPiece.swift`):
 The events are made into rows off the main thread, and the main thread only assigns what came out (`apply`); the rows, the fork points, the processes that ended, the mentions, the times and the subagents the session launched all come from the same pass.
@@ -334,7 +355,7 @@ A session with a subagent that never ended keeps everything after it as the newe
 Changes are made one at a time in the order they were asked; older events coming in front (`loadOlder`) or a cache dropped make the sealed part again.
 The pass also compares what it made with what the model holds, off the main thread, and `apply` assigns only what differs: an observed property written with what it holds wakes every view that reads it, so the round writes the rest of its observed state (the options, the commands, the lists, the flags) the same way (`assign`).
 The text of the message being written is not in the rows: its row is `.agent(id: "streaming", text: "", inProgress: true)` and the text is `ConversationModel.streamed` (`StreamedMessage`), read by the row's own view, so a streamed update evaluates that row and not the conversation view (`aStreamedUpdateWakesTheRowThatDrawsTheMessageAndNotTheConversation` holds the list of what the view's body reads; a property the body starts to read is added to it).
-What a row keeps for itself (hover, the copy tick) is `ConversationModel.state(ofRow:)`, so it is there when the lazy stack makes the row again.
+What a row keeps for itself (hover, the copy tick) is `ConversationModel.state(ofRow:)`, so it is there when the list makes the row again.
 The conversation view makes its model once while it stays open (`MadeOnce`: a `State` takes its first value at every pass of the parent), and a row of the feed is one view (`FeedRowView` has no `switch` at the top of its body).
 `CARRIER_SESSION_CACHE` names another cache folder (for measuring); under `--fixture` there is none unless it is set.
 

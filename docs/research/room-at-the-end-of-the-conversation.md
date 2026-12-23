@@ -1,6 +1,7 @@
 # Room at the end of the conversation, under a floating dock
 
 Spike of #2131 (epic #2129, [chat composer](../specs/chat-composer.md), story 5), 2026-12-22.
+The Mac's feed is no longer the `LazyVStack` measured here: how its list leaves the room is in [chat](../macos/chat.md#the-session-cache) ([0112](../adr/app/0112-the-macs-feed-is-a-list-of-our-own-that-measures-and-places-its-rows-in-one-pass.md)).
 The question: can the conversation get room at its end, so that what floats over it covers no message for good, while no message in view moves?
 
 **Yes, on both platforms.**

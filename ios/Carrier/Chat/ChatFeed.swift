@@ -146,7 +146,6 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
 
     private func atEndBinding(_ end: Bool) {
         atEnd = end
-        model.atEnd = end
         // the line of the agent at work goes when the answer comes: it is not a row to count from
         if end { seen = lastSeenRow(in: items) }
     }

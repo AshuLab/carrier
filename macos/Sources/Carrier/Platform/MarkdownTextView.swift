@@ -71,10 +71,11 @@ final class MarkdownTextView: NSTextView {
         return view
     }
 
-    /// The same text again is left alone, so what the person has selected stays selected.
+    /// The same text again is left alone, so what the person has selected stays selected; a text that goes on (the message being written) is laid out again only from the paragraph that changed.
     func show(_ text: NSAttributedString) {
         guard let storage, storage.isEqual(to: text) == false else { return }
-        storage.setAttributedString(text)
+        let kept = storage.sharedParagraphs(with: text)
+        storage.replaceCharacters(in: NSRange(location: kept, length: storage.length - kept), with: text.attributedSubstring(from: NSRange(location: kept, length: text.length - kept)))
         (layoutManager as? ChipLayoutManager)?.hovered = nil
         measured = nil
     }
@@ -93,6 +94,11 @@ final class MarkdownTextView: NSTextView {
 
     func fitting(width: CGFloat?) -> CGSize {
         if let measured, measured.width == width { return measured.size }
+        if let width, let storage, let layoutManager, let textContainer, abs(textContainer.size.width - width) < 0.01 {
+            let size = Self.size(of: storage, in: layoutManager, textContainer, width: width)
+            measured = (width, size)
+            return size
+        }
         // laid out apart from the view, which has the width it was last given
         let copy = NSTextStorage(attributedString: storage ?? NSTextStorage())
         let layout = NSLayoutManager()
@@ -100,6 +106,12 @@ final class MarkdownTextView: NSTextView {
         container.lineFragmentPadding = 0
         layout.addTextContainer(container)
         copy.addLayoutManager(layout)
+        let size = Self.size(of: copy, in: layout, container, width: width)
+        measured = (width, size)
+        return size
+    }
+
+    private static func size(of text: NSTextStorage, in layout: NSLayoutManager, _ container: NSTextContainer, width: CGFloat?) -> CGSize {
         layout.ensureLayout(for: container)
         let used = layout.usedRect(for: container)
         // a box on the last line hangs a little under it; a text without one is as tall as its lines
@@ -107,11 +119,9 @@ final class MarkdownTextView: NSTextView {
         if layout.numberOfGlyphs > 0 {
             var last = NSRange()
             _ = layout.lineFragmentRect(forGlyphAt: layout.numberOfGlyphs - 1, effectiveRange: &last)
-            copy.enumerateAttribute(.chipFill, in: layout.characterRange(forGlyphRange: last, actualGlyphRange: nil)) { value, _, _ in if value != nil { hang = 2 } }
+            text.enumerateAttribute(.chipFill, in: layout.characterRange(forGlyphRange: last, actualGlyphRange: nil)) { value, _, _ in if value != nil { hang = 2 } }
         }
-        let size = CGSize(width: width ?? ceil(used.width) + 1, height: ceil(used.height) + hang)
-        measured = (width, size)
-        return size
+        return CGSize(width: width ?? ceil(used.width) + 1, height: ceil(used.height) + hang)
     }
 
     /// The selection as the agent wrote it: a path pasted into a terminal must be only the path.
@@ -218,6 +228,19 @@ final class MarkdownTextView: NSTextView {
         guard chips.hovered != link else { return }
         chips.hovered = link
         needsDisplay = true
+    }
+}
+
+extension NSAttributedString {
+    /// How many characters the two texts start with alike, attributes included, up to the start of the paragraph where they part.
+    func sharedParagraphs(with other: NSAttributedString) -> Int {
+        let (mine, theirs) = (string as NSString, other.string as NSString)
+        let alike = min((mine.commonPrefix(with: other.string, options: .literal) as NSString).length, mine.length, theirs.length)
+        guard alike > 0 else { return 0 }
+        // the paragraph that goes on is laid out whole
+        let last = NSRange(location: alike - 1, length: 0)
+        let range = NSRange(location: 0, length: min(mine.paragraphRange(for: last).location, theirs.paragraphRange(for: last).location))
+        return attributedSubstring(from: range).isEqual(to: other.attributedSubstring(from: range)) ? range.length : 0
     }
 }
 

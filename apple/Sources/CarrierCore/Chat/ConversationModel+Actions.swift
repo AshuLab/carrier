@@ -11,20 +11,22 @@ extension ConversationModel {
             refusal = .folderGone
             return
         }
-        if busy, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
+        // a message still on its way to the host is as good as a turn that is open
+        let waits = busy || waking
+        if waits, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
             refusedText = nil
             refusal = .commandQueues
             return
         }
         let interrupts = sendButton(sendTurn(whileWorking: whileWorking), written: true).action == .interrupt
-        if busy == false || interrupts { submits += 1 }
+        if waits == false || interrupts { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with
         if quote != nil {
             text = replyMessage(quote: quote, text: text, among: shownCommands)
             draft = text
             quote = nil
         }
-        if busy {
+        if waits {
             queued = queued.map { joinedMessages($0, text) } ?? text
             draft = ""
             clearRefusal()

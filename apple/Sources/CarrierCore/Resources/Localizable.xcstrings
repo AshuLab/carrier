@@ -7730,6 +7730,23 @@
         }
       }
     },
+    "chatFeedLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación"
+          }
+        }
+      }
+    },
     "chatFileOpenInFiles": {
       "extractionState": "manual",
       "localizations": {
@@ -8661,6 +8678,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Herramientas de Carrier no disponibles"
+          }
+        }
+      }
+    },
+    "chatOlderFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read earlier messages"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los mensajes anteriores"
+          }
+        }
+      }
+    },
+    "chatOlderReading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading earlier messages…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo mensajes anteriores…"
           }
         }
       }

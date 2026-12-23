@@ -30,7 +30,7 @@ struct FeedRowView: View, Equatable {
     /// What the row names beside its words: the tags of a message, who sent it, the session a notice is about.
     let mention: RowMention?
     @Environment(\.feedActions) private var actions
-    /// What the row keeps for itself (hover, the copy tick) is the conversation's model's, so it is there when the lazy stack makes the row again; a row with no model (the Settings preview) keeps it here.
+    /// What the row keeps for itself (hover, the copy tick) is the conversation's model's, so it is there when the list makes the row again; a row with no model (the Settings preview) keeps it here.
     @State private var kept = FeedRowState()
     private var state: FeedRowState { actions.model?.state(ofRow: row.id) ?? kept }
 

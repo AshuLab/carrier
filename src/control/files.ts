@@ -192,7 +192,7 @@ async function cardsOf(db: Db, clonePath: (repo: string) => string | undefined, 
   const rounds: Card[] = [];
   let reviewed: string | null = null;
   for (const { run, result } of runs) {
-    if (result === null || run.stage === 'ship' || run.stage === 'triage') continue;
+    if (result === null || run.stage === 'ship' || run.stage === 'triage' || run.stage === 'refine') continue;
     const parsed = JSON.parse(result) as CallerResult;
     if (run.stage === 'review') reviewed = parsed.outcome === 'needs_human' ? null : parsed.pr.headSha;
     else if (parsed.outcome === 'completed' && reviewed !== null && (executionId === undefined || executionId === run.executionId)) {

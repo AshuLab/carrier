@@ -20,11 +20,12 @@ A missing or invalid result is retried, and a wrong pull request or no worktree 
 
 ## The stages
 
-Five stages run a skill, and each one is a skill name in `skills`:
+Six stages run a skill, and each one is a skill name in `skills`:
 
 | Stage | Who runs it | Key in `skills` | Solve's default |
 | --- | --- | --- | --- |
 | Triage, for an issue labelled for it | the author | `triage` | `triage` |
+| Refine, when triage says so | the author | `refine.sharpen`, `refine.spec`, `refine.tickets` | `sharpen`, `to-spec`, `to-tickets` |
 | Ship | the author | `ship` | `ship` |
 | Review | the reviewer and each extra reviewer | `review.review`, with `review.publish` | `code-review`, with `code-post` |
 | Lead's review | the lead reviewer, when there is one | `lead.review`, with `lead.publish` | the review skills |
@@ -37,6 +38,12 @@ Carrier gives it the number of the issue and a worktree at the default branch.
 It leaves its decision as a label on that issue, which is all Carrier reads to go on ([Triage](configuration.md#triage)): `ready` when the issue is an epic ready to ship, `triageHuman` when a person has to decide (with a comment that says what), or `triageFull` when it has to be refined first.
 The issue itself becomes the epic, so it opens no other issue, writes no code and opens no pull request.
 Its result has no `pr` and no `verification`.
+
+### Refine
+
+It takes an issue that triage left as `triageFull` to an epic with its tickets.
+Its three skills are invoked in order in one run and one worktree, so each may leave files for the next, and the last one leaves everything on the remote and puts `ready` on the issue.
+Carrier goes on to ship only with that label; the rest is as in triage.
 
 ### Ship
 

@@ -74,6 +74,9 @@ test('everything in place: all checks pass and no token reaches the report', asy
     'forge agent artanis-agent can read AshuLab/carrier',
     'AshuLab/carrier has the Solve labels',
     'AshuLab/carrier author can use the skill triage',
+    'AshuLab/carrier author can use the skill sharpen',
+    'AshuLab/carrier author can use the skill to-spec',
+    'AshuLab/carrier author can use the skill to-tickets',
     'AshuLab/carrier author can use the skill ship',
     'AshuLab/carrier author can use the skill code-resolve',
     'AshuLab/carrier reviewer can use the skill code-review',
@@ -269,7 +272,7 @@ test('every repo\'s roles are checked on the list of their account, whether or n
   const skills = new FakeSkills();
   const cfg = config({ repos: [{ name: 'AshuLab/one' }, { name: 'AshuLab/two' }] });
   const checks = await runDoctor(cfg, folder, deps({ skills, projects: () => ({ ok: true, has: (repo) => repo === 'AshuLab/one', clone: (repo) => (repo === 'AshuLab/one' ? '/elsewhere/one' : undefined) }) }));
-  expect(skillChecks(checks).map((check) => check.repo)).toEqual([...Array(5).fill('AshuLab/one'), ...Array(5).fill('AshuLab/two')]);
+  expect(skillChecks(checks).map((check) => check.repo)).toEqual([...Array(8).fill('AshuLab/one'), ...Array(8).fill('AshuLab/two')]);
 });
 
 test('a skill the person named that is absent is a failure with a remedy', async () => {
@@ -321,6 +324,9 @@ test('the skills each extra reviewer and the lead invoke are asked of their own 
   const checks = skillChecks(await doctor(cfg, deps({ skills })));
   expect(checks.map((check) => [check.name, check.status])).toEqual([
     ['AshuLab/carrier author can use the skill triage', 'ok'],
+    ['AshuLab/carrier author can use the skill sharpen', 'ok'],
+    ['AshuLab/carrier author can use the skill to-spec', 'ok'],
+    ['AshuLab/carrier author can use the skill to-tickets', 'ok'],
     ['AshuLab/carrier author can use the skill ship', 'ok'],
     ['AshuLab/carrier author can use the skill code-resolve', 'ok'],
     ['AshuLab/carrier reviewer can use the skill code-review', 'ok'],
@@ -330,7 +336,7 @@ test('the skills each extra reviewer and the lead invoke are asked of their own 
     ['AshuLab/carrier usabilidad can use the skill g-post', 'ok'],
     ['AshuLab/carrier lead can use the skill my-lead', 'ok'],
   ]);
-  expect(skills.asked.map((asked) => [asked.harness, asked.configDir, asked.name]).slice(5)).toEqual([
+  expect(skills.asked.map((asked) => [asked.harness, asked.configDir, asked.name]).slice(8)).toEqual([
     ['claude', '/tmp/second', 'my-review'], ['codex', undefined, 'code-review'], ['codex', undefined, 'g-post'], ['agy', undefined, 'my-lead'],
   ]);
 });

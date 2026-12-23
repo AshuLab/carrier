@@ -30,7 +30,7 @@ import { DismissRefused } from './dismiss-refused.ts';
 import { RecoverRefused } from './recover-refused.ts';
 import { ResumeRefused } from './resume-refused.ts';
 import { endOf } from './final-pr.ts';
-import { AuthError, GitHubRejected, GitHubUnavailable, hasLabel, isNotFound, labelStyles, routeOf, type GitHub, type LabelStyle, type Labels, type PullRequestState, type Slices } from './github.ts';
+import { AuthError, GitHubRejected, GitHubUnavailable, hasLabel, isNotFound, isPreparation, labelStyles, routeOf, type GitHub, type LabelStyle, type Labels, type PullRequestState, type Slices } from './github.ts';
 import { queueOrder, queuePosition, reserve } from './reserve.ts';
 import { startRetention, type SessionDirs } from './retention.ts';
 import { earliestRetryDue, failingBesides, failureStreak, isOfAttempt, lastBySlot, retryWait } from './retry.ts';
@@ -210,9 +210,9 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const present = polledLabels.get(key) ?? (await github.getIssue(repo, issue)).labels;
     if (parked(id) || !configured(repo)) return;
     const { ready, triage } = settings().labels;
-    // While a triage runs, `ready` is its answer and not a person's request: it stays until the route is read (ADR 0113).
+    // While a triage or a refine runs, `ready` is its answer and not a person's request: it stays until the route is read (ADR 0113).
     const { status: statusNow, stage: stageNow } = fresh(id);
-    const answering = statusNow === 'running' && stageNow === 'triage';
+    const answering = statusNow === 'running' && isPreparation(stageNow);
     const remove = [...ownedLabels().filter((l) => !wanted.includes(l)), triage, ...(answering ? [] : [ready])].filter((l) => hasLabel(present, l));
     await github.setLabels(repo, issue, { add: wanted, remove });
     if (polledLabels.has(key)) polledLabels.set(key, [...present.filter((l) => !hasLabel(remove, l)), ...wanted.filter((l) => !hasLabel(present, l))]);
@@ -327,7 +327,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
 
   // The stage a resume asked for, claimed like `launch` claims ship: the claim also clears the ask, and the stage runs with the epic's round, pull request,
   // worktree and session as they were. The new attempt (`startedAt`, set by the reserve) has its retries back.
-  async function launchResumed(epic: Epic, stage: 'triage' | 'review' | 'fix' | 'lead', epoch: number) {
+  async function launchResumed(epic: Epic, stage: 'triage' | 'refine' | 'review' | 'fix' | 'lead', epoch: number) {
     if (stopping || !unchanged(epic.id, epoch)) return;
     if (stage === 'triage') {
       await clearRoutes(epic);
@@ -722,21 +722,22 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const now = fresh(epicId);
     return now.stage !== stage || (headSha !== null && deadHeads(now).has(headSha));
   };
-  const launchStage = (epic: Epic, stage: 'triage' | 'review' | 'fix' | 'lead') => (stage === 'review' ? launchRound(epic) : execute(epic, stage));
+  const launchStage = (epic: Epic, stage: 'triage' | 'refine' | 'review' | 'fix' | 'lead') => (stage === 'review' ? launchRound(epic) : execute(epic, stage));
 
   // The reason to stop for the first skill the person named and the role's harness does not list for its account, none when every one is listed, default or cannot be told.
   // The list is the account's global one, asked from the Carrier folder: a skill that exists only inside a repo is not on it.
-  // The triage skill is checked although it is a default: an older Solve lacks it, and a run without it is spent for nothing.
+  // The skills of triage and refine are checked although they are defaults: an older Solve lacks what they need, and a run without it is spent for nothing.
   async function missingSkill(epic: Epic, slot: Slot | null, stage: AgentTask['stage']): Promise<CodedText | undefined> {
-    const { triage = defaultSkills.triage!, ship, review, fix, lead } = skillsOfSlot(epic.config!, slot);
+    const { triage = defaultSkills.triage, refine = defaultSkills.refine, ship, review, fix, lead } = skillsOfSlot(epic.config!, slot);
     const agent = agentOfSlot(epic.config!, slot)!;
     const role = slot ?? 'author';
     const invoked = stage === 'triage' ? [['triage', triage]] as const
+      : stage === 'refine' ? [['refine.sharpen', refine.sharpen], ['refine.spec', refine.spec], ['refine.tickets', refine.tickets]] as const
       : slot === null ? [['ship', ship], ['fix', fix]] as const
       : slot === 'lead' ? [['lead.review', (lead ?? review).review], ['lead.publish', (lead ?? review).publish]] as const
       : [['review.review', review.review], ['review.publish', review.publish]] as const;
     for (const [key, skill] of invoked) {
-      if (skill === null || (!skill.named && stage !== 'triage')) continue;
+      if (skill === null || (!skill.named && !isPreparation(stage))) continue;
       if ((await skills.has(agent.harness, agent.configDir, skill.name)) !== 'absent') continue;
       return {
         code: 'epic.stop.skillMissing',
@@ -781,7 +782,11 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         workspace = checkout.path;
         reviewedCommit = checkout.commit;
         pr = { number: epic.prNumber!, headSha: reviewedCommit };
-      } else if (stage === 'triage') workspace = await workspaces.prepareTriage(epic.repo, epic.issue, { keep: retryOf !== undefined });
+      } else if (isPreparation(stage)) {
+        // Made again for a new run, kept for whatever continues this one (a retry, a failover): what it wrote may be nowhere else yet.
+        const keep = db.select().from(executions).where(and(eq(executions.epicId, epic.id), eq(executions.stage, stage))).all().some((run) => isOfAttempt(run, epic));
+        workspace = await workspaces.prepareTriage(epic.repo, epic.issue, { keep });
+      }
       else workspace = await workspaces.prepareAuthor(epic.repo, epic.issue);
     } catch (e) {
       log.error('could not prepare the workspace', e, { repo: epic.repo, epic: epic.issue, stage });
@@ -1188,7 +1193,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const epoch = epochOf(epic.id);
     const expected = expectedOf(epic, execution);
     const raw = readResult(execution);
-    if (execution.stage === 'triage') return settleTriage(epic, execution, raw);
+    if (isPreparation(execution.stage)) return settlePreparation(epic, execution, raw);
     const parsed = parseCallerResult(raw, expected);
     const context = taskContext({ repo: epic.repo, epic: epic.issue, executionId: execution.executionId, stage: execution.stage, reviewer: slotOf(execution), round: epic.round });
     // A review's result carries the commit its checkout was made at (ADR 0047), else it judged something the reviewer was not given.
@@ -1305,15 +1310,16 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     return retry(epic.id, slotOf(execution));
   }
 
-  // A triage ended: where the issue goes is what its labels say, whatever outcome the agent reports (ADR 0113). Safe to repeat, like `settle`.
-  async function settleTriage(epic: Epic, execution: Execution, raw: string | null) {
+  // A triage or a refine ended: where the issue goes is what its labels say, whatever outcome the agent reports (ADR 0113). Safe to repeat, like `settle`.
+  async function settlePreparation(epic: Epic, execution: Execution, raw: string | null) {
     const parsed = parseTriageResult(raw, expectedOf(epic, execution));
     if (!parsed.ok) return invalidResult(epic, execution, raw === null ? 'no result file was written' : parsed.message);
     const epoch = epochOf(epic.id);
     const { labels: names } = settings();
     const issue = await unlessGone(epic.id, () => github.getIssue(epic.repo, epic.issue));
     if (issue === undefined) return freeSlot(); // the issue was deleted: the epic ended there
-    const route = routeOf(issue.labels, names);
+    // Refine has one good end; the route triage left may still be on the issue and says nothing about it.
+    const route = execution.stage === 'triage' ? routeOf(issue.labels, names) : hasLabel(issue.labels, names.ready) ? 'ready' as const : undefined;
     // The polls list epics by this label, so the issue carries it before it is one.
     const adopted = route === 'ready' && !hasLabel(issue.labels, names.epic);
     if (adopted) await github.setLabels(epic.repo, epic.issue, { add: [names.epic], remove: [] });
@@ -1322,14 +1328,14 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     if (polledLabels.has(key)) polledLabels.set(key, [...issue.labels, ...(adopted ? [names.epic] : [])]);
     importResult(db, parsed, (tx, result) => {
       tx.update(epics).set({ lastError: null }).where(eq(epics.id, epic.id)).run();
-      // No stage: the label write that follows takes `ready` off and starts ship, and so does the next poll or a restart when this is cut here.
+      // No stage: the label write that follows takes `ready` off and starts what is next, and so does the next poll or a restart when this is cut here.
       if (route === 'ready') tx.update(epics).set({ stage: null, stageStartedAt: null, labelPending: true }).where(eq(epics.id, epic.id)).run();
       else if (route === 'triageHuman') toNeedsHuman(tx, epic.id, 'triage_human', { code: 'epic.stop.triageHuman', text: `triage left a decision for a person: answer its comment on the issue, then put the label ${names.triage} back`, params: { label: names.triage } });
-      else if (route === 'triageFull') toNeedsHuman(tx, epic.id, 'agent_needs_human', { code: 'epic.stop.needsShaping', text: 'triage says the issue has to be refined first: prepare it with sharpen, to-spec and to-tickets', params: {} });
+      else if (route === 'triageFull') tx.update(epics).set({ stage: null, stageStartedAt: null, resumeStage: 'refine', labelPending: true }).where(eq(epics.id, epic.id)).run();
       else if (result.outcome === 'needs_human') toNeedsHuman(tx, epic.id, 'agent_needs_human', { code: 'epic.stop.agentNeedsHuman', text: result.reason, params: { reason: result.reason } });
-      else toNeedsHuman(tx, epic.id, 'agent_needs_human', { code: 'epic.stop.noRoute', text: 'triage ended without leaving a route on the issue', params: {} });
+      else toNeedsHuman(tx, epic.id, 'agent_needs_human', { code: 'epic.stop.noRoute', text: `${execution.stage} ended without leaving a route on the issue`, params: { stage: execution.stage } });
     });
-    log.info('triage routed', { repo: epic.repo, epic: epic.issue, executionId: execution.executionId, outcome: parsed.result.outcome, route: route ?? 'none' });
+    log.info('issue routed', { stage: execution.stage, repo: epic.repo, epic: epic.issue, executionId: execution.executionId, outcome: parsed.result.outcome, route: route ?? 'none' });
     await freeSlot();
   }
 
@@ -1560,7 +1566,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       // A launch of this engine that claimed the stage and is still preparing its workspace is not a cut one: it makes the execution itself.
       if (launching.has(id)) return false;
       // A resumed stage claimed and cut before its execution: it starts that stage again, never ship.
-      if (epic.stage === 'triage' || epic.stage === 'review' || epic.stage === 'fix' || epic.stage === 'lead') {
+      if (epic.stage === 'triage' || epic.stage === 'refine' || epic.stage === 'review' || epic.stage === 'fix' || epic.stage === 'lead') {
         launching.add(id);
         try {
           await launchStage(epic, epic.stage);
@@ -1585,7 +1591,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       if (epic.stage !== last.stage) return false; // the epic moved on (or has no stage yet): this cut execution is not where it stands
       if (roundSlots(epic.config).length > 1 && deadHeads(epic).has(last.headSha)) return false; // a round's reviewer cut after the head moved: the round is made again by the slot that found the move
       // The agent may have written its result just before the cut: import it once instead of launching again.
-      if ((last.stage === 'triage' ? parseTriageResult : parseCallerResult)(readResult(last), expectedOf(epic, last)).ok) {
+      if ((isPreparation(last.stage) ? parseTriageResult : parseCallerResult)(readResult(last), expectedOf(epic, last)).ok) {
         db.update(executions).set({ status: 'finished' }).where(eq(executions.executionId, last.executionId)).run();
         await settle({ ...last, status: 'finished' });
       } else await execute(epic, last.stage, last);

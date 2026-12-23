@@ -4730,9 +4730,8 @@ const asked = { outcome: 'needs_human', reason: 'the issue is empty' };
 test.each([
   ['needs-human', [routes.human], { outcome: 'completed' }, human],
   ['needs-human beside every other route: the safest wins', ['solve:ready', routes.full, routes.human], { outcome: 'completed' }, human],
-  ['needs-shaping', [routes.full], { outcome: 'completed' }, { needsHumanKind: 'agent_needs_human', needsHumanCode: 'epic.stop.needsShaping' }],
   ['no route, and the agent says why', [], asked, { needsHumanKind: 'agent_needs_human', needsHumanReason: 'the issue is empty' }],
-  ['no route, and the agent says it is done', [], { outcome: 'completed' }, { needsHumanKind: 'agent_needs_human', needsHumanCode: 'epic.stop.noRoute' }],
+  ['no route, and the agent says it is done', [], { outcome: 'completed' }, { needsHumanKind: 'agent_needs_human', needsHumanCode: 'epic.stop.noRoute', needsHumanParams: { stage: 'triage' } }],
 ])('triage left %s: the issue stops for a person and never ships', async (_, left, outcome, stop) => {
   labelled('carrier:triage');
   runner.behavior = triageLeaves(left, outcome);
@@ -4801,12 +4800,17 @@ test('a ready the agent set while triage runs survives a pending label write and
 test.each([
   ['before the label was written', { stage: null, resumeStage: 'triage', labelPending: true }, 'triage'],
   ['after the stage was claimed', { stage: 'triage' }, 'triage'],
+  ['between the route and refine', { stage: null, resumeStage: 'refine', labelPending: true }, 'refine'],
+  ['after refine was claimed', { stage: 'refine' }, 'refine'],
   ['between the route and ship', { stage: null, labelPending: true }, 'ship'],
 ] as const)('an engine cut %s goes on from there', async (_, extra, stage) => {
   labelled('solve:epic', 'solve:ready');
   const db = open();
   seedEpic(db, 1, extra);
-  if (stage === 'ship') seedExecution(db, 'e0', 1, { stage: 'triage', status: 'finished' });
+  if (stage !== 'triage') {
+    seedExecution(db, 'e0', 1, { stage: 'triage', status: 'finished' });
+    db.insert(callerResults).values({ executionId: 'e0', outcome: 'completed', result: '{}' }).run();
+  }
   await start(1);
   await clock.advance(5 * MIN);
   await vi.waitFor(() => expect(stagesRun()).toEqual([stage]));
@@ -4832,4 +4836,71 @@ test('a triage skill the account does not have stops the issue before any run, a
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'skill_missing' });
   expect(rows(engine.db)[0]!.needsHumanReason).toContain('triage');
   expect(executionsOf(engine.db)).toEqual([]);
+});
+
+// --- refine: what triage routed to needs-shaping, taken to an epic in one run ---
+
+/** Triage routes to needs-shaping; refine then leaves these labels and reports `outcome`; ship hangs. */
+const refineLeaves = (labels: string[], outcome: object = { outcome: 'completed' }) => (task: AgentTask): Behavior => {
+  if (task.stage === 'triage') return { sessionId: 's-triage', ...triageLeaves([routes.full])(task) };
+  if (task.stage !== 'refine') return { exit: 'hang' };
+  labelsOf(task.epic).push(...labels);
+  return { write: result(task, outcome) };
+};
+
+test('a needs-shaping route is refined on the same row, in a worktree and a session of its own, and the ready it leaves goes to ship', async () => {
+  labelled('carrier:triage');
+  runner.behavior = refineLeaves(['solve:epic', 'solve:ready']);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'refine', 'ship']));
+  expect(runner.tasks.map(({ resumeSession }) => resumeSession)).toEqual([undefined, undefined, undefined]);
+  expect(workspaces.triages.map(({ keep }) => keep)).toEqual([false, false]);
+  expect(rows(engine.db)).toHaveLength(1);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'ship', resumeStage: null });
+});
+
+test.each([
+  ['and the agent says why', [], asked, { needsHumanReason: 'the issue is empty' }],
+  ['and the agent says it is done', [], { outcome: 'completed' }, { needsHumanCode: 'epic.stop.noRoute', needsHumanParams: { stage: 'refine' } }],
+  ['with another route on the issue', [routes.human], asked, { needsHumanReason: 'the issue is empty' }],
+])('a refine that leaves no ready stops for a person, %s', async (_, left, outcome, stop) => {
+  labelled('carrier:triage');
+  runner.behavior = refineLeaves(left, outcome);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'refine', needsHumanKind: 'agent_needs_human', ...stop });
+  expect(stagesRun()).toEqual(['triage', 'refine']);
+});
+
+test('a ready set while refine runs survives a pending label write and a restart, which goes on in the worktree it had', async () => {
+  labelled('carrier:triage');
+  runner.behavior = (task) => (task.stage === 'triage' ? triageLeaves([routes.full])(task) : { sessionId: 's-refine', exit: 'hang' });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'refine']));
+  labelsOf(1).push('solve:ready');
+  engine.db.update(epics).set({ labelPending: true }).run();
+  await clock.advance(5 * MIN);
+  expect(labelsOf(1)).toContain('solve:ready');
+
+  engine.stop();
+  runner.behavior = refineLeaves([]);
+  await start(1);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'refine', 'refine', 'ship']));
+  expect(runner.tasks[2]).toMatchObject({ resumeSession: 's-refine', context: { verifyStateFirst: true } });
+  expect(workspaces.triages.map(({ keep }) => keep)).toEqual([false, false, true]);
+});
+
+test.each([['sharpen', 'refine.sharpen'], ['to-spec', 'refine.spec'], ['to-tickets', 'refine.tickets']])('refine stops before any run of its own when the account lacks %s', async (skill, key) => {
+  labelled('carrier:triage');
+  skills.answers = { [skill]: 'absent' };
+  runner.behavior = refineLeaves(['solve:ready']);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'refine', needsHumanKind: 'skill_missing' });
+  expect(rows(engine.db)[0]!.needsHumanReason).toContain(`${skill} (skills.${key})`);
+  expect(stagesRun()).toEqual(['triage']);
 });

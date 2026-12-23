@@ -40,6 +40,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
 - Interrupting with a new message, and Send now, no longer stop the subagents and background processes of an agent that can keep them: only Stop does.
 - A file that failed to upload on the Mac can be sent again from its chip.
+- Queuing a second message no longer replaces the first: it goes under it. A queued message whose project folder is deleted comes back to the box.
+- On the Mac, with ⌘↩ as the send key, a message you typed no longer answers the question card, a box with only files no longer shows Stop during a turn, and ⌘. stops an agent that only has subagents at work.
+- VoiceOver reads the command or the question of a minimized approval card.
+- On the iPhone, a sent file with a long name no longer goes off the screen at the largest text sizes.
 - A Codex command you approved that keeps running after its turn shows in the background and can be stopped.
 - On the iPhone, a tap on the status bar reaches the top of the conversation while older messages load.
 - The terminal's contrast and the token counts keep the decimal mark of your language, whatever was drawn before.

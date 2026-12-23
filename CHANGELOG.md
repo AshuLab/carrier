@@ -30,9 +30,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On the Mac, Esc goes back one step at a time and leaves background work running; a turn with no answer yet gives you its message back.
 - On the Mac, the message box has a + button to attach, its attachments in one row that scrolls sideways and its controls in one size, and Queue or Interrupt grows out of the send button as a drop of glass.
 - On the iPhone, the attachments and pasted text of a sent message look as they do on the Mac.
+- The sheet that chooses where to work (and Settings' Add project) is redesigned: it starts at a large search field with the host beside it, nothing moves while it loads, Scratch, Open a folder… and New project… sit under the search, its screens slide in and back out, Cancel and the main button are larger and follow your theme, the current folder is marked, the repositories show the four last pushed with "Show all", a project's row no longer says what it takes on disk (its page and the Projects list do), and what cannot be read (a host, GitHub) says so in its place with a button to try again.
+- Open folder is a tree that opens in place, with a filter, shortcuts to Home and to where your projects are, and a button that names the folder it takes.
 
 ### Fixed
 
+- The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
 - A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
 - Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
 - Interrupting with a new message, and Send now, no longer stop the subagents and background processes of an agent that can keep them: only Stop does.

@@ -90,21 +90,24 @@ public func projectList(_ rows: [ProjectRow], query: String = "", order: Project
         }
         return true
     }
-    return matched.sorted { a, b in
-        if a.pinned != b.pinned { return a.pinned }
-        if order.key != .name {
-            let metric: (ProjectRow) -> Double? = { order.key == .disk ? $0.diskBytes.map(Double.init) : $0.lastActive?.timeIntervalSince1970 }
-            switch (metric(a), metric(b)) {
-            case (nil, nil): break
-            case (nil, _): return false
-            case (_, nil): return true
-            case (let x?, let y?): if x != y { return order.ascending ? x < y : x > y }
-            }
+    return matched.sorted { projectPrecedes($0, $1, order: order) }
+}
+
+/// Whether `a` is listed before `b`: pinned first, then by `order`, the name and the folder.
+func projectPrecedes(_ a: ProjectRow, _ b: ProjectRow, order: ProjectOrder) -> Bool {
+    if a.pinned != b.pinned { return a.pinned }
+    if order.key != .name {
+        let metric: (ProjectRow) -> Double? = { order.key == .disk ? $0.diskBytes.map(Double.init) : $0.lastActive?.timeIntervalSince1970 }
+        switch (metric(a), metric(b)) {
+        case (nil, nil): break
+        case (nil, _): return false
+        case (_, nil): return true
+        case (let x?, let y?): if x != y { return order.ascending ? x < y : x > y }
         }
-        let cmp = a.name.localizedCaseInsensitiveCompare(b.name)
-        if cmp != .orderedSame { return (cmp == .orderedAscending) == (order.key != .name || order.ascending) }
-        return a.path < b.path
     }
+    let cmp = a.name.localizedCaseInsensitiveCompare(b.name)
+    if cmp != .orderedSame { return (cmp == .orderedAscending) == (order.key != .name || order.ascending) }
+    return a.path < b.path
 }
 
 extension ProjectsProblem {

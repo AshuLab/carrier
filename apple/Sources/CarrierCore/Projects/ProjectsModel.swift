@@ -24,6 +24,11 @@ import Observation
     public private(set) var projectsFolderProblem: String?
     /// The clones the host runs or that failed, as it last said (`refreshClones`).
     public internal(set) var clones: [ProjectClone] = []
+    /// The person's repositories as the host last listed them (`refreshRepositories`), kept so the sheet shows them at once when it opens again.
+    public internal(set) var repositories: [AvailableRepo] = []
+    public internal(set) var repositoriesLoading = false
+    /// The host's words when the last listing could not be read (`gh` missing or signed out, no network); nil after one that could.
+    public internal(set) var repositoriesProblem: String?
     /// What the host last said each project folder takes on disk, by the folder with `~` expanded; a project never measured is not here.
     public internal(set) var disk: [String: ProjectDiskFigure] = [:]
     /// The project folders (with `~` expanded) whose worktrees the host last said hold work that is not pushed (`refreshUnpushed`).
@@ -245,9 +250,10 @@ import Observation
         return await send(.move(path: path, folder: folder)) != nil
     }
 
-    /// The folder browser of THIS model's host (not the one in use), opened at `start` or the host's home: how a folder of a host that is not this Mac is chosen, for Locate… of a project and for the sheet.
+    /// The folder browser of THIS model's host (not the one in use), opened at `start` or where most of its projects are: how a folder of a host that is not this Mac is chosen, for Locate… of a project and for the sheet.
     public func folderBrowser(starting start: String? = nil) -> FolderBrowserModel {
-        FolderBrowserModel(host: host, start: start.flatMap { $0.isEmpty ? nil : $0 } ?? (home.isEmpty ? "~" : home), home: home, projectsPath: projectsPath, bundle: bundle, locale: locale)
+        let projects = rows.filter { $0.status == .ready }.map { hostFolder($0.path, home: home) }
+        return FolderBrowserModel(host: host, start: start, home: home, projectsPath: projectsPath, projects: projects, bundle: bundle, locale: locale)
     }
 
     /// Clears the last add failure (for example when a sheet is dismissed).

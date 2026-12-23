@@ -258,7 +258,7 @@ Use for: "PR #736" with a dot for its state. Not for: a state in words (that is 
 
 ### SkeletonRow
 Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
-Takes: `variant` (the lines' lengths, so rows in a column do not look stamped). `SkeletonBar` takes `width`, `height` and `radius`.
+Takes: `variant` (the lines' lengths, so rows in a column do not look stamped) and `compact` (a 32 pt tile and two lines, the shape of a picker's row, in place of the 38 pt tile and three). `SkeletonBar` takes `width`, `height` and `radius`.
 States: loading (a light sweeps over the grey bars, moved by Core Animation; still with Reduce Motion).
 Use for: the shape of a project's row (a tile and three lines) while the list it belongs to is first read, so the card keeps its height when the rows arrive; `SkeletonBar` alone for a line of text that is on its way. Not for: a screen with nothing yet to shape (that is `EmptyStateView`'s loading) or a list that is being read again (it keeps its rows).
 
@@ -368,9 +368,9 @@ Use for: a text field of a form: a quiet fill and the accent as its ring. Not fo
 
 ### GlassSearchField
 Kind: Fields · File: `apple/Sources/CarrierUI/Fields/GlassSearchField.swift` · Web: `<SearchField>`
-Takes: `text` (a binding) and `prompt`.
-States: empty; with text (the clear button); focus (live: the system's focus colour as the ring).
-Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name at the top of its tree's column: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
+Takes: `text` (a binding) and `prompt`; `size` (`.regular` or `.large`), `icon`, `label` (what VoiceOver says; the prompt when nil) and `focus` (the caller's own, which then owns Escape too).
+States: empty; with text (the clear button); focus (live: the system's focus colour as the ring, the theme's accent on `.large`); invalid (`\.settingsInvalid`: an orange ring).
+Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name at the top of its tree's column: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. `.large` (40 pt, 15 pt text) heads a sheet in the place of its title (`PickerFrame`). Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
 
 ### FindBar
 Kind: Fields · File: `apple/Sources/CarrierUI/Fields/FindBar.swift` · Web: `<FindBar>` (`role="search"`)
@@ -404,7 +404,7 @@ Use for: the diff of one file beside its tree, a row at a time so only what is o
 
 ### FileTree
 Kind: Rows · File: `apple/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)
-Takes: `rows` (`FileTreeRow`: path, depth, kind, whether git ignores it, its change mark, whether a folder holds changes and the folder of a row of a flat list, from `fileTreeRows`, `changedFileRows` or `fileSearchRows`), `selected`, `menu` (optional: the groups of `FileTree.Action` a row offers, as its context menu), `click` (a row) and `press` (a `FileTreeKey`; the owner answers with the rows and the selection, `fileTreeStep`).
+Takes: `rows` (`FileTreeRow`: path, depth, kind, whether git ignores it, its change mark, whether a folder holds changes and the folder of a row of a flat list, and the words VoiceOver says in place of a detail too short to be said, from `fileTreeRows`, `changedFileRows` or `fileSearchRows`), `selected`, `menu` (optional: the groups of `FileTree.Action` a row offers, as its context menu), `click` (a row), `press` (a `FileTreeKey`; the owner answers with the rows and the selection, `fileTreeStep`), `choose` (optional: Return calls it instead of opening the folder), `label` (what VoiceOver calls the tree, "Session files" unsaid) and `flat` (a list of matches: no chevrons).
 States: normal (closed and open folders, a file, a link, an ignored one dimmed); hover; chosen (a quiet fill, and an accent ring while the tree has the keyboard); a folder on its way (`SkeletonBar` rows); a folder cut (a plain `AlertView` at its end); a long name (cut in the middle); changed (a letter at the right, M in the attention colour, A and U in the done colour, D in the failed one; a folder with changes inside has a dot in the attention colour); a flat list (each name with its folder after it, cut at the front, and a plain `AlertView` at its end when cut); the files a search found (the same list, in the host's order, with the note "only the best 50 matches are shown" at its end); a context menu (live, with `menu`: the owner says when it opens the groups of actions the row offers, a divider between groups).
 Use for: folders and files that open in place. A row is 24 pt and grows with the text, indented by its level; VoiceOver reads the name, the kind, open or closed and the level. A change is said by its letter and, to VoiceOver, by its word, never by the colour alone. Not for: the changed files of an epic, with their counts (a changed-files row).
 
@@ -728,13 +728,13 @@ Use for: a sidebar section: an icon, a title and its actions. Not for: a session
 
 ### SelectMenu
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
-Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `selection` (an index).
+Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `capsule` (a height, nil by default: outside a form the face is a glass capsule of that height, for a select beside a large field), `selection` (an index).
 States: normal; with icons (in the menu and on the face); with an action; disabled; open (the system's menu, live).
 Use for: a choice among a few words, the app's one select. Not for: a few choices at once (that is `SegmentedChoice`).
 
 ### ChoicePopUp
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
-Takes: `label`, `options` (value and title), `icons` and `action` (as `SelectMenu`), `selection` (the value).
+Takes: `label`, `options` (value and title), `icons`, `action` and `capsule` (as `SelectMenu`), `selection` (the value).
 States: normal; with icons; disabled.
 Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: an index.
 
@@ -752,7 +752,7 @@ Use for: every slider of a settings row. The value is always at the right; a mar
 
 ### SelectButtonStyle
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`
-Takes: Nothing.
+Takes: `capsule` (a height, nil by default): it draws the face as a glass capsule of that height, the whole of it the button, for a select beside a large field (`SelectMenu(capsule:)`).
 States: normal; disabled; hover and pressed (live).
 Use for: the face of a button that opens a choice: its words and `SelectChevron`, a box only under the pointer. Not for: a select in a form (that is `SelectMenu`).
 
@@ -840,17 +840,21 @@ Spacing: **14 between blocks, 4 inside a block** (a name and its version), 12 be
 A page is a column of `settingsColumnWidth` (760 pt), centered in the window.
 A list of things that open a screen (the projects) is a card of `NavigationRow`s, the first with `first: true` so no line is above it, each with its tile before the name; the empty list is an `EmptyStateView` in the same card with its one action as an `accentGlass` pill, and Add project over a list that has rows is the toolbar's button. A clone that runs or failed is a `SettingsTabRow` with its chip beside the name and no chevron; where a host's new projects go is the last row of its card, with Change… for This Mac.
 A row that stands for work that is not a place yet (a clone) is the same row with no chevron and cannot be clicked: its name with a `Badge` (Cloning in the accent, Failed in orange), the progress line or the reason under it (orange when failed) and, for a failure, a small Secondary Dismiss button at the end.
-**The sheet that chooses where to work** (`AddProjectSheet`, in Settings' Add project and in New Session alike) is a sheet of the window's own, `.windowSheetSize(maxWidth: 700)`, and draws its margins and radii only with the scale steps.
-Under its field it has two groups, Projects and then Your repositories, each an uppercase `.sectionLabel()` over a `.settingsCard()` of rows with a `SettingsDivider` between them; there is no group of folders used lately, and a repository that is a project is in Projects only.
-A row is a `ProjectIcon` tile, a 13 pt medium title and one 11 pt line of detail: for a project its `owner/repo` (or "local") and its folder, so two projects with one name differ by the folder, and for a repository its description.
-At the trailing side there is quiet `tertiary` text (a project's size and last activity, a repository's last push) and a quiet `Use`, or `Clone…` for a repository, in a `primary` 8 % capsule: a project's shows on hover or when the row is chosen and keeps its place when it does not, a repository's always shows.
-The chosen row is tinted with the accent at 16 % and none of the row is an accent button.
-A repository's row shows the line under it that says where a clone goes (with the small Secondary `Change…` in Settings; in New Session there is no button, since the host clones into the projects folder) when the row is chosen with the arrow keys or reached with Tab (its focus chooses it, and the line stays while Tab goes on to `Change…`) or when the pointer is over the row or its line, which are one region, so a click on the row is not the only way to reach them; the pointer does not choose the row, so Return stays with the chosen one.
-A row is read aloud with its title, chip, detail or problem, what asks for the person and its trailing text, and says its action word as its hint (`ProjectSheetResult.accessibilityLabel`).
-While the person's repositories are read from GitHub a small `ProgressView` with "Loading your repositories…" sits under the field, and the card of a pasted repository whose visibility is being asked turns a small `ProgressView` (labelled "Checking on GitHub…") before its button.
-A row says only what asks for the person: an orange `Badge` for a folder that is not found (its tile is grey and its badge is `Locate…`, always shown) or for a worktree with work not pushed; never red, and none when nothing asks.
-What a pasted address or path answers is not a row but a card of its own over the groups (`resultCard`): a `ProjectIcon` tile, a 14 pt semibold name with a `Badge` (Private or Public), an optional 12 pt line (the description, or the folder of a path), the sheet's one `.primary` button at the trailing side (Clone and add, Clone and use, Add as project, Use this folder, or Use for what already is a project), and under them, for a clone, the folder it will be saved in with a small Secondary `Change…` (Settings only) or, when something is wrong, the reason in orange (`ProblemLine`) with the button off.
-A host whose projects could not be read has a `HostProblemCard` under its heading (`Carrier/Features/Projects/HostProblemCard.swift`, a feature view: it knows `HostReadProblem`; `EmptyStateView` is a centred column and this is a row): a settings card (`settingsCard()`, 14 pt radius) of 14 pt padding across and 12 down, a 40 pt tile (`Tokens.Radius.tile`) filled orange at 14 % with a 20 pt orange symbol that says what the problem is (arrow up for a host older than the app, plug for one that does not answer, warning for any other refusal), a 13 pt semibold title and, under it, a 12 pt `secondary` sentence that says what to do and names the host (the host's own words for a refusal), and at the trailing side one `.secondary` button (Reconnect for a host that does not answer, Try again for the others) that VoiceOver reads with the host's name and that is off while it works. Orange, never red, and the card does not announce itself, since every host that cannot be read draws one at once. The same card is drawn for the host the sheet acts on, so there is one look for the problem. The Projects page's own states (`EmptyStateView`, `.compact`) and Settings show the long message and are not this card.
+**A picker sheet of several screens** (the one that [chooses where to work](macos/projects.md#projects-page)) is a sheet of the window's own, `.windowSheetSize(maxWidth:)`, drawn by `PickerFrame` and the small pieces beside it (`Carrier/Features/Projects/PickerPieces.swift`), which name no feature type.
+Its margins and radii are only scale steps.
+`PickerFrame` is one view for every screen: give it the `PushTrail` of its screens (each a `PushScreen` with its depth), and for the current one the title, the way back, the `PickerField`, what Escape does, Cancel, the `PickerPrimary`, and the slots `place`, `strip`, `content` and `footer`.
+No title is drawn: the field is the head, so its prompt starts with what the screen is about, and the title is what VoiceOver calls the row.
+The head is a 40 pt round Back button on neutral glass, a large `GlassSearchField` and `place` (a 40 pt glass capsule select, `ChoicePopUp(capsule:)`, or a quiet line) over a 34 pt strip; then a `SettingsDivider`, the body, a divider and a 62 pt foot (what would happen or what is wrong at the start, then what else the screen offers, a large Cancel on neutral glass and the large accent glass button with ↵, which names what it takes).
+The frame binds Escape once and the screen says what it does.
+It keeps the closures the field was first given, so what a key or a button does is asked of the current screen when it happens.
+A change of screen pushes.
+The head and the foot stay and morph: the field makes room as the back button comes and grows as it goes, `place` fades in and the accent button comes in.
+The strip crossfades and the body pushes, forward from the trailing side and back the other way (`PushLayers(motion:)`, beside `PickerPieces.swift`).
+The field has the keyboard after each change and VoiceOver is told the new screen's title; a screen going out takes no click or key and is not read; with Reduce Motion nothing moves, the screens only crossfade.
+A sheet inherits the font and foreground style of where `.sheet` is attached: attach it outside a styled stack.
+The pieces the screens repeat: `PickerField` and `PickerPrimary` (what a screen gives the frame for its field and its accent button), `PickerStatus` (the foot's line, orange when it is what is wrong), `PickerSectionLabel` (a `.sectionLabel()` with something before it, a quiet note and a spinner, at a fixed height), `PickerCard` (a `settingsCard()` of rows with dividers) and `RetryCard` (an `AlertView` in `.warning` with its one button, off while it runs).
+A row of a picker says only what asks for the person, in orange, never red.
+What cannot be asked is a card in the place of what is missing (a `RetryCard`), never a banner above the list; nothing to list at all is an `EmptyStateView` over the whole body.
 A page that is a column (`SettingsPage.isColumn`, `settingsColumnWidth`) is centered by `.contentMargins(.horizontal, _, for: .scrollContent)` on its scroll view and never by narrowing the view: the scroll bar stays at the window's edge and what scrolls under the toolbar reaches both sides of it.
 
 **What can be searched is `settingsIndex`** (`CarrierCore/Settings/SettingsIndex.swift`): a new row or group is added there in the same change, with its page, its group and the copy keys of the words it says (the keys its page reads for the row, in English and in Spanish), and the row (`SettingsTabRow(id: "icon-style", title: …)`, also `SettingsStackedRow` and `SettingsGroup`) carries the same identifier; `SettingsIndexDriftTests` pairs them by identifier and fails for a row drawn with no entry and for an entry no view draws. A row is found by the identifiers of its page, group and row, never by a title, so a title can be changed or translated without the index; a row that is not searched (a value, an account) is drawn with no `id`. The test reads identifiers only, not descriptions: when a setting changes what it does (a text size that stops reaching the messages, a density that stops setting their gap), grep the old words in `settingsIndex`, the row's own detail, `docs/macos/settings.md` and the specs, and fix each description that now says otherwise.
@@ -1081,7 +1085,7 @@ Here are only the rules of use.
 - A form that is a card has its buttons in a row: Remove on the left, then a `Spacer`, then Cancel and Save, with 10 pt more above than the fields have between them. A form that is a screen of the Settings window (the account editor) has none: Save (or Add) is the toolbar's, Remove is the last row of the form and asks first (its ellipsis is that question, an alert), and Cancel is the window's back.
 - **Remove with more than one answer is a `confirmationDialog`, and what stops it is an alert**: a project Carrier made asks Remove from Carrier, Also delete from disk (destructive) or Cancel, with what each does in the message; an alert then names what stops the delete (a session of the project open, a failed move to the Trash) with OK, or, for unsaved work only, offers Move to the Trash anyway beside Cancel. A project the person added keeps the plain Remove alert. An idle session whose folder was deleted gets a neutral `DockNotice` with the trash mark in place of the closed-session one.
 - Destructive is `role: .destructive`; a plain capsule does not turn red by itself. When a screen has one destructive action, say so with colour (`.carrier(.ghost, danger: true)` turns red under the pointer).
-- Do not use the system's bordered, borderless or `.glass` buttons in Settings, and no SwiftUI `.glass` or `.glassProminent` button style anywhere: a capsule button on glass is `.carrier(.glass)`.
+- Do not use the system's bordered, borderless or `.glass` buttons in Settings, and no SwiftUI `.glass` or `.glassProminent` button style anywhere: a capsule button on glass is `.carrier(.glass)`, and the other button beside one (Cancel) is `.carrier(.neutralGlass)`.
 - **Middle-click close on tabs or rows uses `.onMiddleClick(perform:)` (`MiddleClickModifier.swift`)** so middle-button events are handled within the view's visible bounds without interfering with SwiftUI left-clicks, hover tracking or context menus.
 
 ## Rows that open something

@@ -55,6 +55,8 @@ public struct SessionQuestion: Identifiable {
     public var refusal: String?
     /// A question to answer before archiving a session that has processes or deleting one; the view draws it as an alert.
     public var asking: SessionQuestion?
+    /// The draft just discarded, while it can still be undone (ADR 0110).
+    public let draftUndo = DraftUndo()
 
     @ObservationIgnored public let actions: SessionActions
     @ObservationIgnored private let titles: TitleRegeneration
@@ -274,6 +276,12 @@ public struct SessionQuestion: Identifiable {
     private func deleteNow(_ row: SessionRow) {
         Task { if let refusal = await actions.delete(row.key) { self.refusal = refusal } }
     }
+
+    public func discardNewDraft(_ row: NewSessionDraftRow) { draftUndo.discardNewDraft(row, actions: actions) }
+
+    public func discardSessionDraft(_ row: SessionRow) { draftUndo.discardSessionDraft(row, actions: actions) }
+
+    public func undoDeletedDraft() { draftUndo.undo(actions: actions) }
 
     /// The row of a session, of a hidden server too.
     public func row(for key: SessionKey) -> SessionRow? { allRows.first { $0.key == key } }

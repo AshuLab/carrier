@@ -144,3 +144,16 @@ _Avoid_: auto-retry (a retry is the automatic new execution after a technical fa
 **Cancelled before it started** - An epic cancelled with no execution yet, because its `ready` label was removed or its issue closed; it goes back to the queue when `ready` returns, with nothing of the cancel left on it.
 One cancelled because its pull request was closed, because its issue no longer exists or after it had worked is not this, and stays cancelled.
 _Avoid_: dropped, withdrawn.
+
+**Triage** - The first stage of an issue a person labelled `carrier:triage`: Solve's `triage` decides whether agents can prepare it, comments why, and leaves the route as a label. It writes no code.
+See [ADR 0113](../adr/orchestration/0113-an-issue-labelled-for-triage-is-prepared-by-fleet-and-its-route-is-read-from-its-labels.md).
+_Avoid_: classification, pre-check (another Solve skill).
+
+**Refine** - The stage between triage and ship of an issue whose route is `needs-shaping`: `sharpen`, `to-spec` and `to-tickets` in one run, with nobody answering.
+_Avoid_: preparation (that is triage and refine together), sharpen (one of its three skills).
+
+**Route** - What triage decided for an issue, read by the engine from the labels on GitHub: contained (ready to ship), needs-shaping (refine first) or needs-human (a person decides).
+_Avoid_: result (that is the caller result, which does not decide the route), verdict (a review's).
+
+**Envelope** - What an agent may decide alone while it prepares an issue; anything outside it is a person's call. Solve's `triage` fixes it and writes it in its comment.
+_Avoid_: permissions, scope.

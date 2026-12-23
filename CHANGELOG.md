@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- When git takes more than 5 seconds to say where a project comes from, the log says so, and not only that the repository is not a project.
 - Antigravity sessions no longer ask permission for agy's own bookkeeping: looking at or ending its background tasks, timers, and the messages between its subagents, which used to expire after a minute and lose the subagent's report.
 - Antigravity sessions no longer hang: a permission agy gave up on closes its card, an answer agy begins on its own (a background command ended) ends, and a turn with no sign of life for 15 minutes is stopped and says so.
 - A session closed while it waited for a permission no longer stays waiting for ever, on any agent, and those already stuck are freed when the sessions service starts.

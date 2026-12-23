@@ -23,6 +23,8 @@ export type PanelEpic = {
   /** The issue's title, when the snapshot carries it (the control snapshot does; null until the engine reads it). */
   title?: string | null;
   stage: 'ship' | 'review' | 'fix' | null;
+  /** The issue is being triaged, before it is an epic, which `stage` reports as `ship` because the app's stage is a strict enum; absent otherwise. */
+  preparing?: 'triage';
   /** The epic is in the stage `lead`, which `stage` reports as `review` because the app's stage is a strict enum; absent otherwise. */
   lead?: true;
   /** Review round, null until the final PR is validated. */
@@ -127,6 +129,8 @@ export type PanelSession = {
   repo: string;
   issue: number;
   stage: 'ship' | 'review' | 'fix';
+  /** The session of a triage: `stage` says `ship` for it. */
+  preparing?: 'triage';
   /** The lead reviewer's session: `stage` says `review` for it, and this flag, the lead. */
   lead?: true;
   round: number | null;

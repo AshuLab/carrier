@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { AgentTask } from '../execution/agent-runner.ts';
-import { parseCallerResult } from '../execution/caller-result.ts';
+import { parseCallerResult, parseTriageResult } from '../execution/caller-result.ts';
 import { resolveSkills, solveSkills, type ResolvedSkills } from '../config/skills.ts';
 import { buildPrompt } from './build-prompt.ts';
 import { signatureOf } from './persona.ts';
@@ -17,7 +17,7 @@ const task = (stage: AgentTask['stage'], context: Partial<AgentTask['context']> 
   workspace: '/w',
   resultPath: '/r/exec-1.json',
   timeoutMs: null,
-  context: { previousSummaries: [], ...(stage !== 'ship' && { pr }), ...context },
+  context: { previousSummaries: [], ...(stage !== 'ship' && stage !== 'triage' && { pr }), ...context },
 });
 
 test('fix prompt with observations', () => {
@@ -180,4 +180,46 @@ test('the lead invokes the skill resolved for it, with / or $ by harness, and wh
 
 test('the lead prompt names no repo-specific command', () => {
   expect(buildPrompt(leadTask({ reviewerSummaries: summaries }))).not.toMatch(/\b(pnpm|npm|yarn|vitest|jest|pytest|make)\b/);
+});
+
+test('the triage prompt names the issue and the skill, and asks for no pull request, no code and no verification', () => {
+  expect(buildPrompt(task('triage'))).toMatchInlineSnapshot(`
+    "You triage issue #3 in AshuLab/carrier, before anyone builds it. Execution exec-1, stage triage.
+    Nobody answers questions during this run: decide, and use needs_human when you cannot.
+    Apply the repo's own rules (its docs, agent instructions and conventions) to choose and evaluate tests, CI and blockers. Do not assume commands from other repos.
+    Invoke /triage for issue #3. Follow it to its end, the preparation of a contained issue included.
+    Carrier decides what comes next only by the labels you leave on issue #3: check that they are there before you finish.
+    Issue #3 itself becomes the epic: update it, never open another issue in its place. Write no code and open no pull request.
+    Do not end your turn while a subagent or a background task of yours is still running: wait for it in the foreground. The run ends with your turn, and anything still running is stopped with it.
+    Before finishing, write exactly one JSON object to /r/exec-1.json. That path is also in the environment variable CARRIER_RESULT_PATH: write to "$CARRIER_RESULT_PATH" instead of retyping it, because a path with one segment missing is a result nobody reads. Repeat executionId, repo, epic and stage as given. Allowed outputs:
+    \`\`\`json
+    {
+      "executionId": "exec-1",
+      "repo": "AshuLab/carrier",
+      "epic": 3,
+      "stage": "triage",
+      "summary": "<one or two sentences for the next agent of this epic: what you did and concluded>",
+      "outcome": "completed"
+    }
+    \`\`\`
+    \`\`\`json
+    {
+      "executionId": "exec-1",
+      "repo": "AshuLab/carrier",
+      "epic": 3,
+      "stage": "triage",
+      "summary": "<one or two sentences for the next agent of this epic: what you did and concluded>",
+      "outcome": "needs_human",
+      "reason": "<why you could not triage the issue>"
+    }
+    \`\`\`
+    Any route is a completed triage, the one that leaves the decision to a person included."
+  `);
+  expect(buildPrompt({ ...task('triage', {}, 'codex'), skills: resolveSkills({ ...solveSkills, triage: 'my-triage' }) })).toContain('Invoke $my-triage for issue #3');
+});
+
+test('both examples of the triage prompt pass its contract', () => {
+  const examples = [...buildPrompt(task('triage')).matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => match[1]!);
+  expect(examples).toHaveLength(2);
+  for (const example of examples) expect(parseTriageResult(example, { executionId: 'exec-1', repo: 'AshuLab/carrier', epic: 3, stage: 'triage' })).toMatchObject({ ok: true });
 });

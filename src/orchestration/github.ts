@@ -39,24 +39,30 @@ export class AuthError extends Error {
 }
 
 /** The stages an epic runs in; a label can name each one while the epic is `running`. */
-export const stageNames = ['ship', 'review', 'fix', 'lead'] as const;
+export const stageNames = ['triage', 'ship', 'review', 'fix', 'lead'] as const;
 export type StageName = (typeof stageNames)[number];
 
 /**
  * The labels by role. `epic` marks an epic and `ready` queues it (Solve and people write both); `running`, `readyForTest` and `needsHuman`
  * mirror its status and are Carrier's: it creates them and nothing else writes them. The config can name each; these are the defaults.
+ * `triage` queues an issue for triage and is a person's; `triageHuman` and `triageFull` are routes the triage skill leaves, read and never written (ADR 0113).
  * `stages` and `reasons` are optional and off by default: a label per stage while the epic runs, and one per kind of stop while it waits for a person.
  */
-export const labelRoles = ['epic', 'ready', 'running', 'readyForTest', 'needsHuman'] as const;
+export const labelRoles = ['epic', 'ready', 'triage', 'triageHuman', 'triageFull', 'running', 'readyForTest', 'needsHuman'] as const;
 export type Labels = Record<(typeof labelRoles)[number], string> & {
   stages?: Partial<Record<StageName, string>>;
   reasons?: Partial<Record<(typeof needsHumanKinds)[number], string>>;
 };
 /** Whether `labels` has `name`: GitHub compares label names without case, so Carrier does too. */
 export const hasLabel = (labels: readonly string[], name: string) => labels.some((label) => label.toLowerCase() === name.toLowerCase());
+/** What triage decided, by the labels it left; the safest wins when it left several. */
+export const routeOf = (labels: readonly string[], names: Labels) => (['triageHuman', 'ready', 'triageFull'] as const).find((role) => hasLabel(labels, names[role]));
 export const defaultLabels: Labels = {
   epic: 'solve:epic',
   ready: 'solve:ready',
+  triage: 'carrier:triage',
+  triageHuman: 'solve:triage:needs-human',
+  triageFull: 'solve:triage:needs-shaping',
   running: 'carrier:status:running',
   readyForTest: 'carrier:status:ready-for-test',
   needsHuman: 'carrier:status:needs-human',
@@ -119,9 +125,10 @@ export const labelStyles = {
   running: { color: '0969da', description: 'An orchestrator is building this epic' },
   readyForTest: { color: '8957e5', description: 'Reviewed on the current head; a person tests and merges' },
   needsHuman: { color: 'd93f0b', description: 'Stopped: a person has to step in (reason in the issue or PR)' },
+  triage: { color: '0b7285', description: 'Fleet triages this issue: only for people you trust to start an agent' },
   stage: { color: 'c5def5', description: 'Carrier: the stage this epic is in' },
   reason: { color: 'fbca04', description: 'Carrier: why this epic stopped' },
-} as const satisfies Record<'running' | 'readyForTest' | 'needsHuman' | 'stage' | 'reason', LabelStyle>;
+} as const satisfies Record<'running' | 'readyForTest' | 'needsHuman' | 'triage' | 'stage' | 'reason', LabelStyle>;
 
 /** The REST limit of the orchestrator's credential at its latest answer; `resetAt` is ms since epoch. */
 export type RateLimit = { remaining: number; limit: number; resetAt: number };

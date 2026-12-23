@@ -8,7 +8,7 @@ export interface AgentTask extends AccountRuntime {
   executionId: string;
   repo: string; // "owner/name"
   epic: number;
-  stage: 'ship' | 'review' | 'fix' | 'lead';
+  stage: 'triage' | 'ship' | 'review' | 'fix' | 'lead';
   reviewer?: Slot; // a review's slot (an extra reviewer's key); absent for ship and fix
   reviewerName?: string; // an extra reviewer's name, which the prompt calls it by; absent for the others
   profile: string; // GitHub profile of the effective config

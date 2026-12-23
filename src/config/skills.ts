@@ -1,17 +1,17 @@
 import type { Config } from './schema.ts';
 
 /** What a stage runs when the person names nothing: Solve's own skills. */
-export const solveSkills = { ship: 'ship', review: { review: 'code-review', publish: 'code-post' }, fix: 'code-resolve' } as const;
+export const solveSkills = { triage: 'triage', ship: 'ship', review: { review: 'code-review', publish: 'code-post' }, fix: 'code-resolve' } as const;
 
 /** `named` is true when the person wrote the skill at some level of the config, false when it is Solve's default. */
 export type StageSkill = { name: string; named: boolean };
 export type ReviewSkills = { review: StageSkill; publish: StageSkill | null };
-/** `lead` is the lead reviewer's, saved only when the epic has one; an epic saved before it existed has none. */
-export type ResolvedSkills = { ship: StageSkill; review: ReviewSkills; fix: StageSkill; lead?: ReviewSkills };
+/** `lead` is the lead reviewer's, saved only when the epic has one; an epic saved before it existed has none, and neither has one saved before `triage`. */
+export type ResolvedSkills = { triage?: StageSkill; ship: StageSkill; review: ReviewSkills; fix: StageSkill; lead?: ReviewSkills };
 
 type ReviewLevel = { review?: string; publish?: string | null };
 /** A level of the config that may name some of the skills: a repo's, or a role's own. */
-export type SkillsLevel = { ship?: string; review?: ReviewLevel; lead?: ReviewLevel; fix?: string };
+export type SkillsLevel = { triage?: string; ship?: string; review?: ReviewLevel; lead?: ReviewLevel; fix?: string };
 
 /**
  * What a person types for a stage as the one name the config reads: trimmed, and one leading `/` or `$` goes only when something follows (the harness spells the invocation).
@@ -21,6 +21,7 @@ export type SkillsLevel = { ship?: string; review?: ReviewLevel; lead?: ReviewLe
 export const typedSkill = (raw: string) => raw.trim().replace(/^[/$](?=.)/, '');
 
 export const defaultSkills: ResolvedSkills = {
+  triage: { name: solveSkills.triage, named: false },
   ship: { name: solveSkills.ship, named: false },
   review: { review: { name: solveSkills.review.review, named: false }, publish: { name: solveSkills.review.publish, named: false } },
   fix: { name: solveSkills.fix, named: false },
@@ -48,6 +49,7 @@ export function resolveSkills(global: Config['skills'], ...overrides: (SkillsLev
   };
   const publish = pick((level) => level.review?.publish, solveSkills.review.publish as string | null);
   return {
+    triage: stage((level) => level.triage, solveSkills.triage),
     ship: stage((level) => level.ship, solveSkills.ship),
     review: {
       review: stage((level) => level.review?.review, solveSkills.review.review),

@@ -23,6 +23,7 @@ The decision and its reasons are [ADR 0113](../adr/orchestration/0113-an-issue-l
 - `sharpen`, `to-spec` and `to-tickets` decide alone on an issue whose triage comment has the route `needs-shaping` and an Envelope; a call outside it becomes a "Stopped in ..." comment and they stop.
 - `to-tickets` sets `solve:ready` after verifying the push.
 - The labels are created by `/solve:setup`; no skill creates a missing one.
+  Solve knows nothing of `carrier:triage`, so Carrier creates it with its own labels, the first time it writes one in a repo.
 
 ### Queueing
 

@@ -97480,6 +97480,40 @@
         }
       }
     },
+    "text.epic.stop.needsShaping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage says the issue has to be refined first: prepare it with sharpen, to-spec and to-tickets"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage dice que primero hay que refinar el issue: prepáralo con sharpen, to-spec y to-tickets"
+          }
+        }
+      }
+    },
+    "text.epic.stop.noRoute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage ended without leaving a route on the issue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage terminó sin dejar una ruta en el issue"
+          }
+        }
+      }
+    },
     "text.epic.stop.pullRequestHeadMismatch %@ %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -97710,6 +97744,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "la ejecución de %1$@ superó el límite de tiempo de %2$@ (limits.maxExecutionHours) · la sesión y el worktree se conservan: sube el límite o ponlo en \"unlimited\" y reanuda el epic"
+          }
+        }
+      }
+    },
+    "text.epic.stop.triageHuman %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage left a decision for a person: answer its comment on the issue, then put the label %1$@ back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage dejó una decisión para una persona: responde a su comentario en el issue y vuelve a poner la etiqueta %1$@"
           }
         }
       }

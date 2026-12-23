@@ -20,14 +20,23 @@ A missing or invalid result is retried, and a wrong pull request or no worktree 
 
 ## The stages
 
-Four stages run a skill, and each one is a skill name in `skills`:
+Five stages run a skill, and each one is a skill name in `skills`:
 
 | Stage | Who runs it | Key in `skills` | Solve's default |
 | --- | --- | --- | --- |
+| Triage, for an issue labelled for it | the author | `triage` | `triage` |
 | Ship | the author | `ship` | `ship` |
 | Review | the reviewer and each extra reviewer | `review.review`, with `review.publish` | `code-review`, with `code-post` |
 | Lead's review | the lead reviewer, when there is one | `lead.review`, with `lead.publish` | the review skills |
 | Fix | the author | `fix` | `code-resolve` |
+
+### Triage
+
+It decides whether agents can prepare an issue a person labelled `carrier:triage`, before anyone builds it.
+Carrier gives it the number of the issue and a worktree at the default branch.
+It leaves its decision as a label on that issue, which is all Carrier reads to go on ([Triage](configuration.md#triage)): `ready` when the issue is an epic ready to ship, `triageHuman` when a person has to decide (with a comment that says what), or `triageFull` when it has to be refined first.
+The issue itself becomes the epic, so it opens no other issue, writes no code and opens no pull request.
+Its result has no `pr` and no `verification`.
 
 ### Ship
 

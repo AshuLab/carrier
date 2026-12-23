@@ -7142,6 +7142,10 @@ public enum Copy {
         String(localized: "projectsBrowseGit", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsBrowseGitLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseGitLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsBrowseTryAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsBrowseTryAgain", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -106,15 +106,14 @@ extension AddProjectSheet {
     /// Asks each host the sheet lists besides the one it acts on for its projects, each through the model of its own host, so the list can show them all. Add project lists none and asks none.
     func loadOtherHosts() async {
         let rows = hostRows.filter { hosts.listed.contains($0.id) }
-        var read: [String: OtherHost] = [:]
         await withTaskGroup(of: (String, OtherHost).self) { group in
             for row in rows {
                 let held = sessions[row.id] ?? []
                 group.addTask { (row.id, await Self.read(row, sessions: held)) }
             }
-            for await (id, host) in group { read[id] = host }
+            // each host's projects as it answers: a slow one holds nothing back
+            for await (id, host) in group { others[id] = host }
         }
-        others = read
     }
 
     /// What `row`'s host says of its projects, asked through its own connection, with `sessions` for when each was last worked in; a host the menu already says does not answer is not asked.
@@ -155,9 +154,9 @@ extension AddProjectSheet {
     private func resetForHost() {
         others = [:]
         github = ProjectSheetGithub(defaultParent: "")
-        (repositoriesAsked, allRepositories, moved) = (false, false, false)
+        (repositoriesAsked, allRepositories) = (false, false)
         problem = nil
-        highlightedId = nil
+        highlight = ProjectSheetHighlight()
         hostEpoch += 1
     }
 }

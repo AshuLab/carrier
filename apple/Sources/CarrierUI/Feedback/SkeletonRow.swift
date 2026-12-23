@@ -13,7 +13,7 @@ public struct SkeletonRow: View {
         let lengths: [[CGFloat]] = [[150, 260, 190], [120, 220, 160], [170, 300, 210]]
         let line = lengths[variant % lengths.count]
         HStack(spacing: Tokens.Space.s12) {
-            SkeletonBar(width: compact ? Tokens.Space.s32 : 38, height: compact ? Tokens.Space.s32 : 38, radius: Tokens.Radius.tile)
+            SkeletonBar(width: compact ? 32 : 38, height: compact ? 32 : 38, radius: Tokens.Radius.tile)
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 SkeletonBar(width: line[0], height: 12)
                 SkeletonBar(width: line[1], height: 10)

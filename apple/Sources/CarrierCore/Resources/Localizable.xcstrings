@@ -53381,6 +53381,23 @@
         }
       }
     },
+    "projectsBrowseGitLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git repository"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositorio git"
+          }
+        }
+      }
+    },
     "projectsBrowseHideHidden": {
       "extractionState": "manual",
       "localizations": {

@@ -39,9 +39,10 @@ extension AddProjectSheet {
     func showAllRepositories() {
         let shown = Set(state.items.map(\.id))
         allRepositories = true
-        moved = true
         let all = state
-        highlightedId = all.items.first { shown.contains($0.id) == false }?.id ?? all.defaultResult?.id
+        guard let id = all.items.first(where: { shown.contains($0.id) == false })?.id ?? all.defaultResult?.id else { return }
+        highlight.choose(id)
+        announce(all.spoken(id))
     }
 
     /// Points the project whose folder is gone at the folder the person chooses, as its page's Locate… does; the row follows the file.

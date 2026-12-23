@@ -2113,6 +2113,7 @@
   "projectsBrowseShowHidden": "Mostrar carpetas ocultas",
   "projectsBrowseHideHidden": "Ocultar carpetas ocultas",
   "projectsBrowseGit": "git",
+  "projectsBrowseGitLabel": "Repositorio git",
   "projectsBrowseTryAgain": "Intentar de nuevo",
   "projectsBrowseEmpty": "No hay carpetas aquí dentro",
   "projectsBrowseOnlyHidden": "{count, plural, one {Solo hay # carpeta oculta aquí dentro. Muestra las carpetas ocultas para verla.} other {Solo hay # carpetas ocultas aquí dentro. Muestra las carpetas ocultas para verlas.}}",

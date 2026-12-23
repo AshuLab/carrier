@@ -2,7 +2,7 @@ import CarrierCore
 import SwiftUI
 
 /// How the screens of a `PushTrail` change places.
-public enum PushMotion {
+enum PushMotion {
     /// A navigation's push: forward, the new screen comes in from the trailing edge over the whole width while the old one moves 28 % to the leading side and fades;
     /// back, the other way round. With Reduce Motion it is `fade`.
     case slide
@@ -10,23 +10,23 @@ public enum PushMotion {
     case fade
 
     /// How long after a change nothing of it moves any more: when to `settle` the trail.
-    public static let settles = Duration.milliseconds(400)
+    static let settles = Duration.milliseconds(400)
 }
 
 /// The screens of a `PushTrail` on top of each other in one place and clipped to it: the one coming in and the ones going out. A screen that goes out takes no click and is not read;
 /// `content` is told whether its screen is the one the person is on, for what would still answer (a key shortcut).
-public struct PushLayers<Screen: PushScreen, Content: View>: View {
+struct PushLayers<Screen: PushScreen, Content: View>: View {
     let trail: PushTrail<Screen>
     let motion: PushMotion
     let content: (Screen, Bool) -> Content
 
-    public init(_ trail: PushTrail<Screen>, motion: PushMotion, @ViewBuilder content: @escaping (Screen, Bool) -> Content) {
+    init(_ trail: PushTrail<Screen>, motion: PushMotion, @ViewBuilder content: @escaping (Screen, Bool) -> Content) {
         self.trail = trail
         self.motion = motion
         self.content = content
     }
 
-    public var body: some View {
+    var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
                 ForEach(trail.layers) { layer in

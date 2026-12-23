@@ -31,12 +31,12 @@ public enum ProjectSheetMode: Equatable, Sendable {
         actsAtOnce ? Copy.projectsSheetAdd(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
     }
 
-    /// The accent button of the card of a folder that is not a project.
+    /// The action of the row of a typed folder that is not a project.
     public func addFolderActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         actsAtOnce ? Copy.projectsSheetAddAsProject(bundle: bundle, locale: locale) : Copy.projectsSheetUseThisFolder(bundle: bundle, locale: locale)
     }
 
-    /// The accent button of the card of a repository that is not a project.
+    /// The action of the row of a pasted repository that is not a project.
     public func cloneActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         actsAtOnce ? Copy.projectsSheetCloneAndAdd(bundle: bundle, locale: locale) : Copy.projectsSheetCloneAndUse(bundle: bundle, locale: locale)
     }
@@ -83,7 +83,7 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public private(set) var id: String
     /// The id of the server whose project this is, when it is not the one the sheet acts on; nil for that one.
     public private(set) var host: String?
-    /// The name of the server of a project, said on its row when the sheet lists several; nil when it lists one, and on what is not a project.
+    /// The name of the server of a project, or of the one that would clone a repository, said on its row when the sheet lists several; nil when it lists one.
     public var hostName: String?
     /// Whether this is the folder the draft is in now (New session only).
     public var isCurrent = false
@@ -105,10 +105,16 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public var problem: String?
     /// Where a clone goes, for a repository to clone.
     public var destination: ProjectSheetDestination?
-    /// Whether GitHub is still being asked whether the login can see this pasted repository; the card then shows a small spinner.
+    /// Whether GitHub is still being asked whether the login can see this pasted repository; its row then shows a small spinner.
     public var checking = false
 
     public var isEnabled: Bool { problem == nil }
+
+    /// The repository whose clone the person may put elsewhere with Change…, and the folder it would go in: one with nothing wrong with it, where the sheet offers it (Add project).
+    public var movableClone: (repo: String, parent: String)? {
+        guard case .cloneRepo(let repo, _) = kind, problem == nil, let destination, destination.canChoose else { return nil }
+        return (repo, destination.parent)
+    }
 
     /// What a row says aloud: the title, Current, its host, its chip, what is wrong or else the detail, what asks for the person and the quiet text at the end
     /// (the row's action word is its hint, `actionTitle`).
@@ -193,9 +199,19 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public mutating func choose(parent: String, for repo: String) { chosenParents[repo.lowercased()] = parent }
 }
 
-/// A named section of the sheet's list: "path" (what a typed path or a pasted address answers), "projects" (of every listed host together) and "repos".
+/// A named section of the sheet's list.
 public struct ProjectSheetSection: Equatable, Identifiable, Sendable {
-    public let id: String
+    public enum Kind: Equatable, Hashable, Sendable {
+        /// What a typed path, a pasted address or Scratch's name answers.
+        case path
+        /// The projects of every listed host together.
+        case projects
+        /// The person's repositories.
+        case repos
+    }
+
+    public let kind: Kind
+    public var id: Kind { kind }
     public let title: String
     /// The quiet words at the trailing side of the title.
     public var note: String?

@@ -37,7 +37,7 @@ private let studio = ProjectSheetHost(id: "studio", name: "Studio", home: "/home
 @Test func theProjectsOfEveryHostAreOneSectionPinnedFirstThenLastActiveThenNameAboveTheRepositories() {
     let mine = [worked("/Users/ana/skills", "skills", hoursAgo: 72), worked("/Users/ana/b", "b", hoursAgo: nil), worked("/Users/ana/a", "a", hoursAgo: nil), worked("/Users/ana/old", "old", hoursAgo: 900, pinned: true), worked("/Users/ana/carrier", "carrier", hoursAgo: 1)]
     let state = list(projects: mine, repos: myRepos, hostName: "This Mac", others: [studio])
-    #expect(state.sections.map(\.id) == ["projects", "repos"])
+    #expect(state.sections.map(\.kind) == [.projects, .repos])
     let rows = state.sections[0].items
     #expect(rows.map(\.title) == ["old", "carrier", "infra", "skills", "a", "b"])
     #expect(rows.map(\.hostName) == ["This Mac", "This Mac", "Studio", "This Mac", "This Mac", "This Mac"])
@@ -144,4 +144,100 @@ private let studio = ProjectSheetHost(id: "studio", name: "Studio", home: "/home
     model.rows = [ProjectRow(path: "/w/a", name: "a", repo: nil)]
     let session = SessionRow(id: "s", host: "h", title: "t", workspace: "a", agent: "Claude", state: .idle, updatedAt: listNow, archived: false, base: "/w/a/")
     #expect(model.sheetRows(sessions: [session]).map(\.lastActive) == [listNow])
+}
+
+// MARK: the list as it is used: the chosen row, Return, what VoiceOver says and the outlines
+
+private let two = [worked("/Users/ana/a", "a", hoursAgo: 5), worked("/Users/ana/b", "b", hoursAgo: 9)]
+
+@Test func theChosenRowStaysWhileItIsListedAndTheDefaultComesBackWhenWhatIsTypedChanges() {
+    var highlight = ProjectSheetHighlight()
+    let first = list(projects: two, current: "/Users/ana/b")
+    // the draft's folder, and it is scrolled to while the person has not moved
+    #expect(highlight.listed(first) == "existing:/Users/ana/b" && highlight.moved == false)
+    // another host answers late and its row goes above: the chosen one stays, and the list is told to follow it
+    let late = list(projects: two, hostName: "This Mac", others: [studio], current: "/Users/ana/b")
+    #expect(late.stops.first == "studio|existing:/home/bo/code/infra")
+    #expect(highlight.listed(late) == "existing:/Users/ana/b" && highlight.id == "existing:/Users/ana/b")
+    // moved: nothing scrolls under the person, and the row is still theirs
+    #expect(highlight.move(-1, in: late) && highlight.id == "existing:/Users/ana/a" && highlight.moved)
+    #expect(highlight.listed(late) == nil && highlight.projectsRead(first) == nil && highlight.id == "existing:/Users/ana/a")
+    // gone from the list: the default
+    highlight.listed(list(projects: [two[1]]))
+    #expect(highlight.id == "existing:/Users/ana/b")
+    highlight.typed(list("a", projects: two))
+    #expect(highlight.id == "existing:/Users/ana/a" && highlight.moved == false)
+}
+
+@Test func theDraftsFolderTakesTheHighlightWhenItsProjectsAreFirstRead() {
+    var highlight = ProjectSheetHighlight()
+    highlight.listed(list(projects: [], repos: myRepos, current: "/Users/ana/b"))
+    #expect(highlight.id == "repo:ana/encaja")
+    let read = list(projects: two, repos: myRepos, current: "/Users/ana/b")
+    #expect(highlight.listed(read) == "repo:ana/encaja")
+    #expect(highlight.projectsRead(read) == "existing:/Users/ana/b")
+}
+
+@Test func theArrowsStopAtTheEndsReachShowAllAndDoNothingWithNoRows() {
+    var highlight = ProjectSheetHighlight()
+    let repos = (1...6).map { AvailableRepo(name: "ana/r\($0)") }
+    let state = list(projects: [two[0]], repos: repos)
+    #expect(highlight.move(-1, in: state) && highlight.id == state.stops.last && highlight.id == ProjectSheetState.showAllStop)
+    #expect(highlight.move(1, in: state) && highlight.id == ProjectSheetState.showAllStop)
+    var fresh = ProjectSheetHighlight()
+    #expect(fresh.move(1, in: state) && fresh.id == state.stops.first)
+    #expect(fresh.move(1, in: list("zzz", projects: two)) == false && fresh.id == state.stops.first)
+}
+
+@Test func returnTakesTheChosenRowElseTheDefaultElseWhatTheEmptyListOffers() {
+    let repos = (1...6).map { AvailableRepo(name: "ana/r\($0)") }
+    let state = list(projects: two, repos: repos)
+    #expect(state.onReturn(highlighted: ProjectSheetState.showAllStop) == .showAll)
+    #expect(state.onReturn(highlighted: "existing:/Users/ana/b") == .activate(state.items[1]))
+    #expect(state.onReturn(highlighted: nil) == .activate(state.items[0]) && state.onReturn(highlighted: "gone") == .activate(state.items[0]))
+    #expect(list(projects: []).onReturn(highlighted: nil) == .openFolder)
+    #expect(list("zzz", projects: two).onReturn(highlighted: nil) == .newProject("zzz"))
+    #expect(list("z z", projects: two).onReturn(highlighted: nil) == .clearSearch)
+    #expect(list("zzz", projects: two, known: false).onReturn(highlighted: nil) == .nothing)
+}
+
+@Test func voiceOverIsToldTheRowTheArrowsReach() {
+    let repos = (1...6).map { AvailableRepo(name: "ana/r\($0)") }
+    let state = list(projects: two, repos: repos)
+    func said(_ stop: String) -> String? { state.spoken(stop, bundle: english.bundle, locale: english.locale) }
+    #expect(said("existing:/Users/ana/a") == state.items[0].accessibilityLabel(bundle: english.bundle, locale: english.locale))
+    #expect(said(ProjectSheetState.showAllStop) == "Show all 6 repositories" && said("gone") == nil)
+    #expect(state.spoken(ProjectSheetState.showAllStop, bundle: spanish.bundle, locale: spanish.locale) == "Ver los 6 repositorios")
+}
+
+@Test func aRepositoryRowSaysWhichHostClonesItWhenSeveralAreListed() {
+    let several = list(projects: [], repos: myRepos, hostName: "Mac mini", others: [studio])
+    let repo = several.items.first { $0.kind.isRepository }
+    #expect(repo?.hostName == "Mac mini" && repo?.accessibilityLabel(bundle: english.bundle, locale: english.locale).contains("Mac mini") == true)
+    #expect(list("acme/new", projects: [], hostName: "Mac mini").items.first?.hostName == "Mac mini")
+    #expect(list(projects: [], repos: myRepos).items.allSatisfy { $0.hostName == nil })
+}
+
+@Test func changeIsOfferedOnlyWhereACloneCanBePutElsewhere() {
+    let settings = list(mode: .settings, projects: two, repos: [AvailableRepo(name: "acme/web")])
+    #expect(settings.items.compactMap(\.movableClone).map(\.repo) == ["acme/web"])
+    #expect(settings.items.last?.movableClone?.parent == "/Users/ana/Carrier/projects")
+    #expect(list(projects: two, repos: [AvailableRepo(name: "acme/web")]).items.allSatisfy { $0.movableClone == nil })
+}
+
+@Test func theOutlinesKeepThePlaceOfWhatIsStillBeingRead() {
+    let none = list(projects: [], known: false, loading: true)
+    #expect(none.outlinesProjects(pending: true) && none.outlinesProjects(pending: false) == false)
+    #expect(none.showsGithub(loading: true) && none.outlinesRepositories(loading: true, read: 0))
+    // projects already listed need none, and a typed path waits for nothing
+    #expect(list(projects: two).outlinesProjects(pending: true) == false)
+    let path = list("~/x", projects: [], known: false, loading: true)
+    #expect(path.outlinesProjects(pending: true) == false && path.showsGithub(loading: true) == false && path.outlinesRepositories(loading: true, read: 0) == false)
+    // repositories are kept and only a project matches what is typed: the group stays with its spinner while pages load, with no outline under it
+    let projectOnly = list("a", projects: [two[0]], repos: [AvailableRepo(name: "x/y")], loading: true)
+    #expect(projectOnly.showsGithub(loading: true) && projectOnly.outlinesRepositories(loading: true, read: 1) == false)
+    #expect(projectOnly.showsGithub(loading: false) == false)
+    // nothing at all for what is typed: rows in outline while more are on their way
+    #expect(list("zzz", projects: two, repos: myRepos, loading: true).outlinesRepositories(loading: true, read: 3))
+    #expect(list(projects: two, repos: myRepos).showsGithub(loading: false) && list(projects: two, repos: myRepos).outlinesRepositories(loading: true, read: 3) == false)
 }

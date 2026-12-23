@@ -44,6 +44,9 @@ extension ProjectsModel {
                 repositoriesProblem = refusal.shown(bundle: bundle, locale: locale)
                 return
             } catch {
+                // a read the app dropped itself says nothing
+                if error is CancellationError || Task.isCancelled { return }
+                repositoriesProblem = Refusal.hostNotAnswering.shown(bundle: bundle, locale: locale)
                 return
             }
         }

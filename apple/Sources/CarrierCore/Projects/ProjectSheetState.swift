@@ -135,8 +135,8 @@ public func projectSheetState(
     }
 
     /// The row of a repository to clone, or "Already a project" with its folder for one that is. `listed` is what the person's listing says of it, when it does.
-    /// The card of a pasted repository (`card`) has the accent action and says Private or Public, as far as GitHub said, for a repository that is not listed too.
-    func repoResult(_ repo: String, listed: AvailableRepo?, card: Bool = false) -> ProjectSheetResult? {
+    /// The row of a pasted repository (`typed`) has the accent action and says Private or Public, as far as GitHub said, for a repository that is not listed too.
+    func repoResult(_ repo: String, listed: AvailableRepo?, typed: Bool = false) -> ProjectSheetResult? {
         guard let github else { return nil }
         if let existing = projectOfRepo(repo) { return alreadyResult(existing) }
         let key = repo.lowercased()
@@ -158,15 +158,17 @@ public func projectSheetState(
             kind: .cloneRepo(repo: repo, parent: chosen),
             title: repo,
             detail: known?.about ?? "",
-            actionTitle: card ? mode.cloneActionTitle(bundle: bundle, locale: locale) : mode.repoActionTitle(bundle: bundle, locale: locale),
+            actionTitle: typed ? mode.cloneActionTitle(bundle: bundle, locale: locale) : mode.repoActionTitle(bundle: bundle, locale: locale),
             tile: projectTile(name: repo.split(separator: "/").last.map(String.init) ?? repo, colorKey: repo),
-            chip: known.flatMap { $0.isPrivate ? Copy.projectsSheetPrivate(bundle: bundle, locale: locale) : card ? Copy.projectsSheetPublic(bundle: bundle, locale: locale) : nil },
+            chip: known.flatMap { $0.isPrivate ? Copy.projectsSheetPrivate(bundle: bundle, locale: locale) : typed ? Copy.projectsSheetPublic(bundle: bundle, locale: locale) : nil },
             trailing: pushedLine(listed?.pushedAt, now: github.now, bundle: bundle, locale: locale),
             problem: problem,
             destination: ProjectSheetDestination(line: line, parent: parent, isChosen: chosen != nil, canChoose: mode.actsAtOnce),
             checking: listed == nil && github.visibility[key] == .checking
         )
         result.status = problem ?? line
+        // with several hosts listed, which one would clone it
+        result.hostName = hostName
         return result
     }
 
@@ -175,7 +177,7 @@ public func projectSheetState(
     var empty: ProjectSheetEmpty?
     var notice: String?
     func typedSection(_ result: ProjectSheetResult) -> ProjectSheetSection {
-        ProjectSheetSection(id: "path", title: Copy.projectsSheetFromTyped(bundle: bundle, locale: locale), items: [result])
+        ProjectSheetSection(kind: .path, title: Copy.projectsSheetFromTyped(bundle: bundle, locale: locale), items: [result])
     }
 
     if let typedPath = expandedSheetPath(trimmed, home: home) {
@@ -220,7 +222,7 @@ public func projectSheetState(
         let listed = hosts.flatMap { host in projectList(host.rows.filter { $0.hidden == false }, query: trimmed).map { (other: host.other, row: $0) } }
             .sorted { projectPrecedes($0.row, $1.row, order: ProjectSortKey.lastActive.order) }
         if listed.isEmpty == false {
-            sections.append(ProjectSheetSection(id: "projects", title: Copy.projectsSheetProjects(bundle: bundle, locale: locale), items: listed.map { listedResult($0.row, of: $0.other) }))
+            sections.append(ProjectSheetSection(kind: .projects, title: Copy.projectsSheetProjects(bundle: bundle, locale: locale), items: listed.map { listedResult($0.row, of: $0.other) }))
         }
         let hasProjects = pasted != nil || hosts.contains { $0.rows.contains { $0.hidden == false } }
 
@@ -229,7 +231,7 @@ public func projectSheetState(
         if pasted == nil, let github, let repo = repoReference(trimmed) {
             let known = github.repos.first { $0.name.lowercased() == repo.lowercased() }
             let name = known?.name ?? repo
-            if let result = repoResult(name, listed: known, card: true) {
+            if let result = repoResult(name, listed: known, typed: true) {
                 sections.append(typedSection(result))
                 reference = name.lowercased()
             }
@@ -244,7 +246,7 @@ public func projectSheetState(
         let shown = all ? matching : Array(matching.prefix(firstRepositories))
         if shown.count < matching.count { allCount = matching.count }
         if shown.isEmpty == false {
-            var section = ProjectSheetSection(id: "repos", title: Copy.projectsGitHub(bundle: bundle, locale: locale), items: shown.compactMap { repoResult($0.name, listed: $0) })
+            var section = ProjectSheetSection(kind: .repos, title: Copy.projectsGitHub(bundle: bundle, locale: locale), items: shown.compactMap { repoResult($0.name, listed: $0) })
             section.note = Copy.projectsSheetMostRecentlyPushed(bundle: bundle, locale: locale)
             sections.append(section)
         }

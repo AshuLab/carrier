@@ -78,8 +78,11 @@ struct PickerFrame<Screen: PushScreen, Place: View, Strip: View, Content: View, 
         }
         // the one Escape of the sheet: a key equivalent wins over the field that has the keyboard, so the screen says what it does first (clear, go back, close)
         .background {
-            Button(cancel.name, action: escape).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+            // no Tab stop: it is a key and nothing to reach
+            Button(cancel.name, action: escape).keyboardShortcut(.cancelAction).focusable(false).opacity(0).accessibilityHidden(true)
         }
+        // the keyboard stays in the field, so VoiceOver is told the screen changed
+        .onChange(of: title) { _, title in AccessibilityNotification.Announcement(title).post() }
         // for the first screen and after each change: the field has the keyboard, and what went out is dropped once it is gone
         .task(id: trail.current) {
             field.focus.wrappedValue = true

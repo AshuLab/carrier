@@ -180,7 +180,7 @@ private struct FileTreeLine: View {
         case .deleted: words.append(Copy.explorerRowDeleted())
         case nil: if row.holdsChanges { words.append(Copy.explorerRowHoldsChanges()) }
         }
-        if let detail = row.detail { words.append(detail) }
+        if let detail = row.spokenDetail ?? row.detail { words.append(detail) }
         return words.joined(separator: ", ")
     }
 

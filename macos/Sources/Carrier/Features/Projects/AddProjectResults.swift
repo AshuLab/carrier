@@ -14,20 +14,19 @@ extension AddProjectSheet {
     }
 
     private func groups(_ current: ProjectSheetState) -> some View {
-        let repos = current.sections.first { $0.id == "repos" }
-        let typedPath = expandedSheetPath(query, home: model.home) != nil
+        let repos = current.sections.first { $0.kind == .repos }
         // nothing has arrived yet: the shape of the rows keeps their place
-        let readingProjects = model.loaded == false && model.hostReadProblem == nil && typedPath == false && current.sections.contains { $0.id == "projects" } == false
-        // with none read yet, or none listed for what was typed while more pages are on their way
-        let readingRepos = repos == nil && loadingRepos && (model.repositories.isEmpty || current.sections.isEmpty) && typedPath == false
+        let asking = (model.loaded == false && model.hostReadProblem == nil) || hosts.listed.contains { others[$0] == nil }
+        let readingProjects = current.outlinesProjects(pending: asking)
+        let readingRepos = current.outlinesRepositories(loading: loadingRepos, read: model.repositories.count)
         // not lazy: ↑ and ↓ scroll to a row of a card that may not be in sight yet
         return ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
                 // the host the sheet acts on that could not be read says so first, where its projects would be
                 actingHostProblem
-                ForEach(current.sections.filter { $0.id != "repos" }) { section in
+                ForEach(current.sections.filter { $0.kind != .repos }) { section in
                     PickerSectionLabel(section.title, note: section.note)
-                    card(section.items, typed: section.id == "path")
+                    card(section.items, typed: section.kind == .path)
                 }
                 if readingProjects {
                     PickerSectionLabel(Copy.projectsSheetProjects())
@@ -38,7 +37,7 @@ extension AddProjectSheet {
                     EmptyStateView(icon: .folder, title: empty.title(), line: empty.line(mode: mode), size: .compact).settingsCard()
                 }
                 unreachableHosts
-                if repos != nil || readingRepos || current.notice != nil {
+                if current.showsGithub(loading: loadingRepos) {
                     PickerSectionLabel(Copy.projectsGitHub(), note: repos?.note, busy: loadingRepos ? Copy.projectsSheetLoadingRepos() : nil)
                     if let notice = current.notice { githubCard(notice).padding(.bottom, Tokens.Space.s8) }
                     if let repos { card(repos.items, total: current.allRepositoriesCount) } else if readingRepos { skeletons(4) }
@@ -123,20 +122,25 @@ extension AddProjectSheet {
     }
 
     private func showAllRow(_ total: Int) -> some View {
-        HoverRow(action: { showAllRepositories() }, fill: highlightedId == ProjectSheetState.showAllStop ? theme.accent.opacity(0.16) : nil) { _ in
+        let highlighted = highlight.id == ProjectSheetState.showAllStop
+        return HoverRow(action: { showAllRepositories() }, fill: highlighted ? theme.accent.opacity(0.16) : nil) { _ in
             Text(Copy.projectsSheetShowAll(count: total)).scaledFont(12).foregroundStyle(.tint).frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s8)
         }
         .id(ProjectSheetState.showAllStop)
+        .focusable(false)
+        .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 
     private func resultRow(_ item: ProjectSheetResult, typed: Bool) -> some View {
-        let highlighted = highlightedId == item.id
+        let highlighted = highlight.id == item.id
+        let clone = item.movableClone
+        let hovered = hoveredId == item.id
         // a repository with no description still has its second line
         let detail = item.problem ?? (item.detail.isEmpty && item.kind.isRepository ? Copy.projectsSheetNoDescription() : item.detail)
         let isPath = item.problem == nil && item.kind.detailIsPath
-        return HoverRow(
+        let row = HoverRow(
             action: {
-                highlightedId = item.id
+                highlight.choose(item.id)
                 activate(item)
             },
             fill: highlighted ? theme.accent.opacity(0.16) : nil
@@ -177,17 +181,37 @@ extension AddProjectSheet {
                     Badge(item.actionTitle, tone: .accent, style: .solid).opacity(item.isEnabled ? 1 : 0.4).accessibilityHidden(true)
                 }
                 Text(verbatim: "↵").scaledFont(12).foregroundStyle(.tint).opacity(highlighted && item.isEnabled ? 1 : 0).accessibilityHidden(true)
+                // the room of the Change… the pointer brings, kept so nothing moves under it
+                if let clone { changeButton(clone).hidden() }
             }
             .padding(.horizontal, Tokens.Space.s10)
             .padding(.vertical, Tokens.Space.s8)
         }
-        .id(item.id)
         // the field holds the keyboard, not each row: ↑ and ↓ choose, so Tab on its way to Change… leaves the chosen row alone
         .focusable(false)
         .disabled(item.isEnabled == false)
         .accessibilityLabel(item.accessibilityLabel())
         .accessibilityHint(item.isEnabled ? item.actionTitle : "")
         .accessibilityAddTraits(highlighted ? .isSelected : [])
+        .accessibilityActions {
+            if let clone { Button(Copy.projectsCloneChooseWhere(repo: clone.repo)) { browse(.cloneParent(repo: clone.repo), from: clone.parent) } }
+        }
+        // a click on a repository's row clones it at once, so the pointer gets its Change… beside what it would click: over the row and not inside it, a button holds no button
+        return ZStack(alignment: .trailing) {
+            row
+            if let clone {
+                changeButton(clone)
+                    .padding(.trailing, Tokens.Space.s10)
+                    .opacity(hovered ? 1 : 0)
+                    .allowsHitTesting(hovered)
+                    .focusable(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .id(item.id)
+        .onHover { inside in
+            if inside { hoveredId = item.id } else if hoveredId == item.id { hoveredId = nil }
+        }
     }
 
     // MARK: Drop Veil

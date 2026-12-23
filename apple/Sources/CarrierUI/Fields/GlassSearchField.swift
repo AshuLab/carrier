@@ -11,7 +11,7 @@ public struct GlassSearchField: View {
     public enum Size {
         case regular, large
 
-        var height: CGFloat { self == .large ? Tokens.Space.s40 : Tokens.Space.s28 }
+        var height: CGFloat { self == .large ? 40 : 28 }
         var font: CGFloat { self == .large ? 15 : 13 }
         var side: CGFloat { self == .large ? Tokens.Space.s14 : Tokens.Space.s8 }
         var spacing: CGFloat { self == .large ? Tokens.Space.s8 : Tokens.Space.s6 }

@@ -15,9 +15,10 @@ struct AddProjectSheet: View {
 
     @Environment(\.dismiss) var dismiss
     @State var query = ""
-    @State var highlightedId: String?
-    /// Whether the person has moved the highlight: until then it follows the state's default when the acting host's projects first arrive.
-    @State var moved = false
+    /// The row Return takes (`ProjectSheetHighlight` has its rules).
+    @State var highlight = ProjectSheetHighlight()
+    /// The row under the pointer, which shows its Change….
+    @State var hoveredId: String?
     /// What the button of the strip under the pointer does, for the line at the foot.
     @State var hint: String?
     @State var problem: String?
@@ -139,25 +140,31 @@ struct AddProjectSheet: View {
             .onAppear {
                 fieldFocused = true
                 // back from the folder browser or the form, the chosen row is still the one (its Change… was what the person went to)
-                if highlightedId.map(current.stops.contains) != true { highlightedId = current.defaultResult?.id }
+                highlight.listed(current)
                 // after the field has the keyboard: a scroll while it is being given to it keeps it from arriving
-                if let id = highlightedId { Task { proxy.scrollTo(id) } }
+                scroll(to: highlight.id, proxy: proxy)
             }
             .onChange(of: query) {
                 problem = nil
-                moved = false
-                highlightedId = state.defaultResult?.id
+                highlight.typed(state)
                 checkPastedRepository()
             }
-            // what arrives late never moves the chosen row under the person: it stays while it is listed
-            .onChange(of: current.stops) { _, stops in
-                if let highlightedId, stops.contains(highlightedId) { return }
-                highlightedId = state.defaultResult?.id
+            // what arrives late: the list follows the chosen row until the person has moved it
+            .onChange(of: current.stops) { scroll(to: highlight.listed(state), proxy: proxy) }
+            .onChange(of: model.loaded) { scroll(to: highlight.projectsRead(state), proxy: proxy) }
+            // what is found wrong with the chosen row once it is chosen (a pasted repository the login cannot see): the keyboard is in the field
+            .onChange(of: current.items.first { $0.id == highlight.id }?.problem) { _, wrong in
+                if wrong != nil, let id = highlight.id { announce(state.spoken(id)) }
             }
-            // until the acting host's projects are first read there is nothing to choose among yet (the draft's folder is one of them)
-            .onChange(of: model.loaded) {
-                if moved == false { highlightedId = state.defaultResult?.id }
-            }
+    }
+
+    private func scroll(to id: String?, proxy: ScrollViewProxy) {
+        if let id { Task { proxy.scrollTo(id) } }
+    }
+
+    /// Says to VoiceOver what the keyboard did away from where it is.
+    func announce(_ words: String?) {
+        if let words { AccessibilityNotification.Announcement(words).post() }
     }
 
     // MARK: Strip & Footer
@@ -195,21 +202,24 @@ struct AddProjectSheet: View {
 
     /// What the chosen row would do, with its Change… for where a clone goes; what an action ran into takes its place.
     @ViewBuilder private func footer(_ current: ProjectSheetState) -> some View {
-        let item = current.items.first { $0.id == highlightedId }
+        let item = current.items.first { $0.id == highlight.id }
         if let problem {
             PickerStatus(text: problem, problem: true, announces: true)
         } else {
             PickerStatus(text: hint ?? item?.status ?? "", problem: hint == nil && (item?.problem != nil || item?.isMissing == true))
         }
-        if let item, item.problem == nil, let destination = item.destination, destination.canChoose, case .cloneRepo(let repo, _) = item.kind {
-            Button(Copy.projectsChange()) { browse(.cloneParent(repo: repo), from: destination.parent) }
-                .buttonStyle(CarrierButtonStyle())
-                .help(destination.parent + "/" + repo)
-                .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: repo))
-        }
+        if let clone = item?.movableClone { changeButton(clone) }
         if mode.actsAtOnce == false {
             Text(Copy.projectsSheetNothingUntilSend()).scaledFont(11).foregroundStyle(.tertiary).fixedSize()
         }
+    }
+
+    /// Change… for where one clone goes: at the foot for the chosen row, and on the row under the pointer.
+    func changeButton(_ clone: (repo: String, parent: String)) -> some View {
+        Button(Copy.projectsChange()) { browse(.cloneParent(repo: clone.repo), from: clone.parent) }
+            .buttonStyle(CarrierButtonStyle())
+            .help(clone.parent + "/" + clone.repo)
+            .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: clone.repo))
     }
 
     // MARK: Keyboard
@@ -217,29 +227,23 @@ struct AddProjectSheet: View {
     // `state` is asked for here and not handed over: the field keeps the closure it was first given, with what was listed then
 
     func move(_ step: Int, proxy: ScrollViewProxy) -> KeyPress.Result {
-        let stops = state.stops
-        guard stops.isEmpty == false else { return .ignored }
-        let index = highlightedId.flatMap(stops.firstIndex(of:))
-        let next = index.map { min(max($0 + step, 0), stops.count - 1) } ?? (step > 0 ? 0 : stops.count - 1)
-        (highlightedId, moved, hint, problem) = (stops[next], true, nil, nil)
-        proxy.scrollTo(stops[next])
+        let current = state
+        guard highlight.move(step, in: current), let id = highlight.id else { return .ignored }
+        (hint, problem) = (nil, nil)
+        proxy.scrollTo(id)
+        announce(current.spoken(id))
         return .handled
     }
 
-    /// Return on the list: the chosen row, or what the empty list offers first.
+    /// Return on the list.
     func submit() {
-        let current = state
-        if highlightedId == ProjectSheetState.showAllStop {
-            showAllRepositories()
-        } else if let item = current.items.first(where: { $0.id == highlightedId }) ?? current.defaultResult {
-            activate(item)
-        } else {
-            switch current.empty {
-            case .nothing: browse(.openFolder(mode))
-            case .noMatch(let name?): startNewProject(name)
-            case .noMatch: query = ""
-            case .noProjects, nil: break
-            }
+        switch state.onReturn(highlighted: highlight.id) {
+        case .showAll: showAllRepositories()
+        case .activate(let item): activate(item)
+        case .openFolder: browse(.openFolder(mode))
+        case .newProject(let name): startNewProject(name)
+        case .clearSearch: query = ""
+        case .nothing: break
         }
     }
 }

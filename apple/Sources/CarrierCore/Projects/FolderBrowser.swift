@@ -52,8 +52,8 @@ struct FolderTree {
         listing.entries.filter { showHidden || $0.hidden == false || revealed.contains($0.path) }
     }
 
-    /// The rows under the root: an expanded folder on its way has a `loading` row, one that could not be read has none, and a listing the host cut short ends in a `cut` row.
-    func rows(detail: (DirectoryEntry) -> String?) -> [FileTreeRow] {
+    /// The rows under the root, each with what `detail` says after its name (and to VoiceOver, when that is other words): an expanded folder on its way has a `loading` row, one that could not be read has none, and a listing the host cut short ends in a `cut` row.
+    func rows(detail: (DirectoryEntry) -> (shown: String, spoken: String?)?) -> [FileTreeRow] {
         var rows: [FileTreeRow] = []
         func add(_ folder: String, depth: Int) {
             guard let listing = listings[folder] else {
@@ -62,7 +62,8 @@ struct FolderTree {
             }
             for entry in shown(in: listing) {
                 let open = expanded.contains(entry.path)
-                rows.append(FileTreeRow(path: entry.path, depth: depth, kind: .folder(open: open), ignored: entry.hidden, detail: detail(entry)))
+                let said = detail(entry)
+                rows.append(FileTreeRow(path: entry.path, depth: depth, kind: .folder(open: open), ignored: entry.hidden, detail: said?.shown, spokenDetail: said?.spoken))
                 if open { add(entry.path, depth: depth + 1) }
             }
             if listing.truncated { rows.append(FileTreeRow(path: folder, depth: depth, kind: .cut(shown: listing.entries.count))) }

@@ -1,4 +1,4 @@
-// The screens of a place that pushes, as a navigation does: which way each change goes, and what is still drawn while it goes. `PushLayers` (CarrierUI) draws it.
+// The screens of a place that pushes, as a navigation does: which way each change goes, and what is still drawn while it goes. `PushLayers` (the macOS app, beside the sheet that uses it) draws it.
 
 /// Which way a change of screen goes: to a deeper one, or back to one above.
 public enum PushDirection: Equatable, Sendable {

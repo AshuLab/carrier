@@ -431,6 +431,16 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     host.repoPages = [1: GithubReposPage(repos: [AvailableRepo(name: "ana/c")], hasMore: false)]
     await model.refreshRepositories()
     #expect(model.repositories.map(\.name) == ["ana/c"] && model.repositoriesProblem == nil)
+    // an error that is no refusal is said too, and one the app caused by dropping the read says nothing
+    host.refuse["githubRepos"] = ControlError.timeout
+    await model.refreshRepositories()
+    #expect(model.repositories.map(\.name) == ["ana/c"] && model.repositoriesProblem == "The sessions service is not answering")
+    host.repoPages = [1: GithubReposPage(repos: [AvailableRepo(name: "ana/c")], hasMore: false)]
+    host.refuse["githubRepos"] = nil
+    await model.refreshRepositories()
+    host.refuse["githubRepos"] = CancellationError()
+    await model.refreshRepositories()
+    #expect(model.repositoriesProblem == nil)
 }
 
 // The sheet New session opens: what choosing fills, the repository chosen and the clone when the message is sent.

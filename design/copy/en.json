@@ -2113,6 +2113,7 @@
   "projectsBrowseShowHidden": "Show hidden folders",
   "projectsBrowseHideHidden": "Hide hidden folders",
   "projectsBrowseGit": "git",
+  "projectsBrowseGitLabel": "Git repository",
   "projectsBrowseTryAgain": "Try again",
   "projectsBrowseEmpty": "There are no folders in here",
   "projectsBrowseOnlyHidden": "{count, plural, one {Only # hidden folder in here. Show hidden folders to see it.} other {Only # hidden folders in here. Show hidden folders to see them.}}",

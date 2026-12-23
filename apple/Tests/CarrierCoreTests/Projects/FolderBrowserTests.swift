@@ -131,6 +131,69 @@ private func disk() -> BrowseHost {
     #expect(browsing.selected == ana + "/code/notes" && drawn(browsing).contains("> .carrier") == false)
 }
 
+@MainActor @Test func whileAShortcutOrTheEnclosingFolderIsReadNothingIsChosenAndARowSaysItIsBeingRead() async {
+    let host = disk()
+    let browsing = await opened(host)
+    host.delays[ana + "/.carrier"] = 100
+    let jump = Task { await browsing.go(to: ana + "/.carrier/projects") }
+    try? await Task.sleep(for: .milliseconds(20))
+    // the tree stays under the row that says it is reading
+    #expect(drawn(browsing).prefix(2) == ["… ", "v code"] && browsing.chosen == nil && browsing.shortcuts.allSatisfy { $0.isCurrent == false })
+    // hiding folders meanwhile leaves the choice where it was
+    browsing.toggleHidden()
+    browsing.toggleHidden()
+    #expect(browsing.selected == ana + "/code")
+    await jump.value
+    #expect(browsing.chosen == ana + "/.carrier/projects")
+    host.delays["/Users"] = 100
+    await browsing.go(to: ana)
+    let up = Task { await browsing.up() }
+    try? await Task.sleep(for: .milliseconds(20))
+    #expect(drawn(browsing).first == "… " && browsing.chosen == nil)
+    await up.value
+    #expect(browsing.chosen == ana && drawn(browsing).contains("> Shared"))
+    // what is typed meanwhile takes its place, and the late answer moves nothing
+    host.delays["/"] = 100
+    let again = Task { await browsing.up() }
+    try? await Task.sleep(for: .milliseconds(20))
+    browsing.filter = "desk"
+    await again.value
+    #expect(browsing.filtering && browsing.chosen == ana + "/Desktop")
+}
+
+@MainActor @Test func aTypedPathTheHostCannotReadSaysWhyAndTryAgainReadsThatPath() async {
+    let host = disk()
+    let browsing = await opened(host)
+    host.answers[ana + "/Desktop"] = .failure(.timeout)
+    browsing.filter = "~/Desktop/inner"
+    await browsing.settled()
+    #expect(browsing.problem == "The sessions service is not answering" && browsing.chosen == nil && browsing.selected == ana + "/code")
+    host.answers[ana + "/Desktop"] = .success(listing(ana + "/Desktop", ["inner"]))
+    host.answers[ana + "/Desktop/inner"] = .success(listing(ana + "/Desktop/inner", []))
+    await browsing.retry()
+    #expect(browsing.problem == nil && browsing.chosen == ana + "/Desktop/inner")
+    // a path that is not there says nothing: it may still be being typed
+    browsing.filter = "~/nowhere/deeper"
+    await browsing.settled()
+    #expect(browsing.problem == nil && browsing.chosen == nil)
+    // what was said of a path goes with the path
+    host.answers[ana + "/Library/x"] = .failure(.timeout)
+    browsing.filter = "~/Library/x/y"
+    await browsing.settled()
+    #expect(browsing.problem == "That folder cannot be read")
+    browsing.filter = ""
+    #expect(browsing.problem == nil)
+}
+
+@MainActor @Test func aRepositoryRowSaysGitAndVoiceOverSaysGitRepository() async throws {
+    let browsing = await opened()
+    let code = try row(browsing, ana + "/code")
+    #expect(code.detail == "git" && code.spokenDetail == "Git repository")
+    #expect(try row(browsing, ana + "/code/web").spokenDetail == nil)
+    let es = await opened(language: spanish)
+    #expect(try row(es, ana + "/code").spokenDetail == "Repositorio git")
+}
+
 @MainActor @Test func theShortcutsRevealTheirFolderAndAHiddenOneOnTheWayShowsUntilHiddenIsTurnedOnAndOff() async {
     let browsing = await opened()
     #expect(browsing.shortcuts.map(\.title) == ["Home", "code", "Projects"] && browsing.shortcuts.map(\.isCurrent) == [false, true, false])

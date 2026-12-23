@@ -117,6 +117,12 @@ extension ConversationModel {
             switchTargetsAsked = true
             if let agents = try? await owner().agents() { assign(\.switchTargets, agentChoices(agents)) }
         }
+        if let held = (try? owner().heldOffers)?.steers {
+            assign(\.hostSteers, held)
+        } else if answered, offersAsked == false {
+            offersAsked = true
+            if let offers = try? await owner().offers() { assign(\.hostSteers, offers.steers) }
+        }
     }
 
     /// A round that ends after its view went away (its task is cancelled) leaves the held message to the session's next view, which may load it from `memory`: both would send it.

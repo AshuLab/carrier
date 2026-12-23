@@ -17,7 +17,7 @@ struct ChatDock: View {
                 if model.takesMessages, let queued = model.queued {
                     docked(QueuedMessageBar(
                         text: messagePreview(queued), offline: offline, edit: { model.editQueued() },
-                        sendNow: { Task { await model.sendQueuedNow() } }, remove: { model.cancelQueued() }
+                        sendNow: model.canSendQueuedNow ? { Task { await model.sendQueuedNow() } } : nil, remove: { model.cancelQueued() }
                     ))
                 }
                 notices

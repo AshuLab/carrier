@@ -68,7 +68,15 @@ struct ChatTabView: View {
                     ChoicePopUp(label: Copy.chatSettingsSendWith(), options: [(value: SendKey.return, title: Copy.chatSettingsKeyReturn()), (value: .commandReturn, title: Copy.chatSettingsKeyCommandReturn())], selection: $sendKey)
                 }
                 SettingsTabRow(id: "while-the-agent-works", title: Copy.chatSettingsWhileWorking(), detail: Copy.chatSettingsWhileWorkingDetail()) {
-                    ChoicePopUp(label: Copy.chatSettingsWhileWorking(), options: [(value: WhileWorking.queue, title: Copy.chatSettingsQueueIt()), (value: .interrupt, title: Copy.chatSettingsInterrupt())], selection: $whileWorking)
+                    ChoicePopUp(
+                        label: Copy.chatSettingsWhileWorking(),
+                        options: [
+                            (value: WhileWorking.steer, title: Copy.chatSettingsSteer()),
+                            (value: .queue, title: Copy.chatSettingsQueueIt()),
+                            (value: .interrupt, title: Copy.chatSettingsInterrupt()),
+                        ],
+                        selection: $whileWorking
+                    )
                 }
                 SettingsTabRow(id: "writing-tools", title: Copy.chatSettingsWritingTools(), detail: Copy.chatSettingsWritingToolsDetail()) {
                     Toggle(Copy.chatSettingsWritingTools(), isOn: $writingTools).labelsHidden().toggleStyle(.switch)

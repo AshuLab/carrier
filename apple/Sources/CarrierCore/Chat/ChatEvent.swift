@@ -117,6 +117,8 @@ public struct ChatEvent: Codable, Equatable {
     public var references: [MessageReference]?
     /// Set on a `user` message another session sent: who, with the title it had then.
     public var from: SentFrom?
+    /// True on a `user` message that steered a turn that was open: it does not begin one. Nil otherwise.
+    public var steered: Bool?
     /// The other session a `notice` is about.
     public var session: String?
     /// A `handback`, what came back from a session this one created or a provider run it started (`session`): its title then, `run` for a provider run, `outcome` (`ok`, `failed` or `needs_you`) and the `answer`, or what it asks.

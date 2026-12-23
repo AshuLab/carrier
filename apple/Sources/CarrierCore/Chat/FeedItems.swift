@@ -25,8 +25,23 @@ public struct FeedWorking: Equatable {
     public init(feed: [FeedRow], times: [String: Int], waiting: Bool, busy: Bool, preparing: Bool) {
         run = busy ? workInProgress(in: feed) : nil
         self.waiting = waiting
-        began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { times[$0.id] }
-        if busy, preparing == false, case .user? = feed.last { thinking = true } else { thinking = false }
+        began = Self.opener(of: feed).flatMap { times[$0] }
+        if busy, preparing == false, run == nil, case .user? = feed.last { thinking = true } else { thinking = false }
+    }
+
+    /// The message that opened the last turn: the first one after the turn before it, as the ones that follow steer it.
+    private static func opener(of feed: [FeedRow]) -> String? {
+        var first: String?
+        for row in feed.reversed() {
+            switch row {
+            case .user(let id, _): first = id
+            case .turnEnd, .stopped, .cleared: return first
+            // these can also come in the middle of a turn
+            case .compacted, .error: if let first { return first }
+            default: continue
+            }
+        }
+        return first
     }
 
     /// What a run of the feed draws itself from; nil for one that has nothing live in it.

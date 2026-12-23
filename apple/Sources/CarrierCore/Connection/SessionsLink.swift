@@ -25,7 +25,10 @@ public actor SessionsLink {
         }
     }
 
-    private(set) var offers: HostOffers?
+    private nonisolated let heldOffers = Mutex<HostOffers?>(nil)
+    nonisolated var offers: HostOffers? { heldOffers.withLock { $0 } }
+
+    func hold(_ offers: HostOffers) { heldOffers.withLock { $0 = offers } }
 
     func keep(in lists: HostListsCache?) {
         self.lists = lists
@@ -36,7 +39,7 @@ public actor SessionsLink {
     func readOffers() async throws -> HostOffers {
         let read: Lined<OffersReply> = try await self.read("offers")
         if let line = read.line { lists?.save(line, as: .offers) }
-        offers = read.reply.offers
+        hold(read.reply.offers)
         return read.reply.offers
     }
 

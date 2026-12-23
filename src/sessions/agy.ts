@@ -169,6 +169,8 @@ class AgyConversation implements ChatConversation {
   private effort = '';
   private mode = 'default';
   private turning = false;
+  private turnId = 0;
+  private promptGen = 0;
   private prompted = false;
   private closing = false;
   private binary: string;
@@ -264,22 +266,47 @@ class AgyConversation implements ChatConversation {
     this.startTurn(command === undefined ? text : `/${command.name}${text === '' ? '' : ` ${text}`}`);
   }
 
+  /** Steers the active turn with a second `session/prompt`: agy resolves the superseded prompt early with partial usage, so only the latest generation closes the turn. */
+  async steer(text: string): Promise<void> {
+    if (this.closing || this.gone) throw new Error('The agy process ended');
+    if (!this.turning) {
+      this.startTurn(text);
+      return;
+    }
+    this.sendPrompt(text);
+  }
+
   private startTurn(prompt: string) {
     this.turning = true;
     this.spoke = true;
     this.prompted = false;
+    this.turnId++;
     this.usage = {};
     this.context = {};
     this.answer_ = '';
     this.thought = '';
+    this.sendPrompt(prompt);
+  }
+
+  private sendPrompt(prompt: string) {
+    const turn = this.turnId;
+    const gen = ++this.promptGen;
     this.request('session/prompt', { sessionId: this.nativeId, prompt: [{ type: 'text', text: prompt }] }).then(
-      (result) => this.finish(result),
+      (result) => {
+        if (this.closing || !this.turning || turn !== this.turnId) return;
+        if (gen !== this.promptGen) {
+          this.accumulateUsage(result);
+          return;
+        }
+        this.finish(result);
+      },
       (error) => {
-        // the process ending on its own has said so already, with the end of the turn
-        if (this.closing || !this.turning) return;
+        // the process ending on its own has said so already, with the end of the turn; a superseded prompt's failure is ignored while a newer one runs
+        if (this.closing || !this.turning || turn !== this.turnId || gen !== this.promptGen) return;
         log.error('agy did not run the turn', error);
         this.flush();
-        this.emit({ kind: 'error', text: 'Antigravity did not run the turn' }, { kind: 'turn_end', outcome: 'error', model: this.model });
+        const usage = this.collectedUsage();
+        this.emit({ kind: 'error', text: 'Antigravity did not run the turn' }, { kind: 'turn_end', outcome: 'error', model: this.model, ...(Object.keys(usage).length > 0 && { usage }) });
         this.turning = false;
       },
     );
@@ -641,6 +668,27 @@ class AgyConversation implements ChatConversation {
     this.emit(...this.stopDaemons());
   }
 
+  /** Adds a `session/prompt` reply's token counts into the active turn's running total and keeps any context size it carried. */
+  private accumulateUsage(result: Wire) {
+    const raw: Wire = result?.usage ?? {};
+    // agy's `inputTokens` leaves out what it read from the cache, and its `outputTokens` already holds the reasoning
+    for (const [key, to] of [['inputTokens', 'inputTokens'], ['outputTokens', 'outputTokens'], ['cachedReadTokens', 'cacheReadInputTokens'], ['cachedWriteTokens', 'cacheCreationInputTokens'], ['thoughtTokens', 'thoughtTokens']] as const) {
+      const value = count(raw[key]);
+      if (value !== undefined) this.usage[to] = (this.usage[to] ?? 0) + value;
+    }
+    const used = count(result?.used);
+    const size = count(result?.size);
+    if (used !== undefined) this.context.used = used;
+    if (size !== undefined) this.context.size = size;
+  }
+
+  private collectedUsage(): ChatUsage {
+    const usage: ChatUsage = { ...this.usage };
+    if (this.context.used !== undefined) usage.contextTokens = this.context.used;
+    if (this.context.size !== undefined) usage.contextWindow = this.context.size;
+    return usage;
+  }
+
   /** The reply of `session/prompt`: the end of the turn. */
   private finish(result: Wire) {
     this.flush();
@@ -650,15 +698,8 @@ class AgyConversation implements ChatConversation {
     this.opened.clear();
     // agy keeps the turn open while a subagent works, so one that has not reported when the turn ends is done; a cancel kills the commands it left running
     const ends = [...this.endSubagents(reason === 'cancelled' ? 'stopped' : reason === 'end_turn' ? 'completed' : 'failed'), ...(reason === 'cancelled' ? this.stopDaemons() : [])];
-    const usage: ChatUsage = {};
-    const raw: Wire = result?.usage ?? {};
-    // agy's `inputTokens` leaves out what it read from the cache, and its `outputTokens` already holds the reasoning
-    for (const [key, to] of [['inputTokens', 'inputTokens'], ['outputTokens', 'outputTokens'], ['cachedReadTokens', 'cacheReadInputTokens'], ['cachedWriteTokens', 'cacheCreationInputTokens'], ['thoughtTokens', 'thoughtTokens']] as const) {
-      const value = count(raw[key]);
-      if (value !== undefined) usage[to] = value;
-    }
-    if (this.context.used !== undefined) usage.contextTokens = this.context.used;
-    if (this.context.size !== undefined) usage.contextWindow = this.context.size;
+    this.accumulateUsage(result);
+    const usage = this.collectedUsage();
     const events: ChatEvent[] = [];
     // `refusal` is agy's word for a turn it will not run; T3 Code reads it as a quota that ran out, which was not seen here, so no reset or limit is claimed
     if (reason === 'refusal') events.push({ kind: 'error', text: 'Antigravity refused the turn' });

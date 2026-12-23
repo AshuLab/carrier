@@ -100,7 +100,7 @@ public enum Preference {
     public static let chatLineSpacing = PreferenceKey<ChatLineSpacing>("chat.lineSpacing", default: ChatLineSpacing(rawValue: "normal")!)
     public static let chatMessageSpacing = PreferenceKey<MessageSpacing>("chat.messageSpacing", default: MessageSpacing(rawValue: "comfortable")!)
     public static let chatSendKey = PreferenceKey<SendKey>("chat.sendKey", default: SendKey(rawValue: "return")!)
-    public static let chatWhileWorking = PreferenceKey<WhileWorking>("chat.whileWorking", default: WhileWorking(rawValue: "queue")!)
+    public static let chatWhileWorking = PreferenceKey<WhileWorking>("chat.whileWorking", default: WhileWorking(rawValue: "steer")!)
     public static let chatWritingTools = PreferenceKey<Bool>("chat.writingTools", default: false)
     public static let chatCheckSpelling = PreferenceKey<Bool>("chat.checkSpelling", default: true)
     public static let chatCorrectSpelling = PreferenceKey<Bool>("chat.correctSpelling", default: false)
@@ -385,7 +385,7 @@ public enum Preference {
         "chat.lineSpacing": "normal",
         "chat.messageSpacing": "comfortable",
         "chat.sendKey": "return",
-        "chat.whileWorking": "queue",
+        "chat.whileWorking": "steer",
         "chat.writingTools": false,
         "chat.checkSpelling": true,
         "chat.correctSpelling": false,

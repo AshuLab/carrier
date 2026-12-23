@@ -113,7 +113,11 @@ struct SettingsChoiceScreen: View {
         case .whileWorking:
             picker(
                 $whileWorking,
-                [(WhileWorking.queue, Copy.chatSettingsQueueIt(), Copy.phoneSettingsQueueDetail()), (.interrupt, Copy.chatSettingsInterrupt(), Copy.phoneSettingsInterruptDetail())],
+                [
+                    (WhileWorking.steer, Copy.chatSettingsSteer(), Copy.phoneSettingsSteerDetail()),
+                    (.queue, Copy.chatSettingsQueueIt(), Copy.phoneSettingsQueueDetail()),
+                    (.interrupt, Copy.chatSettingsInterrupt(), Copy.phoneSettingsInterruptDetail()),
+                ],
                 footer: "")
         case .timeFormat:
             picker($timeStyle, [(TimeStyle.relative, generalPage().relative, "11m"), (.clock, generalPage().clockOption, "14:32")], footer: generalPage().timeFormat.detail)

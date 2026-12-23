@@ -846,6 +846,9 @@
       "max": 2
     }
   },
+  "session.notSteerable": {
+    "params": {}
+  },
   "session.notice.actionWentOn": {
     "params": {
       "reason": "example",

@@ -3428,6 +3428,14 @@ public enum Copy {
         String(localized: "chatApprovalMoreWaiting \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatApprovalMinimize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatApprovalMinimize", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatApprovalShow(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatApprovalShow \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatQuestionChooseAny(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatQuestionChooseAny", bundle: bundle ?? carrierResources, locale: locale)
     }

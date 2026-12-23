@@ -6,7 +6,6 @@ import SwiftUI
 /// key, which for the whole conversation (its feed folded, filtered and laid out) made typing slow.
 struct ConversationBox: View {
     @Bindable var model: ConversationModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var boxFocused: Bool
     /// The times the global shortcut asked this box to dictate.
     var dictations: Int
@@ -26,14 +25,6 @@ struct ConversationBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            let approvals = pendingApprovals(model.rows)
-            if let card = approvals.first {
-                ApprovalCardView(
-                    card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
-                    answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
-                ) { CodeBlockView(language: card.tool, code: $0) }
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            }
             // whether it is a provider run is known from the first reply: until then neither the message box nor the note is drawn (the feed waits for it too)
             if model.loaded {
                 if let parent = model.parentId {
@@ -47,7 +38,6 @@ struct ConversationBox: View {
         .animation(.smooth(duration: 0.25), value: model.quote)
         // a reply puts the caret in the box, ready to write what goes with the quote
         .onChange(of: model.quote) { _, quote in if quote != nil { boxFocused = true } }
-        .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
         .frame(minWidth: 320)
         .padding(.horizontal, Tokens.Space.s40).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
@@ -62,7 +52,7 @@ struct ConversationBox: View {
             canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, turn: model.sendTurn(whileWorking: whileWorking),
             focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, quote: $model.quote, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
             editQueued: { model.takeBackQueued() }, queued: model.queued != nil,
-            approval: pendingApprovals(model.rows).isEmpty ? nil : .open, takeBackQueued: { model.editQueued() }, stopTurn: { Task { await model.escapeTurn() } },
+            approval: model.approvalShown, takeBackQueued: { model.editQueued() }, minimizeApproval: { model.minimizeApproval() }, stopTurn: { Task { await model.escapeTurn() } },
             history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
             // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
             uploads: model.uploads, host: model.key.host,

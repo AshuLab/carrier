@@ -5043,6 +5043,23 @@
         }
       }
     },
+    "chatApprovalMinimize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimize"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimizar"
+          }
+        }
+      }
+    },
     "chatApprovalMoreWaiting %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -5090,6 +5107,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Apruebas este plan?"
+          }
+        }
+      }
+    },
+    "chatApprovalShow %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar: %1$@"
           }
         }
       }

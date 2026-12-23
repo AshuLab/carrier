@@ -22,7 +22,6 @@ struct ChatFooter: View {
                 AlertView(.neutral, icon: .trash, title: Copy.phoneChatDeletedTitle(), line: Copy.phoneChatDeletedLine(), action: (Copy.phoneChatBack(), backToList))
                     .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
             } else if model.loaded {
-                ChatApproval(model: model)
                 if model.takesMessages {
                     WaitingRuns(parent: model.key, connection: connection)
                     if model.archived { archivedNotice } else { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
@@ -32,7 +31,6 @@ struct ChatFooter: View {
             }
         }
         .smoothly(value: deleted)
-        .smoothly(value: pendingApprovals(model.rows).first?.approvalId)
     }
 
     private var archivedNotice: some View {

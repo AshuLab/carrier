@@ -1193,6 +1193,8 @@
   "chatAudioUnreadable": "The audio could not be read",
   "chatProcessesStopHelp": "{count, plural, one {Stop the process} other {Stop all the processes}}",
   "chatApprovalMoreWaiting": "{count, number} more waiting",
+  "chatApprovalMinimize": "Minimize",
+  "chatApprovalShow": "Show: {title}",
   "chatQuestionChooseAny": "Choose any that apply",
   "chatQuestionChooseOne": "Choose one",
   "chatQuestionSkip": "Skip",

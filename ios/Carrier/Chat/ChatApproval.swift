@@ -7,18 +7,12 @@ extension EnvironmentValues {
     @Entry var chatHeight: CGFloat = 0
 }
 
-/// What the session waits for, over the message box as on the Mac: the first approval in the order it was asked (a permission with the provider's choices, an `AskUserQuestion`, a plan, which is the permission card with its text as the argument), and a count of the ones behind it.
-/// A provider run's approval (`ConversationModel.takesMessages` is false) is the same card, answered the same way: the run waits for it and so does the session that started it.
-/// An answer goes to the host once: the card is disabled while the answer is on its way and until the approval is gone from the pending ones (`ConversationModel.isAnswering`: a round that was already running can still have it), so a second tap cannot ask a refusal of what the first one did.
-/// A refused answer makes the card answerable again.
 struct ChatApproval: View {
     @Bindable var model: ConversationModel
-    /// The height the card wants, and the room it may take (`room`): past it the card scrolls, so the message box under it stays in view at any text size.
     @State private var natural: CGFloat = 0
     @Environment(\.chatHeight) private var chatHeight
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// A share of the whole chat, the box included: half at the accessibility sizes, where the box under the card is tall too and the feed keeps a few lines.
     private var room: CGFloat { chatHeight > 0 ? chatHeight * (typeSize.isAccessibilitySize ? 0.5 : 0.6) : 400 }
 
     var body: some View {
@@ -33,8 +27,6 @@ struct ChatApproval: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: natural > 0 ? min(natural, room) : room)
-            .padding(.horizontal, Tokens.Space.s12)
-            .moving(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }

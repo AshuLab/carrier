@@ -156,7 +156,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
         controller.report.atEnd = { end in atEndBinding(end) }
         controller.room = room
         controller.measure = measure
-        controller.update(items: items)
+        controller.update(items: items, approval: pendingApprovals(model.rows).first?.approvalId)
         if let up = script?.feedUp, context.coordinator.scrolledUp == false, items.isEmpty == false {
             context.coordinator.scrolledUp = true
             Task {

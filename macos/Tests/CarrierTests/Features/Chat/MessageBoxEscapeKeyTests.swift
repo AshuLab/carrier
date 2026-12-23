@@ -19,7 +19,7 @@ final class MessageBoxEscapeKeyTests: XCTestCase {
         var done: [String] = []
         let view = MessageBox(
             text: .constant(""), attachments: .constant([]), placeholder: "", canSend: false, turn: SendTurn(running: busy), focus: .constant(false),
-            queued: queued, approval: approval, takeBackQueued: { done.append("queued") }, stopTurn: { done.append("turn") },
+            queued: queued, approval: approval, takeBackQueued: { done.append("queued") }, minimizeApproval: { done.append("card") }, stopTurn: { done.append("turn") },
             uploads: idleUploads, host: ServerChoice.thisMacID, send: {}, stop: {}
         ) { Text("Claude Code") }
         let host = NSHostingView(rootView: view.frame(width: 600))
@@ -39,8 +39,11 @@ final class MessageBoxEscapeKeyTests: XCTestCase {
         XCTAssertEqual(queued.done, ["queued"])
         XCTAssertTrue(queued.handled)
         let card = try pressed(queued: false, approval: .open, busy: true)
-        XCTAssertEqual(card.done, [])
-        XCTAssertFalse(card.handled)
+        XCTAssertEqual(card.done, ["card"])
+        XCTAssertTrue(card.handled)
+        let minimized = try pressed(queued: false, approval: .minimized, busy: true)
+        XCTAssertEqual(minimized.done, [])
+        XCTAssertFalse(minimized.handled)
         let turn = try pressed(queued: false, approval: nil, busy: true)
         XCTAssertEqual(turn.done, ["turn"])
         XCTAssertTrue(turn.handled)

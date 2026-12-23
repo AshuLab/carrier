@@ -1,5 +1,22 @@
 import Foundation
 
+public let approvalIgnoresPressesAfterShown: TimeInterval = 0.6
+
+extension ApprovalAnswer {
+    public mutating func show(now: Date = Date()) { shownAt = now }
+
+    public mutating func takesPress(repeated: Bool, now: Date = Date()) -> Bool {
+        if repeated { return false }
+        if minimized {
+            minimized = false
+            show(now: now)
+            return false
+        }
+        guard let shownAt else { return false }
+        return (0..<approvalIgnoresPressesAfterShown).contains(now.timeIntervalSince(shownAt)) == false
+    }
+}
+
 extension ApprovalCard {
     public var allowChoice: String { choices.first(where: \.allow)?.id ?? "allow" }
     public var declineChoice: String { choices.first { $0.allow == false }?.id ?? "deny" }

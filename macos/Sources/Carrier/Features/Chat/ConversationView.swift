@@ -27,7 +27,6 @@ struct ConversationView: View {
     /// Whether the feed is scrolled to its top (older events are read then), and whether older ones are being read.
     @State private var atTop = false
     @State private var readingOlder = false
-    /// The height of the conversation's pane, for what sits over the message box to leave it room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
     @State private var dockRoom: CGFloat = 0
     /// The room a scroll bar that stays on screen takes from the feed: the box under it leaves the same, so both are centred in the same width.
@@ -279,11 +278,12 @@ struct ConversationView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
         .overlay(alignment: .bottom) {
             ConversationDock(model: model)
+                .environment(\.conversationHeight, paneHeight)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
                 .padding(.trailing, scrollerRoom)
         }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            Group { if model.archived && model.parentId == nil { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
+            Group { if model.archived && model.parentId == nil { archivedBox } else { box } }
                 .padding(.trailing, scrollerRoom)
         }
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }

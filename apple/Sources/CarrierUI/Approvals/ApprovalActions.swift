@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ApprovalActions: View {
     let card: ApprovalCard
-    let draft: ApprovalAnswer
+    @Binding var draft: ApprovalAnswer
     let answer: (String) -> Void
     let back: () -> Void
     let forward: () -> Void
@@ -32,11 +32,11 @@ struct ApprovalActions: View {
     }
 
     private func choice(_ index: Int, _ choice: ChatChoice, wide: Bool) -> some View {
-        let button = Button { answer(choice.id) } label: {
+        let button = Button { if draft.takesPress(repeated: strayPress) { answer(choice.id) } } label: {
             HStack(spacing: Tokens.Space.s6) {
                 Text(choice.label)
                 #if os(macOS)
-                if index < 9 { Text("⌥\(index + 1)").opacity(0.55) }
+                if index < 9 { Text("⌃\(index + 1)").opacity(0.55) }
                 #endif
             }
             .frame(maxWidth: wide ? .infinity : nil)
@@ -45,7 +45,7 @@ struct ApprovalActions: View {
         .buttonStyle(CarrierButtonStyle(!choice.allow ? .ghost : index == 0 ? .primary : .secondary, size: .regular, tint: choice.allow ? nil : .red, danger: !choice.allow))
         .accessibilityLabel(choice.label)
         #if os(macOS)
-        return button.keyboardShortcut(index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .option) : nil)
+        return button.keyboardShortcut(index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control) : nil)
         #else
         return button
         #endif
@@ -53,7 +53,7 @@ struct ApprovalActions: View {
 
     private var steps: some View {
         HStack(spacing: Tokens.Space.s6) {
-            let skip = Button { answer(card.declineChoice) } label: { Text(Copy.chatQuestionSkip()).fingerTall() }
+            let skip = Button { if draft.takesPress(repeated: strayPress) { answer(card.declineChoice) } } label: { Text(Copy.chatQuestionSkip()).fingerTall() }
                 .buttonStyle(CarrierButtonStyle(.ghost, size: .regular, tint: .red, danger: true))
             #if os(macOS)
             skip.keyboardShortcut(.escape, modifiers: .option).help(Copy.chatQuestionSkipHelp())
@@ -62,11 +62,11 @@ struct ApprovalActions: View {
             #endif
             Spacer(minLength: 0)
             if card.step(of: draft) > 0 {
-                Button(action: back) { Text(Copy.chatQuestionBack()).fingerTall() }.buttonStyle(CarrierButtonStyle(.secondary, size: .regular))
+                Button { if draft.takesPress(repeated: strayPress) { back() } } label: { Text(Copy.chatQuestionBack()).fingerTall() }.buttonStyle(CarrierButtonStyle(.secondary, size: .regular))
             }
             if card.needsForward(draft) {
                 let last = card.step(of: draft) == card.questions.count - 1
-                let next = Button(action: forward) { Text(last ? Copy.chatSend() : Copy.chatNext()).fingerTall() }
+                let next = Button { if draft.takesPress(repeated: strayPress) { forward() } } label: { Text(last ? Copy.chatSend() : Copy.chatNext()).fingerTall() }
                     .buttonStyle(CarrierButtonStyle(.primary, size: .regular)).disabled(card.isComplete(draft) == false)
                 #if os(macOS)
                 next.keyboardShortcut(.return, modifiers: .command).help(last ? Copy.chatQuestionSendHelp() : Copy.chatQuestionNextHelp())

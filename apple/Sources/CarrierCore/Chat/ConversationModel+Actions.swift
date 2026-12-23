@@ -54,6 +54,15 @@ extension ConversationModel {
         answeringApprovals.contains(approvalId) && pendingApprovals(rows).contains { $0.approvalId == approvalId }
     }
 
+    public var approvalShown: ApprovalShown? {
+        pendingApprovals(rows).first.map { self[answerDraft: $0.approvalId].minimized ? .minimized : .open }
+    }
+
+    public func minimizeApproval() {
+        guard let card = pendingApprovals(rows).first else { return }
+        self[answerDraft: card.approvalId].minimized = true
+    }
+
     public subscript(answerDraft approval: String) -> ApprovalAnswer {
         get { answerDrafts[approval] ?? ApprovalAnswer() }
         set { answerDrafts[approval] = newValue }

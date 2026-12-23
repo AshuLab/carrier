@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import CarrierCore
 
@@ -45,4 +46,53 @@ private let second = card.questions[1].question
 @Test func aPlanAsksToBeApprovedAndAnyOtherToolToBeAllowed() {
     #expect(ApprovalCard.fixture("plan")?.question == Copy.chatApprovalPlan())
     #expect(ApprovalCard.fixture("permission")?.question == Copy.chatApprovalAllow(tool: "Bash"))
+}
+
+private let shown = Date(timeIntervalSinceReferenceDate: 0)
+private let later = shown.addingTimeInterval(approvalIgnoresPressesAfterShown)
+
+@Test func aCardTakesNoPressUntilItHasBeenShownForAWhile() {
+    var draft = ApprovalAnswer()
+    let never = draft.takesPress(repeated: false, now: later)
+    draft.show(now: shown)
+    let early = draft.takesPress(repeated: false, now: later.addingTimeInterval(-0.01))
+    let due = draft.takesPress(repeated: false, now: later)
+    #expect(never == false && early == false && due)
+}
+
+@Test func aClockSetBackDoesNotHoldTheCard() {
+    var draft = ApprovalAnswer()
+    draft.show(now: later)
+    let taken = draft.takesPress(repeated: false, now: shown)
+    #expect(taken)
+}
+
+@Test func theNextCardInPlaceWaitsForItsOwnTime() {
+    var first = ApprovalAnswer()
+    first.show(now: shown)
+    var next = ApprovalAnswer()
+    next.show(now: later)
+    let answered = first.takesPress(repeated: false, now: later)
+    let through = next.takesPress(repeated: false, now: later)
+    #expect(answered && through == false)
+}
+
+@Test func openingAMinimizedCardAnswersNothingAndStartsItsTimeAgain() {
+    var draft = ApprovalAnswer(minimized: true)
+    draft.show(now: shown)
+    let opening = draft.takesPress(repeated: false, now: later)
+    #expect(opening == false && draft.minimized == false)
+    let secondTap = draft.takesPress(repeated: false, now: later.addingTimeInterval(0.1))
+    let answering = draft.takesPress(repeated: false, now: later.addingTimeInterval(approvalIgnoresPressesAfterShown))
+    #expect(secondTap == false && answering)
+}
+
+@Test func aRepeatedKeyNeitherOpensNorAnswers() {
+    var minimized = ApprovalAnswer(minimized: true)
+    let held = minimized.takesPress(repeated: true)
+    #expect(held == false && minimized.minimized)
+    var open = ApprovalAnswer()
+    open.show(now: shown)
+    let again = open.takesPress(repeated: true, now: later)
+    #expect(again == false)
 }

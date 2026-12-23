@@ -5005,3 +5005,13 @@ test.each(['triage', 'refine'] as const)('a stop on quota in %s wakes up in it, 
   expect(added).toContain('carrier:triage');
   expect(added).not.toContain('solve:ready');
 });
+
+test('the review of a triaged epic is told so', async () => {
+  labelled('carrier:triage');
+  pull(50);
+  runner.behavior = (task) => (task.stage === 'triage' ? triageLeaves(['solve:ready'])(task) : task.stage === 'ship' ? { write: completed(task) } : { exit: 'hang' });
+  await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship', 'review']));
+  expect(runner.tasks[2]!.context.triaged).toBe(true);
+});

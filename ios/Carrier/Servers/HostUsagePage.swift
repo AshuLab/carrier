@@ -41,7 +41,7 @@ struct HostUsagePage: View {
 
     @ViewBuilder private var content: some View {
         if let error = store.error, store.snapshot == nil || store.isRefreshing == false {
-            state(EmptyStateView(icon: .warning, title: Copy.phoneUsageFailed(), line: error.shown(), action: (Copy.phoneTryAgain(), { Task { await store.load() } }), actionStyle: .glass, size: .compact))
+            state(EmptyStateView(icon: .warning, title: Copy.phoneUsageFailed(), line: error.shown(), action: (Copy.phoneTryAgain(), { Task { await store.load() } }), actionStyle: .glass))
         } else if let snapshot = store.snapshot {
             // what the range before said stays, dimmed, until the new numbers come
             if usageIsEmpty(snapshot) {
@@ -58,10 +58,10 @@ struct HostUsagePage: View {
         if store.hasActiveFilters {
             state(EmptyStateView(
                 icon: .chartBar, title: Copy.usageNoMatchTitle(), line: store.days == 1 ? Copy.usageNoMatchLineHours() : Copy.usageNoMatchLine(days: store.days),
-                action: (Copy.usageClearFilters(), { store.clearFilters() }), actionIcon: .close, size: .compact
+                action: (Copy.usageClearFilters(), { store.clearFilters() }), actionIcon: .close
             ))
         } else {
-            state(EmptyStateView(icon: .chartBar, title: store.days == 1 ? Copy.usageNoUsageTitleHours() : Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine(), size: .compact))
+            state(EmptyStateView(icon: .chartBar, title: store.days == 1 ? Copy.usageNoUsageTitleHours() : Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine()))
         }
     }
 

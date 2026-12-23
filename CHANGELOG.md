@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The empty states of the iPhone app are larger, with a full-width button.
+
 ## [0.40.0] - 2026-12-23
 
 The conversation on the Mac has a new list, and permissions, plans and questions are one card that floats over it, on the Mac and on the iPhone.

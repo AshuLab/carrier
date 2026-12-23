@@ -119,6 +119,13 @@ public struct EmptyStateView: View {
     }
 
     private var compact: Bool { size == .compact }
+    private var large: Bool {
+        #if os(iOS)
+        size == .regular
+        #else
+        false
+        #endif
+    }
 
     public var body: some View {
         if icon == nil {
@@ -136,24 +143,30 @@ public struct EmptyStateView: View {
 
     private var content: some View {
         VStack(spacing: Tokens.Space.none) {
-            Group { if let mediaView { mediaView } else { tile } }.padding(.bottom, compact ? Tokens.Space.s10 : Tokens.Space.s16)
-            Text(title).scaledFont(compact ? 13 : 15, weight: .semibold).multilineTextAlignment(.center)
+            Group { if let mediaView { mediaView } else { tile } }.padding(.bottom, large ? Tokens.Space.s22 : compact ? Tokens.Space.s10 : Tokens.Space.s16)
+            Text(title).scaledFont(large ? 24 : compact ? 13 : 15, weight: large ? .bold : .semibold).multilineTextAlignment(.center)
             // wraps to as many lines as it needs, whatever height it is given; never narrower than the minimum, or the window's smallest size
             // (asked with no width) would be one word a line
-            Text(line).scaledFont(compact ? 12 : 13).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(compact ? Tokens.Space.s2 : Tokens.Space.s4)
+            Text(line).scaledFont(large ? 16 : compact ? 12 : 13).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(compact ? Tokens.Space.s2 : Tokens.Space.s4)
                 .fixedSize(horizontal: false, vertical: true).frame(minWidth: compact ? 160 : 200, maxWidth: compact ? 300 : 360)
-                .padding(.top, compact ? Tokens.Space.s4 : Tokens.Space.s8)
+                .padding(.top, large ? Tokens.Space.s10 : compact ? Tokens.Space.s4 : Tokens.Space.s8)
             if let action {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Tokens.Space.s8) { buttons(action) }
-                    VStack(spacing: Tokens.Space.s8) { buttons(action) }
+                Group {
+                    if large {
+                        largeButtons(action)
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: Tokens.Space.s8) { buttons(action) }
+                            VStack(spacing: Tokens.Space.s8) { buttons(action) }
+                        }
+                    }
                 }
-                .padding(.top, compact ? Tokens.Space.s14 : Tokens.Space.s16)
+                .padding(.top, large ? Tokens.Space.s24 : compact ? Tokens.Space.s14 : Tokens.Space.s16)
             }
             if let footerView { footerView.padding(.top, compact ? Tokens.Space.s10 : Tokens.Space.s14) }
         }
         .padding(compact ? Tokens.Space.s16 : Tokens.Space.s24)
-        .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
+        .frame(maxWidth: .infinity, minHeight: large ? 440 : nil, maxHeight: compact ? nil : .infinity)
         .overlay {
             if dashed { RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(Color.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4])) }
         }
@@ -162,13 +175,30 @@ public struct EmptyStateView: View {
     private var tile: some View {
         Group {
             if let icon {
-                Glyph(icon, size: compact ? 16 : 24).foregroundStyle(tint)
+                Glyph(icon, size: large ? 40 : compact ? 16 : 24).foregroundStyle(tint)
             } else {
                 ProgressView().controlSize(compact ? .small : .regular)
             }
         }
-        .frame(width: compact ? 32 : 48, height: compact ? 32 : 48)
-        .background(RoundedRectangle(cornerRadius: compact ? Tokens.Radius.tile : Tokens.Radius.panel).fill(tint.opacity(tiled ? 0.12 : 0)))
+        .frame(width: large ? 84 : compact ? 32 : 48, height: large ? 84 : compact ? 32 : 48)
+        .background(RoundedRectangle(cornerRadius: large ? Tokens.Radius.sheet : compact ? Tokens.Radius.tile : Tokens.Radius.panel).fill(tint.opacity(tiled ? 0.12 : 0)))
+    }
+
+    private func largeButtons(_ action: (title: String, run: () -> Void)) -> some View {
+        VStack(spacing: Tokens.Space.s8) {
+            Button(action: action.run) {
+                Group {
+                    if let actionIcon { Label(action.title, icon: actionIcon, size: 18) } else { Text(action.title) }
+                }
+                .scaledFont(17, weight: .semibold).frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.carrier(.glass, size: .large))
+            if let other {
+                Button(action: other.run) { Text(other.title).scaledFont(17).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.carrier(.link, size: .large))
+            }
+        }
+        .frame(maxWidth: 330)
     }
 
     @ViewBuilder private func buttons(_ action: (title: String, run: () -> Void)) -> some View {

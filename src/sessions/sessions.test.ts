@@ -1049,6 +1049,30 @@ test('a session that works only because of a task is refused by archive and by d
   expect(conversation.closed).toBe(true);
 });
 
+test('a session closed while it waits for an approval is idle, even when its agent speaks while it ends', async () => {
+  const s = setup();
+  const { sessions, conversation, id } = await openOne(s);
+  conversation.reply = () => {};
+  sessions.send({ sessionId: id, text: 'go' });
+  conversation.emit({ kind: 'approval', approvalId: 'p1', tool: 'Bash', arg: 'ls', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
+  const closing = sessions.close({ sessionId: id });
+  conversation.emit({ kind: 'tool_end', callId: 'c1', tool: 'Bash', status: 'err' });
+  await closing;
+  expect(stateOf(s, id)).toBe('idle');
+});
+
+test('a session that asked twice waits until both are answered', async () => {
+  const s = setup();
+  const { sessions, conversation, id } = await openOne(s);
+  conversation.reply = () => {};
+  sessions.send({ sessionId: id, text: 'go' });
+  for (const approvalId of ['p1', 'p2']) conversation.emit({ kind: 'approval', approvalId, tool: 'Bash', arg: 'ls', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
+  sessions.answer({ sessionId: id, approvalId: 'p1', choiceId: 'allow' });
+  expect(stateOf(s, id)).toBe('waiting_approval');
+  sessions.answer({ sessionId: id, approvalId: 'p2', choiceId: 'allow' });
+  expect(stateOf(s, id)).toBe('working');
+});
+
 test('a message is refused while a turn is open and while an approval waits', async () => {
   const s = setup();
   const { conversation, id } = await openOne(s);

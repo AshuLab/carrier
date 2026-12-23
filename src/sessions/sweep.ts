@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { eq, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import type { SessionsDb } from './db.ts';
 import { sessions } from './schema.ts';
@@ -49,9 +49,11 @@ export const SWEEP_GRACE_MS = 5_000;
  * At host start: ends the agent groups a dead host left running (SIGTERM, then SIGKILL after the grace) and closes their
  * sessions, which stay resumable by their native id. A recorded process whose command is not the recorded one is not
  * ours any more (the pid was reused): it is left alone and only the record is cleared. A group that could not be ended
- * keeps its record so the next start tries again. Returns how many groups it ended.
+ * keeps its record so the next start tries again. A session left working or waiting with no process recorded has no agent
+ * to end it, so it is idle too. Returns how many groups it ended.
  */
 export async function sweepDeadHost(db: SessionsDb, processes: Processes = realProcesses, graceMs = SWEEP_GRACE_MS) {
+  db.update(sessions).set({ state: 'idle' }).where(and(isNull(sessions.pid), inArray(sessions.state, ['working', 'waiting_approval']))).run();
   // In parallel: the N groups a dead host left cost one grace before the socket opens, not N.
   const ended = await Promise.all(
     db.select().from(sessions).where(isNotNull(sessions.pid)).all().map(async (found) => {

@@ -670,6 +670,9 @@
   "resume.noPullRequest": {
     "params": {}
   },
+  "resume.notShippedYet": {
+    "params": {}
+  },
   "resume.notStopped": {
     "params": {}
   },

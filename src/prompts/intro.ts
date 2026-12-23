@@ -20,7 +20,7 @@ export function intro(task: AgentTask, forgeAgent?: string): string[] {
     lines.push(`Your GitHub token expires about an hour after this run starts. If a \`gh\` call fails with 401 (Bad credentials), run it again as \`agent-forge gh ${forgeAgent} <the same arguments>\` from inside the workspace. git renews its own credentials.`);
   }
   if (context.verifyStateFirst) {
-    lines.push(`A previous attempt of this stage was interrupted. Before acting, verify what is already done (${isPreparation(stage) ? 'comments, labels, branches, sub-issues' : 'branch, commits, PR, comments, threads'}) and continue from there instead of repeating work.`);
+    lines.push(`${isPreparation(stage) ? 'An earlier run of this stage did not finish.' : 'A previous attempt of this stage was interrupted.'} Before acting, verify what is already done (${isPreparation(stage) ? 'comments, labels, branches, sub-issues' : 'branch, commits, PR, comments, threads'}) and continue from there instead of repeating work.`);
   }
   if (context.previousSummaries.length > 0) {
     lines.push('Summaries of the previous turns, oldest first:', ...context.previousSummaries.map((s, i) => `${i + 1}. ${s}`));

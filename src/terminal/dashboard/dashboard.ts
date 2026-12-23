@@ -165,7 +165,8 @@ export function renderDashboard(s: PanelSnapshot, { columns = 80, rows: rowsGive
     // A resume that waits for its second R says what it will do, and stays until answered or withdrawn: it is not a toast that fades.
     const asked = ui?.confirm === undefined ? undefined : itemsOf(s, closedOpen).find((i) => i.key === ui.confirm);
     if (asked) {
-      foot.push(`   ${paint(`Resume ${printable(asked.key)}? It starts again from ship, on the same agents.`, 'yellow')}`);
+      const from = s.epics.find((e) => `${e.repo}#${e.issue}` === asked.key)?.preparing ?? 'ship';
+      foot.push(`   ${paint(`Resume ${printable(asked.key)}? It starts again from ${from}, on the same agents.`, 'yellow')}`);
       if (asked.usage) foot.push(`   ${paint('It ran out of usage: carrier restart lets you pick another agent.', 'yellow')}`);
       foot.push(`   ${paint('r confirms · any other key cancels', 'yellow')}`);
     } else if (ui?.toast) foot.push(`   ${paint(printable(ui.toast.text), 'cyan')}`);

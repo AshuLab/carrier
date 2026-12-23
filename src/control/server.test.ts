@@ -356,6 +356,7 @@ test.each([
   ['resume.reviewersWithoutKey', 'reviewers without a key'],
   ['resume.pullRequestNotOpen', 'pull request not open'],
   ['resume.extraRoundsNeedReviewLimit', 'extra rounds need a review limit'],
+  ['resume.notShippedYet', 'not shipped yet'],
 ] as const)('resumeEpic refused with %s answers "%s" as the words', async (code, reason) => {
   await open(undefined, { ...fakeControls().controls, resumeEpic: () => Promise.reject(new ResumeRefused(code, reason)) });
   expect(await (await client()).ask('{"id":4,"cmd":"resumeEpic","repo":"AshuLab/carrier","issue":5}')).toEqual({ id: 4, ok: false, error: reason, code, params: {} });

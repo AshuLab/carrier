@@ -56,7 +56,7 @@ export const epics = sqliteTable(
     reviewerOption: text(),
     // Recoveries by the poll in a row (ADR 0046): back to 0 when an execution of the epic ends or its stage changes; the fourth failure parks it in `engine_error`.
     recoveries: integer().notNull().default(0),
-    // The stage to start at: `triage` for an issue queued by its trigger label, or the one a resume asked for (`review` or `fix`). Kept while the epic waits in the queue, so a restart of the engine in between keeps it. Null: start from ship.
+    // The stage to start at: `triage` for an issue queued by its trigger label, `refine` when triage routed it there, or the one a resume asked for (`review` or `fix`). Kept while the epic waits in the queue, so a restart of the engine in between keeps it. Null: start from ship.
     resumeStage: text({ enum: ['triage', 'refine', 'review', 'fix', 'lead'] }),
     // The cap of review rounds a resume granted this epic; null: the live `maxReviews`. A restart from ship clears it with the rounds.
     roundLimit: integer(),

@@ -201,6 +201,10 @@ What happens next is read from the labels the skill leaves on the issue, never f
 - `triageFull`: it is refined: one more run of the author invokes Solve's `sharpen`, `to-spec` and `to-tickets` on it, and the `ready` they leave takes it to ship. Without `ready` it stops with the agent's reason.
 - none of them: it stops with the agent's reason.
 
+To answer a stop, reply on the issue, then put `carrier:triage` back (or Resume it in the app, or `carrier restart <owner/name>#<issue>`): it goes on from the stage it stopped in, triage or refine, in a new worktree and session.
+A reply alone starts nothing.
+`ready` alone does not restart a `triage_human` stop; on any other stop before ship it says you prepared the issue yourself, and it goes to ship (with `solve:epic` beside it, as any epic: Carrier looks for `ready` only on epics).
+
 An issue with several of them takes the safest: `triageHuman`, then `ready`, then `triageFull`.
 An issue that has `ready` when its turn comes is not triaged: it ships.
 This needs Solve 0.35.0 or later, with its setup run again in the repo; the skills of each of the two stages are checked before its run, and an account that lacks one stops the issue with `skill_missing`.

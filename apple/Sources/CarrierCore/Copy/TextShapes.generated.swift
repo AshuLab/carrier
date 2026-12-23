@@ -175,6 +175,7 @@ resume.extraReviewerUnknown||=key:s
 resume.extraRoundsNeedReviewLimit||=
 resume.extraRoundsNeedStage||=
 resume.noPullRequest||=
+resume.notShippedYet||=
 resume.notStopped||=
 resume.optionUnknown||=
 resume.pullRequestHeadChanged||=

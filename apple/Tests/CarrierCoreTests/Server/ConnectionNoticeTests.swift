@@ -85,3 +85,22 @@ private func kind(_ servers: [ServerTrouble], only: String? = nil, tailscaleOn: 
     #expect(isConnectionFailure(ControlError.badLine) == false)
     #expect(isConnectionFailure(ControlError.remote(.folderUnusable)) == false)
 }
+
+@Test func aServerThatJustDroppedDoesNotTurnOfflineBackIntoReconnecting() {
+    let now = Date()
+    let long = ServerTrouble(id: "a", name: "a", standing: .notAnswering(since: nil), downSince: now.addingTimeInterval(-3600))
+    let just = ServerTrouble(id: "b", name: "b", standing: .notAnswering(since: nil), downSince: now.addingTimeInterval(-5))
+    let notice = connectionNotice([long, just], tailscaleOn: true, now: now)
+    #expect(notice?.kind == .offline(since: long.downSince, name: "a") && notice?.servers == [long])
+}
+
+@MainActor @Test func comingBackFromTheBackgroundStartsTheTimeOfADownServerOver() async throws {
+    let rig = try PhoneRig()
+    defer { rig.stop() }
+    let box = try #require(rig.hosts.shown.first { $0.name == "build-box" })
+    for _ in 0..<6000 where box.downSince == nil { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(box.downSince != nil)
+    rig.hosts.foreground(false)
+    rig.hosts.foreground(true)
+    #expect(box.downSince == nil)
+}

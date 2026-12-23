@@ -807,3 +807,20 @@ func sendQueuedNowKeepsMessageQueuedWithoutErrorBannerWhenHostRefuses(code: Stri
         #expect(chat.draft == "the steer\ntyped since" && chat.queued == "/compact")
     }
 }
+
+@MainActor @Test func aSendThatDidNotReachTheServerGivesTheWordsBackAboveWhatWasTypedSince() async {
+    let host = FakeChat()
+    let chat = model(host)
+    host.refuse["send"] = ControlError.closed
+    host.beforeSend = { @MainActor in chat.draft = "typed since" }
+    chat.draft = "important"
+    await chat.submit()
+    chat.giveBackUnsent()
+    #expect(chat.draft == "important\ntyped since" && chat.refusal == nil && chat.refusedText == nil)
+    // the app's own words are not put in the box
+    host.beforeSend = nil
+    chat.draft = ""
+    await chat.continueTurn()
+    chat.giveBackUnsent()
+    #expect(chat.draft == "" && chat.refusal == nil)
+}

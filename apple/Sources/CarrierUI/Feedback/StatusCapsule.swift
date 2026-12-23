@@ -38,7 +38,7 @@ public struct StatusCapsule: View {
             } else {
                 Circle().fill(warning ? Color(Tokens.Status.attention) : Color.secondary).frame(width: 8, height: 8).accessibilityHidden(true)
             }
-            Text(text).scaledFont(13, weight: .medium).lineLimit(1).contentTransition(.opacity)
+            Text(text).scaledFont(13, weight: .medium).lineLimit(2).multilineTextAlignment(.center).contentTransition(.opacity)
             if action != nil { Glyph(.chevronRight, size: 10).foregroundStyle(.tertiary).accessibilityHidden(true) }
         }
         .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)

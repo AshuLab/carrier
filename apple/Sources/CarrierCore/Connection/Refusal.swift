@@ -75,8 +75,13 @@ public struct Refusal: Equatable, Sendable {
 
     /// Whether it says the server cannot be talked to, and not that it refused what was asked.
     public var isConnection: Bool {
-        [Self.hostNotRunning, .hostNotAnswering, .hostTookTooLong, .serverUnauthorized, .serverBlocked, .serverServiceDown, .carrierOlder, .appOlder].contains(self)
+        Self.connections.contains(self)
     }
+
+    static var connections: [Refusal] { [.hostNotRunning, .hostNotAnswering, .hostTookTooLong, .serverUnauthorized, .serverBlocked, .serverServiceDown, .carrierOlder, .appOlder] }
+
+    /// For what only kept the words of a refusal.
+    static func saysConnection(_ words: String) -> Bool { connections.contains { $0.shown() == words } }
 }
 
 /// The text codes of the refusals the app makes itself, each with the words it always had. A refusal the app copies from Node (`WorkspaceSources`)

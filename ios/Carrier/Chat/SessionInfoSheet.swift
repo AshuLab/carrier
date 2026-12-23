@@ -28,6 +28,8 @@ struct SessionInfoSheet: View {
                 .padding(.horizontal, Tokens.Space.s16).padding(.top, Tokens.Space.s16).padding(.bottom, Tokens.Space.s24)
             }
             .scrollDismissesKeyboard(.interactively)
+            // the chat's toast is under this sheet
+            .offlineToast(list.missed)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             .onAppear { name = TitleRegeneration.shared.title(of: row) }
@@ -81,7 +83,7 @@ struct SessionInfoSheet: View {
 
     private func save(_ row: SessionRow) {
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if title.isEmpty || title == TitleRegeneration.shared.title(of: row) { name = TitleRegeneration.shared.title(of: row) } else { list.rename(row.key, to: title) }
+        if title.isEmpty || title == TitleRegeneration.shared.title(of: row) { name = TitleRegeneration.shared.title(of: row) } else if list.rename(row.key, to: title) == false { name = TitleRegeneration.shared.title(of: row) }
     }
 
     /// The blocks of the card, top to bottom.

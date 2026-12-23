@@ -43,7 +43,7 @@ extension ConversationModel {
     /// to the box when it came from there or from the queue (`refill`); on success the box is emptied unless the person has typed something else.
     /// Whether the host took the message.
     @discardableResult
-    func deliver(_ text: String, refill: Bool = true) async -> Bool {
+    func deliver(_ text: String, refill: Bool = true, typed: Bool = true) async -> Bool {
         guard takesMessages else { return false }
         // the project's folder was deleted: nothing is asked of the host, and what was typed stays in the box
         if folderGone {
@@ -78,7 +78,7 @@ extension ConversationModel {
                 await remake()
             }
             refusal = report(error, "send the message")
-            refusedText = text
+            (refusedText, refusedTyped) = (text, typed)
             if refill, draft.isEmpty { putBack(text) }
             return false
         }
@@ -154,7 +154,7 @@ extension ConversationModel {
             await remake()
             refusal = report(error, "send the message")
             // one that came from the queue is there again: held here too, it could be sent twice
-            refusedText = fromQueue ? nil : trimmed
+            (refusedText, refusedTyped) = (fromQueue ? nil : trimmed, true)
             if fromQueue { requeue(trimmed) } else { giveBack(trimmed) }
             return false
         }
@@ -205,7 +205,7 @@ extension ConversationModel {
     public func readAnswer(_ back: HandBack) async {
         guard busy == false, answersAsked.contains(back.session) == false else { return }
         answersAsked.insert(back.session)
-        if await deliver(back.message(), refill: false) == false { answersAsked.remove(back.session) }
+        if await deliver(back.message(), refill: false, typed: false) == false { answersAsked.remove(back.session) }
     }
 
     /// The choices made while the session was closed, now that its agent runs: the model first, as the reasoning levels depend on it. One
@@ -220,6 +220,19 @@ extension ConversationModel {
                 optionRefusal = report(error, "change the option").text
             }
         }
+    }
+
+    /// A send that did not reach the server gets no banner with a Try again, so the person's words go back to the box first.
+    public func giveBackUnsent() {
+        if let refusedText, refusedTyped { giveBack(refusedText) }
+        clearRefusal()
+    }
+
+    /// An option the server could not be asked to change is the toast's to say: true when that is what the notice said, which goes.
+    public func dropUnreachedOption() -> Bool {
+        guard let optionRefusal, Refusal.saysConnection(optionRefusal) else { return false }
+        self.optionRefusal = nil
+        return true
     }
 
     /// The refusal was told some other way: the banner goes.

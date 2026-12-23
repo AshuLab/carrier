@@ -100,6 +100,11 @@ final class HostAddress: Sendable {
         if downSince != next { downSince = next }
     }
 
+    /// Back from the background: a server that was down may answer now, so its time starts over. What needs the person stays.
+    func forgetSilence() {
+        if ServerStanding(of: self).needsPerson == false { downSince = nil }
+    }
+
     public var isLocal: Bool { choice.isLocal }
     public var name: String { choice.displayName() }
 

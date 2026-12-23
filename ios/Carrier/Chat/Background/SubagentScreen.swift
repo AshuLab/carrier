@@ -29,7 +29,7 @@ struct SubagentScreen: View {
                         ToolbarItem(placement: .topBarTrailing) {
                             BackgroundCapsuleView(
                                 capsule: BackgroundCapsule(subagents: model.subagents, processes: model.processesCard, handed: .empty), subagent: work.header,
-                                stop: work.header.canStop ? { Task { await model.stopOpenSubagent() } } : nil,
+                                stop: work.header.canStop ? { Task { await model.stopOpenSubagent() } } : nil, stopOff: servers.connections.connection(for: model.key.host)?.downSince != nil,
                                 open: { openBackground(BackgroundRoute(model: model, kind: $0, levels: route.levels + 1)) })
                         }
                         .sharedBackgroundVisibility(.hidden)

@@ -86,19 +86,21 @@ public func connectionNotice(_ servers: [ServerTrouble], only: String? = nil, ta
     let troubled = scope.filter { server in
         server.needsPerson || server.downSince.map { now.timeIntervalSince($0) >= connectionNoticeGrace } == true
     }
-    guard let first = troubled.first else { return nil }
+    guard troubled.isEmpty == false else { return nil }
     let silent = troubled.allSatisfy { $0.needsPerson == false }
     // whether Tailscale is off is a guess, so it is said only when nothing at all got through
     if tailscaleOn == false, silent, servers.allSatisfy({ $0.answers == false && $0.needsPerson == false }) {
         return ConnectionNotice(kind: .tailscaleOff, servers: troubled)
     }
-    let latest = troubled.compactMap(\.downSince).max()
-    if silent, let latest, now.timeIntervalSince(latest) < connectionOfflineAfter { return ConnectionNotice(kind: .reconnecting, servers: troubled) }
-    let allDown = troubled.count == scope.count
-    if silent, allDown { return ConnectionNotice(kind: .offline(since: latest, name: nil), servers: troubled) }
-    if troubled.count > 1 { return ConnectionNotice(kind: .several, servers: troubled) }
-    if first.needsPerson { return ConnectionNotice(kind: .needsPerson, servers: troubled) }
-    return ConnectionNotice(kind: .offline(since: latest, name: first.name), servers: troubled)
+    // one that has just dropped does not take the word from one that has been down a while
+    let long = troubled.filter { $0.downSince.map { now.timeIntervalSince($0) >= connectionOfflineAfter } == true }
+    if silent, long.isEmpty { return ConnectionNotice(kind: .reconnecting, servers: troubled) }
+    let told = silent ? long : troubled
+    let latest = told.compactMap(\.downSince).max()
+    if silent, told.count == scope.count { return ConnectionNotice(kind: .offline(since: latest, name: nil), servers: told) }
+    if told.count > 1 { return ConnectionNotice(kind: .several, servers: told) }
+    if told[0].needsPerson { return ConnectionNotice(kind: .needsPerson, servers: told) }
+    return ConnectionNotice(kind: .offline(since: latest, name: told[0].name), servers: told)
 }
 
 /// What `HostConnection.downSince` becomes on a new reach: a look that is still on its way keeps it.

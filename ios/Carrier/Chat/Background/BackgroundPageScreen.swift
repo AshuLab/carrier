@@ -18,6 +18,7 @@ struct BackgroundPageScreen: View {
     private var kind: BackgroundKind { route.kind }
     private var title: String { model.openSubagent?.header.title ?? list.row(for: model.key)?.title ?? model.hostTitle ?? "" }
     private var project: String? { list.row(for: model.key)?.workspace }
+    private var offline: Bool { servers.connections.connection(for: model.key.host)?.downSince != nil }
 
     /// What the host lists as handed over by the open chat; a subagent's view launched none.
     private var handed: HandedOverLists {
@@ -46,6 +47,7 @@ struct BackgroundPageScreen: View {
         .navigationTitle(kind.title())
         .navigationSubtitle(page.subtitle(chat: title))
         .navigationBarTitleDisplayMode(.large)
+        .connectionCapsuleAbove(servers, only: model.key.host)
         .onChange(of: counts.isVisible) { _, visible in if visible == false { dismiss() } }
         .accessibilityElement(children: .contain)
     }
@@ -57,16 +59,16 @@ struct BackgroundPageScreen: View {
         if page.hasRunning {
             Section {
                 ForEach(list.running) { subagent in
-                    SubagentPageRow(subagent: subagent, stop: subagent.taskId.map { task in { Task { await model.stopTask(task) } } }) { open(subagent) }
+                    SubagentPageRow(subagent: subagent, stop: subagent.taskId.map { task in { Task { await model.stopTask(task) } } }, offline: offline) { open(subagent) }
                         .listRowBackground(Color.thought.opacity(0.1))
                 }
             } header: {
-                sectionLine(Copy.chatSectionRunning(count: list.running.count), running: true, action: page.offersStopAll ? (Copy.chatStopAll(), { Task { await model.stopSubagents() } }) : nil)
+                sectionLine(Copy.chatSectionRunning(count: list.running.count), running: true, off: offline, action: page.offersStopAll ? (Copy.chatStopAll(), { Task { await model.stopSubagents() } }) : nil)
             }
         }
         if page.hasEnded {
             Section {
-                ForEach(list.finished) { subagent in SubagentPageRow(subagent: subagent, stop: nil) { open(subagent) } }
+                ForEach(list.finished) { subagent in SubagentPageRow(subagent: subagent, stop: nil, offline: offline) { open(subagent) } }
             } header: {
                 sectionLine(kind.endedTitle(count: list.finished.count), running: false, action: (Copy.chatClear(), { model.clearFinishedSubagents() }))
             }
@@ -78,11 +80,11 @@ struct BackgroundPageScreen: View {
             if page.hasRunning {
                 Section {
                     ForEach(card.running, id: \.id) { process in
-                        ProcessPageRow(process: process, project: project) { Task { await model.stopTask(process.id) } }
+                        ProcessPageRow(process: process, project: project, offline: offline) { Task { await model.stopTask(process.id) } }
                             .listRowBackground(Color.thought.opacity(0.1))
                     }
                 } header: {
-                    sectionLine(Copy.chatSectionRunning(count: card.running.count), running: true, action: page.offersStopAll ? (Copy.chatStopAll(), { Task { await model.stopProcesses() } }) : nil)
+                    sectionLine(Copy.chatSectionRunning(count: card.running.count), running: true, off: offline, action: page.offersStopAll ? (Copy.chatStopAll(), { Task { await model.stopProcesses() } }) : nil)
                 }
             }
             if page.hasEnded {
@@ -111,11 +113,11 @@ struct BackgroundPageScreen: View {
     private func open(_ subagent: Subagent) { openSubagent(SubagentRoute(model: model, call: subagent.id, levels: route.levels + 1)) }
 
     /// The line over a section: "Running · 2" in the accent, "Finished · 3" in grey, and at its end a link (Stop all, Clear).
-    private func sectionLine(_ title: String, running: Bool, action: (title: String, run: () -> Void)?) -> some View {
+    private func sectionLine(_ title: String, running: Bool, off: Bool = false, action: (title: String, run: () -> Void)?) -> some View {
         HStack {
             Text(title).foregroundStyle(running ? theme.accent : Color.secondary)
             Spacer(minLength: Tokens.Space.s8)
-            if let action { Button(action.title, action: action.run).buttonStyle(.borderless).textCase(nil) }
+            if let action { Button(action.title, action: action.run).buttonStyle(.borderless).textCase(nil).disabled(off) }
         }
         .scaledFont(13, weight: .semibold)
         .textCase(nil)
@@ -162,6 +164,7 @@ private struct StopButton: View {
 private struct SubagentPageRow: View {
     let subagent: Subagent
     let stop: (() -> Void)?
+    let offline: Bool
     let open: () -> Void
 
     private var lead: LeadMark.Kind {
@@ -191,7 +194,7 @@ private struct SubagentPageRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(subagent.spoken())
             .accessibilityHint(Copy.chatSubagentOpensHint())
-            if subagent.status == .running, let stop { StopButton(name: subagent.name, action: stop) }
+            if subagent.status == .running, let stop { StopButton(name: subagent.name, action: stop).disabled(offline).opacity(offline ? 0.4 : 1) }
         }
         .opacity(subagent.status == .running ? 1 : 0.62)
     }
@@ -212,6 +215,7 @@ private struct SubagentPageRow: View {
 private struct ProcessPageRow: View {
     let process: CarrierCore.BackgroundTask
     let project: String?
+    let offline: Bool
     let stop: () -> Void
 
     var body: some View {
@@ -230,7 +234,7 @@ private struct ProcessPageRow: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            StopButton(name: process.name, action: stop)
+            StopButton(name: process.name, action: stop).disabled(offline).opacity(offline ? 0.4 : 1)
         }
     }
 }

@@ -226,11 +226,13 @@ public struct SessionQuestion: Identifiable {
         Task { if let refusal = await actions.restore(row.key) { tell(refusal) } }
     }
 
-    public func rename(_ key: SessionKey, to title: String) {
-        guard reaches(key.host) else { return }
+    /// False when its server does not answer: nothing was sent.
+    @discardableResult public func rename(_ key: SessionKey, to title: String) -> Bool {
+        guard reaches(key.host) else { return false }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard title.isEmpty == false else { return }
+        guard title.isEmpty == false else { return true }
         Task { if let refusal = await actions.rename(key, title) { tell(refusal) } }
+        return true
     }
 
     /// Delete after asking what it discards, unless the person switched the question off and it stops nothing.
@@ -247,7 +249,7 @@ public struct SessionQuestion: Identifiable {
     }
 
     private func deleteNow(_ row: SessionRow) {
-        Task { if let refusal = await actions.delete(row.key) { self.refusal = refusal } }
+        Task { if let refusal = await actions.delete(row.key) { tell(refusal) } }
     }
 
     /// False when its server does not answer: the draft stays.
@@ -268,7 +270,7 @@ public struct SessionQuestion: Identifiable {
     public func row(for key: SessionKey) -> SessionRow? { allRows.first { $0.key == key } }
 
     private func tell(_ words: String) {
-        if words == Refusal.hostNotAnswering.shown() || words == Refusal.hostTookTooLong.shown() { missed += 1 } else { refusal = words }
+        if Refusal.saysConnection(words) { missed += 1 } else { refusal = words }
     }
 
     /// Whether the server `host` can be asked now; if not, the toast says so and nothing is tried.

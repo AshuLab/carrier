@@ -173,7 +173,10 @@ private let watchNetworkPath: NetworkWatch = { changed in
     public func foreground(_ active: Bool) {
         guard active else { return stop() }
         if started == false, wasStopped {
-            for connection in connections where connection.isLocal == false { connection.recover(replacing: true) }
+            for connection in connections where connection.isLocal == false {
+                connection.forgetSilence()
+                connection.recover(replacing: true)
+            }
         }
         start()
     }

@@ -37,12 +37,16 @@ private struct ConnectionCapsule: View {
     let only: String?
     let otherwise: String?
     @State private var sheet = false
+    /// On screen: a capsule under another screen says nothing to VoiceOver.
+    @State private var visible = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // the time matters only while something is wrong, so nothing ticks otherwise
-        let quiet = servers.troubles(only: only).allSatisfy { $0.downSince == nil && $0.needsPerson == false }
-        TimelineView(.periodic(from: .now, by: quiet ? 3600 : 1)) { context in
+        // the words change by the second while a server has just dropped and by the minute after; nothing ticks while all is well
+        let troubles = servers.troubles(only: only)
+        let quiet = troubles.allSatisfy { $0.downSince == nil && $0.needsPerson == false }
+        let fresh = troubles.contains { ($0.downSince?.timeIntervalSinceNow ?? -.infinity) > -60 }
+        TimelineView(.periodic(from: .now, by: quiet ? 3600 : fresh ? 1 : 60)) { context in
             let notice = servers.notice(only: only, now: context.date)
             let text = notice?.words(now: context.date) ?? otherwise
             ZStack {
@@ -54,9 +58,11 @@ private struct ConnectionCapsule: View {
             .frame(height: notice == nil ? 0 : nil, alignment: .top)
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: text == nil)
             .onChange(of: notice?.kind) {
-                if let text, notice != nil { AccessibilityNotification.Announcement(text).post() }
+                if visible, let text, notice != nil { AccessibilityNotification.Announcement(text).post() }
             }
         }
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
         .sheet(isPresented: $sheet) { ConnectionSheet(servers: servers, only: only).themed() }
     }
 }
@@ -67,13 +73,18 @@ private struct ConnectionSheet: View {
     let only: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    /// The server that was alone when the sheet opened: another failing does not take its page away, with what is typed in it.
+    @State private var sole: String?
+    @State private var path: [String] = []
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let notice = servers.notice(only: only, now: context.date)
-            NavigationStack {
+            NavigationStack(path: $path) {
                 page {
-                    if let notice { content(notice, now: context.date) }
+                    if let notice {
+                        if let server = notice.servers.first(where: { $0.id == sole }) { detail(server) } else { content(notice, now: context.date) }
+                    }
                 }
                 .navigationDestination(for: String.self) { id in
                     page {
@@ -81,6 +92,9 @@ private struct ConnectionSheet: View {
                     }
                 }
             }
+            .onAppear { if let notice, notice.servers.count == 1, notice.kind != .tailscaleOff { sole = notice.servers.first?.id } }
+            // a server that answers again leaves its page
+            .onChange(of: notice?.servers.map(\.id) ?? []) { _, troubled in path.removeAll { troubled.contains($0) == false } }
             // the server answers again: there is nothing left to do here
             .onChange(of: notice == nil) { _, gone in if gone { dismiss() } }
         }
@@ -136,7 +150,8 @@ private struct ConnectionSheet: View {
             case .needsToken: TokenCard(record: record)
             case .blocked: EmptyStateView(icon: .hand, title: Copy.phoneServerBlocked(), line: Copy.phoneBlockedDetail(), tint: .orange)
             case .needsUpdate(let match): UpdateDetail(record: record, match: match)
-            case .checking, .connected, .notAnswering, .sessionsDown:
+            case .connected: EmptyView()
+            case .checking, .notAnswering, .sessionsDown:
                 EmptyStateView(
                     icon: .cloudOff, title: Copy.phoneNoticeReachTitle(name: server.name), line: server.standing == .sessionsDown ? server.standing.words() : Copy.phoneNoticeReachLine(),
                     action: (Copy.phoneTryAgain(), { retry([server]) }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }), actionIcon: .refresh, actionStyle: .glass)
@@ -167,6 +182,7 @@ private struct UpdateDetail: View {
 private struct OfflineToast: ViewModifier {
     let count: Int
     @State private var shown = false
+    @State private var visible = false
 
     func body(content: Content) -> some View {
         content
@@ -176,11 +192,13 @@ private struct OfflineToast: ViewModifier {
             .onChange(of: count) { old, new in
                 guard new > old else { return }
                 shown = true
-                AccessibilityNotification.Announcement(Copy.phoneNoticeOfflineAction()).post()
+                if visible { AccessibilityNotification.Announcement(Copy.phoneNoticeOfflineAction()).post() }
             }
             .task(id: count) {
                 try? await Task.sleep(for: .seconds(3))
                 if Task.isCancelled == false { shown = false }
             }
+            .onAppear { visible = true }
+            .onDisappear { visible = false }
     }
 }

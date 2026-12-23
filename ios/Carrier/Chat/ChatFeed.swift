@@ -53,11 +53,15 @@ struct ChatFeed: View {
                 // nothing kept of the session and the server does not answer, until a read works and the feed takes its place
                 // what only the person can fix is the capsule's to say
                 if ServerStanding(of: connection).needsPerson == false {
-                    EmptyStateView(
-                        icon: .cloudOff, title: Copy.phoneNoticeColdTitle(), line: Copy.phoneNoticeColdLine(name: connection.name),
-                        action: (Copy.phoneTryAgain(), { Task { await connection.check() } }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }),
-                        actionIcon: .refresh, actionStyle: .glass)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // it scrolls: on its side or with large text it does not fit
+                    ScrollView {
+                        EmptyStateView(
+                            icon: .cloudOff, title: Copy.phoneNoticeColdTitle(), line: Copy.phoneNoticeColdLine(name: connection.name),
+                            action: (Copy.phoneTryAgain(), { Task { await connection.check() } }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }),
+                            actionIcon: .refresh, actionStyle: .glass)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize).defaultScrollAnchor(.center, for: .alignment)
                 }
             } else if let failure = model.failure {
                 // nothing kept of the session and the read was refused (a deleted session says so in the footer)

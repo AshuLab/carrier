@@ -91,6 +91,7 @@ One notice a screen, drawn by `CarrierUI`'s `StatusCapsule` at its top (`connect
 What it says is `connectionNotice` (`CarrierCore`, `Server/ConnectionNotice.swift`): nothing for the first 4 seconds of a server not answering, then "Reconnecting…", after 15 seconds "Offline".
 A token, a block or an update is said at once, in orange; several problems are one "N hosts need attention"; "Tailscale is off" only when no server answers and `Tailscale.isOn()` says so.
 It goes away with no message when the server answers.
+One that has just dropped does not turn "Offline" back into "Reconnecting…" while another has been down past 15 seconds, and coming back to the app starts the time over.
 Sessions, Snoozed, Archive and Projects say it for any server shown in Sessions; a chat (a new session's empty one too, for the server it would run on), a subagent's view, a project's page and Usage only for their own server; the sheet of New session for any server it lists.
 Projects, the project picker and a chat, a new session's empty one too, give it room of its own (`connectionCapsuleAbove`; "Catching up" floats and moves nothing), since their first line would be under it.
 A tap opens a sheet with the way out: Try again and Open Tailscale, the token field (`TokenCard`), the update card (`VersionNeededCard`), and with several servers their list first.

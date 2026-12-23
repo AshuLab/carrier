@@ -95,16 +95,18 @@ struct ChatScreen: View {
             .smoothly(0.35, value: key)
             .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
+            // under the foot's inset, so the toast stands over the box and not on it
+            .offlineToast(missed + list.missed)
             .safeAreaInset(edge: .bottom, spacing: 0) { foot(model) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
             .connectionCapsuleAbove(servers, only: host, otherwise: catchingUp(model), hidden: model == nil || cold(model))
-            .offlineToast(missed + list.missed)
             .onChange(of: model?.refusal) {
                 // the server did not take it: the words stay in the box, and no banner blames the agent
                 guard let model, model.refusal?.isConnection == true else { return }
-                model.clearRefusal()
+                model.giveBackUnsent()
                 missed += 1
             }
+            .onChange(of: model?.optionRefusal) { if model?.dropUnreachedOption() == true { missed += 1 } }
             .onChange(of: chat?.draft?.refusal) { _, refusal in
                 guard refusal?.isConnection == true else { return }
                 chat?.draft?.clearRefusal()

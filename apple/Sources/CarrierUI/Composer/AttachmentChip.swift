@@ -44,7 +44,9 @@ public struct AttachmentChip: View {
             }
         }
         .padding(.leading, Tokens.Space.s5).padding(.trailing, remove == nil ? Tokens.Space.s12 : Tokens.Space.s8).padding(.vertical, Tokens.Space.s5)
+        #if os(macOS)
         .fixedSize(horizontal: true, vertical: false)
+        #endif
         .glassSurface(.regular.tint(tint?.opacity(0.3)), flat: tint.map { $0.opacity(0.16) } ?? Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .onHover { hovering = $0 }
@@ -69,7 +71,7 @@ public struct AttachmentChip: View {
                 }
             }
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                Text(Self.shortened(file.name)).scaledFont(12.5, weight: .semibold).lineLimit(1)
+                Text(Self.shortened(file.name)).scaledFont(12.5, weight: .semibold).lineLimit(1).truncationMode(.middle)
                 if line.isEmpty == false { Text(line).scaledFont(11).foregroundStyle(tint ?? .secondary).lineLimit(1) }
             }
         }

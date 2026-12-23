@@ -26,6 +26,7 @@ Which tabs and rows there are, their order and the highlighted letters are decid
 
 - Opens on a word that starts with `/` or `@`, also when nothing matches it.
 - Stays closed during a walk through the messages sent, and for `/` in a box with no commands.
+- Stays closed on a command that was sent and is still in the box (it was refused), until the word changes.
 - The typed letters are highlighted in the name.
 - With nothing typed after the symbol, the names taken last on this device come first (the last 20, kept between runs).
 - Changing the tab or typing marks the first row again.

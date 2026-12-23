@@ -149,6 +149,7 @@ struct MessageBox<Selects: View>: View {
                 .onChange(of: text) { _, now in
                     highlighted = 0
                     if word == nil { tab = 0 }
+                    if now.isEmpty { closedWord = nil }
                     walk.changed(to: now)
                 }
                 HStack(spacing: Tokens.Space.s8) {
@@ -309,6 +310,7 @@ struct MessageBox<Selects: View>: View {
         if ready {
             var message = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if attachments.isEmpty == false { message = messageWithAttachments(message, files: attachments) }
+            closedWord = commandToken(in: message, cursor: (message as NSString).length).map(SuggestionWord.command)
             if message != text { text = message }
             attachments = heldDraft?.files ?? []
         } else {

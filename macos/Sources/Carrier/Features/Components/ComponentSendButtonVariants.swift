@@ -4,6 +4,8 @@ import CarrierUI
 import SwiftUI
 
 struct ComponentSendButtonVariants: View {
+    @State private var written = false
+
     var body: some View {
         ComponentSection("1 · what a press will do") {
             ComponentSample("written: false, idle — Send, off") { button(written: false) }
@@ -11,6 +13,15 @@ struct ComponentSendButtonVariants: View {
             ComponentSample("written: false, running — Stop") { button(SendTurn(running: true), written: false) }
             ComponentSample("written: true, running — Queue") { button(SendTurn(running: true), written: true) }
             ComponentSample("whileWorking: .interrupt — Interrupt") { button(SendTurn(running: true, whileWorking: .interrupt), written: true) }
+        }
+        ComponentSection("2 · the word grows out of the circle") {
+            ComponentSample("running, switch written on and off") {
+                HStack {
+                    Toggle(sample(.value), isOn: $written).toggleStyle(.switch)
+                    Spacer()
+                    button(SendTurn(running: true), written: written)
+                }
+            }
         }
     }
 

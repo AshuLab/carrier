@@ -7,7 +7,9 @@ The Sessions home and the Archive; a session's conversation is in [chat](chat.md
 Selecting the Sessions row shows the Sessions home (`Carrier/Features/Sessions/SessionsHomeView.swift`; the values are `CarrierCore/Sessions/SessionsHome.swift` and `sessionGroups`): the title with its count ("5 active · 1 waits for you", "1 of 5 · …" with a filter on, "N results" with a search), one glass group with Search and Filter, a scratch session's button (a pencil alone on its own glass capsule, between Filter and New session, shown only while a host has scratch sessions) and New session, which follows the Sessions flag and opens the New session draft.
 The list is grouped by workspace (or by age or status), one row per session with the state glyph, title, agent, the branch of a worktree session and the age; a session that waits for the person is orange and a click selects it.
 Search is a field in the group (Escape or ✕ closes and clears it) that finds by title, workspace and agent across active and archived sessions, flat, with the workspace as a tag and archived matches dimmed and tagged.
-Filter is one popover with the sort (`sidebar.sessionSort`, the sidebar's own, so both agree) and what to show by status and by agent; the button shows how many are on, chips under the header remove one each and Clear filters removes them all.
+Filter is one native menu, the sidebar's too (`sessionViewMenu` in `Carrier/Features/Sessions/SessionFilterMenu.swift`): the sort (`sidebar.sessionSort`, shared, so both agree), then what to show by status, by agent and, with two or more hosts, by host, each a submenu of ticks with how many sessions it has.
+The menu closes on every choice; chips under the header remove one filter each and the × after them removes them all.
+The Sessions page's button shows how many filters are on; the sidebar's turns to the accent with a dot.
 The search and the filters are not remembered.
 Without sessions the page says "No sessions yet"; a search or filter that matches none says "No sessions match" with Clear filters.
 
@@ -161,7 +163,7 @@ With more than one host ([ADR 0078](../adr/server/0078-the-sidebar-shows-the-ses
 - **Pinned** is one group on top with the pinned sessions of every host, in any order; each row says its host.
 - **The other orders** mix hosts. A remote host's rows carry a `HostPill` after the place on the second line (This Mac's carry none).
 - **A host that does not answer** keeps its last rows, drawn dimmed with no ring animation and `stale` set (`AllSessions` sets it from the stale update); what it last said is no news, so its "Needs you" counts in no waiting count (the Sessions home's subtitle, the status menu's, a section's orange badge) and does not go first in the status menu. The Sessions badge still counts them as open. With no By host sections to say it, a strip under the list says "Mac Studio is not answering · last rows 2 minutes ago".
-- **Filter.** One `SessionFilter` is shared by the sidebar and the home while the app runs (`PanelModel.filter`, not stored): status, agent and host (`hosts`, only with two or more hosts; a host removed is let go). The sidebar's Sessions row gets a Filter button with a count and the same popover as the home's; chips under the row remove one each.
+- **Filter.** One `SessionFilter` is shared by the sidebar and the home while the app runs (`PanelModel.filter`, not stored): status, agent and host (`hosts`, only with two or more hosts; a host removed is let go). The sidebar's Sessions row has one button with that count for sort and filter, the same menu as the home's; chips under the row remove one each.
 - **Search** also matches the host's name (with two or more hosts).
 - Selecting a session of any host opens its conversation through that host (`HostConnections.client(for:)`, [ADR 0075](../adr/server/0075-the-app-keeps-a-connection-to-every-host-at-once.md)).
 

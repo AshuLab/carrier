@@ -76,9 +76,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// Called when a turn fails with a quota error (the Usage page's quotas are then out of date).
     @ObservationIgnored public var onQuotaError: (@MainActor () -> Void)?
     /// What is typed in the box; kept in `memory` as it changes, so it is still there when the person comes back to the session.
-    public var draft = "" {
-        didSet { if draft != oldValue { memory.saveDraft(key, draft) } }
-    }
+    public var draft = "" { didSet { if draft != oldValue { draftChanged() } } }
+    @ObservationIgnored var draftSyncTask: Task<Void, Never>?
+    @ObservationIgnored var hydratingDraft = false
+    @ObservationIgnored var draftDirty = false
     public internal(set) var busy = false
     /// Whether the session works at all, subagents running in the background included: a subagent keeps showing as running, and the poll stays fast, while no turn is open.
     public internal(set) var working = false
@@ -90,7 +91,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in try? self?.owner() }
     /// What was picked from the `@` list, which the draft or the queued message names (the host's own sessions and agents).
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
-    public var answerDrafts: [String: ApprovalAnswer] = [:] { didSet { if answerDrafts != oldValue { keepUnsent() } } }
+    public var answerDrafts: [String: ApprovalAnswer] = [:] { didSet { if answerDrafts != oldValue { saveUnsent() } } }
     /// The chips a file explorer put in the box (`attach(chip:)`): the box draws the ones its text still holds as pills. Not kept with the draft, so a restored one is plain text.
     public internal(set) var lineChips: [String] = []
     /// What the next message replies to (a selection or a message of the feed): a line in the box, sent as `> ` lines at the start of the message (`replyMessage`). Not kept with the draft.
@@ -313,13 +314,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         answerDrafts = kept.answerDrafts
     }
 
-    /// The host that owns this session. With that host gone (removed from the registry) the conversation sees a host that does not answer: nothing goes to another one.
-    func owner() throws -> SessionsHost {
-        guard let host = hosts(key) else { throw ControlError.closed }
-        return host
-    }
-
-    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked, answerDrafts: answerDrafts)) }
+    func owner() throws -> SessionsHost { guard let host = hosts(key) else { throw ControlError.closed }; return host }
 
     /// Reads until the task is cancelled or `sleep` throws. The host pushes (`liveEvents`): it is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
     /// Until the subscription holds (the first rounds, a host that dropped or did not answer) these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes:
@@ -327,6 +322,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public func run() async {
         running = true
         defer {
+            flushDraft()
             running = false
             following?.cancel()
             following = nil
@@ -375,7 +371,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     }
 
     /// Whether a round is under way, and whether another was asked for meanwhile.
-    @ObservationIgnored private var polling = false
+    @ObservationIgnored var polling = false
     @ObservationIgnored var again = false
 
     /// One round: reads pages until one is not full, then rebuilds the feed when something changed. A round asked for while one is under

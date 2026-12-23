@@ -20,7 +20,8 @@
             "permissionMode": "plan"
           },
           "workIn": "newWorktree"
-        }
+        },
+        "instructions": "Answer in Spanish."
       }
     }
   }

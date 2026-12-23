@@ -215,13 +215,21 @@ const rows = (db: Db) => db.select().from(epics).all();
 const byStatus = (db: Db, status: string) => rows(db).filter((e) => e.status === status).map((e) => e.issue);
 const labelsOf = (issue: number, repo = 'AshuLab/a') => github.issue(repo, issue).labels;
 
+test('an epic is queued by solve:ready, and one with the label of before Solve 0.35.0 is not', async () => {
+  github.openEpics = { 'AshuLab/a': [{ issue: 1, slices: null }, { issue: 2, slices: null }] };
+  github.issues = { 'AshuLab/a#1': { state: 'open', labels: ['solve:epic', 'solve:ready'] }, 'AshuLab/a#2': { state: 'open', labels: ['solve:epic', 'solve:epic:ready'] } };
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db).map(({ issue }) => issue)).toEqual([1]);
+});
+
 test('GitHubUnavailable on the label change keeps the epic reserved and the next cycle reconciles it once', async () => {
   github.ready = { 'AshuLab/a': ready(4) };
   github.setLabelsUnavailable = new GitHubUnavailable('network', 'down');
   const engine = await start(1);
   await clock.advance(5 * MIN);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'running', labelPending: true });
-  expect(labelsOf(4)).toEqual(['solve:epic:ready']);
+  expect(labelsOf(4)).toEqual(['solve:ready']);
   expect(engine.error).toBe(github.setLabelsUnavailable);
 
   github.setLabelsUnavailable = null;
@@ -2445,7 +2453,7 @@ test('resumeEpic on an epic that has not restarted thirty seconds after the labe
   expect(answered).toBe(false);
   await clock.advance(1000);
   expect(await resumed).toBe('did not restart');
-  expect(labelsOf(1)).toContain('solve:epic:ready');
+  expect(labelsOf(1)).toContain('solve:ready');
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human' });
 
   // the next check takes it

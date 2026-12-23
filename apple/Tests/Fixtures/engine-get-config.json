@@ -5,13 +5,13 @@
   "reply": {
     "ok": true,
     "data": {
-      "rev": "bbf5ab80e6795a94",
+      "rev": "5791924bbdb90311",
       "exists": true,
       "config": {
         "pollIntervalMinutes": 5,
         "labels": {
           "epic": "solve:epic",
-          "ready": "solve:epic:ready",
+          "ready": "solve:ready",
           "running": "carrier:status:running",
           "readyForTest": "carrier:status:ready-for-test",
           "needsHuman": "carrier:status:needs-human"

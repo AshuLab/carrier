@@ -56,7 +56,7 @@ export type Labels = Record<(typeof labelRoles)[number], string> & {
 export const hasLabel = (labels: readonly string[], name: string) => labels.some((label) => label.toLowerCase() === name.toLowerCase());
 export const defaultLabels: Labels = {
   epic: 'solve:epic',
-  ready: 'solve:epic:ready',
+  ready: 'solve:ready',
   running: 'carrier:status:running',
   readyForTest: 'carrier:status:ready-for-test',
   needsHuman: 'carrier:status:needs-human',

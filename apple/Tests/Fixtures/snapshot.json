@@ -7,7 +7,7 @@
   "paused": true,
   "labels": {
     "epic": "solve:epic",
-    "ready": "solve:epic:ready",
+    "ready": "solve:ready",
     "running": "carrier:status:running",
     "readyForTest": "carrier:status:ready-for-test",
     "needsHuman": "carrier:status:needs-human"
@@ -211,7 +211,7 @@
       "title": "Issue 12 of acme/web",
       "labels": [
         "solve:epic",
-        "solve:epic:ready"
+        "solve:ready"
       ],
       "queuedAt": 500,
       "startedAt": 1000,

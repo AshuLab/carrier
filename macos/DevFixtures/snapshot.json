@@ -115,7 +115,7 @@
       "title": "Rotate the signing keys without logging every session out, and keep the old ones valid for a grace period",
       "labels": [
         "solve:epic",
-        "solve:epic:ready"
+        "solve:ready"
       ],
       "queuedAt": 500,
       "startedAt": 1000,

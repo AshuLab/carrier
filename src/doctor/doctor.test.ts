@@ -45,7 +45,7 @@ function fakeAgy({ stdout = '', stderr = '', end = false }: { stdout?: string; s
 const deps = (overrides: Partial<DoctorDeps> = {}): DoctorDeps => ({
   which: () => true,
   mint: async () => 'secret-token',
-  listLabels: async () => ['solve:epic', 'solve:epic:ready'],
+  listLabels: async () => ['solve:epic', 'solve:ready'],
   localModels: async () => [],
   loggedIn: async () => true,
   commandRuns: async () => true,
@@ -382,7 +382,7 @@ test('the socket path warning has its code and params, and a check with no remed
 });
 
 test.each([
-  ['a label the person named', () => detailOf(config({ labels: { ...defaultLabels, ready: 'carrier:go' } }), { listLabels: async () => ['solve:epic'] }), 'doctor.fix.ownLabels', { labels: 'carrier:go', count: 1, epic: 'solve:epic', ready: 'solve:epic:ready' }],
+  ['a label the person named', () => detailOf(config({ labels: { ...defaultLabels, ready: 'carrier:go' } }), { listLabels: async () => ['solve:epic'] }), 'doctor.fix.ownLabels', { labels: 'carrier:go', count: 1, epic: 'solve:epic', ready: 'solve:ready' }],
   ['a skill that is absent', () => detailOf(config({ skills: { ship: 'my-ship' } }), { skills: absent }), 'doctor.fix.skill', { skill: 'my-ship' }],
 ])('fix code: %s', async (_, run, code, params) => {
   const check = await run();

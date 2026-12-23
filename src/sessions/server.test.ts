@@ -89,6 +89,9 @@ const controls = (): ChatControls => ({
   pin: () => ({}),
   snooze: () => ({}),
   seen: () => ({}),
+  setDraft: ({ draft }) => ({ draft }),
+  saveNewDraft: ({ draftId, text, files = [], references = [], plan, updatedAt }) => ({ draft: { id: draftId ?? 'd1', text, files, references, plan, updatedAt: updatedAt ?? 1 } }),
+  deleteNewDraft: () => ({}),
   regenerateTitle: async ({ sessionId }) => {
     if (sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('title.noGenerator', 'Could not write a title: no text generator is chosen; choose one in Providers');
     return { title: 'A generated title' };
@@ -800,7 +803,7 @@ test('getSessionsSettings answers the settings the host reads, defaults in, and 
   await open();
   const c = await client();
   expect(await c.ask('{"id":1,"cmd":"getSessionsSettings","extra":1}')).toMatchObject({ ok: false, code: 'request.invalid' });
-  seed(JSON.stringify({ agents: {}, deleteAfterDays: 60, newSession: { agent: 'claude', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } }));
+  seed(JSON.stringify({ agents: {}, deleteAfterDays: 60, newSession: { agent: 'claude', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' }, instructions: 'Answer in Spanish.' }));
   const request = { cmd: 'getSessionsSettings' };
   const { id, ...reply } = await c.ask(JSON.stringify({ id: 2, ...request }));
   expect(reply.data.settings).toMatchObject({ deleteAfterDays: 60, newSession: { agent: 'claude', workIn: 'newWorktree' } });

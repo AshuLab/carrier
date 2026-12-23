@@ -113,11 +113,14 @@ The page's Sessions group has one row, "Ask before deleting a session" (`chat.co
 ## Sessions page
 
 Settings has a Sessions page (`Carrier/Features/Sessions/SessionsTab.swift`, `SettingsPage.sessions`, in the Work group after Providers, "New sessions, sleep and cleanup") with everything a person sets about how a session starts and ages; the Chat page keeps the message box, the conversation and whether deleting a session asks first.
-Its groups are New sessions ("Starts with", the provider, model, reasoning and access a new session opens with, picked from This Mac's models (`ModelCatalog.catalog(forHost:)`), "Work in", the base folder or a new worktree, and "Start from", where a new worktree is cut), Idle sessions, Archive and delete, Scratch sessions, and Reset.
+Its groups are Your instructions (after New sessions, below), New sessions ("Starts with", the provider, model, reasoning and access a new session opens with, picked from This Mac's models (`ModelCatalog.catalog(forHost:)`), "Work in", the base folder or a new worktree, and "Start from", where a new worktree is cut), Idle sessions, Archive and delete, Scratch sessions, and Reset.
 Everything on this page is the server of This Mac's, in its `<carrier folder>/sessions.json`, and none of it is an app preference (ADR 0080, step 4): a session started without the app (`carrier chat`, a web client, another machine) starts with the same choices.
 "Starts with" and "Work in" are the file's `newSession` object (`agent`, `model`, `effort`, `access`, `workIn`); "Start from" is `worktreeStart`: Remote branch (latest), which is what the row shows when the file does not say, or Local branch.
 The page reads all of it back from the host (`getSessionsSettings`, `SessionsHost.sessionsSettings()`, decoded as `SessionsSettingsRead`) each time it opens, and its rows are off, with "Could not read this Mac's session settings" in a warning at the top, while that fails.
 A save that fails is said under the group that made the change.
+Your instructions is the file's `instructions` (`SessionsInstructionsGroup`): the person's own text for every session, saved after a pause in typing and when the field loses the focus, with a counter against the 2,000 characters; over them nothing is saved.
+A save that fails keeps the text in the field, and Reset leaves it: it is not a setting with a default.
+A host with no such setting has no group.
 A change is saved as it is made (the `editSessionsSettings` request: Carrier's own code keeps the file's other keys, leaves a value equal to its default out of the file and never overwrites a file that is not a JSON object), and the values the host answers are what the rows show (a value that is not valid is the built-in default there).
 The row is off, with the words "Only for a new worktree", while "Work in" is the base folder (`worktreeStartOffReason`), and on again when it is a new worktree; it stays in the search while it is off.
 The row's own line says that Remote fetches the branch first and uses the local one if it cannot.

@@ -23,7 +23,7 @@ public struct ProviderMark: View {
     @MainActor private static var inkCenters: [String: CGPoint] = [:]
 
     /// Where the middle of the icon's drawing is, as a fraction of its box from the top left: (0.5, 0.5) when it is centred. Read once from a small render of the icon.
-    @MainActor static func inkCenter(_ harness: String) -> CGPoint {
+    @MainActor public static func inkCenter(_ harness: String) -> CGPoint {
         if let known = inkCenters[harness] { return known }
         let found = image(harness).flatMap(inkCenter(of:)) ?? CGPoint(x: 0.5, y: 0.5)
         inkCenters[harness] = found

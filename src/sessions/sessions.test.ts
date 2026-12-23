@@ -4759,6 +4759,18 @@ describe('reaching other sessions', () => {
     expect(eventsOf(s, me.id).filter((event) => event.kind === 'wake')).toHaveLength(1); // the first task only
   });
 
+  test('a session created with wake false wakes nobody and hands its creator no answer', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Another subject', wake: false });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    end(s.claude.conversations.at(-1)!);
+    end(s.claude.conversations[0]!);
+    await s.clock.advance(1000);
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'wake' || event.kind === 'handback')).toEqual([]);
+    expect(s.sessions.mcpView.related(me.id, sessionId)).toBe(true); // it is still one the creator reaches
+  });
+
   test('session_wait answers working at its timeout, and done with the last message as soon as a created session ends its task', async () => {
     const s = delegation();
     const me = await asked(s);

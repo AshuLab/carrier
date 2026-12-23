@@ -88,6 +88,7 @@ struct ConversationView: View {
         // the events count the models made: one while the conversation stays open
         Signposts.render.emitEvent("ConversationModel init")
         let model = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key, memory: .userDefaults, offers: .shared, cacheRoot: SessionCache.appRoot)
+        model.hydrateDraft(AllSessions.shared.row(for: key)?.draft)
         // the quota that ran out is the session's host's: that host's usage is asked again, This Mac's included
         let usage = HostConnections.shared.connection(for: key.host)?.usage
         model.onQuotaError = { if let usage { Task { await usage.load(refresh: true) } } }
@@ -133,7 +134,10 @@ struct ConversationView: View {
             .onChange(of: openRun, initial: true) { _, open in run = open }
             // what the explorer attaches goes to this session's box
             .onAppear { explorer?.message = model }
-            .onDisappear { if explorer?.message === model { explorer?.message = nil } }
+            .onDisappear {
+                model.flushDraft()
+                if explorer?.message === model { explorer?.message = nil }
+            }
             // the agent may have made the files its messages name by now
             .onChange(of: model.busy) { was, busy in if was, busy == false { explorer?.links.turnEnded() } }
     }

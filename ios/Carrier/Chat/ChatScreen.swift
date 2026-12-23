@@ -38,7 +38,9 @@ struct ChatScreen: View {
 
     private static func makeModel(key: SessionKey, servers: PhoneServers) -> ConversationModel {
         // fixture mode keeps nothing: no preferences and, unless `CARRIER_SESSION_CACHE` names a folder, no cache
-        ConversationModel(hosts: { servers.connections.client(for: $0) }, key: key, memory: servers.fixtureMode ? .none : .userDefaults, offers: .shared, cacheRoot: SessionCache.appRoot)
+        let model = ConversationModel(hosts: { servers.connections.client(for: $0) }, key: key, memory: servers.fixtureMode ? .none : .userDefaults, offers: .shared, cacheRoot: SessionCache.appRoot)
+        model.hydrateDraft(AllSessions.shared.row(for: key)?.draft)
+        return model
     }
 
     var body: some View {
@@ -73,7 +75,10 @@ struct ChatScreen: View {
                 await model.run()
                 await played
             }
-            .onDisappear { list.leave(key) }
+            .onDisappear {
+                model.flushDraft()
+                list.leave(key)
+            }
     }
 
     private var agentSheet: some View {

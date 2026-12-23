@@ -33,6 +33,7 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
             childrenWaiting: session.children.filter(\.needsPerson).count, scratch: session.scratch
         )
         row.unprepared = session.preparation != nil
+        row.draft = session.draft
         return row
     }
 }

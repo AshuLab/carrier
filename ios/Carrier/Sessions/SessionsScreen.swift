@@ -12,6 +12,8 @@ struct SessionsScreen: View {
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
+    @State private var resumingDraft: NewSessionDraftRow?
+    @State private var draftUndo = DraftUndo()
     @Environment(\.openURL) private var openURL
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
@@ -77,6 +79,17 @@ struct SessionsScreen: View {
         }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
+        .sheet(item: $resumingDraft) { draft in
+            NewSessionFlow(servers: servers, resumingDraft: draft)
+        }
+        .overlay(alignment: .bottom) {
+            if draftUndo.deleted != nil {
+                UndoToast(message: Copy.sessionDraftDeleted(), actionTitle: Copy.sessionDraftUndo()) {
+                    draftUndo.undo(actions: list.actions)
+                }
+                .padding(.bottom, Tokens.Space.s16)
+            }
+        }
         .onAppear { list.start(following: .shared) }
     }
 
@@ -168,6 +181,53 @@ struct SessionsScreen: View {
                 Section { HostProblemRow(host: host, now: now) { shell.openServers(host.id) } }
             }
         }
+        let newDrafts = AllSessions.shared.newDrafts
+        if newDrafts.isEmpty == false {
+            Section {
+                ForEach(newDrafts) { draft in
+                    Button { resumingDraft = draft } label: {
+                        HStack(alignment: .center, spacing: Tokens.Space.s12) {
+                            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                                HStack(spacing: Tokens.Space.s8) {
+                                    Text(draft.title()).scaledFont(15, weight: .medium).lineLimit(1)
+                                    Spacer(minLength: Tokens.Space.s4)
+                                    Badge(Copy.sessionDraftBadge(), tone: .warning, icon: .pencil, style: .soft, size: .small).fixedSize()
+                                }
+                                HStack(spacing: Tokens.Space.s6) {
+                                    if let agent = draft.agent { ProviderMark(name: agent, size: 12) }
+                                    let workspace = draft.workspaceLabel()
+                                    if workspace.isEmpty == false { Text(workspace).lineLimit(1) }
+                                    if let branch = draft.branch, draft.scratch == false {
+                                        if workspace.isEmpty == false { Text("·") }
+                                        Glyph(.gitBranch, size: 11)
+                                        Text(branch).lineLimit(1).truncationMode(.middle)
+                                    }
+                                }
+                                .scaledFont(12).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, Tokens.Space.s2)
+                        .opacity(draft.stale ? 0.5 : 1)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel([Copy.sessionDraftBadge(), draft.title(), draft.workspaceLabel()].filter { $0.isEmpty == false }.joined(separator: ", "))
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) { draftUndo.discardNewDraft(draft, actions: list.actions) } label: {
+                            Label(Copy.chatDraftDelete(), systemImage: "trash")
+                        }
+                    }
+                    .contextMenu {
+                        Button(role: .destructive) { draftUndo.discardNewDraft(draft, actions: list.actions) } label: {
+                            Label(Copy.chatDraftDelete(), systemImage: "trash")
+                        }
+                    }
+                }
+            } header: {
+                header(Copy.chatDraftsTitle(), count: newDrafts.count)
+            }
+        }
         ForEach(list.groups) { group in
             Section {
                 rows(group.rows, now: now)
@@ -217,6 +277,11 @@ struct SessionsScreen: View {
                     .tint(.gray)
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    if row.draft?.isEmpty == false {
+                        Button(role: .destructive) { draftUndo.discardSessionDraft(row, actions: list.actions) } label: {
+                            Label(Copy.sessionDraftDiscard(), systemImage: "trash")
+                        }
+                    }
                     Button { list.archive(row) } label: { Label(Copy.sessionArchive(), systemImage: "archivebox") }.tint(.accentColor)
                     Button { snoozing = row } label: { Label(Copy.sessionSnooze(), systemImage: "clock") }.tint(.purple)
                 }

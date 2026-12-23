@@ -10,6 +10,8 @@ struct NewSessionFlow: View {
     let restoring: (host: String, plan: SessionPlan)?
     /// The menu of a session's `…`: the flow opens on the write screen of its project, with a worktree cut from its branch when it has one (the Mac's "New session on <branch>").
     let starting: (host: String, base: String, branch: String?)?
+    /// An unsent New session draft resumed from the sidebar's Drafts group (ADR 0110).
+    let resumingDraft: NewSessionDraftRow?
     /// The flow waits for the project of the plan to be found.
     @State private var resuming: Bool
     @Environment(\.dismiss) private var dismiss
@@ -27,12 +29,13 @@ struct NewSessionFlow: View {
 
     enum Step: Hashable { case write, branch }
 
-    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil, only: String? = nil, sharing: NewSessionPicker? = nil) {
+    init(servers: PhoneServers, restoring: (host: String, plan: SessionPlan)? = nil, starting: (host: String, base: String, branch: String?)? = nil, resumingDraft: NewSessionDraftRow? = nil, only: String? = nil, sharing: NewSessionPicker? = nil) {
         self.servers = servers
         self.restoring = restoring
         self.starting = starting
-        _resuming = State(initialValue: restoring?.plan.folder != nil || starting != nil)
-        direct = restoring?.plan.folder != nil || starting != nil
+        self.resumingDraft = resumingDraft
+        _resuming = State(initialValue: restoring?.plan.folder != nil || starting != nil || resumingDraft != nil)
+        direct = restoring?.plan.folder != nil || starting != nil || resumingDraft != nil
         _detent = State(initialValue: direct ? .large : Self.part)
         let picker = NewSessionPicker(connections: servers.connections, only: only, sharing: sharing)
         // a plan with no folder (a repository, a new project) has no project to open: the person picks one, and the message goes with it
@@ -57,21 +60,61 @@ struct NewSessionFlow: View {
                     }
                 }
         }
-        // back on the projects: nothing was made, so the draft is only dropped, and what was written waits for the project picked next
+        // back on the projects: save any unsent draft to its host before dropping the local model
         .onChange(of: path.isEmpty) { _, none in
             if none == false { detent = .large }
             guard none, let draft else { return }
             picker.keep(draft.text)
+            draft.saveAndBlank()
             self.draft = nil
         }
         // the project of the plan is found as the picker reads the servers: until then nothing is drawn but the wait
         .overlay { if resuming, draft == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.themeWindow) } }
         .presentationDetents(path.isEmpty && direct == false ? [Self.part, .large] : [.large], selection: $detent)
         .presentationDragIndicator(.visible)
-        .onDisappear { picker.stop() }
+        .onDisappear {
+            if let draft {
+                Task { await draft.saveDraftToServer() }
+            }
+            picker.stop()
+        }
         .task { await playFixture() }
         .task { await resume() }
+        .task { await resumeServerDraft() }
         .task { await begin() }
+    }
+
+    private func resumeServerDraft() async {
+        guard let row = resumingDraft else { return }
+        let made = row.scratch ? picker.scratchDraft(on: row.host) : nil
+        if let made {
+            await made.resumeDraft(row)
+            draft = made
+            resuming = false
+            path = [.write]
+            return
+        }
+        if let folder = row.record.plan.folder {
+            func find() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.host == row.host && $0.row.path == folder } }
+            for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+            if let found = find(), let model = picker.draft(for: found) {
+                project = found
+                await model.resumeDraft(row)
+                draft = model
+                resuming = false
+                path = [.write]
+                return
+            }
+        }
+        if let scratch = picker.scratchDraft(on: row.host) {
+            await scratch.resumeDraft(row)
+            draft = scratch
+            resuming = false
+            path = [.write]
+        } else {
+            picker.keep(row.record.text)
+            resuming = false
+        }
     }
 
     /// Fixture mode's `--fixture-new ...`: walks the flow to the screen asked for, and writes and sends, as a person would, so each screen can be looked at with no tapping.

@@ -38,7 +38,7 @@ extension FixtureServer {
             "archiveAfterDays": age("archiveAfterDays", 15), "deleteAfterDays": age("deleteAfterDays", 30),
             "scratchArchiveAfterDays": age("scratchArchiveAfterDays", 3), "scratchDeleteAfterDays": age("scratchDeleteAfterDays", 7),
             "worktreeStart": ["remote", "local"].contains(file["worktreeStart"] as? String ?? "") ? file["worktreeStart"]! : "remote",
-            "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession,
+            "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession, "instructions": file["instructions"] as? String ?? "",
         ]])
     }
 
@@ -72,6 +72,7 @@ extension FixtureServer {
         if let new = changes["newSession"] as? [String: Any], let wrong = Self.newSessionFields(new).wrong.first {
             return refusal("newSession" + (["agent", "model", "effort", "access", "workIn"].contains(wrong) ? ".\(wrong)" : ""), "invalid_value", "Invalid value")
         }
+        if let own = file["instructions"], (own as? String).map({ sessionInstructionsLength($0) <= sessionInstructionsLimit }) != true { return refusal("instructions", "too_big", "must be \(sessionInstructionsLimit) characters at most") }
         if let start = file["worktreeStart"], ["remote", "local"].contains(start as? String ?? "") == false { return refusal("worktreeStart", "invalid_value", "Invalid option: expected one of \"remote\"|\"local\"") }
         if let idle = file["idleCloseMinutes"], [10, 30, 60].contains(idle as? Int ?? 0) == false { return refusal("idleCloseMinutes", "invalid_union", "must be 10, 30 or 60 (minutes)") }
         if let archive = archive.days, let delete = delete.days, delete <= archive { return refusal("deleteAfterDays", "custom", "must be greater than archiveAfterDays") }

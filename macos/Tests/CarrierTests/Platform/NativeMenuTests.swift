@@ -34,6 +34,13 @@ import Testing
         #expect(color == NSColor.systemRed)
     }
 
+    @Test func aCountFollowsTheTitle() throws {
+        var line = item("Agent") {}
+        line.count = 2
+        let entry = try #require(nativeMenu([[line]]).items.first)
+        #expect(entry.attributedTitle?.string == "Agent  2")
+    }
+
     @Test func aDotKeepsItsOwnColour() throws {
         let entry = try #require(nativeMenu([[NativeMenuItem(title: "Template", image: .dot(.systemGreen), action: {})]]).items.first)
         #expect(entry.image?.isTemplate == false)

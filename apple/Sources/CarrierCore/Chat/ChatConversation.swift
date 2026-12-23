@@ -223,6 +223,18 @@ import Observation
     @ObservationIgnored public internal(set) var openCall: String? // the subagent view open now (nil: the conversation); a screen that opened one gives it back only if it is still the open one
     /// Whether the agents the session could switch to were asked: once, after the first round that worked.
     @ObservationIgnored var switchTargetsAsked = false
+    /// Whether the session's host advertises `steer: true` in its offers; nil until offers have been read.
+    public internal(set) var hostSteers: Bool?
+    @ObservationIgnored var offersAsked = false
+    /// Whether the session's host can steer an active turn: what its offers say when known, or true before offers have been read
+    /// (an older host that does not know `steer` then refuses with `request.invalid` and the message queues).
+    public var canSteerHost: Bool {
+        // read first and always, so a view is drawn again when a round reads other offers: the ones held are not observed
+        let read = hostSteers
+        return (try? owner().heldOffers)?.steers ?? read ?? true
+    }
+    /// Whether a message can go into the turn now: not while the session is being prepared, when no agent has answered yet and the message waits for the turn's end.
+    var canSteerTurn: Bool { canSteerHost && preparation == nil }
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 
@@ -286,6 +298,7 @@ import Observation
         picked = kept.references
         queued = kept.queued
         answerDrafts = kept.answerDrafts
+        hostSteers = hosts(key)?.heldOffers?.steers
     }
 
     func owner() throws -> SessionsHost { guard let host = hosts(key) else { throw ControlError.closed }; return host }

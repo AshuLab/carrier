@@ -148,6 +148,7 @@ import Testing
         )
         event.providerTurnId = "p"
         event.forkable = true
+        event.steered = true
         // A field this event leaves empty would not show in its keys.
         for child in Mirror(reflecting: event).children {
             let value = Mirror(reflecting: child.value)
@@ -163,13 +164,13 @@ import Testing
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(event))
         let keys = Set(paths(json, "")).subtracting(["usage.u", "params.n", "answers.q"]).sorted()
         let byFormat: [Int: [String]] = [
-            2: [
+            3: [
                 "action", "after", "agentType", "answer", "answers", "arg", "approvalId", "at", "background", "before", "callId", "choiceId", "choices", "choices.allow", "choices.id",
                 "choices.label", "code", "detail", "error", "forkable", "from", "from.sessionId", "from.title", "id", "kind", "lastTool", "model", "ms", "outcome", "output",
                 "params", "parentCallId", "parentTaskId", "providerTurnId", "questions", "questions.header", "questions.multiSelect", "questions.options",
                 "questions.options.description", "questions.options.label", "questions.options.preview", "questions.question", "reason", "references", "references.agent",
                 "references.effort", "references.kind", "references.model", "references.sessionId", "references.token", "resetText", "resetsAt", "run", "session", "state", "status",
-                "step", "summary", "switched", "switched.from", "switched.fromModel", "switched.to", "switched.toModel", "taskId", "taskType", "text", "tokens", "tool", "tools",
+                "steered", "step", "summary", "switched", "switched.from", "switched.fromModel", "switched.to", "switched.toModel", "taskId", "taskType", "text", "tokens", "tool", "tools",
                 "title", "trigger", "usage", "waited", "when",
             ].sorted()
         ]

@@ -76,7 +76,8 @@ public func chatFeed(
             }
         case "user":
             release()
-            turnStart = event.at
+            // a steer goes into the turn that runs; any other message begins one, even after a turn whose end was never recorded
+            if turnStart == nil || event.steered != true { turnStart = event.at }
             rows.append(.user(id: id, text: event.text ?? ""))
         case "assistant":
             release()

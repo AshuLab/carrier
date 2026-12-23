@@ -112,7 +112,7 @@ extension ConversationModel {
     public var canSendDraft: Bool { phoneBoxCanSend(text: draft, files: files) }
 
     /// The send button: the files go as paths under what is typed (as the Mac's box does) and leave the box; a copy the host may have swept is uploaded again first, which the send waits for.
-    public func submitDraft(whileWorking: WhileWorking = .queue) async {
+    public func submitDraft(whileWorking: WhileWorking = .steer) async {
         if files.isEmpty == false {
             guard canSendDraft, uploads.refreshStale() == false else { return }
             draft = messageWithAttachments(draft.trimmingCharacters(in: .whitespacesAndNewlines), files: files).trimmingCharacters(in: .whitespacesAndNewlines)

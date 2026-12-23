@@ -8,11 +8,12 @@ struct ComponentQueuedMessageBarVariants: View {
         ComponentSection("1 · one line over the message box") {
             ComponentSample("a short message") { bar(sample(.value)) }
             ComponentSample("a long message is cut") { bar(sample(.longDetail) + " " + sample(.longDetail)) }
+            ComponentSample("a /command — Send now hidden") { bar("/compact", canSendNow: false) }
         }
     }
 
-    private func bar(_ text: String) -> some View {
-        QueuedMessageBar(text: text, edit: {}, sendNow: {}, remove: {}).padding(Tokens.Space.s10)
+    private func bar(_ text: String, canSendNow: Bool = true) -> some View {
+        QueuedMessageBar(text: text, edit: {}, sendNow: canSendNow ? {} : nil, remove: {}).padding(Tokens.Space.s10)
     }
 }
 #endif

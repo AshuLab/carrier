@@ -3384,12 +3384,20 @@ public enum Copy {
         String(localized: "chatStop", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSteer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSteer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatQueue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatQueue", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatInterrupt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatInterrupt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSteerHelp(key: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSteerHelp \(key)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatQueueHelp(key: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -3590,6 +3598,10 @@ public enum Copy {
 
     public static func chatSettingsWhileWorkingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsWhileWorkingDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsSteer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsSteer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSettingsQueueIt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -20463,6 +20475,10 @@ public enum Copy {
 
     public static func phoneSettingsPreviewAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneSettingsPreviewAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneSettingsSteerDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneSettingsSteerDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneSettingsQueueDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

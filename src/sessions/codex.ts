@@ -187,6 +187,7 @@ class CodexConversation implements ChatConversation {
   /** The size of the model's window, which the token updates carry (`modelContextWindow`), to say how full the context is. */
   private lastContextWindow: number | undefined;
   private closing = false;
+  private dead = false;
   private chosen: Record<string, string>;
   private binary: string;
   /** A child session: its approvals offer no always-allow of a command. */
@@ -313,6 +314,38 @@ class CodexConversation implements ChatConversation {
     this.startTurn(this.inputOf(text, command));
   }
 
+  async steer(text: string) {
+    const input = this.inputOf(text);
+    for (let waited = 0; this.turnId === undefined && this.turning && !this.closing && !this.dead && waited < 2_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (this.closing || this.dead) throw new Error('The Codex process ended');
+    const refused = () => new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+    let expected = this.turnId;
+    for (let tries = 0; this.turning; tries++) {
+      if (expected === undefined) throw refused(); // a turn Codex has not named yet: never a second one beside it
+      try {
+        const steered = await this.request('turn/steer', { threadId: this.nativeId, expectedTurnId: expected, input });
+        if (typeof steered?.turnId === 'string' && this.turning) this.turnId = steered.turnId;
+        return;
+      } catch (error) {
+        if (this.closing || this.dead) throw error;
+        if (isNotSteerable(error)) throw refused();
+        if (!this.turning) break;
+        const active = activeTurnOf(error);
+        if (active !== undefined && active !== expected && tries === 0) {
+          expected = active; // another turn runs than the one this adapter knew: the steer is for that one
+          continue;
+        }
+        if (active === undefined && !isStaleSteer(error)) throw error;
+        // Codex has closed the turn and its `turn/completed` is on its way (a usage limit holds it up to `limitWaitMs`): the next turn starts after it, or that end would close the new one
+        for (let waited = 0; this.turning && !this.closing && !this.dead && waited < this.limitWaitMs + 1_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+        if (this.closing || this.dead) throw error;
+        if (this.turning) throw refused();
+      }
+    }
+    this.emit({ kind: 'turn_start' });
+    this.startTurn(input);
+  }
+
   private startTurn(input: unknown[]) {
     this.turning = true;
     this.usage = {};
@@ -430,6 +463,7 @@ class CodexConversation implements ChatConversation {
   }
 
   private ended() {
+    this.dead = true;
     this.rejectWaiting();
     if (this.closing) return;
     // The process ended on its own: that is the end of the turn that was running.
@@ -458,7 +492,7 @@ class CodexConversation implements ChatConversation {
   /** One line from the server. Never throws: a line it cannot read or does not know gives no event. */
   private receive(line: string) {
     try {
-      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { code?: unknown; message?: unknown } };
+      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { code?: unknown; message?: unknown; data?: unknown; codexErrorInfo?: unknown } };
       if (typeof m.method === 'string' && m.id !== undefined) this.serverRequest(m.id, m.method, m.params);
       else if (typeof m.method === 'string') {
         const events = this.translate(m.method, m.params);
@@ -469,7 +503,7 @@ class CodexConversation implements ChatConversation {
         const call = this.waiting.get(m.id);
         this.waiting.delete(m.id);
         if (m.error === undefined) call?.resolve(m.result);
-        else call?.reject(Object.assign(new Error(`codex answered with an error: ${String(m.error?.message)}`), { code: m.error?.code }));
+        else call?.reject(Object.assign(new Error(`codex answered with an error: ${String(m.error?.message)}`), { code: m.error?.code, ...(m.error?.data !== undefined && { data: m.error.data }), ...(m.error?.codexErrorInfo !== undefined && { codexErrorInfo: m.error.codexErrorInfo }) }));
       }
     } catch (error) {
       log.error('a codex message could not be handled', error);
@@ -983,3 +1017,32 @@ type Window = { usedPercent?: unknown; resetsAt?: unknown };
 
 /** The `codexErrorInfo` of an account that ran out. A rate limit Codex retries is `rateLimitExceeded`, or a 429 in `responseTooManyFailedAttempts`: neither is this. */
 const isUsageLimit = (error: { codexErrorInfo?: unknown } | null | undefined) => error?.codexErrorInfo === 'usageLimitExceeded';
+
+/** Whether a JSON-RPC error carries a `codexErrorInfo` variant named `key` (directly or under `data`). */
+const hasCodexErrorInfo = (value: unknown, key: string, depth = 0): boolean => {
+  if (depth > 4) return false;
+  if (value === key) return true;
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (key in record) return true;
+  return hasCodexErrorInfo(record.codexErrorInfo, key, depth + 1) || hasCodexErrorInfo(record.codex_error_info, key, depth + 1) || hasCodexErrorInfo(record.data, key, depth + 1) || hasCodexErrorInfo(record.error, key, depth + 1);
+};
+
+/** `turn/steer` rejected because the active turn cannot accept steering (e.g. `/review`, `/compact`, or an older server without `turn/steer`). */
+const isNotSteerable = (error: unknown): boolean => {
+  if (hasCodexErrorInfo(error, 'activeTurnNotSteerable')) return true;
+  if (!(error instanceof Error)) return false;
+  if ((error as { code?: unknown }).code === -32601) return true;
+  return /activeTurnNotSteerable|active_turn_not_steerable|not steerable|cannot be steered/i.test(error.message);
+};
+
+/** The turn Codex says is the active one when `turn/steer` named another: "expected active turn id `a` but found `b`". */
+const activeTurnOf = (error: unknown): string | undefined => (error instanceof Error ? /expected active turn id `[^`]*` but found `([^`]+)`/i.exec(error.message)?.[1] : undefined);
+
+/** `turn/steer` rejected because the turn already ended. */
+const isStaleSteer = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false;
+  const code = (error as { code?: unknown }).code;
+  if (code !== undefined && code !== -32600) return false;
+  return /no active turn to steer|expected active turn id/i.test(error.message);
+};

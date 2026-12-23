@@ -281,13 +281,15 @@ public func lastAnswer(in rows: [FeedRow]) -> String? {
 }
 
 /// The run the agent is working in while a turn goes on: the last run of the feed, when no message of the person or of the agent comes after
-/// it (once the answer starts, the work is over). Nil when the feed does not end in one.
+/// it (once the answer starts, the work is over). A message that steers the turn does not end the run over it while one of its calls is going. Nil when the feed does not end in one.
 public func workInProgress(in rows: [FeedRow]) -> String? {
+    var steered = false
     for row in rows.reversed() {
         switch row {
-        case .tools(let id, _): return id
+        case .tools(let id, let group): return steered == false || group.calls.contains { $0.status == .running } ? id : nil
+        case .user: steered = true
         // a hand-over card says by itself what was handed over, and the run over it is done
-        case .user, .agent, .turnEnd, .error, .stopped, .handedOver: return nil
+        case .agent, .turnEnd, .error, .stopped, .handedOver: return nil
         default: continue
         }
     }

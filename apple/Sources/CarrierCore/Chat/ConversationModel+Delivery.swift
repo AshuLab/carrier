@@ -97,6 +97,89 @@ extension ConversationModel {
         return true
     }
 
+    /// Steers an active turn by sending `send(..., steer: true)` without calling `interruptTurn`.
+    /// Shows `outgoing` until the host records the `user` event, leaves any already-queued message intact, and moves the message
+    /// cleanly into `queued` without showing an error banner if the host refuses with `session.notSteerable` or `request.invalid`.
+    @discardableResult
+    func steer(_ text: String, fromQueue: Bool) async -> Bool {
+        guard takesMessages else { return false }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.isEmpty == false else { return false }
+        if folderGone {
+            refusal = .folderGone
+            if fromQueue { requeue(trimmed) }
+            return false
+        }
+        if canSteerTurn == false || pendingApprovals(rows).isEmpty == false || invokedCommand(in: trimmed, among: shownCommands) != nil {
+            if fromQueue {
+                requeue(trimmed)
+            } else {
+                if draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+                queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
+                clearRefusal()
+            }
+            return false
+        }
+        let tags = sentReferences(in: trimmed, picked: picked)
+        sends += 1
+        waking = true
+        asleep = false
+        defer { waking = false }
+        if fromQueue == false, draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+        sentTags = tags
+        outgoing = Outgoing(text: trimmed, afterId: events.last?.id ?? 0)
+        await remake()
+        do {
+            do {
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+            } catch ControlError.remote(let refusal) where refusal.has("session.closed") {
+                try await wake()
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+            }
+        } catch ControlError.remote(let refusal) where refusal.has("session.notSteerable") || refusal.has("request.invalid") {
+            outgoing = nil
+            await remake()
+            clearRefusal()
+            if fromQueue {
+                requeue(trimmed)
+            } else if let existing = queued, invokedCommand(in: existing, among: shownCommands) != nil {
+                giveBack(trimmed)
+                self.refusal = .commandQueues
+            } else {
+                queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
+            }
+            return false
+        } catch {
+            outgoing = nil
+            await remake()
+            refusal = report(error, "send the message")
+            // one that came from the queue is there again: held here too, it could be sent twice
+            refusedText = fromQueue ? nil : trimmed
+            if fromQueue { requeue(trimmed) } else { giveBack(trimmed) }
+            return false
+        }
+        clearRefusal()
+        if fromQueue == false, draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+        let stillNamed = sentReferences(in: [draft, queued ?? ""].joined(separator: "\n"), picked: picked)
+        picked.removeAll { tags.contains($0) && stillNamed.contains($0) == false }
+        sends += 1
+        busy = true
+        working = true
+        nap.wake()
+        await poll()
+        return true
+    }
+
+    /// A message taken from the queue goes back to its start.
+    private func requeue(_ text: String) {
+        queued = queued.map { joinedMessages(text, $0) } ?? text
+    }
+
+    /// A steer that did not go returns to the box, above what was typed meanwhile, unless a try before this one left it there.
+    private func giveBack(_ text: String) {
+        if draft.contains(text) == false { putBack(text) }
+    }
+
     /// Whether the session's agent runs: what the last reply said, else the host's list.
     private func runs() async throws -> Bool {
         if answered, failures == 0 { return live }

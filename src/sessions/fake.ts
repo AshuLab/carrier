@@ -35,6 +35,16 @@ export class FakeConversation implements ChatConversation {
     this.sent.push(text);
     this.reply(text, this);
   }
+  steered: string[] = [];
+  /** Plays what the provider does on a steer; throw `ChatRefused('session.notSteerable', ...)` to refuse steering. */
+  onSteer: (text: string, conversation: FakeConversation) => void | Promise<void> = () => {};
+  /** Set to make `steer` reject with `session.notSteerable`, as a provider whose active turn cannot be steered does. */
+  refuseSteer: string | undefined;
+  async steer(text: string) {
+    if (this.refuseSteer !== undefined) throw new ChatRefused('session.notSteerable', this.refuseSteer);
+    await this.onSteer(text, this);
+    this.steered.push(text);
+  }
   answer(approvalId: string, choiceId: string, answers?: Record<string, string>) {
     this.answers.push({ approvalId, choiceId, ...(answers && { answers }) });
     this.emit({ kind: 'approval_answered', approvalId, choiceId, ...(answers && { answers }) });

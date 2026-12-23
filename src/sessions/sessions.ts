@@ -1830,7 +1830,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    */
   const offers = (): OffersReply => {
     const accounts = readAccounts();
-    return { rev: digestOf(accounts), scratch: true, keepBackground: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
+    return { rev: digestOf(accounts), scratch: true, keepBackground: true, steer: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
   };
 
   /** Whether an account's binary is there: its own `command`, else its harness's on the PATH. */
@@ -2728,7 +2728,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return { session: summary(current), options: conversation.options };
     },
 
-    send({ sessionId, text: written, command, references = [] }: { sessionId: string; text: string; command?: string; references?: Reference[] }): Record<string, never> | Promise<Record<string, never>> {
+    send({ sessionId, text: written, command, references = [], steer }: { sessionId: string; text: string; command?: string; references?: Reference[]; steer?: boolean }): Record<string, never> | Promise<Record<string, never>> {
       let text = written;
       refuseChild(sessionId, 'send');
       if (text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${text.length} characters; the most a message can have is ${chatCaps.message}`, { length: text.length, max: chatCaps.message });
@@ -2736,6 +2736,39 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const current = row(sessionId);
       const live = lives.get(sessionId);
       if (live === undefined) throw new ChatRefused('session.closed', 'This session is closed');
+      if (steer === true) {
+        if (live.state === 'waiting_approval' || live.approvals.size > 0 || command !== undefined) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+        if (live.turn !== undefined) {
+          const steerTurn = live.conversation.steer;
+          if (steerTurn === undefined) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+          checkReferences(sessionId, references);
+          text = claimAttachments(text, sessionId);
+          if (text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${text.length} characters; the most a message can have is ${chatCaps.message}`, { length: text.length, max: chatCaps.message });
+          const worded = wordsFor(text, references, titleNow);
+          return (async () => {
+            try {
+              await steerTurn.call(live.conversation, worded);
+            } catch (error) {
+              if (error instanceof ChatRefused) throw error;
+              log.error('steering a turn failed', error);
+              throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
+            }
+            if (lives.get(sessionId) !== live) throw new ChatRefused('session.closed', 'This session is closed');
+            const currentRow = row(sessionId);
+            const patch: Partial<typeof sessions.$inferInsert> = { lastActiveAt: clock.now() };
+            if (currentRow.title === null) {
+              patch.title = titleOf(text);
+              patch.titleSource = 'first_line';
+            }
+            if (currentRow.draft !== null) patch.draft = null;
+            updateRow(sessionId, patch);
+            reach(sessionId, sessionIdsIn(references));
+            store(sessionId, { kind: 'user', text, ...(references.length > 0 && { references }) });
+            if (live.turn !== undefined) live.turn.byPerson = true;
+            return {};
+          })();
+        }
+      }
       // open while only subagents run (the turn is closed): the SDK takes the message as a turn of its own and the background work goes on
       if (starting.has(sessionId) || (live.state !== 'idle' && (live.state !== 'working' || live.turn !== undefined))) throw new ChatRefused('session.answering', 'The agent is still answering');
       // a command is named by the id the session listed; what the person sees of it is a slash and its name, whatever the provider does with it
@@ -2745,7 +2778,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // a message from another session had its permission lowered, and the person writing gives it its own back (ADR 0090). Not under work that is
       // still running in the background, which closing would end: that message runs lowered too.
       if (current.ownOptions !== null && live.tasks.size === 0 && live.background.length === 0) {
-        return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references }));
+        return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references, steer }));
       }
       const dispatch = () => {
         text = claimAttachments(text, sessionId);

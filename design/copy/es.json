@@ -515,6 +515,7 @@
   "text.session.host.notReachable": "El host \"{host}\" todavía no es alcanzable: solo lo es el host de esta sesión, \"{own}\"",
   "text.session.list.child": "Una ejecución de proveedor no puede listar las otras sesiones",
   "text.session.message.tooLong": "Ese mensaje tiene {length, plural, one {# carácter} other {# caracteres}}; lo máximo que puede tener un mensaje es {max, number}",
+  "text.session.notSteerable": "Este turno no se puede redirigir ahora mismo",
   "text.session.notice.actionWentOn": "{reason}. La sesión siguió sin ello.",
   "text.session.notice.actionsNotRun": "Las acciones de este proyecto no se ejecutaron: projects.json {path} {problem}.",
   "text.session.notice.agentSwitched": "El agente cambió de {from} a {to}. {to} continúa desde una selección de los mensajes de arriba y puede leer el resto; el razonamiento y los resultados de herramientas no se trasladaron.",

@@ -363,14 +363,16 @@ test('offers answers the agents and the accounts with the name and look each has
   expect(() => sessions.offers()).toThrow(/providers\.claude/);
 });
 
-test('offers says the host has scratch sessions, and that is part of the revision, so a client that kept the answer of a host before it asks again', () => {
+test('offers says the host has scratch sessions and steering, and both are part of the revision, so a client that kept the answer of a host before them asks again', () => {
   writeProviders({ claude: { harness: 'claude' } });
   const { sessions } = setup();
   const reply = sessions.offers();
   expect(reply.scratch).toBe(true);
-  // `scratch` is part of what the revision digests: the same inputs without it digest to another revision, and the host's own is the one with it
+  expect(reply.steer).toBe(true);
+  // `scratch` and `steer` are part of what the revision digests: the same inputs without either digest to another revision, and the host's own is the one with both
   const content = { chosen: [{ name: 'claude', account: 'claude' }, { name: 'codex', account: 'codex' }], accounts: { claude: { harness: 'claude' } }, agents: reply.agents, found: { claude: true } };
   expect(offersDigest(content)).not.toBe(contentRevision(content));
+  expect(offersDigest(content)).not.toBe(contentRevision({ scratch: true, ...content }));
   expect(reply.rev).toBe(offersDigest(content));
 });
 
@@ -5887,5 +5889,176 @@ describe('reaching other sessions', () => {
     const opened = s.claude.opened.length;
     await s.sessions.mcpView.sendToSession(me.id, plain.id, { message: 'go' });
     expect(s.claude.opened).toHaveLength(opened);
+  });
+
+  test('steering a turn opened by another session marks it byPerson and leaves ownOptions intact without reopening mid-turn', async () => {
+    const { s, other, me } = await lowerable();
+    const third = await s.parent('careful');
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'start work' });
+    const lowered = s.claude.conversations.at(-1)!;
+    const opened = s.claude.opened.length;
+    // Before the person steers, the turn was opened by another session (`byPerson === false`) and `ownOptions` holds the saved autonomous level.
+    expect(rows('sessions').find((entry) => entry.id === other.id)!.ownOptions).not.toBeNull();
+    await expect(s.sessions.mcpView.stopSession(other.id, third.id)).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
+
+    await s.sessions.send({ sessionId: other.id, text: 'now stop @Fix the bug', references: [{ kind: 'session', token: '@Fix the bug', sessionId: third.id }], steer: true });
+    // No reopen mid-turn: the same conversation was steered and `ownOptions` stays intact for the next turn.
+    expect(s.claude.opened).toHaveLength(opened);
+    expect(lowered.closed).toBe(false);
+    expect(lowered.steered).toEqual([`now stop the session "${rows('sessions').find((entry) => entry.id === third.id)!.title || 'Untitled'}" (id ${third.id})`]);
+    expect(rows('sessions').find((entry) => entry.id === other.id)!.ownOptions).not.toBeNull();
+    // Steering set `live.turn.byPerson = true` and granted reach to `third`, so driving `third` now passes the person check.
+    expect(await s.sessions.mcpView.stopSession(other.id, third.id)).toEqual({ stopped: false });
+
+    end(lowered);
+    // Once the turn finishes, a normal message from the person reopens and restores `ownOptions`.
+    await s.sessions.send({ sessionId: other.id, text: 'next turn' });
+    expect(s.claude.opened).toHaveLength(opened + 1);
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto' });
+    expect(rows('sessions').find((entry) => entry.id === other.id)!.ownOptions).toBeNull();
+  });
+});
+
+describe('steering an active turn', () => {
+  test('steering during an active turn claims attachments, renders references, stores the user event only after steer succeeds, clears draft, and records one turn and one snapshot at turn_end', async () => {
+    const git = new FakeGit();
+    const repo: FakeRepo = { head: 'main', branches: ['main'], commit: 'abc123' };
+    git.repos.set(realpathSync(work), repo);
+    const s = setup(undefined, { git });
+    const one = await openOne(s);
+    const other = (await s.sessions.open({ agent: 'claude', folder: work })).session;
+    s.sessions.rename({ sessionId: other.id, title: 'Auth refactor' });
+
+    await one.sessions.send({ sessionId: one.id, text: 'start implementing' });
+    one.conversation.emit({ kind: 'tool_start', callId: 'c1', tool: 'Bash', arg: 'pnpm test' });
+    s.sessions.setDraft({ sessionId: one.id, draft: { text: 'unsent draft' } });
+
+    const pendingDir = join(dir, 'home', 'sessions', 'pending', 'att1');
+    mkdirSync(pendingDir, { recursive: true });
+    const pendingFile = join(pendingDir, 'spec.txt');
+    writeFileSync(pendingFile, 'details');
+
+    let resolveSteer!: () => void;
+    one.conversation.onSteer = () => new Promise<void>((resolve) => { resolveSteer = resolve; });
+
+    const steering = one.sessions.send({
+      sessionId: one.id,
+      text: `follow @Auth refactor\n\nAttached files:\n- ${pendingFile}`,
+      references: [{ kind: 'session', token: '@Auth refactor', sessionId: other.id }],
+      steer: true,
+    });
+
+    // While `conversation.steer` is still pending, no `user` event is stored yet.
+    expect(one.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'user')).toHaveLength(1);
+    resolveSteer();
+    expect(await steering).toEqual({});
+
+    // Attachment was moved into the session folder and its claimed path was passed to `conversation.steer` along with the rendered reference.
+    const claimedFile = join(dir, 'home', 'sessions', 'data', one.id, 'attachments', 'att1', 'spec.txt');
+    expect(existsSync(claimedFile)).toBe(true);
+    expect(existsSync(pendingFile)).toBe(false);
+    expect(one.conversation.steered).toEqual([`follow the session "Auth refactor" (id ${other.id})\n\nAttached files:\n- ${claimedFile}`]);
+    expect(rows('sessions').find((entry) => entry.id === one.id)!.draft).toBeNull();
+    expect(rows('sessions').find((entry) => entry.id === one.id)!.reaches).toContain(other.id);
+
+    // Finish the steered turn: tool_end, assistant reply, and a single turn_end.
+    one.conversation.emit(
+      { kind: 'tool_end', callId: 'c1', tool: 'Bash', status: 'ok', output: ['ok'] },
+      { kind: 'assistant', text: 'Adjusted plan' },
+      { kind: 'turn_end', outcome: 'ok', model: 'sonnet', providerTurnId: 'turn-1' },
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    // Transcript preserves order: first user -> tool_start -> steered user -> tool_end -> assistant -> turn_end.
+    const transcript = one.sessions.events({ sessionId: one.id, limit: 50 }).events;
+    expect(transcript.map((e) => e.kind)).toEqual(['user', 'tool_start', 'user', 'tool_end', 'assistant', 'turn_end']);
+    expect(transcript[2]).toMatchObject({ kind: 'user', text: `follow @Auth refactor\n\nAttached files:\n- ${claimedFile}`, references: [{ kind: 'session', token: '@Auth refactor', sessionId: other.id }] });
+
+    // One chat_turns row and one turn snapshot ref (plus the initial `/start` snapshot if any).
+    const turns = rows('chat_turns').filter((t) => t.sessionId === one.id);
+    expect(turns).toHaveLength(1);
+    expect(turns[0]).toMatchObject({ outcome: 'ok', toolCalls: 1, providerTurnId: 'turn-1' });
+    const turnSnapshots = Object.keys(repo.snapshots ?? {}).filter((ref) => ref.startsWith(`refs/carrier/snapshots/${one.id}/`) && ref.endsWith('/start') === false);
+    expect(turnSnapshots).toHaveLength(1);
+  });
+
+  test('steering validates references and message length before invoking conversation.steer', async () => {
+    const one = await openOne();
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+
+    await expect(
+      Promise.resolve().then(() => one.sessions.send({ sessionId: one.id, text: 'check @missing', references: [{ kind: 'session', token: '@missing', sessionId: '00000000-0000-4000-8000-000000000000' }], steer: true })),
+    ).rejects.toMatchObject({ code: 'session.unknown' });
+    await expect(
+      Promise.resolve().then(() => one.sessions.send({ sessionId: one.id, text: 'x'.repeat(chatCaps.message + 1), steer: true })),
+    ).rejects.toMatchObject({ code: 'session.message.tooLong' });
+
+    expect(one.conversation.steered).toEqual([]);
+    expect(one.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'user')).toHaveLength(1);
+  });
+
+  test('steering falls back seamlessly to a normal turn when live.turn has already ended', async () => {
+    const one = await openOne();
+    await one.sessions.send({ sessionId: one.id, text: 'first' });
+    one.conversation.emit({ kind: 'assistant', text: 'done' }, { kind: 'turn_end', outcome: 'ok' });
+    // Even if the adapter has no `steer`, once the turn ended `send(..., steer: true)` starts a normal turn.
+    (one.conversation as { steer?: unknown }).steer = undefined;
+
+    await one.sessions.send({ sessionId: one.id, text: 'second', steer: true });
+    expect(one.conversation.sent).toEqual(['first', 'second']);
+    expect(one.sessions.list({}).sessions[0]).toMatchObject({ state: 'working' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    expect(rows('chat_turns')).toHaveLength(2);
+  });
+
+  test('steering refuses with session.notSteerable without recording a user event or cancelling the turn on pending approval, /command, missing steer, or adapter refusal', async () => {
+    const one = await openOne();
+    one.conversation.commands = [{ id: 'compact', name: 'compact', description: 'Compact', kind: 'command' }];
+    await one.sessions.send({ sessionId: one.id, text: 'start' });
+    one.sessions.setDraft({ sessionId: one.id, draft: { text: 'keep me' } });
+
+    // 1. /command with steer: true
+    await expect(
+      Promise.resolve().then(() => one.sessions.send({ sessionId: one.id, text: '', command: 'compact', steer: true })),
+    ).rejects.toMatchObject({ code: 'session.notSteerable' });
+
+    // 2. Pending approval
+    one.conversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', arg: 'rm -rf /tmp/x', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
+    await expect(
+      Promise.resolve().then(() => one.sessions.send({ sessionId: one.id, text: 'do something else', steer: true })),
+    ).rejects.toMatchObject({ code: 'session.notSteerable' });
+    one.sessions.answer({ sessionId: one.id, approvalId: 'a1', choiceId: 'allow' });
+
+    // 3. Adapter rejects with session.notSteerable (e.g. Codex activeTurnNotSteerable)
+    one.conversation.refuseSteer = 'Active turn is not steerable';
+    await expect(
+      one.sessions.send({ sessionId: one.id, text: 'change course', steer: true }),
+    ).rejects.toMatchObject({ code: 'session.notSteerable' });
+    one.conversation.refuseSteer = undefined;
+
+    // 4. Adapter does not implement steer
+    const originalSteer = one.conversation.steer;
+    (one.conversation as { steer?: unknown }).steer = undefined;
+    await expect(
+      Promise.resolve().then(() => one.sessions.send({ sessionId: one.id, text: 'no steer method', steer: true })),
+    ).rejects.toMatchObject({ code: 'session.notSteerable' });
+    one.conversation.steer = originalSteer;
+
+    // 5. Unexpected error from adapter -> session.deliveryFailed, still no user event or cancelled turn
+    one.conversation.onSteer = () => { throw new Error('broken pipe'); };
+    await expect(
+      one.sessions.send({ sessionId: one.id, text: 'unexpected failure', steer: true }),
+    ).rejects.toMatchObject({ code: 'session.deliveryFailed' });
+    one.conversation.onSteer = () => {};
+
+    // None of the refusals recorded a user event, cleared the draft, or cancelled the active turn.
+    expect(one.conversation.steered).toEqual([]);
+    expect(one.conversation.interrupts).toBe(0);
+    expect(one.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'user')).toHaveLength(1);
+    expect(rows('sessions').find((entry) => entry.id === one.id)!.draft).not.toBeNull();
+    expect(one.sessions.list({}).sessions[0]).toMatchObject({ state: 'working' });
+
+    one.conversation.emit({ kind: 'assistant', text: 'still going' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(rows('chat_turns')).toMatchObject([{ outcome: 'ok' }]);
   });
 });

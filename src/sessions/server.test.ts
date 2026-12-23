@@ -49,7 +49,7 @@ const harness = () => createSkills({ home: userHome(), folder: home(), now: () =
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
-  offers: () => ({ rev: offersRevNow, scratch: true, keepBackground: true, agents: [], accounts: [] }),
+  offers: () => ({ rev: offersRevNow, scratch: true, keepBackground: true, steer: true, agents: [], accounts: [] }),
   harnessModels: async ({ harness }) => {
     if (harness === 'agy' && modelsRefusal) throw new ChatRefused(modelsRefusal, 'The models of agy could not be listed', { harness });
     return { harness, models: [{ id: 'fam-low', label: 'Fam (Low)' }] };
@@ -264,6 +264,9 @@ test('the list says which session created each session and what each child of a 
 
 test.each([
   ['an empty message', `{"id":6,"cmd":"send","sessionId":"${uuid}","text":""}`, 6],
+  ['send with a non-boolean steer string', `{"id":7,"cmd":"send","sessionId":"${uuid}","text":"hi","steer":"true"}`, 7],
+  ['send with a non-boolean steer number', `{"id":8,"cmd":"send","sessionId":"${uuid}","text":"hi","steer":1}`, 8],
+  ['send with a null steer', `{"id":9,"cmd":"send","sessionId":"${uuid}","text":"hi","steer":null}`, 9],
   ['events with before 0', `{"id":52,"cmd":"events","sessionId":"${uuid}","limit":10,"before":0}`, 52],
   ['events with a negative streamed length', `{"id":53,"cmd":"events","sessionId":"${uuid}","limit":10,"streamed":{"id":3,"length":-1}}`, 53],
   ['events with a streamed that carries more than its id and length', `{"id":54,"cmd":"events","sessionId":"${uuid}","limit":10,"streamed":{"id":3,"length":1,"text":"x"}}`, 54],
@@ -1195,7 +1198,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
-    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, keepBackground: true, agents: [], accounts: [] } });
+    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, keepBackground: true, steer: true, agents: [], accounts: [] } });
     expect(await c.ask('{"id":2,"cmd":"subscribe","offers":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
     offersRevNow = 'r2';
     hub.offersChanged();
@@ -1243,9 +1246,10 @@ describe('subscribe and the notices (ADR 0076)', () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
     expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
     expect(sessionsRequest.safeParse(fixture.subscribe).success).toBe(true);
-    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'keepBackground', 'rev', 'scratch']);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'keepBackground', 'rev', 'scratch', 'steer']);
     expect(typeof fixture.reply.data.rev).toBe('string');
     expect(fixture.reply.data.scratch).toBe(true);
+    expect(fixture.reply.data.steer).toBe(true);
     for (const agent of fixture.reply.data.agents) expect(Object.keys(agent).every((key) => ['name', 'harness', 'account', 'model', 'found'].includes(key))).toBe(true);
     for (const account of fixture.reply.data.accounts) expect(Object.keys(account).every((key) => ['name', 'harness', 'found', 'displayName', 'label', 'icon', 'color'].includes(key))).toBe(true);
     expect(Object.keys(fixture.notice).sort()).toEqual(['event', 'rev', 'topic']);
@@ -1257,6 +1261,34 @@ describe('subscribe and the notices (ADR 0076)', () => {
     const { keepBackground, ...older } = fixture.request;
     expect(keepBackground).toBe(true);
     expect(sessionsRequest.safeParse(older).success).toBe(true);
+  });
+
+  test('send passes steer through to the controls, and apple/Tests/Fixtures/chat-send-steer.json is a request the service takes with steer and without', async () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-send-steer.json', import.meta.url)), 'utf8'));
+    expect(sessionsRequest.safeParse(fixture.request).data).toEqual(fixture.request);
+    const { steer, ...older } = fixture.request;
+    expect(steer).toBe(true);
+    expect(sessionsRequest.safeParse(older).success).toBe(true);
+    expect(Object.keys(fixture.refusal).sort()).toEqual(['code', 'error', 'id', 'ok', 'params']);
+    expect(fixture.refusal.code).toBe('session.notSteerable');
+
+    const seen: unknown[] = [];
+    await open({
+      send: (args) => {
+        seen.push(args);
+        if (args.text === 'refuse') throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+        return {};
+      },
+    });
+    const c = await client();
+    expect(await c.ask(JSON.stringify(fixture.request))).toEqual(fixture.reply);
+    expect(await c.ask(`{"id":18,"cmd":"send","sessionId":"${uuid}","text":"normal","steer":false}`)).toEqual({ id: 18, ok: true, data: {} });
+    expect(await c.ask(`{"id":19,"cmd":"send","sessionId":"${uuid}","text":"refuse","steer":true}`)).toEqual({ id: 19, ok: false, error: 'This turn cannot be steered right now', code: 'session.notSteerable', params: {} });
+    expect(seen).toEqual([
+      { sessionId: fixture.request.sessionId, text: fixture.request.text, command: undefined, references: undefined, steer: true },
+      { sessionId: uuid, text: 'normal', command: undefined, references: undefined, steer: false },
+      { sessionId: uuid, text: 'refuse', command: undefined, references: undefined, steer: true },
+    ]);
   });
 
   test('harnessModels answers what the controls say and a refusal reaches the client with its code', async () => {

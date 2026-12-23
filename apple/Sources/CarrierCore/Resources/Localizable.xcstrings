@@ -100259,6 +100259,23 @@
         }
       }
     },
+    "text.session.notSteerable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This turn cannot be steered right now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este turno no se puede redirigir ahora mismo"
+          }
+        }
+      }
+    },
     "text.session.notice.actionWentOn %@": {
       "extractionState": "manual",
       "localizations": {

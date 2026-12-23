@@ -31,10 +31,20 @@ struct FeedMeasure: Equatable {
     var insets = UIEdgeInsets.zero {
         didSet { if onScreen { apply(insets) } }
     }
+    var room: CGFloat? {
+        willSet { if following, room != nil, newValue != room { heldEnd = CACurrentMediaTime() < cardCameWithOutput ? nil : restingEnd } }
+        didSet { if room != oldValue, onScreen { apply(insets) } }
+    }
+    private var heldEnd: CGFloat?
+    private var approval: String?
+    private var tail: FeedTail?
+    private var cardCameWithOutput: CFTimeInterval = 0
     private var onScreen = true
     private var applied = UIEdgeInsets.zero
 
-    private func apply(_ now: UIEdgeInsets) {
+    private func apply(_ given: UIEdgeInsets) {
+        var now = given
+        now.bottom += room ?? 0
         guard now != applied else { return }
         let before = applied
         applied = now
@@ -77,6 +87,7 @@ struct FeedMeasure: Equatable {
     /// An animated scroll is running (the pill's, the status bar's, VoiceOver's): the layout does not cut it to a jump. `assisted` is one the person's own gesture asked for, which decides `following` as a drag does.
     private var animatingUntil: CFTimeInterval = 0
     private var assisted = false
+    private var goingToTop = false
     private var isAnimating: Bool { CACurrentMediaTime() < animatingUntil }
     /// What `estimate` made of each row, kept while the row, its width and its content are the same.
     private var estimates: [String: (width: CGFloat, item: FeedItem, height: CGFloat)] = [:]
@@ -151,7 +162,9 @@ struct FeedMeasure: Equatable {
 
     // MARK: rows
 
-    func update(items new: [FeedItem]) {
+    func update(items new: [FeedItem], approval id: String?, tail now: FeedTail) {
+        if let id, id != approval, now != tail { cardCameWithOutput = CACurrentMediaTime() + 0.5 }
+        (approval, tail) = (id, now)
         latest = new
         applyLatest()
     }
@@ -205,6 +218,7 @@ struct FeedMeasure: Equatable {
         let difference = ids.difference(from: order)
         let removals = difference.compactMap { change -> IndexPath? in if case .remove(let offset, _, _) = change { IndexPath(item: offset, section: 0) } else { nil } }
         let insertions = difference.compactMap { change -> IndexPath? in if case .insert(let offset, _, _) = change { IndexPath(item: offset, section: 0) } else { nil } }
+        let reachesTop = goingToTop && isAnimating == false && order.first != ids.first
         UIView.performWithoutAnimation {
             collection.performBatchUpdates {
                 order = ids
@@ -212,7 +226,7 @@ struct FeedMeasure: Equatable {
                 layout.set(ids: ids)
                 // a row that says something else is measured again
                 for (id, _) in changed { layout.forget(id) }
-                if following == false { layout.keeping = anchor }
+                if following == false, goingToTop == false { layout.keeping = anchor }
                 collection.deleteItems(at: removals)
                 collection.insertItems(at: insertions)
             }
@@ -223,10 +237,14 @@ struct FeedMeasure: Equatable {
             layout.keeping = nil
             if following { stickIfFollowing() }
             collection.layoutIfNeeded()
-            if following == false, let anchor { meter.kept(anchor, added: insertions.count, in: self, took: CACurrentMediaTime() - started) }
+            if following == false, goingToTop == false, let anchor { meter.kept(anchor, added: insertions.count, in: self, took: CACurrentMediaTime() - started) }
         }
         reportEnd()
-        if collection.contentOffset.y < collection.bounds.height { report.nearTop?() }
+        if reachesTop {
+            goingToTop = false
+        } else if collection.contentOffset.y < collection.bounds.height {
+            report.nearTop?()
+        }
     }
 
     /// A finger came down at `point`: the row there is the one whose change of height, a moment after, is the person's own (`FeedLayout.touched`).
@@ -271,11 +289,17 @@ struct FeedMeasure: Equatable {
 
     var endOffset: CGFloat { max(-collection.adjustedContentInset.top, collection.contentSize.height + collection.adjustedContentInset.bottom - collection.bounds.height) }
 
-    var isAtEnd: Bool { collection.contentOffset.y >= endOffset - Tokens.Space.s24 }
+    private var restingEnd: CGFloat { collection.contentSize.height + collection.adjustedContentInset.bottom - (room ?? 0) - collection.bounds.height }
+
+    var isAtEnd: Bool { collection.contentOffset.y >= endOffset - (room ?? 0) - Tokens.Space.s24 }
 
     /// Goes to the end when it follows and is not there: after a layout (a row grew, the keyboard came, the box grew) and after the rows changed. Never while the person's scroll is still moving: past the end that is the system's bounce,
     /// which setting the offset would cut; what grew meanwhile is followed when the scroll comes to rest.
     private func stickIfFollowing() {
+        if let heldEnd {
+            if abs(restingEnd - heldEnd) < 0.5 { return }
+            self.heldEnd = nil
+        }
         guard following, isAnimating == false, placed || order.isEmpty == false, abs(collection.contentOffset.y - endOffset) > 0.5, collection.isTracking == false, collection.isDecelerating == false else { return }
         collection.contentOffset.y = endOffset
     }
@@ -293,6 +317,7 @@ struct FeedMeasure: Equatable {
     private func animationBegins(byPerson: Bool) {
         animatingUntil = CACurrentMediaTime() + 1.5
         assisted = byPerson
+        goingToTop = false
     }
 
     private func animationEnds() {
@@ -325,11 +350,15 @@ struct FeedMeasure: Equatable {
         if decelerate == false { Task { @MainActor in stickIfFollowing() } }
     }
 
-    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { animationEnds() }
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        goingToTop = false
+        animationEnds()
+    }
 
     /// A tap on the status bar: it is the person's, so the feed lets go of the end as a drag would; the older rows are read on the way, as any scroll near the top asks.
     func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
         animationBegins(byPerson: true)
+        goingToTop = true
         return true
     }
 
@@ -419,70 +448,5 @@ struct FeedMeasure: Equatable {
         case .preparation: return 120
         case .working: return 32
         }
-    }
-}
-
-/// A cell as wide as the layout says and as tall as its row needs: the default asks the content for the width it would like, which for text is one long line.
-final class FeedCell: UICollectionViewCell {
-    /// The height the layout measured for the row, for the first time the collection asks the cell how tall it is after it was made: the answer is what the layout already has, so the row's view is not laid out to find it again.
-    /// Whatever asks later (the row's content changed size) is measured; so is a question that comes after `until`, which is not the first.
-    var known: (height: CGFloat, until: CFTimeInterval)?
-    /// What the cell measured, for the question that follows at once when the layout takes it (the collection asks again to confirm): it is answered with the same.
-    var measured: (height: CGFloat, at: CFTimeInterval)?
-    var grows = false
-    /// A row is as tall as its content wherever it sits: UIKit gives a cell under the bar or the home indicator that safe area, and the hosted view would add it to the height it asks for.
-    override var safeAreaInsets: UIEdgeInsets { .zero }
-    /// How many times the cell was asked how tall it is, and how many of those it answered with what the layout had, for the numbers.
-    nonisolated(unsafe) static var fitted = 0
-    nonisolated(unsafe) static var skipped = 0
-
-    override func prepareForReuse() {
-        super.prepareForReuse()
-        known = nil
-        measured = nil
-    }
-
-    override func preferredLayoutAttributesFitting(_ attributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
-        if let known, CACurrentMediaTime() < known.until, abs(known.height - attributes.size.height) < 0.5 {
-            self.known = nil
-            FeedCell.skipped += 1
-            return attributes
-        }
-        known = nil
-        if grows == false, let measured, CACurrentMediaTime() - measured.at < 0.2, abs(measured.height - attributes.size.height) < 0.5 {
-            self.measured = nil
-            FeedCell.skipped += 1
-            return attributes
-        }
-        FeedCell.fitted += 1
-        let size = contentView.systemLayoutSizeFitting(
-            CGSize(width: attributes.size.width, height: UIView.layoutFittingCompressedSize.height), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
-        let fitted = attributes.copy() as! UICollectionViewLayoutAttributes
-        fitted.size = CGSize(width: attributes.size.width, height: size.height)
-        measured = (size.height, CACurrentMediaTime())
-        return fitted
-    }
-}
-
-/// The collection that says when it laid itself out, so the feed can keep the end in view after each pass.
-final class FeedCollectionView: UICollectionView {
-    var afterLayout: (() -> Void)?
-    /// VoiceOver's three-finger scroll was asked: it moves with an animation of its own, as a drag does, and it is the person's.
-    var assistiveScroll: (() -> Void)?
-
-    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
-        assistiveScroll?()
-        return super.accessibilityScroll(direction)
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        afterLayout?()
-    }
-
-    /// The keyboard came or went, or the box or an approval under the feed changed height: the room the rows have moved, and the end is gone to again when the person was at it.
-    override func adjustedContentInsetDidChange() {
-        super.adjustedContentInsetDidChange()
-        afterLayout?()
     }
 }

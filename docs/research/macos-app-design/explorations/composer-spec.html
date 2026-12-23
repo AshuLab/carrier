@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carrier: the message box and its components</title>
+<style>
+/* measures in px = pt, read from the Swift code; colours sampled from a screenshot of the dark theme */
+:root{--win:#23202c;--box:#3d3846;--rim:#ffffff1f;--pop:#322e3d;--ink:#f2f0f5;--dim:#a8a3b3;--fill:#ffffff14;--fill2:#ffffff24;--line:#ffffff1a;--accent:#9975da;--glass:#5c4683;--orange:#ff9f0a;--red:#ff6b63;--teal:#40c8e0;--purple:#bf5af2;--log:#6b7385}
+body.light{--win:#f5f4f7;--box:#e6e4ea;--rim:#00000018;--pop:#fff;--ink:#1c1a21;--dim:#66626f;--fill:#0000000d;--fill2:#0000001a;--line:#00000018;--accent:#6b38b8;--glass:#6b38b8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--win);color:var(--ink);font:13px/1.25 -apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:980px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:32px 0 10px}
+p{margin:4px 0;line-height:1.45}.q-dim{color:var(--dim)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{display:block;flex:none}
+.q-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;align-items:center}
+.q-tab{padding:5px 10px;border-radius:99px;background:var(--fill)}
+.q-tab[aria-pressed=true]{background:var(--glass);color:#fff}
+.q-read{margin-left:auto;font:12px ui-monospace,monospace;color:var(--dim)}
+/* the window: feed above, composer at the foot, as in ConversationBox */
+.q-win{border:1px solid var(--line);border-radius:14px;height:640px;display:flex;flex-direction:column;overflow:hidden}
+.q-feed{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:16px 40px 8px;font-size:15px;line-height:22px}
+.q-feed>:first-child{margin-top:auto}
+.q-mine{align-self:flex-end;max-width:640px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.q-bubble{background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid var(--line);border-radius:16px;padding:8px 14px;white-space:pre-wrap}
+.q-foot{font-size:11px;color:var(--dim);line-height:24px;margin-top:-6px}
+.q-answer{max-width:640px;user-select:text}
+.q-pane{padding:12px 40px;display:flex;flex-direction:column;gap:8px}
+.q-wrap{position:relative;display:flex;flex-direction:column;gap:8px}
+/* ComposerDock: in the flow today, floating over the feed as proposed */
+.q-dock{display:flex;flex-direction:column;gap:8px}
+.q-new .q-dock{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:2}
+/* ComposerSurface: radius 16, padding 14 16 12, gap 10 */
+.q-box{position:relative;background:var(--box);border:1px solid var(--rim);border-radius:16px;padding:13px 15px 11px;display:flex;flex-direction:column;gap:10px;transition:transform .2s}
+.q-box.q-dropping{transform:translateY(-3px)}
+.q-box.q-dictating{box-shadow:0 0 0 2px var(--accent),0 0 12px var(--accent)}
+.q-veil{position:absolute;inset:-1px;border:1.5px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 20%,var(--box) 76%);display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center}
+.q-veil b{font-size:14px}.q-veil span{font-size:12px}
+/* ComposerField: 14 pt on 22 pt lines, 2 to 10 of them */
+.q-field{font-size:14px;line-height:22px;min-height:44px;max-height:220px;overflow:auto;outline:0;white-space:pre-wrap;word-break:break-word}
+.q-field:empty::before{content:attr(data-ph);color:var(--dim);pointer-events:none}
+.q-row{display:flex;align-items:center;gap:8px;min-height:var(--row,36px)}.q-grow{flex:1;min-width:0}
+.q-new .q-row{--row:34px}
+/* ControlButton */
+.q-btn{position:relative;width:var(--s);height:var(--s);border-radius:99px;display:grid;place-items:center;color:var(--dim);flex:none}
+.q-btn:hover{background:#ffffff1f;color:var(--ink)}
+.q-attach,.q-stop{--s:34px}
+[data-part=drafts]{--s:30px}[data-part=context],[data-part=mic]{--s:36px}
+.q-send{--s:32px;background:var(--fill);border:1px solid var(--rim)}
+.q-send.q-on,.q-send.q-on:hover{background:var(--glass);color:#fff}
+.q-send:disabled{cursor:default}
+.q-new .q-btn{--s:34px}
+.q-count{position:absolute;top:-2px;right:-2px;background:var(--accent);color:#fff;border-radius:99px;font-size:9px;line-height:14px;min-width:14px;padding:0 3px;text-align:center}
+.q-ring{position:relative;width:20px;height:20px;border-radius:99px;background:conic-gradient(var(--accent) 38%,var(--fill2) 0);-webkit-mask:radial-gradient(circle,#0000 7.8px,#000 8.2px)}
+.q-ring2{position:absolute;width:12px;height:12px;border-radius:99px;background:conic-gradient(var(--accent) 12%,var(--fill2) 0);-webkit-mask:radial-gradient(circle,#0000 3.8px,#000 4.2px)}
+/* ComposerChip: 28 pt, 12 pt type */
+.q-chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:99px;background:var(--fill);border:1px solid var(--rim);font-size:12px;white-space:nowrap;min-width:0;overflow:hidden}
+.q-chip:hover{background:var(--fill2)}
+.q-chip span{display:flex;gap:5px}.q-chip b{font-weight:500}
+.q-new .q-chip{height:34px;padding:0 12px}
+/* Quote */
+.q-quote{display:flex;gap:10px;align-items:center;min-width:0;font-size:12.5px}
+.q-quote i{width:3px;height:16px;border-radius:2px;background:var(--accent);flex:none}
+.q-quote>span{flex:1;min-width:0;color:var(--dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.q-inset{align-items:flex-start;background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:10px;padding:6px 10px;text-align:left;max-width:440px;font-size:12px}
+.q-inset i{height:auto;align-self:stretch}
+.q-inset>span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* AttachmentChip: 42 pt. PastedTextCard: 44 pt, 440 at most */
+.q-files{display:flex;flex-wrap:wrap;gap:8px}
+.q-new .q-box .q-files{flex-wrap:nowrap;overflow-x:auto}
+.q-mine .q-files{justify-content:flex-end}
+.q-file,.q-paste{display:flex;align-items:center;gap:10px;background:var(--fill);border:1px solid var(--line);border-radius:12px;padding:4px 7px 4px 4px;text-align:left;line-height:14px;flex:none}
+.q-file.q-bad{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.q-tile{width:32px;height:32px;border-radius:10px;background:var(--log);color:#fff;display:grid;place-items:center;flex:none}
+.q-file b,.q-paste b{display:block;font-size:12.5px;font-weight:600}.q-file small,.q-paste small{display:block;font-size:11px;color:var(--dim)}
+.q-bad small{color:var(--red)}.q-bad .q-tile{background:var(--red)}
+.q-x{width:18px;height:18px;border-radius:99px;background:var(--fill2);display:grid;place-items:center;flex:none}
+.q-paste{display:inline-flex;width:min(440px,100%);min-height:44px;vertical-align:middle;margin:2px 0;cursor:pointer;white-space:normal}
+.q-verb{font-size:12px;color:var(--dim)}
+.q-paste pre{display:none}
+.q-paste.q-open{flex-wrap:wrap}.q-paste.q-open pre{display:block;width:100%;max-height:220px;overflow:auto;margin:4px 0 0;font-size:11.5px;background:var(--fill);border-radius:10px;padding:10px;white-space:pre-wrap}
+/* InlinePill, CodeBlock */
+.q-pill{display:inline-block;border-radius:6px;padding:0 6px;background:var(--fill2);font:12px/19px ui-monospace,monospace}
+.q-pill.skill{color:var(--purple)}.q-pill.command{color:var(--teal)}.q-pill.agent,.q-pill.session{color:var(--accent);font-family:inherit;font-size:13px}
+.q-code{display:block;border:1px solid var(--line);border-radius:10px;background:#0000002e;margin:4px 0;white-space:pre;overflow:auto}
+.q-code header{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 2px 10px;border-bottom:1px solid var(--line);color:var(--dim);font-size:11px}
+.q-code code{display:block;padding:6px 10px;font:12px/18px ui-monospace,monospace}
+/* SuggestionList */
+.q-list{max-height:280px;overflow:auto;margin:0 -8px}
+.q-new .q-list{position:absolute;left:0;bottom:calc(100% + 8px);width:min(560px,100%);margin:0;padding:5px;background:var(--pop);border:1px solid var(--rim);border-radius:12px;box-shadow:0 10px 30px #0007;z-index:3}
+.q-divider{height:1px;background:var(--line)}
+.q-head{position:sticky;top:0;z-index:1;padding:6px 6px 4px}
+.q-head>span{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;background:var(--box);border:1px solid var(--rim);font-size:12px;font-weight:600}
+.q-head small{font-size:11px;color:var(--dim)}
+.q-new .q-head{padding:6px 9px 3px;background:var(--pop);font-size:11px;font-weight:600;color:var(--dim)}
+.q-item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:8px;margin-bottom:3px}
+.q-item:hover,.q-item.q-marked{background:var(--fill2)}
+.q-av{width:32px;height:32px;border-radius:99px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,currentColor 14%,transparent);color:var(--accent)}
+.q-item .q-t{display:block;min-width:0;line-height:15px}
+.q-item b{display:block;font-weight:500;white-space:nowrap}.q-item .mono{font-family:ui-monospace,monospace}
+.q-item small{display:block;margin-top:3px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-new .q-item{height:32px;padding:0 9px;margin:0;gap:9px}
+.q-new .q-av{width:22px;height:22px}
+.q-new .q-item .q-t{display:flex;gap:10px;align-items:baseline;flex:1}
+.q-new .q-item small{margin:0;min-width:0}
+.q-hint{position:sticky;bottom:-5px;background:var(--pop);border-top:1px solid var(--line);padding:6px 9px;font-size:11px;color:var(--dim)}
+.q-none{padding:8px 10px;color:var(--dim);font-size:12px}
+/* HistoryRail: 18 wide, 76 tall, 8 pitch */
+.q-rail{position:absolute;right:calc(100% + 10px);top:50%;width:18px;height:76px;margin-top:-38px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:5.5px}
+.q-rail i{height:2.5px;border-radius:2px;background:var(--fill2);transition:width .25s}
+.q-rail i.q-at{background:var(--accent)}
+.q-rail b{position:absolute;right:28px;font-size:11px;font-weight:500;color:var(--accent);white-space:nowrap;margin-top:-7px;transition:opacity .25s}
+.q-note{position:absolute;right:100%;top:50%;margin:-7px 10px 0 0;font-size:11px;color:var(--dim);white-space:nowrap}
+/* ReplyPill */
+.q-reply{position:fixed;display:flex;gap:2px;background:var(--pop);border:1px solid var(--rim);border-radius:99px;padding:3px;box-shadow:0 3px 10px #0006;z-index:9;font-size:12px;font-weight:500}
+.q-reply button{height:26px;padding:0 10px;border-radius:99px;display:flex;align-items:center;gap:5px}.q-reply button:hover{background:var(--fill2)}
+/* cards over the box: AlertView today, a one-line bar as proposed */
+.q-alert{display:flex;gap:12px;align-items:center;background:var(--pop);border:1px solid var(--rim);border-radius:12px;padding:11px 13px;line-height:16px}
+.q-mark{width:28px;height:28px;border-radius:8px;background:var(--fill2);display:grid;place-items:center;color:var(--dim);flex:none}
+.q-mark.q-err{color:var(--red);background:color-mix(in srgb,var(--red) 18%,transparent)}
+.q-words{flex:1;min-width:0;text-align:left}.q-words b{display:block;font-weight:500}.q-words span{display:block;margin-top:4px;color:var(--dim)}
+.q-small{height:24px;padding:0 10px;border-radius:99px;background:var(--fill2);font-size:12px;font-weight:500;flex:none}
+.q-bar1{display:flex;gap:8px;align-items:center;height:36px;padding:0 6px 0 12px;background:var(--pop);border:1px solid var(--rim);border-radius:12px;box-shadow:0 6px 18px #0005;font-size:12px}
+.q-bar1 .q-words{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-ib{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none}.q-ib:hover{background:var(--fill2)}
+/* one button: a circle, or a capsule that says what Enter will do */
+.q-new .q-send{box-shadow:inset 0 1px 0 #ffffff2e;backdrop-filter:blur(12px);overflow:hidden;white-space:nowrap}
+.q-send.q-int,.q-send.q-int:hover{background:#b35c00}
+.q-new .q-send.q-word{width:auto;padding:0 14px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:12px;font-weight:600}
+/* the word comes out of the circle as a second drop: two shapes, one button */
+.q-new .q-send.q-word{padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;justify-content:flex-end;overflow:visible}
+.q-send.q-word>span{height:34px;display:grid;place-items:center;border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 #ffffff2e;padding:0 14px}
+.q-send.q-word>span.q-dot{width:34px;padding:0}
+.q-send.q-int>span{background:#b35c00}
+/* SuggestionList: tabs by kind */
+mark{background:none;color:var(--accent);font-weight:700}
+.q-tabs{display:flex;gap:4px;padding:3px 4px 6px;border-bottom:1px solid var(--line);position:sticky;top:-5px;background:var(--pop);z-index:2}
+.q-tabs button{height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500;color:var(--dim)}
+.q-tabs button.q-on{background:var(--fill2);color:var(--ink)}
+.q-new .q-head{display:none}
+.q-stopped{font-size:11px;color:var(--orange);text-align:center}
+/* iPhone: ChatMessageBox, 17 pt, 44 pt targets */
+.q-phone{width:390px;height:720px;margin:0 auto;border:1px solid var(--line);border-radius:40px;overflow:hidden;display:flex;flex-direction:column}
+.q-pfeed{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:44px 16px 8px;font-size:16px;line-height:21px}
+.q-pfeed>:first-child{margin-top:auto}
+.q-pbubble{align-self:flex-end;max-width:310px;background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:18px 18px 5px 18px;padding:10px 14px}
+.q-pstack{position:relative;padding:0 0 6px;display:flex;flex-direction:column;gap:8px}
+.q-pdock{display:flex;flex-direction:column;gap:8px;padding:0 12px}
+.q-new .q-pdock{position:absolute;left:0;right:0;bottom:calc(100% + 8px)}
+.q-pbox{margin:0 12px;border-radius:26px;background:var(--box);border:1px solid var(--rim);padding:2px 6px;display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:center}
+.q-pbox>textarea,.q-pbox>.q-prich{grid-column:2;grid-row:3;background:none;border:0;outline:0;resize:none;color:var(--ink);font:17px/22px -apple-system,system-ui,sans-serif;padding:6px 10px;height:34px;max-height:176px;width:100%}
+.q-pplus{grid-column:1;grid-row:3}.q-pagent{grid-column:3;grid-row:3;min-width:0;overflow:hidden}.q-psend{grid-column:4;grid-row:3}
+.q-pbox.q-two{padding-bottom:6px}
+.q-pbox.q-two>textarea,.q-pbox.q-two>.q-prich{grid-column:1/-1;padding:14px 10px 10px}
+.q-pbox.q-two .q-pplus,.q-pbox.q-two .q-pagent,.q-pbox.q-two .q-psend{grid-row:4}
+.q-pbox.q-two .q-pagent{grid-column:2/4;justify-self:end}
+.q-pbox>.q-pquote{grid-column:1/-1;grid-row:1;padding:10px 10px 0}
+.q-pbox>.q-ptray{grid-column:1/-1;grid-row:2;display:flex;gap:4px;overflow-x:auto;padding:6px 6px 0}
+.q-pbox>.q-prich{height:auto;max-height:300px;overflow:auto;font-size:17px;line-height:22px;padding:14px 10px 10px}
+.q-ptabs{display:flex;gap:4px;padding:4px 4px 6px}.q-plist .q-ptabs button{width:auto;height:30px;padding:0 12px;border-radius:99px;font-size:13px;color:var(--dim)}.q-plist .q-ptabs button.q-on{background:var(--fill2);color:var(--ink)}
+.q-hit{width:44px;height:44px;display:grid;place-items:center;position:relative}
+.q-round{width:34px;height:34px;border-radius:99px;background:var(--fill);display:grid;place-items:center}
+.q-pcap{height:44px;display:flex;align-items:center}
+.q-pcap>span{display:flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:99px;background:var(--fill);font-size:13px;font-weight:600;white-space:nowrap}
+.q-psend .q-round{background:#636366;color:#fff}
+.q-psend .q-round.q-on{background:#0a84ff}
+.q-psend .q-round.q-pstop{background:var(--win);border:1.5px solid var(--ink);color:var(--ink)}
+.q-thumb{position:relative;width:74px;height:74px;padding:10px 10px 0 0;flex:none}.q-thumb.q-tilew{width:114px}
+.q-thumb>span{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;height:64px;border-radius:12px;background:var(--fill2);font-size:11px;padding:0 6px;overflow:hidden;white-space:nowrap}
+.q-thumb>b{position:absolute;top:0;right:0;width:20px;height:20px;border-radius:99px;background:#000a;color:#fff;display:grid;place-items:center}
+.q-pqueued{display:flex;align-items:center;gap:10px;background:var(--pop);border-radius:12px;padding:4px 4px 4px 14px;font-size:15px}
+.q-pqueued .q-words span{margin:0;font-size:12px}.q-pqueued .q-words b{font-weight:400}
+.q-plist{background:var(--pop);border:1px solid var(--rim);border-radius:20px;padding:5px;max-height:308px;overflow:auto;box-shadow:0 10px 30px #0007}
+.q-plist button{display:flex;gap:10px;align-items:center;width:100%;height:44px;padding:0 10px;font-size:15px;text-align:left;white-space:nowrap;overflow:hidden}
+.q-plist small{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.q-sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+/* ApprovalCardView: radius 18, padding 14, rows of 36 (44 on iPhone) */
+.q-ask{border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#c78d6329,#c78d6329),var(--box);border:1px solid var(--rim)}
+.q-ahead{display:flex;align-items:center;gap:10px;font-size:14px}.q-ahead b{font-weight:600;flex:1}.q-ahead small{font-size:11px;color:var(--dim)}
+.q-excl{width:26px;height:26px;border-radius:8px;background:#c78d63;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.q-ask .q-code{margin:0;max-height:213px}
+.q-choices{display:flex;flex-direction:column;gap:2px}
+.q-choice{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;text-align:left;font-size:13px;font-weight:500}
+.q-choice:first-child{background:#ffffff0f}.q-choice:hover{background:var(--fill2)}
+.q-choice.q-no{color:var(--red)}.q-choice.q-no:hover{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.q-choice i{width:20px;height:20px;border-radius:6px;background:var(--fill2);color:var(--dim);display:grid;place-items:center;font:600 11px ui-monospace,monospace;flex:none}
+.q-choice:first-child i{background:var(--accent);color:#fff}
+.q-choice span{flex:1}.q-choice kbd{font:11px -apple-system,system-ui;color:var(--dim);opacity:.7}
+/* QuestionCardView: an AlertView with its options under the title */
+.q-qcard{border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(#ff9f0a1f,#ff9f0a1f),var(--box);border:1px solid var(--rim)}
+.q-qhead{display:flex;align-items:center;gap:12px;line-height:16px}
+.q-qhead .q-mark{color:#ff9f0a;background:#ff9f0a2e;font-weight:700}
+.q-qhead .q-words em{font:500 11px -apple-system,system-ui;background:var(--fill2);border-radius:99px;padding:1px 7px;margin-left:8px;color:var(--dim)}
+.q-dots{display:flex;gap:4px}.q-dots i{width:6px;height:6px;border-radius:99px;background:var(--fill2)}.q-dots i.q-on{background:var(--ink)}
+.q-ghostb{height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500;color:var(--dim)}.q-ghostb:hover{background:var(--fill2)}
+.q-ghostb.q-acc{color:var(--accent)}.q-ghostb:disabled{opacity:.4}
+.q-opts{margin-left:30px;max-height:213px;overflow:auto}
+.q-opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:8px 10px;border-radius:10px}
+.q-opt+.q-opt{border-top:.5px solid var(--line)}.q-opt:hover{background:#ffffff12}
+.q-opt i{width:18px;height:18px;margin-top:1px;border-radius:99px;background:var(--fill);color:var(--dim);display:grid;place-items:center;font:600 10.5px ui-monospace,monospace;flex:none}
+.q-opt.q-on i{background:var(--accent);color:#fff}
+.q-opt b{display:block;font-size:13px;font-weight:600}.q-opt small{display:block;font-size:11.5px;color:var(--dim);margin-top:1px}
+.q-own{margin:4px 0 0 40px;width:calc(100% - 40px);background:var(--fill);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink);font:13px -apple-system,system-ui;outline:0}
+.q-qfoot{display:flex;justify-content:flex-end;gap:4px}
+.q-earlier{margin-left:40px;font-size:11px;color:var(--dim);opacity:.7}
+.q-decided{font:12px ui-monospace,monospace;color:var(--dim);display:flex;gap:6px;align-items:center}
+/* iPhone: flat card, a check or a cross for each choice */
+#pcard{padding:0 12px;max-height:432px;overflow:auto;flex:none}
+#pcard .q-ask{border-color:#c78d634d}
+#pcard .q-choice{min-height:44px}
+.q-parg{display:flex;align-items:flex-start;gap:4px;background:var(--fill);border-radius:8px;padding-left:12px}
+.q-parg pre{flex:1;margin:0;padding:10px 0;font:12px/17px ui-monospace,monospace;white-space:pre-wrap;max-height:200px;overflow:auto}
+.q-parg span{width:44px;height:44px;display:grid;place-items:center;color:var(--dim)}
+#pcard .q-opts{margin-left:30px;max-height:none}#pcard .q-opt{min-height:44px}
+/* ApprovalCard, unified: one shell, what you read in the middle, what you do at the bottom */
+.q-req{width:100%;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:left;background:linear-gradient(#c78d6329,#c78d6329),var(--pop);border:1px solid #c78d6366;box-shadow:0 10px 30px #0007;max-height:min(440px,60vh);min-height:0}
+.q-rhead{display:flex;align-items:center;gap:10px;font-size:14px;line-height:18px}
+.q-rtitle{flex:1;min-width:0}.q-rtitle b{font-weight:600}.q-rtitle small,.q-rhead>small{display:block;font-size:11px;color:var(--dim)}
+.q-min{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;color:var(--dim);flex:none}.q-min:hover{background:var(--fill2)}
+.q-rbody{min-height:0;overflow:auto}.q-rbody .q-code{margin:0}.q-rbody .q-opts{margin-left:26px;max-height:none}.q-rbody .q-own{margin-left:36px;width:calc(100% - 36px)}
+.q-rfoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}.q-rfoot>.q-neg{margin-right:auto}
+.q-act{height:30px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:500;background:var(--fill2);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.q-act:hover{filter:brightness(1.15)}.q-act kbd{font:11px -apple-system,system-ui;opacity:.55}
+.q-act.q-main{background:var(--accent);color:#fff}.q-act.q-neg{background:none;color:var(--red)}.q-act.q-neg:hover{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.q-act:disabled{opacity:.4}
+.q-req.q-mini{flex-direction:row;align-items:center;gap:10px;height:44px;padding:0 10px 0 12px;border-radius:99px;font-size:13px;flex:none}
+.q-mini .q-excl{width:22px;height:22px;border-radius:7px;font-size:11px}.q-mini b{font-weight:600;white-space:nowrap}
+.q-mini code{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px ui-monospace,monospace;color:var(--dim)}
+.q-mini .q-grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+#pdock .q-req{max-height:420px;border-radius:18px}
+#pdock .q-rfoot .q-act{height:44px}#pdock .q-rfoot.q-stack{flex-direction:column-reverse;align-items:stretch}#pdock .q-rfoot.q-stack>.q-neg{margin:0}
+#pdock .q-opt{min-height:44px}
+.q-fresh [data-part=context]{display:none}.q-fresh{justify-content:center}.q-fresh .q-feed{flex:0 0 auto;gap:8px}.q-fresh .q-feed>:first-child{margin-top:0}.q-fresh .q-field{min-height:66px}
+.q-title{text-align:center;font-size:22px;font-weight:600;line-height:28px}.q-sub{text-align:center;color:var(--dim);font-size:13px;margin-bottom:14px}
+.q-sentence{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--dim);font-size:13px}.q-sentence b{font-weight:500;color:var(--ink);background:var(--fill);border:1px solid var(--line);border-radius:8px;padding:2px 10px}
+/* docs */
+.q-doc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;background:#ffffff05}
+.q-doc h3{margin:0;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.q-tag{font-size:10.5px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--fill2)}
+.q-doc dl{display:grid;grid-template-columns:100px 1fr;gap:5px 12px;margin:10px 0 0;line-height:1.45}
+.q-doc dt{color:var(--dim)}.q-doc dd{margin:0}
+.q-lit{outline:2px dashed var(--orange);outline-offset:3px}
+table{border-collapse:collapse;width:100%;line-height:1.45}td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+@media(max-width:720px){.q-pane,.q-feed{padding-left:30px;padding-right:12px}.q-doc dl{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<body>
+<main>
+<h1>The message box and its components</h1>
+<p class="q-dim"><b>Today</b> copies the Mac app’s sizes, spacing and behaviour. <b>Proposed</b> is the same state with the changes of the table below. Glass and fonts are approximate. Mac only.</p>
+
+<div class="q-bar" id="modes"><button class="q-tab" data-mode="today">Today</button><button class="q-tab" data-mode="new">Proposed</button><span class="q-sep"></span><button class="q-tab" data-plat="mac">Mac</button><button class="q-tab" data-plat="ios">iPhone</button><span class="q-sep"></span><button class="q-tab" data-mode="light">Light</button><span class="q-read" id="read"></span></div>
+<div class="q-bar" id="settings"><span class="q-dim">Setting “While the agent works”:</span><button class="q-tab" data-set="queue">Queue it</button><button class="q-tab" data-set="interrupt">Interrupt</button></div>
+<div class="q-bar" id="scenes"></div>
+
+<div class="q-win q-new" id="win">
+  <div class="q-feed" id="feed"></div>
+  <div class="q-pane">
+    <div class="q-wrap" id="wrap">
+      <div id="ask"></div>
+      <div class="q-dock" id="dock" data-part="dock"></div>
+      <div class="q-box" id="box" data-part="surface">
+        <div id="rail" data-part="rail"></div>
+        <div class="q-list" id="list" data-part="list" hidden></div>
+        <div class="q-divider" id="divider" hidden></div>
+        <div id="quote" data-part="quote" hidden></div>
+        <div class="q-files" id="files" data-part="files" hidden></div>
+        <div class="q-field" id="field" data-part="field" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message" spellcheck="false"></div>
+        <div class="q-row">
+          <button class="q-btn q-attach" data-part="attach" id="attach" aria-label="Attach a file"></button>
+          <button class="q-chip" data-part="chip" id="chip"></button>
+          <span class="q-grow"></span>
+          <button class="q-btn" data-part="drafts" id="drafts" aria-label="Save as draft (⌘S)"></button>
+          <button class="q-btn" data-part="context" aria-label="Context and limits" title="Context 38% · 5 h limit 12%"><span class="q-ring"></span><span class="q-ring2" style="position:absolute"></span></button>
+          <button class="q-btn" data-part="mic" id="mic" aria-label="Dictate"></button>
+          <button class="q-btn q-send" data-part="send" id="send" aria-label="Send"></button>
+        </div>
+        <div class="q-veil" id="veil" hidden><b>Drop to attach</b><span class="q-dim">The agent reads them by their path</span></div>
+      </div>
+      <div id="under"></div>
+    </div>
+  </div>
+</div>
+<div class="q-phone" id="phone" hidden>
+  <div class="q-pfeed" id="pfeed"></div>
+  <div class="q-pstack">
+    <div class="q-pdock" id="pdock"></div>
+    <div id="pcard"></div>
+    <div class="q-pbox" id="pbox">
+      <div class="q-pquote" id="pquote" hidden></div>
+      <div class="q-ptray" id="ptray" hidden></div>
+      <button class="q-hit q-pplus" id="pplus" aria-label="Attach"></button>
+      <div class="q-prich" id="prich" hidden></div>
+      <textarea id="ptext" rows="1" placeholder="Message" aria-label="Message"></textarea>
+      <button class="q-pagent" id="pagent" aria-label="Agent, model and access"></button>
+      <button class="q-hit q-psend" id="psend" aria-label="Send"></button>
+    </div>
+  </div>
+</div>
+<p class="q-dim">Enter sends · ⇧Enter new line · ↑ ↓ walk what you sent · / and @ (⇥ next tab) · <b>Esc cancels</b> · ⌘S draft · paste over 2,000 characters · drop a file · select text in the answer to reply.</p>
+
+<h2>What changes</h2>
+<table id="changes"></table>
+
+<h2>Components</h2>
+<p class="q-dim">One card each, with what a port needs. “Show” sets the demo to that state and outlines the piece.</p>
+<div id="docs"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const field = $('field'), box = $('box'), feed = $('feed'), win = $('win');
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* Tabler icons, the app's default set, and Claude's mark */
+const PATHS = {
+  inbox:'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h3l3 3h4l3-3h3',
+  mic:'M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M8 21h8M12 17v4',
+  up:'M12 5v14M18 11l-6-6M6 11l6-6',
+  down:'M6 9l6 6 6-6',
+  x:'M18 6L6 18M6 6l12 12',
+  plus:'M12 5v14M5 12h14',
+  text:'M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 9h1M9 13h6M9 17h6',
+  photo:'M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 16l5-5c.9-.9 2.1-.9 3 0l5 5M14 14l1-1c.9-.9 2.1-.9 3 0l3 3',
+  check:'M5 12l5 5L20 7',
+  copy:'M8 8h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2zM16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
+  bolt:'M13 3v7h6l-8 11v-7H5z',
+  clock:'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M12 7v5l3 3',
+  command:'M7 9a2 2 0 1 1 2-2v10a2 2 0 1 1-2-2h10a2 2 0 1 1-2 2V7a2 2 0 1 1 2 2H7',
+  sparkles:'M16 18a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zM9 18a6 6 0 0 1 6-6 6 6 0 0 1-6-6 6 6 0 0 1-6 6 6 6 0 0 1 6 6z',
+  message:'M8 9h8M8 13h6M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z',
+};
+const icon = (name, size = 16, stroke = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`;
+const claude = size => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></svg>`;
+
+let proposed = true, current = 'Empty', files = [], quote = null, busy = false, queued = null, notice = null, drafts = [], walk = null, marked = 0, closed = null;
+const sent = [];
+let whileWorking = 'queue', tab = 0, plat = 'mac', turn = null, ptab = 0, sentAt = 0;
+
+/* pieces, shared by the box and the sent message */
+const pill = (kind, label) => `<span class="q-pill ${kind}" contenteditable="false">${esc(label)}</span>`;
+const paste = t => `<span class="q-paste" contenteditable="false" tabindex="0" role="button"><span class="q-tile">${icon('text', 15, 2.4)}</span><span class="q-grow"><b>Pasted text</b><small>${t.length.toLocaleString('en')} characters · ${t.split('\n').length} lines · ~${Math.ceil(t.length / 4)} tokens</small></span><span class="q-verb">Expand</span><span class="q-x" data-take>${icon('x', 9, 2.6)}</span><pre>${esc(t)}</pre></span>`;
+const code = (lang, body) => `<span class="q-code" contenteditable="false"><header><span>${lang}</span><span class="q-x" data-take>${icon('x', 9, 2.6)}</span></header><code>${esc(body)}</code></span>`;
+const chipFile = (f, i, removable) => `<span class="q-file ${f.bad ? 'q-bad' : ''}"><span class="q-tile">${icon(f.icon || 'text', 15, 2.4)}</span><span><b>${esc(f.name)}</b><small>${f.bad || f.detail}</small></span>${removable ? `<button class="q-x" data-file="${i}" aria-label="Take ${esc(f.name)} out">${icon('x', 9, 2.6)}</button>` : ''}</span>`;
+const quoteLine = () => `<div class="q-quote"><i></i><span>${esc(quote.replace(/\n/g, ' '))}</span><button class="q-x" id="unquote" aria-label="Discard the reply">${icon('x', 9, 2.6)}</button></div>`;
+
+const text = () => field.innerText.replace(/\u00a0/g, ' ');
+const empty = () => !text().trim() && !field.querySelector('.q-paste,.q-code,.q-pill') && !files.length;
+function caretEnd(end = true) {
+  field.focus({preventScroll: true});
+  const r = document.createRange(); r.selectNodeContents(field); r.collapse(!end);
+  getSelection().removeAllRanges(); getSelection().addRange(r);
+}
+function set(html, end = true) { field.innerHTML = html; caretEnd(end); draw(); }
+
+/* SuggestionList */
+const COMMANDS = [
+  ['skill','code-review','Review a change adversarially'],
+  ['skill','tdd','Write the test first'],
+  ['skill','diagnose','Find the cause of a hard bug'],
+  ['command','clear','Start the context over'],
+  ['command','compact','Summarize the conversation']];
+const REFS = [['file','src/sessions/queue.ts','Changed 4 min ago'],['file','docs/glossary.md','Docs'],['agent','codex','Codex'],['agent','claude-work','Claude'],['session','Fix the queue','Working · carrier · 4f2a · 3 min ago'],['session','Release 0.39','carrier · 9c1b · 1 h ago']];
+const TABS = {'/': ['All','Skills','Commands'], '@': ['All','Files','Agents','Sessions']};
+const KIND = {Skills:'skill', Commands:'command', Files:'file', Agents:'agent', Sessions:'session'};
+const GROUP = {skill:'Skills', command:'Commands', file:'Files', agent:'Delegate to', session:'Other sessions'};
+const lastWord = () => walk ? null : (text().replace(/\n$/, '').match(/(^|\s)([\/@][\w-]*)$/) || [])[2] || null;
+const openWord = () => { const w = lastWord(); return w === closed ? null : w; };
+function find(w) {
+  const q = w.slice(1).toLowerCase();
+  let out = w[0] === '/'
+    ? COMMANDS.filter(c => c[1].includes(q)).map(([kind, name, desc]) => ({group: GROUP[kind], kind, label: '/' + name, desc, icon: kind === 'skill' ? 'sparkles' : 'command', color: kind === 'skill' ? 'var(--purple)' : 'var(--teal)', mono: 'mono'}))
+    : REFS.filter(r => (proposed || r[0] !== 'file') && r[1].toLowerCase().includes(q)).map(([kind, name, desc]) => ({group: GROUP[kind], kind, label: kind === 'agent' ? '@' + name : name, pill: '@' + name.split('/').pop(), desc, icon: kind === 'agent' ? null : kind === 'file' ? 'text' : 'message', color: 'var(--accent)', mono: kind === 'file' ? 'mono' : ''}));
+  /* proposed: what was used last goes first */
+  if (proposed && !q) {
+    const recent = w[0] === '/' ? ['/code-review'] : ['src/sessions/queue.ts'];
+    out = out.filter(x => recent.includes(x.label)).map(x => ({...x, group: 'Recent'})).concat(out.filter(x => !recent.includes(x.label)));
+  }
+  return out;
+}
+function rows() {
+  const w = openWord();
+  if (!w) return [];
+  const all = find(w);
+  if (!proposed || !tab) return all;
+  const kind = KIND[TABS[w[0]][tab]];
+  return all.filter(x => x.kind === kind);
+}
+const marks = (label, w) => {
+  const at = proposed && w.length > 1 ? label.toLowerCase().indexOf(w.slice(1).toLowerCase()) : -1;
+  return at < 0 ? esc(label) : esc(label.slice(0, at)) + '<mark>' + esc(label.slice(at, at + w.length - 1)) + '</mark>' + esc(label.slice(at + w.length - 1));
+};
+function take(row) {
+  const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+  let node, last;
+  while ((node = walker.nextNode())) if (node.textContent.trim() && !node.parentElement.closest('[contenteditable=false]')) last = node;
+  const at = last.textContent.search(/[\/@][\w-]*\s*$/);
+  const r = document.createRange(); r.setStart(last, at); r.setEnd(last, last.textContent.length); r.deleteContents();
+  const t = document.createElement('template'); t.innerHTML = pill(row.kind, row.pill || row.label) + '&nbsp;';
+  r.insertNode(t.content);
+  marked = 0; caretEnd(); draw();
+}
+function drawList() {
+  const list = $('list'), r = rows(), w = openWord();
+  marked = Math.max(0, Math.min(marked, r.length - 1));
+  if (!w) tab = 0;
+  /* today: in the box, over a divider. proposed: floating over the box */
+  if (proposed) { if (list.parentElement !== $('wrap')) $('wrap').prepend(list); }
+  else if (list.parentElement !== box) box.insertBefore(list, $('divider'));
+  list.className = 'q-list';
+  list.hidden = !(r.length || (proposed && w));
+  $('divider').hidden = proposed || !r.length;
+  if (list.hidden) return;
+  const av = x => `<span class="q-av" style="color:${x.color}">${x.icon ? icon(x.icon, 13) : claude(proposed ? 13 : 16)}</span>`;
+  const items = r.map((x, i) => {
+    const count = r.filter(y => y.group === x.group).length;
+    const head = i && r[i-1].group === x.group ? '' : proposed || w[0] === '@' ? `<div class="q-head">${x.group}</div>`
+      : `<div class="q-head"><span><span style="color:${x.color}">${icon(x.icon, 11)}</span>${x.group}<small>${count}</small></span></div>`;
+    return head + `<button class="q-item ${i === marked ? 'q-marked' : ''}" data-row="${i}">${av(x)}<span class="q-t"><b class="${x.mono}">${marks(x.label, w)}</b><small>${esc(x.desc)}</small></span></button>`;
+  }).join('');
+  list.innerHTML = !proposed ? items
+    : `<div class="q-tabs">${TABS[w[0]].map((t, i) => `<button class="${i === tab ? 'q-on' : ''}" data-ptab="${i}">${t}</button>`).join('')}</div>`
+      + (r.length ? items : `<div class="q-none">No ${w[0] === '@' ? 'file, agent or session' : 'command'} matches</div>`)
+      + '<div class="q-hint">⇥ next tab · ↑↓ move · ↵ take · esc close</div>';
+  list.querySelector('.q-marked')?.scrollIntoView({block: 'nearest'});
+}
+
+/* ComposerDock: queued message and notices */
+function cards() {
+  let out = '';
+  if (notice === 'closed') out += proposed
+    ? `<div class="q-bar1">${icon('clock', 14)}<span class="q-words"><b style="display:inline">Session closed.</b> <span style="display:inline">A message wakes it.</span></span></div>`
+    : `<div class="q-alert"><span class="q-mark">${icon('clock', 15)}</span><span class="q-words"><b>This session is closed</b><span>A message wakes it and goes to the agent.</span></span></div>`;
+  if (queued) out += proposed
+    ? `<div class="q-bar1" data-part="queued">${icon('clock', 14)}<span class="q-dim">Queued</span><button class="q-words" data-q="edit">${esc(queued.plain)}</button><span class="q-dim">↑ edit</span><button class="q-small" data-q="now">Send now</button><button class="q-ib" data-q="drop" aria-label="Cancel the queued message">${icon('x', 14)}</button></div>`
+    : `<div class="q-alert" data-part="queued"><span class="q-mark">${icon('clock', 15)}</span><button class="q-words" data-q="edit"><b>Sends when the agent finishes</b><span>${esc(queued.plain.slice(0, 120))}</span></button><button class="q-small" data-q="now">Send now</button><button class="q-ib" data-q="drop" aria-label="Cancel the queued message">${icon('x', 14)}</button></div>`;
+  return out;
+}
+const failure = () => notice !== 'failure' ? '' : proposed
+  ? `<div class="q-bar1"><span style="color:var(--red)">${icon('mic', 14)}</span><span class="q-words"><b style="display:inline">Dictation failed.</b> <span class="q-dim">The microphone stopped answering.</span></span><button class="q-ib" data-q="dismiss" aria-label="Dismiss">${icon('x', 14)}</button></div>`
+  : `<div class="q-alert"><span class="q-mark q-err">${icon('mic', 15)}</span><span class="q-words"><b>Dictation failed</b><span>The microphone stopped answering.</span></span></div>`;
+
+/* redraws a button only when what it says changes, and grows or shrinks it from the width it had */
+function morph(el, key, fill) {
+  if (el.dataset.is === key) return;
+  const from = el.offsetWidth;
+  el.dataset.is = key; fill();
+  const to = el.offsetWidth;
+  if (!from || !to || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (from !== to) el.animate([{width: from + 'px'}, {width: to + 'px'}], {duration: 430, easing: 'cubic-bezier(.34,1.45,.64,1)'});
+  for (const child of el.children) child.animate([{opacity: 0, transform: 'scale(.6)', filter: 'blur(4px)'}, {opacity: 1, transform: 'none', filter: 'none'}], {duration: 260, easing: 'ease-out'});
+}
+
+/* ApprovalCard and QuestionCard: CarrierUI/Approvals */
+let card = null, qstep = 0, qpick = [], own = '';
+const PLAN = ['1. Add a queue table next to the session row.', '2. Write the message there before the turn is asked to stop.', '3. Read it back when the service starts.', '4. Deliver in order, one at a time.', '5. Test: restart with two messages held.'].concat(Array.from({length: 12}, (_, i) => `${i + 6}. Follow-up step ${i + 1}.`)).join('\n');
+const APPROVALS = {
+  approval: {title: 'Allow Bash?', lang: 'bash', arg: 'pnpm test:integration --run sessions', done: 'Bash · pnpm test:integration --run sessions'},
+  plan: {title: 'Approve this plan?', lang: 'markdown', arg: PLAN, done: 'Plan'},
+};
+const CHOICES = [['Allow once', true], ['Always allow in this session', true], ['Deny', false]];
+const QUESTIONS = [
+  {header: 'Storage', q: 'Where should the queue live?', options: [['SQLite', 'Next to the session row. It survives a restart.'], ['A JSON file', 'No migration, one more file to keep in step.']]},
+  {header: 'Tests', q: 'What should the test cover?', options: [['The restart', 'One message held across it.'], ['Restart and order', 'Two messages, delivered in order.']]},
+];
+function approvalHtml(ios) {
+  const a = APPROVALS[card];
+  return `<div class="q-ask" data-part="approval"><div class="q-ahead"><span class="q-excl">!</span><b>${a.title}</b><small>${card === 'approval' ? '1 more waiting' : 'Waiting for you'}</small></div>`
+    + (ios ? `<div class="q-parg"><pre>${esc(a.arg)}</pre><span>${icon('copy', 14)}</span></div>`
+      : `<div class="q-code"><header><span>${a.lang}</span><span>${icon('copy', 12)}</span></header><code>${esc(a.arg)}</code></div>`)
+    + `<div class="q-choices">${CHOICES.map(([label, allow], i) => `<button class="q-choice ${allow ? '' : 'q-no'}" data-choice="${i}"><i>${ios ? icon(allow ? 'check' : 'x', 10, 3) : i + 1}</i><span>${label}</span>${ios ? '' : `<kbd>⌥${i + 1}</kbd>`}</button>`).join('')}</div></div>`;
+}
+function questionHtml() {
+  const q = QUESTIONS[qstep], last = qstep === QUESTIONS.length - 1, picked = qpick[qstep], other = picked === q.options.length;
+  return `<div class="q-qcard" data-part="question"><div class="q-qhead"><span class="q-mark">?</span><span class="q-words"><b>${q.q}<em>${q.header}</em></b><span>Choose one</span></span>`
+    + `<span class="q-dots">${QUESTIONS.map((_, i) => `<i class="${i === qstep ? 'q-on' : ''}"></i>`).join('')}</span><button class="q-ghostb" data-qnav="skip">Skip</button></div>`
+    + (qstep ? `<div class="q-earlier">${QUESTIONS[0].header} · ${esc(answerOf(0))}</div>` : '')
+    + `<div class="q-opts">${q.options.concat([['Other…', '']]).map(([label, detail], i) => `<button class="q-opt ${picked === i ? 'q-on' : ''}" data-opt="${i}"><i>${picked === i ? icon('check', 9, 4) : i + 1}</i><span><b>${label}</b>${detail ? `<small>${detail}</small>` : ''}</span></button>`).join('')}</div>`
+    + (other ? `<input class="q-own" placeholder="Your answer" aria-label="Your own answer" value="${esc(own)}">` : '')
+    /* one pick moves on by itself, except the last question's: sending waits for Send */
+    + (qstep || last || other ? `<div class="q-qfoot">${qstep ? '<button class="q-ghostb" data-qnav="back">Back</button>' : ''}${last || other ? `<button class="q-ghostb q-acc" data-qnav="next" ${answerOf(qstep) ? '' : 'disabled'}>${last ? 'Send' : 'Next'}</button>` : ''}</div>` : '')
+    + '</div>';
+}
+const answerOf = i => qpick[i] === undefined ? '' : qpick[i] === QUESTIONS[i].options.length ? own.trim() : QUESTIONS[i].options[qpick[i]][0];
+/* proposed: one card for the three, floating; minimized it offers no answer, so nothing is allowed without its text in view */
+let mini = false;
+function requestHtml(ios) {
+  const asks = card === 'question', a = APPROVALS[card], q = asks ? QUESTIONS[qstep] : null;
+  const title = asks ? q.q : a.title, mark = `<span class="q-excl">${asks ? '?' : '!'}</span>`;
+  const count = asks ? `${qstep + 1} of ${QUESTIONS.length}` : card === 'approval' ? '1 more waiting' : '';
+  if (mini) return `<button class="q-req q-mini" data-mini="0" data-part="approval" aria-label="Show: ${title}">${mark}<b>${asks ? q.header : title}</b>`
+    + (asks ? `<span class="q-grow">${q.q}</span>` : ios ? '<span class="q-grow"></span>' : `<code>${esc(a.arg.split('\n')[0])}</code>`)
+    + `<small class="q-dim">${count}</small>${icon('up', 14)}</button>`;
+  const key = k => ios ? '' : `<kbd>${k}</kbd>`;
+  const head = `<div class="q-rhead">${mark}<span class="q-rtitle"><b>${title}</b>${asks ? `<small>${q.header} · Choose one · 1 more waiting</small>` : ''}</span><small>${count}</small><button class="q-min" data-mini="1" aria-label="Minimize">${icon('down', 14)}</button></div>`;
+  let body, foot;
+  if (asks) {
+    const last = qstep === QUESTIONS.length - 1, picked = qpick[qstep], other = picked === q.options.length;
+    body = `<div class="q-opts">${q.options.concat([['Other…', '']]).map(([label, detail], i) => `<button class="q-opt ${picked === i ? 'q-on' : ''}" data-opt="${i}"><i>${picked === i ? icon('check', 9, 4) : i + 1}</i><span><b>${label}</b>${detail ? `<small>${detail}</small>` : ''}</span></button>`).join('')}</div>`
+      + (other ? `<input class="q-own" placeholder="Your answer" aria-label="Your own answer" value="${esc(own)}">` : '');
+    foot = `<div class="q-rfoot"><button class="q-act q-neg" data-qnav="skip">Skip ${key('⌥⎋')}</button>${qstep ? '<button class="q-act" data-qnav="back">Back</button>' : ''}`
+      + (last || other ? `<button class="q-act q-main" data-qnav="next" ${answerOf(qstep) ? '' : 'disabled'}>${last ? 'Send' : 'Next'} ${key('⌘↩')}</button>` : '') + '</div>';
+  } else {
+    body = ios ? `<div class="q-parg"><pre>${esc(a.arg)}</pre><span>${icon('copy', 14)}</span></div>`
+      : `<div class="q-code"><header><span>${a.lang}</span><span>${icon('copy', 12)}</span></header><code>${esc(a.arg)}</code></div>`;
+    /* drawn right to left: the first choice, the main one, sits at the far right (on top on the iPhone) */
+    foot = `<div class="q-rfoot ${ios ? 'q-stack' : ''}">` + [2, 1, 0].map(i => `<button class="q-act ${!CHOICES[i][1] ? 'q-neg' : i ? '' : 'q-main'}" data-choice="${i}">${CHOICES[i][0]} ${key('⌥' + (i + 1))}</button>`).join('') + '</div>';
+  }
+  return `<div class="q-req" data-part="approval">${head}<div class="q-rbody">${body}</div>${foot}</div>`;
+}
+const cardHtml = ios => !card ? '' : proposed ? requestHtml(ios) : card === 'question' ? questionHtml() : approvalHtml(ios);
+const redraw = () => plat === 'ios' ? phoneDraw() : draw();
+function decided(text, allow) {
+  card = null;
+  const line = `<div class="q-decided"><span style="color:${allow ? '#30d158' : 'var(--red)'}">${icon(allow ? 'check' : 'x', 12, 3)}</span>${esc(text)}</div>`;
+  const into = plat === 'ios' ? $('pfeed') : feed;
+  into.insertAdjacentHTML('beforeend', line);
+  redraw(); into.scrollTop = into.scrollHeight;
+  if (plat === 'mac') caretEnd();
+}
+const choose = i => mini ? (mini = false, redraw()) : CHOICES[i] && decided(`${CHOICES[i][0]}: ${APPROVALS[card].done}`, CHOICES[i][1]);
+function pick(i) {
+  qpick[qstep] = i;
+  if (i < QUESTIONS[qstep].options.length && qstep < QUESTIONS.length - 1) qstep++;
+  redraw();
+}
+function nav(way) {
+  if (way === 'skip') return decided('Questions skipped', false);
+  if (way === 'back') qstep--;
+  else if (!answerOf(qstep)) return;
+  else if (qstep < QUESTIONS.length - 1) qstep++;
+  else return decided(QUESTIONS.map((q, i) => `${q.header}: ${answerOf(i)}`).join(' · '), true);
+  redraw();
+}
+document.addEventListener('input', e => {
+  if (!e.target.matches('.q-own')) return;
+  own = e.target.value;
+  const b = e.target.parentElement.querySelector('[data-qnav=next]'); if (b) b.disabled = !own.trim();
+});
+document.addEventListener('keydown', e => {
+  if (!card || !e.altKey || !/^Digit[1-9]$/.test(e.code)) return;
+  e.preventDefault();
+  const i = +e.code.slice(5) - 1;
+  if (mini) { mini = false; redraw(); }
+  else if (card !== 'question') choose(i); else if (i <= QUESTIONS[qstep].options.length) pick(i);
+});
+
+/* HistoryRail */
+let wordTimer;
+function step(dir) {
+  if (!walk) {
+    if (dir > 0 || !sent.length) return false;
+    const typed = text().trim().toLowerCase();
+    const list = [...sent].reverse().filter(m => !typed || m.plain.toLowerCase().startsWith(typed));
+    if (!list.length) return note('No message starts like that'), true;
+    walk = {list, at: -1, draft: field.innerHTML, files};
+  }
+  const next = walk.at - dir;
+  if (next >= walk.list.length) return note('Oldest message'), true;
+  if (next < 0) return leave(), true;
+  walk.at = next;
+  const m = walk.list[next];
+  files = m.files.map(f => ({...f}));
+  set(m.html, dir > 0);
+  return true;
+}
+function leave() { const w = walk; walk = null; files = w.files; set(w.draft); }
+function note(words) {
+  const n = document.createElement('div'); n.className = 'q-note'; n.textContent = words; n.setAttribute('role', 'status');
+  box.append(n); setTimeout(() => n.remove(), 1600);
+}
+function drawRail() {
+  const rail = $('rail');
+  rail.hidden = !walk;
+  if (!walk) return;
+  const n = walk.list.length, at = n - 1 - walk.at;
+  rail.className = 'q-rail';
+  rail.innerHTML = walk.list.map((_, i) => `<i class="${i === at ? 'q-at' : ''}" style="width:${7 + 11 * Math.exp(-((i - at) ** 2) / 5)}px"></i>`).join('')
+    + `<b style="top:${38 + (at - (n - 1) / 2) * 8}px">${walk.at ? walk.at + ' back' : 'latest'}</b>`;
+  clearTimeout(wordTimer); wordTimer = setTimeout(() => { const b = rail.querySelector('b'); if (b) b.style.opacity = 0; }, 1500);
+}
+
+function draw() {
+  if (field.innerHTML === '<br>') field.innerHTML = '';
+  field.dataset.ph = quote ? 'Write your reply…' : proposed ? 'Message the agent · / for commands, @ to delegate' : 'Message the agent';
+  $('quote').hidden = !quote; $('quote').innerHTML = quote ? quoteLine() : '';
+  $('files').hidden = !files.length; $('files').innerHTML = files.map((f, i) => chipFile(f, i, true)).join('');
+  $('ask').innerHTML = proposed ? '' : cardHtml(false); $('ask').hidden = proposed || !card;
+  drawList();
+  $('dock').innerHTML = cards() + (proposed ? failure() + cardHtml(false) : ''); $('under').innerHTML = proposed ? '' : failure();
+  $('dock').hidden = !$('dock').innerHTML;
+  const ready = !empty() && !files.some(f => f.uploading);
+  /* today: Stop while the agent works. proposed: Stop until something is written, then what the setting says */
+  const stop = busy && (!proposed || empty()), how = busy && proposed && !stop ? (card ? 'queue' : whileWorking) : null, send = $('send');
+  const name = stop ? 'Stop' : how === 'queue' ? 'Queue' : how === 'interrupt' ? 'Interrupt' : 'Send';
+  const square = '<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2.5" fill="currentColor"/></svg>';
+  send.title = how === 'queue' ? 'Send when the agent finishes (↩)' : how === 'interrupt' ? 'Stop the agent and send (↩)' : name;
+  send.setAttribute('aria-label', name);
+  send.disabled = !(stop || ready);
+  send.classList.toggle('q-on', stop || ready);
+  morph(send, name, () => {
+    send.classList.toggle('q-int', how === 'interrupt'); send.classList.toggle('q-word', !!how);
+    send.innerHTML = stop ? square : how ? `<span>${name}</span><span class="q-dot">${icon('up', 14, 2.8)}</span>` : icon('up', 14, 2.8);
+  });
+  $('attach').hidden = !proposed;
+  $('drafts').innerHTML = icon('inbox') + (drafts.length ? `<span class="q-count">${drafts.length}</span>` : '');
+  drawRail();
+  /* the list hangs from the box, over a waiting card */
+  $('list').style.bottom = proposed ? $('wrap').offsetHeight - box.offsetTop + 8 + 'px' : '';
+  /* the feed keeps its last line above what floats */
+  feed.style.paddingBottom = proposed && !$('dock').hidden ? $('dock').offsetHeight + 16 + 'px' : '';
+  if (document.activeElement === field && !card) feed.scrollTop = feed.scrollHeight;
+  if (plat === 'mac') $('read').textContent = `box ${box.offsetHeight} pt`;
+}
+
+function message() { return {html: field.innerHTML, plain: text().trim(), files: files.map(f => ({...f})), quote}; }
+function mine(m) {
+  const el = document.createElement('div'); el.className = 'q-mine';
+  const body = document.createElement('div'); body.innerHTML = m.html;
+  body.querySelectorAll('[data-take]').forEach(x => x.remove());
+  el.innerHTML = (m.quote ? `<button class="q-quote q-inset"><i></i><span>${esc(m.quote)}</span></button>` : '')
+    + (m.files.length ? `<div class="q-files">${m.files.map((f, i) => chipFile(f, i)).join('')}</div>` : '')
+    + (body.innerHTML ? `<div class="q-bubble">${body.innerHTML}</div>` : '')
+    + '<span class="q-foot">Copy · Reply · 12:49</span>';
+  feed.append(el); feed.scrollTop = feed.scrollHeight;
+}
+function send() {
+  if (empty() || files.some(f => f.uploading)) return;
+  const m = message();
+  const held = walk ? walk.files : [];
+  walk = null;
+  sent.push(m);
+  sentAt = performance.now();
+  if (busy && (whileWorking === 'queue' || proposed && card)) queued = m; else { mine(m); work(m); }
+  files = held; quote = null; set('');
+}
+/* a pretend turn: the agent answers after 8 s unless it is stopped */
+function work(m) {
+  clearTimeout(turn?.timer);
+  busy = true;
+  turn = {m, timer: setTimeout(() => { feed.insertAdjacentHTML('beforeend', '<div class="q-answer">Done.</div>'); stopTurn(); }, 8000)};
+}
+/* as the app: what was typed stays, under the message taken back */
+function editQueued() {
+  const q = queued, typed = empty() ? '' : '<br>' + field.innerHTML;
+  queued = null; files = q.files.concat(files); quote = q.quote || quote; set(q.html + typed);
+}
+function stopTurn() {
+  clearTimeout(turn?.timer); turn = null; busy = false;
+  if (queued) { const q = queued; queued = null; mine(q); work(q); }
+  draw();
+}
+/* Esc takes one step back each time: list, dictation, history, the queued message, the turn */
+function escape() {
+  if (openWord()) { closed = lastWord(); draw(); }
+  else if (box.classList.contains('q-dictating')) box.classList.remove('q-dictating');
+  else if (walk) leave();
+  else if (!proposed) return;
+  else if (queued) editQueued();
+  /* a waiting card is being read: Esc leaves the turn alone, ⌥⎋ skips the questions */
+  else if (card) { mini = true; draw(); }
+  else if (busy) {
+    const back = turn?.m;
+    clearTimeout(turn?.timer); turn = null; busy = false;
+    feed.insertAdjacentHTML('beforeend', '<div class="q-stopped">Stopped</div>');
+    if (back && empty()) { files = back.files.map(f => ({...f})); quote = back.quote; set(back.html); } else draw();
+    feed.scrollTop = feed.scrollHeight;
+  }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); dropPill(); if (e.altKey && card === 'question') nav('skip'); else if (plat === 'mac') escape(); } });
+
+field.addEventListener('input', () => { if (walk) { const held = walk.files; walk = null; files = [...files, ...held]; } marked = 0; draw(); });
+field.addEventListener('keydown', e => {
+  if (card === 'question' && e.key === 'Enter' && e.metaKey) { e.preventDefault(); return nav('next'); }
+  const r = rows();
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); r.length ? take(r[marked]) : send(); }
+  else if (proposed && openWord() && e.key === 'Tab') { e.preventDefault(); const n = TABS[openWord()[0]].length; tab = (tab + (e.shiftKey ? n - 1 : 1)) % n; marked = 0; draw(); }
+  else if (r.length && (e.key === 'Tab' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+    if (e.key === 'Tab') take(r[marked]); else { marked += e.key === 'ArrowUp' ? -1 : 1; draw(); }
+  } else if (proposed && e.key === 'ArrowUp' && queued && empty()) { e.preventDefault(); editQueued(); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    const sel = getSelection().getRangeAt(0).getBoundingClientRect(), f = field.getBoundingClientRect();
+    const onEdge = walk || !sel.height || (e.key === 'ArrowUp' ? sel.top - f.top < 22 : f.bottom - sel.bottom < 22);
+    if (onEdge && step(e.key === 'ArrowUp' ? -1 : 1)) e.preventDefault();
+  }
+  else if (e.key === 's' && e.metaKey) { e.preventDefault(); draft(); }
+});
+field.addEventListener('paste', e => {
+  e.preventDefault();
+  const t = e.clipboardData.getData('text/plain');
+  document.execCommand(t.length > 2000 ? 'insertHTML' : 'insertText', false, t.length > 2000 ? paste(t) : t);
+});
+function draft() {
+  if (!empty()) { drafts.push(message()); files = []; quote = null; set(''); }
+  else if (drafts.length) { const d = drafts.pop(); files = d.files; set(d.html); }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-take],.q-paste');
+  if (!t) return;
+  if (t.dataset.choice) choose(+t.dataset.choice);
+  else if (t.dataset.mini) { mini = t.dataset.mini === '1'; redraw(); }
+  else if (t.dataset.opt) pick(+t.dataset.opt);
+  else if (t.dataset.qnav) nav(t.dataset.qnav);
+  else if (t.matches('[data-take]')) { t.closest('.q-paste,.q-code').remove(); draw(); }
+  else if (t.matches('.q-paste')) { t.classList.toggle('q-open'); t.querySelector('.q-verb').textContent = t.classList.contains('q-open') ? 'Collapse' : 'Expand'; draw(); }
+  else if (t.dataset.file) { files.splice(+t.dataset.file, 1); draw(); }
+  else if (t.id === 'unquote') { quote = null; draw(); }
+  else if (t.dataset.row) take(rows()[+t.dataset.row]);
+  else if (t.dataset.ptab) { tab = +t.dataset.ptab; marked = 0; caretEnd(); draw(); }
+  /* a double click sends once: the Stop that takes its place does not count for a moment */
+  else if (t.id === 'send' && proposed && busy && empty() && performance.now() - sentAt < 600) return;
+  else if (t.id === 'send') (busy && (!proposed || empty())) ? stopTurn() : send();
+  else if (t.id === 'attach') { files.push({name:'notes.md', detail:'3 KB'}); draw(); }
+  else if (t.id === 'drafts') draft();
+  else if (t.id === 'mic') box.classList.toggle('q-dictating');
+  else if (t.dataset.q === 'now') { busy = false; mine(queued); queued = null; draw(); }
+  else if (t.dataset.q === 'drop') { queued = null; draw(); }
+  else if (t.dataset.q === 'dismiss') { notice = null; draw(); }
+  else if (t.dataset.q === 'edit') editQueued();
+});
+
+/* ReplyPill */
+let replyPill;
+const dropPill = () => { replyPill?.remove(); replyPill = null; };
+feed.addEventListener('mouseup', () => {
+  const sel = getSelection(), words = sel.toString().trim();
+  dropPill();
+  if (!words || !sel.anchorNode.parentElement.closest('.q-answer')) return;
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  replyPill = document.createElement('div'); replyPill.className = 'q-reply';
+  replyPill.innerHTML = '<button>↩ Reply</button><button>⧉ Copy</button><button aria-label="More ways to reply">⋯</button>';
+  replyPill.style.left = r.left + 'px'; replyPill.style.top = Math.max(4, r.top - 38) + 'px';
+  replyPill.onmousedown = e => e.preventDefault();
+  replyPill.children[0].onclick = () => { quote = words; dropPill(); caretEnd(); draw(); };
+  replyPill.children[1].onclick = () => { navigator.clipboard.writeText(words); dropPill(); };
+  document.body.append(replyPill);
+});
+document.addEventListener('mousedown', e => { if (replyPill && !replyPill.contains(e.target)) dropPill(); });
+
+/* drop */
+box.addEventListener('dragover', e => { e.preventDefault(); $('veil').hidden = false; box.classList.add('q-dropping'); });
+box.addEventListener('dragleave', e => { if (!box.contains(e.relatedTarget)) { $('veil').hidden = true; box.classList.remove('q-dropping'); } });
+box.addEventListener('drop', e => {
+  e.preventDefault(); $('veil').hidden = true; box.classList.remove('q-dropping');
+  for (const f of e.dataTransfer.files) files.push({name: f.name, detail: Math.ceil(f.size / 1024) + ' KB'});
+  draw();
+});
+
+/* scenarios */
+const LONG = Array.from({length: 60}, (_, i) => `2026-12-22T12:${String(i).padStart(2, '0')} sessions queue flushed id=${1000 + i}`).join('\n');
+const FILES = () => [{name:'screenshot.png', icon:'photo', detail:'214 KB'}, {name:'engine.log', detail:'1.2 MB'}];
+const MANY = () => FILES().concat({name:'dump.sqlite', detail:'', bad:'Too large to send'}, {name:'sessions-service.ts', detail:'18 KB'}, {name:'trace.json', detail:'640 KB'}, {name:'design.pdf', detail:'2 MB'});
+let startFeed;
+function reset() { if (win.classList.contains('q-fresh')) { win.classList.remove('q-fresh'); feed.innerHTML = startFeed; } card = null; mini = false; qstep = 0; qpick = []; own = ''; clearTimeout(turn?.timer); turn = null; ptab = 0; files = []; quote = null; busy = false; queued = null; notice = null; walk = null; closed = null; marked = 0; dropPill(); $('veil').hidden = true; box.classList.remove('q-dropping', 'q-dictating'); set(''); }
+const SCENES = {
+  Empty: () => {},
+  Typing: () => set('Persist the queue next to the session row,\nand add a test that restarts the service.'),
+  '/ commands': () => set('/'),
+  '@ delegate': () => set('Ask @'),
+  'Just sent': () => { set('Persist the queue and keep the order.'); send(); sent.pop(); },
+  'Busy, empty': () => { busy = true; draw(); },
+  'New session': () => {
+    if (plat !== 'mac') return;
+    win.classList.add('q-fresh');
+    feed.innerHTML = '<div class="q-title">What do you want to work on?</div><div class="q-sub">Pick where it works, then write.</div><div class="q-sentence">Work in <b>carrier ⌄</b> on <b>New worktree ⌄</b> carrier/<b>quiet-otter</b> from <b>main ⌄</b></div>';
+    set('/');
+  },
+  'Busy, typing': () => { busy = true; set('And also update the docs.'); },
+  Approval: () => { busy = true; card = 'approval'; draw(); },
+  Plan: () => { busy = true; card = 'plan'; draw(); },
+  Question: () => { busy = true; card = 'question'; draw(); },
+  Queued: () => { busy = true; set('And also update the docs.'); const keep = whileWorking; whileWorking = 'queue'; send(); whileWorking = keep; sent.pop(); },
+  Reply: () => { quote = 'a restart loses it. I can persist it in SQLite next to the session row'; set('Do it, but keep the order.'); },
+  Attachments: () => { files = FILES(); set('Look at these.'); },
+  'Many files': () => { files = MANY(); set('Look at these.'); },
+  'Pasted text': () => set('This is the log:<br>' + paste(LONG) + '<br>Why does it flush twice?'),
+  'Code block': () => set('Use this shape:<br>' + code('swift', 'struct Queued {\n    let text: String\n}') + 'and keep it in `ConversationModel`.'),
+  'History ↑': () => { step(-1); step(-1); },
+  'Closed session': () => { notice = 'closed'; draw(); },
+  'Dictation failed': () => { notice = 'failure'; draw(); },
+  Dictating: () => { box.classList.add('q-dictating'); set('Persist the queue <span class="q-dim" style="text-decoration:underline dotted">next to the</span>'); },
+  'Drag file': () => { $('veil').hidden = false; box.classList.add('q-dropping'); },
+};
+const EARLIER = ['I read ConversationModel and the service’s queue. A held message lives only in the app, and the turn that is running knows nothing about it.', 'Two ways to keep it across a restart. The first is a table next to the session row, which the service already opens when it starts.'];
+function scene(name) {
+  startFeed ??= feed.innerHTML; current = name; reset(); SCENES[name](); draw(); if (plat === 'ios') phoneScene();
+  if (!card) return;
+  const into = plat === 'ios' ? $('pfeed') : feed;
+  into.insertAdjacentHTML('beforeend', EARLIER.map(t => `<div class="q-answer">${t}</div>`).join(''));
+  into.scrollTop = into.scrollHeight;
+}
+$('scenes').innerHTML = Object.keys(SCENES).map(n => `<button class="q-tab" data-scene="${n}">${n}</button>`).join('');
+$('scenes').onclick = e => { const s = e.target.dataset.scene; if (s) scene(s); };
+const press = (sel, on) => document.querySelector(sel).setAttribute('aria-pressed', on);
+function paint() {
+  press('[data-mode=today]', !proposed); press('[data-mode=new]', proposed);
+  press('[data-plat=mac]', plat === 'mac'); press('[data-plat=ios]', plat === 'ios');
+  press('[data-set=queue]', whileWorking === 'queue'); press('[data-set=interrupt]', whileWorking === 'interrupt');
+  win.classList.toggle('q-new', proposed); $('phone').classList.toggle('q-new', proposed);
+  win.hidden = plat !== 'mac'; $('phone').hidden = plat !== 'ios';
+}
+function mode(value) { proposed = value; paint(); scene(current); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mode],[data-plat],[data-set]');
+  if (!b) return;
+  const {mode: m, plat: pl, set: st} = b.dataset;
+  if (m === 'light') return b.setAttribute('aria-pressed', document.body.classList.toggle('light'));
+  if (m) proposed = m === 'new';
+  if (pl) plat = pl;
+  if (st) whileWorking = st;
+  paint(); scene(current);
+});
+
+/* iPhone: ChatFooter and ChatMessageBox */
+let ph = {};
+const PHONE = {
+  Empty: {}, Typing: {text: 'Persist the queue next to the session row, and add a test that restarts the service.'},
+  '/ commands': {text: '/'}, '@ delegate': {text: 'Ask @'},
+  'Busy, empty': {busy: true}, 'Busy, typing': {busy: true, text: 'And also update the docs.'}, Queued: {busy: true, queued: 'And also update the docs.'},
+  Reply: {quote: 'a restart loses it. I can persist it in SQLite', text: 'Do it, but keep the order.'},
+  Attachments: {files: FILES(), text: 'Look at these.'}, 'Many files': {files: MANY(), text: 'Look at these.'},
+  'Pasted text': {text: 'This is the log:\n' + LONG.split('\n').slice(0, 4).join('\n'), rich: () => 'This is the log:<br>' + paste(LONG)},
+  'Closed session': {notice: true}, Approval: {busy: true, card: 'approval'}, Plan: {busy: true, card: 'plan'}, Question: {busy: true, card: 'question'}, 'Just sent': {busy: true},
+  'Code block': {text: 'Use this shape:\n```swift\nstruct Queued {\n    let text: String\n}\n```', rich: () => 'Use this shape:<br>' + code('swift', 'struct Queued {\n    let text: String\n}')},
+};
+const NOT_YET = {Reply: 'The iPhone has no Reply today.', '/ commands': 'No list on the iPhone today: / is only a character.', '@ delegate': 'No list on the iPhone today: @ is only a character.', 'Pasted text': 'Sent, it is a card today (above). While writing it is plain text.', 'Code block': 'Sent, it is a block today (above). While writing you see the backticks.'};
+function phoneScene() {
+  ph = {text: '', files: [], ...PHONE[current]};
+  if (!proposed && current === 'Reply') delete ph.quote;
+  const only = !PHONE[current] ? 'Not on the iPhone (Mac only).' : !proposed && NOT_YET[current];
+  const done = ph.rich ? `<div class="q-pbubble">${ph.rich().replace(/<span class="q-x" data-take>.*?<\/span>/s, '')}</div>` : '';
+  $('pfeed').innerHTML = '<div class="q-pbubble">Review the queue code.</div><div>The sessions service keeps the queue in memory, so a restart loses it. I can persist it in SQLite next to the session row.</div>'
+    + done + (only ? `<div class="q-dim" style="text-align:center;font-size:13px">${only}</div>` : '');
+  card = ph.card || null;
+  $('ptext').value = ph.text; phoneDraw();
+}
+function phoneDraw() {
+  const t = $('ptext'), value = t.value;
+  /* proposed: a native text view would draw the block or the card where it is */
+  const rich = proposed && !!ph.rich;
+  t.hidden = rich; $('prich').hidden = !rich; $('prich').innerHTML = rich ? ph.rich() : '';
+  const two = value.length > 17 || value.includes('\n') || ph.files.length > 0 || !!ph.quote;
+  $('pbox').classList.toggle('q-two', two);
+  t.style.height = '0'; t.style.height = t.scrollHeight + 'px';
+  $('pquote').hidden = !ph.quote; $('pquote').innerHTML = ph.quote ? `<div class="q-quote"><i></i><span>${esc(ph.quote)}</span><span class="q-x">${icon('x', 9, 2.6)}</span></div>` : '';
+  $('ptray').hidden = !ph.files.length;
+  $('ptray').innerHTML = ph.files.map(f => `<span class="q-thumb ${f.icon === 'photo' ? '' : 'q-tilew'}"><span>${icon(f.icon || 'text', 20)}${f.icon === 'photo' ? '' : `<em>${esc(f.name.slice(0, 14))}</em><span class="q-dim">${f.bad ? 'Too large' : f.detail}</span>`}</span><b>${icon('x', 10, 3)}</b></span>`).join('');
+  $('pplus').innerHTML = `<span class="q-round">${icon('plus', 17, 2.6)}</span>`;
+  $('pagent').className = 'q-pagent ' + (two ? 'q-pcap' : 'q-hit');
+  $('pagent').innerHTML = two ? `<span>${claude(14)}Sonnet 5.6 · High · Auto<span class="q-dim">${icon('down', 9, 3)}</span></span>` : `<span class="q-round">${claude(17)}</span>`;
+  const written = !!value.trim() || ph.files.length > 0, stop = ph.busy && !written, how = proposed && ph.busy && written ? (ph.card ? 'queue' : whileWorking) : null;
+  const name = stop ? 'Stop' : how === 'queue' ? 'Queue' : how ? 'Interrupt' : 'Send';
+  $('psend').setAttribute('aria-label', name);
+  $('psend').innerHTML = stop ? '<span class="q-round q-pstop"><svg width="11" height="11"><rect width="11" height="11" rx="1.5" fill="currentColor"/></svg></span>'
+    : `<span class="q-round ${written ? 'q-on' : ''}">${icon('up', 15, 3)}</span>`;
+  let dock = '';
+  if (ph.notice) dock += `<div class="q-alert"><span class="q-mark">${icon('clock', 15)}</span><span class="q-words"><b>This session is closed</b><span>A message wakes it and goes to the agent.</span></span></div>`;
+  if (ph.queued) dock += proposed
+    ? `<div class="q-pqueued" style="height:44px">${icon('clock', 15)}<span class="q-words" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ph.queued)}</span><button class="q-hit" aria-label="Edit">${icon('up', 15)}</button><button class="q-hit" aria-label="Remove">${icon('x', 14)}</button></div>`
+    : `<div class="q-pqueued"><span style="color:#0a84ff">${icon('clock', 15)}</span><span class="q-words"><span>Sends when the turn ends</span><b>${esc(ph.queued)}</b></span><button class="q-hit" aria-label="Edit">✎</button><button class="q-hit" aria-label="Remove">${icon('x', 14)}</button></div>`;
+  const w = proposed && (value.match(/(^|\s)([\/@][\w-]*)$/) || [])[2];
+  if (w) {
+    const found = find(w).filter(x => !ptab || x.kind === KIND[TABS[w[0]][ptab]]);
+    dock += `<div class="q-plist"><div class="q-ptabs">${TABS[w[0]].map((n, i) => `<button class="${i === ptab ? 'q-on' : ''}" data-phtab="${i}">${n}</button>`).join('')}</div>`
+      + found.map(x => `<button data-pick="${esc(x.pill || x.label)}"><span style="color:${x.color}">${x.icon ? icon(x.icon, 15) : claude(15)}</span><span>${marks(x.label, w)}</span><small>${esc(x.desc)}</small></button>`).join('') + '</div>';
+  } else ptab = 0;
+  $('pcard').innerHTML = proposed ? '' : cardHtml(true); $('pcard').hidden = proposed || !card;
+  if (proposed) dock += cardHtml(true);
+  $('pdock').innerHTML = dock;
+  $('pdock').hidden = !dock;
+  $('pfeed').style.paddingBottom = proposed && dock ? $('pdock').offsetHeight + 16 + 'px' : '';
+  if (plat === 'ios') $('read').textContent = `box ${$('pbox').offsetHeight} pt`;
+}
+$('ptext').addEventListener('input', phoneDraw);
+$('pdock').addEventListener('mousedown', e => {
+  const b = e.target.closest('[data-pick],[data-phtab]'); if (!b) return;
+  e.preventDefault();
+  if (b.dataset.phtab) ptab = +b.dataset.phtab;
+  else { const t = $('ptext'); t.value = t.value.replace(/[\/@][\w-]*$/, b.dataset.pick + ' '); }
+  phoneDraw();
+});
+$('chip').innerHTML = `${claude(13)}<span><b>Sonnet 5.6</b><span class="q-dim">· High · Auto</span></span><span class="q-dim">${icon('down', 9, 3)}</span>`;
+$('mic').innerHTML = icon('mic');
+$('attach').innerHTML = icon('plus');
+
+$('changes').innerHTML = '<tr><th>#</th><th>Today</th><th>Proposed</th><th>Why</th></tr>' + [
+  ['Approvals and questions push the conversation up', 'One card floating over it, which folds to a line', 'Nothing moves under your eyes'],
+  ['Two views: ApprovalCardView and QuestionCardView', 'One: head, what you read, what you do', 'One place to change, one way to answer'],
+ ['/ and @ grow the box, up to 280 pt', 'A panel floating over the box, at most 560 wide', 'The box and what you are writing stay put.'],
+ ['Rows of 50 pt, two lines', 'One line, 32 pt, under tabs by kind (⇥ moves)', 'About 7 rows in view instead of 5, and each kind on its own.'],
+ ['The list vanishes when nothing matches', 'Says so, and shows its keys', 'You know the list is still there.'],
+ ['Queued is a card of about 58 pt that pushes the conversation', 'A 36 pt bar floating over it; ↑ on an empty box edits it', 'Takes less and moves nothing.'],
+ ['Notices go over the box, failures under it (the box jumps)', 'One dock over the box for both', 'One place to look; the box never moves.'],
+ ['Attachments wrap into more rows', 'One row that scrolls sideways', 'The box grows once, by 52 pt at most.'],
+ ['While the agent works the button is only Stop, even with text written', 'Mac: one button, Stop while empty; written, it grows into Queue or Interrupt, as your setting says. iPhone: the same circle as today, no room for a word', 'On the Mac the button says what Enter does.'],
+ ['Esc only closes the list, ends dictation or history', 'It also takes the queued message back and then stops the turn; with nothing answered, your message returns to the box', 'Cancel without reaching for the mouse.'],
+ ['iPhone shows code and long pastes as plain text while writing', 'A native text view draws them, as the Mac does', 'Sent messages already show both.'],
+ ['@ lists agents and sessions', 'Files too, recents first, the typed letters highlighted', 'Files are what you name most.'],
+ ['iPhone: no / or @, no Reply', 'The same list, rows of 44 pt; the quote line in the box', 'Same words, same pieces.'],
+ ['Controls of 28, 30, 36, 36 and 32 pt', 'All 34', 'One family. The row gets 2 pt shorter, not taller.'],
+ ['No way to attach but drop or paste', 'A + button', 'It can be found, and the iPhone has one.'],
+ ['Placeholder says nothing of / and @', 'It names them', 'Costs no space.'],
+].map((r, i) => `<tr><td>${i + 1}</td><td>${r[0]}</td><td>${r[1]}</td><td class="q-dim">${r[2]}</td></tr>`).join('');
+
+/* component docs: [name, part, scene, status, fields] */
+const DOCS = [
+ ['ComposerSurface','surface','Empty','three versions today',{Purpose:'The box that holds what a message is made of, and nothing else.',Slots:'quote · attachments · field · leading controls · trailing controls · overlay (drop veil, dictation line)',Measures:'Radius 16. Padding 14 top, 16 sides, 12 bottom. 10 between parts. Pane padding 40 and 12. As wide as Settings › message width (640 to 1280) less the padding.',Behaviour:'Dragging files lifts it 3 pt under the drop veil. Dictating runs a line round its edge.',Port:'Shared SwiftUI with slots; it owns no state.',Today:'MessageBox (Mac); PhoneMessageBox and ChatMessageBox (iPhone, radius 26).'}],
+ ['ComposerDock','dock','Queued','new',{Purpose:'The one floating place for what is about the session and not part of the message: queued message, notices, failures.',Measures:'8 over the box, same width.',Behaviour:'Floats over the conversation, which keeps that much room at its end. Suggestions draw over it. From the box upwards: the card that waits, notices, queued.',Port:'Shared SwiftUI overlay; its cards are existing ones.',Today:'Spread over ConversationBox and MessageBox, above and below the box.'}],
+ ['ApprovalCard','approval','Approval','unifies three views',{Purpose:'Everything the agent waits on you for: a permission, a plan, questions. Answered, it leaves one line.',Anatomy:'head (mark, title, count, minimize) · what you read (the argument or the options) · what you do (the no on the left, the yes on the right)',States:'open · minimized · answered (the line in the conversation)',Measures:'Radius 16 (18 iPhone), padding 12, 10 between parts, buttons 30 (44). At most 440 or 60% of the pane; only the middle scrolls. Minimized: 44.',Behaviour:'Floats nearest the box, over the conversation, which gets room at its end and is not scrolled. Minimized it offers no answer: nothing is allowed without its text in view.',Keyboard:'⌥1…9 choose (on a minimized card they open it) · ⌘↩ send or next · ⌥⎋ skip · Esc minimizes and leaves the turn running · while it waits, sending queues',Port:'One ApprovalCardView replaces QuestionCardView; the line stays ApprovalDecidedView. The data already is one type, ApprovalCard with questions or not.',Today:'Two cards in the flow (glass on Mac, flat on iPhone) with choices stacked as rows.'}],
+ ['ComposerField','field','Typing','native',{Purpose:'The text being written, with pills, cards and code blocks in it.',Measures:'14 pt on 22 pt lines. 2 lines at least in a session (3 in a new one), 10 at most, then it scrolls.',Behaviour:'Enter or ⌘Enter sends (a setting), the other adds a line. Dictated text not yet final is tinted and dotted.',Keyboard:'↑ ↓ history from the first and last line · Esc cancels dictation, then closes the list, then leaves history · ⌘S draft',Port:'Stays native (AppKit, UIKit later). What is drawn inside shares measures with the SwiftUI pieces, not views.',Today:'CommandTextView, PillTextView; a plain TextField on iPhone.'}],
+ ['SuggestionList','list','/ commands','two versions today',{Purpose:'What / or @ leads to.',Measures:'Proposed: 560 wide at most, 280 tall, radius 12, padding 5, row 32, avatar 22; 44 pt rows on iPhone.',Tabs:'/ : All, Skills, Commands · @ : All, Files, Agents, Sessions. ⇥ and ⇧⇥ move; today ⇥ takes the row, so ↵ is the only way to take.',Behaviour:'Opens on a word starting with / or @. ↑ ↓ move, Enter or Tab takes, click takes, Esc closes until the word changes. Headers stick. Closed during a history walk.',Port:'One list and one row; the caller gives groups and the marked index.',Today:'commandList (capsule headers) and referenceList (plain headers), both inside the box.'}],
+ ['QueuedMessage','queued','Queued','restyle',{Purpose:'The message held while the agent works.',Measures:'Proposed: 36 tall, radius 12, one line.',Behaviour:'Click, or ↑ on an empty box, puts it back to edit. Send now stops the turn (hidden when your setting already does). × drops it.',Port:'A compact variant of AlertView, so every dock card has it.',Today:'QueuedMessageCard.'}],
+ ['ControlButton','send','Busy, typing','five styles today',{Purpose:'Attach, drafts, context ring, microphone, Stop and Send.',Variants:'quiet (no fill until hover) · primary (accent glass) · custom label (ring, mic level, count)',Measures:'Proposed 34, 8 apart. Icons 16; send arrow 14 bold; rings 20 and 12, 2 wide.',States:'rest · hover · pressed · off · busy (spinner)',Behaviour:'Proposed: while the agent works the one button is Stop with an empty box; with something written the Mac’s grows into what Settings › Chat says, Queue or Interrupt (orange). The iPhone’s keeps its 34 pt circle and looks as today; only VoiceOver names the action. Esc does what Stop does. In SwiftUI: a GlassEffectContainer where the word is a second drop (glassEffectID), bouncy 0.45 s, inside one Button. Click rules: word, circle and the gap between do the same; the circle never moves, so it is under the pointer all through the transition; after a send, Stop ignores clicks for 0.6 s so a double click does not stop the agent; VoiceOver reads one button. Drafts saves what is written, or opens the list when the box is empty.',Port:'No new component: CarrierButtonStyle (.ghost, .glass) at one size.',Today:'IconButton, ContextRingStyle, DictationButtonStyle, a hand-made glass Send; BoxSendButton on iPhone.'}],
+ ['ComposerChip','chip','Empty','three versions today',{Purpose:'What the message runs with: agent, model, reasoning, access; on a phone also the branch.',Measures:'12 pt; 10 at the sides, 8 between mark, words and chevron, 5 round each dot. 28 tall today, 34 proposed.',Behaviour:'Opens the model panel. Cuts its words before it pushes the buttons.',Port:'Shared SwiftUI; the mark is a slot.',Today:'ComposerMenuButton, BoxChip and AgentButton (iPhone).'}],
+ ['Quote','quote','Reply','three versions today',{Purpose:'What a message replies to.',Variants:'line, in the box · inset, over the sent words (two lines; a click goes to the source)',Measures:'Line: bar 3×16, 10 gap, 12.5 pt, × 18.',Behaviour:'Comes from the Reply pill or a message’s Reply. One at a time; takes the caret to the field.',Port:'One SwiftUI view, no platform code.',Today:'QuoteLine, QuoteInset, a second QuoteInset on iPhone.'}],
+ ['AttachmentChip','files','Many files','two versions today',{Purpose:'A file that goes with a message, or went.',Variants:'box (removable) · sent · iPhone thumbnail (64 pt)',Measures:'42 tall, tile 32 radius 10, name 12.5, detail 11, radius 12, 8 apart.',States:'ready · uploading · failed (red, reason, retry) · warning (orange)',Behaviour:'Drop, paste or +; kept once. Click previews. × on hover, always on a problem. Send waits for uploads. A folder is refused on another host.',Port:'Shared view; thumbnail and preview come from the platform.',Today:'AttachmentChip; AttachmentTray and AttachedNames on iPhone.'}],
+ ['PastedTextCard','field','Pasted text','three versions today',{Purpose:'A paste over 2,000 characters, kept as a card where it was pasted.',Variants:'in the field (edit in a popover, × takes it out) · sent (Expand, up to 220 pt)',Measures:'44 tall, 440 at most, tile 32.',Behaviour:'Says characters, lines, tokens. Goes in the message as a fenced block marked “pasted”.',Port:'Sent: shared SwiftUI. In the field: AppKit cell with the same measures.',Today:'PasteCell (drawn by hand), PastedTextCard, PastedText on iPhone. No card while writing on iPhone.'}],
+ ['CodeBlock and InlinePill','field','Code block','shared + native',{Purpose:'Fenced code, and things named in the text: skill, command, agent, session, file lines.',Behaviour:'Code: language (click to change) and × in the field; highlighted with Copy once sent. A pill is one unit for the caret. Nothing else of Markdown is read in your own messages.',Port:'CodeBlockView is shared. Pill colour and icon become tokens; each text view draws them.',Today:'PillTextView, PillAttachment, CodeBlockView. iPhone shows inline code with its backticks and no pills.'}],
+ ['HistoryRail','rail','History ↑','keeps',{Purpose:'Walk back through the messages you sent.',Measures:'18 wide, 76 tall, one tick each 8, ticks 7 to 18 by 2.5, 10 left of the box.',Behaviour:'↑ older, ↓ newer, past the newest your draft returns. With text typed, only messages starting with it. Files and pasted cards come back. Typing keeps it as the new draft. The word fades after 1.5 s.',Accessibility:'Each step is announced; no motion with Reduce Motion.',Port:'Rules shared already (PromptRecall). Mac only.',Today:'PromptRecallRail, MessageBoxWalk.'}],
+ ['ReplyPill','surface','Reply','keeps',{Purpose:'Act on words selected in an answer.',Anatomy:'Reply · Copy · ⋯',Measures:'Buttons 26 tall, 3 padding.',Behaviour:'Floats over the selection, one at a time; typing, Esc or a click elsewhere drops it.',Port:'View shared; the selection comes from the platform text view.',Today:'ReplyPillView.'}],
+];
+$('docs').innerHTML = DOCS.map(([name, part, sc, status, f]) => `<article class="q-doc"><h3>${name}<span class="q-tag">${status}</span><button class="q-tab" data-show="${part}|${sc}">Show</button></h3><dl>${Object.entries(f).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>`).join('');
+$('docs').onclick = e => {
+  const v = e.target.dataset.show; if (!v) return;
+  const [part, sc] = v.split('|');
+  scene(sc);
+  document.querySelectorAll('.q-lit').forEach(x => x.classList.remove('q-lit'));
+  const el = document.querySelector(`[data-part=${part}]`);
+  if (el) { el.classList.add('q-lit'); setTimeout(() => el.classList.remove('q-lit'), 2500); }
+  win.scrollIntoView({behavior: 'smooth'});
+};
+
+/* a short conversation, and something to walk back to */
+for (const [html, f] of [['Run the tests.', []], ['Review the queue code with ' + pill('skill', '/code-review'), []], ['Persist the queue. The log:<br>' + paste(LONG), FILES()]]) {
+  field.innerHTML = html; files = f; const m = message(); sent.push(m); mine(m);
+}
+feed.insertAdjacentHTML('beforeend', '<div class="q-answer">The sessions service keeps the queue in memory, so a restart loses it. I can persist it in SQLite next to the session row.</div>');
+files = []; field.innerHTML = ''; mode(true); feed.scrollTop = feed.scrollHeight;
+</script>
+</body>
+</html>

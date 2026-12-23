@@ -95,6 +95,7 @@ extension FeedListView {
         if case .top(let row) = target, geometry.top(of: row) == nil { return }
         if case .middle(let row) = target, geometry.top(of: row) == nil { return }
         glide?.stop()
+        still = nil
         let next = FeedGlide(to: target)
         let place = next.place(in: self)
         guard reducesMotion == false, abs(place - offset) > 1 else {

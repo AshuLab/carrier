@@ -45,7 +45,7 @@ private struct FeedPillView: View {
     let surroundings: FeedSurroundings
 
     var body: some View {
-        ReplyPillView(words: words, done: { ReplyPill.shared.hide() })
+        SelectionReplyPill(words: words, done: { ReplyPill.shared.hide() })
             .onHover { ReplyPill.shared.overPill = $0 }
             .environment(\.self, surroundings.environment)
     }

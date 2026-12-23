@@ -70,6 +70,25 @@ public struct FeedItem: Identifiable, Equatable {
     public var comesAndGoes: Bool { content == .working || id == Self.thinkingId }
 }
 
+/// The newest output of the feed: its last message or card, and how many steps a run that works there shows, which its item does not carry.
+public struct FeedTail: Equatable {
+    private let id: String?
+    private let content: FeedItem.Content?
+    private let steps: Int
+
+    public init(items: [FeedItem], rows: [FeedRow], showsReasoning: Bool) {
+        let last = items.last { $0.comesAndGoes == false }
+        var steps = 0
+        if let last, last.work?.live == true {
+            for case .tools(let id, let group) in rows.reversed() where id == last.id {
+                steps = group.showing(reasoning: showsReasoning).steps.count
+                break
+            }
+        }
+        (id, content, self.steps) = (last?.id, last?.content, steps)
+    }
+}
+
 /// The items of the feed for a conversation's rows: what `visibleFeed` leaves, with the closing line of a turn folded into its answer, each preparation where it stands (`preparationGroupPlace`), and the line
 /// of the agent at work at the end: the card of its work when it has done nothing yet that shows, a line when it has the turn and no run is there to say so. The runs of steps stay in the feed as rows, whatever the Mac's tool setting is;
 /// the one that works now carries its `work`.

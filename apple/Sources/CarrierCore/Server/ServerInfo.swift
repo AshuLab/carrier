@@ -25,7 +25,7 @@ public enum ServerCheck: Equatable, Sendable {
 
 /// Reads `GET /info` of the server at `base` (`ws://host:47770`, as `serverURL` makes it) with `token` as a bearer when there is one, and classifies it.
 /// A 404 is a server older than `/info`, so below any protocol the app speaks. The token is only sent as a header, never kept or printed.
-public func checkServer(_ base: URL, token: String, timeout: TimeInterval = 5) async -> ServerCheck {
+public func checkServer(_ base: URL, token: String, timeout: TimeInterval = 15) async -> ServerCheck {
     guard var parts = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return .noAnswer }
     parts.scheme = parts.scheme == "wss" ? "https" : "http"
     parts.path = "/info"
@@ -44,6 +44,7 @@ public func checkServer(_ base: URL, token: String, timeout: TimeInterval = 5) a
     case 401: return .needsToken
     case 403 where answer.saysBlocked: return .blocked
     case 404: return .differentVersion(.carrierOlder, nil)
+    case 503 where answer.saysUnanswered: return .noAnswer
     default: return .unexpectedStatus(answer.statusCode)
     }
 }
@@ -51,6 +52,8 @@ public func checkServer(_ base: URL, token: String, timeout: TimeInterval = 5) a
 extension HTTPURLResponse {
     /// The server's own 403 to a device the person blocked, and not a proxy's in the middle (docs/adr/server/0109).
     var saysBlocked: Bool { value(forHTTPHeaderField: "X-Carrier-Refusal") == "blocked" }
+    /// The server's own 503 when Tailscale did not tell it whose device this is: it passes, so it is a failed connection and not a refusal (docs/adr/server/0111).
+    var saysUnanswered: Bool { value(forHTTPHeaderField: "X-Carrier-Refusal") == "unanswered" }
 }
 
 extension ServerInfo {

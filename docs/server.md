@@ -44,8 +44,9 @@ The words are in [the glossary](glossary/server.md), the decisions in [0068](adr
 ### Who is let in without a token
 
 A connection that arrives on a Tailscale address is an **own device** when `tailscale whois` says the device has no tags and belongs to the same user as this Mac's Tailscale. That is checked when it connects, and what Tailscale said is kept 30 seconds, so a device you remove is out within the half minute.
+When Tailscale does not answer, the server asks a second time, and if that fails too the connection needs the token or gets a 503, and the next one asks again.
 Loopback never counts, and neither does this Mac's own Tailscale address, so an SSH tunnel needs the token wherever the server listens. So does a device shared with you from another account, and a tagged server.
-The token is full control of the machine and so is an own device: keep `server.token` private and turn sharing off when it is not needed. A wrong token from an own device is let in anyway; one from any other is a 401 with no body.
+The token is full control of the machine and so is an own device: keep `server.token` private and turn sharing off when it is not needed. A wrong token from an own device is let in anyway; one from any other is a 401 with no body, or a 503 when Tailscale did not answer.
 
 ### Keeping a device out
 
@@ -104,6 +105,7 @@ A server that is its own device of the tailnet, with tags and ACLs, is not built
 | `waiting for Tailscale (it is Stopped) …` in the log | Open Tailscale and sign in; the server listens as soon as it runs. |
 | `The login job listens on …, and --listen here would not change that` | The job decides where it listens: `carrier server install --listen …`. |
 | The other Mac gets "did not accept this Mac" (401) | It is not an own device: paste the token, or check both Macs are signed in to the same Tailscale account and that neither is tagged. If it should be one, `tailscale whois <its address>` on this Mac shows what Tailscale says. |
+| A device of yours gets a 503 and no token was sent | Tailscale on this Mac did not answer in time. The device tries again by itself. If it goes on, check that Tailscale is running and look for `Tailscale did not answer` in `carrier server logs`. |
 | "The server is up but that service is not running" | An older server: update Carrier on that Mac. A current one starts the sessions service by itself. |
 | `Supervised: no` after `install` | A copy started by hand holds the port: `carrier server stop`, then `carrier server start` (that puts it under the job). |
 | It does not start after login | `carrier server status` (`Login job: installed, … not loaded`), then `carrier server logs` and `<folder>/server/logs/agent.log`. If `carrier` moved, `install` again. |

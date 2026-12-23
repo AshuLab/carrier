@@ -247,6 +247,93 @@ private struct TestRow: View {
         #expect(abs(rig.fromEnd) < 1 && rig.list.follow.following && rig.list.glide == nil)
     }
 
+    /// Past the moment in which a feed is still opening.
+    private func opened(_ count: Int) -> Rig {
+        let rig = Rig(count)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.45))
+        return rig
+    }
+
+    @Test func whatFloatsOverTheEndMovesNothingAndTheNextOutputIsSeenAboveIt() throws {
+        let rig = opened(80)
+        let was = try #require(rig.seen("r79"))
+        rig.list.leave(room: 90)
+        rig.settle()
+        #expect(abs(try #require(rig.seen("r79")) - was) < 1 && rig.list.isAtEnd && rig.list.follow.following)
+        // it grows, and the rows far above are measured meanwhile
+        rig.list.leave(room: 160)
+        rig.settle()
+        #expect(abs(try #require(rig.seen("r79")) - was) < 1 && abs(rig.fromEnd - 160) < 1)
+        rig.ids.append("new")
+        rig.show()
+        #expect(abs(rig.fromEnd) < 1 && rig.list.follow.following && rig.isWhole)
+        // at the very end the feed is shorter once the room goes: there is nowhere else to be
+        rig.list.leave(room: 0)
+        #expect(abs(rig.fromEnd) < 1 && rig.isWhole)
+    }
+
+    @Test func whatFloatsAndGoesWithNothingNewLeavesTheFeedAsItWas() throws {
+        let rig = opened(80)
+        let was = try #require(rig.seen("r79"))
+        rig.list.leave(room: 160)
+        rig.settle()
+        rig.list.leave(room: 0)
+        rig.settle()
+        #expect(abs(try #require(rig.seen("r79")) - was) < 1 && abs(rig.fromEnd) < 1)
+    }
+
+    @Test func thePersonScrollsIntoTheRoomAndTheFeedStaysWhereTheyLeaveIt() {
+        let rig = opened(80)
+        rig.list.leave(room: 160)
+        rig.scroll(by: 70)
+        rig.settle()
+        #expect(abs(rig.fromEnd - 90) < 1 && rig.list.follow.following)
+        rig.scroll(by: -30)
+        rig.settle()
+        #expect(abs(rig.fromEnd - 120) < 1 && rig.list.follow.following == false)
+    }
+
+    @Test func theRoomMovesNothingForAPersonWhoReadsFurtherUp() throws {
+        let rig = opened(80)
+        rig.scroll(by: -2500)
+        rig.settle()
+        let row = try #require(rig.list.held?.row)
+        let was = try #require(rig.seen(row))
+        for room in [160, 0] as [CGFloat] {
+            rig.list.leave(room: room)
+            rig.settle()
+            #expect(abs(try #require(rig.seen(row)) - was) < 1)
+        }
+    }
+
+    @Test func theMessageBoxGrowingUnderWhatFloatsMovesTheRowsByAsMuchAndNoMore() throws {
+        let rig = opened(80)
+        rig.list.leave(room: 160)
+        let was = try #require(rig.seen("r79"))
+        rig.list.cover(top: 50, bottom: 130)
+        rig.settle()
+        #expect(abs(try #require(rig.seen("r79")) - was + 30) < 1)
+    }
+
+    @Test func aFeedThatOpensUnderSomethingOrGetsACardWithNewOutputEndsAboveIt() {
+        let rig = Rig(80)
+        rig.list.leave(room: 90)
+        rig.settle()
+        #expect(abs(rig.fromEnd) < 1)
+        let live = opened(80)
+        live.ids.append("call")
+        live.list.update(live.ids.map { Rig.entry($0) }, opensAt: nil, approval: "a1")
+        live.list.leave(room: 200)
+        live.settle()
+        #expect(abs(live.fromEnd) < 1 && live.isWhole)
+        // a card that comes alone covers and does not move
+        let alone = opened(80)
+        alone.list.update(alone.ids.map { Rig.entry($0) }, opensAt: nil, approval: "a1")
+        alone.list.leave(room: 200)
+        alone.settle()
+        #expect(abs(alone.fromEnd - 200) < 1)
+    }
+
     @Test func aRowTheConversationDropsLeavesTheListAndItsPlace() {
         let rig = Rig(50)
         rig.ids.removeAll { $0 == "r49" || $0 == "r48" }

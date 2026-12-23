@@ -127,13 +127,14 @@ extension FixtureServer {
             }
             let reply: [String: Any] = [
                 "events": page, "cursor": page.last?["id"] as? Int ?? after, "more": older, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": conversation.1] as [String: Any],
-                "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [],
+                "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [], "commands": Self.sampleCommands,
                 "session": locked {
                     let listed = listedOrChild(session)
                     var summary: [String: Any] = ["state": listed?["state"] as? String ?? "idle"]
                     if let preparation = listed?["preparation"] as? String { summary["preparation"] = preparation }
                     // what the real host adds to the summary of `events`, from the row its list gives
                     for key in ["agent", "archived", "live", "background", "parentSessionId", "title"] { if let value = listed?[key] { summary[key] = value } }
+                    if listed?["fixtureFolderGone"] as? Bool == true { summary["folder"] = listed?["folder"] }
                     // a turn is open while the session works, unless its row says only subagents run (`turn: false`)
                     summary["turn"] = listed?["turn"] as? Bool ?? (summary["state"] as? String != "idle")
                     return summary
@@ -269,6 +270,7 @@ extension FixtureServer {
             guard let session = request?["sessionId"] as? String, let option = request?["option"] as? String, let value = request?["value"] as? String,
                 let at = chatOptions[session]?.firstIndex(where: { $0["id"] as? String == option })
             else { return Self.refused(id, "session.option.unknown", "This agent has no such option", ["option": .string(request?["option"] as? String ?? "")]) }
+            if let refusal = locked({ chatSessions.first { $0["id"] as? String == session }?["fixtureRefuseOption"] as? String }) { return Self.refused(id, "session.option.valueUnknown", refusal) }
             let listed = (chatOptions[session]?[at]["values"] as? [[String: Any]])?.contains { $0["id"] as? String == value } ?? false
             guard listed else { return Self.refused(id, "session.option.valueUnknown", "The agent does not offer that value for \(option)", ["option": .string(option), "value": .string(value)]) }
             chatOptions[session]?[at]["current"] = value
@@ -308,8 +310,7 @@ extension FixtureServer {
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
         case "interrupt":
             guard let session = request?["sessionId"] as? String else { break }
-            // with no turn running it stops what the session waits for in the background
-            locked { if let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) { chatSessions[at]["background"] = [] as [[String: Any]] } }
+            interrupt(session, keepBackground: request?["keepBackground"] as? Bool == true)
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
         case "regenerateTitle":
             guard let session = request?["sessionId"] as? String else { break }

@@ -173,7 +173,7 @@ export const sessionsRequest = z.union([
   // a message has text, unless it invokes a command, which may take nothing after its name
   z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
   z.strictObject({ id, cmd: z.literal('answer'), sessionId, approvalId: z.string().min(1), choiceId: z.string().min(1), answers: z.record(z.string().max(1000), z.string().max(4000)).refine((a) => Object.keys(a).length <= 4).optional() }),
-  z.strictObject({ id, cmd: z.literal('interrupt'), sessionId }),
+  z.strictObject({ id, cmd: z.literal('interrupt'), sessionId, keepBackground: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('switchAgent'), sessionId, agent: z.string().min(1).max(200) }),
   z.strictObject({ id, cmd: z.literal('fork'), sessionId, eventId: id }),
   z.strictObject({ id, cmd: z.literal('stopTask'), sessionId, taskId: z.string().min(1) }),
@@ -463,7 +463,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'answer':
       return controls.answer({ sessionId: request.sessionId, approvalId: request.approvalId, choiceId: request.choiceId, answers: request.answers });
     case 'interrupt':
-      return controls.interrupt({ sessionId: request.sessionId });
+      return controls.interrupt({ sessionId: request.sessionId, keepBackground: request.keepBackground });
     case 'switchAgent':
       return controls.switchAgent({ sessionId: request.sessionId, agent: request.agent });
     case 'fork':

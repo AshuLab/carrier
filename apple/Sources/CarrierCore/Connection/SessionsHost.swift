@@ -125,6 +125,7 @@ public protocol SessionsHost {
     func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws
     /// Ends the turn that is in progress; with none running, it stops what the agent waits for in the background.
     func interrupt(_ id: String) async throws
+    func interruptTurn(_ id: String) async throws
     /// Stops one running subagent, by the `taskId` of its `task` events, or one of the tasks the agent waits for in the background (`BackgroundTask.id`), and not the turn;
     /// the subagent ends when its `stopped` event arrives, not when this returns. The host refuses a task that is not running in that session.
     func stopTask(_ id: String, task: String) async throws
@@ -219,6 +220,8 @@ public protocol SessionsHost {
 }
 
 extension SessionsHost {
+    public func interruptTurn(_ id: String) async throws { try await interrupt(id) }
+
     /// A host with no references gets the message without them.
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws { try await send(id, text, command: command) }
 

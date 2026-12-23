@@ -1830,7 +1830,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    */
   const offers = (): OffersReply => {
     const accounts = readAccounts();
-    return { rev: digestOf(accounts), scratch: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
+    return { rev: digestOf(accounts), scratch: true, keepBackground: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
   };
 
   /** Whether an account's binary is there: its own `command`, else its harness's on the PATH. */
@@ -2806,14 +2806,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return {};
     },
 
-    /** Ends the turn that is running, if any, and leaves the session idle for the next message. With no turn running it stops what the agent waits for in the background, or changes nothing. */
-    async interrupt({ sessionId }: { sessionId: string }) {
+    async interrupt({ sessionId, keepBackground }: { sessionId: string; keepBackground?: boolean }) {
       notSwitching(sessionId);
       row(sessionId);
       const live = lives.get(sessionId);
       if (live?.turn === undefined) {
         // no turn to end, but what the agent waits for in the background can be stopped: that is what the person sees as the session working
-        if (live !== undefined) await Promise.all(live.background.map((task) => live.conversation.stopTask?.(task.id).catch((error) => log.error('stopping a background task failed', error))));
+        if (live !== undefined && keepBackground !== true) await Promise.all(live.background.map((task) => live.conversation.stopTask?.(task.id).catch((error) => log.error('stopping a background task failed', error))));
         return {};
       }
       try {

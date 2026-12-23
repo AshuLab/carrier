@@ -23,6 +23,8 @@ struct FeedEntry: Identifiable, Equatable {
         }
     }
 
+    /// What the row says, without how its work stands.
+    var said: FeedRow? { if case .row(let content) = content { content.row } else { nil } }
     /// The person's message.
     var isMessage: Bool { if case .row(let content) = content, case .user = content.row { true } else { false } }
     /// The answer being written, which grows by itself.

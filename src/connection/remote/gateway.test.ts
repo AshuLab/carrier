@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
+import { isBlockedDevice } from '../access/devices.ts';
 import type { RemoteDevice } from '../access/tailscale.ts';
 import { startGateway, type ServiceSockets } from './gateway.ts';
 
@@ -238,11 +239,11 @@ test('a blocked device is a 403 on /info and on an upgrade, even with the token,
   expect(noted).toBe(0);
 });
 
-test('the 403 of a blocked device says so in a header, on /info and on an upgrade, and a browser\'s does not', async () => {
+test('the 403 of a blocked device says so in a header, on /info and on an upgrade, as does the 503 of a check with no answer, and a browser\'s does not', async () => {
   await fakeService('sessions');
   const g = await gateway(undefined, undefined, { device: async () => phone, blocked: () => true });
-  const says = (path: string, headers: Record<string, string>) => new Promise<unknown>((resolve, reject) => {
-    const req = request({ host: '127.0.0.1', port: g.port, path, headers }, (res) => {
+  const says = (port: number, path: string, headers: Record<string, string>) => new Promise<unknown>((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path, headers }, (res) => {
       res.resume();
       resolve(res.headers['x-carrier-refusal']);
     });
@@ -250,10 +251,13 @@ test('the 403 of a blocked device says so in a header, on /info and on an upgrad
     req.end();
   });
   const upgrade = { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==' };
-  expect(await says('/info', bearer())).toBe('blocked');
-  expect(await says('/sessions', { ...bearer(), ...upgrade })).toBe('blocked');
-  expect(await says('/info', { Origin: 'https://evil.example' })).toBeUndefined();
-  expect(await says('/sessions', { ...upgrade, Origin: 'https://evil.example' })).toBeUndefined();
+  expect(await says(g.port, '/info', bearer())).toBe('blocked');
+  expect(await says(g.port, '/sessions', { ...bearer(), ...upgrade })).toBe('blocked');
+  expect(await says(g.port, '/info', { Origin: 'https://evil.example' })).toBeUndefined();
+  expect(await says(g.port, '/sessions', { ...upgrade, Origin: 'https://evil.example' })).toBeUndefined();
+  const unanswered = await gateway(undefined, undefined, { device: async () => ({ ...phone, own: false, unanswered: true }) });
+  expect(await says(unanswered.port, '/info', {})).toBe('unanswered');
+  expect(await says(unanswered.port, '/sessions', upgrade)).toBe('unanswered');
 });
 
 test('a device blocked while it is connected is ended with its side of the service, and noted as gone once', async () => {
@@ -303,4 +307,36 @@ test('a device blocked while its service was starting does not get in', async ()
   let isBlocked = false;
   const g = await gateway(undefined, { sessions: async () => { await fakeService('sessions'); isBlocked = true; } }, { device: async () => phone, blocked: () => isBlocked });
   expect(await open(g.port, '/sessions', {}).refused).toBe(403);
+});
+
+test('a device Tailscale did not answer about is a 503 without the token and gets in with it', async () => {
+  await fakeService('sessions');
+  const g = await gateway(undefined, undefined, { device: async () => ({ ...phone, own: false, unanswered: true }) });
+  expect(await get(g.port, '/info')).toEqual({ status: 503, body: '' });
+  expect(await open(g.port, '/sessions', {}).refused).toBe(503);
+  expect(await open(g.port, '/sessions', bearer('b'.repeat(64))).refused).toBe(503);
+  expect((await get(g.port, '/info', bearer())).status).toBe(200);
+  const c = open(g.port, '/sessions');
+  await c.next();
+  g.recheck();
+  c.client.send('still in');
+  expect(await c.next()).toEqual({ echo: 'still in' });
+});
+
+test('a blocked device stays a 403 while Tailscale does not answer, when it is known only by its address', async () => {
+  const list = [{ id: 'nPhone', name: phone.name, address: phone.address, blockedAt: 0 }];
+  const g = await gateway(undefined, undefined, { device: async () => ({ ...phone, id: phone.address, own: false, unanswered: true }), blocked: (device) => isBlockedDevice(list, device) });
+  expect((await get(g.port, '/info', bearer())).status).toBe(403);
+  expect(await open(g.port, '/sessions', {}).refused).toBe(403);
+});
+
+test('a client that sends messages is alive, pong or not', async () => {
+  await fakeService('sessions');
+  const g = await gateway(200);
+  const busy = open(g.port, '/sessions', bearer(), { autoPong: false });
+  await busy.opened;
+  const sending = setInterval(() => busy.client.send('here'), 20);
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  clearInterval(sending);
+  expect(busy.client.readyState).toBe(WebSocket.OPEN);
 });

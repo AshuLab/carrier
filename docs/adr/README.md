@@ -126,7 +126,7 @@ A status that names a later record means that record changed part or all of this
 - [0093](app/0093-the-explorer-reads-through-read-only-requests-of-the-sessions-service-that-name-a-session-and-never-a-path-of-this-mac.md) - The explorer reads through read-only requests of the sessions service that name a session, and never a path of this Mac (proposed)
 - [0096](app/0096-the-text-of-the-conversation-is-drawn-with-textkit-2-and-the-apps-own-layout-fragments.md) - The text of the conversation is drawn with TextKit 2 and the app's own layout fragments (proposed)
 - [0098](app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md) - The preparation of a session is a group of the conversation's log, under the first message, and it stays after the agent answers (accepted; amends [0018](sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md))
-- [0111](app/0111-the-macs-feed-is-a-list-of-our-own-that-measures-and-places-its-rows-in-one-pass.md) - The Mac's feed is a list of our own that measures and places its rows in one pass (proposed)
+- [0112](app/0112-the-macs-feed-is-a-list-of-our-own-that-measures-and-places-its-rows-in-one-pass.md) - The Mac's feed is a list of our own that measures and places its rows in one pass (proposed)
 
 ## server
 
@@ -145,6 +145,7 @@ A status that names a later record means that record changed part or all of this
 - [0080](server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) - Settings configure the server of This Mac, and the app has no server in use (proposed; steps 1 and 2 built; extends [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md) and replaces the server in use of [0071](server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) and [0079](server/0079-a-host-says-its-own-models-and-accounts.md); the health a draft asked of its host is removed by [0085](app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md))
 - [0084](server/0084-the-models-of-antigravity-that-a-role-names-come-from-the-host-even-now-that-the-chat-serves-antigravity.md) - The models of Antigravity that a role names come from the host, even now that the chat serves Antigravity (accepted; amends [0079](server/0079-a-host-says-its-own-models-and-accounts.md): the models of a harness with no chat adapter)
 - [0109](server/0109-a-device-is-blocked-by-a-list-on-the-servers-machine-and-the-token-can-be-renewed.md) - A device is blocked by a list on the server's machine, and the token can be renewed (accepted; amends [0072](server/0072-a-device-of-the-owners-own-tailscale-account-needs-no-token-and-every-other-way-in-keeps-it.md))
+- [0111](server/0111-a-remote-connection-proves-it-is-alive-and-a-check-with-no-answer-is-not-a-no.md) - A remote connection proves it is alive, and a check with no answer is not a no (accepted; amends [0072](server/0072-a-device-of-the-owners-own-tailscale-account-needs-no-token-and-every-other-way-in-keeps-it.md)) - the app pings a quiet connection and checks it on a network change or a wake; a Tailscale command that hangs is tried again and answers 503, never 401
 
 ## design
 

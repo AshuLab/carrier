@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The feed's list (docs/adr/app/0111): one column of rows, each a SwiftUI view hosted where `FeedGeometry` says, and only the ones near the screen.
+/// The feed's list (docs/adr/app/0112): one column of rows, each a SwiftUI view hosted where `FeedGeometry` says, and only the ones near the screen.
 /// Every change of a row, of the window or of where the person is ends in `arrange`, which measures what is on screen and puts it in place in the same pass, so nothing is seen moving into place.
 final class FeedListView: NSScrollView {
     let document = FeedDocument()
@@ -21,6 +21,10 @@ final class FeedListView: NSScrollView {
     var held: FeedPlace?
     var entries: [String: FeedEntry] = [:]
     var hosts: [String: FeedRowHost] = [:]
+    /// The room left at the end for what floats over it.
+    private(set) var room: CGFloat = 0
+    /// Where the feed stands short of its end, though it follows it: what floats came or went, and moved nothing.
+    var still: FeedStill?
     var glide: FeedGlide?
     /// The last place, speed and moment the person moved the feed.
     var motion = FeedMotion()
@@ -37,6 +41,12 @@ final class FeedListView: NSScrollView {
     private var moving = false
     private var preparing = false
     private var shifts = false
+    /// Whether the feed has been there for long enough that what changes is news and not how it opens.
+    private var settled: Bool { placed.map { CACurrentMediaTime() - $0 > 0.4 } ?? false }
+    private var approval: String?
+    private var tail: FeedRow?
+    /// Until when an approval card is taken to come with the output that asks for it.
+    private var cardComes: CFTimeInterval = 0
 
     init() {
         super.init(frame: .zero)
@@ -70,8 +80,11 @@ final class FeedListView: NSScrollView {
     var seenTop: CGFloat { offset + contentInsets.top }
     /// How much of the feed is seen between the header and the message box.
     var pane: CGFloat { max(1, contentView.bounds.height - contentInsets.top - contentInsets.bottom) }
-    var endOffset: CGFloat { max(-contentInsets.top, geometry.total + contentInsets.bottom - contentView.bounds.height) }
-    var isAtEnd: Bool { offset >= endOffset - FeedFollow.reach }
+    var endOffset: CGFloat { end(leaving: room) }
+    /// The end without the room: what floats there may cover the last lines, and the person is at the end all the same.
+    var restingEnd: CGFloat { end(leaving: 0) }
+    private func end(leaving room: CGFloat) -> CGFloat { max(-contentInsets.top, geometry.total + room + contentInsets.bottom - contentView.bounds.height) }
+    var isAtEnd: Bool { offset >= restingEnd - FeedFollow.reach }
 
     func holdHere() { held = geometry.place(at: seenTop, to: seenTop + pane) { entries[$0]?.isRead == true } }
 
@@ -82,7 +95,7 @@ final class FeedListView: NSScrollView {
         if let glide { return clamped(glide.offset(in: self)) }
         // past an edge while the person's own scroll bounces: the system brings it back
         if bounces { return offset }
-        if follow.following { return endOffset }
+        if follow.following { return still.flatMap { $0.holds(in: geometry) ? clamped(restingEnd + $0.lift) : nil } ?? endOffset }
         guard let held, let y = geometry.offset(for: held) else { return clamped(offset) }
         return clamped(y - contentInsets.top)
     }
@@ -93,7 +106,10 @@ final class FeedListView: NSScrollView {
     // MARK: rows
 
     /// Gives the list its rows; the first time it opens at `place`, or at its end.
-    func update(_ new: [FeedEntry], opensAt place: FeedPlace?) {
+    func update(_ new: [FeedEntry], opensAt place: FeedPlace?, approval card: String? = nil) {
+        let said = new.last(where: \.isRead)?.said
+        if let card, card != approval, said != tail { cardComes = CACurrentMediaTime() + 0.5 }
+        (approval, tail) = (card, said)
         guard contentView.bounds.width > 0, contentView.bounds.height > 0 else {
             waiting = (new, place)
             return
@@ -123,7 +139,7 @@ final class FeedListView: NSScrollView {
             if let place, geometry.top(of: place.row) != nil { (held, follow) = (place, FeedFollow(following: false)) }
         }
         // the rows the first answer of the host brings are the history: they are simply there
-        shifts = placed.map { CACurrentMediaTime() - $0 > 0.4 } ?? false
+        shifts = settled
         arrange()
         if changed.contains(where: { known.contains($0.id) == false && $0.isMessage }) { sent = 0 }
         if first { report.placed() }
@@ -164,7 +180,7 @@ final class FeedListView: NSScrollView {
             follow.letGo()
             held = place
         }
-        shifts = placed.map { CACurrentMediaTime() - $0 > 0.4 } ?? false
+        shifts = settled
         document.needsLayout = true
     }
 
@@ -183,7 +199,7 @@ final class FeedListView: NSScrollView {
             y = wanted()
         }
         byItself {
-            let frame = CGRect(x: 0, y: abs(y - offset) > 0.01 ? contentView.bounds.minY - y : document.frame.minY, width: contentView.bounds.width, height: max(geometry.total, 1))
+            let frame = CGRect(x: 0, y: abs(y - offset) > 0.01 ? contentView.bounds.minY - y : document.frame.minY, width: contentView.bounds.width, height: max(geometry.total + room, 1))
             if document.frame != frame { document.frame = frame }
             reflectScrolledClipView(contentView)
         }
@@ -207,6 +223,7 @@ final class FeedListView: NSScrollView {
     private func settle() {
         guard glide == nil else { return }
         if follows == false { follow.letGo() } else if offset >= endOffset - 0.05 { follow.goToEnd() }
+        if offset >= endOffset - 0.05 || still?.holds(in: geometry) == false { still = nil }
         if follow.following { held = nil } else if held.flatMap(geometry.offset) == nil { holdHere() }
     }
 
@@ -225,7 +242,8 @@ final class FeedListView: NSScrollView {
         motion.moved(to: offset)
         motion.past = offset > endOffset + 0.05 || offset < -contentInsets.top - 0.05
         sent = 0
-        if followsOutput { follow.moved(from: motion.before, to: offset, end: endOffset) } else { follow.letGo() }
+        if followsOutput { follow.moved(from: motion.before, to: offset, end: endOffset, room: room) } else { follow.letGo() }
+        still = standing()
         holdHere()
         arrange()
     }
@@ -266,6 +284,20 @@ final class FeedListView: NSScrollView {
         byItself { contentInsets = NSEdgeInsets(top: top, left: 0, bottom: bottom, right: 0) }
         needsLayout = true
         arrange()
+    }
+
+    /// Leaves room at the end for what floats over it. What the person sees stays where it is, but as the feed opens and for an approval that comes with new output, which is seen above its card.
+    func leave(room new: CGFloat) {
+        guard new != room else { return }
+        still = settled && CACurrentMediaTime() > cardComes ? standing() : nil
+        room = new
+        shifts = settled
+        arrange()
+    }
+
+    private func standing() -> FeedStill? {
+        guard follow.following, glide == nil, let row = geometry.place(at: seenTop, to: seenTop + pane)?.row else { return nil }
+        return FeedStill(row: row, lift: offset - restingEnd, in: geometry)
     }
 
     // MARK: rows near the screen

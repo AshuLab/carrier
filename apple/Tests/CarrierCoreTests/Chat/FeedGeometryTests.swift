@@ -59,6 +59,27 @@ private func feed(_ heights: [String: CGFloat], ids: [String]) -> FeedGeometry {
     #expect(follow.following)
 }
 
+@Test func theRoomForWhatFloatsOverTheEndIsNotNeededToBeAtIt() {
+    var follow = FeedFollow(following: false)
+    follow.moved(from: 850, to: 880, end: 1000, room: 100)
+    #expect(follow.following)
+    // going up inside the room is still leaving the end
+    follow.moved(from: 950, to: 940, end: 1000, room: 100)
+    #expect(follow.following == false)
+}
+
+@Test func aFeedStandsStillUntilSomethingAtItsEndChangesAndNotForWhatIsAbove() throws {
+    var made = feed(["a": 100, "b": 50, "c": 80], ids: ["a", "b", "c"])
+    let still = try #require(FeedStill(row: "b", lift: 0, in: made))
+    made.set(ids: ["older", "a", "b", "c"])
+    made.measure(["older": 300, "a": 140])
+    #expect(still.holds(in: made))
+    made.measure(["c": 90])
+    #expect(still.holds(in: made) == false)
+    made.set(ids: ["a"])
+    #expect(still.holds(in: made) == false && FeedStill(row: "gone", lift: 0, in: made) == nil)
+}
+
 @Test func olderRowsAreReadFurtherAheadTheFasterThePersonGoesUpAndNeverWithoutLimit() {
     #expect(olderReach(pane: 400, speed: 0) == 700 && olderReach(pane: 800, speed: 0) == 1000)
     #expect(olderReach(pane: 800, speed: 1000) == 1600 && olderReach(pane: 800, speed: 100_000) == 2400)

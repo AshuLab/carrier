@@ -1,4 +1,4 @@
-# 0111 - The Mac's feed is a list of our own that measures and places its rows in one pass
+# 0112 - The Mac's feed is a list of our own that measures and places its rows in one pass
 
 - Status: proposed
 - Date: 2026-12-22

@@ -78,6 +78,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
         events.append(ChatEvent(id: events.count + 1, at: 0, kind: "approval_answered", approvalId: approval, choiceId: choice))
         state = .working
     }
+    func stopTask(_ id: String, task: String) async throws { calls.append("stopTask \(task)") }
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
@@ -131,6 +132,86 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     #expect(host.calls == ["send first", "interrupt", "send instead"] && chat.queued == nil)
 }
 
+@MainActor @Test func upTakesTheQueuedMessageBackOnlyIntoAnEmptyBox() async {
+    let chat = model(FakeChat())
+    chat.draft = "first"
+    await chat.submit()
+    #expect(chat.takeBackQueued() == false)
+    let submits = chat.submits
+    chat.draft = "instead"
+    await chat.submit()
+    #expect(chat.submits == submits)
+    chat.draft = "typing"
+    #expect(chat.takeBackQueued() == false && chat.queued == "instead")
+    chat.draft = ""
+    #expect(chat.takeBackQueued() && chat.queued == nil && chat.draft == "instead")
+}
+
+@MainActor @Test func aSecondMessageQueuedGoesUnderTheFirstAndBothAreSentOnce() async {
+    for now in [false, true] {
+        let host = FakeChat()
+        let chat = model(host)
+        chat.draft = "first"
+        await chat.submit()
+        chat.draft = "one"
+        await chat.submit()
+        chat.draft = "two"
+        await chat.submit(whileWorking: now ? .interrupt : .queue)
+        if now == false {
+            #expect(chat.queued == "one\n\ntwo" && chat.draft == "")
+            await chat.sendQueuedNow()
+        }
+        #expect(host.calls == ["send first", "interrupt", "send one\n\ntwo"] && chat.queued == nil)
+    }
+}
+
+@MainActor @Test func aCommandDoesNotWaitWithAnotherMessageAndStaysInTheBox() async {
+    for (held, next) in [("/compact", "also run the tests"), ("fix the bug", "/compact")] {
+        let host = FakeChat()
+        let chat = model(host)
+        chat.rememberedCommands = [ChatCommand(id: "compact", name: "compact", description: "", kind: .command)]
+        chat.draft = "first"
+        await chat.submit()
+        chat.draft = held
+        await chat.submit()
+        chat.draft = next
+        await chat.submit(whileWorking: .interrupt)
+        #expect(chat.queued == held && chat.draft == next && chat.refusal == .commandQueues && host.calls == ["send first"])
+    }
+}
+
+@MainActor @Test func twoQueuedMessagesTheHostRefusesComeBackToTheBoxTogether() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    chat.draft = "one"
+    await chat.submit()
+    chat.draft = "two"
+    await chat.submit()
+    host.state = .idle
+    host.refuse["send"] = ControlError.remote(.words("This session is closed"))
+    await chat.poll()
+    #expect(chat.queued == nil && chat.draft == "one\n\ntwo")
+}
+
+@Test func joinedMessagesKeepOneBlockOfFilesAtTheEnd() {
+    let first = "one\n\nAttached files:\n- /w/a.md"
+    #expect(joinedMessages(first, "two") == "one\n\ntwo\n\nAttached files:\n- /w/a.md")
+    let both = splitAttachments(joinedMessages(first, "Attached files:\n- /w/b/"))
+    #expect(both.text == "one" && both.paths == ["/w/a.md", "/w/b/"])
+}
+
+@MainActor @Test func stopIsOfferedForAgentWorkWithNoTurnRunning() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"))
+    #expect(chat.showsStop == false)
+    await chat.poll()
+    #expect(chat.busy == false && chat.showsStop)
+}
+
 // MARK: interrupt
 
 @MainActor @Test func aRefusedStopWithInterruptKeepsTheMessageHeldAndSaysWhy() async {
@@ -142,6 +223,95 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.draft = "instead"
     await chat.submit(whileWorking: .interrupt)
     #expect(chat.queued == "instead" && chat.refusal?.text == "This session is closed" && host.calls == ["send first", "interrupt"])
+}
+
+@MainActor @Test func interruptOnSendAndSendNowStopNoSubagentAndStopStillDoes() async {
+    let host = FakeChat()
+    host.events = runningSubagent()
+    let chat = model(host)
+    await chat.poll()
+    chat.draft = "first"
+    await chat.submit()
+    chat.draft = "instead"
+    await chat.submit(whileWorking: .interrupt)
+    chat.draft = "again"
+    await chat.submit()
+    chat.draft = "and this"
+    await chat.submit()
+    await chat.sendQueuedNow()
+    #expect(host.calls.contains { $0.hasPrefix("stopTask") } == false && host.calls.filter { $0 == "interrupt" }.count == 2)
+    await chat.stop()
+    #expect(host.calls.contains("stopTask t-a1"))
+}
+
+@MainActor @Test func sendNowOnATurnThatJustEndedKeepsTheBackgroundWorkOfTheFixtureHostAndStopEndsIt() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"))
+    await chat.poll()
+    let waited = chat.background
+    #expect(waited.isEmpty == false)
+    chat.queued = "next"
+    await chat.sendQueuedNow()
+    await chat.poll()
+    #expect(chat.background == waited && server.sessionsRequests["interrupt"] == 1 && server.sessionsRequests["stopTask"] == nil)
+    await chat.stop()
+    await chat.poll()
+    #expect(chat.background.isEmpty)
+}
+
+@Test(arguments: [("request.invalid", 2), ("session.switching", 1)])
+func interruptTurnIsSentAgainOnlyWhenTheHostDoesNotKnowTheField(code: String, sent: Int) async throws {
+    var interrupts = 0
+    let server = TestServer { connection in
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
+        while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
+            if request["cmd"] as? String == "offers" {
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"rev\":\"r\",\"keepBackground\":true,\"agents\":[],\"accounts\":[]}}\n")
+            } else {
+                interrupts += 1
+                connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"no\",\"code\":\"\(code)\",\"params\":{}}\n")
+            }
+        }
+    }
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.path })
+    _ = try await host.offers()
+    await #expect(throws: ControlError.self) { try await host.interruptTurn("9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07") }
+    #expect(interrupts == sent)
+}
+
+@Test(arguments: [(true, true), (false, true), (true, false), (false, false)])
+func interruptTurnAsksWhatTheHeldOffersSayAndNothingBefore(takesIt: Bool, offersHeld: Bool) async throws {
+    let url = testPaths().fixtures.appendingPathComponent("chat-interrupt.json")
+    let golden = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])?["request"] as? [String: Any])
+    let kept = try #require(golden["keepBackground"] as? Bool)
+    var asked: [String] = []
+    var interrupts: [Bool?] = []
+    let server = TestServer { connection in
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
+        while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
+            let command = request["cmd"] as? String ?? ""
+            asked.append(command)
+            if command == "interrupt" { interrupts.append(request["keepBackground"] as? Bool) }
+            if command == "interrupt", takesIt == false, request["keepBackground"] != nil {
+                connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"invalid request\",\"code\":\"request.invalid\",\"params\":{}}\n")
+            } else {
+                let data = command == "offers" ? "{\"rev\":\"r\",\(takesIt ? "\"keepBackground\":true," : "")\"agents\":[],\"accounts\":[]}" : "{}"
+                connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(data)}\n")
+            }
+        }
+    }
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.path })
+    if offersHeld { _ = try await host.offers() }
+    try await host.interruptTurn(session)
+    let sent: [Bool?] = takesIt ? [kept] : (offersHeld ? [nil] : [kept, nil])
+    #expect(interrupts == sent)
+    #expect(asked.filter { $0 == "offers" }.count == (offersHeld ? 1 : 0))
+    try await host.interrupt(session)
+    #expect(interrupts == sent + [nil])
 }
 
 // MARK: approvals
@@ -199,10 +369,15 @@ private let asked = ChatEvent(
     host.staleAnswers = true
     await chat.answer("p", choice: "allow")
     #expect(host.calls == ["answer p allow"] && pendingApprovals(chat.rows).count == 1 && chat.isAnswering("p"))
+    await chat.answer("p", choice: "deny")
+    #expect(host.calls == ["answer p allow"])
     // the host records it: the next round has no card, and nothing is waiting any more
     host.staleAnswers = false
-    await chat.answer("p", choice: "allow")
+    host.pending = []
+    await chat.poll()
     #expect(pendingApprovals(chat.rows).isEmpty && chat.isAnswering("p") == false)
+    await chat.answer("p", choice: "deny")
+    #expect(host.calls == ["answer p allow"] && chat.refusal == nil)
     // a refused answer leaves the card answerable again
     let again = model(host)
     host.events = [asked]
@@ -271,3 +446,19 @@ private func runningSubagent() -> [ChatEvent] {
     ]
 }
 
+
+@MainActor @Test func theCardMinimizesAndStaysSoAndTheNextApprovalArrivesOpen() async {
+    let host = FakeChat()
+    host.events = [asked]
+    host.pending = ["p"]
+    host.state = .waitingApproval
+    let chat = model(host)
+    #expect(chat.approvalShown == nil)
+    await chat.poll()
+    #expect(chat.approvalShown == .open)
+    chat.minimizeApproval()
+    await chat.poll()
+    #expect(chat.approvalShown == .minimized && chat[answerDraft: "p"].minimized)
+    #expect(chat[answerDraft: "another"].minimized == false)
+    #expect(host.calls == [])
+}

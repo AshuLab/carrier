@@ -2,7 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What stands under the conversation: the approval the session waits for, the notices of how the session stands, the message held while a turn is open, and the message box with the agent chip. Nothing above it reads what is typed: the box is the only view the draft draws again.
 struct ChatFooter: View {
     @Bindable var model: ConversationModel
     let list: SessionsList
@@ -23,47 +22,21 @@ struct ChatFooter: View {
                 AlertView(.neutral, icon: .trash, title: Copy.phoneChatDeletedTitle(), line: Copy.phoneChatDeletedLine(), action: (Copy.phoneChatBack(), backToList))
                     .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
             } else if model.loaded {
-                ChatApproval(model: model)
                 if model.takesMessages {
                     WaitingRuns(parent: model.key, connection: connection)
-                    notices
-                    if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).moving(.move(edge: .bottom).combined(with: .opacity)) }
-                    if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
+                    if model.archived { archivedNotice } else { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
                 } else {
-                    // a run takes nothing from the person but the answer to what it asks, which is the card above; what the host refused of that answer is said under it
-                    refusalNotice.padding(.horizontal, Tokens.Space.s12)
                     RunReadOnlyNote(back: backToList)
                 }
             }
         }
-        .smoothly(value: model.queued)
         .smoothly(value: deleted)
-        .smoothly(value: pendingApprovals(model.rows).first?.approvalId)
     }
 
-    /// How the session stands, as the Mac says it above its box, and what the host refused of the last thing asked.
-    @ViewBuilder private var notices: some View {
-        VStack(spacing: Tokens.Space.s8) {
-            if model.archived {
-                AlertView(icon: .archive, title: archivedSessionNotice().title, line: archivedSessionNotice().detail, action: (Copy.sessionResume(), resume)).detailLines(2)
-            } else if model.folderGone {
-                AlertView(icon: .trash, title: folderGoneNotice().title, line: folderGoneNotice().detail)
-            } else if model.asleep {
-                AlertView(icon: .sleep, title: closedSessionNotice().title, line: model.wakeOptions.isEmpty ? closedSessionNotice().detail : closedSessionNotice().chosen)
-            }
-            if let failure = model.failure { AlertView(.warning, title: Copy.chatProblemReadFailed(), line: failure) }
-            if let refusal = model.optionRefusal { AlertView(.warning, title: Copy.chatProblemFailed(), line: refusal) }
-            refusalNotice
-        }
-        .padding(.horizontal, Tokens.Space.s12)
-    }
-
-    /// What the host refused of the last thing asked: a failed message with Try again, or the words of a refusal (a failed answer to an approval too).
-    @ViewBuilder private var refusalNotice: some View {
-        if let refusal = model.refusal {
-            let banner = refusalBanner(agent: offers?.shortName(of: model.agent) ?? model.agent, reason: refusal)
-            AlertView(banner.warns ? .warning : .error, title: banner.title, line: banner.detail, action: model.refusedText == nil ? nil : (Copy.pieceTryAgain(), { Task { await model.retry() } })).hint(banner.hint)
-        }
+    private var archivedNotice: some View {
+        AlertView(icon: .archive, title: archivedSessionNotice().title, line: archivedSessionNotice().detail, action: (Copy.sessionResume(), resume))
+            .detailLines(2)
+            .padding(.horizontal, Tokens.Space.s12)
     }
 
     private func resume() {
@@ -71,7 +44,6 @@ struct ChatFooter: View {
     }
 }
 
-/// The message box of an open session with its agent button. A message written while a turn is open is held (`ConversationModel.submit`), and the send button is Stop while the turn is open and the box is empty.
 private struct ChatComposer: View {
     @Bindable var model: ConversationModel
     let offers: HostOffers?
@@ -80,13 +52,15 @@ private struct ChatComposer: View {
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
 
     var body: some View {
-        ChatMessageBox(
-            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft, running: model.busy && model.preparation != .failed, autofocus: autofocus,
+        PhoneMessageBox(
+            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft, turn: model.sendTurn(whileWorking: whileWorking), autofocus: autofocus,
             tray: model.files.isEmpty ? nil : AttachmentTray(files: model.files, remove: { discard($0) }, retry: { model.uploads.retry($0) }),
             send: { Task { await model.submitDraft(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } },
             plus: { AttachButton(attach: { data in Task { await model.uploads.attachPhoto(data) } }, attachFile: { model.uploads.attach([$0]) }, attachChosen: { await model.uploads.attachChosen($0) }) },
             agent: { twoRows in AgentChip(model: model, offers: offers, twoRows: twoRows) { choosingAgent = true } }
         )
+        .smoothly(value: model.files.map(\.id))
+        .onKeyPress(.upArrow) { model.takeBackQueued() ? .handled : .ignored }
     }
 
     /// Takes the picture out of the box, and its file (made for it in a folder of its own) with it.
@@ -107,35 +81,12 @@ private struct AgentChip: View {
     var body: some View {
         let tab = model.agentTabs(offers: offers).first { $0.name == (model.pendingAgent ?? model.agent) }
         let words = model.agentChip()
-        AgentButton(icon: tab?.icon, words: words, label: Copy.phoneAgentButton(agent: ([tab?.title].compactMap { $0 } + words).joined(separator: ", ")), twoRows: twoRows, action: open)
-    }
-}
-
-/// The message held while a turn is open: what it says, that it goes out when the turn ends, and the ways to change it (take it back into the box to edit it, or remove it).
-struct QueuedMessageView: View {
-    let text: String
-    let edit: () -> Void
-    let remove: () -> Void
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            Glyph(.clock, size: 15).foregroundStyle(Color.accentColor).accessibilityHidden(true)
-            Button(action: edit) {
-                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                    Text(Copy.phoneChatQueued()).scaledFont(12).foregroundStyle(.secondary)
-                    Text(messagePreview(text)).scaledFont(15).lineLimit(2).multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        Button(action: open) {
+            ComposerChip(words, prominent: true, collapsed: twoRows == false) {
+                if let icon = tab?.icon { ProviderMark(name: icon, size: twoRows ? 14 : 17) } else { Text("…") }
             }
-            .buttonStyle(.plain).accessibilityHint(Copy.phoneChatQueuedEdit())
-            Button(action: edit) { Glyph(.pencil, size: 15).foregroundStyle(.secondary).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).accessibilityLabel(Copy.phoneChatQueuedEdit())
-            Button(action: remove) { Glyph(.close, size: 14).foregroundStyle(.secondary).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).accessibilityLabel(Copy.phoneChatQueuedRemove())
         }
-        .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s4).padding(.vertical, Tokens.Space.s4)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).fill(Color.themeRaised))
-        .padding(.horizontal, Tokens.Space.s12)
-        .accessibilityElement(children: .contain)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Copy.phoneAgentButton(agent: ([tab?.title].compactMap { $0 } + words).joined(separator: ", ")))
     }
 }

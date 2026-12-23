@@ -20,6 +20,9 @@ struct ConversationView: View {
     @State private var dictations = 0
     /// The height of the conversation's pane, for what sits over the message box to leave it room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
+    /// The height of what floats over the end of the feed, which leaves it that much room.
+    @State private var dockRoom: CGFloat = 0
+    @State private var attachNotice: String?
     /// The room a scroll bar that stays on screen takes from the feed: the box under it leaves the same, so both are centred in the same width.
     @State private var scrollerRoom = ScrollerRoom.now
     @AppStorage(Preference.chatToolOutput) private var toolOutput
@@ -158,7 +161,7 @@ struct ConversationView: View {
         return ZStack(alignment: .top) {
             if model.loaded {
                 FeedList(
-                    entries: entries, model: model, position: position, width: messageWidth.points, gap: messageSpacing.gap, followsOutput: followsOutput,
+                    entries: entries, model: model, position: position, width: messageWidth.points, gap: messageSpacing.gap, room: dockRoom, followsOutput: followsOutput,
                     placed: { opening.end(rows: entries.count) }, cancelPreparation: cancelPreparation
                 )
             } else if let failure = model.failure {
@@ -168,7 +171,7 @@ struct ConversationView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .overlay(alignment: .bottom) { FeedEndButton(feed: shown.rows, position: position) }
+        .overlay(alignment: .bottom) { FeedEndButton(feed: shown.rows, position: position).padding(.bottom, dockRoom) }
         .overlay(alignment: .leading) {
             if markers.count >= timelineMinimumTurns {
                 TimelineOverlay(markers: markers, position: position)
@@ -184,8 +187,14 @@ struct ConversationView: View {
         .onChange(of: model.jumps) { if let row = model.jumpRow { position.go(to: .middle(row)) } }
         .onChange(of: request) { if let request { perform(request.action) } }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
+        .overlay(alignment: .bottom) {
+            ConversationDock(model: model, attachNotice: $attachNotice)
+                .environment(\.conversationHeight, paneHeight)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                .padding(.trailing, scrollerRoom)
+        }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            Group { if model.archived && model.parentId == nil { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
+            Group { if model.archived && model.parentId == nil { archivedBox } else { box } }
                 .padding(.trailing, scrollerRoom)
         }
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }
@@ -204,7 +213,7 @@ struct ConversationView: View {
         switch action {
         case .focusBox: boxFocused = true
         case .dictate: dictations += 1
-        case .stopAgent: if model.busy, model.takesMessages { Task { await model.stop() } }
+        case .stopAgent: if model.showsStop { Task { await model.stop() } }
         case .stopSubagent: Task { await model.stopOpenSubagent() }
         case .stopTask(let id): Task { await model.stopTask(id) }
         case .stopSubagents: Task { await model.stopSubagents() }
@@ -235,9 +244,7 @@ struct ConversationView: View {
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }
 
-    /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the queued message above it, then the box with the
-    /// session's provider and the options the provider lists in one button, and what the host refused under it.
-    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
+    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, attachNotice: $attachNotice, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
 }
 
 /// Makes its value the first time it is asked for and keeps it: held in a `State`, it is made once while the view lives, and not at each pass of the parent.

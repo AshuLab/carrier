@@ -2,9 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An open session: the frame of the chat. The title and where it runs in the bar, the conversation (`ChatFeed`), the held message and the message box at the foot with the agent chip that opens the agent sheet.
-/// The model is `CarrierCore`'s `ConversationModel`, the Mac's own: it draws what the app kept of the session at once (the cache) and catches up with the server, holds a message written while a turn is open and sends it when the turn ends, and
-/// says when the session was deleted from another device. Opening and leaving the session marks it seen (`SessionsList.open` and `leave`, the Mac's rules). A cancelled preparation gives the first message back to a new session's draft, which opens over this screen.
 struct ChatScreen: View {
     let key: SessionKey
     let servers: PhoneServers
@@ -13,7 +10,6 @@ struct ChatScreen: View {
     @State private var choosingAgent = false
     /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
     @State private var openedFixtureBackground = false
-    /// The height of the conversation's pane, for the card over the message box to leave the box room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
     /// The height of the whole screen of the chat, under what covers it included (`chatHeight`).
     @State private var screenHeight: CGFloat = 0
@@ -47,11 +43,11 @@ struct ChatScreen: View {
     }
 
     var body: some View {
-        ChatFeed(model: model, host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
+        ChatFeed(model: model, dock: ChatDock(model: model, list: list, offers: servers.connections.connection(for: key.host)?.offers), host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
+            .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
-                    .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
                     // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
                     .background(alignment: .bottom) {
                         LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)

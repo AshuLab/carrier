@@ -22,8 +22,16 @@ public protocol Transport: Sendable {
     /// replaced is reconnected to and not found out by a failed request. A `false` is certain; a `true` is only what is known so far.
     var isOpen: Bool { get }
 
+    /// Asks for proof of life now and ends the connection when none comes in `limit`. Probes made at once tolerate each other.
+    func probe(within limit: Duration) async
+
     /// Ends the connection and finishes `messages`. Safe to call more than once.
     func close()
+}
+
+extension Transport {
+    /// For a transport whose `isOpen` is already certain (the Unix socket) there is nothing to ask.
+    public func probe(within limit: Duration) async {}
 }
 
 /// The most a message can hold: the sessions service's replies reach 1 MiB, and this leaves room over it.

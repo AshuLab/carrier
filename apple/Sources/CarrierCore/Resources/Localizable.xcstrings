@@ -5043,6 +5043,23 @@
         }
       }
     },
+    "chatApprovalMinimize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimize"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimizar"
+          }
+        }
+      }
+    },
     "chatApprovalMoreWaiting %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -5073,6 +5090,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · ya no espera respuesta"
+          }
+        }
+      }
+    },
+    "chatApprovalPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve this plan?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Apruebas este plan?"
+          }
+        }
+      }
+    },
+    "chatApprovalShow %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar: %1$@"
           }
         }
       }
@@ -5175,6 +5226,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta sesión está dormida"
+          }
+        }
+      }
+    },
+    "chatAttachFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach a file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjuntar un archivo"
           }
         }
       }
@@ -6242,13 +6310,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Message the agent"
+            "value": "Message the agent · / for commands, @ to delegate"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe al agente"
+            "value": "Escribe al agente · / para comandos, @ para delegar"
           }
         }
       }
@@ -8274,6 +8342,40 @@
         }
       }
     },
+    "chatInterrupt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrumpir"
+          }
+        }
+      }
+    },
+    "chatInterruptHelp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the agent and send (%1$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener el agente y enviar (%1$@)"
+          }
+        }
+      }
+    },
     "chatLaunchAgeDays %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -9644,6 +9746,23 @@
         }
       }
     },
+    "chatQuestionCount %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld"
+          }
+        }
+      }
+    },
     "chatQuestionNextHelp": {
       "extractionState": "manual",
       "localizations": {
@@ -9780,6 +9899,57 @@
         }
       }
     },
+    "chatQueue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner en cola"
+          }
+        }
+      }
+    },
+    "chatQueueHelp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send when the agent finishes (%1$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar cuando el agente termine (%1$@)"
+          }
+        }
+      }
+    },
+    "chatQueued": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cola"
+          }
+        }
+      }
+    },
     "chatQueuedCancel": {
       "extractionState": "manual",
       "localizations": {
@@ -9797,36 +9967,36 @@
         }
       }
     },
-    "chatQueuedEditHelp": {
+    "chatQueuedEdit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Click the message to edit it"
+            "value": "Edit the queued message"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en el mensaje para editarlo"
+            "value": "Editar el mensaje en cola"
           }
         }
       }
     },
-    "chatQueuedFinishes": {
+    "chatQueuedEditKey": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sends when the agent finishes"
+            "value": "↑ edit"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se envía cuando el agente termine"
+            "value": "↑ editar"
           }
         }
       }
@@ -9861,23 +10031,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener al agente y enviarlo ahora"
-          }
-        }
-      }
-    },
-    "chatQueuedStops": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sends when the agent stops"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se envía cuando el agente se detenga"
           }
         }
       }
@@ -10293,23 +10446,6 @@
         }
       }
     },
-    "chatReferenceAgents": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delegate to"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delegar a"
-          }
-        }
-      }
-    },
     "chatReferenceNoEffort": {
       "extractionState": "manual",
       "localizations": {
@@ -10357,23 +10493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviado desde %1$@"
-          }
-        }
-      }
-    },
-    "chatReferenceSessions": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other sessions"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otras sesiones"
           }
         }
       }
@@ -12755,6 +12874,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subagentes"
+          }
+        }
+      }
+    },
+    "chatSuggestions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugerencias"
+          }
+        }
+      }
+    },
+    "chatSuggestionsAgents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentes"
+          }
+        }
+      }
+    },
+    "chatSuggestionsAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo"
+          }
+        }
+      }
+    },
+    "chatSuggestionsKeys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇥ next tab · ↑↓ move · ↵ take · esc close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇥ otra pestaña · ↑↓ mover · ↵ elegir · esc cerrar"
+          }
+        }
+      }
+    },
+    "chatSuggestionsNoCommand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No command matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún comando coincide"
+          }
+        }
+      }
+    },
+    "chatSuggestionsNoReference": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agent or session matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún agente ni sesión coincide"
+          }
+        }
+      }
+    },
+    "chatSuggestionsSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
           }
         }
       }
@@ -41582,13 +41820,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write the first message…"
+            "value": "Write the first message · / for commands, @ to delegate"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe el primer mensaje…"
+            "value": "Escribe el primer mensaje · / para comandos, @ para delegar"
           }
         }
       }
@@ -46745,40 +46983,6 @@
         }
       }
     },
-    "phoneChatQueuedEdit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit the held message"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar el mensaje en espera"
-          }
-        }
-      }
-    },
-    "phoneChatQueuedRemove": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove the held message"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar el mensaje en espera"
-          }
-        }
-      }
-    },
     "phoneChatReading": {
       "extractionState": "manual",
       "localizations": {
@@ -48338,23 +48542,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensaje"
-          }
-        }
-      }
-    },
-    "phoneMessageStop": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parar"
           }
         }
       }
@@ -95984,6 +96171,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servidor no aceptó el token. Revísalo en los ajustes del servidor."
+          }
+        }
+      }
+    },
+    "text.app.session.commandQueues": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A command cannot wait with another message; send or remove the queued one first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un comando no puede esperar junto a otro mensaje; envía o quita antes el que está en cola"
           }
         }
       }

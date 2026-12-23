@@ -2,8 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The microphone of the message box: a plain `mic` in a 36 point frame, no shape until the pointer is over it, then the round hover of
-/// Send's size. A spinner takes its place while the dictation gets ready or transcribes.
 struct DictationButton: View {
     let presentation: DictationPresentation
     /// The voice's level, `0...1`: the microphone fills from the bottom with it while it listens.
@@ -54,7 +52,7 @@ private struct DictationButtonStyle: ButtonStyle {
                     ProgressView().controlSize(.small)
                 }
             }
-            .frame(width: 36, height: 36)
+            .frame(width: CarrierButtonStyle.Size.large.height, height: CarrierButtonStyle.Size.large.height)
             .background(Circle().fill(Color.secondary.opacity(pressed ? 0.2 : hovering ? 0.14 : 0)))
             .contentShape(Circle())
             // the focus ring the other buttons have, round like the hover

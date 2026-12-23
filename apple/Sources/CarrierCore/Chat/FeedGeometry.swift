@@ -99,14 +99,28 @@ public struct FeedFollow: Equatable, Sendable {
 
     public init(following: Bool = true) { self.following = following }
 
-    /// The person moved the feed from `old` to `new`; the feed's own moves are never told here, and content that grows moves nobody.
-    public mutating func moved(from old: CGFloat, to new: CGFloat, end: CGFloat) {
+    /// The person moved the feed from `old` to `new`, with `room` at its end for what floats there, which is not needed to be at the end; the feed's own moves are never told here, and content that grows moves nobody.
+    public mutating func moved(from old: CGFloat, to new: CGFloat, end: CGFloat, room: CGFloat = 0) {
         if new < old, new < end - 0.05 { following = false }
-        if new > old, new >= end - Self.reach { following = true }
+        if new > old, new >= end - room - Self.reach { following = true }
     }
 
     public mutating func goToEnd() { following = true }
     public mutating func letGo() { following = false }
+}
+
+/// A feed that follows its end and stands `lift` past where its last row rests: until something at the end changes, from the first row that was seen.
+public struct FeedStill: Equatable, Sendable {
+    private let row: String
+    private let below: CGFloat
+    public let lift: CGFloat
+
+    public init?(row: String, lift: CGFloat, in geometry: FeedGeometry) {
+        guard let top = geometry.top(of: row) else { return nil }
+        (self.row, self.below, self.lift) = (row, geometry.total - top, lift)
+    }
+
+    public func holds(in geometry: FeedGeometry) -> Bool { geometry.top(of: row).map { abs(geometry.total - $0 - below) < 0.5 } ?? false }
 }
 
 /// How far above what is seen older rows are read ahead: more than a pane, and more the faster the person goes up, so the top is not reached before they come.

@@ -29,6 +29,8 @@ struct FeedList: View {
     let position: FeedPosition
     let width: CGFloat
     let gap: CGFloat
+    /// The room at the end for what floats over it.
+    let room: CGFloat
     let followsOutput: Bool
     let placed: () -> Void
     let cancelPreparation: () -> Void
@@ -74,7 +76,8 @@ private struct FeedListRepresentable: NSViewRepresentable {
         list.geometry.gap = feed.gap
         list.followsOutput = feed.followsOutput
         list.cover(top: insets.top, bottom: insets.bottom)
-        list.update(feed.entries, opensAt: feed.model.place)
+        list.update(feed.entries, opensAt: feed.model.place, approval: pendingApprovals(feed.model.rows).first?.approvalId)
+        list.leave(room: feed.room)
         if moved { list.arrange() }
     }
 }

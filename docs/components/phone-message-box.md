@@ -21,7 +21,7 @@ The iPhone's one message box, of New session and of the chat: where a message is
 - The text is 17.
 - New session: the surface's padding is 8 top, 10 sides, 6 bottom; the field's is 6 top and sides, 2 bottom; the last chip stays 16 from the send button.
 - Chat: the surface's padding is 2 top, 6 sides, and 2 bottom on one row or 6 on two; the field's sides are 10, its top and bottom 6 on one row, 14 and 10 on two.
-  So the words are 16 from the box's edge, and the round buttons the same distance at the sides and at the bottom.
+  On two rows the words are 16 from the box's edge, and the round buttons the same distance at the sides and at the bottom.
 
 ## Behaviour
 

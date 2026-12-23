@@ -138,6 +138,13 @@ public func sentFile(at path: String, host: String, carrierFolder: String, fileM
     return file
 }
 
+/// The id of the copy at `path` when it is one a host keeps until its message is sent (`sessions/pending/<id>/<name>`), else nil.
+public func pendingCopyId(_ path: String) -> String? {
+    let parts = path.split(separator: "/")
+    guard parts.count >= 4, parts[parts.count - 3] == "pending", parts[parts.count - 4] == "sessions", UUID(uuidString: String(parts[parts.count - 2])) != nil else { return nil }
+    return String(parts[parts.count - 2])
+}
+
 private let attachmentsHeading = "Attached files:"
 
 /// The message the agent gets: what the person wrote, then a line a file with its path (a folder's ends with a slash). The files that cannot

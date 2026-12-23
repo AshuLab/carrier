@@ -48665,6 +48665,23 @@
         }
       }
     },
+    "phoneNewSessionNotMoved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project did not change"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proyecto no cambió"
+          }
+        }
+      }
+    },
     "phoneNewSessionScratch": {
       "extractionState": "manual",
       "localizations": {
@@ -95627,6 +95644,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "carrier no pudo guardar este ajuste"
+          }
+        }
+      }
+    },
+    "text.app.draft.filesHeld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The attached files are only on %1$@. Remove them to start somewhere else"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos adjuntos están solo en %1$@. Quítalos para empezar en otro sitio"
           }
         }
       }

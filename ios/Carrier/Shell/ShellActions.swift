@@ -11,6 +11,8 @@ struct ShellActions {
     var startSession: (NewChatStart) -> Void = { _ in }
     /// A new session of its own, for a chat that becomes one in place (a cancelled preparation).
     var newChat: (NewChatStart) -> NewChat? = { _ in nil }
+    /// A saved draft is discarded: nothing goes on saving it.
+    var forgetDraft: (NewSessionDraftRow) -> Void = { _ in }
 }
 
 extension EnvironmentValues {

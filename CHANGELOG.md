@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
+- Unsent New session drafts keep their model, effort and access when resumed, and their project when left before the folder was read. On the iPhone they are also saved when the app goes to the background, and again until the server has them. A slow server no longer reports a failure for a session it did create.
 - A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
 - Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
 

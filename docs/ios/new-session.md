@@ -19,12 +19,17 @@ From a server's page the picker offers that server's projects alone (`NewSession
 Picking closes the sheet with the chat already pushed under it (`RootShell.pick`).
 The screen is `ChatScreen(new:)` over a `NewChat` (`CarrierCore`), which holds the draft, a `NewSessionModel` (the Mac's own rules: the branch, the worktree, the name check, the warnings).
 The bar says "New session" and where the draft is (server, project, branch); a tap opens the picker again, and another pick moves the draft with what was written.
+A draft holding a file only its server has (a resumed draft's) does not move to another server: it says why, and moves once the file is taken out (`NewSessionModel.canMove`).
 In the middle (`EmptyChat`) are the project, a line, the branch chip and the notices; the chip pushes `BranchView`, the Mac's branch sheet as a screen.
 The message box is the chat's own `MessageBox/ChatMessageBox`, on two rows from the start, with the `+` of attachments and the agent button (`MessageBox/AgentSheet`).
 
+A server that cannot be reached while the draft is read says so, with Try again; nothing is sent until a read gets through, and one starts when the server answers again.
+
 Sending turns this screen into the session's chat where it is (`NewChat.send`): the box and the keyboard stay, the message rises as the first bubble, and the title, the `…` and the rest of `ChatHeader` come in.
+What is typed while the message is on its way goes to the session's box; files are not added or taken out meanwhile.
 A refusal is said over the box, which keeps the message and its files.
-Leaving the screen unsent keeps what is written as a draft on the server, which the list shows under Drafts (ADR 0110); a tap on it there comes back to this screen.
+Leaving the screen unsent, or the app going to the background, keeps what is written as a draft on the server, which the list shows under Drafts (ADR 0110); a tap on it there comes back to this screen.
+`NewChat.leave` saves the words at once, again when the files are up, and goes on until the server has it all, with the screen gone too; it holds that in memory, so closing the app ends it.
 
 ## Other ways in
 
@@ -34,8 +39,8 @@ Each pushes the empty chat without the picker (`ShellActions.startSession`, `New
 - New session on a branch, in a session's info card (`.folder` with the branch, which cuts a worktree from it);
 - an unsent draft in the list (`.draft`).
 
-A cancelled preparation turns the chat itself back into a draft with the plan it gave back (`.plan`).
-A way in that names a project no server lists opens the picker over the empty screen, with the message kept.
+A cancelled preparation turns the chat itself back into a draft with the plan it gave back (`.plan`), whatever its workspace, and saves it on the server at once, its files as files of the box.
+A way in that names a project no server lists opens the picker over the empty screen.
 
 ## Fixture mode
 

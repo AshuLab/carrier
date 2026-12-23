@@ -9,7 +9,10 @@ extension NewSessionModel {
         // the host says what the folder is once, and the project it may be a clone of, and a clash of worktree folders, are decided from that
         var known: Result<WorkspaceInfo, Error>?
         if let projects {
+            let asked = starts
             do { known = .success(try await host.workspace(path)) } catch { known = .failure(error) }
+            // another workspace was asked for while this one was read
+            guard asked == starts else { return }
             let repo = try? known?.get().repo.map { "\($0.owner)/\($0.name)" }
             if let project = projects.projectOfClone(at: path, repo: repo) { return await choose(folder: project.path) }
             reset(folder: path)
@@ -36,6 +39,7 @@ extension NewSessionModel {
             if toClone == false, info.hasOrigin { refresh = Task { if Task.isCancelled == false { await fetch(whenChosen: true) } } }
         } catch {
             guard folder == path else { return }
+            if case ControlError.remote = error {} else { workspaceUnread = true }
             // the draft still works in the base folder: the host refuses the same folder at `open`, in words
             workspaceProblem = report(error, "read the workspace").shown(bundle: bundle, locale: locale)
         }
@@ -74,7 +78,10 @@ extension NewSessionModel {
         refresh = nil
         fetching = false
         unreachable = false
+        // another folder than the one asked for was chosen: that ask is over
+        if let path, path != startFolder { (startFolder, startBranchName) = (nil, nil) }
         folder = path
+        workspaceUnread = false
         scratch = false
         projectDefaults = path.flatMap { path in projects?.rows.first { isSameSheetFolder($0.path, path, home: projects?.home ?? home) }?.defaults } ?? ProjectDefaults()
         newProject = nil

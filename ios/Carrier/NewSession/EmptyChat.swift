@@ -8,6 +8,14 @@ struct EmptyChat: View {
     let chat: NewChat
     @Bindable var model: NewSessionModel
     @Environment(\.openNewBranch) private var openNewBranch
+    /// Try again, tapped or because the server answers again, this many times.
+    @State private var tries = 0
+
+    /// What the server is read again for.
+    private struct Reading: Equatable {
+        let asked: Int
+        let tries: Int
+    }
 
     var body: some View {
         ScrollView {
@@ -30,10 +38,9 @@ struct EmptyChat: View {
         // what is shown is centred while it is short, and starts at the top once it is longer than the screen
         .defaultScrollAnchor(.center)
         .scrollDismissesKeyboard(.interactively)
-        .task(id: model.starts) {
-            await model.load()
-            await model.loadOptions()
-        }
+        .task(id: Reading(asked: model.starts, tries: tries)) { await chat.load() }
+        // not when it goes quiet: a read would only take away the notice of a send that just failed
+        .onChange(of: model.hostAnswers) { _, answers in if answers { tries += 1 } }
         .onChange(of: model.agents) {
             model.pickAvailableAgent()
             Task { await model.loadOptions() }
@@ -46,7 +53,11 @@ struct EmptyChat: View {
 
     @ViewBuilder private var notices: some View {
         VStack(spacing: Tokens.Space.s8) {
-            if let problem = model.workspaceProblem { AlertView(.error, title: Copy.newSessionFolderFailed(), line: problem) }
+            if model.stalled {
+                AlertView(.warning, title: Copy.hostStrip(name: model.draftHost.name), action: (Copy.phoneTryAgain(), { tries += 1 }))
+            } else if let problem = model.workspaceProblem {
+                AlertView(.error, title: Copy.newSessionFolderFailed(), line: problem)
+            }
             if let reason = model.noAgentReason { AlertView(.warning, line: reason) }
             if case .problem(let reason) = model.nameState, model.worktree { AlertView(.error, title: Copy.newSessionNameCannotBeUsed(), line: reason, action: (Copy.phoneNewSessionBranchTitle(), openBranch)) }
             if let warning = model.warning {

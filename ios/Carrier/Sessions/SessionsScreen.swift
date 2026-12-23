@@ -181,7 +181,8 @@ struct SessionsScreen: View {
         if newDrafts.isEmpty == false {
             Section {
                 ForEach(newDrafts) { draft in
-                    Button { shell.startSession(.draft(draft)) } label: {
+                    // the list is the stack's root: with a screen already over it, this is the second tap of a double one
+                    Button { if path.isEmpty { shell.startSession(.draft(draft)) } } label: {
                         HStack(alignment: .center, spacing: Tokens.Space.s12) {
                             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                                 HStack(spacing: Tokens.Space.s8) {
@@ -210,12 +211,12 @@ struct SessionsScreen: View {
                     }
                     .buttonStyle(.plain)
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) { list.discardNewDraft(draft) } label: {
+                        Button(role: .destructive) { discard(draft) } label: {
                             Label(Copy.chatDraftDelete(), systemImage: "trash")
                         }
                     }
                     .contextMenu {
-                        Button(role: .destructive) { list.discardNewDraft(draft) } label: {
+                        Button(role: .destructive) { discard(draft) } label: {
                             Label(Copy.chatDraftDelete(), systemImage: "trash")
                         }
                     }
@@ -242,6 +243,11 @@ struct SessionsScreen: View {
                 .scaledFont(14)
             }
         }
+    }
+
+    private func discard(_ draft: NewSessionDraftRow) {
+        shell.forgetDraft(draft)
+        list.discardNewDraft(draft)
     }
 
     private func header(_ title: String, count: Int) -> some View {

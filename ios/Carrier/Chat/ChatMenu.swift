@@ -61,23 +61,33 @@ struct ChatHeader: ViewModifier {
             .task { if servers.fixtureMode, servers.script.chatInfo { showingInfo = true } }
     }
 
-    private func title(_ row: SessionRow?, place: String, leading: Bool, repicks: Bool) -> some View {
-        Button { if row != nil { showingInfo = true } else if repicks { repick() } } label: {
-            VStack(alignment: leading ? .leading : .center, spacing: 0) {
-                HStack(spacing: Tokens.Space.s4) {
-                    RollingTitle(
-                        text: row.map { TitleRegeneration.shared.title(of: $0) } ?? Copy.phoneNewSessionTitle(),
-                        waiting: key.map { TitleRegeneration.shared.waiting.contains($0) } ?? false
-                    )
-                    .scaledFont(17, weight: .semibold)
-                    if repicks { Glyph(.chevronDown, size: 10).foregroundStyle(.secondary).accessibilityHidden(true) }
-                }
-                if place.isEmpty == false { Text(place).scaledFont(12).foregroundStyle(.secondary).lineLimit(1) }
+    /// A button when a tap does something (the card of a session, the picker of a draft); words alone otherwise (a session just sent that the list does not hold yet).
+    @ViewBuilder private func title(_ row: SessionRow?, place: String, leading: Bool, repicks: Bool) -> some View {
+        let words = titleWords(row, place: place, leading: leading, repicks: repicks)
+        Group {
+            if row != nil || repicks {
+                Button { if row != nil { showingInfo = true } else { repick() } } label: { words }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(repicks ? Copy.phoneNewSessionChangeProject() : "")
+            } else {
+                words.accessibilityElement(children: .combine)
             }
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(repicks ? Copy.phoneNewSessionChangeProject() : "")
         .frame(maxWidth: leading ? .infinity : nil, alignment: .leading)
+    }
+
+    private func titleWords(_ row: SessionRow?, place: String, leading: Bool, repicks: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .center, spacing: 0) {
+            HStack(spacing: Tokens.Space.s4) {
+                RollingTitle(
+                    text: row.map { TitleRegeneration.shared.title(of: $0) } ?? Copy.phoneNewSessionTitle(),
+                    waiting: key.map { TitleRegeneration.shared.waiting.contains($0) } ?? false
+                )
+                .scaledFont(17, weight: .semibold)
+                if repicks { Glyph(.chevronDown, size: 10).foregroundStyle(.secondary).accessibilityHidden(true) }
+            }
+            if place.isEmpty == false { Text(place).scaledFont(12).foregroundStyle(.secondary).lineLimit(1) }
+        }
     }
 
     private func menu(_ row: SessionRow) -> some View {

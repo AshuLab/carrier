@@ -89,6 +89,9 @@ extension Refusal {
     static let hostNotAnswering = Refusal(code: "app.sessionsService.notAnswering", text: "The sessions service is not answering")
     static let hostTookTooLong = Refusal(code: "app.sessionsService.tookTooLong", text: "The sessions service took too long to answer")
     static let hostNotUnderstood = Refusal(code: "app.sessionsService.notUnderstood", text: "The sessions service sent something that was not understood")
+    static func filesHeld(_ host: String) -> Refusal {
+        Refusal(code: "app.draft.filesHeld", params: ["host": .string(host)], text: "The attached files are only on \(host). Remove them to start somewhere else")
+    }
     static let folderUnusable = Refusal(code: "app.folder.unusable", text: "That folder cannot be used")
     static let sessionIdInvalid = Refusal(code: "app.request.sessionIdInvalid", text: "not a valid session id")
     static let rangeInvalid = Refusal(code: "app.request.rangeInvalid", text: "not a valid range")

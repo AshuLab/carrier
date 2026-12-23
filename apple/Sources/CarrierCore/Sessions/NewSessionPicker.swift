@@ -126,6 +126,23 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
         (self.connections, self.log, self.bundle, self.locale, self.only, self.shared) = (connections, log, bundle, locale, only, shared)
     }
 
+    /// The app's one picker, which the sheets' and the screens' share.
+    private var root: NewSessionPicker { shared?.root ?? self }
+    /// The new session screens that were left and whose draft the server has not got yet: held until it does, so resuming that draft carries on with it.
+    @ObservationIgnored private var leftChats: [NewChat] = []
+
+    func keep(_ chat: NewChat) {
+        if root.leftChats.contains(where: { $0 === chat }) == false { root.leftChats.append(chat) }
+    }
+    func release(_ chat: NewChat) { root.leftChats.removeAll { $0 === chat } }
+    func left(_ row: NewSessionDraftRow) -> NewChat? { root.leftChats.first { $0.draft?.savedDraftId == row.record.id && $0.draft?.hostId == row.host } }
+    /// The person discards a saved draft: nothing goes on saving it, not even a save that waits for a file.
+    public func forget(_ row: NewSessionDraftRow) {
+        guard let chat = left(row) else { return }
+        chat.stopSaving()
+        chat.draft?.dropSaves()
+    }
+
     private var shown: [HostConnection] { connections.shown.filter { only == nil || $0.id == only } }
 
     private func model(for connection: HostConnection) -> ProjectsModel {
@@ -180,9 +197,6 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
         }
     }
 
-    /// Stops following the servers' notices: the picker is closed. Models it shares are left to the picker that owns them.
-    public func stop() { models.values.forEach { $0.stopFollowing() } }
-
     /// Keeps `text` for the next project picked while this picker lives; an empty one lets go of what was kept.
     public func keep(_ text: String) { kept = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : text }
 
@@ -199,16 +213,27 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     }
 
     /// Moves a draft to another project, on any server: what was written and the files stay (the files go again to another server), and the branch, the worktree and, on another server, the agent start over for it.
-    /// Nothing of the old workspace can be sent meanwhile: it is dropped before the new one is read.
-    public func move(_ draft: NewSessionModel, to project: PickerProject) {
+    /// Nothing of the old workspace can be sent meanwhile: it is dropped before the new one is read. False, and the draft says why, when a file it holds cannot leave its server.
+    @discardableResult public func move(_ draft: NewSessionModel, to project: PickerProject) -> Bool {
+        guard draft.canMove(to: project.host) else {
+            draft.refuseMove()
+            return false
+        }
+        draft.refusal = nil
         draft.clearWorkspace()
         if draft.hostId != project.host { draft.choose(host: project.host) }
         draft.start(in: project.row.path, host: project.host)
+        return true
     }
 
-    /// Moves a draft to a Scratch session on `host`; a server that cannot start one leaves the draft as it is and answers false.
+    /// Moves a draft to a Scratch session on `host`; false for a server that cannot start one, and for a file that cannot leave the draft's server.
     @discardableResult public func moveToScratch(_ draft: NewSessionModel, on host: String) -> Bool {
         guard draft.canStartScratch(on: host) else { return false }
+        guard draft.canMove(to: host) else {
+            draft.refuseMove()
+            return false
+        }
+        draft.refusal = nil
         draft.clearWorkspace()
         if draft.hostId != host { draft.choose(host: host) }
         return draft.startScratch(on: host)
@@ -249,7 +274,7 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
 
     private func newDraft(on connection: HostConnection) -> NewSessionModel {
         let model = NewSessionModel(
-            host: connection.client, hostId: connection.id, hosts: draftHosts, offers: .shared, ensureHost: { [weak connection] in connection?.reach.answers == true }, log: log,
+            host: connection.client, hostId: connection.id, hostName: connection.name, hosts: draftHosts, offers: .shared, ensureHost: { [weak connection] in connection?.reach.answers == true }, log: log,
             defaults: .shared, projects: self.model(for: connection), bundle: bundle, locale: locale)
         if kept.isEmpty == false {
             model.text = kept

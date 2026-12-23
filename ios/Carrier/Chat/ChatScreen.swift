@@ -27,6 +27,7 @@ struct ChatScreen: View {
     /// The height of the whole screen of the chat, under what covers it included (`chatHeight`).
     @State private var screenHeight: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
     @Environment(\.shell) private var shell
     @Environment(\.openStep) private var openStep
     @Environment(\.openBackground) private var openBackground
@@ -86,6 +87,7 @@ struct ChatScreen: View {
             .task(id: key) { await follow() }
             .onChange(of: key.flatMap { list.row(for: $0) } != nil, initial: true) { _, has in if has { listed = true } }
             .onDisappear { leave() }
+            .onChange(of: phase) { _, now in if now == .background { saveForBackground() } }
     }
 
     @ViewBuilder private func content(_ model: ConversationModel?) -> some View {
@@ -103,7 +105,7 @@ struct ChatScreen: View {
     private func foot(_ model: ConversationModel?) -> some View {
         let host = key?.host ?? chat?.draft?.hostId
         return ChatFooter(model: model, chat: chat, awaited: chat != nil && listed == false, list: list, connection: host.flatMap { servers.connections.connection(for: $0) }, choosingAgent: $choosingAgent,
-            autofocus: chat != nil || (servers.fixtureMode && servers.script.chatFocus), backToList: { dismiss() })
+            autofocus: (chat != nil && key == nil) || (servers.fixtureMode && servers.script.chatFocus), backToList: { dismiss() })
             .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
             .background(alignment: .bottom) {
@@ -152,8 +154,19 @@ struct ChatScreen: View {
         if let model = conversation {
             model.flushDraft()
             list.leave(model.key)
-        } else if let chat {
-            Task { await chat.save() }
+        } else {
+            chat?.leave()
+        }
+    }
+
+    /// The app goes to the background: what is unsent is saved now, with the time the system gives for it. A screen that was left already saved as it went.
+    private func saveForBackground() {
+        if let model = conversation { return model.flushDraft() }
+        guard let chat else { return }
+        let time = BackgroundTime()
+        Task {
+            await chat.leave().value
+            time.end()
         }
     }
 
@@ -185,7 +198,10 @@ struct ChatScreen: View {
             if let plan = await model.cancelPreparation() {
                 list.leave(model.key)
                 listed = false
-                chat = shell.newChat(.plan(host: model.key.host, plan))
+                let back = shell.newChat(.plan(host: model.key.host, plan))
+                chat = back
+                // here too: the screen may be gone by now, and the message is nowhere else until this saves it
+                await back?.prepare()
             } else if fork, model.preparationRefusal == nil {
                 dismiss()
             }
@@ -236,6 +252,19 @@ struct ChatScreen: View {
             guard Task.isCancelled == false, let card = pendingApprovals(model.rows).first, let choice = card.choices.first(where: { $0.label == label }) else { return }
             await model.answer(card.approvalId, choice: choice.id, answers: card.questions.isEmpty ? nil : Dictionary(uniqueKeysWithValues: card.questions.map { ($0.question, $0.options.first?.label ?? "") }))
         }
+    }
+}
+
+/// The time the system gives an app that went to the background to end what it was doing.
+@MainActor private final class BackgroundTime {
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() { task = UIApplication.shared.beginBackgroundTask { [weak self] in self?.end() } }
+
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
     }
 }
 

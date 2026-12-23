@@ -38,7 +38,13 @@ struct ChatFooter: View {
         .smoothly(value: model?.queued)
         .smoothly(value: deleted)
         .smoothly(value: model.flatMap { pendingApprovals($0.rows).first?.approvalId })
+        // a new session that could not start, or could not move, is said too to someone who does not see the notice come in
+        .onChange(of: chat?.draft?.refusal) { _, refusal in
+            if let refusal { AccessibilityNotification.Announcement("\(title(of: refusal)). \(refusal.shown())").post() }
+        }
     }
+
+    private func title(of refusal: Refusal) -> String { refusal.has("app.draft.filesHeld") ? Copy.phoneNewSessionNotMoved() : Copy.phoneNewSessionFailed() }
 
     /// What is said over the box.
     @ViewBuilder private var above: some View {
@@ -59,7 +65,7 @@ struct ChatFooter: View {
                 }
             }
         } else if let refusal = chat?.draft?.refusal {
-            AlertView(.error, title: Copy.phoneNewSessionFailed(), line: refusal.shown()).padding(.horizontal, Tokens.Space.s12)
+            AlertView(.error, title: title(of: refusal), line: refusal.shown()).padding(.horizontal, Tokens.Space.s12)
         }
     }
 
@@ -117,9 +123,15 @@ private struct ChatComposer: View {
         ChatMessageBox(
             text: text, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend, running: model.map { $0.busy && $0.preparation != .failed } ?? false,
             sending: draft?.sending ?? false, autofocus: autofocus, tall: tall,
-            tray: files.isEmpty ? nil : AttachmentTray(files: files, remove: { discard($0) }, retry: { uploads?.retry($0) }),
+            // the files of a first message on its way are what goes: none is added or taken out meanwhile (what is typed goes to the session's box)
+            tray: files.isEmpty ? nil : AttachmentTray(files: files, remove: { if draft?.sending != true { discard($0) } }, retry: { uploads?.retry($0) }),
             send: { if let model { Task { await model.submitDraft(whileWorking: whileWorking) } } else { sendDraft() } }, stop: { Task { await model?.stop() } },
-            plus: { if let uploads { AttachButton(attach: { data in Task { await uploads.attachPhoto(data) } }, attachFile: { uploads.attach([$0]) }, attachChosen: { await uploads.attachChosen($0) }) } },
+            plus: {
+                if let uploads {
+                    AttachButton(attach: { data in Task { await uploads.attachPhoto(data) } }, attachFile: { uploads.attach([$0]) }, attachChosen: { await uploads.attachChosen($0) })
+                        .disabled(draft?.sending == true)
+                }
+            },
             agent: { twoRows in AgentChip(model: model, draft: draft, offers: offers, twoRows: twoRows) { choosingAgent = true } }
         )
     }

@@ -70,7 +70,7 @@ struct RootShell: View {
                 .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)
         }
         .background(ActionTabGate(act: act))
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }))
+        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
         .sheet(item: $picking) { picking in
             NewSessionFlow(picker: picking.picker, colors: servers.hostColors) { pick($0, on: picking.picker) }.themed()
         }

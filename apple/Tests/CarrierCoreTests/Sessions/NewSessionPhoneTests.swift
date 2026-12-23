@@ -45,7 +45,6 @@ private final class Readers: @unchecked Sendable {
     }
 
     func stop() {
-        picker.stop()
         hosts.stop()
         fixtureHosts.stop()
         try? FileManager.default.removeItem(atPath: scratch)
@@ -168,7 +167,7 @@ private final class Readers: @unchecked Sendable {
     #expect(draft.hostId == studio && draft.inScratch && draft.folder == nil && draft.hasWorkspace && draft.branchChip == nil)
 }
 
-@MainActor @Test func aPickerThatSharesAnotherOpensWithItsProjectsAlreadyReadAndClosingItLeavesThemFollowed() async throws {
+@MainActor @Test func aPickerThatSharesAnotherOpensWithItsProjectsAlreadyRead() async throws {
     let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
@@ -178,7 +177,6 @@ private final class Readers: @unchecked Sendable {
     let carrier = try rig.project("carrier", on: "Mac Studio")
     let model = try #require(sheet.projectsModel(for: carrier.host))
     #expect(model === rig.picker.projectsModel(for: carrier.host))
-    sheet.stop()
     #expect(model.isListening)
 }
 
@@ -205,4 +203,16 @@ private final class Readers: @unchecked Sendable {
     await refs.checkAgain(nil)
     let after = try #require(model.disk[hostFolder(carrier.row.path, home: model.home)]?.measuredAt)
     #expect(after > before && refs.checkFailed == false)
+}
+
+// a draft says its server by name ("Mac Studio is not answering"), from the start and not only once it has moved
+@MainActor @Test func aDraftNamesItsServerTheWayThePersonKnowsIt() async throws {
+    let rig = try PhoneRig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
+    await rig.picker.refresh()
+    let draft = try #require(rig.picker.draft(for: try rig.project("carrier", on: "Mac Studio")))
+    #expect(draft.draftHost.name == "Mac Studio")
+    let other = try #require(rig.picker.draft(for: try rig.project("billing", on: "Work Mac")))
+    #expect(other.draftHost.name == "Work Mac")
 }

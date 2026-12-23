@@ -120,8 +120,8 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     await chat.save()
     chat.draft?.text = "Rename the flag"
     // leaving twice at once (the branch screen over it, then back to the list) keeps one draft
-    async let first: Void = chat.save()
-    async let second: Void = chat.save()
+    async let first = chat.save()
+    async let second = chat.save()
     _ = await (first, second)
     #expect(await until { unsent(rig, on: carrier.host).map(\.text) == ["Rename the flag"] })
     let row = NewSessionDraftRow(host: carrier.host, record: try #require(unsent(rig, on: carrier.host).first))
@@ -164,11 +164,107 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     // the screen reads again when it comes back from the branch screen: what was chosen stays
     await draft.load()
     #expect(draft.worktree && draft.worktreeName == "keen-ghost-char")
-    // a plan with no folder asks for a project, and the message goes with the one picked
-    let cloned = NewChat(picker: rig.picker, start: .plan(host: carrier.host, SessionPlan(agent: "claude", workspace: .repo("acme/web"), text: "Fix the header")))
+}
+
+@MainActor @Test func aCancelledPlanIsKeptOnItsServerAtOnceWithItsFilesAndItsWorkspaceWhateverItIs() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let id = "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50"
+    let copy = "/Users/dev/.carrier/sessions/pending/\(id)/shot.jpg"
+    // a repository to clone: no project to open, and nothing to ask; its file comes back as a file and not as a line of text
+    let cloned = NewChat(picker: rig.picker, start: .plan(host: carrier.host, SessionPlan(agent: "claude", workspace: .repo("acme/web"), text: "Fix the header\n\nAttached files:\n- \(copy)")))
     await cloned.prepare()
-    #expect(cloned.needsProject && cloned.draft == nil)
-    cloned.choose(.project(carrier))
-    await load(cloned)
-    #expect(cloned.draft?.text == "Fix the header")
+    #expect(cloned.needsProject == false && cloned.name() == "web")
+    #expect(cloned.draft?.text == "Fix the header" && cloned.draft?.files.map(\.path) == [copy] && cloned.draft?.files.first?.copy?.id == id)
+    #expect(await until { unsent(rig, on: carrier.host).first?.files.map(\.id) == [id] })
+    #expect(unsent(rig, on: carrier.host).first.map { $0.plan.repo == "acme/web" && $0.text == "Fix the header" } == true)
+    // Scratch comes back as Scratch
+    let scratch = NewChat(picker: rig.picker, start: .plan(host: carrier.host, SessionPlan(agent: "claude", workspace: .scratch, text: "Just ask")))
+    await scratch.prepare()
+    #expect(scratch.scratch && scratch.needsProject == false && scratch.name() == "Scratch")
+    #expect(await until { unsent(rig, on: carrier.host).contains { $0.plan.workspaceKind == .scratch && $0.text == "Just ask" } })
+    await load(scratch)
+    #expect(scratch.draft?.inScratch == true)
+}
+
+@MainActor @Test func aResumedDraftKeepsItsModelAndEffortWhenItsScreenReadsTheAgent() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let plan = NewSessionDraftPlanRecord(workspaceKind: .folder, folder: carrier.row.path, worktree: false, agent: "claude", options: ["model": "sonnet", "effort": "low"])
+    let client = try #require(rig.hosts.connection(for: carrier.host)?.client)
+    let record = try #require(try await client.saveNewDraft(id: nil, text: "Think less", files: [], references: [], plan: plan, updatedAt: nil))
+    let chat = NewChat(picker: rig.picker, start: .draft(NewSessionDraftRow(host: carrier.host, record: record)))
+    await chat.prepare()
+    #expect(chat.draft?.draftPlan().options == ["model": "sonnet", "effort": "low"])
+    await chat.load()
+    #expect(chat.draft?.chosenOptions == ["model": "sonnet", "effort": "low"])
+    await chat.save()
+    #expect(await until { unsent(rig, on: carrier.host).first?.plan.options == ["model": "sonnet", "effort": "low"] })
+}
+
+@MainActor @Test func leavingBeforeTheFolderIsReadKeepsTheProjectInTheDraft() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let chat = NewChat(picker: rig.picker, start: .chosen(.project(carrier)))
+    chat.draft?.text = "Quick note"
+    await chat.save()
+    #expect(await until { unsent(rig, on: carrier.host).first?.plan.folder == carrier.row.path })
+    #expect(unsent(rig, on: carrier.host).first?.plan.workspaceKind == .folder)
+    // nothing was said of a worktree yet: resuming it, the project says
+    #expect(unsent(rig, on: carrier.host).first?.plan.worktree == nil)
+}
+
+@MainActor @Test func aLoadTheNextPickCancelledLeavesThatPicksFolderToItsOwnLoad() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let web = try rig.project("web", on: "Mac Studio")
+    let chat = NewChat(picker: rig.picker, start: .chosen(.project(carrier)))
+    let draft = try #require(chat.draft)
+    // the screen's task: cancelled by the next pick while it still waits for the host
+    let first = Task { await draft.load() }
+    await Task.yield()
+    chat.choose(.project(web))
+    first.cancel()
+    await first.value
+    await load(chat)
+    #expect(draft.folder == web.row.path && draft.workspace != nil && draft.workspaceProblem == nil)
+}
+
+@MainActor @Test func changingProjectBeforeACancelledPlanHasLoadedKeepsThePickAndTheMessage() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let web = try rig.project("web", on: "Mac Studio")
+    let chat = NewChat(picker: rig.picker, start: .plan(host: carrier.host, SessionPlan(agent: "claude", folder: carrier.row.path, text: "Try the cache")))
+    await chat.prepare()
+    chat.choose(.project(web))
+    await load(chat)
+    let draft = try #require(chat.draft)
+    #expect(draft.folder == web.row.path && chat.name() == "web" && draft.text == "Try the cache")
+}
+
+@MainActor @Test func aDraftWithAFileOnlyItsServerHasDoesNotMoveToAnotherServer() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let billing = try rig.project("billing", on: "Work Mac")
+    let file = DraftAttachmentRecord(id: "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50", name: "shot.jpg", path: "/Users/dev/.carrier/sessions/pending/3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50/shot.jpg", size: 12)
+    let plan = NewSessionDraftPlanRecord(workspaceKind: .folder, folder: carrier.row.path)
+    let client = try #require(rig.hosts.connection(for: carrier.host)?.client)
+    let record = try #require(try await client.saveNewDraft(id: nil, text: "What is wrong here", files: [file], references: [], plan: plan, updatedAt: nil))
+    let chat = NewChat(picker: rig.picker, start: .draft(NewSessionDraftRow(host: carrier.host, record: record)))
+    await chat.prepare()
+    await load(chat)
+    let draft = try #require(chat.draft)
+    chat.choose(.project(billing))
+    #expect(draft.hostId == carrier.host && draft.files.map(\.path) == [file.path] && chat.name() == "carrier")
+    #expect(draft.refusal != nil)
+    // without the file it goes where it is sent
+    draft.files = []
+    chat.choose(.project(billing))
+    #expect(draft.hostId == billing.host && draft.refusal == nil && draft.text == "What is wrong here")
 }

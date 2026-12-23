@@ -32,14 +32,24 @@ public enum NewChatStart {
     public private(set) var project: PickerProject?
     /// The session has no project: known as soon as it is picked, before the draft has loaded.
     public private(set) var scratch = false
-    /// The way in named a project that no server lists (or that did not answer in time): the person picks one.
+    /// There is no draft to show: the way in named a project that no server lists (or that did not answer in time), or its server is gone. The person picks one.
     public private(set) var needsProject = false
     /// The session the first message made: from then on the screen is its chat.
     public private(set) var sent: SessionKey?
     /// The message that made it, which its chat shows until the server records it.
     public private(set) var firstMessage: String?
 
+    /// What was typed while that message was on its way, which the session's box takes.
+    @ObservationIgnored private var typedSince: String?
     @ObservationIgnored private var start: NewChatStart?
+    @ObservationIgnored private var preparing: Task<Void, Never>?
+    /// The person picked on the sheet: what the way in finds later does not go over it.
+    @ObservationIgnored private var picked = false
+    /// The last read of the draft's host, and the ask it was for.
+    @ObservationIgnored private var loading: (asked: Int, task: Task<Void, Never>)?
+    /// Saving again what the server has not taken, and how many times that was called off.
+    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private var calledOff = 0
     /// The branch `place` said when the message left: the send blanks the draft, and the bar says the same until the list holds the session.
     private var sentBranch: String?
     /// The send and the saves, one after another: a save that began before another ended would make a second saved draft, and one that began before a send would save the message being sent.
@@ -54,11 +64,20 @@ public enum NewChatStart {
         if case .chosen(let choice) = start { choose(choice) } else { self.start = start }
     }
 
-    /// Follows a way in that has to wait for the servers, to its end whatever happens to the screen that asked. Asked again it does nothing.
+    /// A screen over a draft that is already made (the tests').
+    init(picker: NewSessionPicker, draft: NewSessionModel, pause: Duration = .milliseconds(100)) {
+        self.picker = picker
+        self.pause = pause
+        self.draft = draft
+    }
+
+    /// Follows a way in that has to wait for the servers, to its end whatever happens to the screen that asked. Asked again it waits for that same end.
     public func prepare() async {
-        guard let start else { return }
-        self.start = nil
-        await Task { @MainActor in await follow(start) }.value
+        if let start {
+            self.start = nil
+            preparing = Task { @MainActor in await follow(start) }
+        }
+        await preparing?.value
     }
 
     private func follow(_ start: NewChatStart) async {
@@ -71,19 +90,30 @@ public enum NewChatStart {
             if let branch { made.start(in: path, host: host, branch: branch) }
             (project, draft) = (found, made)
         case .plan(let host, let plan):
-            // a plan with no folder (a repository, a new project) has no project to open: the person picks one, and the message goes with it
-            if let folder = plan.folder, let found = await find(folder, on: host), let made = picker.draft(for: found) {
-                made.restore(plan)
-                (project, draft) = (found, made)
-            } else {
+            guard let made = picker.draft(on: host) else {
                 picker.keep(plan.text)
-                needsProject = true
+                return needsProject = true
             }
+            made.restore(plan, filesAsChips: true)
+            scratch = plan.workspace == .scratch
+            project = plan.folder.flatMap { listed($0, on: host) }
+            draft = made
+            // kept on the server at once: the message of a cancelled session is nowhere else
+            await save()
+            // a server read only now: the project's tile comes in when its projects do
+            if project == nil, let folder = plan.folder, let found = await find(folder, on: host), picked == false { project = found }
         case .draft(let row):
+            // left a moment ago and still being saved: it goes on from what that screen holds
+            if let left = picker.left(row), let held = left.draft, left.sent == nil {
+                left.stopSaving()
+                // a send here waits for a save still running there
+                (project, scratch, draft, writing) = (left.project, left.scratch, held, left.writing)
+                return
+            }
             if let folder = row.record.plan.folder { _ = await find(folder, on: row.host) }
             guard let made = picker.draft(on: row.host) else { return needsProject = true }
             await made.resumeDraft(row)
-            project = made.folder.flatMap { listed($0, on: row.host) }
+            project = made.askedFolder.flatMap { listed($0, on: row.host) }
             scratch = made.scratch
             draft = made
         }
@@ -93,33 +123,47 @@ public enum NewChatStart {
     public func choose(_ choice: NewChatChoice) {
         guard sent == nil, draft?.sending != true else { return }
         switch choice {
-        case .project(let picked):
+        case .project(let wanted):
             if let draft {
-                if draft.hostId == picked.host, draft.folder == picked.row.path { return }
-                picker.move(draft, to: picked)
+                if draft.hostId == wanted.host, draft.askedFolder == wanted.row.path { return }
+                guard picker.move(draft, to: wanted) else { return }
             } else {
-                guard let made = picker.draft(for: picked) else { return }
+                guard let made = picker.draft(for: wanted) else { return needsProject = true }
                 draft = made
             }
-            (project, scratch) = (picked, false)
+            (project, scratch) = (wanted, false)
         case .scratch(let host):
             if let draft {
                 if draft.hostId == host, scratch { return }
                 guard picker.moveToScratch(draft, on: host) else { return }
             } else {
-                guard let made = picker.scratchDraft(on: host) else { return }
+                guard let made = picker.scratchDraft(on: host) else { return needsProject = true }
                 draft = made
             }
             (project, scratch) = (nil, true)
         }
-        needsProject = false
+        (needsProject, picked) = (false, true)
+    }
+
+    /// Reads what the draft needs of its server, to the end even when the screen's task is cancelled (another tab, the branch screen): a read cut in the middle would leave the folder unread.
+    public func load() async {
+        guard let draft else { return }
+        // two reads of one ask follow each other; a new ask does not wait for the old one's server
+        let before = loading.flatMap { $0.asked == draft.starts ? $0.task : nil }
+        let task = Task { @MainActor in
+            await before?.value
+            await draft.load()
+            await draft.loadOptions()
+        }
+        loading = (draft.starts, task)
+        await task.value
     }
 
     /// The project's name, or Scratch's; empty while nothing is chosen.
     public func name(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         if let project { return project.row.name }
         if scratch { return Copy.sessionScratch(bundle: bundle, locale: locale) }
-        return draft?.folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? ""
+        return draft?.workspaceName ?? ""
     }
 
     /// Where the session will run, as a chat's bar says it: the server (`server`, nil when there is only one to say), the project and the branch the work starts from.
@@ -135,6 +179,7 @@ public enum NewChatStart {
             guard let id = await draft.sendWithFiles() else { return }
             sentBranch = branch
             firstMessage = draft.takeFirstMessage(of: id)
+            typedSince = draft.takeTypedSince(of: id)
             sent = SessionKey(host: draft.hostId, id: id)
         }
     }
@@ -144,13 +189,52 @@ public enum NewChatStart {
         if let agent = draft?.agent { conversation.agent = agent }
         conversation.remembered = draft?.shownOptions ?? []
         if let firstMessage { conversation.show(firstMessage: firstMessage) }
+        if let typedSince { conversation.draft = typedSince }
     }
 
-    /// The person leaves the screen: what is written and unsent is kept on the server as a draft, as New session always has; nothing written keeps nothing.
-    public func save() async {
+    /// Saves what is written and unsent on the server as a draft, as New session always has; nothing written keeps nothing. False when the server has not got all of it.
+    @discardableResult public func save() async -> Bool {
+        var kept = true
         await write { [self] in
             guard let draft, sent == nil else { return }
-            await draft.saveDraftToServer()
+            kept = await draft.saveDraftToServer()
+        }
+        return kept
+    }
+
+    /// The person leaves the screen, or the app goes to the background: saves, and goes on until the server has it, whether the screen lives or not. The task ends with the first try.
+    @discardableResult public func leave() -> Task<Void, Never> {
+        picker.keep(self)
+        let before = calledOff
+        return Task { [self] in
+            let kept = await save()
+            guard before == calledOff else { return }
+            if kept { picker.release(self) } else { saveAgain() }
+        }
+    }
+
+    /// Ends the saving: the draft is on another screen now, or was discarded.
+    func stopSaving() {
+        calledOff += 1
+        saving?.cancel()
+        saving = nil
+        picker.release(self)
+    }
+
+    private func saveAgain() {
+        guard saving == nil else { return }
+        saving = Task { [self] in
+            var wait = pause * 10
+            while Task.isCancelled == false, draft?.hostListed == true {
+                try? await Task.sleep(for: wait)
+                wait = min(wait * 2, .seconds(30))
+                guard Task.isCancelled == false else { return }
+                draft?.retryFailedUploads()
+                if await save() { break }
+            }
+            guard Task.isCancelled == false else { return }
+            saving = nil
+            picker.release(self)
         }
     }
 

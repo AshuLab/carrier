@@ -20,8 +20,14 @@ extension NewSessionModel {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false || files.isEmpty == false
     }
 
-    /// Captures the current workspace, branch, worktree and agent settings for storage on the host.
+    /// Captures the current workspace, branch, worktree and agent settings for storage on the host. A workspace asked for and not read yet is still the draft's: saved meanwhile, it keeps it.
     public func draftPlan() -> NewSessionDraftPlanRecord {
+        if let restoring { return NewSessionDraftPlanRecord(restoring) }
+        let options = chosenOptions.isEmpty ? (restoredAgent == nil ? nil : restoredOptions) : chosenOptions
+        if let path = startFolder, startFolderHost == hostId {
+            return NewSessionDraftPlanRecord(workspaceKind: .folder, folder: path, worktree: startBranchName == nil ? nil : true, branch: startBranchName, agent: agent, options: options)
+        }
+        if startsScratch { return NewSessionDraftPlanRecord(workspaceKind: .scratch, agent: agent, options: options) }
         let kind: NewSessionDraftPlanRecord.WorkspaceKind
         if scratch { kind = .scratch }
         else if newProject != nil { kind = .newProject }
@@ -43,7 +49,7 @@ extension NewSessionModel {
             branch: picked ?? workspace?.branch,
             startFrom: startFrom,
             agent: agent,
-            options: chosenOptions.isEmpty ? nil : chosenOptions
+            options: options
         )
     }
 
@@ -86,33 +92,73 @@ extension NewSessionModel {
         Task { await Self.persist(snapshot, on: client, previousClient: previousClient) }
     }
 
-    /// Saves this New session draft to its current host (or deletes it if empty).
-    public func saveDraftToServer() async {
+    /// Saves this New session draft to its current host (or deletes it if empty). With files still on their way it saves what there is, waits for them and saves again.
+    /// False when the host did not take it, or a file that can still go is not in it.
+    @discardableResult public func saveDraftToServer() async -> Bool {
         draftSyncTask?.cancel()
         draftSyncTask = nil
-        let snapshot = captureDraftSnapshot()
-        let client = host
-        let previousClient = snapshot.previousHostId.flatMap { hosts?.resolve($0)?.client }
-        if let saved = await Self.persist(snapshot, on: client, previousClient: previousClient) {
-            if draftGeneration == snapshot.generation {
-                savedDraftId = saved.id
-                savedDraftHost = snapshot.hostId
-            }
-        } else if snapshot.hasContent == false, draftGeneration == snapshot.generation {
-            savedDraftId = nil
-            savedDraftHost = nil
+        let generation = draftGeneration
+        var kept = await store()
+        if uploads.isUploading {
+            await uploads.settled()
+            // another draft was opened in this model meanwhile: it is not this one's to save
+            guard generation == draftGeneration else { return kept }
+            kept = await store()
+        }
+        return kept && files.contains(where: owed) == false
+    }
+
+    /// The saved draft was discarded: a save that waits for a file does not bring it back.
+    func dropSaves() {
+        draftSyncTask?.cancel()
+        draftSyncTask = nil
+        draftGeneration += 1
+        (savedDraftId, savedDraftHost) = (nil, nil)
+    }
+
+    /// Sends again the files that did not reach the host and still can.
+    func retryFailedUploads() {
+        for file in files where owed(file) { uploads.retry(file) }
+    }
+
+    /// A file dropped here that the draft does not have yet and may still get.
+    private func owed(_ file: AttachedFile) -> Bool {
+        guard file.source != nil else { return false }
+        return switch file.problem {
+        case .notUploaded, .refused: true
+        case nil: file.uploading != nil
+        default: false
         }
     }
 
+    private func store() async -> Bool {
+        let snapshot = captureDraftSnapshot()
+        let client = host
+        let previousClient = snapshot.previousHostId.flatMap { hosts?.resolve($0)?.client }
+        let (saved, kept) = await Self.persist(snapshot, on: client, previousClient: previousClient)
+        if draftGeneration == snapshot.generation {
+            if let saved {
+                savedDraftId = saved.id
+                savedDraftHost = snapshot.hostId
+            } else if snapshot.hasContent == false, kept {
+                savedDraftId = nil
+                savedDraftHost = nil
+            }
+        }
+        return kept
+    }
+
+    /// The record the host kept, if any, and whether the host has what there was to keep.
     @discardableResult
-    private static func persist(_ snapshot: DraftSnapshot, on client: SessionsHost, previousClient: SessionsHost?) async -> NewSessionDraftRecord? {
+    private static func persist(_ snapshot: DraftSnapshot, on client: SessionsHost, previousClient: SessionsHost?) async -> (NewSessionDraftRecord?, Bool) {
         let movedHost = snapshot.previousHostId != nil && snapshot.previousHostId != snapshot.hostId
         if snapshot.hasContent == false {
-            if let oldId = snapshot.previousDraftId {
-                try? await (previousClient ?? client).deleteNewDraft(oldId)
-            }
-            return nil
+            guard let oldId = snapshot.previousDraftId else { return (nil, true) }
+            do { try await (previousClient ?? client).deleteNewDraft(oldId) } catch { return (nil, false) }
+            return (nil, true)
         }
+        // only files that are not up: the host takes such a draft for an empty one and deletes it
+        if snapshot.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, snapshot.files.isEmpty { return (nil, true) }
         let idToUpdate = movedHost ? nil : snapshot.previousDraftId
         guard let saved = try? await client.saveNewDraft(
             id: idToUpdate,
@@ -121,11 +167,11 @@ extension NewSessionModel {
             references: snapshot.references,
             plan: snapshot.plan,
             updatedAt: Date().epochMilliseconds
-        ) else { return nil }
+        ) else { return (nil, false) }
         if movedHost, let oldId = snapshot.previousDraftId, let previousClient {
             try? await previousClient.deleteNewDraft(oldId)
         }
-        return saved
+        return (saved, true)
     }
 
     /// Deletes the saved draft on the host (e.g. after sending or discarding).
@@ -173,11 +219,9 @@ extension NewSessionModel {
         }
         guard draftGeneration == myGeneration else { return }
 
-        if let wantedAgent = plan.agent, agents.contains(where: { $0.name == wantedAgent && $0.available }) {
+        // with the host out of reach no agent is listed: the draft's own stays until one is
+        if let wantedAgent = plan.agent, agents.isEmpty || agents.contains(where: { $0.name == wantedAgent && $0.available }) {
             agent = wantedAgent
-        }
-        if let opts = plan.options {
-            chosenOptions = opts
         }
         if let branch = plan.branch {
             picked = branch
@@ -191,5 +235,38 @@ extension NewSessionModel {
                 worktreeName = name
             }
         }
+        // the choices go over what the agent lists when the next `loadOptions` reads it, and not under its defaults
+        if let opts = plan.options, plan.agent == agent {
+            chosenOptions = opts
+            (restoredOptions, restoredAgent) = (opts, agent)
+        }
+        // a folder that could not be read is asked for again, with what the draft said of it
+        if workspaceUnread, let path = plan.folder {
+            if plan.worktree == nil {
+                (startFolder, startBranchName, startFolderHost) = (path, nil, hostId)
+            } else {
+                restoring = SessionPlan(
+                    agent: plan.agent ?? "", workspace: .folder(path), branch: plan.worktree == true ? nil : plan.branch,
+                    worktree: plan.worktree == true ? WorktreeRequest(from: plan.branch ?? "", name: plan.worktreeName, startFrom: plan.startFrom.map { $0 == .local ? .local : .remote }) : nil,
+                    options: plan.options ?? [:], text: "")
+            }
+        }
+    }
+}
+
+extension NewSessionDraftPlanRecord {
+    /// The record of a plan a cancelled preparation gave back, before the draft has read its workspace.
+    init(_ plan: SessionPlan) {
+        var (kind, folder, repo, newProject): (WorkspaceKind, String?, String?, String?) = (.scratch, nil, nil, nil)
+        switch plan.workspace {
+        case .folder(let path): (kind, folder) = (.folder, path)
+        case .repo(let name): (kind, repo) = (.repo, name)
+        case .newProject(let name): (kind, newProject) = (.newProject, name)
+        case .scratch: break
+        }
+        let side: StartFrom? = plan.worktree?.startFrom.map { $0 == .local ? .local : .remote }
+        self.init(
+            workspaceKind: kind, folder: folder, repo: repo, newProject: newProject, worktree: plan.worktree != nil, worktreeName: plan.worktree?.name,
+            branch: plan.worktree?.from ?? plan.branch, startFrom: side, agent: plan.agent.isEmpty ? nil : plan.agent, options: plan.options.isEmpty ? nil : plan.options)
     }
 }

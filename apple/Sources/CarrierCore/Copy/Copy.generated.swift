@@ -19937,6 +19937,10 @@ public enum Copy {
         String(localized: "phoneNewSessionFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneNewSessionNotMoved(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNotMoved", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneMessagePlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneMessagePlaceholder", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -27,8 +27,9 @@ struct ConversationView: View {
     /// Whether the feed is scrolled to its top (older events are read then), and whether older ones are being read.
     @State private var atTop = false
     @State private var readingOlder = false
-    /// The height of the conversation's pane, for what sits over the message box to leave it room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
+    @State private var dockRoom: CGFloat = 0
+    @State private var attachNotice: String?
     /// The room a scroll bar that stays on screen takes from the feed: the box under it leaves the same, so both are centred in the same width.
     @State private var scrollerRoom = ScrollerRoom.now
     @AppStorage(Preference.chatToolOutput) private var toolOutput
@@ -215,6 +216,7 @@ struct ConversationView: View {
             }
             .scrollTargetLayout()
             .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s16)
+            .padding(.bottom, dockRoom)
             .frame(maxWidth: messageWidth.points, alignment: .leading)
             .frame(maxWidth: .infinity)
             // the Reply pill is drawn over the rows, not by the text it is for (a footer or a card after it would cover it)
@@ -226,8 +228,9 @@ struct ConversationView: View {
         // the end of the conversation is what shows; it stays in view as it grows only when Follow new output is on (the model says when to scroll)
         .defaultScrollAnchor(followsOutput ? .bottom : nil)
         .defaultScrollAnchor(.top, for: .alignment)
+        .defaultScrollAnchor(dockRoom > 0 ? .top : (followsOutput ? .bottom : nil), for: .sizeChanges)
         .modifier(ScrollsWith(scroll: scroll))
-        .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY >= $0.contentSize.height - 24 } action: { _, atEnd in model.atEnd = atEnd }
+        .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY >= $0.contentSize.height - 24 - dockRoom } action: { _, atEnd in model.atEnd = atEnd }
         .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.minY <= 80 } action: { _, top in
             atTop = top
             if top { readOlder(above: shown.rows.first?.id) }
@@ -274,8 +277,14 @@ struct ConversationView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
+        .overlay(alignment: .bottom) {
+            ConversationDock(model: model, attachNotice: $attachNotice)
+                .environment(\.conversationHeight, paneHeight)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                .padding(.trailing, scrollerRoom)
+        }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            Group { if model.archived && model.parentId == nil { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
+            Group { if model.archived && model.parentId == nil { archivedBox } else { box } }
                 .padding(.trailing, scrollerRoom)
         }
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }
@@ -327,7 +336,7 @@ struct ConversationView: View {
         switch action {
         case .focusBox: boxFocused = true
         case .dictate: dictations += 1
-        case .stopAgent: if model.busy, model.takesMessages { Task { await model.stop() } }
+        case .stopAgent: if model.showsStop { Task { await model.stop() } }
         case .stopSubagent: Task { await model.stopOpenSubagent() }
         case .stopTask(let id): Task { await model.stopTask(id) }
         case .stopSubagents: Task { await model.stopSubagents() }
@@ -358,9 +367,7 @@ struct ConversationView: View {
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }
 
-    /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the queued message above it, then the box with the
-    /// session's provider and the options the provider lists in one button, and what the host refused under it.
-    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
+    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, attachNotice: $attachNotice, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
 }
 
 /// Makes its value the first time it is asked for and keeps it: held in a `State`, it is made once while the view lives, and not at each pass of the parent.

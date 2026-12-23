@@ -18,6 +18,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Agents are told that you may be reading from another Mac or an iPhone, not at the machine they run on.
 - The Sessions row of the sidebar has one button for sort and filter instead of two, and the Sessions page's Filter opens the same menu: the sort, then what to show by status, agent and server, each with its icon and how many sessions it has.
   What is filtered shows as quiet chips with a × that clears them all, and the sidebar's button turns to the accent color with a dot.
+- The message box and what sits over it no longer move the conversation, on the Mac and on the iPhone.
+  - A permission, a plan and the agent's questions are one card, with no on the left and yes on the right.
+    It floats over the conversation, minimizes to one line, keeps what you had half answered when you leave the session, and takes no answer in its first 0.6 seconds.
+    On the Mac its choices are ⌃1 to ⌃9 instead of ⌥1 to ⌥9.
+  - A queued message is a bar over the box, one line on the Mac and up to two on the iPhone, and Up on an empty box edits it.
+  - A sleeping session, a deleted folder, a refused option, a refused send, a failed dictation and a refused folder are said over the box; the last two close with a ×.
+  - One button stops, queues, interrupts or sends, and while an approval waits your message is queued.
+- On the Mac, the `/` and `@` lists float over the message box, with a tab for each kind (⇥ and ⇧⇥), the letters you typed highlighted and the names you took last first.
+  ⇥ no longer takes a row: Return or a click does.
+- On the Mac, Esc goes back one step at a time and leaves background work running; a turn with no answer yet gives you its message back.
+- On the Mac, the message box has a + button to attach, its attachments in one row that scrolls sideways and its controls in one size, and Queue or Interrupt grows out of the send button as a drop of glass.
+- On the iPhone, the attachments and pasted text of a sent message look as they do on the Mac.
 - The sheet that chooses where to work (and Settings' Add project) is redesigned: it starts at a large search field with the host beside it, nothing moves while it loads, Scratch, Open a folder… and New project… sit under the search, its screens slide in and back out, Cancel and the main button are larger and follow your theme, the current folder is marked, the repositories show the four last pushed with "Show all", a project's row no longer says what it takes on disk (its page and the Projects list do), and what cannot be read (a host, GitHub) says so in its place with a button to try again.
 - Open folder is a tree that opens in place, with a filter, shortcuts to Home and to where your projects are, and a button that names the folder it takes.
 
@@ -29,6 +41,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
 - A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
 - Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
+- Interrupting with a new message, and Send now, no longer stop the subagents and background processes of an agent that can keep them: only Stop does.
+- A file that failed to upload on the Mac can be sent again from its chip.
+- Queuing a second message no longer replaces the first: it goes under it, and a `/command`, which has to go alone, stays in the box and says why. A queued message whose project folder is deleted comes back to the box.
+- On the Mac, with ⌘↩ as the send key, a message you typed no longer answers the question card, a box with only files no longer shows Stop during a turn, and ⌘. stops an agent that only has subagents at work.
+- VoiceOver reads the command or the question of a minimized approval card.
+- On the iPhone, a sent file with a long name no longer goes off the screen at the largest text sizes.
+- A Codex command you approved that keeps running after its turn shows in the background and can be stopped.
+- On the iPhone, a tap on the status bar reaches the top of the conversation while older messages load.
+- The terminal's contrast and the token counts keep the decimal mark of your language, whatever was drawn before.
 
 ## [0.39.0] - 2026-12-22
 

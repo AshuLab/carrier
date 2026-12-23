@@ -24,14 +24,10 @@ final class PasteAttachment: PlainTextAttachment {
     }
 
     required init?(coder: NSCoder) { fatalError("a pasted text is not stored") }
-
-    /// The card's place in a line, as `NSTextAttachmentCell` gives it: as wide as the line up to `PasteCell.widest`, and its bottom a little under the baseline.
-    static let height: CGFloat = 44
 }
 
 /// The card: the icon of a log on its tile, "Pasted text" and what it holds, and at the right "Expand" and a cross. A click on it opens the text to read and edit.
 final class PasteCell: NSTextAttachmentCell {
-    static let widest: CGFloat = 440
     /// The cross at the right that takes the card out of the text, from the right edge of the card.
     static let crossSize: CGFloat = 18
     static let edge: CGFloat = 8
@@ -50,12 +46,12 @@ final class PasteCell: NSTextAttachmentCell {
         NSRect(x: frame.maxX - edge - crossSize, y: frame.midY - crossSize / 2, width: crossSize, height: crossSize)
     }
 
-    override func cellSize() -> NSSize { NSSize(width: Self.widest, height: PasteAttachment.height) }
+    override func cellSize() -> NSSize { NSSize(width: PastedTextCard.widest, height: PastedTextCard.height) }
 
     override func cellBaselineOffset() -> NSPoint { NSPoint(x: 0, y: -8) }
 
     override func cellFrame(for textContainer: NSTextContainer, proposedLineFragment lineFrag: NSRect, glyphPosition position: NSPoint, characterIndex charIndex: Int) -> NSRect {
-        NSRect(x: 0, y: cellBaselineOffset().y, width: min(lineFrag.width - position.x, Self.widest), height: PasteAttachment.height)
+        NSRect(x: 0, y: cellBaselineOffset().y, width: min(lineFrag.width - position.x, PastedTextCard.widest), height: PastedTextCard.height)
     }
 
     override func draw(withFrame cellFrame: NSRect, in controlView: NSView?) {
@@ -66,7 +62,7 @@ final class PasteCell: NSTextAttachmentCell {
         NSColor.labelColor.withAlphaComponent(0.14).setStroke()
         shape.stroke()
 
-        let tile = NSRect(x: box.minX + 5, y: box.midY - 16, width: 32, height: 32)
+        let tile = NSRect(x: box.minX + PastedTextCard.tileInset, y: box.midY - PastedTextCard.tile / 2, width: PastedTextCard.tile, height: PastedTextCard.tile)
         let tileShape = NSBezierPath(roundedRect: tile, xRadius: Tokens.Radius.tile, yRadius: Tokens.Radius.tile)
         NSColor(Color(Tokens.Attachment.log)).setFill()
         tileShape.fill()

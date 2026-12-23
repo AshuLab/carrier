@@ -26,8 +26,10 @@ extension ConversationModel {
         if hydratingDraft == false { markDraftDirty() }
     }
 
+    func saveUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked, answerDrafts: answerDrafts)) }
+
     func keepUnsent() {
-        memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked))
+        saveUnsent()
         if hydratingDraft == false { markDraftDirty() }
     }
 

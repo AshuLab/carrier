@@ -148,11 +148,13 @@ public struct Unsent: Equatable, Sendable {
     public var queued: String?
     /// What was picked from the `@` list, which the draft or the queued message names.
     public var references: [MessageReference] = []
+    public var answerDrafts: [String: ApprovalAnswer] = [:]
 
-    public init(files: [AttachedFile] = [], queued: String? = nil, references: [MessageReference] = []) {
+    public init(files: [AttachedFile] = [], queued: String? = nil, references: [MessageReference] = [], answerDrafts: [String: ApprovalAnswer] = [:]) {
         self.files = files
         self.queued = queued
         self.references = references
+        self.answerDrafts = answerDrafts
     }
 }
 private let drafts = Drafts()

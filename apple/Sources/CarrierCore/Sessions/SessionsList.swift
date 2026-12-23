@@ -58,7 +58,7 @@ public struct SessionQuestion: Identifiable {
     /// The draft just discarded, while it can still be undone (ADR 0110).
     public let draftUndo = DraftUndo()
 
-    @ObservationIgnored private let actions: SessionActions
+    @ObservationIgnored public let actions: SessionActions
     @ObservationIgnored private let titles: TitleRegeneration
     @ObservationIgnored private let store: SidebarStore
     @ObservationIgnored private let setHidden: @MainActor (String, Bool) -> Void

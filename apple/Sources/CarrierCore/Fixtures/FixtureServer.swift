@@ -62,7 +62,6 @@ public let fixtureForgeRegistry = """
 
 public final class FixtureServer {
     public let home: String
-    /// A listed session with `fixtureRefuseSend` (a sentence) refuses its sends with it, so the refusal's banner can be looked at.
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
     public var sessionsSocketPath: String { CarrierPlaces(folder: home).sessionsSocket }
 

@@ -403,6 +403,39 @@ test('a background terminal that ends on its own is a `process` record, and leav
   expect(said(events, failed).find((e) => e.kind === 'process')).toMatchObject({ taskId: '77', state: 'failed' });
 });
 
+const unapproved = (id: string, over: Line = {}) => running(id, { processId: null, source: 'agent', ...over });
+
+test('a command that was waiting for approval when it started (no processId) is the terminal the list names by its item id, and is terminated by the processId of the list', async () => {
+  const { conversation, events, seen, transport, answers } = await openWith(main);
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command: 'sleep 300', cwd: '/work', osPid: null }] });
+  answers['thread/backgroundTerminals/terminate'] = () => ({ terminated: true });
+  transport.play({ method: 'item/started', params: { threadId, item: unapproved('cmd') } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'interrupted' } } });
+  await vi.waitFor(() => expect(events.at(-1)).toEqual({ kind: 'background', tasks: [{ id: '4242', kind: 'unified_exec', description: 'sleep 300', agentWork: false }] }));
+  await conversation.stopTask!('4242');
+  expect(seen.written.find((m) => m.method === 'thread/backgroundTerminals/terminate')!.params).toEqual({ threadId, processId: '4242' });
+  expect(events.at(-1)).toEqual({ kind: 'background', tasks: [] });
+});
+
+test('a turn whose commands all completed asks for no list', async () => {
+  const { events, seen, transport } = await openWith(main);
+  transport.play({ method: 'item/started', params: { threadId, item: unapproved('cmd') } });
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { status: 'completed', exitCode: 0 }) } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  expect(events.at(-1)).toMatchObject({ kind: 'turn_end' });
+  expect(seen.written.some((m) => m.method === 'thread/backgroundTerminals/list')).toBe(false);
+});
+
+test('a command that completes while the list is being asked is not a background terminal', async () => {
+  const { events, transport, answers } = await openWith(main);
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command: 'sleep 300', cwd: '/work' }] });
+  transport.play({ method: 'item/started', params: { threadId, item: unapproved('cmd') } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { status: 'completed', exitCode: 0 }) } });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(events.some((e) => e.kind === 'background')).toBe(false);
+});
+
 test('a command the list no longer names ended with no `item/completed`: it is not a background terminal, and one that was is a stopped record', async () => {
   const { events, transport, answers } = await openWith(main);
   answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'a', processId: '1', command: 'one', cwd: '/' }] });

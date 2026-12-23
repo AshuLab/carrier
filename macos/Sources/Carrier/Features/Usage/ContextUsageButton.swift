@@ -35,7 +35,6 @@ struct ContextUsageButton: View {
     }
 }
 
-/// The ring in the microphone's 36 point frame and its round hover, so the two sit as one pair.
 private struct ContextRingStyle: ButtonStyle {
     let context: Double?
     let limit: Double?
@@ -56,7 +55,7 @@ private struct ContextRingStyle: ButtonStyle {
                 // what the last check said stays, dimmer, while a later one was refused: the detail says it is stale
                 Ring(share: limit, diameter: 12).opacity(stale ? 0.5 : 1)
             }
-            .frame(width: 36, height: 36)
+            .frame(width: CarrierButtonStyle.Size.large.height, height: CarrierButtonStyle.Size.large.height)
             .background(Circle().fill(Color.secondary.opacity(pressed ? 0.2 : hovering ? 0.14 : 0)))
             .contentShape(Circle())
             .contentShape(.focusEffect, Circle())

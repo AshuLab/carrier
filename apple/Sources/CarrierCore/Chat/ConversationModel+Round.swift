@@ -71,6 +71,8 @@ extension ConversationModel {
             streaming = reply.streaming
             changed = changed || reply.pending != pending
             pending = reply.pending
+            assign(\.answerDrafts, answerDrafts.filter { pending.contains($0.key) })
+            assign(\.answeringApprovals, answeringApprovals.filter { pending.contains($0) })
             assign(\.preparation, reply.preparation)
             restoring = reply.preparation == .running && reply.state != .preparing
             progress = reply.progress
@@ -119,6 +121,7 @@ extension ConversationModel {
         // which loaded it from `memory`: both would send it
         if busy == false, Task.isCancelled == false, let next = queued {
             queued = nil
+            if folderGone { putBack(next) }
             await deliver(next)
         }
     }

@@ -10,7 +10,14 @@ extension FixtureServer {
         return ["options": [
             ["id": "model", "label": "Model", "values": models, "current": models[0]["id"] as Any],
             ["id": "effort", "label": "Effort", "values": [["id": "low", "label": "Low"], ["id": "medium", "label": "Medium"], ["id": "high", "label": "High"]], "current": "medium"],
-        ], "commands": [Any]()]
+        ], "commands": sampleCommands]
+    }
+
+    static var sampleCommands: [[String: Any]] {
+        [("code-review", "Review a change adversarially", "skill"), ("tdd", "Write the test first", "skill"), ("diagnose", "Find the cause of a hard bug", "skill"),
+         ("solve:land", "Merge a finished epic once a person has reviewed it, then clean up every worktree and branch it left behind", "skill"),
+         ("solve:ship", "Take a ticket and carry it to done", "skill"), ("clear", "Start the context over", "command"), ("compact", "Summarize the conversation", "command")]
+            .map { ["id": $0.0, "name": $0.0, "description": $0.1, "kind": $0.2] }
     }
 }
 

@@ -81,6 +81,7 @@ private func parts(_ shows: FooterShows, time: Bool = true, over: Bool = false, 
 
 @Test func aCountOfTokensIsWrittenTheSameEverywhere() {
     let counts = [0, 85, 999, 1_000, 2_104, 234_712, 1_250_000, 1_840_000, 3_200_000_000]
+    _ = String(format: "%.1f", locale: .current, 2.1)
     #expect(counts.map { tokenCount($0, bundle: english.bundle, locale: english.locale) } == ["0", "85", "999", "1K", "2.1K", "234.7K", "1.3M", "1.8M", "3.2B"])
     #expect(counts.map { tokenCount($0, bundle: spanish.bundle, locale: spanish.locale) } == ["0", "85", "999", "1K", "2,1K", "234,7K", "1,3M", "1,8M", "3,2B"])
 }

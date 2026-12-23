@@ -272,6 +272,15 @@ class ClaudeConversation implements ChatConversation {
     this.input.push(command === undefined ? text : `/${command.name}${text === '' ? '' : ` ${text}`}`);
   }
 
+  async steer(text: string) {
+    if (!this.turning) {
+      this.send(text);
+      return;
+    }
+    // Push without `priority` so Claude folds the steer into the running turn with a single `result` (docs/research/steer-mid-turn.md).
+    this.input.push(text);
+  }
+
   answer(approvalId: string, choiceId: string, answers?: Record<string, string>) {
     const ask = this.pending.get(approvalId);
     if (ask === undefined) throw new ChatRefused('agent.approval.notPending', 'That approval is not pending any more');

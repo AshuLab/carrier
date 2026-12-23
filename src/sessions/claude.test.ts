@@ -771,3 +771,103 @@ test('stopTask asks the SDK to stop the task with the id its task_started carrie
   await conversation.stopTask!((started as { taskId: string }).taskId);
   expect(seen.calls.filter((call) => call.startsWith('stopTask'))).toEqual([`stopTask ${(started as { taskId: string }).taskId}`]);
 });
+
+/** A fake SDK `query` whose output stream is driven by the test while concurrently collecting every pushed `SDKUserMessage`. */
+function liveQuery() {
+  const pushed: Line[] = [];
+  const queued: Line[] = [];
+  let wake: (() => void) | undefined;
+  let interrupted = 0;
+  const emit = (line: Line) => {
+    queued.push(line);
+    wake?.();
+  };
+  const query = (({ prompt }: Parameters<typeof sdkQuery>[0]) => {
+    void (async () => {
+      for await (const message of prompt as AsyncIterable<Line>) pushed.push(message);
+    })();
+    const lines = (async function* () {
+      while (true) {
+        const next = queued.shift();
+        if (next !== undefined) yield next;
+        else await new Promise<void>((resolve) => (wake = resolve));
+      }
+    })();
+    return Object.assign(lines, {
+      initializationResult: async () => ({ models, commands: [] }),
+      mcpServerStatus: async () => [],
+      interrupt: async () => void interrupted++,
+      close: () => {},
+    });
+  }) as unknown as typeof sdkQuery;
+  return { query, pushed, emit, interrupted: () => interrupted };
+}
+
+test('steer during an active turn pushes an SDKUserMessage without priority, keeps the turn open, and emits a single turn_end on result', async () => {
+  const live = liveQuery();
+  const conversation = await claudeChatRunner(deps(live.query)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+
+  conversation.send('run step 1 then step 2');
+  await vi.waitFor(() => expect(live.pushed).toHaveLength(1));
+
+  live.emit({ type: 'system', subtype: 'init', session_id: 'sess-steer', permissionMode: 'default' });
+  live.emit({ type: 'assistant', message: { model: 'claude-haiku-5-5', content: [{ type: 'tool_use', id: 'toolu_1', name: 'Bash', input: { command: 'node step.mjs 1 5' } }] } });
+  await vi.waitFor(() => expect(events.some((e) => e.kind === 'tool_start')).toBe(true));
+
+  await conversation.steer!('skip step 2 and reply STEERED');
+  await vi.waitFor(() => expect(live.pushed).toHaveLength(2));
+
+  const steered = live.pushed[1]!;
+  expect(steered).toEqual({ type: 'user', message: { role: 'user', content: 'skip step 2 and reply STEERED' }, parent_tool_use_id: null });
+  expect('priority' in steered).toBe(false);
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([]);
+  // the turn is still active, so changing effort mid-turn is refused
+  await expect(conversation.setOption('effort', 'high')).rejects.toMatchObject({ code: 'agent.effort.turning' });
+
+  // step 1 finishes, Claude sees the steered message, and completes the single turn with one result
+  live.emit({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'done:1' }] } });
+  live.emit({ type: 'assistant', message: { model: 'claude-haiku-5-5', content: [{ type: 'text', text: 'STEERED' }] } });
+  live.emit({ type: 'result', subtype: 'success', is_error: false, usage: { input_tokens: 10, output_tokens: 5 }, modelUsage: {} });
+
+  await vi.waitFor(() => expect(events.some((e) => e.kind === 'turn_end')).toBe(true));
+  expect(events.filter((e) => e.kind === 'turn_end')).toHaveLength(1);
+  expect(events.find((e) => e.kind === 'turn_end')).toMatchObject({ outcome: 'ok', model: 'claude-haiku-5-5' });
+  expect(events.find((e) => e.kind === 'tool_end')).toMatchObject({ callId: 'toolu_1', tool: 'Bash', status: 'ok' });
+  expect(events.find((e) => e.kind === 'assistant')).toEqual({ kind: 'assistant', text: 'STEERED' });
+});
+
+test('steer when no turn is open starts a normal turn cleanly without dropping the message', async () => {
+  const live = liveQuery();
+  const conversation = await claudeChatRunner(deps(live.query)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+
+  // idle before any turn has started
+  await conversation.steer!('first message while idle');
+  await vi.waitFor(() => expect(live.pushed).toHaveLength(1));
+  expect(live.pushed[0]).toEqual({ type: 'user', message: { role: 'user', content: 'first message while idle' }, parent_tool_use_id: null });
+  expect('priority' in live.pushed[0]!).toBe(false);
+  // a normal turn is open now
+  await expect(conversation.setOption('effort', 'high')).rejects.toMatchObject({ code: 'agent.effort.turning' });
+
+  live.emit({ type: 'assistant', message: { model: 'claude-haiku-5-5', content: [{ type: 'text', text: 'HELLO' }] } });
+  live.emit({ type: 'result', subtype: 'success', is_error: false, usage: {}, modelUsage: {} });
+  await vi.waitFor(() => expect(events.filter((e) => e.kind === 'turn_end')).toHaveLength(1));
+
+  // idle again after the previous turn ended
+  await conversation.steer!('second message while idle');
+  await vi.waitFor(() => expect(live.pushed).toHaveLength(2));
+  expect(live.pushed[1]).toEqual({ type: 'user', message: { role: 'user', content: 'second message while idle' }, parent_tool_use_id: null });
+  expect('priority' in live.pushed[1]!).toBe(false);
+
+  live.emit({ type: 'assistant', message: { model: 'claude-haiku-5-5', content: [{ type: 'text', text: 'AGAIN' }] } });
+  live.emit({ type: 'result', subtype: 'success', is_error: false, usage: {}, modelUsage: {} });
+  await vi.waitFor(() => expect(events.filter((e) => e.kind === 'turn_end')).toHaveLength(2));
+  expect(events.filter((e) => e.kind === 'assistant')).toEqual([
+    { kind: 'assistant', text: 'HELLO' },
+    { kind: 'assistant', text: 'AGAIN' },
+  ]);
+  expect(live.interrupted()).toBe(0);
+});

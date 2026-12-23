@@ -133,6 +133,7 @@ struct ChatScreen: View {
     @ViewBuilder private var branchSheet: some View {
         if let chat, let draft = chat.draft {
             BranchSheet(model: draft, place: [chat.name(), draft.draftHost.name].filter { $0.isEmpty == false }.joined(separator: " · "))
+                .themed()
         }
     }
 

@@ -5,7 +5,7 @@ import SwiftUI
 /// A setting with a few choices. As in the iPhone's own Settings it is a row with the choice in force, and a screen of its own to change it:
 /// what the choice means is one line under the options, and a sample of what it changes sits above them.
 enum SettingsChoice: Hashable {
-    case theme, colorScheme, iconSet, iconWeight, font, codeSize, lineHeight, lineSpacing, messageSpacing, whileWorking, timeFormat, clock, lockDelay
+    case theme, colorScheme, iconSet, iconWeight, font, codeSize, lineHeight, lineSpacing, messageSpacing, whileWorking, timeFormat, clock, lockDelay, cacheLimit
 }
 
 /// The row of a choice: its title and the choice in force, which the search can bring into view by `id`.
@@ -37,6 +37,7 @@ struct SettingsChoiceScreen: View {
     @AppStorage(Preference.displayTimeStyle) private var timeStyle
     @AppStorage(Preference.displayClock) private var clockHours
     @AppStorage(Preference.lockDelay.name) private var lockDelay = Preference.lockDelay.defaultValue
+    @AppStorage(Preference.storageCacheLimit) private var cacheLimit
     @Environment(\.colorScheme) private var scheme
 
     private var page: AppearancePage { appearancePage(textSize: 100, iconWeight: iconWeight, codeSize: Int(codeSize)) }
@@ -56,6 +57,7 @@ struct SettingsChoiceScreen: View {
         case .timeFormat: generalPage().timeFormat.title
         case .clock: generalPage().clock.title
         case .lockDelay: Copy.phoneLockAfter()
+        case .cacheLimit: Copy.storageLimit()
         }
     }
 
@@ -120,6 +122,10 @@ struct SettingsChoiceScreen: View {
             picker($clockHours, [(ClockHours.system, page.system, ""), (.h12, page.hours12, ""), (.h24, page.hours24, "")], footer: page.clock.detail)
         case .lockDelay:
             picker($lockDelay, LockDelay.allCases.map { ($0, $0.title(), "") }, footer: Copy.phoneLockAfterNote())
+        case .cacheLimit:
+            picker(
+                Binding(get: { CacheLimit.chosen(cacheLimit) }, set: { cacheLimit = $0 }),
+                CacheLimit.options.map { ($0, CacheLimit.words(bytes: $0 * 1_000_000), "") }, footer: Copy.storageLimitDetail())
         }
     }
 

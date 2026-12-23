@@ -17,15 +17,18 @@ public struct SessionsUpdate: Equatable, Sendable {
     public let readAt: Date
     /// What the miss of a stale update was (the host did not answer, refused the token, has no sessions service running); nil for an update the host answered.
     public let miss: HostReach?
+    /// The lists are the ones kept on disk (`HostListsCache`): the host has not answered one in this run. They are stale, and `miss` says whether it was asked and did not.
+    public let kept: Bool
 
     public init(
-        active: [SessionRecord], archived: [SessionRecord], newDrafts: [NewSessionDraftRecord] = [], stale: Bool = false, authoritative: Bool = false, replayed: Bool = false, readAt: Date = Date(), miss: HostReach? = nil
+        active: [SessionRecord], archived: [SessionRecord], newDrafts: [NewSessionDraftRecord] = [], stale: Bool = false, authoritative: Bool = false, replayed: Bool = false, readAt: Date = Date(), miss: HostReach? = nil, kept: Bool = false
     ) {
         (self.active, self.archived, self.newDrafts, self.stale, self.authoritative, self.replayed, self.readAt, self.miss) = (active, archived, newDrafts, stale, authoritative, replayed, readAt, miss)
+        self.kept = kept
     }
 
     /// This update given again to someone who just began to listen: not a read made for them, so it is not authoritative.
-    public var replayedCopy: SessionsUpdate { SessionsUpdate(active: active, archived: archived, newDrafts: newDrafts, stale: stale, replayed: true, readAt: readAt, miss: miss) }
+    public var replayedCopy: SessionsUpdate { SessionsUpdate(active: active, archived: archived, newDrafts: newDrafts, stale: stale, replayed: true, readAt: readAt, miss: miss, kept: kept) }
 }
 
 /// The wait before the next read of the sessions: the pace while the host answers, and once for each read in a row that failed, double the last wait

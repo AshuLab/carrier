@@ -28,6 +28,16 @@ A cache is compared only with a list the host answered: a host that is off says 
 A session is cached once the person opens it or the app follows it, and the file goes with the session: the app compares the cache with the list of sessions, archived ones included, when it starts and whenever the list changes, and deletes the file of one that is not there, whether the clock removed it or the person did.
 The service stays the authority; the app never answers for it, and a cache that is lost or deleted is rebuilt from the service.
 
+The app (`HostConnections.keepLists`) also keeps, for each host, its last list of active sessions, its last archived one and its last offers, in `lists/<host id>/` of the same folder, each as the line the service sent.
+They are what the app shows when it opens, marked as old, until the host answers, and for as long as it does not.
+No format number: the line is read by the decoder that reads it from the wire, and one that does not read is nothing kept.
+Kept rows are `stale`, so they delete nothing, notify nothing, keep nothing awake and are followed by nobody: only a list the host answered does.
+This Mac's lists are one for each Carrier folder, since a dev build shares the cache folder.
+The same owner-only permissions and exclusion from backups apply, the folder goes with a removed host or a changed address, and no reply holds a token.
+The iPhone follows no session in the background, but runs the same clean-up: at launch and at each list.
+Both apps have a limit, since the device is the person's, chosen in Settings › General and by default 1 GB on the Mac and 200 MB on the iPhone (`CacheLimit`): over it, the transcripts used longest ago go first (a file's date moves when its session is opened or written), and the newest one stays.
+The person can clear the whole cache there too; an open conversation is not hurt, as older events are put in front of a file only when they end where it begins.
+
 What is drawn is never cached: the rows are made from the events each time, for the newest ones only.
 There is no copy in memory beyond what the open conversation holds: reading the newest events of a file takes milliseconds.
 
@@ -49,8 +59,7 @@ It would move work to the one synchronous process that serves every client and m
 
 A session that was seen opens without waiting for the service, and one that was not, opens from its tail ([0095](0095-the-sessions-service-answers-any-stretch-of-a-transcript-and-says-which-database-it-is.md)); the cost of opening no longer grows with the length of the transcript.
 
-The app writes to disk for every event of a session it follows, and the cache grows with use, with no limit of its own: it is as large as what was opened, and goes as sessions go.
-If that proves too much, a limit is a later decision.
+The app writes to disk for every event of a session it follows, and the cache grows with use, up to its limit; a transcript that was dropped for room is read again from the service when its session is opened.
 
 The one event the service can take back (a message another session sent that could not be delivered) can be in a cache: the service must stop doing that, or say it did.
 

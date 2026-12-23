@@ -112,6 +112,7 @@ A light theme whose window is white takes its sidebar color for the page, so its
 Carrier is the system's own colors, so it looks as before.
 A list is `ThemedList` and not `List` (the page and the row color are the theme's, the system's with Carrier), a screen that is not a list takes `themedWindowBackground()`, and a fill is `Color.themeRaised` or `Color.themeCard`, never `Color(.secondarySystemBackground)`.
 
+General ends with Storage, as the Mac's does: how much the offline cache takes (`SessionCacheKeeper.size`, chats and lists), its limit (`CacheLimit`) and Clear cache, which asks first and deletes nothing on a server ([ADR 0094](../adr/sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)).
 Search uses the Mac's index, kept to the rows the phone draws (`phoneSettingsRows` in `CarrierCore`; a row added to a page is named there too, or the search does not find it).
 A result opens its page with the row in view and lit for a moment.
 Appearance, Chat and Sessions list have Reset, which asks first and puts the page's preferences back, the ones only the Mac draws too.

@@ -26,6 +26,42 @@ struct GeneralTabView: View {
     @AppStorage(Preference.menuShowEpics) private var showsEpics
     @AppStorage(Preference.displayTimeStyle) private var timeStyle
     @AppStorage(Preference.displayClock) private var clockHours
+    @AppStorage(Preference.storageCacheLimit) private var storedLimit
+    @State private var cached = 0
+    @State private var asksClear = false
+
+    private var storage: some View {
+        SettingsGroup(id: "storage", title: Copy.storageTitle()) {
+            SettingsTabRow(id: "offline-cache", title: Copy.storageCache(), detail: Copy.storageCacheDetail(), first: true) {
+                HStack(spacing: Tokens.Space.s10) {
+                    Text(CacheLimit.words(bytes: cached)).monospacedDigit().foregroundStyle(.secondary)
+                    Button { asksClear = true } label: { Label(Copy.storageClear(), icon: .trash) }.buttonStyle(CarrierButtonStyle()).disabled(cached == 0)
+                }
+            }
+            SettingsTabRow(id: "cache-limit", title: Copy.storageLimit(), detail: Copy.storageLimitDetail()) {
+                ChoicePopUp(
+                    label: Copy.storageLimit(), options: CacheLimit.options.map { (value: $0, title: CacheLimit.words(bytes: $0 * 1_000_000)) },
+                    selection: Binding(get: { CacheLimit.chosen(storedLimit) }, set: { storedLimit = $0 })
+                )
+            }
+        }
+        // again when a new limit was picked: what is over it goes
+        .task(id: storedLimit) {
+            await SessionCacheKeeper.app?.trim()
+            cached = await SessionCacheKeeper.app?.size() ?? 0
+        }
+        .confirmationDialog(Copy.storageClearTitle(), isPresented: $asksClear, titleVisibility: .visible) {
+            Button(Copy.storageClear(), role: .destructive) {
+                Task {
+                    await SessionCacheKeeper.app?.clear()
+                    cached = await SessionCacheKeeper.app?.size() ?? 0
+                }
+            }
+            Button(Copy.alertCancel(), role: .cancel) {}
+        } message: {
+            Text(Copy.storageClearMessage())
+        }
+    }
 
     var body: some View {
         let page = generalPage()
@@ -62,6 +98,7 @@ struct GeneralTabView: View {
                 }
                 displayPreview()
             }
+            storage
         }
     }
 }

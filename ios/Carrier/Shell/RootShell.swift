@@ -77,7 +77,11 @@ struct RootShell: View {
             NewSessionFlow(picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
         }
         .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
-        .task { list.start(following: .shared) }
+        .task {
+            // a deleted session's transcript goes at once, without waiting for its server's next list
+            list.actions.didDeleteSession = { [keeper = servers.cacheKeeper] key in Task { await keeper?.deleted(key) } }
+            list.start(following: .shared)
+        }
         .task(id: picker.answering) { await picker.refresh() }
         .task { await playFixture() }
     }

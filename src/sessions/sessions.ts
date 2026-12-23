@@ -719,6 +719,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** What a session keeps of its conversation's id, once it has one: a fork with one of its own is not forked again. */
   const nativeIdOf = ({ nativeId }: ChatConversation) => (nativeId === undefined ? {} : { nativeId, forkPending: null });
   const touch = (sessionId: string, live: Live, state: State = live.state) => {
+    // an agent can still speak while it is being closed (agy fails the call it was asking about): a closed session is idle, whatever it says
+    if (state !== 'idle' && lives.get(sessionId) !== live) return;
     live.state = state;
     updateRow(sessionId, { state, lastActiveAt: clock.now(), ...nativeIdOf(live.conversation) });
     armIdle(sessionId, live);
@@ -1093,7 +1095,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       });
     }
     const next = event.kind === 'turn_end' ? (busy ? 'working' : 'idle') : event.kind === 'task' ? (busy || lastEnded ? (live.state === 'idle' ? 'working' : live.state) : 'idle') : live.state;
-    touch(sessionId, live, event.kind === 'approval' ? 'waiting_approval' : event.kind === 'approval_answered' ? 'working' : next);
+    touch(sessionId, live, event.kind === 'approval' ? 'waiting_approval' : event.kind === 'approval_answered' ? (live.approvals.size > 0 ? 'waiting_approval' : 'working') : next);
     if (event.kind === 'turn_end') firstTaskEnded(sessionId, live);
   };
 

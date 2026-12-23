@@ -32,6 +32,25 @@ The `model` option has the families, `gemini-4-neon`, and `thought_level` has `l
 A family does not have every level (`gemini-4-carbon` has no `xhigh`, `gemini-pro-orchestrator` has none), so the adapter derives the levels of a family from the suffixes it is listed with and offers them as the `efforts` of its model, which is what the message box's slider reads.
 Changing the model keeps the level when the new family has it and takes `high`, else the middle one, when it does not.
 
+## Checked again with agy 1.6.3 (2026-12-23)
+
+Run against the real `agy` in scratch folders, in the `auto` mode and with `toolPermission: always-proceed`.
+
+- agy asks for its own bookkeeping whatever the setting: `invoke_subagent`, `send_message`, `manage_task` (even `status`), `schedule` and `update_steps`.
+  The adapter answers those itself: `manage_task` only for `list`, `status` and `kill` (`send_input` types into a command, so it asks), and `send_message` only to an agent of the same conversation.
+  A new tool of this kind goes in `INTERNAL_TOOLS` of `src/sessions/agy.ts`.
+- A subagent can launch its own, and each one's report goes to its parent, not to the main session.
+  Their calls carry the id of the one that makes them and nothing of its parent, so the adapter files them under the subagent the main agent launched.
+- agy gives up on a request of a subagent after 60 s and fails the call; one of the main agent waits (160 s, no end seen).
+  The adapter closes the request when its call ends.
+- `session/cancel` with a request open makes agy send the failed call before it ends, so events still come while a session closes.
+- A command left running that ends after its turn wakes the agent: agy sends its answer with no prompt, and nothing says it is over.
+  `usage_update` comes once after each answer of the model, and the calls of that answer within some milliseconds, so the adapter ends such a turn one second after a `usage_update` with no call.
+- A server of `mcpServers` is hidden behind `call_mcp_tool`, and the agent reads a file to find its tools, unless `_meta.antigravity.eagerMcpServers` of `session/new` names it.
+- An edit ends with `content: [{type: "diff", path, oldText, newText}]`, the whole file on both sides (no `oldText` for a new one).
+- An error of the API ends the turn as `end_turn`; it is the last row of `steps` (type 17) in `~/.gemini/antigravity-cli/conversations/<id>.db`, seen for a balance that ran out (429).
+  Fields 24 > 3 > 1 and 2 of its payload are the sentence for the person and the technical one.
+
 ## Permissions
 
 What agy asks depends on `toolPermission` in `~/.gemini/antigravity-cli/settings.json` (`always-proceed`, `request-review` (its default), `strict`), not on the client.
@@ -65,7 +84,7 @@ The `mode` option (`default`, `accept-edits`, `auto`, `plan`) is agy's own scale
   T3 Code sends `session/close` and, on Linux only, reaps a systemd scope; on macOS it leaves such a daemon.
   `close()` therefore sends `session/cancel` and then `session/close` (three seconds at most) to a conversation that spoke, before it ends the process: measured with agy 1.5.27, the close takes 0.2 s and nothing is left.
 - Subagents: `invoke_subagent` (`Prompt`, `Role`, `TypeName`) asks for approval like any call and answers at once (`completed` in 40 ms, no output); the subagent works on and reports with a `send_message` (`Message`, `Recipient` = the main session's id), which is asked too.
-  The adapter answers both without asking the person: the launch, and a `send_message` of a subagent to the main session (the main agent's own and a subagent's to anyone else still ask).
+  The adapter answers both without asking the person.
   The main turn stays open while it works.
   ACP shows nothing of what the subagent does but the calls it makes, with the id of each as `<subagentId>:call_…`; its thinking and its text are not sent, and no usage of its own.
   Nothing links that id to the launching call: T3 Code finds the link on disk, in the child's inbox (`brain/<id>/.system_generated/messages/*.json`, `sourceMetadata.tool.toolCall.id`), and reads the child's state (`brain/<root>/.system_generated/subagents/<id>.json`) and thread (`logs/transcript.jsonl`).
@@ -97,5 +116,4 @@ None of it is needed for a first version; the first, second and third are the ne
 - A fork: agy lists `fork` among its session capabilities, but a fork cut at a turn is not what it offers; the adapter refuses it (`agent.forkFailed`).
 - Delegation: agy's permission modes are not on Carrier's scale (ADR 0036), so a session on it does not delegate.
 - Attachments other than text, and the native questions of agy.
-- An error that agy reports as an ordinary end of turn (a 429, an expired token in the middle of a turn).
 - A test of the whole adapter against the real `agy`: it ran by hand (open, models, a turn with a command, deny, stop, resume, an unknown id); `src/sessions/agy.test.ts` replays what agy answered.

@@ -20,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Antigravity sessions no longer ask permission for agy's own bookkeeping: looking at or ending its background tasks, timers, and the messages between its subagents, which used to expire after a minute and lose the subagent's report.
+- Antigravity sessions no longer hang: a permission agy gave up on closes its card, an answer agy begins on its own (a background command ended) ends, and a turn with no sign of life for 15 minutes is stopped and says so.
+- A session closed while it waited for a permission no longer stays waiting for ever, on any agent, and those already stuck are freed when the sessions service starts.
+- Antigravity says when a turn failed because the quota ran out or the connection dropped, shows the lines an edit changed, uses Carrier's tools by their name, and reopens a session whose model no longer exists.
 - Unsent New session drafts keep their model, effort and access when resumed, and their project when left before the folder was read. On the iPhone they are also saved when the app goes to the background, and again until the server has them. A slow server no longer reports a failure for a session it did create.
 - The iPhone app deletes the kept transcripts of deleted sessions and removed servers, as the Mac does. The first launch of this version drops the ones kept before, which are read again when opened.
 

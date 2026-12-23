@@ -39,7 +39,8 @@ extension MessageBox {
 
     func attach(_ urls: [URL], then cleanup: (@Sendable () -> Void)?) -> Bool {
         var urls = urls.filter(\.isFileURL)
-        if let refusal = folderRefusal, urls.contains(where: \.isFolder) {
+        let refused = folderRefusal != nil && urls.contains(where: \.isFolder)
+        if refused, let refusal = folderRefusal {
             attachNotice = refusal
             urls.removeAll(where: \.isFolder)
             if urls.isEmpty {
@@ -54,6 +55,7 @@ extension MessageBox {
             cleanup?()
             return false
         }
+        if refused == false { attachNotice = nil }
         focus.wrappedValue = true
         return true
     }

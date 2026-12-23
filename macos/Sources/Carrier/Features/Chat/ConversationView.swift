@@ -29,6 +29,7 @@ struct ConversationView: View {
     @State private var readingOlder = false
     @State private var paneHeight: CGFloat = 0
     @State private var dockRoom: CGFloat = 0
+    @State private var attachNotice: String?
     /// The room a scroll bar that stays on screen takes from the feed: the box under it leaves the same, so both are centred in the same width.
     @State private var scrollerRoom = ScrollerRoom.now
     @AppStorage(Preference.chatToolOutput) private var toolOutput
@@ -277,7 +278,7 @@ struct ConversationView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
         .overlay(alignment: .bottom) {
-            ConversationDock(model: model)
+            ConversationDock(model: model, attachNotice: $attachNotice)
                 .environment(\.conversationHeight, paneHeight)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
                 .padding(.trailing, scrollerRoom)
@@ -366,7 +367,7 @@ struct ConversationView: View {
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }
 
-    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
+    private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations, attachNotice: $attachNotice, backToParent: { forked(SessionKey(host: model.key.host, id: $0)) }) }
 }
 
 /// Makes its value the first time it is asked for and keeps it: held in a `State`, it is made once while the view lives, and not at each pass of the parent.

@@ -37,7 +37,7 @@ final class ApprovalCardKeyTests: XCTestCase {
             ) { Text($0) }
             MessageBox(
                 text: Binding(get: { self.typed }, set: { self.typed = $0 }), attachments: .constant([]), placeholder: "", canSend: false, focus: .constant(true),
-                uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
+                uploads: idleUploads, host: ServerChoice.thisMacID, attachNotice: .constant(nil), send: {}
             ) { Text("Claude Code") }
         }
         let host = NSHostingView(rootView: view.frame(width: 600, height: 600, alignment: .top))

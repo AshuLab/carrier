@@ -9,6 +9,7 @@ struct ConversationBox: View {
     @Binding var boxFocused: Bool
     /// The times the global shortcut asked this box to dictate.
     var dictations: Int
+    @Binding var attachNotice: String?
     /// Opens the session that started this one, for a provider run (`model.parentId`).
     var backToParent: (String) -> Void = { _ in }
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
@@ -50,13 +51,14 @@ struct ConversationBox: View {
         MessageBox(
             text: $model.draft, attachments: $model.files, placeholder: model.quote == nil ? Copy.chatComposerPlaceholder() : Copy.chatReplyPlaceholder(), minLines: 2,
             canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, turn: model.sendTurn(whileWorking: whileWorking),
-            focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, quote: $model.quote, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
+            focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, quote: $model.quote, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: model.dictationOwner, dictateRequest: dictations,
             editQueued: { model.takeBackQueued() }, queued: model.queued != nil,
             approval: model.approvalShown, takeBackQueued: { model.editQueued() }, minimizeApproval: { model.minimizeApproval() }, stopTurn: { Task { await model.escapeTurn() } },
             history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
             // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
             uploads: model.uploads, host: model.key.host,
             folderRefusal: folderAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),
+            attachNotice: $attachNotice, noticesInDock: true,
             meter: showsContextUsage ? contextMeter : nil,
             send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }
         ) {

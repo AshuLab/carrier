@@ -55,8 +55,9 @@ struct MessageBox<Selects: View>: View {
     var host: String
     /// Why a folder cannot be attached here, in words: the session is on another host, which cannot read a path on this Mac. Nil when folders can be attached. A file is never refused for its host.
     var folderRefusal: String?
-    /// What was said of a refused folder, until a file is accepted or the host changes.
-    @State var attachNotice: String?
+    @Binding var attachNotice: String?
+    var noticesInDock = false
+    var floating: (CGRect) -> Void = { _ in }
     /// What goes beside the microphone: the ring of the context and the limits in an open session; nothing in the draft, which has neither yet.
     var meter: AnyView?
     var send: () -> Void
@@ -196,13 +197,12 @@ struct MessageBox<Selects: View>: View {
             .onDrop(of: [.fileURL, .image], isTargeted: $dropping) { drop($0) }
             .opacity(dimmed ? 0.55 : 1)
             .overlay(alignment: .topLeading) {
-                suggestionList.frame(maxWidth: 560).alignmentGuide(.top) { $0[.bottom] + Tokens.Space.s8 }
+                floatingPieces
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PromptPane.space)) } action: { floating($0) }
+                    .alignmentGuide(.top) { $0[.bottom] + Tokens.Space.s8 }
             }
-            if let failure = dictation.session.failure(for: dictationOwner) {
-                ProblemNotice(title: Copy.chatDictationFailed(), detail: failure.cause, failed: true)
-            }
-            if let attachNotice, folderRefusal != nil { ProblemNotice(sentences: attachNotice) }
         }
+        .onChange(of: folderRefusal) { attachNotice = nil }
         // a walk that ends by typing keeps the message being edited with its files and texts, and what the box held before is added after them
         .onChange(of: walk.walking) { _, walking in
             guard walking == false else { return }
@@ -226,6 +226,18 @@ struct MessageBox<Selects: View>: View {
             focus.wrappedValue = true
             dictate()
         }
+    }
+
+    private var floatingPieces: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+            if openWord != nil {
+                suggestionList.frame(maxWidth: 560)
+            } else if noticesInDock == false {
+                BoxNotices(dictation: dictation, owner: dictationOwner, attachNotice: $attachNotice)
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: attachNotice)
+        .animation(.smooth(duration: 0.25), value: dictation.session.failure(for: dictationOwner)?.cause)
     }
 
     /// The click on the microphone: starts a dictation at the caret, or stops the one that listens.

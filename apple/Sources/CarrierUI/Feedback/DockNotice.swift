@@ -5,11 +5,13 @@ public struct DockNotice: View {
     private let variant: AlertVariant
     private let icon: AppIcon?
     private let title: String
-    private let line: String
+    private let line: String?
     private let action: (title: String, run: () -> Void)?
 
-    public init(_ variant: AlertVariant = .neutral, icon: AppIcon? = nil, title: String, line: String, action: (title: String, run: () -> Void)? = nil) {
-        (self.variant, self.icon, self.title, self.line, self.action) = (variant, icon, title, line, action)
+    private let dismiss: (() -> Void)?
+
+    public init(_ variant: AlertVariant = .neutral, icon: AppIcon? = nil, title: String, line: String?, action: (title: String, run: () -> Void)? = nil, dismiss: (() -> Void)? = nil) {
+        (self.variant, self.icon, self.title, self.line, self.action, self.dismiss) = (variant, icon, title, line, action, dismiss)
     }
 
     public init(refusal banner: FailureBanner, retry: (() -> Void)?) {
@@ -23,14 +25,15 @@ public struct DockNotice: View {
             Glyph(icon ?? variant.icon, size: 14).foregroundStyle(variant == .neutral ? AnyShapeStyle(.secondary) : AnyShapeStyle(variant.color)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                 Text(title).fontWeight(.semibold)
-                Text(line).foregroundStyle(.secondary).textSelection(.enabled)
+                if let line { Text(line).foregroundStyle(.secondary).textSelection(.enabled) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             if let action { DockButton(title: action.title, action: action.run) }
+            if let dismiss { IconButton(icon: .close, name: Copy.dictationDismiss(), action: dismiss) }
         }
-        .modifier(DockBar(trailing: action == nil ? Tokens.Space.s12 : DockBar.buttonEdge))
+        .modifier(DockBar(trailing: action == nil && dismiss == nil ? Tokens.Space.s12 : DockBar.buttonEdge))
     }
 }
 

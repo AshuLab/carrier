@@ -72,17 +72,18 @@ It holds how to use the pieces, never what a change did or how one screen behave
 **Trying a change in the app** - `./build-app.sh` with no version builds "Carrier Dev", a separate app (own bundle id and settings, no updater, DEV badge) from the installed Carrier, which you may be using right now.
 Never pass it a version to try something: that build is the release one and shares the installed app's id. Details in [CONTRIBUTING.md](CONTRIBUTING.md#developing-against-a-throwaway-folder).
 
-How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). Every user-visible change adds a line under Unreleased in [CHANGELOG.md](CHANGELOG.md), in the same PR.
+How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
+A change outside an epic (docs, a dependency, a contained fix, CI) goes through its [direct lane](CONTRIBUTING.md#direct-lane): no epic, no tickets.
+Every user-visible change adds a line under Unreleased in [CHANGELOG.md](CHANGELOG.md), in the same PR.
 
 A release is a pushed tag `vX.Y.Z`, run by `.github/workflows/release.yml`; how a release flows to an installed Carrier, the update key and the checks of the first real release are in [releasing](docs/releasing.md). The `release` skill (`.claude/skills/release`) does it from a Mac by running those steps by name: change a step, check the skill.
 
 ## solve skills
 
 This repo uses the **solve** skill set - ideas ship through `sharpen -> to-spec -> to-tickets -> ship -> land`, reaching for `tdd` / `code-review` / `code-post` / `code-resolve` when they earn it.
-A change outside an epic (docs, a dependency, a contained fix, CI) goes through the direct lane in [CONTRIBUTING.md](CONTRIBUTING.md#direct-lane): no epic, no tickets.
 
-**Tracker:** GitHub Issues via the `gh` CLI - work is labelled `solve:epic`, `solve:ticket`, `solve:refined`, `solve:raw`, `solve:epic:ready`.
+**Tracker:** GitHub Issues via the `gh` CLI - work is labelled `solve:epic`, `solve:ticket`, `solve:refined`, `solve:raw`, `solve:ready`.
 
 **The flow** - how work moves, who does what, when to use each skill: `docs/agents/solve-flow.md`.
 
-**Operations** - tracker, branching and worktree commands: `docs/agents/solve.md`.
+**Operations** - tracker, branching and lane-worktree commands: `docs/agents/solve.md`.

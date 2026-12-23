@@ -10024,13 +10024,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop the agent and send it now"
+            "value": "Steer the agent with it now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detener al agente y enviarlo ahora"
+            "value": "Redirigir al agente con este mensaje ahora"
           }
         }
       }
@@ -11804,6 +11804,23 @@
         }
       }
     },
+    "chatSettingsSteer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirigir"
+          }
+        }
+      }
+    },
     "chatSettingsSurfacesDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -11990,13 +12007,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A message you send waits for the turn to end, or stops it and goes now"
+            "value": "A message you send steers the running turn, waits for it to end, or stops it and goes now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El mensaje que envías espera a que termine el turno, o lo detiene y sale ya"
+            "value": "El mensaje que envías redirige el turno en curso, espera a que termine, o lo detiene y sale ya"
           }
         }
       }
@@ -12354,6 +12371,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha %1$@"
+          }
+        }
+      }
+    },
+    "chatSteer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirigir"
+          }
+        }
+      }
+    },
+    "chatSteerHelp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steer the agent (%1$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirigir al agente (%1$@)"
           }
         }
       }
@@ -50456,6 +50507,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "“Listo” y “Te necesita” se muestran siempre."
+          }
+        }
+      }
+    },
+    "phoneSettingsSteerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends your message into the running turn without stopping it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía tu mensaje al turno en curso sin detenerlo"
           }
         }
       }

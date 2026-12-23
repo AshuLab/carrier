@@ -11,7 +11,8 @@ struct ComponentSendButtonVariants: View {
             ComponentSample("written: false, idle — Send, off") { button(written: false) }
             ComponentSample("written: true, idle — Send") { button(written: true) }
             ComponentSample("written: false, running — Stop") { button(SendTurn(running: true), written: false) }
-            ComponentSample("written: true, running — Queue") { button(SendTurn(running: true), written: true) }
+            ComponentSample("whileWorking: .steer — Steer") { button(SendTurn(running: true, whileWorking: .steer), written: true) }
+            ComponentSample("whileWorking: .queue — Queue") { button(SendTurn(running: true, whileWorking: .queue), written: true) }
             ComponentSample("whileWorking: .interrupt — Interrupt") { button(SendTurn(running: true, whileWorking: .interrupt), written: true) }
         }
         ComponentSection("2 · the word grows out of the circle") {

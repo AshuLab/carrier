@@ -142,6 +142,9 @@ extension ConversationModel {
             clearRefusal()
             if fromQueue {
                 queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed
+            } else if let existing = queued, invokedCommand(in: existing, among: shownCommands) != nil {
+                if draft.isEmpty { putBack(trimmed) }
+                self.refusal = .commandQueues
             } else {
                 queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
             }

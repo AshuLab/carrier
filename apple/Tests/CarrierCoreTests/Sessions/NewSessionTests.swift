@@ -1326,22 +1326,25 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(rig.chats["b"]?.plans.count == 1 && rig.chats[thisMac]?.plans.isEmpty == true)
 }
 
-// MARK: the phone's chips
+// MARK: the phone's card and chip
 
-@MainActor @Test func theBranchChipSaysWhereTheSessionWorksAndIsAbsentWhereThereIsNoBranchToChoose() async {
+@MainActor @Test func theCardSaysWhereTheSessionWorksAndHasNoRowsWhereThereIsNoBranchToChoose() async {
     let host = FakeChat()
     host.workspaces["/w/plain"] = WorkspaceInfo(folder: "/w/plain", git: false)
     let model = await draft(host)
-    #expect(model.branchChip == nil)
+    #expect(model.workplace == nil)
     await model.choose(folder: "/w/plain")
-    #expect(model.branchChip == nil)
+    #expect(model.workplace == nil)
     await model.choose(folder: "/w/api")
-    #expect(model.branchChip == BranchChip(title: "main", worktree: false))
-    // another branch for the folder is what the chip says, and the worktree is a start point of its own
+    #expect(model.workplace == Workplace(worktree: false, newBranch: nil, from: "main"))
+    // another branch for the folder is what the card says, and sending says it switches the folder; a worktree's own steps are the card's
     model.choose(startBranch: "origin/main")
-    #expect(model.branchChip?.title == "origin/main")
+    #expect(model.workplace?.from == "origin/main" && model.folderSteps.map(\.title) == ["Change the folder's branch"])
     await model.useWorktree(true)
-    #expect(model.branchChip == BranchChip(title: "Worktree · origin/main", worktree: true))
+    #expect(model.workplace?.worktree == true && model.workplace?.newBranch == "carrier/" + model.worktreeName && model.workplace?.from == "origin/main")
+    #expect(model.folderSteps.isEmpty && model.sendSteps.isEmpty == false)
+    model.worktreeName = ""
+    #expect(model.workplace?.newBranch == "carrier/…")
 }
 
 @MainActor @Test func theAgentChipIsTheModelThenTheReasoningAndThenTheAccessWhenItIsFreerThanTheCarefulDefault() async {

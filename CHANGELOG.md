@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - New session on the iPhone: the sheet is one list of projects by last use, a project that is on several servers on one row with a chip per server, with a server selector and, beside the search, a `+` for Scratch, Open folder and New project.
-  Picking one leaves you on the new session's empty chat.
+  Picking one leaves you on the new session's empty chat, where one card says the machine, which you can change, the worktree and the branch it starts from, and the branches are a sheet over it with the search at the bottom.
+  A server that wants a token says so in the list, not that it is not answering.
   The first message turns that same screen into the session's chat, a tap on its title changes the project, and the box takes attachments.
 
 ### Fixed

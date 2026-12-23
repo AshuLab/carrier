@@ -21,6 +21,9 @@ extension NewSessionPicker {
 
     private func sections(of hosts: [PickerHost], query: String) -> [PickerSection] { pickerSections(hosts, query: query, bundle: bundle, locale: locale) }
 
+    /// The servers of the app that answer and have Scratch sessions, where a Scratch draft can move to.
+    public var scratchHosts: [PickerHost] { root.hosts.filter { $0.answers && connections.connection(for: $0.id)?.offers?.scratch == true } }
+
     /// The servers Open folder and New project can act on: the one the list is narrowed to, else each that answers. With more than one, the person is asked.
     public var folderHosts: [PickerHost] { hosts.filter { (narrowed == nil || $0.id == narrowed) && $0.answers } }
 

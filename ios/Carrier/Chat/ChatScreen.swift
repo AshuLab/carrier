@@ -20,6 +20,8 @@ struct ChatScreen: View {
     /// The picker's sheet, over a new session's screen.
     @State private var picking = false
     @State private var choosingAgent = false
+    /// The branch sheet, over a new session's screen.
+    @State private var choosingBranch = false
     /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
     @State private var openedFixtureBackground = false
     @State private var paneHeight: CGFloat = 0
@@ -81,6 +83,7 @@ struct ChatScreen: View {
             .themedWindowBackground()
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $choosingAgent) { agentSheet.themed() }
+            .sheet(isPresented: $choosingBranch) { branchSheet.themed() }
             // closed with no project for the draft to be on, there is nothing to show
             .sheet(isPresented: $picking, onDismiss: { if let chat, chat.draft == nil { dismiss() } }) { picker }
             .task(id: chat.map(ObjectIdentifier.init)) { await prepare() }
@@ -97,7 +100,7 @@ struct ChatScreen: View {
                 // a new session's: from just over the box, not from under the keyboard
                 .moving(.offset(y: max(0, paneHeight - Tokens.Space.s40 * 2)).combined(with: .opacity))
         } else if let chat, let draft = chat.draft {
-            EmptyChat(chat: chat, model: draft).moving(.opacity)
+            EmptyChat(chat: chat, model: draft, colors: servers.hostColors, openBranch: { choosingBranch = true }).moving(.opacity)
         } else {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -127,6 +130,12 @@ struct ChatScreen: View {
         }
     }
 
+    @ViewBuilder private var branchSheet: some View {
+        if let chat, let draft = chat.draft {
+            BranchSheet(model: draft, place: [chat.name(), draft.draftHost.name].filter { $0.isEmpty == false }.joined(separator: " · "))
+        }
+    }
+
     /// Follows the way into a new session: a project that no server lists (or that did not answer in time) is picked by the person.
     private func prepare() async {
         guard let chat, chat.sent == nil else { return }
@@ -136,6 +145,11 @@ struct ChatScreen: View {
         if servers.fixtureMode, servers.script.newSession == "agent" {
             try? await Task.sleep(for: .seconds(1))
             choosingAgent = true
+        }
+        // and `branch`, once the script has had the draft's folder read
+        if servers.fixtureMode, servers.script.newSession == "branch" {
+            try? await Task.sleep(for: .seconds(1))
+            choosingBranch = true
         }
     }
 

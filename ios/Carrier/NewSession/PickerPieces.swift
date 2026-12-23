@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// The pieces the screens of the picker's sheet share: what floats at the foot of a list, and what floats there.
+// The pieces the sheets of a new session share (the picker's and the branch one): what floats at the foot of a list, and what floats there.
 
 extension View {
     /// What floats over the foot of a list of the sheet (the search and the `+`, a screen's main button): a safe area inset, so the list scrolls under it, its last row and notices
@@ -12,6 +12,18 @@ extension View {
             foot().padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s8)
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
+    }
+}
+
+/// The search that floats at the foot of a sheet's list.
+struct FloatingSearch: View {
+    @Binding var text: String
+    let prompt: String
+    let focus: FocusState<Bool>.Binding
+
+    var body: some View {
+        GlassSearchField(text: $text, prompt: prompt, size: .touch, focus: focus)
+            .submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
     }
 }
 

@@ -38,13 +38,11 @@ struct ChatFooter: View {
         .smoothly(value: deleted)
         // a new session that could not start, or could not move, is said too to someone who does not see the notice come in
         .onChange(of: chat?.draft?.refusal) { _, refusal in
-            if let refusal { AccessibilityNotification.Announcement("\(title(of: refusal)). \(refusal.shown())").post() }
+            if let refusal { AccessibilityNotification.Announcement("\(refusal.newSessionTitle). \(refusal.shown())").post() }
         }
     }
 
-    private func title(of refusal: Refusal) -> String { refusal.has("app.draft.filesHeld") ? Copy.phoneNewSessionNotMoved() : Copy.phoneNewSessionFailed() }
-
-    /// What is said over the box.
+    /// What is said over the box: a session's; a draft's notices, its refusal among them, are in the empty chat.
     @ViewBuilder private var above: some View {
         if let model {
             if deleted {
@@ -58,8 +56,6 @@ struct ChatFooter: View {
                     RunReadOnlyNote(back: backToList)
                 }
             }
-        } else if let refusal = chat?.draft?.refusal {
-            AlertView(.error, title: title(of: refusal), line: refusal.shown()).padding(.horizontal, Tokens.Space.s12)
         }
     }
 

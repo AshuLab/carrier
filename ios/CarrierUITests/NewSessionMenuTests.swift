@@ -1,6 +1,7 @@
 import XCTest
 
-/// A new session on the phone (`docs/ios/new-session.md`): the round button's sheet with one list of projects, the server selector and the `+`, and the empty chat that a pick leaves the person on, which sending turns into the session's chat.
+/// A new session on the phone (`docs/ios/new-session.md`): the round button's sheet with one list of projects, the server selector and the `+`, the empty chat that a pick leaves the person on with its card, the branch sheet it opens and the server it
+/// moves to, and sending, which turns it into the session's chat.
 /// Walked on the fixture servers (`--fixture --fixture-tab <tab>`, sessions unless a test says another). How to run it is in `ios/AGENTS.md` (UI tests).
 @MainActor final class NewSessionMenuTests: XCTestCase {
     private var app = XCUIApplication()
@@ -26,11 +27,23 @@ import XCTest
     private var chatTitle: XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New session,")).firstMatch }
     private var box: XCUIElement { app.textViews["Message"].exists ? app.textViews["Message"] : app.textFields["Message"] }
 
+    private func element(_ label: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
+    private func button(startingWith label: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch }
+    /// The card's first row: the server the draft is on, its value.
+    private var machine: XCUIElement { element("Host") }
+    private var machineName: String { machine.value as? String ?? "" }
+
     private func pick(_ name: String) {
         XCTAssertTrue(project(name).waitForExistence(timeout: 20))
         project(name).tap()
-        XCTAssertTrue(app.staticTexts["What shall we do in \(name)?"].waitForExistence(timeout: 15), "the empty chat")
-        XCTAssertFalse(app.navigationBars.buttons["Close"].exists, "the sheet left")
+        emptyChat(of: name)
+    }
+
+    /// A row of several servers, tapped on its own part: its middle can be a chip's, which picks that chip's server.
+    private func pickAboveTheChips(_ name: String) {
+        XCTAssertTrue(project(name).waitForExistence(timeout: 20))
+        project(name).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        emptyChat(of: name)
     }
 
     private var search: XCUIElement { app.textFields["Search projects"] }
@@ -57,7 +70,9 @@ import XCTest
     }
 
     private func emptyChat(of name: String) {
-        XCTAssertTrue(app.staticTexts["What shall we do in \(name)?"].waitForExistence(timeout: 15), "the empty chat")
+        XCTAssertTrue(chatTitle.waitForExistence(timeout: 15), "the empty chat")
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 15), "the name over the card")
+        XCTAssertTrue(machine.waitForExistence(timeout: 15), "the card")
         XCTAssertFalse(app.navigationBars.buttons["Close"].exists, "the sheet left")
     }
 
@@ -98,11 +113,11 @@ import XCTest
         XCTAssertTrue(chip.waitForExistence(timeout: 20))
         chip.tap()
         emptyChat(of: "web")
-        XCTAssertTrue(chatTitle.label.contains("Mac Studio"), chatTitle.label)
+        XCTAssertEqual(machineName, "Mac Studio")
         app.navigationBars.buttons.firstMatch.tap()
         openPicker()
-        pick("web")
-        XCTAssertTrue(chatTitle.label.contains("Work Mac"), chatTitle.label)
+        pickAboveTheChips("web")
+        XCTAssertEqual(machineName, "Work Mac")
     }
 
     func testSearchingFindsAProjectAndGrowsTheSheet() {
@@ -127,6 +142,7 @@ import XCTest
         for _ in 0..<5 { app.swipeUp() }
         let last = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Home server")).firstMatch
         XCTAssertTrue(last.waitForExistence(timeout: 5), "the last notice")
+        XCTAssertTrue(last.label.contains("Needs a token"), "as the Sessions tab says it: \(last.label)")
         XCTAssertTrue(last.frame.maxY <= search.frame.minY, "\(last.frame) under \(search.frame)")
     }
 
@@ -134,8 +150,9 @@ import XCTest
         launch()
         openPicker()
         more("Scratch session")
-        XCTAssertTrue(app.staticTexts["A new empty folder, not a project, kept for a few days."].waitForExistence(timeout: 15))
-        XCTAssertTrue(chatTitle.label.contains("Scratch"))
+        emptyChat(of: "Scratch")
+        XCTAssertFalse(button(startingWith: "Current folder").exists, "the server alone")
+        XCTAssertFalse(button(startingWith: "New worktree").exists)
     }
 
     func testOpenFolderAsksTheMachineAndTakesAFolderFoundByGoingIn() {
@@ -152,7 +169,7 @@ import XCTest
         XCTAssertTrue(use.waitForExistence(timeout: 10))
         use.tap()
         emptyChat(of: "dotfiles")
-        XCTAssertTrue(chatTitle.label.contains("Mac Studio"), chatTitle.label)
+        XCTAssertEqual(machineName, "Mac Studio")
     }
 
     func testOpenFolderTakesTheFolderShownFromTheButtonAtTheFoot() {
@@ -166,7 +183,7 @@ import XCTest
         XCTAssertTrue(app.navigationBars["tools"].waitForExistence(timeout: 10))
         app.buttons["Use “tools”"].tap()
         emptyChat(of: "tools")
-        XCTAssertTrue(chatTitle.label.contains("Work Mac"), chatTitle.label)
+        XCTAssertEqual(machineName, "Work Mac")
     }
 
     func testNewProjectAsksTheMachineAndAName() {
@@ -182,21 +199,119 @@ import XCTest
         XCTAssertTrue(use.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         use.tap()
         emptyChat(of: "kite-lab")
-        XCTAssertTrue(chatTitle.label.contains("Work Mac"), chatTitle.label)
+        XCTAssertEqual(machineName, "Work Mac")
+    }
+
+    func testTheCardAndItsWarningStayClearOfTheBoxWithTheKeyboardUp() {
+        launch()
+        openPicker()
+        pick("carrier")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let start = app.buttons["Branch of the folder"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        let warning = app.buttons["Use a worktree"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 10), "the folder has uncommitted files")
+        XCTAssertTrue(warning.frame.maxY <= box.frame.minY, "\(warning.frame) under \(box.frame)")
+        warning.tap()
+        XCTAssertTrue(button(startingWith: "New worktree, carrier/").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Starts from"].exists)
+    }
+
+    func testAProjectThatIsNotGitHasTheServersRowAlone() {
+        launch()
+        openPicker()
+        XCTAssertTrue(search.waitForExistence(timeout: 20))
+        search.tap()
+        search.typeText("store")
+        pick("storefront")
+        XCTAssertFalse(button(startingWith: "Current folder").exists)
+        XCTAssertFalse(app.buttons["Branch of the folder"].exists)
+    }
+
+    func testTheCardOpensTheBranchSheetAndAPickClosesIt() {
+        launch()
+        openPicker()
+        pick("carrier")
+        let row = button(startingWith: "Current folder")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Branch"].waitForExistence(timeout: 10), "the sheet")
+        XCTAssertTrue(app.navigationBars["Branch"].buttons["Fetch now"].exists)
+        XCTAssertTrue(app.buttons["Local 3"].isSelected, "the folder's side")
+        let worktree = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "New worktree")).firstMatch
+        worktree.switches.firstMatch.tap()
+        XCTAssertTrue(element("Worktree name").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Suggest another name"].exists)
+        XCTAssertTrue(app.buttons["Remote 3"].isSelected)
+        let branch = button(startingWith: "origin/fold-card")
+        branch.tap()
+        XCTAssertTrue(app.navigationBars["Branch"].waitForNonExistence(timeout: 5), "a pick closes the sheet")
+        XCTAssertEqual(app.buttons["Starts from"].value as? String, "origin/fold-card")
+        app.buttons["Starts from"].tap()
+        XCTAssertTrue(app.navigationBars["Branch"].waitForExistence(timeout: 10))
+        XCTAssertTrue(branch.isSelected)
+        XCTAssertTrue(branch.frame.minY < button(startingWith: "origin/main").frame.minY, "the chosen one is first")
+        app.navigationBars["Branch"].buttons["Close"].tap()
+        XCTAssertTrue(app.navigationBars["Branch"].waitForNonExistence(timeout: 5))
+    }
+
+    func testTheBranchSearchRidesAboveTheKeyboardAndNarrowsTheList() {
+        launch()
+        openPicker()
+        pick("carrier")
+        button(startingWith: "Current folder").tap()
+        let search = app.textFields["Search branches"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("feed")
+        XCTAssertTrue(button(startingWith: "feed-jump").waitForExistence(timeout: 5))
+        XCTAssertTrue(button(startingWith: "release/").waitForNonExistence(timeout: 5))
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.frame.maxY <= keyboard.frame.minY, "the search rides above the keyboard")
+    }
+
+    func testTheCardMovesTheDraftToAnotherMachineWithWhatWasWritten() {
+        launch()
+        openPicker()
+        pickAboveTheChips("web")
+        XCTAssertEqual(machineName, "Work Mac")
+        write("Keep these words")
+        machine.tap()
+        let other = button(startingWith: "Mac Studio")
+        XCTAssertTrue(other.waitForExistence(timeout: 5), "the machines that have the project")
+        other.tap()
+        let moved = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Host", "Mac Studio")).firstMatch
+        XCTAssertTrue(moved.waitForExistence(timeout: 10))
+        XCTAssertEqual(box.value as? String, "Keep these words")
+    }
+
+    func testARefusalIsSaidUnderTheCardAndKeepsTheMessage() {
+        launch()
+        openPicker()
+        pick("billing")
+        XCTAssertTrue(app.buttons["Branch of the folder"].waitForExistence(timeout: 10))
+        write("Try this")
+        app.buttons["Send"].tap()
+        let refused = app.staticTexts["That folder cannot be read"]
+        XCTAssertTrue(refused.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["The session could not start"].exists)
+        XCTAssertTrue(refused.frame.maxY <= box.frame.minY, "\(refused.frame) under \(box.frame)")
+        XCTAssertEqual(box.value as? String, "Try this")
     }
 
     func testSendingTurnsTheEmptyChatIntoTheSessionAndTheBoxStaysWhereItIs() {
         launch()
         openPicker()
         pick("carrier")
-        XCTAssertTrue(chatTitle.label.contains("carrier"), "the title says where: \(chatTitle.label)")
+        XCTAssertEqual(chatTitle.label, "New session, Not sent", "the card says where, the bar does not say it again")
         write("Fix the rounding")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         let send = app.buttons["Send"]
         let before = send.frame
         send.tap()
         XCTAssertTrue(app.navigationBars.buttons["More"].waitForExistence(timeout: 15), "the session's …")
-        XCTAssertTrue(app.staticTexts["What shall we do in carrier?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(machine.waitForNonExistence(timeout: 5), "the card left")
         XCTAssertTrue(app.staticTexts["Fix the rounding"].firstMatch.exists, "the message is in the conversation")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stayed")
         let stop = app.buttons["Stop"]
@@ -213,7 +328,7 @@ import XCTest
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10), "the picker again")
         XCTAssertTrue(project("carrier").isSelected, "the draft's project is ticked")
         project("api-core").tap()
-        XCTAssertTrue(app.staticTexts["What shall we do in api-core?"].waitForExistence(timeout: 10))
+        emptyChat(of: "api-core")
         XCTAssertEqual(box.value as? String, "Keep these words")
     }
 
@@ -226,7 +341,7 @@ import XCTest
         let draft = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Half a thought")).firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 15), "the draft is on the list")
         draft.tap()
-        XCTAssertTrue(app.staticTexts["What shall we do in carrier?"].waitForExistence(timeout: 15))
+        emptyChat(of: "carrier")
         XCTAssertEqual(box.value as? String, "Half a thought")
     }
 
@@ -259,7 +374,7 @@ import XCTest
         let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "New session")).matching(NSPredicate(format: "label != %@", "New session")).firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 30))
         start.tap()
-        XCTAssertTrue(app.staticTexts["What shall we do in carrier?"].waitForExistence(timeout: 15))
+        emptyChat(of: "carrier")
     }
 
     func testACancelledPreparationGivesTheMessageBackOnTheSameScreen() {

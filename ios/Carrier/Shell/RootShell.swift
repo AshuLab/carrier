@@ -130,7 +130,6 @@ struct RootShell: View {
         while draft.workspace == nil, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
         if script.worktree { await draft.useWorktree(true) }
         if let text = script.text { draft.text = text }
-        if step == "branch" { push(NewBranchRoute(chat: chat)) }
         if script.send {
             try? await Task.sleep(for: .milliseconds(500))
             await chat.send()

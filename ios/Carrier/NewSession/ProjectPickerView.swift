@@ -82,8 +82,7 @@ struct ProjectPickerView: View {
     private var foot: some View {
         @Bindable var picker = picker
         return HStack(spacing: Tokens.Space.s10) {
-            GlassSearchField(text: $picker.query, prompt: Copy.projectsSearch(), size: .touch, focus: $searching)
-                .submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
+            FloatingSearch(text: $picker.query, prompt: Copy.projectsSearch(), focus: $searching)
             if picker.scratchTarget != nil || picker.folderHosts.isEmpty == false { plus }
         }
     }

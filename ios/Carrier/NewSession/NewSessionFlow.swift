@@ -9,13 +9,6 @@ struct NewChatRoute: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(chat)) }
 }
 
-/// The branch screen of that draft, from its chip.
-struct NewBranchRoute: Hashable {
-    let chat: NewChat
-    static func == (lhs: NewBranchRoute, rhs: NewBranchRoute) -> Bool { lhs.chat === rhs.chat }
-    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(chat)) }
-}
-
 /// A screen pushed in the picker's sheet.
 enum PickerRoute: Hashable {
     /// A folder of the browser; nil is the first one, which the browser works out.

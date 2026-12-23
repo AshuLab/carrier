@@ -48801,23 +48801,6 @@
         }
       }
     },
-    "phoneNewSessionChipWorktree %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Worktree · %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Worktree · %1$@"
-          }
-        }
-      }
-    },
     "phoneNewSessionFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -48835,6 +48818,23 @@
         }
       }
     },
+    "phoneNewSessionFolderUntouched": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your folder stays as it is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu carpeta no se toca"
+          }
+        }
+      }
+    },
     "phoneNewSessionMore": {
       "extractionState": "manual",
       "localizations": {
@@ -48848,23 +48848,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más formas de empezar"
-          }
-        }
-      }
-    },
-    "phoneNewSessionNameLabel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre"
           }
         }
       }
@@ -48954,6 +48937,23 @@
         }
       }
     },
+    "phoneNewSessionNotSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin enviar"
+          }
+        }
+      }
+    },
     "phoneNewSessionOpenFolderLine": {
       "extractionState": "manual",
       "localizations": {
@@ -49001,23 +49001,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin proyecto"
-          }
-        }
-      }
-    },
-    "phoneNewSessionScratchWriteTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What shall we do?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Qué hacemos?"
           }
         }
       }
@@ -49073,6 +49056,67 @@
         }
       }
     },
+    "phoneNewSessionUncommittedStay %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@ in your folder, not in the worktree."
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg uncommitted file stays"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg uncommitted files stay"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@ en tu carpeta, fuera del worktree."
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg archivo sin confirmar queda"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg archivos sin confirmar quedan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "phoneNewSessionUse": {
       "extractionState": "manual",
       "localizations": {
@@ -49107,36 +49151,19 @@
         }
       }
     },
-    "phoneNewSessionWriteLine": {
+    "phoneNewSessionWorksInFolder": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The host prepares the session when you send the first message."
+            "value": "Works in your folder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor prepara la sesión cuando envías el primer mensaje."
-          }
-        }
-      }
-    },
-    "phoneNewSessionWriteTitle %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What shall we do in %1$@?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Qué hacemos en %1$@?"
+            "value": "Trabaja en tu carpeta"
           }
         }
       }

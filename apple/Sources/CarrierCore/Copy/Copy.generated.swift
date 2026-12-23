@@ -19957,10 +19957,6 @@ public enum Copy {
         String(localized: "phoneNewSessionScratchLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionScratchWriteTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionScratchWriteTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneNewSessionNoProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionNoProjects", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19973,28 +19969,28 @@ public enum Copy {
         String(localized: "phoneNewSessionNoServer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionChipWorktree(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionChipWorktree \(branch)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneNewSessionWriteTitle(project: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionWriteTitle \(project)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneNewSessionWriteLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionWriteLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneNewSessionBranchTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionBranchTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionNameLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionNameLabel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneNewSessionStartsFrom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionStartsFrom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNotSent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNotSent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionFolderUntouched(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionFolderUntouched", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionWorksInFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionWorksInFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionUncommittedStay(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionUncommittedStay \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneNewSessionSending(bundle: Bundle? = nil, locale: Locale = .current) -> String {

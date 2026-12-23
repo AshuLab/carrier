@@ -297,6 +297,24 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     #expect(chat.draft?.hostId == work.host && chat.draft?.folder == work.row.path && chat.project?.id == work.id)
 }
 
+@MainActor @Test func theMachinesOfACardAreTheOnesItsDraftCouldMoveToAndNoneWhenThereIsNoChoice() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let studio = try rig.project("web", on: "Mac Studio")
+    let chat = NewChat(picker: rig.picker, start: .chosen(.project(studio)))
+    await load(chat)
+    #expect(chat.machines.map(\.name) == ["Work Mac", "Mac Studio"] && chat.machines.map(\.path) == ["~/web", "~/web"])
+    chat.draft?.text = "Keep these words"
+    chat.choose(try #require(chat.machines.first { $0.name == "Work Mac" }).choice)
+    await load(chat)
+    #expect(chat.draft?.draftHost.name == "Work Mac" && chat.draft?.text == "Keep these words")
+    // a project of one server, and a scratch session while only one server has them, have nothing to choose
+    chat.choose(.project(try rig.project("carrier", on: "Mac Studio")))
+    #expect(chat.machines.isEmpty)
+    chat.choose(.scratch(host: studio.host))
+    #expect(chat.scratch && chat.machines.isEmpty)
+}
+
 @MainActor @Test func aFolderChosenInTheBrowserStartsItsSessionThereWithItsNameAndAListedOneIsItsProject() async throws {
     let rig = try await ready()
     defer { rig.stop() }

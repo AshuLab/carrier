@@ -5,7 +5,7 @@ import SwiftUI
 /// The bar of a chat: the session's title and under it where it runs (the server with two or more, the project and the branch of a worktree), a tap on them opens `SessionInfoSheet`, and the `…` at the right is the session's menu (`SessionMenuView`, in the chat's form).
 /// Between them the capsule of the background work (`BackgroundCapsuleView`) when the chat has any: the title goes to the left and gives way as segments come, and with all four it is gone (the info card has it).
 /// The list's row names the place at once; a session the list does not hold (deleted, or a provider run) says what the host said, and has no `…` and no card.
-/// A new session's screen says `New session` and where the draft is, and a tap asks where again (`repick`); once sent it says the same until the list holds the session.
+/// A new session's screen says `New session` and that it is not sent, and a tap asks where again (`repick`); once sent it says where it runs until the list holds the session.
 struct ChatHeader: ViewModifier {
     /// The session on screen; nil while it is a new session's draft.
     let key: SessionKey?
@@ -26,7 +26,8 @@ struct ChatHeader: ViewModifier {
         let row = key.flatMap { list.row(for: $0) }
         let host = key?.host ?? chat?.draft?.hostId
         let server = list.hosts.count > 1 ? list.hosts.first { $0.id == host }?.name : nil
-        let place = if row == nil, let chat { chat.place(server: server) } else { [server, row?.workspace, row?.branch].compactMap { $0 }.joined(separator: " · ") }
+        // an unsent session's bar says only that: the card says where it runs
+        let place = if row == nil, let chat { chat.sent == nil ? Copy.phoneNewSessionNotSent() : chat.place(server: server) } else { [server, row?.workspace, row?.branch].compactMap { $0 }.joined(separator: " · ") }
         // what the chat launched: its subagents and processes, and what it handed to other sessions (a run's list is the host's, read live)
         let capsule = model.map { model in
             BackgroundCapsule(

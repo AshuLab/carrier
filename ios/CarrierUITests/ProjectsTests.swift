@@ -41,7 +41,7 @@ import XCTest
         let newSession = app.buttons["New session"]
         XCTAssertTrue(newSession.waitForExistence(timeout: 20))
         newSession.tap()
-        XCTAssertTrue(app.staticTexts["What shall we do in carrier?"].waitForExistence(timeout: 20), "the empty chat, not the picker")
+        XCTAssertTrue(app.buttons["New session, Not sent"].waitForExistence(timeout: 20), "the empty chat, not the picker")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Sessions of this project"].waitForExistence(timeout: 10), "back on the project's page")
     }

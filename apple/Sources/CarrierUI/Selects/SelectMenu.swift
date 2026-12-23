@@ -17,10 +17,12 @@ public struct SelectMenu: View {
     let items: [String]
     let icons: [Image?]
     let action: Action?
+    /// Outside a form, the face is a glass capsule of this height, the whole of it the button: a select beside a large field.
+    let capsule: CGFloat?
     @Binding var selection: Int
 
-    public init(items: [String], icons: [Image?] = [], action: Action? = nil, selection: Binding<Int>) {
-        self.items = items; self.icons = icons; self.action = action; self._selection = selection
+    public init(items: [String], icons: [Image?] = [], action: Action? = nil, capsule: CGFloat? = nil, selection: Binding<Int>) {
+        self.items = items; self.icons = icons; self.action = action; self.capsule = capsule; self._selection = selection
     }
 
     /// An item's words, with its icon when it has one.
@@ -60,7 +62,7 @@ public struct SelectMenu: View {
                     SelectChevron()
                 }
             }
-            .menuStyle(.button).buttonStyle(SelectButtonStyle()).menuIndicator(.hidden).fixedSize()
+            .menuStyle(.button).buttonStyle(SelectButtonStyle(capsule: capsule)).menuIndicator(.hidden).fixedSize()
         }
     }
 }

@@ -96,7 +96,6 @@ struct NewSessionView: View {
                     )
                 }
                 .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWorkspace())
-                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, newSession: model).themed() }
                 // GitHub's branches are being read, or the fetch that choosing a project starts is bringing its own up to date
                 if model.loadingBranches || model.fetching { ProgressView().controlSize(.small).accessibilityLabel(model.fetching ? Copy.newSessionFetchingBranches() : Copy.newSessionReadingBranches()) }
                 if model.folder != nil {
@@ -104,7 +103,6 @@ struct NewSessionView: View {
                         Text(Copy.newSessionOn())
                         Button { whereOpen.toggle() } label: { chip(model.worktree ? Copy.newSessionNewWorktree() : Copy.newSessionCurrentFolder(), icon: model.worktree ? .copy : .folder) }
                             .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWhereItWorks())
-                            .sheet(isPresented: $whereOpen) { WhereItWorksSheet(model: model).themed() }
                         if model.worktree { worktreeControls } else { currentBranch }
                     } else {
                         Text(model.sentenceRest)
@@ -121,6 +119,11 @@ struct NewSessionView: View {
             }
             if let problem = model.workspaceProblem { ProblemNotice(title: Copy.newSessionFolderFailed(), detail: problem, failed: true) }
         }
+        // the sheets of the sentence's chips hang here, outside its styled stack: a sheet inherits the font and foreground style of where it is attached
+        .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, newSession: model).themed() }
+        .sheet(isPresented: $whereOpen) { WhereItWorksSheet(model: model).themed() }
+        .sheet(isPresented: $currentBranchOpen) { BranchSheet(model: model, browsing: true).themed() }
+        .sheet(isPresented: $branchesOpen) { BranchSheet(model: model).themed() }
     }
 
     /// The uncommitted files of the folder, under the box where the other notes about sending are: the first sentence is the title, the rest
@@ -134,7 +137,6 @@ struct NewSessionView: View {
     private var currentBranch: some View {
         Button { currentBranchOpen.toggle() } label: { chip(model.picked ?? model.workspace?.branch ?? Copy.newSessionDetachedHead(), icon: .gitBranch) }
             .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionBranchOfFolder())
-            .sheet(isPresented: $currentBranchOpen) { BranchSheet(model: model, browsing: true).themed() }
     }
 
     /// A control of the sentence, with the face of every select of the app: an icon if it has one, its value and `SelectChevron` after it. Its
@@ -207,7 +209,6 @@ struct NewSessionView: View {
         Button { branchesOpen.toggle() } label: { chip(model.startPoint?.ref ?? Copy.newSessionChooseBranch(), tint: model.startPoint?.side?.tint ?? .primary, icon: model.startPoint?.side?.icon ?? .gitBranch) }
             .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionStartBranch())
             .accessibilityValue(model.startPoint.map { "\(($0.side ?? .local).tabTitle()) \($0.ref)" } ?? Copy.newSessionNoneChosen())
-            .sheet(isPresented: $branchesOpen) { BranchSheet(model: model).themed() }
     }
 
     private var nameColor: Color {

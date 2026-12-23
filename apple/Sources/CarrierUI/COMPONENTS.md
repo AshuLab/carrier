@@ -31,6 +31,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 
 - Off and destructive are the system's: `.disabled` and `Button(role: .destructive)`. `danger:` is only a `.ghost` button that turns red under the pointer.
 - An `iconOnly` button needs an accessibility label.
+- `.neutralGlass` is the other button beside a `.glass` one (Cancel beside a sheet's main action), not a second accent and not a button of a form.
 - In a group a button sets no style, except to be `selected`.
 
 ## EmptyStateView

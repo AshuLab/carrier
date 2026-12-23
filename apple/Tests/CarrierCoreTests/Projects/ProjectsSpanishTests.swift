@@ -150,9 +150,8 @@ private func temporaryFolder() throws -> String {
 @Test func theSheetSaysItsModesInSpanish() {
     let settings = ProjectSheetMode.settings, newSession = ProjectSheetMode.newSession
     #expect(settings.title(bundle: b, locale: l) == "Añadir proyecto" && newSession.title(bundle: b, locale: l) == "Elige dónde trabajar")
-    #expect(settings.subtitle(bundle: b, locale: l) == "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de este Mac.")
-    #expect(newSession.subtitle(bundle: b, locale: l).hasPrefix("Elige un proyecto, un repositorio de GitHub o una carpeta."))
-    #expect(settings.fieldPlaceholder(bundle: b, locale: l) == "Pega una dirección de GitHub, busca o escribe una ruta…")
+    #expect(settings.fieldPlaceholder(bundle: b, locale: l) == "Añadir proyecto: busca, pega una dirección o escribe una ruta…")
+    #expect(newSession.fieldPlaceholder(bundle: b, locale: l) == "Elige dónde trabajar: busca, pega una dirección o escribe una ruta…")
     #expect([settings, newSession].map { $0.folderActionTitle(bundle: b, locale: l) } == ["Añadir", "Usar"])
     #expect([settings, newSession].map { $0.addFolderActionTitle(bundle: b, locale: l) } == ["Añadir como proyecto", "Usar esta carpeta"])
     #expect([settings, newSession].map { $0.cloneActionTitle(bundle: b, locale: l) } == ["Clonar y añadir", "Clonar y usar"])
@@ -161,6 +160,30 @@ private func temporaryFolder() throws -> String {
     #expect([settings, newSession].map { $0.openPanelMessage(bundle: b, locale: l) } == ["Elige la carpeta de un proyecto", "Elige la carpeta donde trabajar"])
     #expect(repoNotVisibleLine(bundle: b, locale: l) == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
     #expect(hostNotRunningWords(bundle: b, locale: l) == "El servicio de sesiones no se está ejecutando")
+}
+
+@Test func theSheetsListAndItsEmptyStatesAreSaidInSpanish() {
+    let gone = ProjectRow(path: "/w/gone", name: "gone", repo: nil, status: .notFound)
+    let projects = [ProjectRow(path: "/w/a", name: "a", repo: nil), gone]
+    func state(_ query: String = "", mode: ProjectSheetMode = .newSession, projects: [ProjectRow], hostName: String? = nil) -> ProjectSheetState {
+        var github = ProjectSheetGithub(defaultParent: "/p")
+        github.repos = (1...5).map { AvailableRepo(name: "ana/r\($0)") }
+        return projectSheetState(mode: mode, query: query, projects: projects, github: github, home: "/", hostName: hostName, current: "/w/a", bundle: b, locale: l)
+    }
+    let listed = state(projects: projects)
+    #expect(listed.sections.map(\.title) == ["Proyectos", "GitHub"] && listed.sections[1].note == "con el push más reciente")
+    #expect(listed.items.prefix(2).map(\.status) == ["Se trabaja en /w/a", "La carpeta ya no está en /w/gone"])
+    #expect(listed.items[0].accessibilityLabel(bundle: b, locale: l).hasPrefix("a, Actual, "))
+    #expect(state(projects: projects, hostName: "Este Mac").items[0].status == "Se trabaja en /w/a en Este Mac")
+    #expect(state(mode: .settings, projects: projects).items[0].status == "Ya es un proyecto")
+    #expect(state("/x", projects: []).sections[0].title == "De lo que escribiste")
+    #expect(state("/x", mode: .settings, projects: []).items[0].status == "Añade /x como proyecto")
+    #expect(Copy.projectsSheetShowAll(count: 12, bundle: b, locale: l) == "Ver los 12 repositorios")
+    #expect(Copy.projectsSheetNewNamed(name: "idea", bundle: b, locale: l) == "Nuevo proyecto «idea»")
+    #expect(ProjectSheetEmpty.noProjects.title(bundle: b, locale: l) == "Aún no hay proyectos")
+    #expect(ProjectSheetEmpty.nothing.line(mode: .newSession, bundle: b, locale: l) == "Añade el primero desde una carpeta, o empieza un proyecto vacío.")
+    #expect(ProjectSheetEmpty.noProjects.line(mode: .newSession, bundle: b, locale: l).hasPrefix("Abre una carpeta"))
+    #expect(ProjectSheetEmpty.noProjects.line(mode: .settings, bundle: b, locale: l).hasSuffix("o clona un repositorio abajo."))
 }
 
 @Test func whenARepositoryWasPushedIsSaidInSpanish() {

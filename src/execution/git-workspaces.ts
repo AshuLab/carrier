@@ -182,7 +182,10 @@ export class GitWorkspaces implements Workspaces {
       const clone = await this.ensureClone(repo);
       // A branch the triage left checked out could not be checked out in the epic's worktree.
       const triage = await this.triageWorktree(clone, repo, epic);
-      if (triage !== undefined && !(await this.holdsWork(triage))) await git(['worktree', 'remove', '--force', triage], { cwd: clone });
+      if (triage !== undefined) {
+        if (await this.holdsWork(triage)) await git(['switch', '--detach'], { cwd: triage }); // its files stay, its branch is free
+        else await git(['worktree', 'remove', '--force', triage], { cwd: clone });
+      }
       const path = this.authorPath(repo, epic);
       // git reports real paths; the engine's folder may be reached through a link.
       if (existsSync(join(path, '.git'))) {

@@ -210,7 +210,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     if (parked(id) || !configured(repo)) return; // the repo left the configuration while its labels were read: GitHub is not touched for it
     const wanted = wantedLabels(epic);
     const key = `${repo}#${issue}`;
-    const present = polledLabels.get(key) ?? (await github.getIssue(repo, issue)).labels;
+    // The agent of a triage or a refine writes labels while it runs, so what was read before it says nothing of the `ready` it may have left.
+    const present = (isPreparation(fresh(id).stage) ? undefined : polledLabels.get(key)) ?? (await github.getIssue(repo, issue)).labels;
     if (parked(id) || !configured(repo)) return;
     const { ready, triage } = settings().labels;
     // While a triage or a refine runs, `ready` is its answer and not a person's request: it stays until the route is read (ADR 0113).
@@ -1547,8 +1548,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     // (a review that has none yet is the stage the author's last execution handed over).
     const reviewers = epic.stage === 'review' ? lastBySlot(db, epic).filter((last) => slotOf(last) !== null) : [];
     const newest = db.select().from(executions).where(eq(executions.epicId, id)).orderBy(desc(sql`rowid`)).get();
+    // A triage or a refine that ended handed the issue to the next stage, which has no execution yet: that stage starts as one that never ran.
+    const handedOver = newest !== undefined && isPreparation(newest.stage) && newest.stage !== epic.stage;
     let acted = false;
-    for (const last of reviewers.length > 0 ? reviewers : [newest && isOfAttempt(newest, epic) ? newest : undefined]) { // an earlier attempt's last execution is not this stop
+    for (const last of reviewers.length > 0 ? reviewers : [newest && isOfAttempt(newest, epic) && !handedOver ? newest : undefined]) { // an earlier attempt's last execution is not this stop
       if (acted && !stillRunning(id)) break; // an earlier slot stopped the epic
       acted = (await recoverFrom(fresh(id), last)) || acted;
     }

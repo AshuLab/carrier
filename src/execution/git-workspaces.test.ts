@@ -113,9 +113,12 @@ test('a triage has its own worktree at the default branch: a retry keeps it, a n
 test('a triage worktree with work that is nowhere else stays when the epic starts and when it is cleaned', async () => {
   const ws = workspaces();
   const path = await ws.prepareTriage(repo, 3, { keep: false });
+  git(path, 'switch', '-c', 'feat/x/epic');
   writeFileSync(join(path, 'notes'), 'only here');
-  await ws.prepareAuthor(repo, 3);
-  expect(existsSync(path)).toBe(true);
+  const author = await ws.prepareAuthor(repo, 3);
+  expect(existsSync(join(path, 'notes'))).toBe(true);
+  git(author, 'switch', 'feat/x/epic'); // the branch it had is free for the epic
+  git(author, 'switch', '--detach');
   expect(await ws.cleanUp(repo, 3, null)).toEqual({ kept: [path] });
   rmSync(join(path, 'notes'));
   expect(await ws.cleanUp(repo, 3, null)).toEqual({ kept: [] });

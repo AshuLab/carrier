@@ -4807,6 +4807,7 @@ test.each([
   ['between the route and refine', { stage: null, resumeStage: 'refine', labelPending: true }, 'refine'],
   ['after refine was claimed', { stage: 'refine' }, 'refine'],
   ['between the route and ship', { stage: null, labelPending: true }, 'ship'],
+  ['after ship was claimed, before its run', { stage: 'ship' }, 'ship'],
 ] as const)('an engine cut %s goes on from there', async (_, extra, stage) => {
   labelled('solve:epic', 'solve:ready');
   const db = open();
@@ -5014,4 +5015,29 @@ test('the review of a triaged epic is told so', async () => {
   await clock.advance(5 * MIN);
   await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship', 'review']));
   expect(runner.tasks[2]!.context.triaged).toBe(true);
+});
+
+test.each(['triage', 'refine'] as const)('a ready the agent left before its %s timed out is taken off with the stop, so nothing ships by itself', async (stage) => {
+  github.ready = { 'AshuLab/a': ready(2) };
+  labelled('carrier:triage');
+  github.issue('AshuLab/a', 2);
+  let free = () => {};
+  const held = new Promise<void>((resolve) => (free = resolve));
+  runner.behavior = (task) => {
+    if (task.epic === 2) return { write: result(task, { outcome: 'needs_human', reason: 'why' }), when: held };
+    if (task.stage !== stage) return triageLeaves([routes.full])(task);
+    labelsOf(1).push('solve:epic', 'solve:ready');
+    return { exit: 'timed_out' };
+  };
+  const db = open();
+  db.insert(epics).values({ repo: 'AshuLab/a', issue: 2, queuedAt: 0 }).run(); // it takes the only slot first
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  free(); // the slot is freed between two polls
+  await vi.waitFor(() => expect(rows(engine.db).find(({ issue }) => issue === 1)).toMatchObject({ status: 'needs_human', stage, needsHumanKind: 'timeout', labelPending: false }));
+  expect(labelsOf(1)).not.toContain('solve:ready');
+  github.openEpics = { 'AshuLab/a': [{ issue: 1, slices: null }] };
+  await clock.advance(5 * MIN);
+  expect(runner.tasks.filter(({ epic, stage: ran }) => epic === 1 && ran === 'ship')).toEqual([]);
 });

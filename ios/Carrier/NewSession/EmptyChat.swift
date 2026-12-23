@@ -2,32 +2,26 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The second screen of a new session: an empty chat of the project, whose message box carries where it works and which agent as chips. Both are already chosen the way the Mac chooses them (the project's own, else Settings > Sessions on that server);
-/// changing one is optional and opens its own view. Nothing exists on the server until Send: it makes the session there, and the list shows it. A refusal says why and keeps what was written.
-struct WriteView: View {
+/// The chat of a new session before its first message: which project it is, the chip of its branch and what sending will do. The message box at its foot is the chat's own (`ChatFooter`), so it stays where it is when the message is sent.
+/// The branch and the agent are already chosen the way the Mac chooses them (the project's own, else Settings > Sessions on that server); changing one is optional. Nothing exists on the server until Send.
+struct EmptyChat: View {
+    let chat: NewChat
     @Bindable var model: NewSessionModel
-    /// The project the session starts in; nil for a Scratch session, which has none.
-    let project: PickerProject?
-    /// The server the session starts on.
-    let hostName: String
-    /// The host's accounts, which name the agents and mark them.
-    let offers: HostOffers?
-    let openBranch: () -> Void
-    /// The session was made, with its id and the first message it was sent with: the flow closes and the list is where it is.
-    let sent: (String, String?) -> Void
-    /// The agent sheet is open: the flow owns it so fixture mode can open it with no tapping.
-    @Binding var choosingAgent: Bool
+    @Environment(\.openNewBranch) private var openNewBranch
 
     var body: some View {
         ScrollView {
             VStack(spacing: Tokens.Space.s12) {
-                if let project {
+                if let project = chat.project {
                     ProjectTileView(tile: project.row.tile, side: 52).accessibilityHidden(true)
                 } else {
-                    ProjectIcon(initials: "", color: ProjectIcon.palette[0], scratch: true, side: 52, solid: true).accessibilityHidden(true)
+                    ProjectIcon(initials: "", color: ProjectIcon.palette[0], scratch: chat.scratch, side: 52, solid: true).accessibilityHidden(true)
                 }
-                Text(project.map { Copy.phoneNewSessionWriteTitle(project: $0.row.name) } ?? Copy.phoneNewSessionScratchWriteTitle()).scaledFont(20, weight: .bold).multilineTextAlignment(.center)
+                Text(chat.scratch ? Copy.phoneNewSessionScratchWriteTitle() : Copy.phoneNewSessionWriteTitle(project: chat.name())).scaledFont(20, weight: .bold).multilineTextAlignment(.center)
                 Text(model.scratchNote ?? Copy.phoneNewSessionWriteLine()).scaledFont(14).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                if let chip = model.branchChip {
+                    BoxChip(title: chip.title, label: Copy.newSessionBranchOfFolder(), action: openBranch) { Glyph(.gitBranch, size: 13).foregroundStyle(.secondary) }
+                }
                 notices.padding(.top, Tokens.Space.s8)
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s16)
@@ -35,24 +29,7 @@ struct WriteView: View {
         }
         // what is shown is centred while it is short, and starts at the top once it is longer than the screen
         .defaultScrollAnchor(.center)
-        .themedWindowBackground()
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle(project?.row.name ?? Copy.sessionScratch())
-        .navigationSubtitle(hostName)
-        .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom, spacing: 0) { box }
-        .sheet(isPresented: $choosingAgent) {
-            AgentSheet(
-                tabs: agentTabs(model.agents, offers: offers), agent: model.agent ?? "", options: model.shownOptions,
-                emptyNote: model.loadingOptions ? Copy.newSessionReadingOptions() : Copy.newSessionEmptyOptions(),
-                chooseAgent: { name in
-                    model.agent = name
-                    Task { await model.loadOptions() }
-                },
-                choose: { option, value in model.choose(option: option, value: value) }
-            )
-            .themed()
-        }
         .task(id: model.starts) {
             await model.load()
             await model.loadOptions()
@@ -63,26 +40,7 @@ struct WriteView: View {
         }
     }
 
-    // MARK: the box
-
-    private var box: some View {
-        PhoneMessageBox(
-            text: $model.text, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSend, sending: model.sending, autofocus: true,
-            send: { Task { if let id = await model.send() { sent(id, model.takeFirstMessage(of: id)) } } }
-        ) {
-            if let chip = model.branchChip {
-                BoxChip(title: chip.title, label: Copy.newSessionBranchOfFolder(), action: openBranch) { Glyph(.gitBranch, size: 13).foregroundStyle(.secondary) }
-            }
-            agentChip
-        }
-    }
-
-    private var agentChip: some View {
-        let tab = agentTabs(model.agents, offers: offers).first { $0.name == model.agent }
-        return BoxChip(title: model.agentChip.isEmpty ? "…" : model.agentChip.joined(separator: " · "), label: Copy.phoneAgentChip(), action: { choosingAgent = true }) {
-            if let tab { ProviderMark(name: tab.icon, size: 14) }
-        }
-    }
+    private func openBranch() { openNewBranch(NewBranchRoute(chat: chat)) }
 
     // MARK: what is said before sending
 
@@ -98,7 +56,6 @@ struct WriteView: View {
             if let note = model.projectNote { AlertView(.info, line: note) }
             if let start = model.startWarning, model.worktree { AlertView(.warning, line: start) }
             ForEach(model.sendSteps, id: \.parts) { step in sendStep(step) }
-            if let refusal = model.refusal { AlertView(.error, title: Copy.phoneNewSessionFailed(), line: refusal.shown()) }
         }
         .accessibilityElement(children: .contain)
     }
@@ -121,5 +78,32 @@ struct WriteView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A chip of the draft: what the message will be sent with (the branch), a button that opens the choice. `leading` is its mark.
+struct BoxChip<Leading: View>: View {
+    let title: String
+    /// What VoiceOver says: the chip's meaning and its value, which `title` alone does not give.
+    let label: String
+    let action: () -> Void
+    @ViewBuilder let leading: Leading
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Tokens.Space.s5) {
+                leading
+                Text(title).lineLimit(1).truncationMode(.middle)
+                Glyph(.chevronDown, size: 9).foregroundStyle(.tertiary)
+            }
+            .scaledFont(13, weight: .medium)
+            .padding(.horizontal, Tokens.Space.s10).frame(height: 32)
+            .background(Capsule().fill(Color.primary.opacity(0.08)))
+            // 44 pt to the finger
+            .padding(.vertical, 6).contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(title)
     }
 }

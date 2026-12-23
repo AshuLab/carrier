@@ -139,6 +139,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var stopped = false
     /// The sessions the host lists; the person's marks on them change with `pin`, `snooze` and `seen`, under `lock`.
     private var sessions: [[String: Any]]
+    /// The unsent New session drafts it keeps (FixtureHosts+Drafts.swift), under `lock`.
+    private var drafts: [[String: Any]] = []
     /// The connections that asked to be told when the list changes.
     private var listeners: [NWConnection] = []
     /// The connections that asked to be told when a session's conversation changes, with the sessions each follows (`subscribe`'s `sessionIds`).
@@ -288,8 +290,8 @@ private final class FixtureHostServer: @unchecked Sendable {
                 switch command {
                 case "list":
                     let archived = request["archived"] as? Bool ?? false
-                    let rows = lock.withLock { Self.listed(sessions, archived: archived) }
-                    let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
+                    let (rows, unsent) = lock.withLock { (Self.listed(sessions, archived: archived), archived ? [] : drafts) }
+                    let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows, "newDrafts": unsent], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "subscribe":
                     // it answers what the connection asked to be told about, and says the list changed when a mark does (the person's marks, archives, renames and deletes are what changes here)
@@ -359,6 +361,13 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, projectPages.reply(command, id: id, request: request) ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
                 case "open":
                     openSession(connection, id: id, plan: request["plan"] as? [String: Any])
+                case "saveNewDraft":
+                    var saved: [String: Any]?
+                    changed { saved = FixtureDrafts.save(request, in: &drafts); return saved != nil }
+                    say(connection, saved.map { FixtureNewSession.line(id, ["draft": $0]) } ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
+                case "deleteNewDraft":
+                    changed { drafts.removeAll { $0["id"] as? String == request["draftId"] as? String }; return true }
+                    say(connection, FixtureNewSession.line(id, [String: Any]()))
                 case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask":
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 default:

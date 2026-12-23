@@ -20,6 +20,9 @@ extension NewSessionModel {
         pickAvailableAgent()
         if let plan = restoring {
             restoring = nil
+            // the plan says its own workspace: a folder asked for to open this draft must not be chosen again over it by a later load
+            startFolder = nil
+            startBranchName = nil
             startsScratch = false
             await apply(plan)
         } else if let path = startFolder {

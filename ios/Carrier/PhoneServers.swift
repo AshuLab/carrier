@@ -14,12 +14,6 @@ import Observation
     /// What the person keeps of the Sessions list (the sort, the servers folded and hidden): the device's preferences, or in fixture mode a store that starts empty at each launch.
     let sidebarStore: SidebarStore
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
-    /// The first message of each session the new session sheet made, until the chat of that session takes it (`takeFirstMessage`): the host records it as the preparation ends, and the chat shows it meanwhile, as the Mac's does.
-    @ObservationIgnored private var firstMessages: [SessionKey: String] = [:]
-
-    func keepFirstMessage(_ text: String?, of key: SessionKey) { firstMessages[key] = text }
-
-    func takeFirstMessage(of key: SessionKey) -> String? { firstMessages.removeValue(forKey: key) }
 
     /// Fixture mode's `--fixture-chat-down`.
     func stopFixtureHosts() { fixtureHosts?.stopAll() }

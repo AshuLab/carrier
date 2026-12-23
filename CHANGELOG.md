@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Agents are told that you may be reading from another Mac or an iPhone, not at the machine they run on.
+- New session on the iPhone: the sheet is one list of projects by last use, with a server selector and Scratch under a `+`, and picking one leaves you on the new session's empty chat.
+  The first message turns that same screen into the session's chat, a tap on its title changes the project, and the box takes attachments.
 - The Sessions row of the sidebar has one button for sort and filter instead of two, and the Sessions page's Filter opens the same menu: the sort, then what to show by status, agent and server, each with its icon and how many sessions it has.
   What is filtered shows as quiet chips with a × that clears them all, and the sidebar's button turns to the accent color with a dot.
 - The sheet that chooses where to work (and Settings' Add project) is redesigned: it starts at a large search field with the host beside it, nothing moves while it loads, Scratch, Open a folder… and New project… sit under the search, its screens slide in and back out, Cancel and the main button are larger and follow your theme, the current folder is marked, the repositories show the four last pushed with "Show all", a project's row no longer says what it takes on disk (its page and the Projects list do), and what cannot be read (a host, GitHub) says so in its place with a button to try again.

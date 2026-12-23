@@ -1,11 +1,16 @@
+import CarrierCore
 import SwiftUI
 
 /// What the screens inside a tab ask of the app's shell (the tabs): they cannot reach it, so they call these.
 struct ShellActions {
     /// Goes to the Remote Hosts tab, on that server's page when an id is given.
     var openServers: (String?) -> Void = { _ in }
-    /// Opens the New session sheet.
-    var newSession: () -> Void = {}
+    /// Opens the sheet that picks where a new session runs, with one server's projects alone when its id is given.
+    var newSession: (String?) -> Void = { _ in }
+    /// Pushes a new session's chat on this tab's stack, for a way in that names where already.
+    var startSession: (NewChatStart) -> Void = { _ in }
+    /// A new session of its own, for a chat that becomes one in place (a cancelled preparation).
+    var newChat: (NewChatStart) -> NewChat? = { _ in nil }
 }
 
 extension EnvironmentValues {

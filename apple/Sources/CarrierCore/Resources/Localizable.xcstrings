@@ -46038,23 +46038,6 @@
         }
       }
     },
-    "phoneAgentChip": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agent, model and access"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agente, modelo y acceso"
-          }
-        }
-      }
-    },
     "phoneAgentDone": {
       "extractionState": "manual",
       "localizations": {
@@ -48529,23 +48512,6 @@
         }
       }
     },
-    "phoneNewSessionAll": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All projects"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todos los proyectos"
-          }
-        }
-      }
-    },
     "phoneNewSessionBranchTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -48559,6 +48525,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rama"
+          }
+        }
+      }
+    },
+    "phoneNewSessionChangeProject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar de proyecto"
           }
         }
       }
@@ -48593,6 +48576,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo iniciar la sesión"
+          }
+        }
+      }
+    },
+    "phoneNewSessionMore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More ways to start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más formas de empezar"
           }
         }
       }
@@ -48661,40 +48661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún servidor responde. Comprueba que Tailscale está activo y que el servidor está en marcha."
-          }
-        }
-      }
-    },
-    "phoneNewSessionOther": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other projects"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otros proyectos"
-          }
-        }
-      }
-    },
-    "phoneNewSessionRecent": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recent"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recientes"
           }
         }
       }

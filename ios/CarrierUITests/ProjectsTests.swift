@@ -36,12 +36,14 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Mac Studio"].waitForExistence(timeout: 5), "back on the list")
     }
 
-    func testNewSessionOpensTheWriteScreenOfTheProjectWithThePickerSkipped() {
+    func testNewSessionOpensTheEmptyChatOfTheProjectWithThePickerSkippedAndBackReturnsToThePage() {
         launch(["--fixture-project-page", "carrier"])
         let newSession = app.buttons["New session"]
         XCTAssertTrue(newSession.waitForExistence(timeout: 20))
         newSession.tap()
-        XCTAssertTrue(app.textFields["Message"].waitForExistence(timeout: 20) || app.textViews["Message"].waitForExistence(timeout: 5), "the write screen, not the picker")
+        XCTAssertTrue(app.staticTexts["What shall we do in carrier?"].waitForExistence(timeout: 20), "the empty chat, not the picker")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Sessions of this project"].waitForExistence(timeout: 10), "back on the project's page")
     }
 
     func testTheSessionsRowOpensTheListOfTheProjectsSessionsByState() {

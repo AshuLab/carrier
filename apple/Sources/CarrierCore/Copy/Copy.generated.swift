@@ -19873,16 +19873,12 @@ public enum Copy {
         String(localized: "phoneNewSessionTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionRecent", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneNewSessionMore(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionMore", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionAll", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneNewSessionOther(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionOther", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneNewSessionChangeProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionChangeProject", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneNewSessionScratch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19987,10 +19983,6 @@ public enum Copy {
 
     public static func phoneAgentModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAgentModel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneAgentChip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneAgentChip", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneAgentButton(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

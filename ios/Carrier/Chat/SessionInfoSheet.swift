@@ -2,14 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Where "New session on <branch>" starts: the session's project, and its branch when it works in a worktree.
-struct NewOnBranch: Identifiable {
-    let id = UUID()
-    let host: String
-    let base: String
-    let branch: String?
-}
-
 /// What the title of the chat opens: what the session is, and what is made from it (the `…` has what is done with it in the list).
 /// Its state and a close button at the top; its name as a field (a tap edits it where it is, Return saves) with the sparkle that writes a new one; where it runs, as a grouped list (the branch copies on a tap); the context on the Usage page's bar; and New session from it.
 /// A snoozed session has a block on top that says when it comes back, with Bring back now. `blocks` is the one place a later block goes in.
@@ -21,7 +13,7 @@ struct SessionInfoSheet: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var editing: Bool
     @State private var name = ""
-    @State private var starting: NewOnBranch?
+    @Environment(\.shell) private var shell
     @State private var branchCopied = false
 
     var body: some View {
@@ -38,7 +30,6 @@ struct SessionInfoSheet: View {
             .scrollDismissesKeyboard(.interactively)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .sheet(item: $starting) { NewSessionFlow(servers: servers, starting: ($0.host, $0.base, $0.branch)).themed() }
             .onAppear { name = TitleRegeneration.shared.title(of: row) }
             // a new title (the sparkle's, or another device's) comes into the field unless the person is writing in it
             .onChange(of: TitleRegeneration.shared.title(of: row)) { _, title in if editing == false { name = title } }
@@ -188,7 +179,11 @@ struct SessionInfoSheet: View {
     }
 
     private func newSession(_ row: SessionRow) -> some View {
-        Button { starting = NewOnBranch(host: row.host, base: row.base, branch: row.branch) } label: {
+        // the session's project, and its branch when it works in a worktree
+        Button {
+            dismiss()
+            shell.startSession(.folder(host: row.host, path: row.base, branch: row.branch))
+        } label: {
             Label(newSessionTitle(row), systemImage: row.branch == nil ? "plus" : "arrow.triangle.branch")
                 .scaledFont(17).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).padding(.horizontal, Tokens.Space.s16).contentShape(Rectangle())

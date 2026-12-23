@@ -1563,3 +1563,26 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(await draft.send() == opened)
     #expect(rig.chats[thisMac]?.plans == [SessionPlan(agent: "claude", workspace: .scratch, text: "again")])
 }
+
+@MainActor @Test func aBoxThatKeepsItsFilesBesideTheTextSendsThemAsPathsAndARefusalKeepsBoth() async throws {
+    let host = FakeChat()
+    let model = await draft(host)
+    await model.choose(folder: "/w/web")
+    var file = AttachedFile(path: "/w/pending/notes.md", kind: .other)
+    model.files = [file]
+    // a file alone is something to send, and one that is still on its way is waited for
+    #expect(model.canSendBox && model.canSend == false)
+    file.uploading = 0
+    model.files = [file]
+    #expect(model.canSendBox == false)
+    file.uploading = nil
+    model.files = [file]
+    host.refuse["open"] = ControlError.remote(.words("That folder cannot be read"))
+    #expect(await model.sendWithFiles() == nil)
+    #expect(model.text == "" && model.files == [file] && model.refusal != nil)
+    host.refuse["open"] = nil
+    model.text = "  Read these  "
+    #expect(await model.sendWithFiles() != nil)
+    #expect(host.plans.last?.text == messageWithAttachments("Read these", files: [file]).trimmingCharacters(in: .whitespacesAndNewlines))
+    #expect(host.plans.last?.text.contains("/w/pending/notes.md") == true && model.files.isEmpty && model.text == "")
+}

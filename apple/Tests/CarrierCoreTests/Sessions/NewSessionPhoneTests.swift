@@ -29,7 +29,7 @@ private final class Readers: @unchecked Sendable {
     }
 }
 
-@MainActor private final class Rig {
+@MainActor final class PhoneRig {
     let fixtureHosts: FixtureHosts
     let hosts: HostConnections
     let picker: NewSessionPicker
@@ -57,7 +57,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func theProjectsOfEveryServerThatAnswersAreListedByServerAndThoseThatDoNotAreNotPickable() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -79,7 +79,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aDraftStartsOnTheServerOfItsProjectWithTheBranchAndTheAgentTheMacDecidesAndSendingMakesTheSessionThereAndTheListSeesIt() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -112,7 +112,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aServerThatRefusesTheSessionIsSaidInItsWordsAndTheDraftKeepsTheMessage() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -127,7 +127,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aMessageKeptByThePickerStartsTheNextDraftOnceAndWhateverTheyLeftEmptyKeepsNothing() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -151,7 +151,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aScratchDraftHasNoProjectAndStartsOnTheServerOfTheLatestProjectWhenItHasScratchSessionsElseOnOneThatDoes() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.allSatisfy { $0.offers != nil } })
@@ -169,7 +169,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aPickerThatSharesAnotherOpensWithItsProjectsAlreadyReadAndClosingItLeavesThemFollowed() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()
@@ -183,7 +183,7 @@ private final class Readers: @unchecked Sendable {
 }
 
 @MainActor @Test func aProjectsPageIsReadFromTheModelThePickerHoldsAndCheckAgainMeasuresIt() async throws {
-    let rig = try Rig()
+    let rig = try PhoneRig()
     defer { rig.stop() }
     #expect(await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 })
     await rig.picker.refresh()

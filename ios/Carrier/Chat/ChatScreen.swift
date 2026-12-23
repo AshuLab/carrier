@@ -4,12 +4,21 @@ import SwiftUI
 
 /// An open session: the frame of the chat. The title and where it runs in the bar, the conversation (`ChatFeed`), the held message and the message box at the foot with the agent chip that opens the agent sheet.
 /// The model is `CarrierCore`'s `ConversationModel`, the Mac's own: it draws what the app kept of the session at once (the cache) and catches up with the server, holds a message written while a turn is open and sends it when the turn ends, and
-/// says when the session was deleted from another device. Opening and leaving the session marks it seen (`SessionsList.open` and `leave`, the Mac's rules). A cancelled preparation gives the first message back to a new session's draft, which opens over this screen.
+/// says when the session was deleted from another device. Opening and leaving the session marks it seen (`SessionsList.open` and `leave`, the Mac's rules).
+/// A new session is this same screen before there is a session (`init(new:)`, `NewChat`): the empty chat (`EmptyChat`) over the same message box, its title a button that asks where again. Sending turns it into the session's chat where it is, and
+/// leaving it keeps what is written on the server as a draft. A cancelled preparation gives the first message back to such a draft, in place.
 struct ChatScreen: View {
-    let key: SessionKey
     let servers: PhoneServers
     let list: SessionsList
-    @State private var made: MadeOnce<ConversationModel>
+    /// The session this screen was opened on; nil for one that started as a new session.
+    private let opened: SessionKey?
+    /// The new session: set by the way in, and again by a cancelled preparation.
+    @State private var chat: NewChat?
+    @State private var held = HeldConversation()
+    /// The list has had the session's row: from then on not having it is a deletion.
+    @State private var listed = false
+    /// The picker's sheet, over a new session's screen.
+    @State private var picking = false
     @State private var choosingAgent = false
     /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
     @State private var openedFixtureBackground = false
@@ -17,27 +26,39 @@ struct ChatScreen: View {
     @State private var paneHeight: CGFloat = 0
     /// The height of the whole screen of the chat, under what covers it included (`chatHeight`).
     @State private var screenHeight: CGFloat = 0
-    @State private var cancelled: CancelledPlan?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.shell) private var shell
     @Environment(\.openStep) private var openStep
     @Environment(\.openBackground) private var openBackground
     @Environment(\.openSubagent) private var openSubagent
 
-    /// The plan a cancelled preparation gave back, for the draft that opens over this screen.
-    struct CancelledPlan: Identifiable {
-        let id = UUID()
-        let plan: SessionPlan
-    }
-
     init(key: SessionKey, servers: PhoneServers, list: SessionsList) {
-        self.key = key
+        opened = key
         self.servers = servers
         self.list = list
-        // the first value is made at every pass of the parent and only the first kept: what is made here is the holder, not the model
-        _made = State(initialValue: MadeOnce { Self.makeModel(key: key, servers: servers) })
     }
 
-    private var model: ConversationModel { made.value }
+    init(new chat: NewChat, servers: PhoneServers, list: SessionsList) {
+        opened = nil
+        _chat = State(initialValue: chat)
+        self.servers = servers
+        self.list = list
+    }
+
+    /// The session on screen; nil while it is a new session's draft.
+    private var key: SessionKey? {
+        if let chat { return chat.sent }
+        return opened
+    }
+
+    private var conversation: ConversationModel? {
+        guard let key else { return nil }
+        return held.of(key) {
+            let made = Self.makeModel(key: key, servers: servers)
+            if chat?.sent == key { chat?.seed(made) }
+            return made
+        }
+    }
 
     private static func makeModel(key: SessionKey, servers: PhoneServers) -> ConversationModel {
         // fixture mode keeps nothing: no preferences and, unless `CARRIER_SESSION_CACHE` names a folder, no cache
@@ -47,58 +68,124 @@ struct ChatScreen: View {
     }
 
     var body: some View {
-        ChatFeed(model: model, host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
+        let model = conversation
+        ZStack { content(model) }
+            // the first message rises from the box as the empty chat gives way to the conversation
+            .smoothly(0.35, value: key)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
-                    .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
-                    // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
-                    .background(alignment: .bottom) {
-                        LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)
-                            .padding(.top, -Tokens.Space.s16).ignoresSafeArea(.container, edges: .bottom).allowsHitTesting(false)
-                    }
-            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { foot(model) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
-            .overlay(alignment: .top) { CatchingUp(model: model) }
-            .modifier(ChatHeader(key: key, servers: servers, list: list, model: model))
+            .overlay(alignment: .top) { if let model { CatchingUp(model: model) } }
+            .modifier(ChatHeader(key: key, chat: chat, servers: servers, list: list, model: model, repick: { picking = true }))
             .themedWindowBackground()
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $choosingAgent) { agentSheet.themed() }
-            .sheet(item: $cancelled, onDismiss: { dismiss() }) { NewSessionFlow(servers: servers, restoring: (key.host, $0.plan)).themed() }
-            .task {
-                if servers.fixtureMode { FeedMeter.opening = CACurrentMediaTime() }
-                list.open(key)
-                if servers.fixtureMode, servers.script.chatAgentSheet { choosingAgent = true }
-                if servers.fixtureMode, servers.script.chatAttach { model.files = fixtureAttachments(failed: servers.script.chatAttachFailed) }
-                if servers.fixtureMode, let draft = servers.script.chatDraft { model.draft = draft.replacingOccurrences(of: "\\n", with: "\n") }
-                // the person's first message shows while the host prepares the session, until it records it
-                if let first = servers.takeFirstMessage(of: key) { model.show(firstMessage: first) }
-                if servers.fixtureMode, servers.script.chatHostDown { servers.stopFixtureHosts() }
-                async let played: Void = playFixture()
-                await model.run()
-                await played
-            }
-            .onDisappear {
-                model.flushDraft()
-                list.leave(key)
+            // closed with no project for the draft to be on, there is nothing to show
+            .sheet(isPresented: $picking, onDismiss: { if let chat, chat.draft == nil { dismiss() } }) { picker }
+            .task(id: chat.map(ObjectIdentifier.init)) { await prepare() }
+            .task(id: key) { await follow() }
+            .onChange(of: key.flatMap { list.row(for: $0) } != nil, initial: true) { _, has in if has { listed = true } }
+            .onDisappear { leave() }
+    }
+
+    @ViewBuilder private func content(_ model: ConversationModel?) -> some View {
+        if let model {
+            ChatFeed(model: model, host: model.key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: { cancelPreparation(model) })
+                // a new session's: from just over the box, not from under the keyboard
+                .moving(.offset(y: max(0, paneHeight - Tokens.Space.s40 * 2)).combined(with: .opacity))
+        } else if let chat, let draft = chat.draft {
+            EmptyChat(chat: chat, model: draft).moving(.opacity)
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func foot(_ model: ConversationModel?) -> some View {
+        let host = key?.host ?? chat?.draft?.hostId
+        return ChatFooter(model: model, chat: chat, awaited: chat != nil && listed == false, list: list, connection: host.flatMap { servers.connections.connection(for: $0) }, choosingAgent: $choosingAgent,
+            autofocus: chat != nil || (servers.fixtureMode && servers.script.chatFocus), backToList: { dismiss() })
+            .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
+            // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
+            .background(alignment: .bottom) {
+                LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -Tokens.Space.s16).ignoresSafeArea(.container, edges: .bottom).allowsHitTesting(false)
             }
     }
 
-    private var agentSheet: some View {
-        let offers = servers.connections.connection(for: key.host)?.offers
-        return AgentSheet(
-            tabs: model.agentTabs(offers: offers), agent: model.pendingAgent ?? model.agent, options: model.shownOptions,
-            emptyNote: model.pendingAgent.map { Copy.chatComposerTakingOver(agent: $0) } ?? (model.asleep ? Copy.chatComposerAsleep() : Copy.chatComposerReading()), locked: model.canSwitchNow == false,
-            chooseAgent: { model.chooseAgent($0) }, choose: { option, value in Task { await model.setOption(option, value) } }
-        )
+    @ViewBuilder private var picker: some View {
+        if let chat {
+            NewSessionFlow(picker: chat.picker, colors: servers.hostColors, current: chat.project?.id) { choice in
+                chat.choose(choice)
+                picking = false
+            }
+            .themed()
+        }
     }
 
-    /// Cancel of a preparation: the host deletes the session and the first message goes back to a draft of a new one, which opens over this screen; a fork has none, and the screen goes back to the list.
-    private func cancelPreparation() {
+    /// Follows the way into a new session: a project that no server lists (or that did not answer in time) is picked by the person.
+    private func prepare() async {
+        guard let chat, chat.sent == nil else { return }
+        await chat.prepare()
+        if chat.needsProject { picking = true }
+        // fixture mode's `--fixture-new agent`, once the box has the keyboard, as a tap on its button would find it
+        if servers.fixtureMode, servers.script.newSession == "agent" {
+            try? await Task.sleep(for: .seconds(1))
+            choosingAgent = true
+        }
+    }
+
+    /// Reads the session on screen for as long as it is.
+    private func follow() async {
+        guard let model = conversation else { return }
+        if servers.fixtureMode { FeedMeter.opening = CACurrentMediaTime() }
+        list.open(model.key)
+        if servers.fixtureMode, servers.script.chatAgentSheet { choosingAgent = true }
+        if servers.fixtureMode, servers.script.chatAttach { model.files = fixtureAttachments(failed: servers.script.chatAttachFailed) }
+        if servers.fixtureMode, let draft = servers.script.chatDraft { model.draft = draft.replacingOccurrences(of: "\\n", with: "\n") }
+        if servers.fixtureMode, servers.script.chatHostDown { servers.stopFixtureHosts() }
+        async let played: Void = playFixture(model)
+        await model.run()
+        await played
+    }
+
+    private func leave() {
+        if let model = conversation {
+            model.flushDraft()
+            list.leave(model.key)
+        } else if let chat {
+            Task { await chat.save() }
+        }
+    }
+
+    @ViewBuilder private var agentSheet: some View {
+        let offers = (key?.host ?? chat?.draft?.hostId).flatMap { servers.connections.connection(for: $0)?.offers }
+        if let model = conversation {
+            AgentSheet(
+                tabs: model.agentTabs(offers: offers), agent: model.pendingAgent ?? model.agent, options: model.shownOptions,
+                emptyNote: model.pendingAgent.map { Copy.chatComposerTakingOver(agent: $0) } ?? (model.asleep ? Copy.chatComposerAsleep() : Copy.chatComposerReading()), locked: model.canSwitchNow == false,
+                chooseAgent: { model.chooseAgent($0) }, choose: { option, value in Task { await model.setOption(option, value) } }
+            )
+        } else if let draft = chat?.draft {
+            AgentSheet(
+                tabs: agentTabs(draft.agents, offers: offers), agent: draft.agent ?? "", options: draft.shownOptions,
+                emptyNote: draft.loadingOptions ? Copy.newSessionReadingOptions() : Copy.newSessionEmptyOptions(),
+                chooseAgent: { name in
+                    draft.agent = name
+                    Task { await draft.loadOptions() }
+                },
+                choose: { option, value in draft.choose(option: option, value: value) }
+            )
+        }
+    }
+
+    /// Cancel of a preparation: the host deletes the session and the first message goes back to a new session's draft, on this screen; a fork has none, and the screen goes back to the list.
+    private func cancelPreparation(_ model: ConversationModel) {
         Task {
             let fork = model.preparingFork
             if let plan = await model.cancelPreparation() {
-                cancelled = CancelledPlan(plan: plan)
+                list.leave(model.key)
+                listed = false
+                chat = shell.newChat(.plan(host: model.key.host, plan))
             } else if fork, model.preparationRefusal == nil {
                 dismiss()
             }
@@ -106,7 +193,7 @@ struct ChatScreen: View {
     }
 
     /// Fixture mode's `--fixture-detail <big|long|failed|cut|diff|live>`: opens that step's whole text, as a tap on its "See all" does, once the session is read (`FixtureConversation.work`'s `detail`).
-    private func openFixtureStep(_ name: String) async {
+    private func openFixtureStep(_ name: String, of model: ConversationModel) async {
         while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
         try? await Task.sleep(for: .milliseconds(600))
         guard Task.isCancelled == false else { return }
@@ -119,7 +206,7 @@ struct ChatScreen: View {
     }
 
     /// Fixture mode's `--fixture-bg-page <subagents|runs|created|processes>` and `--fixture-bg-subagent <title>`: the page, and the subagent's view over it, as the taps on the capsule and on the row would open them.
-    private func openFixtureBackground() async {
+    private func openFixtureBackground(of model: ConversationModel) async {
         guard openedFixtureBackground == false, let page = servers.script.bgPage.flatMap(BackgroundKind.init(rawValue:)) ?? (servers.script.bgSubagent == nil ? nil : .subagents) else { return }
         openedFixtureBackground = true
         while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
@@ -132,10 +219,10 @@ struct ChatScreen: View {
     }
 
     /// Fixture mode's `--fixture-say <words>`: writes the message and sends it as a person would, a moment after the session is read, with no tapping; `--fixture-answer <choice label>` answers the approval the same way.
-    private func playFixture() async {
+    private func playFixture(_ model: ConversationModel) async {
         guard servers.fixtureMode else { return }
-        if let name = StepFixture.current?.detail { await openFixtureStep(name) }
-        await openFixtureBackground()
+        if let name = StepFixture.current?.detail { await openFixtureStep(name, of: model) }
+        await openFixtureBackground(of: model)
         if let words = servers.script.chatSay {
             while model.loaded == false, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
             try? await Task.sleep(for: .milliseconds(servers.script.chatSayDelay))

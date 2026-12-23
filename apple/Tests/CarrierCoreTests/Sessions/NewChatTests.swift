@@ -1,0 +1,174 @@
+import Foundation
+import Testing
+
+@testable import CarrierCore
+
+// The phone's new session screen before its first message (`NewChat`), on the fixture servers of the iPhone app: the ways into it, moving it to another project, what sending makes of it and what is kept when the person leaves.
+
+private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
+    for _ in 0..<6000 {
+        if await done() { return true }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return false
+}
+
+@MainActor private func ready() async throws -> PhoneRig {
+    let rig = try PhoneRig()
+    _ = await until { rig.hosts.shown.filter { $0.reach.answers }.count == 2 }
+    _ = await until { rig.hosts.shown.filter { $0.reach.answers }.allSatisfy { $0.offers != nil } }
+    await rig.picker.refresh()
+    return rig
+}
+
+/// What the screen does once it has a draft: reads the host, and the agent's options.
+@MainActor private func load(_ chat: NewChat) async {
+    await chat.draft?.load()
+    await chat.draft?.loadOptions()
+}
+
+@MainActor private func unsent(_ rig: PhoneRig, on host: String) -> [NewSessionDraftRecord] {
+    (rig.hosts.connection(for: host)?.sessions?.newDrafts ?? [])
+}
+
+@MainActor @Test func theMainServerIsTheFirstOfThePersonsListAndOnlyTheOthersAreNamedOnARow() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let billing = try rig.project("billing", on: "Work Mac")
+    #expect(rig.picker.mainHost == carrier.host)
+    #expect(rig.picker.serverName(of: carrier) == nil && rig.picker.serverName(of: billing) == "Work Mac")
+    // narrowed to the server that has no scratch sessions, there is no Scratch to offer; a server that is gone narrows nothing
+    #expect(rig.picker.scratchTarget == carrier.host)
+    rig.picker.server = billing.host
+    #expect(rig.picker.narrowed == billing.host && rig.picker.scratchTarget == nil)
+    #expect(pickerList(rig.picker.sections, server: rig.picker.narrowed).allSatisfy { $0.host == billing.host })
+    rig.picker.server = "gone"
+    #expect(rig.picker.narrowed == nil && rig.picker.scratchTarget == carrier.host)
+}
+
+@MainActor @Test func pickingAgainMovesTheScreenToTheOtherProjectWithWhatWasWritten() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let billing = try rig.project("billing", on: "Work Mac")
+    let chat = NewChat(picker: rig.picker, start: .chosen(.project(carrier)))
+    // a picked project is there at once
+    #expect(chat.draft != nil && chat.name() == "carrier" && chat.needsProject == false && chat.sent == nil)
+    await load(chat)
+    let draft = try #require(chat.draft)
+    #expect(draft.folder == "/Users/dev/carrier" && chat.place(server: "Mac Studio") == "Mac Studio · carrier · main")
+    await draft.useWorktree(true)
+    #expect(chat.place(server: nil) == "carrier · origin/main")
+    draft.text = "Check why the feed jumps"
+    // the same project again keeps what was chosen
+    chat.choose(.project(carrier))
+    #expect(draft.worktree)
+    // another server: nothing of the old workspace can be sent while the new one is read
+    chat.choose(.project(billing))
+    #expect(chat.draft === draft && draft.hostId == billing.host && draft.folder == nil && draft.canSendBox == false)
+    await load(chat)
+    #expect(draft.folder == billing.row.path && draft.text == "Check why the feed jumps" && chat.name() == "billing")
+    // Scratch, on the server that has it, and back to a project
+    chat.choose(.scratch(host: carrier.host))
+    #expect(chat.scratch && chat.project == nil && chat.name() == "Scratch")
+    await load(chat)
+    #expect(draft.inScratch && draft.hostId == carrier.host && draft.text == "Check why the feed jumps")
+    // a server with no scratch sessions leaves it where it is
+    chat.choose(.scratch(host: billing.host))
+    #expect(chat.scratch && draft.hostId == carrier.host && draft.inScratch)
+    chat.choose(.project(carrier))
+    await load(chat)
+    #expect(chat.scratch == false && draft.inScratch == false && draft.folder == "/Users/dev/carrier" && draft.text == "Check why the feed jumps")
+}
+
+@MainActor @Test func theFirstMessageTurnsTheScreenIntoTheSessionAndARefusalKeepsIt() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let billing = try rig.project("billing", on: "Work Mac")
+    let chat = NewChat(picker: rig.picker, start: .chosen(.project(billing)))
+    await load(chat)
+    chat.draft?.text = "Fix the invoice rounding"
+    await chat.send()
+    #expect(chat.sent == nil && chat.draft?.text == "Fix the invoice rounding" && chat.draft?.refusal != nil)
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    chat.choose(.project(carrier))
+    await load(chat)
+    await chat.send()
+    let key = try #require(chat.sent)
+    #expect(key.host == carrier.host && chat.firstMessage == "Fix the invoice rounding" && chat.draft?.text == "")
+    let connection = try #require(rig.hosts.connection(for: carrier.host))
+    #expect(await until { connection.sessions?.active.contains { $0.id == key.id } == true })
+    // the chat says the message and what it went with before the server has answered
+    let conversation = ConversationModel(hosts: { rig.hosts.client(for: $0) }, key: key, log: { _ in })
+    chat.seed(conversation)
+    #expect(conversation.loaded == false && conversation.firstMessage == "Fix the invoice rounding")
+    #expect(conversation.agent == "claude" && conversation.agentChip(bundle: english.bundle, locale: english.locale) == ["Opus 5.5", "High"])
+    // once sent it is that session's screen: nothing moves it, and a second send makes nothing
+    chat.choose(.project(billing))
+    await chat.send()
+    #expect(chat.draft?.hostId == carrier.host && chat.sent == key)
+}
+
+@MainActor @Test func leavingKeepsTheUnsentMessageOnItsServerOnceAndSendingTakesItAway() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let chat = NewChat(picker: rig.picker, start: .chosen(.project(carrier)))
+    await load(chat)
+    // nothing written keeps nothing
+    await chat.save()
+    chat.draft?.text = "Rename the flag"
+    // leaving twice at once (the branch screen over it, then back to the list) keeps one draft
+    async let first: Void = chat.save()
+    async let second: Void = chat.save()
+    _ = await (first, second)
+    #expect(await until { unsent(rig, on: carrier.host).map(\.text) == ["Rename the flag"] })
+    let row = NewSessionDraftRow(host: carrier.host, record: try #require(unsent(rig, on: carrier.host).first))
+
+    let resumed = NewChat(picker: rig.picker, start: .draft(row))
+    #expect(resumed.draft == nil)
+    await resumed.prepare()
+    #expect(resumed.draft?.text == "Rename the flag" && resumed.draft?.folder == "/Users/dev/carrier" && resumed.project?.row.name == "carrier" && resumed.needsProject == false)
+    await load(resumed)
+    await resumed.send()
+    #expect(resumed.sent != nil)
+    #expect(await until { unsent(rig, on: carrier.host).isEmpty })
+}
+
+@MainActor @Test func aFolderOpensItsProjectWithAWorktreeFromTheBranchAndOneThatIsNotListedAsksForAProject() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let branch = NewChat(picker: rig.picker, start: .folder(host: carrier.host, path: carrier.row.path, branch: "main"))
+    await branch.prepare()
+    await load(branch)
+    #expect(branch.draft?.worktree == true && branch.draft?.startBranch == "main" && branch.name() == "carrier")
+    let gone = NewChat(picker: rig.picker, start: .folder(host: carrier.host, path: "/Users/dev/nowhere", branch: nil), pause: .milliseconds(1))
+    await gone.prepare()
+    #expect(gone.needsProject && gone.draft == nil)
+    gone.choose(.project(carrier))
+    #expect(gone.needsProject == false && gone.name() == "carrier")
+}
+
+@MainActor @Test func aCancelledPlanComesBackToItsProjectAsItWasSentAndALaterReadDoesNotUndoItsBranch() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let plan = SessionPlan(agent: "claude", workspace: .folder(carrier.row.path), worktree: WorktreeRequest(from: "main", name: "keen-ghost-char", startFrom: .local), options: ["model": "sonnet"], text: "Try the cache")
+    let chat = NewChat(picker: rig.picker, start: .plan(host: carrier.host, plan))
+    await chat.prepare()
+    await load(chat)
+    let draft = try #require(chat.draft)
+    #expect(draft.text == "Try the cache" && draft.worktree && draft.worktreeName == "keen-ghost-char" && draft.chosenOptions["model"] == "sonnet")
+    // the screen reads again when it comes back from the branch screen: what was chosen stays
+    await draft.load()
+    #expect(draft.worktree && draft.worktreeName == "keen-ghost-char")
+    // a plan with no folder asks for a project, and the message goes with the one picked
+    let cloned = NewChat(picker: rig.picker, start: .plan(host: carrier.host, SessionPlan(agent: "claude", workspace: .repo("acme/web"), text: "Fix the header")))
+    await cloned.prepare()
+    #expect(cloned.needsProject && cloned.draft == nil)
+    cloned.choose(.project(carrier))
+    await load(cloned)
+    #expect(cloned.draft?.text == "Fix the header")
+}

@@ -26,13 +26,13 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
 
 `Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Remote Hosts and Settings, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
 The bar, its size, its place and the glass lens that follows a finger dragged over it are the system's: the app draws none of it.
-The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker, a sheet at part of the screen that grows to the whole of it), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens Add Remote Host (`OnboardingView(adding:)`) as a full cover.
+The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker, a sheet at part of the screen; then the new session's chat on that tab's stack: [New session](new-session.md)), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens Add Remote Host (`OnboardingView(adding:)`) as a full cover.
 The button never becomes the selected tab: SwiftUI has no tab that only acts, so `ActionTabGate` answers UIKit's `shouldSelectTab` with no and runs the action, else the button's empty page shows, black.
 The system's bar takes no menu on a long press of a tab, so there is none.
 Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Remote Hosts a "!" while any host does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab; both badges are orange (`UITabBarAppearance`).
 The system colors the round button, which takes no tint.
 A page pushed over a tab's root (a chat, Snoozed, Archive, a project, a host's page and what it pushes) hides the bar with `toolbarVisibility(.hidden, for: .tabBar)`, so a new destination needs that line.
-The shell owns the one `SessionsList` and starts it, the New session sheet and the Remote Hosts tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Remote Hosts tab and, with an id, to that host's page; `newSession()`).
+The shell owns the one `SessionsList` and starts it, the New session sheet and each tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Remote Hosts tab and, with an id, to that host's page; `newSession(only)` and `startSession(start)` are [New session](new-session.md)'s).
 The app's lock covers it all (`list.covered` follows `lock.locked`).
 
 Projects (`Shell/ProjectsScreen`) is the Sessions tab's look: the title "Projects" large and heavy on the same row as the search and filter glass pill (`ProjectsTitle`: an inline bar with the title as its leading item), and no line under it except while a filter or a search is on (what the filter keeps, "With sessions · Mac Studio only", or how many projects the search found).
@@ -42,7 +42,7 @@ The filter is one native menu (`ProjectsFilterMenu`), the Sessions button's patt
 Recent activity is the order the new session's picker already gives (`projectList` by the latest session in the project's folder, over the server's active and archived sessions, the pinned first), so it is not computed again; Name and Most sessions re-sort inside each server.
 The search is the native toolbar one and matches name, repository, path and tag (`NewSessionPicker.query`).
 A tap opens the project's page (`ProjectPageScreen`), pushed over the tab, so the tab bar hides.
-The page is the Mac's own, read only: the top bar has the back button and, at the top right, a round New session button (the compose icon, as on a host's page) that opens `NewSessionFlow` as a sheet already on the write screen of this project and its server (`starting:`, the picker skipped); a long name is cut in the header and never moves the buttons.
+The page is the Mac's own, read only: the top bar has the back button and, at the top right, a round New session button (the compose icon, as on a host's page) that pushes the new session's chat on this project and its server (the picker skipped); a long name is cut in the header and never moves the buttons.
 Once the header has scrolled under the bar, the bar says the name (`titleOnScroll`); a host's page does the same.
 Then the header (a 64 pt tile, the name, a dot for how the server stands, the server and the repository) and grouped lists: Location (the folder as monospaced text, and GitHub, which opens the repository), Sessions (one row, "Sessions of this project" with the count, pushing `SessionsByStatePage`: the project's sessions grouped by state as the Mac does, the snoozed ones last, `projectSessionGroups`, each opening its chat on the Projects stack), New sessions (Offer this project, Start with, and for a git project Work in and Base branch, each a value with no chevron and no switch, `ProjectNewSessionValues`) and, for a git project, Worktrees and disk (the total with when the server measured it, the colored bar, the main clone and Sessions, Epics and Other with what each holds and its size, `ProjectRefsModel.diskParts`).
 Its only request that changes anything is Check again, which asks the server to measure (`ProjectRefsModel.checkAgain`, as the Mac's); opening the page only reads the figures the server has.
@@ -65,7 +65,7 @@ A pull looks at every host again, a swipe from the left reconnects one, a swipe 
 The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
 
 A host opens `ServerPage`, which keeps color for what needs the person.
-The bar has back, Edit host and New session (off while the host does not answer; the flow's picker shows only this host, `NewSessionFlow(only:)`).
+The bar has back, Edit host and New session (off while the host does not answer; its picker shows only this host's projects).
 Under the header (tile, name, a dot and the state) come:
 - Now: this host's sessions that need the person or are working, three at most (`hostNowSessions`), with the Sessions list's badge (`SessionPillView`); a tap opens the chat on this stack (`Shell/ChatDestinations.swift`).
 - Limits: each agent account's windows from the host's `usage` quotas (`hostLimits`; local servers are no account), with the Mac's `QuotaBar` and `QuotaPercent`.

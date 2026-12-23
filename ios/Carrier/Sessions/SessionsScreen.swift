@@ -12,14 +12,14 @@ struct SessionsScreen: View {
     @State private var renaming: SessionRow?
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
-    @State private var resumingDraft: NewSessionDraftRow?
     @Environment(\.openURL) private var openURL
     /// What the stack shows over the list: the folders and the chat of a session.
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
 
-    init(servers: PhoneServers, list: SessionsList) {
+    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>) {
         self.servers = servers
         self.list = list
+        _path = path
     }
 
     enum Folder: Hashable { case snoozed, archive }
@@ -78,9 +78,6 @@ struct SessionsScreen: View {
         }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
-        .sheet(item: $resumingDraft) { draft in
-            NewSessionFlow(servers: servers, resumingDraft: draft)
-        }
         .overlay(alignment: .bottom) {
             if list.draftUndo.deleted != nil {
                 UndoToast(message: Copy.sessionDraftDeleted(), actionTitle: Copy.sessionDraftUndo()) {
@@ -184,7 +181,7 @@ struct SessionsScreen: View {
         if newDrafts.isEmpty == false {
             Section {
                 ForEach(newDrafts) { draft in
-                    Button { resumingDraft = draft } label: {
+                    Button { shell.startSession(.draft(draft)) } label: {
                         HStack(alignment: .center, spacing: Tokens.Space.s12) {
                             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                                 HStack(spacing: Tokens.Space.s8) {
@@ -309,7 +306,7 @@ struct SessionsScreen: View {
         let shown = searched && state == .noSessions ? EmptyState.noSessionsMatch : state
         return EmptyStateView(
             icon: shown.icon, title: shown.title(), line: shown == .noSessions ? Copy.phoneNoSessionsLine() : shown.line(),
-            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { shell.newSession() }) : nil, actionStyle: .glass
+            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { shell.newSession(nil) }) : nil, actionStyle: .glass
         ).frame(maxWidth: .infinity)
     }
 }

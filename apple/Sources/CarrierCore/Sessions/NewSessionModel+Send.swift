@@ -30,8 +30,24 @@ extension NewSessionModel {
     /// `open` was refused or was not made (the draft keeps the text and says why). The host prepares the session in the background and its
     /// conversation shows the steps; the message is kept in `takeFirstMessage` for it.
     public func send() async -> String? {
-        guard canSend, let place = planWorkspace, let agent else { return nil }
-        let message = replyMessage(quote: quote, text: text.trimmingCharacters(in: .whitespacesAndNewlines), among: agentCommands)
+        guard canSend else { return nil }
+        return await open(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Whether the iPhone's box may send: something is to go (text or a file), every file is up, and the rest is ready.
+    public var canSendBox: Bool { canSendWithText && phoneBoxCanSend(text: text, files: files) }
+
+    /// `send` for a box that keeps its files beside the text (the iPhone's): they go as paths under what is typed, as a session's do (`ConversationModel.submitDraft`), and a copy the host may have swept
+    /// is uploaded again first, which the send waits for. A refusal leaves the text and the files as they were.
+    public func sendWithFiles() async -> String? {
+        guard canSendBox, files.isEmpty || uploads.refreshStale() == false else { return nil }
+        let written = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return await open(files.isEmpty ? written : messageWithAttachments(written, files: files).trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private func open(_ written: String) async -> String? {
+        guard let place = planWorkspace, let agent else { return nil }
+        let message = replyMessage(quote: quote, text: written, among: agentCommands)
         sending = true
         refusal = nil
         defer { sending = false }

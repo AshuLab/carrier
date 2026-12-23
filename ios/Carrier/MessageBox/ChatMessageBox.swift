@@ -4,14 +4,19 @@ import SwiftUI
 
 /// The chat's message box: one row while the text fits a line (`+`, field, agent button, send), two once it wraps (the field on top at full width; under it `+` at the left, the agent as a capsule with its model in full, and send).
 /// The rule of when it grows is `messageBoxExpanded`. The field is one view in both layouts, so the keyboard stays up when the box changes shape.
-/// `plus` is the slot of the attach button; `tray` is the row of pictures attached, which sits above the field inside the box and keeps it on two rows; `agent` draws the agent button, round or as a capsule as it is told. Like `PhoneMessageBox` it is glass.
+/// `plus` is the slot of the attach button; `tray` is the row of pictures attached, which sits above the field inside the box and keeps it on two rows; `agent` draws the agent button, round or as a capsule as it is told.
+/// It is the layer of controls, so it is glass; it sits at the foot of its screen, over the keyboard when it is up. A new session's chat writes its first message in this same box (`tall`), so nothing moves when it is sent.
 struct ChatMessageBox<Plus: View, Agent: View>: View {
     @Binding var text: String
     let placeholder: String
     let canSend: Bool
     /// A turn is open: with nothing written the button stops it, and with a message written it sends (the model holds it until the turn ends).
     var running = false
+    /// The message is on its way to make the session: the button turns, and a second tap does nothing.
+    var sending = false
     var autofocus = false
+    /// Two rows from the start: a new session's first message.
+    var tall = false
     var tray: AttachmentTray?
     let send: () -> Void
     let stop: () -> Void
@@ -29,7 +34,7 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
     @State private var oneRowWidth: CGFloat = 0
 
     private var wraps: Bool { (lineHeight > 0 && fieldHeight > lineHeight * 1.5) || (oneRowWidth > 0 && wordsWidth > oneRowWidth - Tokens.Space.s20 - Tokens.Space.s4) }
-    private var twoRows: Bool { expanded || typeSize.isAccessibilitySize || tray != nil }
+    private var twoRows: Bool { tall || expanded || typeSize.isAccessibilitySize || tray != nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,7 +60,7 @@ struct ChatMessageBox<Plus: View, Agent: View>: View {
                     .padding(.horizontal, Tokens.Space.s10).padding(.top, twoRows ? Tokens.Space.s14 : Tokens.Space.s6).padding(.bottom, twoRows ? Tokens.Space.s10 : Tokens.Space.s6)
                     .accessibilityLabel(placeholder)
                 agent(twoRows)
-                BoxSendButton(canSend: canSend, running: running, send: send, stop: stop)
+                BoxSendButton(canSend: canSend, running: running, sending: sending, send: send, stop: stop)
             }
         }
         // the round buttons are the same 11 pt from the edge at the sides and at the bottom (their circle is 34 in 44)
@@ -110,6 +115,42 @@ struct AgentButton: View {
 
     @ViewBuilder private func mark(size: CGFloat) -> some View {
         if let icon { ProviderMark(name: icon, size: size) } else { Text("…") }
+    }
+}
+
+/// The round button at the right of the box: send (grey while nothing can be sent), a spinner while the message is on its way, or stop while a turn is open (`running`) and nothing is written, drawn as an outline so it does not read as send.
+private struct BoxSendButton: View {
+    let canSend: Bool
+    let running: Bool
+    let sending: Bool
+    let send: () -> Void
+    let stop: () -> Void
+
+    var body: some View {
+        if running, canSend == false {
+            Button(action: stop) {
+                Image(systemName: "square.fill").font(.system(size: 11)).foregroundStyle(Color.primary)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Color.themeWindow))
+                    .overlay(Circle().strokeBorder(Color.primary, lineWidth: 1.5))
+                    .frame(width: 44, height: 44).contentShape(Circle())
+            }
+            .accessibilityLabel(Copy.phoneMessageStop())
+        } else if sending {
+            ProgressView().frame(width: 34, height: 34).frame(width: 44, height: 44).accessibilityLabel(Copy.phoneNewSessionSending())
+        } else {
+            Button(action: send) {
+                Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(canSend ? Color.accentColor : Color(.systemGray3)))
+                    // the button is 44 pt to the finger, though it is drawn 34
+                    .frame(width: 44, height: 44).contentShape(Circle())
+            }
+            .disabled(canSend == false)
+            .accessibilityLabel(Copy.newSessionSend())
+            // while a turn is open the message is held, and says so
+            .accessibilityHint(running ? Copy.phoneChatQueued() : "")
+        }
     }
 }
 

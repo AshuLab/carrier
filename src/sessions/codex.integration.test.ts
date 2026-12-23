@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, onTestFinished, test } from 'vitest';
@@ -207,5 +207,46 @@ describe.skipIf(!enabled)('the Codex chat adapter against the real Codex', () =>
     };
     expect(await effectiveLimit(argsOf({ autoCompact: 123456 }))).toBe(123456);
     expect(await effectiveLimit(argsOf({}))).toBeNull();
+  });
+
+  test('steers an active turn mid-tool without aborting the in-flight command and completes with a single turn_end', { timeout: 240_000 }, async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-codex-steer-')));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    writeFileSync(
+      join(dir, 'step.mjs'),
+      `import { writeFileSync } from 'node:fs';
+const [name, seconds] = process.argv.slice(2);
+writeFileSync(\`\${name}.started\`, 'started\\n');
+setTimeout(() => {
+  writeFileSync(\`\${name}.done\`, 'done\\n');
+  console.log(\`STEP \${name} DONE\`);
+}, Number(seconds) * 1000);
+`,
+    );
+    const conversation = await codexChatRunner().open({
+      folder: dir,
+      command: process.env.CARRIER_IT_CODEX_COMMAND,
+      options: { effort: 'low', approvalPolicy: 'never', sandbox: 'workspace-write' },
+      env: process.env,
+    });
+    try {
+      const { events, said } = watch(conversation);
+      conversation.send(
+        'Run these two shell commands in order as separate tool calls (do not combine them): first `node step.mjs 1 5`, then `node step.mjs 2 1`. After both finish, reply with just the word: ORIGINAL',
+      );
+      await expect.poll(() => existsSync(join(dir, '1.started')), { timeout: 120_000, interval: 100 }).toBe(true);
+      await conversation.steer!(
+        'Change of plan: do NOT run `node step.mjs 2 1`. After step 1 finishes, run `node step.mjs steered 1` instead, then reply with just the word: STEERED',
+      );
+      await expect.poll(() => events.some((e) => e.kind === 'turn_end'), { timeout: 120_000, interval: 200 }).toBe(true);
+
+      expect(existsSync(join(dir, '1.done'))).toBe(true);
+      expect(existsSync(join(dir, '2.started'))).toBe(false);
+      expect(existsSync(join(dir, 'steered.done'))).toBe(true);
+      expect(said(0)).toContain('STEERED');
+      expect(events.filter((e) => e.kind === 'turn_end')).toMatchObject([{ kind: 'turn_end', outcome: 'ok' }]);
+    } finally {
+      await conversation.close();
+    }
   });
 });

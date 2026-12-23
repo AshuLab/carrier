@@ -62,7 +62,7 @@ struct ApprovalActions: View {
             #endif
             Spacer(minLength: 0)
             if card.step(of: draft) > 0 {
-                Button(action: back) { Text(Copy.chatQuestionBack()).fingerTall() }.buttonStyle(CarrierButtonStyle(.secondary, size: .regular))
+                Button { if draft.takesPress(repeated: strayPress) { back() } } label: { Text(Copy.chatQuestionBack()).fingerTall() }.buttonStyle(CarrierButtonStyle(.secondary, size: .regular))
             }
             if card.needsForward(draft) {
                 let last = card.step(of: draft) == card.questions.count - 1

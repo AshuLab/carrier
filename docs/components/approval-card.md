@@ -42,8 +42,11 @@ The caller holds what is half answered (`ApprovalAnswer`, minimized included, ke
 - The first choice is the main one; a choice that does not allow is red.
 - A host takes one answer for each approval: a second one is not sent unless the first was refused.
 - A new approval arrives open, and a minimized one stays so after leaving the session and coming back.
-- A held key counts once, so the key that opens the card never answers it.
-  On the Mac the second click of a double click answers nothing either: the line sits where the buttons appear.
+- A card takes no answer, pick, step or skip until 0.6 s after it appeared or was opened, whatever the input (click, tap, key, Return, VoiceOver), so what was on its way to the conversation or to the minimized line does not answer it.
+  Each card counts its own, the one that takes the place of an answered one too.
+  Nothing looks off during that time, and minimizing is always allowed.
+  The rule is `ApprovalAnswer.takesPress` (`ApprovalRules.swift`).
+- A held key counts once, and on the Mac so does a double click: its second click never picks in the next step.
 
 ## Keys
 
@@ -56,6 +59,6 @@ The caller holds what is half answered (`ApprovalAnswer`, minimized included, ke
 | ⌥⎋ | Skip the questions |
 
 The keys work with the keyboard in the message box.
-⌥ never answers, so it types its character there (`@` is ⌥2 on a Spanish keyboard).
+⌥ and a digit never answer, so ⌥ types its character there (`@` is ⌥2 on a Spanish keyboard).
 ⎋ is the message box's (see [chat](../macos/chat.md)) or the card's own when the keyboard is in the card.
 The card's keys are Mac only.

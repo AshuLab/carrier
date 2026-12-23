@@ -40,6 +40,7 @@ public struct ApprovalCardView<Argument: View>: View {
         .disabled(answering)
         .opacity(answering ? 0.6 : 1)
         .accessibilityElement(children: .contain)
+        .onAppear { draft.show() }
         .id(card.approvalId)
     }
 

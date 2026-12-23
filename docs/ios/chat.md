@@ -43,6 +43,7 @@ The held message (one written while a turn is open) floats over the end of the f
 Send now stops the turn so the message goes out at once.
 Up on an empty box, with a hardware keyboard, puts the held message back in the box.
 The dock's height is room at the end of the feed (`FeedController.room`): queuing moves no message in view, and a session that opens with a message already held opens at its end above the bar.
+An approval that arrives alone moves nothing either; one that arrives in the same read as new output, while following, leaves that output above the card (`FeedController.update`).
 A cancelled preparation gives the first message back to a new session's draft, which opens over the chat (`ChatScreen`).
 Only `ChatComposer` reads the draft (the `AgentChip` is its own view), so typing redraws nothing else.
 The box is `ChatMessageBox`, on [`composerSurface`](../components/composer-surface.md) with a [`ComposerChip`](../components/composer-chip.md) as its agent button: one row while the text fits a line (`+`, field, agent button, send), two once it wraps or holds a newline (the field on top at full width; under it the `+` at the left, the agent as a capsule with the model and reasoning in full, and send).

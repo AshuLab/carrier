@@ -25,6 +25,8 @@ final class ApprovalCardKeyTests: XCTestCase {
 
     private func settle() { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2)) }
 
+    private func waited() { held.draft.show(now: .distantPast) }
+
     private func shown() throws -> PillTextView {
         _ = NSApplication.shared
         let card = try XCTUnwrap(ApprovalCard.fixture("permission"))
@@ -50,6 +52,7 @@ final class ApprovalCardKeyTests: XCTestCase {
         window.orderFrontRegardless()
         window.makeFirstResponder(text)
         settle()
+        waited()
         return text
     }
 
@@ -84,6 +87,10 @@ final class ApprovalCardKeyTests: XCTestCase {
         XCTAssertTrue(held.draft.minimized)
         try press("1", "1", 18, .control)
         XCTAssertFalse(held.draft.minimized)
+        held.draft.show(now: .distantFuture)
+        try press("1", "1", 18, .control)
+        XCTAssertEqual(answered, [])
+        waited()
         try press("1", "1", 18, .control, repeated: true)
         XCTAssertEqual(answered, [])
         try press("1", "1", 18, .control)

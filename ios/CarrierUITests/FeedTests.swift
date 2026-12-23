@@ -185,7 +185,7 @@ import XCTest
     // MARK: under the feed
 
     func testAnApprovalThatArrivesInALongConversationKeepsTheEndInView() {
-        open("Approval in a long conversation")
+        open("Approval in a long conversation", waitForMessages: false)
         let yes = app.buttons["Yes"]
         XCTAssertTrue(yes.waitForExistence(timeout: 20), "the approval arrived")
         let last = message("I need your answer before I go on.")
@@ -200,6 +200,7 @@ import XCTest
         card.tap()
         let yes = app.buttons["Yes"]
         XCTAssertTrue(yes.waitForExistence(timeout: 10), "the run asks")
+        sleep(1)
         yes.tap()
         XCTAssertFalse(yes.waitForExistence(timeout: 3) && yes.isHittable, "the answer went")
         let back = app.buttons["Back to chat"]

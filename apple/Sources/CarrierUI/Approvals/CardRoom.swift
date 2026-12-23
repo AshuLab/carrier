@@ -15,17 +15,9 @@ extension EnvironmentValues {
 
 func cardHeight(in paneHeight: CGFloat) -> CGFloat { paneHeight > 0 ? min(440, paneHeight * 0.6) : 440 }
 
-@MainActor var repeatedKey: Bool {
-    #if os(macOS)
-    NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false
-    #else
-    false
-    #endif
-}
-
 @MainActor var strayPress: Bool {
     #if os(macOS)
-    repeatedKey || NSApp.currentEvent.map { $0.type == .leftMouseUp && $0.clickCount > 1 } ?? false
+    NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat || $0.type == .leftMouseUp && $0.clickCount > 1 } ?? false
     #else
     false
     #endif

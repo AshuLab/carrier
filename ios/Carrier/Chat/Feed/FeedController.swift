@@ -32,10 +32,13 @@ struct FeedMeasure: Equatable {
         didSet { if onScreen { apply(insets) } }
     }
     var room: CGFloat? {
-        willSet { if following, room != nil, newValue != room { heldEnd = restingEnd } }
+        willSet { if following, room != nil, newValue != room { heldEnd = CACurrentMediaTime() < cardCameWithOutput ? nil : restingEnd } }
         didSet { if room != oldValue, onScreen { apply(insets) } }
     }
     private var heldEnd: CGFloat?
+    private var approval: String?
+    /// Until when the dock's room is followed: a card came in the same read as new output, which has to end above it. The card is measured more than once, so it is a while and not one change.
+    private var cardCameWithOutput: CFTimeInterval = 0
     private var onScreen = true
     private var applied = UIEdgeInsets.zero
 
@@ -158,7 +161,12 @@ struct FeedMeasure: Equatable {
 
     // MARK: rows
 
-    func update(items new: [FeedItem]) {
+    func update(items new: [FeedItem], approval id: String?) {
+        if let id, id != approval, let last = new.last(where: { $0.comesAndGoes == false }) {
+            let before = latest.last { $0.comesAndGoes == false }
+            if before?.id != last.id || before?.content != last.content { cardCameWithOutput = CACurrentMediaTime() + 0.5 }
+        }
+        approval = id
         latest = new
         applyLatest()
     }

@@ -32,7 +32,10 @@ struct ComponentApprovalCardVariants: View {
 
         var body: some View {
             if let card {
-                ApprovalCardView(card: card, behind: behind, draft: $draft, answering: answering, answer: { _, _, _ in draft = ApprovalAnswer() }) {
+                ApprovalCardView(card: card, behind: behind, draft: $draft, answering: answering, answer: { _, _, _ in
+                    draft = ApprovalAnswer()
+                    draft.show()
+                }) {
                     CodeBlockView(language: card.tool, code: $0)
                 }
                 .environment(\.alertSurface, .glass)

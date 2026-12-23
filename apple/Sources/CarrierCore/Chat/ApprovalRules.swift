@@ -1,13 +1,18 @@
 import Foundation
 
+public let approvalIgnoresPressesAfterShown: TimeInterval = 0.6
+
 extension ApprovalAnswer {
-    public mutating func takesPress(repeated: Bool) -> Bool {
+    public mutating func show(now: Date = Date()) { shownAt = now }
+
+    public mutating func takesPress(repeated: Bool, now: Date = Date()) -> Bool {
         if repeated { return false }
         if minimized {
             minimized = false
+            show(now: now)
             return false
         }
-        return true
+        return shownAt.map { now.timeIntervalSince($0) >= approvalIgnoresPressesAfterShown } ?? false
     }
 }
 

@@ -36,7 +36,7 @@ struct ApprovalOptions: View {
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
                     .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).strokeBorder(Color.primary.opacity(writing ? 0.3 : 0.12)))
                     .padding(.leading, Tokens.Space.s34).padding(.top, Tokens.Space.s4)
-                    .onSubmit(forward)
+                    .onSubmit { if draft.takesPress(repeated: strayPress) { forward() } }
                     .accessibilityLabel(Copy.chatQuestionOwnAnswer())
             }
         }
@@ -58,7 +58,7 @@ struct ApprovalOptions: View {
 
     private func row(_ index: Int, label: String, detail: String?) -> some View {
         let chosen = picked.contains(index)
-        let line = Button { if draft.takesPress(repeated: repeatedKey) { choose(index) } } label: {
+        let line = Button { if draft.takesPress(repeated: strayPress) { choose(index) } } label: {
             HStack(alignment: .top, spacing: Tokens.Space.s12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: question.multiSelect ? Tokens.Radius.small : Tokens.Radius.tile, style: .continuous).fill(chosen ? theme.accent : Color.primary.opacity(0.09))

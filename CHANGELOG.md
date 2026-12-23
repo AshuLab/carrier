@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 A message sent while the agent works can steer the turn that is running, and the apps on the Mac and the iPhone open at once with what they last read, even with no connection.
 On the iPhone, New session is one list of projects that leads straight to the chat, and a connection problem is told in one place.
 Antigravity sessions no longer hang or ask permission for their own bookkeeping.
+0.40.0 was only published to npm, so this is also the version that brings its changes to the apps and to Homebrew.
 
 ### Added
 

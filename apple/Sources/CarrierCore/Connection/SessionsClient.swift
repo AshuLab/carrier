@@ -49,6 +49,8 @@ public struct SessionsClient: SessionsHost {
         return reply.offers
     }
 
+    public var heldOffers: HostOffers? { link.offers }
+
     public func offerNotices() async -> AsyncStream<String>? { await link.offerNotices() }
 
     public func list(archived: Bool) async throws -> [SessionRecord] { try await link.list(archived: archived) }
@@ -299,8 +301,13 @@ public struct SessionsClient: SessionsHost {
     public func send(_ id: String, _ text: String, command: String?) async throws { try await send(id, text, command: command, references: []) }
 
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws {
+        try await send(id, text, command: command, references: references, steer: false)
+    }
+
+    public func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool) async throws {
         let fields = ",\"sessionId\":\"\(try wireId(id))\",\"text\":" + jsonString(text) + (command.map { ",\"command\":" + jsonString($0) } ?? "")
             + (references.isEmpty ? "" : ",\"references\":" + referencesJSON(references))
+            + (steer ? ",\"steer\":true" : "")
         let target = address()
         // the first message of a session waits while the host keeps the state of its folder, which reads every file of a repository
         let _: AnyReply = try await sessionsRequest(target, "send", fields: fields, timeout: 60)

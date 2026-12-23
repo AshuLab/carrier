@@ -228,11 +228,22 @@ extension FixtureServer {
             return cancelFork(id, session)
         case "send":
             guard let session = request?["sessionId"] as? String, let text = request?["text"] as? String else { break }
+            if let raw = request?["steer"], !(raw is Bool) { return Self.refused(id, "request.invalid", "invalid request") }
+            let steer = request?["steer"] as? Bool == true
+            if steer { locked { sessionsSteered += 1 } }
             // a session whose list entry says `fixtureRefuseSend` refuses every send with those words (a provider that is not signed in)
             if let refusal = locked({ chatSessions.first { $0["id"] as? String == session }?["fixtureRefuseSend"] as? String }) { return Self.refused(id, "agent.notLoggedIn", refusal) }
-            let found = locked { () -> Bool in
-                guard let listed = chatSessions.first(where: { $0["id"] as? String == session }) else { return false }
+            enum SendOutcome { case ok, unknown, notSteerable, invalid }
+            let outcome: SendOutcome = locked {
+                guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return .unknown }
+                let listed = chatSessions[at]
                 var events = chatConversations[session]?.events ?? []
+                if steer {
+                    if let code = fixtureSteerRefusal { return code == "request.invalid" ? .invalid : .notSteerable }
+                    if request?["command"] != nil || listed["state"] as? String == "waiting_approval" || Self.pending(events).isEmpty == false || listed["fixtureNotSteerable"] as? Bool == true {
+                        return .notSteerable
+                    }
+                }
                 // a list entry's `fixtureReplies` says what comes after a message of those words (a stop, an error, a compaction), to see it arrive
                 let replies = (listed["fixtureReplies"] as? [String: [[String: Any]]])?[text] ?? []
                 var said: [String: Any] = ["kind": "user", "text": text]
@@ -246,10 +257,15 @@ extension FixtureServer {
                 }
                 chatConversations[session, default: ([], "")].events = events
                 // `fixtureWorksOnSend`: the session is left working, to see what the conversation shows while the agent has not answered
-                if listed["fixtureWorksOnSend"] as? Bool == true, let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) { chatSessions[at]["state"] = "working" }
-                return true
+                if listed["fixtureWorksOnSend"] as? Bool == true { chatSessions[at]["state"] = "working" }
+                return .ok
             }
-            return found ? Self.answer(id, [String: Any]()) : Self.refused(id, "session.unknown", "unknown session")
+            switch outcome {
+            case .ok: return Self.answer(id, [String: Any]())
+            case .unknown: return Self.refused(id, "session.unknown", "unknown session")
+            case .notSteerable: return Self.refused(id, "session.notSteerable", "This turn cannot be steered right now")
+            case .invalid: return Self.refused(id, "request.invalid", "invalid request")
+            }
         case "answer":
             guard let session = request?["sessionId"] as? String, let approval = request?["approvalId"] as? String, let choice = request?["choiceId"] as? String else { break }
             lock.lock()

@@ -97,6 +97,79 @@ extension ConversationModel {
         return true
     }
 
+    /// Steers an active turn by sending `send(..., steer: true)` without calling `interruptTurn`.
+    /// Shows `outgoing` until the host records the `user` event, leaves any already-queued message intact, and moves the message
+    /// cleanly into `queued` without showing an error banner if the host refuses with `session.notSteerable` or `request.invalid`.
+    @discardableResult
+    func steer(_ text: String, fromQueue: Bool) async -> Bool {
+        guard takesMessages else { return false }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.isEmpty == false else { return false }
+        if folderGone {
+            refusal = .folderGone
+            if fromQueue { queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed }
+            return false
+        }
+        if canSteerHost == false || pendingApprovals(rows).isEmpty == false || invokedCommand(in: trimmed, among: shownCommands) != nil {
+            if fromQueue {
+                queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed
+            } else {
+                if draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+                queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
+                clearRefusal()
+            }
+            return false
+        }
+        let tags = sentReferences(in: trimmed, picked: picked)
+        sends += 1
+        waking = true
+        asleep = false
+        defer { waking = false }
+        if fromQueue == false, draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+        sentTags = tags
+        outgoing = Outgoing(text: trimmed, afterId: events.last?.id ?? 0)
+        await remake()
+        do {
+            do {
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+            } catch ControlError.remote(let refusal) where refusal.has("session.closed") {
+                try await wake()
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+            }
+        } catch ControlError.remote(let refusal) where refusal.has("session.notSteerable") || refusal.has("request.invalid") {
+            outgoing = nil
+            await remake()
+            clearRefusal()
+            if fromQueue {
+                queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed
+            } else {
+                queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
+            }
+            return false
+        } catch {
+            outgoing = nil
+            await remake()
+            refusal = report(error, "send the message")
+            refusedText = trimmed
+            if fromQueue {
+                queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed
+            } else if draft.isEmpty {
+                putBack(trimmed)
+            }
+            return false
+        }
+        clearRefusal()
+        if fromQueue == false, draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
+        let stillNamed = sentReferences(in: [draft, queued ?? ""].joined(separator: "\n"), picked: picked)
+        picked.removeAll { tags.contains($0) && stillNamed.contains($0) == false }
+        sends += 1
+        busy = true
+        working = true
+        nap.wake()
+        await poll()
+        return true
+    }
+
     /// Whether the session's agent runs: what the last reply said, else the host's list.
     private func runs() async throws -> Bool {
         if answered, failures == 0 { return live }

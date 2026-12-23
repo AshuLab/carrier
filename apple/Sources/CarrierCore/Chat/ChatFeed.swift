@@ -76,7 +76,7 @@ public func chatFeed(
             }
         case "user":
             release()
-            turnStart = event.at
+            if turnStart == nil { turnStart = event.at }
             rows.append(.user(id: id, text: event.text ?? ""))
         case "assistant":
             release()

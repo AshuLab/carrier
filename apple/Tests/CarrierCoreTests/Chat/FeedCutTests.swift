@@ -348,3 +348,83 @@ private func incremental(_ events: [ChatEvent], working: Bool, pendingOfTheLastT
         #expect(FeedPiece.cut(in: events, after: 0) == messages(events).last { mayCut(events, before: $0) })
     }
 }
+
+/// A turn steered mid-flight by the person (`from == nil`) while a tool call is still open, followed by a second tool group and another turn.
+private func steeredMidTurnConversation() throws -> [ChatEvent] {
+    try conversation([
+        "\"kind\":\"user\",\"text\":\"refactor the parser\"",
+        "\"kind\":\"tool_start\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arg\":\"pnpm test\"",
+        "\"kind\":\"user\",\"text\":\"stop and fix the lint first\"",
+        "\"kind\":\"tool_end\",\"callId\":\"c1\",\"tool\":\"Bash\",\"status\":\"ok\",\"output\":[\"12 passed\"]",
+        "\"kind\":\"tool_start\",\"callId\":\"c2\",\"tool\":\"Bash\",\"arg\":\"pnpm lint\"",
+        "\"kind\":\"tool_end\",\"callId\":\"c2\",\"tool\":\"Bash\",\"status\":\"ok\",\"output\":[\"clean\"]",
+        "\"kind\":\"assistant\",\"text\":\"Lint is clean.\"",
+        "\"kind\":\"turn_end\",\"outcome\":\"ok\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"output_tokens\":42}",
+        "\"kind\":\"user\",\"text\":\"thanks\"",
+        "\"kind\":\"assistant\",\"text\":\"welcome\"",
+        turnEnd,
+    ])
+}
+
+@Test func aMidTurnSteeredUserEventRendersAtItsPositionUpdatesToolsAboveStartsNewToolsBelowAndNeverCutsBeforeTurnEnd() throws {
+    let events = try steeredMidTurnConversation()
+
+    // while c1 is still open and the steered user event has arrived
+    let midRows = chatFeed(Array(events.prefix(3)), working: true)
+    #expect(midRows.count == 3)
+    guard case .user("e1", "refactor the parser") = midRows[0],
+        case .tools("e2", let openBefore) = midRows[1],
+        case .user("e3", "stop and fix the lint first") = midRows[2]
+    else {
+        Issue.record("unexpected rows while tool is open: \(midRows)")
+        return
+    }
+    #expect(openBefore.calls.count == 1 && openBefore.calls[0].id == "c1" && openBefore.calls[0].status == .running)
+
+    // when c1 finishes, the tool row ABOVE the steered user event is updated in place
+    let afterFirstEnd = chatFeed(Array(events.prefix(4)), working: true)
+    #expect(afterFirstEnd.count == 3)
+    guard case .tools("e2", let finishedBefore) = afterFirstEnd[1],
+        case .user("e3", "stop and fix the lint first") = afterFirstEnd[2]
+    else {
+        Issue.record("unexpected rows after first tool_end: \(afterFirstEnd)")
+        return
+    }
+    #expect(finishedBefore.calls.count == 1 && finishedBefore.calls[0].id == "c1" && finishedBefore.calls[0].status == .ok && finishedBefore.calls[0].output == ["12 passed"])
+
+    // subsequent tools open a NEW tool group BELOW the steered user event, and turn_end measures duration from the original turn start (1s -> 8s = 7s)
+    let turnRows = chatFeed(Array(events.prefix(8)), working: false, bundle: english.bundle, locale: english.locale)
+    #expect(turnRows.count == 6)
+    guard case .user("e1", "refactor the parser") = turnRows[0],
+        case .tools("e2", let firstGroup) = turnRows[1],
+        case .user("e3", "stop and fix the lint first") = turnRows[2],
+        case .tools("e5", let secondGroup) = turnRows[3],
+        case .agent("e7", "Lint is clean.", false) = turnRows[4],
+        case .turnEnd("e8", let summary) = turnRows[5]
+    else {
+        Issue.record("unexpected rows for steered turn: \(turnRows)")
+        return
+    }
+    #expect(firstGroup.calls.map(\.id) == ["c1"] && firstGroup.calls[0].status == .ok)
+    #expect(secondGroup.calls.map(\.id) == ["c2"] && secondGroup.calls[0].status == .ok)
+    #expect(summary.duration == "7s")
+
+    // FeedPiece.cut never cuts at the mid-turn user event before turn_end (newest or oldest)
+    let firstTurn = Array(events.prefix(8))
+    #expect(FeedPiece.cut(in: firstTurn, after: 0, oldest: false) == nil)
+    #expect(FeedPiece.cut(in: firstTurn, after: 0, oldest: true) == nil)
+
+    // once the next turn begins after turn_end, FeedPiece.cut cuts at index 8 ("thanks"), never at index 2 (steered user)
+    #expect(FeedPiece.cut(in: events, after: 0, oldest: false) == 8)
+    #expect(FeedPiece.cut(in: events, after: 0, oldest: true) == 8)
+
+    // incremental makeFeed matches whole chatFeed at every single event of the steered conversation
+    for working in [true, false] {
+        for (prefix, made, pending) in incremental(events, working: working, pendingOfTheLastTurn: true) {
+            let whole = derived(prefix, working: working, pending: pending, streaming: "in progr")
+            let expected = whole.rows.map { row -> FeedRow in if case .agent("streaming", _, true) = row { .agent(id: "streaming", text: "", inProgress: true) } else { row } }
+            #expect(made.rows == expected && made.streamed == "in progr", "steered at \(prefix.count) working \(working)")
+            #expect(made.piece.forkPoints == whole.forks && made.piece.mentions == whole.mentions && made.piece.ended == whole.ended)
+        }
+    }
+}

@@ -300,11 +300,29 @@ extension ConversationModel {
         return true
     }
 
-    /// Send now on the queued message: stops the turn, and the poll that sees the agent idle delivers it.
+    /// Whether Send now on the queued bar can steer the queued message into the running turn:
+    /// false when nothing is queued, when the queued message invokes a `/command`, when the host cannot steer, or while an approval waits.
+    public var canSendQueuedNow: Bool {
+        guard takesMessages, let queued else { return false }
+        guard canSteerHost else { return false }
+        guard pendingApprovals(rows).isEmpty else { return false }
+        return invokedCommand(in: queued, among: shownCommands) == nil
+    }
+
+    /// Steers the running turn with `text` without interrupting it, keeping any already-queued message intact for the end of the turn.
+    /// If the host refuses with `session.notSteerable` or `request.invalid`, moves `text` cleanly into `queued` without an error banner.
+    @discardableResult
+    public func steer(_ text: String) async -> Bool {
+        await steer(text, fromQueue: false)
+    }
+
+    /// Send now on the queued message: steers a queued non-command message into the running turn without calling `interruptTurn`.
+    /// Keeps the message queued without an error banner if the host refuses with `session.notSteerable` or `request.invalid`.
     public func sendQueuedNow() async {
-        guard queued != nil else { return }
-        await stopTurn()
-        await poll()
+        guard canSendQueuedNow, let held = queued else { return }
+        queued = nil
+        submits += 1
+        await steer(held, fromQueue: true)
     }
 }
 

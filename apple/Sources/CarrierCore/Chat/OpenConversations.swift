@@ -25,6 +25,7 @@ extension ConversationModel {
     func reopened() {
         answered = false
         switchTargetsAsked = false
+        offersAsked = false
         cleared = []
         clearRefusal()
     }

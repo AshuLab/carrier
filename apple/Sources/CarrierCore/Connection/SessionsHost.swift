@@ -15,6 +15,8 @@ public protocol SessionsHost {
     /// What the host offers: its chat agents, its accounts with the name and look each has, and the revision of both (docs/adr/server/0079). It launches no agent, so it is asked when a host connects and when it
     /// says it changed.
     func offers() async throws -> HostOffers
+    /// What the host last said it offers, when already read without asking again; nil before `offers()` has been read.
+    var heldOffers: HostOffers? { get }
     /// One element (the revision the host now has) each time the host says its offers changed, for as long as the stream is iterated; the caller asks `offers` when it is not the revision it holds. nil for a host that cannot be asked now: the caller asks again later. The stream ends when the host stops pushing.
     func offerNotices() async -> AsyncStream<String>?
     func list(archived: Bool) async throws -> [SessionRecord]
@@ -123,6 +125,8 @@ public protocol SessionsHost {
     func send(_ id: String, _ text: String, command: String?) async throws
     /// `send` with what the text names (its `@` tags: sessions of this host and agents); the host takes the references it can resolve and refuses the rest in words.
     func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws
+    /// `send` with `steer: true` delivers a message into the active turn without interrupting it; the host falls back to starting a normal turn if the turn just ended, and refuses with `session.notSteerable` when steering is not allowed.
+    func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool) async throws
     /// Ends the turn that is in progress; with none running, it stops what the agent waits for in the background.
     func interrupt(_ id: String) async throws
     func interruptTurn(_ id: String) async throws
@@ -220,10 +224,15 @@ public protocol SessionsHost {
 }
 
 extension SessionsHost {
+    public var heldOffers: HostOffers? { nil }
+
     public func interruptTurn(_ id: String) async throws { try await interrupt(id) }
 
     /// A host with no references gets the message without them.
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws { try await send(id, text, command: command) }
+    public func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool) async throws {
+        try await send(id, text, command: command, references: references)
+    }
 
     /// An answer that is only a choice, the one every approval but a question has.
     public func answer(_ id: String, approval: String, choice: String) async throws {

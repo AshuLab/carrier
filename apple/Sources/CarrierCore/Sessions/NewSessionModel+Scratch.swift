@@ -4,7 +4,7 @@ import Foundation
 // The draft shows it only for a host whose offers say it has scratch sessions, and sends the plan's `scratch` kind to no other.
 
 extension NewSessionModel {
-    /// Whether the draft's host says it has scratch sessions: what the chooser lists first and what a plan of the `scratch` kind needs.
+    /// Whether the draft's host says it has scratch sessions: what the chooser offers and what a plan of the `scratch` kind needs.
     public var offersScratch: Bool { hosts?.scratch(hostId) ?? false }
 
     /// Whether Scratch is the workspace: chosen, and still on a host that offers it (the host may have changed what it says since).

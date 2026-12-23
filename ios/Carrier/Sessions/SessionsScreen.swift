@@ -13,7 +13,6 @@ struct SessionsScreen: View {
     @State private var newTitle = ""
     @State private var snoozing: SessionRow?
     @State private var resumingDraft: NewSessionDraftRow?
-    @State private var draftUndo = DraftUndo()
     @Environment(\.openURL) private var openURL
     /// What the stack shows over the list: the folders and the chat of a session.
     @State private var path = NavigationPath()
@@ -83,9 +82,9 @@ struct SessionsScreen: View {
             NewSessionFlow(servers: servers, resumingDraft: draft)
         }
         .overlay(alignment: .bottom) {
-            if draftUndo.deleted != nil {
+            if list.draftUndo.deleted != nil {
                 UndoToast(message: Copy.sessionDraftDeleted(), actionTitle: Copy.sessionDraftUndo()) {
-                    draftUndo.undo(actions: list.actions)
+                    list.undoDeletedDraft()
                 }
                 .padding(.bottom, Tokens.Space.s16)
             }
@@ -214,12 +213,12 @@ struct SessionsScreen: View {
                     }
                     .buttonStyle(.plain)
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) { draftUndo.discardNewDraft(draft, actions: list.actions) } label: {
+                        Button(role: .destructive) { list.discardNewDraft(draft) } label: {
                             Label(Copy.chatDraftDelete(), systemImage: "trash")
                         }
                     }
                     .contextMenu {
-                        Button(role: .destructive) { draftUndo.discardNewDraft(draft, actions: list.actions) } label: {
+                        Button(role: .destructive) { list.discardNewDraft(draft) } label: {
                             Label(Copy.chatDraftDelete(), systemImage: "trash")
                         }
                     }
@@ -278,7 +277,7 @@ struct SessionsScreen: View {
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     if row.draft?.isEmpty == false {
-                        Button(role: .destructive) { draftUndo.discardSessionDraft(row, actions: list.actions) } label: {
+                        Button(role: .destructive) { list.discardSessionDraft(row) } label: {
                             Label(Copy.sessionDraftDiscard(), systemImage: "trash")
                         }
                     }

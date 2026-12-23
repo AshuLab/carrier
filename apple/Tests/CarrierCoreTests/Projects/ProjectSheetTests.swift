@@ -19,7 +19,7 @@ private func makeRow(_ path: String, name: String? = nil, repo: String? = nil) -
 
     for mode in [ProjectSheetMode.settings, .newSession] {
         let state = projectSheetState(mode: mode, query: "", projects: projects, github: known, home: home, bundle: english.bundle, locale: english.locale)
-        #expect(state.sections.map(\.title) == ["Projects", "Your repositories"], Comment(rawValue: "\(mode)"))
+        #expect(state.sections.map(\.title) == ["Projects", "GitHub"], Comment(rawValue: "\(mode)"))
         #expect(state.sections[0].items.map(\.title) == ["Carrier", "Notes"])
         #expect(state.sections[0].items.map(\.actionTitle) == ["Use", "Use"])
         // the repository that is a project is among the projects and never among the repositories
@@ -281,9 +281,9 @@ private let myRepos = [
     both.unpushed = true
     for mode in [ProjectSheetMode.settings, .newSession] {
         let state = projectSheetState(mode: mode, query: "", projects: [gone, ahead], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-        #expect(state.items.map(\.attention) == ["Not found", "Work not pushed"], Comment(rawValue: "\(mode)"))
-        #expect(state.items.map(\.isMissing) == [true, false])
-        #expect(state.items.map(\.actionTitle) == ["Locate…", "Use"])
+        #expect(state.items.map(\.attention) == ["Work not pushed", "Not found"], Comment(rawValue: "\(mode)"))
+        #expect(state.items.map(\.isMissing) == [false, true])
+        #expect(state.items.map(\.actionTitle) == ["Use", "Locate…"])
     }
     // a folder that is gone says that and not the other, and found by its pasted address or its path it is the same
     let state = projectSheetState(mode: .settings, query: "", projects: [both], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
@@ -306,12 +306,13 @@ private let myRepos = [
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     var web = makeRow("/Users/ana/web", name: "Web", repo: "acme/web")
     web.diskBytes = 1_200_000_000
+    web.lastActive = now.addingTimeInterval(-3 * 86_400)
     web.unpushed = true
     let time = TimeFormat(style: .relative, locale: english.locale)
     var known = github(myRepos)
     known.now = now
     let state = projectSheetState(mode: .settings, query: "", projects: [web], github: known, home: "/Users/ana", now: now, time: time, bundle: english.bundle, locale: english.locale)
-    #expect(state.items[0].accessibilityLabel(bundle: english.bundle, locale: english.locale) == "Web, acme/web · ~/web, Work not pushed, 1.2 GB")
+    #expect(state.items[0].accessibilityLabel(bundle: english.bundle, locale: english.locale) == "Web, acme/web · ~/web, Work not pushed, 3d")
     // a repository: its chip, its description and when it was pushed, and what is wrong in place of the description
     let repo = state.items.first { $0.title == "ana/encaja" }!
     #expect(repo.accessibilityLabel(bundle: english.bundle, locale: english.locale) == "ana/encaja, A tiny habit tracker, pushed yesterday")

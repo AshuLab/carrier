@@ -16,6 +16,8 @@ public struct CarrierButtonStyle: ButtonStyle {
         case ghost
         /// The main action of a header or of an empty state, on accent glass.
         case glass
+        /// The other button beside a `glass` one (Cancel), on glass with no colour of its own.
+        case neutralGlass
         /// Words in the accent, underlined under the pointer.
         case link
         /// A label that draws itself (a row, an icon in its own frame): the style only gives it the fill under the pointer.
@@ -180,6 +182,10 @@ public struct CarrierButtonStyle: ButtonStyle {
                 if style.variant == .glass {
                     let glass = destructive ? Color.red.mix(with: .black, by: 0.15).opacity(0.9) : theme.accentGlass
                     framed.glassSurface(.regular.tint(glass).interactive(enabled), flat: glass, in: shape)
+                } else if style.variant == .neutralGlass {
+                    // a little of the text colour in the glass, so it has the weight of a button beside the accent one
+                    let weight = Color.primary.opacity(pressed ? 0.2 : over ? 0.16 : 0.12)
+                    framed.glassSurface(.regular.tint(weight).interactive(enabled), flat: weight, in: shape)
                 } else {
                     framed.background(shape.fill(fill))
                 }
@@ -191,7 +197,7 @@ public struct CarrierButtonStyle: ButtonStyle {
             return switch style.variant {
             case .primary: enabled ? .white : .secondary
             case .glass: .white
-            case .secondary: destructive ? .red : .primary
+            case .secondary, .neutralGlass: destructive ? .red : .primary
             case .ghost: destructive || warns ? .red : style.tint ?? (over || grouped ? .primary : .secondary)
             case .link: destructive ? .red : theme.accent
             case .bare: .primary
@@ -211,7 +217,7 @@ public struct CarrierButtonStyle: ButtonStyle {
             case .ghost: (destructive || warns ? Color.red : Color.primary).opacity(pressed ? 0.16 : over ? 0.1 : 0)
             // a bare button's `selected` is a neutral fill: what it opened is beside it
             case .bare: Color.primary.opacity(enabled ? (pressed ? 0.2 : style.selected ? (over ? 0.2 : 0.15) : over ? 0.1 : 0) : 0)
-            case .glass, .link: .clear
+            case .glass, .neutralGlass, .link: .clear
             }
         }
     }

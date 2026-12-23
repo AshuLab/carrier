@@ -16,14 +16,13 @@ public enum ProjectSheetMode: Equatable, Sendable {
         }
     }
 
-    public func subtitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    /// What the field at the head of the list says: the sheet has no title on screen, so it starts with it.
+    public func fieldPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
-        case .settings: Copy.projectsSheetSubtitleSettings(bundle: bundle, locale: locale)
-        case .newSession: Copy.projectsSheetSubtitleNewSession(bundle: bundle, locale: locale)
+        case .settings: Copy.projectsSheetPlaceholderSettings(bundle: bundle, locale: locale)
+        case .newSession: Copy.projectsSheetPlaceholderNewSession(bundle: bundle, locale: locale)
         }
     }
-
-    public func fieldPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.projectsSheetPlaceholder(bundle: bundle, locale: locale) }
 
     /// Whether a choice acts at once (Settings) or only fills the plan (New session).
     public var actsAtOnce: Bool { self == .settings }
@@ -32,12 +31,12 @@ public enum ProjectSheetMode: Equatable, Sendable {
         actsAtOnce ? Copy.projectsSheetAdd(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
     }
 
-    /// The accent button of the card of a folder that is not a project.
+    /// The action of the row of a typed folder that is not a project.
     public func addFolderActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         actsAtOnce ? Copy.projectsSheetAddAsProject(bundle: bundle, locale: locale) : Copy.projectsSheetUseThisFolder(bundle: bundle, locale: locale)
     }
 
-    /// The accent button of the card of a repository that is not a project.
+    /// The action of the row of a pasted repository that is not a project.
     public func cloneActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         actsAtOnce ? Copy.projectsSheetCloneAndAdd(bundle: bundle, locale: locale) : Copy.projectsSheetCloneAndUse(bundle: bundle, locale: locale)
     }
@@ -63,7 +62,7 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         case existingProject(ProjectRow)
         /// A GitHub repository to clone: `owner/name`, and the parent folder chosen for this clone only (nil: the projects folder, which the host knows).
         case cloneRepo(repo: String, parent: String?)
-        /// Scratch (docs/adr/sessions/0105), a new empty folder that is no project: New session's chooser lists it first, for a host that offers it.
+        /// Scratch (docs/adr/sessions/0105), a new empty folder that is no project: listed in New session when what is typed starts its name.
         case scratch
 
         /// Whether the result is a GitHub repository (its detail is a description, not a path).
@@ -82,8 +81,14 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     }
 
     public private(set) var id: String
-    /// The server whose project this is, when the sheet lists the projects of several; nil for the server the sheet acts on.
+    /// The id of the server whose project this is, when it is not the one the sheet acts on; nil for that one.
     public private(set) var host: String?
+    /// The name of the server of a project, or of the one that would clone a repository, said on its row when the sheet lists several; nil when it lists one.
+    public var hostName: String?
+    /// Whether this is the folder the draft is in now (New session only).
+    public var isCurrent = false
+    /// What choosing the row does, in words, for the line at the foot of the sheet; what is wrong when it cannot be chosen or its folder is gone.
+    public var status = ""
     public let kind: Kind
     public let title: String
     public var detail: String
@@ -94,22 +99,28 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     /// What asks for the person, in the words of the orange chip: "Not found" on a project whose folder is gone, "Work not pushed" on one with a worktree whose work is not
     /// pushed; nil when nothing does, which is most rows.
     public var attention: String?
-    /// The quiet text at the trailing side: for a repository when it was last pushed ("pushed 3 d ago"), for a project what it takes on disk and when a session last
-    /// worked in it ("1.2 GB · 3d"); empty when nothing is known.
+    /// The quiet text at the trailing side: for a repository when it was last pushed ("pushed 3 d ago"), for a project when a session last worked in it; empty when nothing is known.
     public var trailing: String = ""
     /// What is wrong with the result, in the words to show in orange; the result then cannot be acted on.
     public var problem: String?
     /// Where a clone goes, for a repository to clone.
     public var destination: ProjectSheetDestination?
-    /// Whether GitHub is still being asked whether the login can see this pasted repository; the card then shows a small spinner.
+    /// Whether GitHub is still being asked whether the login can see this pasted repository; its row then shows a small spinner.
     public var checking = false
 
     public var isEnabled: Bool { problem == nil }
 
-    /// What a row says aloud: the title, its chip, what is wrong or else the detail, what asks for the person and the quiet text at the end
+    /// The repository whose clone the person may put elsewhere with Change…, and the folder it would go in: one with nothing wrong with it, where the sheet offers it (Add project).
+    public var movableClone: (repo: String, parent: String)? {
+        guard case .cloneRepo(let repo, _) = kind, problem == nil, let destination, destination.canChoose else { return nil }
+        return (repo, destination.parent)
+    }
+
+    /// What a row says aloud: the title, Current, its host, its chip, what is wrong or else the detail, what asks for the person and the quiet text at the end
     /// (the row's action word is its hint, `actionTitle`).
     public func accessibilityLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        let said: [String?] = problem.map { [title, chip, $0] } ?? [title, chip, detail, attention, trailing]
+        let current = isCurrent ? Copy.projectsSheetCurrent(bundle: bundle, locale: locale) : nil
+        let said: [String?] = problem.map { [title, chip, $0] } ?? [title, current, hostName, chip, detail, attention, trailing]
         return said.compactMap { $0 }.filter { $0.isEmpty == false }.joined(separator: ", ")
     }
 
@@ -168,6 +179,8 @@ public func isRepoNotVisible(_ refusal: Refusal) -> Bool { refusal.has("github.r
 /// What the sheet knows of GitHub: the person's repositories as the host listed them, what was checked of a pasted one, and where a clone goes.
 public struct ProjectSheetGithub: Equatable, Sendable {
     public var repos: [AvailableRepo] = []
+    /// Whether the listing is being read: until it ends, no empty state says there are no repositories.
+    public var loading = false
     /// The host's own words when the listing could not be read (`gh` missing or signed out, no network); shown in orange.
     public var listingProblem: String?
     /// The projects folder: where a clone goes unless the person chose another for it.
@@ -186,18 +199,23 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public mutating func choose(parent: String, for repo: String) { chosenParents[repo.lowercased()] = parent }
 }
 
-/// A named section of the sheet's list (`title` is nil for the top path result).
+/// A named section of the sheet's list.
 public struct ProjectSheetSection: Equatable, Identifiable, Sendable {
-    public let id: String
-    public let title: String?
-    public let items: [ProjectSheetResult]
-    /// The server these rows are of, when the sheet lists several; nil for the one it acts on.
-    public var host: String?
-
-    /// The projects of another server, from what `projectSheetState` gave for it: only its projects (a typed path and the repositories are of the server the sheet acts on), each as that server's row.
-    public static func projects(of host: String, in state: ProjectSheetState) -> [ProjectSheetSection] {
-        state.sections.filter { $0.id == "projects" }.map { ProjectSheetSection(id: host + "|" + $0.id, title: $0.title, items: $0.items.map { $0.onHost(host) }, host: host) }
+    public enum Kind: Equatable, Hashable, Sendable {
+        /// What a typed path, a pasted address or Scratch's name answers.
+        case path
+        /// The projects of every listed host together.
+        case projects
+        /// The person's repositories.
+        case repos
     }
+
+    public let kind: Kind
+    public var id: Kind { kind }
+    public let title: String
+    /// The quiet words at the trailing side of the title.
+    public var note: String?
+    public let items: [ProjectSheetResult]
 }
 
 /// `path` against the host's `home` (what `~` means on the host, empty when it is not known yet): `~` and `~/…` expanded, `.` and `..` tidied, a trailing slash dropped. Nothing is read from a disk:

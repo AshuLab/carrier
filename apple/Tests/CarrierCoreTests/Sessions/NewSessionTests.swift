@@ -418,6 +418,31 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(wired["branch"] as? String == "origin/feat\"x\"" && wired["worktree"] as? [String: String] == ["name": "my-fix"])
 }
 
+@MainActor @Test func theRepositoriesAreKeptByTheHostsModelAndALaterReadReplacesThemOrKeepsThemWithTheReason() async {
+    let host = FakeChat()
+    host.repoPages = [1: GithubReposPage(repos: [AvailableRepo(name: "ana/a")], hasMore: true), 2: GithubReposPage(repos: [AvailableRepo(name: "ana/b")], hasMore: false)]
+    let model = ProjectsModel(host: host, bundle: english.bundle, locale: english.locale, isLocal: { true }, name: { "Mac" })
+    await model.refreshRepositories()
+    #expect(model.repositories.map(\.name) == ["ana/a", "ana/b"] && model.repositoriesProblem == nil && model.repositoriesLoading == false)
+    host.refuse["githubRepos"] = ControlError.remote(.words("gh is not signed in"))
+    await model.refreshRepositories()
+    #expect(model.repositories.map(\.name) == ["ana/a", "ana/b"] && model.repositoriesProblem == "gh is not signed in")
+    host.refuse["githubRepos"] = nil
+    host.repoPages = [1: GithubReposPage(repos: [AvailableRepo(name: "ana/c")], hasMore: false)]
+    await model.refreshRepositories()
+    #expect(model.repositories.map(\.name) == ["ana/c"] && model.repositoriesProblem == nil)
+    // an error that is no refusal is said too, and one the app caused by dropping the read says nothing
+    host.refuse["githubRepos"] = ControlError.timeout
+    await model.refreshRepositories()
+    #expect(model.repositories.map(\.name) == ["ana/c"] && model.repositoriesProblem == "The sessions service is not answering")
+    host.repoPages = [1: GithubReposPage(repos: [AvailableRepo(name: "ana/c")], hasMore: false)]
+    host.refuse["githubRepos"] = nil
+    await model.refreshRepositories()
+    host.refuse["githubRepos"] = CancellationError()
+    await model.refreshRepositories()
+    #expect(model.repositoriesProblem == nil)
+}
+
 // The sheet New session opens: what choosing fills, the repository chosen and the clone when the message is sent.
 
 private func projectsRoot(_ names: [String]) throws -> String {
@@ -455,7 +480,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
         ProjectRow(path: "/w/old", name: "Old", repo: nil, hidden: true),
     ]
     let state = sheet(model, projects: projects, repos: ["acme/web", "vemec/encaja"])
-    #expect(state.sections.map(\.title) == ["Projects", "Your repositories"])
+    #expect(state.sections.map(\.title) == ["Projects", "GitHub"])
     // the project shows with its tile, its repository and folder; the hidden one is not offered, and no folder used lately is suggested
     #expect(state.sections[0].items.map(\.title) == ["API"] && state.sections[0].items.map(\.detail) == ["acme/api · /w/api"])
     #expect(state.sections[0].items[0].tile == projects[0].tile)
@@ -1358,35 +1383,6 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     return (rig, draft)
 }
 
-@MainActor @Test func theChooserListsScratchFirstForAHostThatOffersItAndNotForOneThatDoesNot() async {
-    let (_, draft) = await scratchDraft()
-    let projects = [ProjectRow(path: "/w/api", name: "API", repo: "acme/api")]
-    func listed(_ query: String = "", offers: Bool, mode: ProjectSheetMode = .newSession) -> ProjectSheetState {
-        projectSheetState(mode: mode, query: query, projects: projects, github: ProjectSheetGithub(defaultParent: "/p"), home: "/Users/nobody", offersScratch: offers, bundle: english.bundle, locale: english.locale)
-    }
-    let state = listed(offers: draft.offersScratch)
-    #expect(state.sections.map(\.id) == ["scratch", "projects"])
-    let scratch = state.items[0]
-    #expect(scratch.kind == .scratch && scratch.title == "Scratch" && scratch.detail == "A new empty folder, not a project, kept for a few days." && scratch.actionTitle == "Use")
-    #expect(state.firstResult == scratch && scratch.isEnabled && scratch.path.isEmpty)
-    // the host that does not offer it, and Settings' Add project, list only the projects
-    #expect(listed(offers: false).sections.map(\.id) == ["projects"] && listed(offers: true, mode: .settings).sections.map(\.id) == ["projects"])
-    // a typed path or a name that is not Scratch's leaves it out; its own name finds it
-    #expect(listed("/w/api", offers: true).items.contains { $0.kind == .scratch } == false && listed("api", offers: true).items.contains { $0.kind == .scratch } == false)
-    #expect(listed("scra", offers: true).items.map(\.kind) == [.scratch])
-    // only the start of its name finds it: a letter inside it does not, so Enter on "a" for the api project never chooses Scratch
-    for letter in ["a", "ra", "tch"] { #expect(listed(letter, offers: true).items.contains { $0.kind == .scratch } == false) }
-    #expect(listed("A", offers: true).firstResult?.kind != .scratch && listed("SCRA", offers: true).firstResult?.kind == .scratch)
-    // and in Spanish it is the Borrador that the lists call it
-    let es = projectSheetState(mode: .newSession, query: "", projects: [], home: "/", offersScratch: true, bundle: spanish.bundle, locale: spanish.locale)
-    #expect(es.items.first?.title == "Borrador" && es.items.first?.detail == "Una carpeta nueva y vacía, no un proyecto, que se conserva unos días.")
-    func spanishListed(_ query: String) -> ProjectSheetState {
-        projectSheetState(mode: .newSession, query: query, projects: [], home: "/", offersScratch: true, bundle: spanish.bundle, locale: spanish.locale)
-    }
-    #expect(spanishListed("bor").items.map(\.kind) == [.scratch] && spanishListed("B").items.map(\.kind) == [.scratch])
-    for inside in ["o", "r", "rra"] { #expect(spanishListed(inside).items.isEmpty) }
-}
-
 @MainActor @Test func theDraftsHostOffersScratchByItsOffersAndAHostThatSaysNothingHasNone() async {
     let (_, draft) = await scratchDraft(offering: [thisMac])
     #expect(draft.offersScratch)
@@ -1417,6 +1413,14 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(draft.inScratch == false && draft.hasWorkspace == false)
 }
 
+@MainActor @Test func theScratchResultTheSheetListsForItsNameFillsThePlanAsItsButtonDoes() async {
+    let (_, draft) = await scratchDraft()
+    let listed = projectSheetState(mode: .newSession, query: "scratch", projects: [], home: "/Users/nobody", offersScratch: draft.offersScratch, bundle: english.bundle, locale: english.locale)
+    guard let result = listed.defaultResult else { return #expect(Bool(false), "no result") }
+    await draft.choose(result)
+    #expect(draft.inScratch && draft.folder == nil && draft.newProject == nil)
+}
+
 @MainActor @Test func theChooserChangesScratchBackToAProjectAndAProjectToScratch() async {
     let (rig, draft) = await scratchDraft()
     draft.chooseScratch()
@@ -1426,9 +1430,7 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     draft.text = "hi"
     #expect(await draft.send() == opened)
     #expect(rig.chats[thisMac]?.plans == [SessionPlan(agent: "claude", folder: "/w/api", text: "hi")])
-    // the sheet's row does it the same way
-    let row = ProjectSheetResult(id: "scratch", kind: .scratch, title: "Scratch", detail: "", actionTitle: "Use", tile: projectTile(name: "Scratch", colorKey: "scratch"))
-    await draft.choose(row)
+    draft.chooseScratch()
     #expect(draft.inScratch)
     draft.clearWorkspace()
     #expect(draft.inScratch == false && draft.hasWorkspace == false)

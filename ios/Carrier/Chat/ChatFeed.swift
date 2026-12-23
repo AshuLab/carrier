@@ -41,7 +41,7 @@ struct ChatFeed: View {
             if model.loaded {
                 // the reader runs under the bar and the foot: what covers it comes in as insets. The geometry of the view that stays in the safe area has the bar's and the foot's (and the keyboard's), and the one that ignores it only the keyboard's, which already shrinks the feed
                 GeometryReader { inner in
-                    FeedRepresentable(items: items, measure: measure, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, room: dockRoom, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
+                    FeedRepresentable(items: items, measure: measure, showsReasoning: showsReasoning, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, room: dockRoom, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
                 }
                 .ignoresSafeArea(.container, edges: .vertical)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
@@ -101,6 +101,7 @@ struct ChatFeed: View {
 private struct FeedRepresentable: UIViewControllerRepresentable {
     let items: [FeedItem]
     let measure: FeedMeasure
+    let showsReasoning: Bool
     let model: ConversationModel
     let host: String
     let script: FixtureScript?
@@ -156,7 +157,9 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
         controller.report.atEnd = { end in atEndBinding(end) }
         controller.room = room
         controller.measure = measure
-        controller.update(items: items, approval: pendingApprovals(model.rows).first?.approvalId)
+        controller.update(
+            items: items, approval: pendingApprovals(model.rows).first?.approvalId,
+            tail: FeedTail(items: items, rows: model.rows, showsReasoning: showsReasoning))
         if let up = script?.feedUp, context.coordinator.scrolledUp == false, items.isEmpty == false {
             context.coordinator.scrolledUp = true
             Task {

@@ -18,6 +18,7 @@ The layout keeps the height of each row once it is measured and an estimate unti
 A cell has no safe area (`FeedCell.safeAreaInsets`): UIKit would give a row under the bar or the home indicator that room, its view would add it to its height, and the same row would measure differently by where it sat.
 Opening places the first rows and goes to the end before the first frame (three passes of layout and "stick", since the rows at the end are measured as they are drawn).
 The feed follows the end only while the person is at it (`following`; a drag, a tap on the status bar and VoiceOver's three-finger scroll are the person's and let go of it, and an animated scroll the person asked for, the pill's or those two, is not cut to a jump by the layout while it runs): a row growing, the keyboard, the box growing and an approval arriving all go through the collection's layout and keep the end in view then; a message the person sends brings them to the end wherever they were.
+A tap on the status bar goes to the top of the conversation: the older rows that come in while it is on its way, and the first that come after it, do not keep the row under the person's eye, and that last one asks for no more, so the feed rests at the top of what it has read; a drag or another scroll ends that.
 Following never sets the offset while the person's scroll is moving (`isTracking`, `isDecelerating`): past the end that is the system's bounce, and setting the offset there cut it; what grew meanwhile is followed when the scroll comes to rest.
 Scrolled up, the "N new" pill (`newRowCount`: answers and outcomes after the last row seen at the end) takes them back.
 The message being written is its own view (`StreamingAnswer`), which reads `StreamedMessage`, so an update of it evaluates that view and no other row.
@@ -43,7 +44,7 @@ The held message (one written while a turn is open) floats over the end of the f
 Send now stops the turn so the message goes out at once.
 Up on an empty box, with a hardware keyboard, puts the held message back in the box.
 The dock's height is room at the end of the feed (`FeedController.room`): queuing moves no message in view, and a session that opens with a message already held opens at its end above the bar.
-An approval that arrives alone moves nothing either; one that arrives in the same read as new output, while following, leaves that output above the card (`FeedController.update`).
+An approval that arrives alone moves nothing either; one that arrives in the same read as new output, a step of a run that is already live included (`FeedTail`), while following, leaves that output above the card (`FeedController.update`).
 A cancelled preparation gives the first message back to a new session's draft, which opens over the chat (`ChatScreen`).
 Only `ChatComposer` reads the draft (the `AgentChip` is its own view), so typing redraws nothing else.
 The box is [`PhoneMessageBox`](../components/phone-message-box.md), on [`composerSurface`](../components/composer-surface.md) with a [`ComposerChip`](../components/composer-chip.md) as its agent button: one row while the text fits a line (`+`, field, agent button, send), two once it wraps or holds a newline (the field on top at full width; under it the `+` at the left, the agent as a capsule with the model and reasoning in full, and send).

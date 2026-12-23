@@ -29,7 +29,7 @@ The bar, its size, its place and the glass lens that follows a finger dragged ov
 The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker, a sheet at part of the screen that grows to the whole of it), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens Add Remote Host (`OnboardingView(adding:)`) as a full cover.
 The button never becomes the selected tab: SwiftUI has no tab that only acts, so `ActionTabGate` answers UIKit's `shouldSelectTab` with no and runs the action, else the button's empty page shows, black.
 The system's bar takes no menu on a long press of a tab, so there is none.
-Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Remote Hosts a "!" while any host does not answer, needs a token or needs an update (`serversNeedAttention`, over each connection's `ServerStanding`), so a server that fails shows on every tab; both badges are orange (`UITabBarAppearance`).
+Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Remote Hosts a "!" while any host needs the person: a token, a block to lift or an update (`serversNeedAttention`, over each connection's `ServerStanding`), not one that does not answer, which may come back by itself; both badges are orange (`UITabBarAppearance`).
 The system colors the round button, which takes no tint.
 A page pushed over a tab's root (a chat, Snoozed, Archive, a project, a host's page and what it pushes) hides the bar with `toolbarVisibility(.hidden, for: .tabBar)`, so a new destination needs that line.
 The shell owns the one `SessionsList` and starts it, the New session sheet and the Remote Hosts tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Remote Hosts tab and, with an id, to that host's page; `newSession()`).
@@ -60,7 +60,7 @@ Coming back, each host's old connection is replaced and not reused; how a socket
 Screens read each connection's own state and `updates()` and never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
 
 The Remote Hosts tab (`Servers/`, `ServersView`) has the title on the tab's title row (`screenTitle`, as Sessions) and no line under it.
-It lists every host with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name and then address and version, or what is wrong.
+It lists every host with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name and then address and version, or what is wrong (in orange only when the person has to act, else grey).
 While a host does not answer, needs a token or needs an update, those are a "Needs attention" group on top and the rest "Connected"; with none there are no headers.
 A pull looks at every host again, a swipe from the left reconnects one, a swipe from the right removes it after a confirmation, and the app's version is at the end; a host is added with the tab bar's round button: the onboarding's connect step (`OnboardingView(adding:)`) as a full view, with its address, token and no-answer screens, a close button and no dots, closing once the host is added.
 The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
@@ -85,7 +85,21 @@ Edit host (`EditHostSheet`) is a sheet kept until Save (`RemoteHostDraft`, writt
 Save is off until something changed and while the address does not read, and Cancel asks before it drops a change.
 Show in Sessions off is `ServerRecord.hidden`, kept in `servers.json` on the device: the host stays connected and listed, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
 
-The Sessions list has no header for a host: one that does not answer or wants a token or an update is a row at the top of the list that opens its page here, and the filter button's Server submenu narrows the list to one.
+## Connection notices
+
+One notice a screen, drawn by `CarrierUI`'s `StatusCapsule` at its top (`connectionCapsule`, `Shell/ConnectionNotices.swift`).
+What it says is `connectionNotice` (`CarrierCore`, `Server/ConnectionNotice.swift`): nothing for the first 4 seconds of a server not answering, then "Reconnecting…", after 15 seconds "Offline".
+A token, a block or an update is said at once, in orange; several problems are one "N hosts need attention"; "Tailscale is off" only when no server answers and `Tailscale.isOn()` says so.
+It goes away with no message when the server answers.
+Sessions, Snoozed, Archive and Projects say it for any server shown in Sessions; a chat, a subagent's view, New session's write screen, a project's page and Usage only for their own server.
+Projects and the project picker give it room of its own (`connectionCapsuleAbove`), since their first line would be under it.
+A tap opens a sheet with the way out: Try again and Open Tailscale, the token field (`TokenCard`), the update card (`VersionNeededCard`), and with several servers their list first.
+
+While a server does not answer, send, Allow and Deny, Stop, the queued message, the agent change and New session's start are off; nothing is queued, and what was written stays in the box.
+A swipe or a menu action that cannot be done says so in a toast (`offlineToast`, `SessionsList.missed`), never in an alert.
+A chat with nothing kept of its session says "Not on this iPhone yet".
+
+The filter button's Server submenu narrows the list to one host.
 A host that does not answer shows "Check the host" with Try again and Open Tailscale.
 A host that wants a token (401, for example a rotated one) shows `TokenCard` on its page: the field, the system's Paste and Connect, through `ServerEntry.give(token:to:)`, which keeps the token in the Keychain only when the server accepts it and reads the connection again.
 A host that blocked this device (403) says so on its page, in the sessions list and in onboarding, with what to press on the host, and never asks for a token.

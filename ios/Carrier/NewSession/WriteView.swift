@@ -12,6 +12,8 @@ struct WriteView: View {
     let hostName: String
     /// The host's accounts, which name the agents and mark them.
     let offers: HostOffers?
+    /// The server does not answer: the session cannot start.
+    let offline: Bool
     let openBranch: () -> Void
     /// The session was made, with its id and the first message it was sent with: the flow closes and the list is where it is.
     let sent: (String, String?) -> Void
@@ -67,7 +69,7 @@ struct WriteView: View {
 
     private var box: some View {
         PhoneMessageBox(
-            text: $model.text, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSend, sending: model.sending, autofocus: true,
+            text: $model.text, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSend && offline == false, sending: model.sending, autofocus: true,
             send: { Task { if let id = await model.send() { sent(id, model.takeFirstMessage(of: id)) } } }
         ) {
             if let chip = model.branchChip {

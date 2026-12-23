@@ -12,6 +12,8 @@ struct NewSessionFlow: View {
     let starting: (host: String, base: String, branch: String?)?
     /// An unsent New session draft resumed from the sidebar's Drafts group (ADR 0110).
     let resumingDraft: NewSessionDraftRow?
+    /// The one server offered, when the person started from its page.
+    private let only: String?
     /// The flow waits for the project of the plan to be found.
     @State private var resuming: Bool
     @Environment(\.dismiss) private var dismiss
@@ -34,6 +36,7 @@ struct NewSessionFlow: View {
         self.restoring = restoring
         self.starting = starting
         self.resumingDraft = resumingDraft
+        self.only = only
         _resuming = State(initialValue: restoring?.plan.folder != nil || starting != nil || resumingDraft != nil)
         direct = restoring?.plan.folder != nil || starting != nil || resumingDraft != nil
         _detent = State(initialValue: direct ? .large : Self.part)
@@ -46,14 +49,16 @@ struct NewSessionFlow: View {
     var body: some View {
         NavigationStack(path: $path) {
             ProjectPickerView(picker: picker, colors: servers.hostColors, expanded: Binding(get: { detent == .large }, set: { if $0 { detent = .large } }), pick: { open($0) }, scratch: { startScratch(on: $0) }, close: { dismiss() })
+                .connectionCapsuleAbove(servers, only: only)
                 .navigationDestination(for: Step.self) { step in
                     if let draft {
                         switch step {
                         case .write:
-                            WriteView(model: draft, project: project, hostName: project?.hostName ?? servers.connections.connection(for: draft.hostId)?.name ?? "", offers: servers.connections.connection(for: draft.hostId)?.offers, openBranch: { path.append(.branch) }, sent: { id, first in
+                            WriteView(model: draft, project: project, hostName: project?.hostName ?? servers.connections.connection(for: draft.hostId)?.name ?? "", offers: servers.connections.connection(for: draft.hostId)?.offers, offline: servers.connections.connection(for: draft.hostId)?.downSince != nil, openBranch: { path.append(.branch) }, sent: { id, first in
                                 servers.keepFirstMessage(first, of: SessionKey(host: draft.hostId, id: id))
                                 dismiss()
                             }, choosingAgent: $agentSheet)
+                                .connectionCapsule(servers, only: draft.hostId)
                         case .branch:
                             BranchView(model: draft)
                         }

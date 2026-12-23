@@ -8,6 +8,8 @@ struct ChatScreen: View {
     let list: SessionsList
     @State private var made: MadeOnce<ConversationModel>
     @State private var choosingAgent = false
+    /// Sends and answers that the server did not take, for the toast.
+    @State private var missed = 0
     /// Fixture mode: the page of `--fixture-bg-page` opens once, not again each time the chat comes back and its task starts over.
     @State private var openedFixtureBackground = false
     @State private var paneHeight: CGFloat = 0
@@ -34,6 +36,10 @@ struct ChatScreen: View {
     }
 
     private var model: ConversationModel { made.value }
+    private var connection: HostConnection? { servers.connections.connection(for: key.host) }
+    private var offline: Bool { connection?.downSince != nil }
+    /// Nothing of the session is kept and its server does not answer: the feed says so in place of the capsule.
+    private var cold: Bool { model.loaded == false && model.unreachable && connection.map { ServerStanding(of: $0).needsPerson } != true }
 
     private static func makeModel(key: SessionKey, servers: PhoneServers) -> ConversationModel {
         // fixture mode keeps nothing: no preferences and, unless `CARRIER_SESSION_CACHE` names a folder, no cache
@@ -43,11 +49,11 @@ struct ChatScreen: View {
     }
 
     var body: some View {
-        ChatFeed(model: model, dock: ChatDock(model: model, list: list, offers: servers.connections.connection(for: key.host)?.offers), host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
+        ChatFeed(model: model, dock: ChatDock(model: model, list: list, offers: connection?.offers, offline: offline), connection: connection, host: key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
             .environment(\.conversationHeight, paneHeight).environment(\.chatHeight, screenHeight)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                ChatFooter(model: model, list: list, connection: servers.connections.connection(for: key.host), choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
+                ChatFooter(model: model, list: list, connection: connection, choosingAgent: $choosingAgent, autofocus: servers.fixtureMode && servers.script.chatFocus, backToList: { dismiss() })
                     // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
                     .background(alignment: .bottom) {
                         LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)
@@ -55,7 +61,14 @@ struct ChatScreen: View {
                     }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
-            .overlay(alignment: .top) { CatchingUp(model: model) }
+            .connectionCapsule(servers, only: key.host, otherwise: catchingUp, hidden: cold)
+            .offlineToast(missed + list.missed)
+            .onChange(of: model.refusal) {
+                // the server did not take it: the words stay in the box, and no banner blames the agent
+                guard model.refusal?.isConnection == true else { return }
+                model.clearRefusal()
+                missed += 1
+            }
             .modifier(ChatHeader(key: key, servers: servers, list: list, model: model))
             .themedWindowBackground()
             .navigationBarTitleDisplayMode(.inline)
@@ -78,6 +91,11 @@ struct ChatScreen: View {
                 model.flushDraft()
                 list.leave(key)
             }
+    }
+
+    /// The screen shows what was kept and is reading what happened since.
+    private var catchingUp: String? {
+        model.loaded && model.answered == false && model.gone == false && (model.failure == nil || model.unreachable) ? Copy.phoneChatCatchingUp() : nil
     }
 
     private var agentSheet: some View {
@@ -144,25 +162,6 @@ struct ChatScreen: View {
             try? await Task.sleep(for: .milliseconds(servers.script.chatAnswerDelay))
             guard Task.isCancelled == false, let card = pendingApprovals(model.rows).first, let choice = card.choices.first(where: { $0.label == label }) else { return }
             await model.answer(card.approvalId, choice: choice.id, answers: card.questions.isEmpty ? nil : Dictionary(uniqueKeysWithValues: card.questions.map { ($0.question, $0.options.first?.label ?? "") }))
-        }
-    }
-}
-
-/// The glass pill that says the screen shows what was kept and is reading what happened since.
-private struct CatchingUp: View {
-    let model: ConversationModel
-
-    var body: some View {
-        if model.loaded, model.answered == false, model.failure == nil, model.gone == false {
-            HStack(spacing: Tokens.Space.s8) {
-                ProgressView().controlSize(.small)
-                Text(Copy.phoneChatCatchingUp()).scaledFont(13, weight: .medium)
-            }
-            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s6)
-            .glassSurface(.regular, flat: Color.themeRaised, in: Capsule())
-            .padding(.top, Tokens.Space.s8)
-            .transition(.opacity)
-            .accessibilityElement(children: .combine)
         }
     }
 }

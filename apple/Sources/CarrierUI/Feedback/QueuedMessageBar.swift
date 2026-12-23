@@ -13,9 +13,10 @@ public struct QueuedMessageBar: View {
     private let edit: () -> Void
     private let sendNow: () -> Void
     private let remove: () -> Void
+    private let offline: Bool
 
-    public init(text: String, edit: @escaping () -> Void, sendNow: @escaping () -> Void, remove: @escaping () -> Void) {
-        (self.text, self.edit, self.sendNow, self.remove) = (text, edit, sendNow, remove)
+    public init(text: String, offline: Bool = false, edit: @escaping () -> Void, sendNow: @escaping () -> Void, remove: @escaping () -> Void) {
+        (self.text, self.offline, self.edit, self.sendNow, self.remove) = (text, offline, edit, sendNow, remove)
     }
 
     public var body: some View {
@@ -35,7 +36,7 @@ public struct QueuedMessageBar: View {
             DockButton(title: Copy.chatQueuedSendNow(), action: sendNow).help(Copy.chatQueuedSendNowHelp())
             IconButton(icon: .close, name: Copy.chatQueuedCancel(), action: remove)
             #else
-            DockButton(title: Copy.chatQueuedSendNow(), action: sendNow)
+            DockButton(title: Copy.chatQueuedSendNow(), action: sendNow).disabled(offline).opacity(offline ? 0.4 : 1)
             finger(.arrowUp, Copy.chatQueuedEdit(), edit)
             finger(.close, Copy.chatQueuedCancel(), remove)
             #endif

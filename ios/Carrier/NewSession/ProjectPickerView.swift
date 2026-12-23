@@ -28,11 +28,6 @@ struct ProjectPickerView: View {
         // with nothing recent, or nothing past it, there is nothing to hold back
         let collapsed = expanded == false && recent.isEmpty == false && total > recent.count
         ThemedList {
-            if sections.isEmpty == false, sections.allSatisfy({ $0.answers == false }) {
-                Section {
-                    Label(Copy.phoneNewSessionNoServer(), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention))
-                }
-            }
             if searching == false, let host = picker.scratchHost(preferring: recentProjects(sections).first?.host) {
                 Section { scratchRow(host) }
             }

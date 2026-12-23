@@ -319,7 +319,7 @@ import XCTest
         app = XCUIApplication()
         app.launchArguments = ["--fixture", "--fixture-session", "Run the integration tests", "--fixture-chat-down"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Couldn't read this session"].waitForExistence(timeout: 30), "what happened is shown")
+        XCTAssertTrue(app.staticTexts["Not on this iPhone yet"].waitForExistence(timeout: 30), "what happened is shown")
     }
 
     func testEveryChoiceOfAnApprovalIsReachableAtTheLargestTextWithTheBoxInView() {

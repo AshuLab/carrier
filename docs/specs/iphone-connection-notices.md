@@ -1,6 +1,6 @@
 # iPhone connection notices and empty states
 
-Status: spec
+Status: implemented
 
 ## Problem
 
@@ -53,8 +53,7 @@ The Mac app does not change.
 4. Actions off while a server does not answer, and the toast - done when the actions above are off, a swipe that cannot be done says so in a toast and no connection failure opens an alert - seam: `ConversationModel` and `SessionsList` in `CarrierCoreTests`.
 5. Words and docs - done when the new words are in `design/copy` in English and Spanish, `docs/ios/` says how it behaves and the CHANGELOG has its line - seam: `pnpm design:check`.
 
-Story 3 builds on the offline session list, so it starts once that is on main.
-Stories 1 and 2 do not wait for it.
+Story 3 was built over the rows kept in memory; the offline session list, built apart, only changes what is kept at launch.
 
 ## Out of scope
 

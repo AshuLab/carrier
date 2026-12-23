@@ -44,7 +44,8 @@ struct SessionsScreen: View {
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
-    private func openServers(_ id: String? = nil) { shell.openServers(id) }
+    /// Nothing is kept and no server answers: the empty state takes the screen and no capsule repeats it.
+    private var cold: Bool { list.place == .noServerAnswers && list.rows.isEmpty && AllSessions.shared.newDrafts.isEmpty }
 
     var body: some View {
         NavigationStack(path: $path) { screen }
@@ -57,6 +58,8 @@ struct SessionsScreen: View {
         TickingTimeline(every: 60) { context in
             content(now: context.date)
         }
+        .connectionCapsule(servers, hidden: cold)
+        .offlineToast(list.missed)
         .screenTitle(Copy.phoneSessionsTitle())
         .safeAreaInset(edge: .top, spacing: 0) { subtitle }
         .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
@@ -74,6 +77,8 @@ struct SessionsScreen: View {
                 case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
                 }
             }
+            .connectionCapsule(servers)
+            .offlineToast(list.missed)
             .toolbarVisibility(.hidden, for: .tabBar)
         }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
@@ -150,11 +155,11 @@ struct SessionsScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// No server answers: the question to ask first (is Tailscale on?) and the two things to do, with what each last said below.
+    /// No server answers and nothing is kept: the question to ask first (is Tailscale on?) and the two things to do.
     private var noServerAnswers: some View {
         EmptyStateView(
             icon: .cloudOff, title: Copy.phoneNoServerAnswersTitle(count: list.hosts.count), line: Copy.phoneNoServerAnswersLine(),
-            action: (Copy.phoneTryAgain(), { reconnectAll() }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }), actionIcon: .refresh, actionStyle: .glass, size: .compact, tint: Color(Tokens.Status.attention)
+            action: (Copy.phoneTryAgain(), { reconnectAll() }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }), actionIcon: .refresh, actionStyle: .glass
         )
         .frame(maxWidth: .infinity)
     }
@@ -167,18 +172,12 @@ struct SessionsScreen: View {
     // MARK: - The groups
 
     @ViewBuilder private func browse(now: Date) -> some View {
-        if list.place == .noServerAnswers {
+        if cold {
             Section { noServerAnswers }.listRowBackground(Color.clear)
         }
         if list.place == .noSessions {
             Section { empty(.noSessions, searched: list.filter.count > 0) }
                 .listRowBackground(Color.clear)
-        }
-        // a server that does not answer or wants a token or an update says so at the top, where no header of its own says it (the card does when none answers)
-        if list.place != .noServerAnswers {
-            ForEach(list.hosts.filter { $0.notAnswering && $0.hidden == false }) { host in
-                Section { HostProblemRow(host: host, now: now) { shell.openServers(host.id) } }
-            }
         }
         let newDrafts = AllSessions.shared.newDrafts
         if newDrafts.isEmpty == false {

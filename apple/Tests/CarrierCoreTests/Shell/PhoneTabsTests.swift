@@ -8,7 +8,8 @@ import Testing
 @Test func theServersIconCarriesTheDotWhenAnyServerNeedsThePerson() {
     #expect(serversNeedAttention([]) == false)
     #expect(serversNeedAttention([.connected(version: "1"), .checking]) == false)
-    for problem in [ServerStanding.notAnswering(since: nil), .needsToken, .needsUpdate(.appOlder), .sessionsDown] {
+    #expect(serversNeedAttention([.notAnswering(since: nil), .sessionsDown]) == false)
+    for problem in [ServerStanding.needsToken, .blocked, .needsUpdate(.appOlder)] {
         #expect(serversNeedAttention([.connected(version: nil), problem]))
     }
 }

@@ -33,6 +33,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `PastedTextCard` | A long pasted text of a sent message ([page](../../../docs/components/pasted-text-card.md)) | A block of code (`CodeBlockView`) |
 | `DockNotice` | How a session stands or what failed, in the Message box dock ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
 | `composerSurface` | The box that holds what a message is made of ([page](../../../docs/components/composer-surface.md)) | A card of the feed or of the dock |
+| `StatusCapsule` | How a whole screen stands while it keeps what it shows: being read, offline, something that needs the person; one a screen | What failed in a session (`DockNotice`), a word that goes away (`Toast`), a tag (`Badge`) |
 | `PhoneMessageBox` | The iPhone's message box, of New session and of the chat ([page](../../../docs/components/phone-message-box.md)) | The Mac's message box (`MessageBox`) |
 | `ComposerChip` | What the message runs with, in the message box ([page](../../../docs/components/composer-chip.md)) | The model of a role in Settings (`ModelPickerButton`), a tag (`Badge`) |
 | `Quote` | What a message replies to, in the box and over the sent words ([page](../../../docs/components/quote.md)) | A quote inside the Markdown of an answer |

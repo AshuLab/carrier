@@ -45,6 +45,14 @@ public enum ServerStanding: Equatable, Sendable {
         }
     }
 
+    /// Only the person can get it going again: a token to give, a block to lift, a version to update. Anything else may come back by itself.
+    public var needsPerson: Bool {
+        switch self {
+        case .needsToken, .blocked, .needsUpdate: true
+        case .checking, .connected, .notAnswering, .sessionsDown: false
+        }
+    }
+
     /// The state in words: "Connected", "Not answering · 2 min ago", "Needs a token".
     public func words(now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {

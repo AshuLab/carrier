@@ -39,6 +39,7 @@ struct SubagentScreen: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .connectionCapsule(servers, only: model.key.host)
         .onAppear { model.show(subagent: route.call) }
         // a screen over this one (a page of what it launched) leaves it open; going back to the page that listed it gives the conversation back
         .onDisappear { if model.openCall == route.call { model.show(subagent: nil) } }

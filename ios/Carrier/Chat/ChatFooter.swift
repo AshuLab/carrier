@@ -24,7 +24,7 @@ struct ChatFooter: View {
             } else if model.loaded {
                 if model.takesMessages {
                     WaitingRuns(parent: model.key, connection: connection)
-                    if model.archived { archivedNotice } else { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
+                    if model.archived { archivedNotice } else { ChatComposer(model: model, offers: offers, offline: connection?.downSince != nil, choosingAgent: $choosingAgent, autofocus: autofocus) }
                 } else {
                     RunReadOnlyNote(back: backToList)
                 }
@@ -47,17 +47,18 @@ struct ChatFooter: View {
 private struct ChatComposer: View {
     @Bindable var model: ConversationModel
     let offers: HostOffers?
+    let offline: Bool
     @Binding var choosingAgent: Bool
     let autofocus: Bool
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
 
     var body: some View {
         PhoneMessageBox(
-            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft, turn: model.sendTurn(whileWorking: whileWorking), autofocus: autofocus,
+            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft && offline == false, turn: model.sendTurn(whileWorking: whileWorking), offline: offline, autofocus: autofocus,
             tray: model.files.isEmpty ? nil : AttachmentTray(files: model.files, remove: { discard($0) }, retry: { model.uploads.retry($0) }),
             send: { Task { await model.submitDraft(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } },
             plus: { AttachButton(attach: { data in Task { await model.uploads.attachPhoto(data) } }, attachFile: { model.uploads.attach([$0]) }, attachChosen: { await model.uploads.attachChosen($0) }) },
-            agent: { twoRows in AgentChip(model: model, offers: offers, twoRows: twoRows) { choosingAgent = true } }
+            agent: { twoRows in AgentChip(model: model, offers: offers, twoRows: twoRows) { choosingAgent = true }.disabled(offline) }
         )
         .smoothly(value: model.files.map(\.id))
         .onKeyPress(.upArrow) { model.takeBackQueued() ? .handled : .ignored }

@@ -139,7 +139,8 @@ extension ConversationModel {
         }
     }
 
-    func clearRefusal() {
+    /// The refusal was told some other way: the banner goes.
+    public func clearRefusal() {
         refusal = nil
         refusedText = nil
     }

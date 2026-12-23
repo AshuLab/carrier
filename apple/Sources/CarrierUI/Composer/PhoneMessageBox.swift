@@ -7,6 +7,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     private let canSend: Bool
     private let turn: SendTurn
     private let sending: Bool
+    private let offline: Bool
     private let autofocus: Bool
     private let tray: Tray?
     private let grows: Bool
@@ -25,10 +26,10 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @State private var oneRowWidth: CGFloat = 0
 
     public init(
-        text: Binding<String>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), autofocus: Bool = false, tray: Tray?,
+        text: Binding<String>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), offline: Bool = false, autofocus: Bool = false, tray: Tray?,
         send: @escaping () -> Void, stop: @escaping () -> Void, @ViewBuilder plus: () -> Leading, @ViewBuilder agent: @escaping (_ twoRows: Bool) -> Agent
     ) {
-        (_text, self.placeholder, self.canSend, self.turn, sending, self.autofocus) = (text, placeholder, canSend, turn, false, autofocus)
+        (_text, self.placeholder, self.canSend, self.turn, sending, self.offline, self.autofocus) = (text, placeholder, canSend, turn, false, offline, autofocus)
         (self.tray, grows, self.send, self.stop, leading, self.agent) = (tray, true, send, stop, plus(), agent)
     }
 
@@ -36,7 +37,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
         text: Binding<String>, placeholder: String, canSend: Bool, sending: Bool = false, autofocus: Bool = false,
         send: @escaping () -> Void, @ViewBuilder chips: () -> Leading
     ) where Tray == EmptyView, Agent == EmptyView {
-        (_text, self.placeholder, self.canSend, turn, self.sending, self.autofocus) = (text, placeholder, canSend, SendTurn(), sending, autofocus)
+        (_text, self.placeholder, self.canSend, turn, self.sending, offline, self.autofocus) = (text, placeholder, canSend, SendTurn(), sending, false, autofocus)
         (tray, grows, self.send, stop, leading, agent) = (nil, false, send, {}, chips(), { _ in EmptyView() })
     }
 
@@ -62,7 +63,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
                 HStack(spacing: Tokens.Space.s6) { leading }
                 field
                 ZStack { agent(twoRows) }
-                SendButton(turn: turn, written: tray != nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSend: canSend, sending: sending, send: send, stop: stop)
+                SendButton(turn: turn, written: tray != nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSend: canSend, sending: sending, send: send, stop: stop).disabled(offline).opacity(offline ? 0.4 : 1)
             }
         }
         .composerSurface(padding: surfaceInsets)

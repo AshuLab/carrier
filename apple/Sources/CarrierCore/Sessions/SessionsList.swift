@@ -43,16 +43,18 @@ public struct SessionQuestion: Identifiable {
     /// The servers the person hid from the list (`ServerRecord.hidden`, the Remote Hosts view's "Show in Sessions" switch), by server id; their sessions are left out.
     public var hidden: Set<String> { Set(hosts.filter(\.hidden).map(\.id)) }
     /// What the person has folded: kept on the device, by server id.
-    public private(set) var folded: Set<String>
+    public internal(set) var folded: Set<String>
 
     /// What the filter keeps, shared by the list and the search while the app runs and not kept between launches.
     public var filter = SessionFilter() { didSet { if filter != oldValue { refresh() } } }
     /// What the bar's search holds.
     public var query = "" { didSet { if query != oldValue { refresh() } } }
     /// The last searches, newest first (`RecentSearches`).
-    public private(set) var recent: [String] = []
+    public internal(set) var recent: [String] = []
     /// What went wrong, in words, to tell in an alert: a server refusing a mark or an action.
     public var refusal: String?
+    /// Counts what the person asked for that could not be done because its server does not answer: the screen says it in a toast, never in an alert.
+    public private(set) var missed = 0
     /// A question to answer before archiving a session that has processes or deleting one; the view draws it as an alert.
     public var asking: SessionQuestion?
     /// The draft just discarded, while it can still be undone (ADR 0110).
@@ -60,10 +62,10 @@ public struct SessionQuestion: Identifiable {
 
     @ObservationIgnored public let actions: SessionActions
     @ObservationIgnored private let titles: TitleRegeneration
-    @ObservationIgnored private let store: SidebarStore
-    @ObservationIgnored private let setHidden: @MainActor (String, Bool) -> Void
+    @ObservationIgnored let store: SidebarStore
+    @ObservationIgnored let setHidden: @MainActor (String, Bool) -> Void
     @ObservationIgnored private let clock: @MainActor () -> Date
-    @ObservationIgnored private let recents: RecentSearches
+    @ObservationIgnored let recents: RecentSearches
     /// Each server's list as it gave it, with the marks its sessions carry; a server is here once it answered a list.
     @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
     @ObservationIgnored private var workOrder = WorkingOrder()
@@ -144,56 +146,18 @@ public struct SessionQuestion: Identifiable {
         if filter != kept { filter = kept } else { refresh() }
     }
 
-    // MARK: - What the person keeps
-
-    /// The sort in force: the person's, or By state, which the phone starts with; By server needs more than one server.
-    public var sort: SessionSort {
-        guard let chosen = store.sessionSortChoice, chosen != .host || hosts.count > 1 else { return .status }
-        return chosen
-    }
-
-    /// The sorts the menu offers, By state first: By server only with more than one server.
-    public var sorts: [SessionSort] { [.status, .workspace, .age] + offeredSessionSorts(hostCount: hosts.count).filter { $0 == .host } }
-
-    public func setSort(_ sort: SessionSort) {
-        store.sessionSort = sort
-        refresh()
-    }
-
-    public func fold(_ host: String) {
-        if folded.contains(host) { folded.remove(host) } else { folded.insert(host) }
-        store.foldedHosts = folded
-        refresh()
-    }
-
-    /// Hides a server from the list: the registry keeps it, so the Remote Hosts view says the same.
-    public func hide(_ host: String) { setHidden(host, true) }
-
-    public func show(host: String) { setHidden(host, false) }
-
-    // MARK: - The last searches
-
-    /// Keeps what was searched, when the person sends it or opens a result.
-    public func keepSearch() {
-        recents.add(query)
-        recent = recents.items
-    }
-
-    public func clearRecent() {
-        recents.clear()
-        recent = []
-    }
-
     // MARK: - What the person does to a session
 
     /// Pin or unpin.
     public func pin(_ key: SessionKey, _ pinned: Bool) {
+        guard reaches(key) else { return }
         guard let row = held(key) else { return }
         mark(.pinned(pinned), of: row) { await $0.pin(key, pinned) }
     }
 
     /// Snooze until a time, or bring the session back with nil. A time that is not in the future cannot hold (`activeSnoozes` would drop it at once), so it is refused.
     public func snooze(_ key: SessionKey, until date: Date?) {
+        guard reaches(key) else { return }
         guard let row = held(key) else { return }
         if let date {
             if date <= clock() { return }
@@ -204,6 +168,7 @@ public struct SessionQuestion: Identifiable {
 
     /// Mark as unread or as read: unread is the epoch, which the server keeps for every client.
     public func setUnread(_ key: SessionKey, _ unread: Bool) {
+        guard reaches(key) else { return }
         guard let row = held(key) else { return }
         let at = unread ? Date(timeIntervalSince1970: 0) : row.updatedAt
         seen.marked(key, at: at)
@@ -212,28 +177,31 @@ public struct SessionQuestion: Identifiable {
 
     /// Archive; one with background processes asks first what the archive stops. What the host refuses (a session that works) is told.
     public func archive(_ row: SessionRow) {
+        guard reaches(row.key) else { return }
         if let why = archiveBlock(row) { return refusal = why }
         guard let question = archiveStopsQuestion(row) else { return archiveNow(row) }
         asking = SessionQuestion(question: question, destructive: false) { [weak self] in self?.archiveNow(row) }
     }
 
     private func archiveNow(_ row: SessionRow) {
-        Task { if let refusal = await actions.archive(row.key) { self.refusal = refusal } }
+        Task { if let refusal = await actions.archive(row.key) { tell(refusal) } }
     }
 
     /// Ends the turn that is in progress.
     public func stop(_ key: SessionKey) {
-        Task { if let refusal = await actions.stop(key) { self.refusal = refusal } }
+        guard reaches(key) else { return }
+        Task { if let refusal = await actions.stop(key) { tell(refusal) } }
     }
 
     /// Closes the session's agent: the row reads asleep at once, and a refusal puts it back awake with the words. A message wakes it.
     public func sleep(_ key: SessionKey) {
+        guard reaches(key) else { return }
         guard held(key) != nil else { return }
         setAsleep(true, on: key)
         Task { [actions] in
             guard let refusal = await actions.sleep(key) else { return }
             setAsleep(false, on: key)
-            self.refusal = refusal
+            tell(refusal)
         }
     }
 
@@ -245,28 +213,32 @@ public struct SessionQuestion: Identifiable {
 
     /// Has the host write the title again; `TitleRegeneration` keeps the old one shown while it is written, for the bar to say it works. What the host refuses is told.
     public func regenerateTitle(_ key: SessionKey) {
+        guard reaches(key) else { return }
         guard let row = held(key) else { return }
         Task { [actions, titles] in
-            if let refusal = await titles.regenerate(key, showing: row.title, write: { await actions.regeneratedTitle(key) }) { self.refusal = refusal }
+            if let refusal = await titles.regenerate(key, showing: row.title, write: { await actions.regeneratedTitle(key) }) { self.tell(refusal) }
         }
     }
 
     public func restore(_ row: SessionRow) {
-        Task { if let refusal = await actions.restore(row.key) { self.refusal = refusal } }
+        guard reaches(row.key) else { return }
+        Task { if let refusal = await actions.restore(row.key) { tell(refusal) } }
     }
 
     public func rename(_ key: SessionKey, to title: String) {
+        guard reaches(key) else { return }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.isEmpty == false else { return }
-        Task { if let refusal = await actions.rename(key, title) { self.refusal = refusal } }
+        Task { if let refusal = await actions.rename(key, title) { tell(refusal) } }
     }
 
     /// Delete after asking what it discards, unless the person switched the question off and it stops nothing.
     public func delete(_ row: SessionRow) {
+        guard reaches(row.key) else { return }
         if let why = deleteBlock(row) { return refusal = why }
         Task { [weak self, actions] in
             switch await actions.confirmDelete(row) {
-            case .refused(let refusal): self?.refusal = refusal
+            case .refused(let refusal): self?.tell(refusal)
             case .ask(let question): self?.asking = SessionQuestion(question: question, destructive: true) { [weak self] in self?.deleteNow(row) }
             case .proceed: self?.deleteNow(row)
             }
@@ -286,6 +258,17 @@ public struct SessionQuestion: Identifiable {
     /// The row of a session, of a hidden server too.
     public func row(for key: SessionKey) -> SessionRow? { allRows.first { $0.key == key } }
 
+    private func tell(_ words: String) {
+        if words == Refusal.hostNotAnswering.shown() || words == Refusal.hostTookTooLong.shown() { missed += 1 } else { refusal = words }
+    }
+
+    /// Whether the server of `key` can be asked now; if not, the toast says so and nothing is tried.
+    private func reaches(_ key: SessionKey) -> Bool {
+        guard hosts.first(where: { $0.id == key.host })?.notAnswering == true else { return true }
+        missed += 1
+        return false
+    }
+
     private func held(_ key: SessionKey) -> SessionRow? { hostRows[key.host]?.first { $0.key == key } }
 
     /// A mark shows on the row at once and goes to the session's server; the server's change notice then brings the same. What the server refuses (a server older than the app does not know the
@@ -300,7 +283,7 @@ public struct SessionQuestion: Identifiable {
         Task { [actions] in
             guard let refusal = await send(actions) else { return }
             show(before, on: row.key)
-            self.refusal = refusal
+            tell(refusal)
         }
     }
 
@@ -345,7 +328,7 @@ public struct SessionQuestion: Identifiable {
 
     /// Sets the lists again: when a server's list changes, when a mark is made and when the person filters, searches or sorts. A snooze that stopped holding (its time passed, its session began to work or was
     /// archived) leaves its row now, and a `seen` a server is owed is asked.
-    private func refresh() {
+    func refresh() {
         // a server that left takes its rows with it
         let present = Set(hosts.map(\.id))
         if hostRows.keys.contains(where: { present.contains($0) == false }) { hostRows = hostRows.filter { present.contains($0.key) } }

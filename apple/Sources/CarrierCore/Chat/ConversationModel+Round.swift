@@ -75,6 +75,7 @@ extension ConversationModel {
             progress = reply.progress
             assign(\.answered, true)
             assign(\.failure, nil)
+            assign(\.unreachable, false)
             failures = 0
             assign(\.options, reply.options)
             assign(\.commands, reply.commands)
@@ -105,6 +106,7 @@ extension ConversationModel {
             let message = Self.words(error)
             if failure != message { log("session \(sessionId): \(message)") }
             assign(\.failure, message)
+            assign(\.unreachable, isConnectionFailure(error))
             failures += 1
         }
         // what the round does on the main thread with the events: the steps, and what the feed pass made (`remake` waits for it off the main thread and `apply` is its own interval)

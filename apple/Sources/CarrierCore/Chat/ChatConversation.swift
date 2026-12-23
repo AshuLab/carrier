@@ -50,6 +50,8 @@ import Observation
     @ObservationIgnored var holds = ActionHolds()
     /// Why the last poll failed, nil when it worked; the polling goes on, as the host may come back.
     public internal(set) var failure: String?
+    /// The last poll failed because the server cannot be talked to (`isConnectionFailure`).
+    public internal(set) var unreachable = false
     /// The `after` of the next request.
     public internal(set) var cursor = 0
     /// When each message, cut and notice happened (ms since the epoch), by the id of its row; the message in progress has none yet.

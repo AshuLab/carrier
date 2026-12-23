@@ -33,10 +33,12 @@ private final class MarkHost: SessionsHost, @unchecked Sendable {
     private let lock = NSLock()
     private var calls: [String] = []
     var refuses = false
+    var down = false
     var told: [String] { lock.withLock { calls } }
     private func record(_ call: String) throws {
         lock.withLock { calls.append(call) }
-        if refuses { throw ControlError.closed }
+        if down { throw ControlError.closed }
+        if refuses { throw ControlError.remote(Refusal(code: "session.busy", text: "The session is busy")) }
     }
 
     func pin(_ id: String, _ pinned: Bool) async throws { try record("\(pinned ? "pin" : "unpin") \(id)") }
@@ -245,6 +247,22 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     #expect(rig.list.sidebar.pinned == nil)
 }
 
+@MainActor @Test func aMarkOnAServerThatDoesNotAnswerIsTakenBackAndCountedForTheToastWithNoAlert() async {
+    let rig = Rig()
+    defer { rig.clean() }
+    rig.servers[studioId]?.down = true
+    rig.answer([studio, box], [studioId: [row("s1", host: studioId)], boxId: []])
+    rig.list.pin(SessionKey(host: studioId, id: "s1"), true)
+    #expect(await settle { rig.list.missed == 1 })
+    #expect(rig.list.refusal == nil && rig.list.rows.first?.pinned == false)
+    // one already known not to answer is not even asked
+    var gone = studio
+    gone.status = .notAnswering
+    rig.answer([gone, box], [studioId: [row("s1", host: studioId)], boxId: []])
+    rig.list.pin(SessionKey(host: studioId, id: "s1"), true)
+    #expect(rig.list.missed == 2 && rig.list.sidebar.pinned == nil)
+}
+
 @MainActor @Test func aMarkTheServerRefusesIsTakenBackAndToldInWords() async {
     let rig = Rig()
     defer { rig.clean() }
@@ -331,14 +349,14 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
     let rig = Rig()
     defer { rig.clean() }
     let read = row("s1", host: studioId, minutesAgo: 1, seenAgo: 5)
-    rig.servers[studioId]?.refuses = true // the connection drops
+    rig.servers[studioId]?.down = true // the connection drops
     rig.answer([studio, box], [studioId: [read], boxId: []])
     let key = SessionKey(host: studioId, id: "s1")
     rig.list.open(key)
     #expect(await settle { rig.servers[studioId]?.told.count == 1 })
     rig.list.leave(key)
     try? await Task.sleep(for: .milliseconds(50))
-    rig.servers[studioId]?.refuses = false
+    rig.servers[studioId]?.down = false
     let before = rig.servers[studioId]?.told.count ?? 0
     // the refusal is noted once its request comes back, which a slow machine may not have done yet: the list is read until it is asked again
     #expect(await settle {

@@ -6,18 +6,20 @@ struct ChatDock: View {
     let model: ConversationModel
     let list: SessionsList
     let offers: HostOffers?
+    /// The server does not answer: what needs it is off.
+    let offline: Bool
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
             if model.loaded, model.deleted(in: list) == false {
                 if model.takesMessages, let queued = model.queued {
                     docked(QueuedMessageBar(
-                        text: messagePreview(queued), edit: { model.editQueued() },
+                        text: messagePreview(queued), offline: offline, edit: { model.editQueued() },
                         sendNow: { Task { await model.sendQueuedNow() } }, remove: { model.cancelQueued() }
                     ))
                 }
                 notices
-                if pendingApprovals(model.rows).isEmpty == false { docked(ChatApproval(model: model)) }
+                if pendingApprovals(model.rows).isEmpty == false { docked(ChatApproval(model: model, offline: offline)) }
             }
         }
         .frame(maxWidth: .infinity)
@@ -39,10 +41,10 @@ struct ChatDock: View {
                     docked(DockNotice(icon: .sleep, title: closedSessionNotice().title, line: model.wakeOptions.isEmpty ? closedSessionNotice().detail : closedSessionNotice().chosen))
                 }
             }
-            if let failure = model.failure { docked(DockNotice(.warning, title: Copy.chatProblemReadFailed(), line: failure)) }
+            if let failure = model.failure, model.unreachable == false { docked(DockNotice(.warning, title: Copy.chatProblemReadFailed(), line: failure)) }
             if let refusal = model.optionRefusal { docked(DockNotice(.warning, title: Copy.chatProblemFailed(), line: refusal)) }
         }
-        if let refusal = model.refusal {
+        if let refusal = model.refusal, refusal.isConnection == false {
             docked(DockNotice(
                 refusal: refusalBanner(agent: offers?.shortName(of: model.agent) ?? model.agent, reason: refusal),
                 retry: model.refusedText == nil ? nil : { Task { await model.retry() } }))

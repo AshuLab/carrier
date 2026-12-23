@@ -4,6 +4,8 @@ import SwiftUI
 
 struct ConversationDock: View {
     @Bindable var model: ConversationModel
+    @Binding var attachNotice: String?
+    var dictation = DictationController.shared
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -29,6 +31,8 @@ struct ConversationDock: View {
         .animation(.smooth(duration: 0.25), value: model.folderGone)
         .animation(.smooth(duration: 0.25), value: model.optionRefusal)
         .animation(.smooth(duration: 0.25), value: model.refusal?.shown())
+        .animation(.smooth(duration: 0.25), value: attachNotice)
+        .animation(.smooth(duration: 0.25), value: dictation.session.failure(for: model.dictationOwner)?.cause)
         .padding(.horizontal, Tokens.Space.s40)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }
@@ -62,5 +66,10 @@ struct ConversationDock: View {
                     .transition(appears)
             }
         }
+        if model.takesMessages { BoxNotices(dictation: dictation, owner: model.dictationOwner, attachNotice: $attachNotice) }
     }
+}
+
+extension ConversationModel {
+    var dictationOwner: String { "session:\(key.stored)" }
 }

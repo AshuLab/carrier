@@ -20,7 +20,7 @@ final class MessageBoxEscapeKeyTests: XCTestCase {
         let view = MessageBox(
             text: .constant(""), attachments: .constant([]), placeholder: "", canSend: false, turn: SendTurn(running: busy), focus: .constant(false),
             queued: queued, approval: approval, takeBackQueued: { done.append("queued") }, minimizeApproval: { done.append("card") }, stopTurn: { done.append("turn") },
-            uploads: idleUploads, host: ServerChoice.thisMacID, send: {}, stop: {}
+            uploads: idleUploads, host: ServerChoice.thisMacID, attachNotice: .constant(nil), send: {}, stop: {}
         ) { Text("Claude Code") }
         let host = NSHostingView(rootView: view.frame(width: 600))
         host.frame = NSRect(x: 0, y: 0, width: 600, height: 300)

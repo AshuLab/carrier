@@ -62,6 +62,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 - Only what sits over the message box is glass, and the container says so (`.environment(\.alertSurface, .glass)`), never each alert.
 - Its modifiers go before any other modifier.
 - In an open session the state and the refusals are `DockNotice` in the dock; a problem in New session is `ProblemNotice`, its refused send `FailureBannerView`.
+- A failed dictation and a refused folder are `DockNotice` over the message box, in New session too.
 
 ## Badge
 

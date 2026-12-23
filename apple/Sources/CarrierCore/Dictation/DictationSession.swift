@@ -160,6 +160,8 @@ public typealias DictationCleanup = @Sendable (String) async throws -> String
     /// Why the last dictation of `owner` could not start or go on, until it starts another.
     public func failure(for owner: String) -> DictationFailure? { failure?.owner == owner ? failure?.cause : nil }
 
+    public func dismissFailure(for owner: String) { if failure?.owner == owner { failure = nil } }
+
     /// A dictation that could not start for `owner`'s box, told and logged like any other failure.
     public func refuse(_ cause: DictationFailure, for owner: String) {
         failure = (owner, cause)

@@ -19,6 +19,11 @@ struct NewSessionView: View {
     @State private var boxFocused = false
     /// The times the global shortcut asked the box to dictate.
     @State private var dictations = 0
+    @State private var attachNotice: String?
+    @State private var floating = CGRect.zero
+    @State private var titleFrame = CGRect.zero
+    @State private var subtitleFrame = CGRect.zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Tokens.Space.s14) {
@@ -26,7 +31,9 @@ struct NewSessionView: View {
             // the title carries the page alone: large, and centred however many lines it takes
             VStack(spacing: Tokens.Space.s6) {
                 Text(Copy.newSessionTitle()).scaledFont(28, weight: .semibold)
+                    .hiddenUnder(floating, frame: $titleFrame, animated: reduceMotion == false)
                 Text(Copy.newSessionSubtitle()).font(.title3).foregroundStyle(.secondary)
+                    .hiddenUnder(floating, frame: $subtitleFrame, animated: reduceMotion == false)
             }
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
             .padding(.bottom, Tokens.Space.s14)
@@ -225,7 +232,7 @@ struct NewSessionView: View {
         MessageBox(
             text: $model.text, attachments: $model.files, placeholder: model.hasWorkspace == false ? Copy.newSessionPlaceholderNone() : model.quote == nil ? Copy.newSessionPlaceholderWrite() : Copy.chatReplyPlaceholder(),
             dimmed: model.hasWorkspace == false, canSend: model.canSend, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
-            focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, quote: $model.quote, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, send: send
+            focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, quote: $model.quote, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, attachNotice: $attachNotice, floating: { floating = $0 }, send: send
         ) {
             ComposerMenuButton(
                 host: model.hostId,
@@ -252,6 +259,15 @@ struct NewSessionView: View {
                 opened(SessionKey(host: host, id: id))
             }
         }
+    }
+}
+
+private extension View {
+    func hiddenUnder(_ floating: CGRect, frame: Binding<CGRect>, animated: Bool) -> some View {
+        let hidden = isHalfCovered(frame.wrappedValue, by: floating)
+        return onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PromptPane.space)) } action: { frame.wrappedValue = $0 }
+            .opacity(hidden ? 0 : 1)
+            .animation(animated ? .easeOut(duration: 0.15) : nil, value: hidden)
     }
 }
 

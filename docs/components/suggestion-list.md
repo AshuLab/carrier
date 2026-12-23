@@ -4,6 +4,7 @@
 
 What `/` or `@` leads to, floating over the message box of an open session and of New session.
 It never changes the height of the box.
+In New session, the title or the subtitle that the list, or a notice floating there, covers in part is not drawn until it is gone (`isHalfCovered`).
 
 ## Parts
 

@@ -53,6 +53,18 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
         #expect(items([user, .agent(id: "a1", text: "hello", inProgress: false)], busy: true, waiting: true).contains { $0.comesAndGoes } == false)
     }
 
+    @Test("a step of a run that was already live is new output, an approval alone and a hidden thought are not")
+    func tailOfALiveRun() {
+        let one = Thought(id: "x", text: "hm", at: 1, before: 0), two = Thought(id: "y", text: "so", at: 2, before: 0)
+        func tail(_ thoughts: [Thought], waiting: Bool = false, reasoning: Bool = true) -> FeedTail {
+            let rows: [FeedRow] = [.user(id: "u1", text: "hi"), .tools(id: "t1", ToolGroup(calls: [], thoughts: thoughts))]
+            return FeedTail(items: items(rows, busy: true, waiting: waiting), rows: rows, showsReasoning: reasoning)
+        }
+        #expect(tail([one, two]) != tail([one]))
+        #expect(tail([one], waiting: true) == tail([one]))
+        #expect(tail([one, two], reasoning: false) == tail([one], reasoning: false))
+    }
+
     @Test("the run the agent works in carries what it draws itself from, and no other row does")
     func liveRun() {
         let first = ToolGroup(calls: [], thoughts: [Thought(id: "x", text: "hm", at: 1, before: 0)])

@@ -74,8 +74,9 @@ On an epic that had a triage run, the review prompt says to read the triage comm
 
 ### The app
 
-The Mac and the iPhone show Triaging and Refining where they show the stage, and the `triage_human` stop with what to do: answer the comment on the issue, then resume.
-On the wire the stage is `ship` with `preparing: 'triage' | 'refine'`, so an app that does not know the field shows an epic being built.
+The apps are not changed: they show an issue in triage or refine as an epic being built, because the snapshot reports the stage as `ship`.
+The snapshot also says `preparing: 'triage' | 'refine'`, which today's apps ignore, for the Fleet experience that comes later.
+Two things a person sees do change, and both are words: the name of the ready label, and the reason of a `triage_human` stop, which says to answer the comment on the issue and put the label back.
 
 ### Checks
 
@@ -96,8 +97,7 @@ This repo's own setup is a separate pull request, which owns `docs/agents/` and 
 3. As a person, an issue that needs shaping is refined with no help from me - done when a `needs-shaping` route runs refine and `ready` after it goes to ship, and without `ready` it stops - seam: `createEngine` with the fakes
 4. As a person, I answer a stop and Fleet goes on from there - done when the trigger label or a resume starts a stop in triage at triage and one in refine at refine, `ready` alone leaves a `triage_human` stopped, and a resume from another stage is refused with its own code - seam: `createEngine` and the control socket's `resume`
 5. As the owner of a public repo, a stranger's comment does not decide what the agents may do - done when the prompts of triage, refine, ship and review say whose comments count, and a review of a triaged epic says to check the pull request against the triage comment - seam: `buildPrompt` snapshots
-6. As a person looking at the app, I see that an issue is being triaged or refined, and what a triage stop wants from me - done when both apps show the two stages and the stop in English and Spanish, and a snapshot without the field decodes as before - seam: the `CarrierCore` models over the snapshot fixture
-7. As a person setting Fleet up, I find out that a repo lacks the triage labels or that Solve is too old before spending a run - done when the doctor names the missing labels and an absent triage or refine skill stops with `skill_missing` and no execution - seam: `runDoctor` with its fakes, and `createEngine` with a fake skill list
+6. As a person setting Fleet up, I find out that a repo lacks the triage labels or that Solve is too old before spending a run - done when the doctor names the missing labels and an absent triage or refine skill stops with `skill_missing` and no execution - seam: `runDoctor` with its fakes, and `createEngine` with a fake skill list
 
 ## Decisions
 
@@ -123,6 +123,7 @@ This repo's own setup is a separate pull request, which owns `docs/agents/` and 
 
 - Choosing the triage and refine skills from Settings: `engine.json` names them.
 - A model of their own for triage and refine: both run on the author's; a setting for it can come later, once there is a cost to compare.
+- Any change to the views of the Mac or the iPhone: Triaging and Refining as stages, the empty list of slices meanwhile, and what a resume offers. They belong to the new Fleet experience, an epic of its own.
 - Triaging issues nobody labelled.
 - Editing the envelope from Carrier: it is Solve's.
 - Changes to Solve, keeping the reporter's original text when the spec replaces the body of the issue among them.

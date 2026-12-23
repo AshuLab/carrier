@@ -15,6 +15,11 @@
     "logLevel": "info",
     "skills": {
       "triage": "triage",
+      "refine": {
+        "sharpen": "sharpen",
+        "spec": "to-spec",
+        "tickets": "to-tickets"
+      },
       "ship": "ship",
       "review": {
         "review": "code-review",

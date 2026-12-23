@@ -1,3 +1,4 @@
+import { isPreparation } from '../orchestration/github.ts';
 import type { AgentTask } from '../execution/agent-runner.ts';
 import { slotOf } from '../storage/executions.ts';
 import { personaLines } from './persona.ts';
@@ -8,8 +9,8 @@ export function intro(task: AgentTask, forgeAgent?: string): string[] {
   const slot = slotOf(task);
   const role = slot === null ? 'author' : slot === 'lead' ? 'lead reviewer' : slot === 'reviewer' ? 'reviewer' : `reviewer ${task.reviewerName ?? slot}`; // an extra reviewer is called by its name
   const lines = [
-    stage === 'triage'
-      ? `You triage issue #${epic} in ${repo}, before anyone builds it. Execution ${executionId}, stage ${stage}.`
+    isPreparation(stage)
+      ? `You ${stage} issue #${epic} in ${repo}, before anyone builds it. Execution ${executionId}, stage ${stage}.`
       : `You are the ${role} of the final integration PR of epic #${epic} in ${repo}. Execution ${executionId}, stage ${stage}.`,
     ...personaLines(task),
     'Nobody answers questions during this run: decide, and use needs_human when you cannot.',
@@ -19,7 +20,7 @@ export function intro(task: AgentTask, forgeAgent?: string): string[] {
     lines.push(`Your GitHub token expires about an hour after this run starts. If a \`gh\` call fails with 401 (Bad credentials), run it again as \`agent-forge gh ${forgeAgent} <the same arguments>\` from inside the workspace. git renews its own credentials.`);
   }
   if (context.verifyStateFirst) {
-    lines.push(`A previous attempt of this stage was interrupted. Before acting, verify what is already done (${stage === 'triage' ? 'comments, labels, branches, sub-issues' : 'branch, commits, PR, comments, threads'}) and continue from there instead of repeating work.`);
+    lines.push(`A previous attempt of this stage was interrupted. Before acting, verify what is already done (${isPreparation(stage) ? 'comments, labels, branches, sub-issues' : 'branch, commits, PR, comments, threads'}) and continue from there instead of repeating work.`);
   }
   if (context.previousSummaries.length > 0) {
     lines.push('Summaries of the previous turns, oldest first:', ...context.previousSummaries.map((s, i) => `${i + 1}. ${s}`));

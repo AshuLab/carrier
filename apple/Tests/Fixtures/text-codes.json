@@ -215,11 +215,10 @@
       "limit": 2
     }
   },
-  "epic.stop.needsShaping": {
-    "params": {}
-  },
   "epic.stop.noRoute": {
-    "params": {}
+    "params": {
+      "stage": "example"
+    }
   },
   "epic.stop.pullRequestHeadMismatch": {
     "params": {

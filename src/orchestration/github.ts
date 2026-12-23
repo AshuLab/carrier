@@ -39,8 +39,10 @@ export class AuthError extends Error {
 }
 
 /** The stages an epic runs in; a label can name each one while the epic is `running`. */
-export const stageNames = ['triage', 'ship', 'review', 'fix', 'lead'] as const;
+export const stageNames = ['triage', 'refine', 'ship', 'review', 'fix', 'lead'] as const;
 export type StageName = (typeof stageNames)[number];
+/** The stages that take an issue labelled for triage to an epic, before ship: their route is read from the issue's labels (ADR 0113). */
+export const isPreparation = (stage: StageName | null | undefined) => stage === 'triage' || stage === 'refine';
 
 /**
  * The labels by role. `epic` marks an epic and `ready` queues it (Solve and people write both); `running`, `readyForTest` and `needsHuman`

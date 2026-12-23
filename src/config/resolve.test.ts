@@ -62,12 +62,13 @@ test('a repo that overrides only the effort gets it, with every other field inhe
 describe('resolveRepoConfig skills', () => {
   test('the epic\'s config carries the skills resolved for the repo: role over repo over global over Solve\'s', () => {
     const resolved = resolveFirst({
-      skills: { ship: 'g-ship', fix: 'g-fix' },
+      skills: { ship: 'g-ship', fix: 'g-fix', refine: { sharpen: 'g-sharpen' } },
       agents: { ...base.agents, reviewer: { ...base.agents.reviewer, skills: { review: { review: 'role-review' } } } },
-      repos: [{ name: 'AshuLab/carrier', skills: { fix: 'r-fix', review: { publish: null } }, agents: { author: { skills: { ship: 'role-ship' } } } }],
+      repos: [{ name: 'AshuLab/carrier', skills: { fix: 'r-fix', refine: { spec: 'r-spec' }, review: { publish: null } }, agents: { author: { skills: { ship: 'role-ship' } } } }],
     });
     expect(resolved.skills).toEqual({
       triage: { name: 'triage', named: false },
+      refine: { sharpen: { name: 'g-sharpen', named: true }, spec: { name: 'r-spec', named: true }, tickets: { name: 'to-tickets', named: false } },
       ship: { name: 'role-ship', named: true },
       review: { review: { name: 'role-review', named: true }, publish: null },
       fix: { name: 'r-fix', named: true },

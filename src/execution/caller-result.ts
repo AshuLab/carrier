@@ -48,10 +48,10 @@ export const CallerResult = z.discriminatedUnion('outcome', [
 ]);
 export type CallerResult = z.infer<typeof CallerResult>;
 
-/** What a triage leaves: it opens no pull request and verifies nothing, and its route is read from the issue's labels, not from here (ADR 0113). */
+/** What a triage or a refine leaves: it opens no pull request and verifies nothing, and its route is read from the issue's labels, not from here (ADR 0113). */
 export const TriageResult = z.discriminatedUnion('outcome', [
-  z.object({ ...Common, stage: z.literal('triage'), outcome: z.literal('completed') }),
-  z.object({ ...Common, stage: z.literal('triage'), outcome: z.literal('needs_human'), reason: z.string().min(1) }),
+  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('completed') }),
+  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('needs_human'), reason: z.string().min(1) }),
 ]);
 export type TriageResult = z.infer<typeof TriageResult>;
 

@@ -11,12 +11,12 @@ export function resultContract(task: AgentTask, pr: { number: number; headSha: s
   const common = { executionId, repo, epic, stage, summary: '<one or two sentences for the next agent of this epic: what you did and concluded>' };
 
   const written = `Before finishing, write exactly one JSON object to ${resultPath}. That path is also in the environment variable CARRIER_RESULT_PATH: write to "$CARRIER_RESULT_PATH" instead of retyping it, because a path with one segment missing is a result nobody reads. Repeat executionId, repo, epic and stage as given. Allowed outputs:`;
-  if (stage === 'triage') {
+  if (stage === 'triage' || stage === 'refine') {
     const triaged: TriageResult[] = [
       { ...common, stage, outcome: 'completed' },
-      { ...common, stage, outcome: 'needs_human', reason: '<why you could not triage the issue>' },
+      { ...common, stage, outcome: 'needs_human', reason: `<why you could not ${stage} the issue>` },
     ];
-    return [written, ...triaged.map(json), 'Any route is a completed triage, the one that leaves the decision to a person included.'];
+    return [written, ...triaged.map(json), ...(stage === 'triage' ? ['Any route is a completed triage, the one that leaves the decision to a person included.'] : [])];
   }
 
   const completed = (evidence: string): CallerResult => ({

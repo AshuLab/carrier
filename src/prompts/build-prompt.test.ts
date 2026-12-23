@@ -17,7 +17,7 @@ const task = (stage: AgentTask['stage'], context: Partial<AgentTask['context']> 
   workspace: '/w',
   resultPath: '/r/exec-1.json',
   timeoutMs: null,
-  context: { previousSummaries: [], ...(stage !== 'ship' && stage !== 'triage' && { pr }), ...context },
+  context: { previousSummaries: [], ...(stage !== 'ship' && stage !== 'triage' && stage !== 'refine' && { pr }), ...context },
 });
 
 test('fix prompt with observations', () => {
@@ -218,8 +218,22 @@ test('the triage prompt names the issue and the skill, and asks for no pull requ
   expect(buildPrompt({ ...task('triage', {}, 'codex'), skills: resolveSkills({ ...solveSkills, triage: 'my-triage' }) })).toContain('Invoke $my-triage for issue #3');
 });
 
-test('both examples of the triage prompt pass its contract', () => {
-  const examples = [...buildPrompt(task('triage')).matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => match[1]!);
+test.each(['triage', 'refine'] as const)('both examples of the %s prompt pass its contract', (stage) => {
+  const examples = [...buildPrompt(task(stage)).matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => match[1]!);
   expect(examples).toHaveLength(2);
-  for (const example of examples) expect(parseTriageResult(example, { executionId: 'exec-1', repo: 'AshuLab/carrier', epic: 3, stage: 'triage' })).toMatchObject({ ok: true });
+  for (const example of examples) expect(parseTriageResult(example, { executionId: 'exec-1', repo: 'AshuLab/carrier', epic: 3, stage })).toMatchObject({ ok: true });
+});
+
+test('the refine prompt invokes its three skills in order, in one run, and says the issue becomes the epic', () => {
+  expect(stageLines(task('refine'))).toMatchInlineSnapshot(`
+    [
+      "Triage routed issue #3 to be refined. Invoke /sharpen for issue #3, then /to-spec on the brief it leaves, then /to-tickets on that spec, in this order and in this same run.",
+      "If one of them stops for a person, stop there: do not invoke the next one, and use needs_human with its question.",
+      "Carrier goes on to build the epic only when the ready label is on issue #3, which the last skill puts: check that it is there before you finish, and never put it on work that is not ready.",
+      "Issue #3 itself becomes the epic: update it, never open another issue in its place. Write no code and open no pull request.",
+      "Do not end your turn while a subagent or a background task of yours is still running: wait for it in the foreground. The run ends with your turn, and anything still running is stopped with it.",
+    ]
+  `);
+  const own = resolveSkills({ ...solveSkills, refine: { sharpen: 'my-sharpen', spec: 'my-spec', tickets: 'my-tickets' } });
+  expect(buildPrompt({ ...task('refine', {}, 'codex'), skills: own })).toMatch(/\$my-sharpen .*\$my-spec .*\$my-tickets /);
 });

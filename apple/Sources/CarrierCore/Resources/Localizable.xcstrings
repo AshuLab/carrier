@@ -97480,36 +97480,19 @@
         }
       }
     },
-    "text.epic.stop.needsShaping": {
+    "text.epic.stop.noRoute %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "triage says the issue has to be refined first: prepare it with sharpen, to-spec and to-tickets"
+            "value": "%1$@ ended without leaving a route on the issue"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "triage dice que primero hay que refinar el issue: prepáralo con sharpen, to-spec y to-tickets"
-          }
-        }
-      }
-    },
-    "text.epic.stop.noRoute": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "triage ended without leaving a route on the issue"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "triage terminó sin dejar una ruta en el issue"
+            "value": "%1$@ terminó sin dejar una ruta en el issue"
           }
         }
       }

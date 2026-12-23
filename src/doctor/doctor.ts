@@ -330,7 +330,7 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
   // A skill the person named that is absent is a problem; a default that is absent, or any answer that cannot tell, is a warning.
   for (const repo of repos) {
     const invoked = [
-      { role: 'author', who: 'author', agent: repo.agents.author, skills: [...(repo.skills!.triage ? [repo.skills!.triage] : []), repo.skills!.ship, repo.skills!.fix] },
+      { role: 'author', who: 'author', agent: repo.agents.author, skills: [...(repo.skills!.triage ? [repo.skills!.triage] : []), ...Object.values(repo.skills!.refine ?? {}), repo.skills!.ship, repo.skills!.fix] },
       { role: 'reviewer', who: 'reviewer', agent: repo.agents.reviewer, skills: [repo.skills!.review.review, repo.skills!.review.publish] },
       // The checks carry the slot the engine names them by (each extra reviewer's key, and `lead`); the words of a failure name an extra reviewer by its name.
       ...(repo.agents.extraReviewers ?? []).map((agent) => ({ role: agent.key, who: agent.name, agent, skills: [agent.skills.review, agent.skills.publish] })),

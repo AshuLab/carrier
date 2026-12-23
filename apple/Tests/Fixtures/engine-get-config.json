@@ -5,7 +5,7 @@
   "reply": {
     "ok": true,
     "data": {
-      "rev": "75eef7a2651efcfb",
+      "rev": "5c58208104ddeae3",
       "exists": true,
       "config": {
         "pollIntervalMinutes": 5,
@@ -61,6 +61,11 @@
         },
         "skills": {
           "triage": "triage",
+          "refine": {
+            "sharpen": "sharpen",
+            "spec": "to-spec",
+            "tickets": "to-tickets"
+          },
           "ship": "ship",
           "review": {
             "review": "code-review",

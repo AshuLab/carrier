@@ -26,7 +26,7 @@ const reviewSkill = z.strictObject({ review: skillName.optional(), publish: skil
 const reviewSkills = { review: reviewSkill };
 const leadSkills = { lead: reviewSkill };
 /** The skills of a repo, merged by key onto the global ones. */
-const skillsLevel = z.strictObject({ triage: skillName.optional(), ...shipSkills, ...reviewSkills, ...leadSkills });
+const skillsLevel = z.strictObject({ triage: skillName.optional(), refine: z.strictObject({ sharpen: skillName, spec: skillName, tickets: skillName }).partial().optional(), ...shipSkills, ...reviewSkills, ...leadSkills });
 
 export const efforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 
@@ -162,6 +162,8 @@ export const configSchema = z
     skills: z.strictObject({
       /** What decides whether agents can prepare an issue labelled for triage. */
       triage: skillName,
+      /** What takes an issue triage says has to be refined to an epic ready to ship, invoked in this order in one run. */
+      refine: z.strictObject({ sharpen: skillName, spec: skillName, tickets: skillName }),
       ship: skillName,
       review: z.strictObject({ review: skillName, publish: skillName.nullable() }),
       fix: skillName,

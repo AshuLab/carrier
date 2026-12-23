@@ -15,9 +15,9 @@ import type { ControlSnapshot, EpicOptions, PanelAgent, PanelAgents, PanelEpic, 
 const agentOf = ({ harness, model, provider }: EffectiveRepoConfig['agents']['author']): PanelAgent => ({ harness, model, provider: provider ?? null });
 /** An extra reviewer beside its harness, model and provider: its key, name and type, which an epic saved before the names lacks. */
 const extraAgentOf = (extra: NonNullable<EffectiveRepoConfig['agents']['extraReviewers']>[number]): PanelAgent => ({ ...agentOf(extra), ...(typeof extra.key === 'string' && { key: extra.key, name: extra.name, type: extra.type }) });
-/** The app's stage is a strict enum of three: the lead's is a review and a triage is a ship, each with its own field. */
+/** The app's stage is a strict enum of three: the lead's is a review a triage and a refine are a ship, each with its own field. */
 const shownStage = (stage: StageName) =>
-  stage === 'lead' ? { stage: 'review' as const, lead: true as const } : stage === 'triage' ? { stage: 'ship' as const, preparing: 'triage' as const } : { stage };
+  stage === 'lead' ? { stage: 'review' as const, lead: true as const } : stage === 'triage' || stage === 'refine' ? { stage: 'ship' as const, preparing: stage } : { stage };
 const agentsOf = (config: EffectiveRepoConfig): PanelAgents => ({ author: agentOf(config.agents.author), reviewer: agentOf(config.agents.reviewer), ...(config.agents.leadReviewer && { lead: agentOf(config.agents.leadReviewer) }) });
 
 /** The options of an epic as the panel and the epic's reply list them; undefined for one saved before options existed. */

@@ -197,16 +197,18 @@ test('the stage lead is reported as review with a lead flag, never as lead, in t
   expect(renderPanel(s).join('\n')).toContain('#1'); // the terminal panel reads the same stage
 });
 
-test('a triage is reported as ship with what it prepares, never as triage, in the epic and in its session', () => {
+test('a triage or a refine is reported as ship with what it prepares, never as triage, in the epic and in its session', () => {
   const { id } = add(1, 'running', { stage: 'triage', startedAt: 500, config: leadConfig });
   run(id, 'triage-run', 2_000, { stage: 'triage', status: 'running', harness: 'claude', model: 'opus' });
   add(2, 'running', { stage: 'ship', config: leadConfig });
+  add(3, 'running', { stage: 'refine', config: leadConfig });
 
   const s = snapshot();
   expect(s.epics[0]).toMatchObject({ issue: 1, stage: 'ship', preparing: 'triage' });
   expect(s.epics[1]).not.toHaveProperty('preparing');
+  expect(s.epics[2]).toMatchObject({ issue: 3, stage: 'ship', preparing: 'refine' });
   expect(s.sessions[0]).toMatchObject({ executionId: 'triage-run', stage: 'ship', preparing: 'triage' });
-  expect(JSON.stringify(s)).not.toContain('"stage":"triage"');
+  expect(JSON.stringify(s)).not.toMatch(/"stage":"(triage|refine)"/);
 });
 
 test('the blockers of an epic in the lead\'s exchange are the lead\'s open ones, and the reviewers\' that were answered are not counted', () => {

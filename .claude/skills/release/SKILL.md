@@ -1,49 +1,162 @@
 ---
 name: release
-description: Release Carrier by hand from a Mac, without GitHub Actions - the app, the npm package, the GitHub Release and the Homebrew tap. Use when Actions is unavailable (no minutes, outage) or a release run must be finished locally. The normal way is pushing a tag, which runs `.github/workflows/release.yml`.
+description: Release Carrier from this Mac when GitHub Actions is down, out of minutes or has no macOS runners - it takes what Actions did finish and does the rest here (the apps, the server tarballs, the Homebrew tap, the GitHub Release). The normal way is pushing a tag, which runs `.github/workflows/release.yml`.
+argument-hint: <X.Y.Z>
 disable-model-invocation: true
 ---
 
-# release - ship Carrier without GitHub Actions
+# release - ship Carrier from this Mac
 
-The normal release is a pushed tag `vX.Y.Z`: `.github/workflows/release.yml` builds, publishes and updates the tap, with npm trusted publishing and no token. **Use it whenever Actions works.** This is the same procedure by hand. `release.yml` is the source of truth: if it changes, change this file in the same PR. The flow as a whole, the update key and what a stopped run leaves are in [docs/releasing.md](../../../docs/releasing.md).
+The normal release is a pushed tag `vX.Y.Z`, and `.github/workflows/release.yml` does everything.
+**Use it whenever Actions works**; this is for when it does not, or when its macOS jobs wait for a runner that does not come.
+How a release flows, the update key and what a stopped run leaves are in [docs/releasing.md](../../../docs/releasing.md).
 
-Every step that is public (npm, the Release, the tap) needs the person's yes first: say what it will publish, then run it. Never run one step "to see".
+`step.sh <job> "<step name>"` (beside this file) runs a step of `release.yml` on this Mac, so what is built, checked and published here is what the workflow would have.
+Run the steps with it, never a copy of their commands.
+If a step was renamed, `step.sh` says so: read the job in `release.yml` and follow it.
 
-## Before
+**Ask before each public step** (marked PUBLIC): say what it publishes and wait for the yes.
+**The order is the workflow's and matters**: npm, the Release as a draft, the tap, the appcasts, and last the Release published.
+Until that last step the installed apps still see the previous release.
 
-- A Mac with macOS 26 and Xcode, Node 26, pnpm, Homebrew, `gh` logged in with push access to `AshuLab/carrier` and `AshuLab/homebrew-tap`, and `npm login` done (it asks for 2FA: trusted publishing only works from GitHub).
-- The update key's private half, the base64 line `generate_keys -x <file>` exports (the same one as the repository secret `SPARKLE_PRIVATE_KEY`), in the environment variable `SPARKLE_PRIVATE_KEY` of the shell that runs steps 4 to 6. Never write it to a file in the checkout, put it on a command line or echo it.
-- `VERSION` is `X.Y.Z`, higher than the last one on npm (`npm view @ashulab/carrier version`). A version cannot be published twice, even after a failure.
-- Work in a clean checkout of the commit to release, not in a tree with changes: `git worktree add /tmp/carrier-release origin/main && cd /tmp/carrier-release`.
-- **Publishing the GitHub Release (step 13) creates the tag, and a tag runs `release.yml`.** If Actions is back by then, a second run starts: it skips npm and replaces the Release's files and the tap's commit with its own build. Cancel it (`gh run cancel`) unless that is what you want.
-- **The order matters, and it is the workflow's:** npm, the Release as a draft with the disk images and the server tarballs, the tap, the appcasts on the draft, and last the Release published. `releases/latest` ignores drafts, so until step 13 the update feed (`releases/latest/download/appcast.xml`, and `appcast-intel.xml` for the Intel app) still answers with the previous release, and it never names a version the tap does not have. A run that stops half way leaves a draft and the feed untouched. The workflow publishes npm as soon as the engine checks pass, without waiting for the app or the formula; by hand the app is built first (step 4), so nothing is published until it exists, which is stricter on purpose.
+An agent's shell forgets variables between commands, so set in each command the ones it uses:
 
-## Steps
+```bash
+VERSION=X.Y.Z
+STEP=<this repository's checkout>/.claude/skills/release/step.sh   # an absolute path
+ARM=/tmp/carrier-arm64; INTEL=/tmp/carrier-x86_64                  # one checkout for each architecture, as each job has its own runner
+```
 
-1. **Version.** Set it in this checkout only, never commit it: `npm pkg set version=$VERSION`.
-2. **Check.** `pnpm install --frozen-lockfile && pnpm typecheck && pnpm test && pnpm build`, and the app's unit tests, which the workflow runs on the release too: `(cd macos && scripts/test-ci.sh)`.
-3. **Pack.** `mkdir out && pnpm pack --pack-destination out && mv out/*.tgz out/carrier-$VERSION.tgz`. Then the headless server, one tarball per platform and architecture, each built on a machine of its kind (AOT does not cross-compile; the workflow's legs are the reference): with the Bun of `.bun-version` on PATH, `scripts/build-engine-aot.sh --out engine-$TARGET`, then `scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --engine engine-$TARGET --out out/carrier-server-$VERSION-$TARGET.tar.gz` (on an Apple Silicon Mac, `darwin-x64` is built with `CARRIER_BUN="arch -x86_64 <path to the x64 Bun>"` and Rosetta; a Linux one needs a Linux machine). Then `(cd out && for FILE in carrier-server-*.tar.gz; do shasum -a 256 "$FILE" > "$FILE.sha256"; done)`. Check each like the workflow: unpack it, there is no `claude-agent-sdk-*` inside, `bin/carrier --version` prints `$VERSION`, and `scripts/check-engine-aot.sh --exe <unpacked>/bin/carrier` passes (it runs only on a machine that can run that tarball).
-4. **The app.** With the Bun of `.bun-version` on PATH, `./macos/scripts/check-app.sh`, then `./macos/build-app.sh $VERSION` (the engine goes inside the app: `scripts/build-engine-aot.sh` makes `carrier` and its `sqlite.node`, ADR 0108), then sign it: with the Developer ID certificate in your keychain, `CARRIER_SIGN_IDENTITY="Developer ID Application: ... (TEAMID)" ./macos/sign-app.sh macos/Carrier.app` (inside out, hardened runtime, timestamp, `macos/Carrier.entitlements`; ad hoc when `CARRIER_SIGN_IDENTITY` is unset, which is what a fork or a rehearsal does and ships a release people have to open by hand). Make the disk image with the same variable set (it signs the image too): `./macos/make-dmg.sh macos/Carrier.app out/Carrier-$VERSION.dmg`, and `ditto -c -k --sequesterRsrc --keepParent macos/Carrier.dSYM out/Carrier-$VERSION.dSYM.zip` (the symbols `build-app.sh` strips from the release binary). Then notarize and staple the image (`CARRIER_NOTARY_PROFILE=<profile> ./macos/notarize.sh out/Carrier-$VERSION.dmg`, or `macos/release-local.sh $VERSION`, which does this whole step and leaves `macos/release/Carrier-$VERSION.dmg`; the one-time setup is [releasing](../../../docs/releasing.md#setting-up-signing)) and only then `(cd out && shasum -a 256 Carrier-$VERSION.dmg > Carrier-$VERSION.dmg.sha256)`: stapling changes the file. Check the disk image like the workflow: `hdiutil verify`, mount it read-only (`hdiutil attach -readonly -nobrowse -mountpoint <empty folder>`), `Applications` is a link to `/Applications`, `codesign --verify --deep --strict` of the app in it passes and, for a notarized image, `xcrun stapler validate` of the image, `spctl -a -t open --context context:primary-signature -vv` of it and `spctl -a -vv` of the app say accepted, `codesign -dv` of the app shows `flags=0x10000(runtime)` and a `Developer ID Application` authority and `codesign -d --entitlements -` shows only the microphone, `Contents/Resources/engine/VERSION` is `$VERSION`, `lipo -archs` of `engine/carrier` and `engine/sqlite.node` prints `arm64` (`x86_64` for Intel), there is no `engine/dist`, no `node` binary and no `claude-agent-sdk-*` inside, and for a Developer ID image `scripts/check-engine-aot.sh --exe <mounted app>/Contents/Resources/engine/carrier` passes (the signed engine starts and loads its addon); copy the app out (`ditto <mounted app> check/Carrier.app`), detach, and then the plist's `CFBundleShortVersionString` of the copy is `$VERSION`; unzip the dSYM zip into `check` and `xcrun dwarfdump --uuid` of `Carrier.dSYM` and of `check/Carrier.app/Contents/MacOS/Carrier` print the same UUID. The dSYM is a public Release asset and embeds the absolute path of the build folder, so build from a clean clone in a neutral folder (not under your home), or accept that the paths show; the workflow's runner shows `/Users/runner`. It is built with this Mac's Swift, not the runner's. The Developer ID, when there is one, replaces the ad hoc signing here and adds the notarization and stapling of the disk image before step 5.
-5. **Sign the disk image.** `[ -n "$SPARKLE_PRIVATE_KEY" ] && SIGNATURE="$(printf '%s\n' "$SPARKLE_PRIVATE_KEY" | macos/.build/artifacts/sparkle/Sparkle/bin/sign_update -p --ed-key-file - out/Carrier-$VERSION.dmg)"`. The tool comes with the app build (SwiftPM's artifacts); `printf` is a shell builtin, so the key is on no command line.
-6. **The appcast, and its check.** `node .github/scripts/appcast.mjs write check/Carrier.app out/Carrier-$VERSION.dmg "$SIGNATURE" out/appcast.xml`, then `node .github/scripts/appcast.mjs check out/appcast.xml check/Carrier.app out/Carrier-$VERSION.dmg`. The check fails unless the appcast parses, has one item, its version and short version are the copied app's `CFBundleVersion` and `CFBundleShortVersionString`, its length is the disk image's size, its signature verifies with the public key derived from `SPARKLE_PRIVATE_KEY`, and that key is the app's `SUPublicEDKey`. Read `out/appcast.xml` once. Nothing is attached or published by these three steps.
+## 1. Before
 
-   **Do steps 4 to 6 twice**: once as written (Apple Silicon) and once for Intel. The Intel app is `CARRIER_ARCH=x86_64 CARRIER_BUN="arch -x86_64 <path to the x64 Bun>" ./macos/scripts/check-app.sh` and the same two variables for `./macos/build-app.sh $VERSION` (an x86_64-only binary, never a universal one, which also builds on an Apple Silicon Mac with Rosetta), and every file name of steps 4 to 6 takes `-intel` after `$VERSION` (`Carrier-$VERSION-intel.dmg`, its `.sha256` and `.dSYM.zip`), and `appcast-intel.xml`. Check that `lipo -archs` of the copied app's binary prints `arm64` for the first and `x86_64` for the second.
-7. **The tap files.** `git clone https://github.com/AshuLab/homebrew-tap /tmp/tap`. Replace `Formula/carrier.rb` with the template `.github/homebrew/carrier.rb` filled like the workflow's `Formula` step: `@BASE@` is `https://github.com/AshuLab/carrier/releases/download/v$VERSION`, `@VERSION@` is `$VERSION`, and each `@SHA256_<PLATFORM>_<ARCH>@` is the first word of that server tarball's `.sha256` (ADR 0108); in `Casks/carrier.rb` run `node .github/scripts/cask.mjs release /tmp/tap/Casks/carrier.rb $VERSION <the Apple Silicon disk image's sha256> <the Intel disk image's sha256>` (it sets the version and gives `on_arm` and `on_intel` each its disk image and checksum, and drops `depends_on arch`), then `node .github/scripts/cask.mjs ensure /tmp/tap/Casks/carrier.rb`, both from the checkout: it makes the cask declare `auto_updates true` and Sparkle's cache folder (`~/Library/Caches/dev.ashulab.carrier`) in its `zap`, once each, whether or not the tap's copy had them (the seed in `.github/homebrew/carrier-cask.rb` has both). Change nothing else; macOS `sed` needs `-i ''`.
-8. **Try them.** In a throwaway tap: `brew tap-new --no-git local/ci && brew trust local/ci`, copy both files in, `brew audit --strict local/ci/carrier`, `brew audit --cask --strict local/ci/carrier`. Install the formula from this Mac's server tarball by filling the template again with `@BASE@` set to `file://$PWD/out`, check `carrier --version` and that `CARRIER_HOME=<scratch folder> carrier chat --list` answers `No chat sessions.` (then `carrier chat --stop`), uninstall.
-9. **npm** (confirm first). `npm publish out/carrier-$VERSION.tgz --access public`. npm then validates the version: it stays unavailable (404, "Validating" on the package page, nothing in `npm stage list`) for minutes or hours. Wait until `npm view @ashulab/carrier@$VERSION version` answers; do not publish again.
-10. **Nothing to wait for.** The formula installs the server tarballs, so it needs no sha from npm.
-11. **The Release, as a draft** (confirm first). `gh release create v$VERSION out/Carrier-$VERSION.dmg out/Carrier-$VERSION.dmg.sha256 out/Carrier-$VERSION.dSYM.zip out/Carrier-$VERSION-intel.dmg out/Carrier-$VERSION-intel.dmg.sha256 out/Carrier-$VERSION-intel.dSYM.zip out/carrier-server-$VERSION-*.tar.gz out/carrier-server-$VERSION-*.tar.gz.sha256 --draft --title v$VERSION --generate-notes --target <the commit's sha>`. A draft does not create the tag yet. If the release exists, draft or published: `gh release upload v$VERSION` with the same files and `--clobber` and leave its state as it is.
-12. **The tap** (confirm first). Commit both files in `/tmp/tap` as `carrier $VERSION` and push. Nothing to commit means it is already there.
-13. **The appcasts, then publish** (confirm first). `gh release upload v$VERSION out/appcast.xml out/appcast-intel.xml --clobber`, and last `gh release edit v$VERSION --draft=false`. This is the step that creates the tag (see Before) and moves the update feed to this version; if the Release was already published, it changes nothing.
-14. **Check it.** `brew update && brew upgrade carrier && brew upgrade --cask carrier`; `xattr /Applications/Carrier.app` lists no `com.apple.quarantine` and `spctl -a -vv /Applications/Carrier.app` says `Notarized Developer ID`; open the app and see the sessions with their provider icons.
+Check all of this first and tell the person everything that is missing at once:
 
-A step that fails is repeated from that step, not from the start: 9 onward are safe to repeat, a half-done release finishes with the same steps (a draft gets its files replaced, its appcast and is published; a published release gets the same files again and stays published; a tap that has the commit is not an error).
+- Xcode, Node 26, pnpm, Homebrew, and `gh` with push access to `AshuLab/carrier` and `AshuLab/homebrew-tap`.
+- 25 GB free.
+- The Bun of `.bun-version` in `~/.bun/bin/bun`, and the x64 one of the same version in `~/.bun/x64/bun` (`bun-darwin-x64.zip` of the Bun release, checked against its `SHASUMS256.txt`).
+- A valid `Developer ID Application` in `security find-identity -v -p codesigning`, and `xcrun notarytool history --keychain-profile carrier-notary` answers.
+  If not: [Setting up signing](../../../docs/releasing.md#setting-up-signing).
+- The update key in the login keychain: `security find-generic-password -s https://sparkle-project.org -a ed25519` finds it (without `-w`, which prints the key).
+- The release PR is merged: on `main`, `package.json` says `X.Y.Z` and the changelog has its section.
 
-## Known traps
+## 2. The tag, and what Actions finished
 
-- `carrier --version` can print the pnpm one: `which -a carrier`; the brew one is `/opt/homebrew/bin/carrier`.
-- Homebrew 7 asks to trust a tap's formula: `brew trust --formula ashulab/tap/carrier`; `brew install --cask` alone does not trust the formula it depends on.
-- An ad hoc build's signature changes on every build, so `brew upgrade --cask` warns "signer changed"; a Developer ID one keeps its signer.
-- The Sparkle signature (step 5) is over the stapled disk image: stapling after it, or making the checksum before it, ships a file that does not match.
-- A pushed tag cannot be moved once something was published from it.
+1. PUBLIC, if the tag is not there yet: `git tag v$VERSION <commit> && git push origin v$VERSION`.
+   Push it even when Actions looks slow: its Linux jobs usually run, and they test, publish npm (with no token) and build the two Linux servers.
+   Once something was published from a tag it cannot be moved.
+2. See the run: `gh run list --workflow release.yml --branch v$VERSION`, then `gh run view <id>`.
+   Wait for the Linux jobs (Verify, npm and the two `linux` servers).
+3. Ask, then cancel it: `gh run cancel <id>`, and wait until it is `completed`.
+   **Two releases at once overwrite each other's files**, so never re-run it after this.
+4. Make the checkouts, from the tag and not from `main`, which may have moved on:
+
+   ```bash
+   for DIR in $ARM $INTEL; do git worktree add --detach $DIR v$VERSION && (cd $DIR && pnpm install --frozen-lockfile); done
+   ```
+5. Take the files of the jobs that finished: `gh run download <id> -D /tmp/carrier-files`.
+   Move the content of each `server-*` and `app-*` folder to `$ARM/out/` and `formula` to `$ARM/formula`.
+   **Skip below what is already there.**
+
+## 3. Checks
+
+Skip the ones whose job passed in the run (Verify, App tests):
+in `$ARM`, `pnpm typecheck`, `pnpm test`, and `macos/scripts/test-ci.sh`.
+
+## 4. Build
+
+The two architectures are independent: run them side by side, each in its checkout.
+
+**The servers**, for `TARGET=darwin-arm64` in `$ARM` and `TARGET=darwin-x64` in `$INTEL`:
+
+```bash
+export TARGET=darwin-arm64
+$STEP server "Compile the engine" && $STEP server "Pack" && $STEP server "Check the tarball"
+```
+
+The Linux ones come from the run.
+With no run at all, see [Linux servers with no Actions](#linux-servers-with-no-actions).
+
+**The apps**, for `ARCH=arm64` in `$ARM` and `ARCH=x86_64` in `$INTEL`:
+
+```bash
+export ARCH=arm64
+$STEP app "Check the app's bundle" && $STEP app "Build the app"
+
+# only from here, as in the workflow; the SHA-1 of the Developer ID Application
+export CARRIER_SIGN_IDENTITY=<sha-1> CARRIER_NOTARY_PROFILE=carrier-notary
+$STEP app "Sign the app" && $STEP app "Disk image"
+macos/notarize.sh out/Carrier-$VERSION.dmg                 # Carrier-$VERSION-intel.dmg in $INTEL
+$STEP app "Checksum" && $STEP app "Check the disk image"   # after notarizing, which changes the file
+```
+
+**The update signature**, once for each architecture, with the person's yes to use the key.
+It goes from the keychain to the step and is never printed, exported or written; macOS may ask for permission:
+
+```bash
+key() { security find-generic-password -s https://sparkle-project.org -a ed25519 -w; }
+SPARKLE_PRIVATE_KEY="$(key)" $STEP app "Sign the disk image" && $STEP app "Appcast"
+SPARKLE_PRIVATE_KEY="$(key)" $STEP app "Check the appcast"
+```
+
+Then put everything together: `cp $INTEL/out/* $ARM/out/`.
+From here on, everything runs in `$ARM`.
+
+## 5. Homebrew
+
+```bash
+brew untap local/ci 2>/dev/null; $STEP formula "Formula"
+gh repo clone AshuLab/homebrew-tap tap
+brew untap local/ci; $STEP release "Cask"
+brew untap local/ci
+```
+
+`$STEP formula "Install the formula from the tarball"` goes right after `"Formula"`, and only when `brew list --versions carrier` prints nothing: it ends in `brew uninstall carrier`, which would take the person's own.
+
+## 6. Publish
+
+Each one is PUBLIC and safe to repeat:
+
+1. **npm**, only if `npm view @ashulab/carrier@$VERSION version` does not answer.
+   It needs the person's `npm login` and 2FA: `pnpm build && $STEP pack "Pack"`, then `$STEP npm "Publish to npm"`.
+   npm can take minutes or hours to show it; do not publish again.
+2. **The draft**: `$STEP release "GitHub Release as a draft"`.
+3. **The tap**, as the person and not as the workflow's bot:
+   `cp formula/carrier.rb tap/Formula/ && cp cask/carrier.rb tap/Casks/ && git -C tap add Formula Casks && git -C tap commit -m "carrier $VERSION" && git -C tap push`.
+4. **The appcasts**: `$STEP release "Attach the appcasts"`.
+5. **The Release**: `$STEP release "Publish the release"`.
+   From here the installed apps update.
+
+## 7. After
+
+- `curl -sL https://github.com/AshuLab/carrier/releases/latest/download/appcast.xml | grep $VERSION` answers (allow ten seconds), and the same for `appcast-intel.xml`.
+- The person's app offers the update.
+  It is probably the app this session runs in, so the person accepts it: never quit, replace or `brew upgrade` it.
+- Clean up: `git worktree remove --force $ARM $INTEL` and delete `/tmp/carrier-files` and `/tmp/ci-carrier-*`.
+
+## When something fails
+
+Repeat from the step that failed, not from the start.
+Three steps want their folder gone first, in that checkout: `/tmp/ci-<checkout>/engine` for "Compile the engine", `run` for "Check the tarball", `check` and `mount` for "Check the disk image".
+A failure in the code needs a new version: the tag stays where it is.
+
+Homebrew 7 asks to trust a tap's formula: `brew trust --formula ashulab/tap/carrier`.
+
+## Linux servers with no Actions
+
+Only when Actions ran nothing at all: the formula needs both.
+With Docker running, once for `linux-arm64` and `linux/arm64`, and once for `linux-x64` and `linux/amd64` (emulated, a few minutes):
+
+```bash
+cd $ARM && mkdir -p out && git archive HEAD -o /tmp/carrier-src.tar
+docker run --rm -i --platform linux/arm64 -e TARGET=linux-arm64 -v /tmp/carrier-src.tar:/src.tar:ro -v $STEP:/step.sh:ro -v $PWD/out:/out node:26-bookworm-slim bash -e <<'LINUX'
+apt-get update -qq && apt-get install -qq -y git file ruby curl unzip ca-certificates procps lsof >/dev/null
+mkdir /w && tar -xf /src.tar -C /w && cd /w && git init -q
+npm i -g --silent "$(node -p "require('./package.json').packageManager.split('+')[0]")"
+ZIP=bun-linux-aarch64; [ "$TARGET" = linux-arm64 ] || ZIP=bun-linux-x64
+mkdir -p ~/.bun/bin /bun && cd /bun
+for FILE in $ZIP.zip SHASUMS256.txt; do curl -fsSLO "https://github.com/oven-sh/bun/releases/download/bun-v$(cat /w/.bun-version)/$FILE"; done
+grep " $ZIP.zip$" SHASUMS256.txt | sha256sum -c && unzip -q $ZIP.zip && cp $ZIP/bun ~/.bun/bin/
+cd /w && for NAME in "Compile the engine" "Pack" "Check the tarball"; do /step.sh server "$NAME" </dev/null; done
+cp out/* /out/
+LINUX
+```

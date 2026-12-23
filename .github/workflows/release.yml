@@ -236,7 +236,7 @@ jobs:
           mkdir -p "$(brew --repository local/ci)/Formula"
           cp formula/carrier.rb "$(brew --repository local/ci)/Formula/carrier.rb"
           # The audit taps homebrew/core, and a full clone of it takes ~6 minutes: a shallow one is enough.
-          git clone --depth 1 https://github.com/Homebrew/homebrew-core "$(brew --repository homebrew/core)"
+          [ -d "$(brew --repository homebrew/core)" ] || git clone --depth 1 https://github.com/Homebrew/homebrew-core "$(brew --repository homebrew/core)"
           brew audit --strict local/ci/carrier
 
       # This runner's tarball (darwin-arm64), installed as a person would, and its sessions service started and stopped from a scratch Carrier folder: SQLite loads through the link.
@@ -630,7 +630,7 @@ jobs:
           if brew trust --help >/dev/null 2>&1; then brew trust local/ci; fi
           mkdir -p "$(brew --repository local/ci)/Casks"
           cp cask/carrier.rb "$(brew --repository local/ci)/Casks/carrier.rb"
-          git clone --depth 1 https://github.com/Homebrew/homebrew-core "$(brew --repository homebrew/core)"
+          [ -d "$(brew --repository homebrew/core)" ] || git clone --depth 1 https://github.com/Homebrew/homebrew-core "$(brew --repository homebrew/core)"
           # A finding about the quarantine step is named in a comment next to that step in the cask; any other one fails the run.
           STATUS=0
           brew audit --cask --strict local/ci/carrier > cask-audit.txt 2>&1 || STATUS=$?

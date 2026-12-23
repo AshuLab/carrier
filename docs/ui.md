@@ -1073,8 +1073,8 @@ Keep the sets few, since every new icon of the app has to be found in each.
 
 Every button wears `CarrierButtonStyle` ([components](../apple/Sources/CarrierUI/COMPONENTS.md#carrierbuttonstyle-and-carrierbuttongroup)).
 Built on it: `IconButton` (an icon with its name), `ToolbarPillButton` (a word on a glass pill of the toolbar) and `CheckButton` (Check again).
-A message box's one button is `SendButton` ([its page](components/send-button.md)): never draw Send, Stop, Queue or Interrupt by hand.
-On the Mac its Queue or Interrupt word grows out of the circle as a second drop of glass, still with Glass off or Reduce Motion.
+A message box's one button is `SendButton` ([its page](components/send-button.md)): never draw Send, Stop, Steer, Queue or Interrupt by hand.
+On the Mac its Steer, Queue or Interrupt word grows out of the circle as a second drop of glass (accent glass with a divert arrow for Steer, neutral glass for Queue, orange for Interrupt), still with Glass off or Reduce Motion.
 These draw their own face on purpose, because what they draw is the control: `SendButton`, `DictationButton`, `ContextUsageButton`, the key cap of `KeybindingsTab`, the theme tiles (`OnboardingThemeStrip`, `ThemeGallery`), `SelectButtonStyle`, `RestoreButton`, the header's counts (`BackgroundSegment`) and its Subagents and Processes capsule (`SessionHeaderCluster`).
 Here are only the rules of use.
 
@@ -1142,6 +1142,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
 - **Every control of the message box is 34 pt**, the height of a `.large` button (`CarrierButtonStyle.Size.large`): +, the model's pill, drafts, the ring, the microphone and Send, 8 apart; a new one takes the same (`IconButton(size: .control)` for an icon).
 - **The files in the message box are one `AttachmentRow`** ([its page](components/attachment-row.md)): the box grows once, however many there are.
 - **The queued message is one `QueuedMessageBar` in the Message box dock** ([its page](components/queued-message-bar.md)): the dock floats over the conversation, which gets that much room at its end; nothing that comes and goes there is put in the flow or moves what is being read.
+  Send now steers the running turn and is hidden when the held message cannot steer (such as a `/command`, an open approval or an older host without steer).
 - **The waiting approval is one `ApprovalCardView` in that dock, nearest the box** ([its page](components/approval-card.md)): it minimizes to one line that offers no answer, its keys are ⌃1 to ⌃9 and never ⌥ (which types characters), and it takes no more than 440 or 60% of the pane.
   Choosing an agent opens `ReferenceTuningPanel` (model and reasoning, starting on the account's defaults), and a click on the tag opens the same panel.
 - **A terminal's icon is what it runs** (`TerminalProcess`, `TerminalProcessIcon`): the program in the foreground, read from the tty (`TerminalProcessModel.kind`), else the command or title the shell sets. Claude, Codex, Antigravity and Ollama wear their provider's mark (the bundled `ProviderIcons`, in the text colour), Node, Python, Swift, Go, Rust, Docker and the databases the icon of their language or tool (`FileIcons`, in its own colours) and package managers, other command-line agents, make, git, editors, ssh and logs a symbol; a shell at its prompt is the terminal glyph. A terminal or tab with splits shows their icons together, and under the pointer the chevron takes the icons' place (a click opens or closes the splits).

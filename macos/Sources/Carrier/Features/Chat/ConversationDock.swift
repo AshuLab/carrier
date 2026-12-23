@@ -17,7 +17,7 @@ struct ConversationDock: View {
                 if model.takesMessages, let queued = model.queued {
                     QueuedMessageBar(
                         text: messagePreview(queued), edit: { model.editQueued() },
-                        sendNow: { Task { await model.sendQueuedNow() } }, remove: { model.cancelQueued() }
+                        sendNow: model.canSendQueuedNow ? { Task { await model.sendQueuedNow() } } : nil, remove: { model.cancelQueued() }
                     )
                     .transition(appears)
                 }

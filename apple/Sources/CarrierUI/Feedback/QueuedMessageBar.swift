@@ -11,10 +11,10 @@ public struct QueuedMessageBar: View {
     #endif
     private let text: String
     private let edit: () -> Void
-    private let sendNow: () -> Void
+    private let sendNow: (() -> Void)?
     private let remove: () -> Void
 
-    public init(text: String, edit: @escaping () -> Void, sendNow: @escaping () -> Void, remove: @escaping () -> Void) {
+    public init(text: String, edit: @escaping () -> Void, sendNow: (() -> Void)?, remove: @escaping () -> Void) {
         (self.text, self.edit, self.sendNow, self.remove) = (text, edit, sendNow, remove)
     }
 
@@ -32,10 +32,15 @@ public struct QueuedMessageBar: View {
             .help(Copy.chatQueuedEdit())
             #if os(macOS)
             Text(Copy.chatQueuedEditKey()).scaledFont(12).foregroundStyle(.secondary).accessibilityHidden(true)
-            DockButton(title: Copy.chatQueuedSendNow(), action: sendNow).help(Copy.chatQueuedSendNowHelp())
+            if let sendNow {
+                DockButton(title: Copy.chatQueuedSendNow(), action: sendNow).help(Copy.chatQueuedSendNowHelp())
+            }
             IconButton(icon: .close, name: Copy.chatQueuedCancel(), action: remove)
             #else
-            DockButton(title: Copy.chatQueuedSendNow(), action: sendNow)
+            if let sendNow {
+                DockButton(title: Copy.chatQueuedSendNow(), action: sendNow)
+                    .accessibilityHint(Copy.chatQueuedSendNowHelp())
+            }
             finger(.arrowUp, Copy.chatQueuedEdit(), edit)
             finger(.close, Copy.chatQueuedCancel(), remove)
             #endif

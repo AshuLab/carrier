@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Steer an active turn without interrupting in-flight tool calls or subagents across Claude Code, Codex and Antigravity.
+  Settings › Chat › "While the agent works" adds **Steer** as the default alongside Queue and Interrupt, `SendButton` distinguishes Steer (accent glass with a divert arrow), Queue (neutral) and Interrupt (orange) on Mac and iPhone, and `QueuedMessageBar`'s Send now steers the running turn (hiding itself when a `/command`, pending approval or older host cannot steer).
+
 ## [0.40.0] - 2026-12-23
 
 The conversation on the Mac has a new list, and permissions, plans and questions are one card that floats over it, on the Mac and on the iPhone.

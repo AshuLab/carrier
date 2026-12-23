@@ -10,6 +10,7 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case arrowDown
     case arrowLeft
     case arrowRight
+    case arrowTurnUpRight
     case arrowUp
     case arrowUpRight
     case arrowsMaximize

@@ -64,6 +64,7 @@ private func iconNames(_ icon: AppIcon) -> (tabler: String, lucide: String, symb
     case .arrowDown: ("outline/arrow-down", "arrow-down", "arrow.down")
     case .arrowLeft: ("outline/arrow-left", "arrow-left", "arrow.left")
     case .arrowRight: ("outline/arrow-right", "arrow-right", "arrow.right")
+    case .arrowTurnUpRight: ("outline/corner-up-right", "corner-up-right", "arrow.turn.up.right")
     case .arrowUp: ("outline/arrow-up", "arrow-up", "arrow.up")
     case .arrowUpRight: ("outline/arrow-up-right", "arrow-up-right", "arrow.up.right")
     case .arrowsMaximize: ("outline/arrows-maximize", "maximize-2", "arrow.up.left.and.arrow.down.right")

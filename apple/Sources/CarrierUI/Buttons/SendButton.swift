@@ -33,6 +33,7 @@ public struct SendButton: View {
     private var name: String {
         switch action {
         case .send: Copy.chatSend()
+        case .steer: Copy.chatSteer()
         case .queue: Copy.chatQueue()
         case .interrupt: Copy.chatInterrupt()
         case .stop: Copy.chatStop()
@@ -55,7 +56,7 @@ public struct SendButton: View {
     }
 
     #if os(macOS)
-    private var word: String? { action == .queue || action == .interrupt ? name : nil }
+    private var word: String? { action == .steer || action == .queue || action == .interrupt ? name : nil }
 
     private var tint: Color { action == .interrupt ? Color.orange.mix(with: .black, by: 0.35) : theme.accentGlass }
 
@@ -65,6 +66,7 @@ public struct SendButton: View {
         let key = sendKey == .return ? "↩" : "⌘↩"
         return switch action {
         case .send: sendHelp
+        case .steer: Copy.chatSteerHelp(key: key)
         case .queue: Copy.chatQueueHelp(key: key)
         case .interrupt: Copy.chatInterruptHelp(key: key)
         case .stop: name

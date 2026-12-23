@@ -10,6 +10,14 @@ struct ChatSettings: View {
     @AppStorage(Preference.chatShowReasoning) private var showsReasoning
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
 
+    private var whileWorkingTitle: String {
+        switch whileWorking {
+        case .steer: Copy.chatSettingsSteer()
+        case .queue: Copy.chatSettingsQueueIt()
+        case .interrupt: Copy.chatSettingsInterrupt()
+        }
+    }
+
     var body: some View {
         SettingsGroup(id: "layout", title: Copy.chatSettingsLayout()) {
             ChoiceRow(choice: .lineSpacing, id: "line-spacing", title: Copy.chatSettingsLineSpacing(), value: lineSpacing.title())
@@ -23,7 +31,7 @@ struct ChatSettings: View {
         SettingsGroup(id: "message-box", title: Copy.chatSettingsMessageBox()) {
             ChoiceRow(
                 choice: .whileWorking, id: "while-the-agent-works", title: Copy.chatSettingsWhileWorking(),
-                value: whileWorking == .queue ? Copy.chatSettingsQueueIt() : Copy.chatSettingsInterrupt())
+                value: whileWorkingTitle)
         }
     }
 }

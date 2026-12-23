@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 extension ConversationModel {
-    public func submit(whileWorking: WhileWorking = .queue) async {
+    public func submit(whileWorking: WhileWorking = .steer) async {
         guard takesMessages else { return }
         var text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else { return }
@@ -13,20 +13,24 @@ extension ConversationModel {
         }
         // a message still on its way to the host is as good as a turn that is open
         let waits = busy || waking
-        if waits, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
+        let action = sendButton(sendTurn(whileWorking: whileWorking), written: true).action
+        let steers = waits && action == .steer
+        let interrupts = waits && action == .interrupt
+        if waits, steers == false, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
             refusedText = nil
             refusal = .commandQueues
             return
         }
-        let interrupts = sendButton(sendTurn(whileWorking: whileWorking), written: true).action == .interrupt
-        if waits == false || interrupts { submits += 1 }
+        if waits == false || interrupts || steers { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with
         if quote != nil {
             text = replyMessage(quote: quote, text: text, among: shownCommands)
             draft = text
             quote = nil
         }
-        if waits {
+        if steers {
+            await steer(text)
+        } else if waits {
             queued = queued.map { joinedMessages($0, text) } ?? text
             draft = ""
             clearRefusal()

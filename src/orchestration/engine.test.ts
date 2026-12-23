@@ -4747,9 +4747,9 @@ test.each([
   expect(stagesRun()).toEqual(['triage']);
 });
 
-test('ready on the issue goes to ship even when the agent reports that it needs a person', async () => {
+test('ready on the issue goes to ship over needs-shaping, even when the agent reports that it needs a person', async () => {
   labelled('carrier:triage');
-  runner.behavior = triageLeaves(['solve:ready'], asked);
+  runner.behavior = triageLeaves([routes.full, 'solve:ready'], asked);
   await start(1);
   await clock.advance(5 * MIN);
   await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship']));

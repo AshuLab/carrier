@@ -474,3 +474,169 @@ test('the launch of a subagent and its report to the main agent run without aski
   expect(events.filter((e) => e.kind === 'approval').map((e) => e.kind === 'approval' && e.approvalId)).toEqual(['other', 'main']);
   expect(reply('other')).toBeUndefined();
 });
+
+const promptIds = (script: ReturnType<typeof server>) => script.written.filter((m) => m.method === 'session/prompt').map((m) => m.id);
+
+test('steering mid-turn sends a second session/prompt, accumulates the superseded prompt usage without ending the turn, and emits one turn_end with combined usage', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('run step 1 then step 2');
+  await until(() => promptIds(script).length === 1);
+  const firstId = promptIds(script)[0]!;
+
+  // Step 1 tool is still running when the person steers.
+  update(script.transport.say, { sessionUpdate: 'tool_call', toolCallId: 'c1', name: 'run_command', rawInput: { CommandLine: 'node step.mjs 1 5' } });
+  update(script.transport.say, { sessionUpdate: 'usage_update', used: 400, size: 1000 });
+
+  await conversation.steer!('skip step 2 and say STEERED');
+  await until(() => promptIds(script).length === 2);
+  const secondId = promptIds(script)[1]!;
+  expect(script.written.filter((m) => m.method === 'session/prompt').map((m) => m.params)).toEqual([
+    { sessionId: 's-1', prompt: [{ type: 'text', text: 'run step 1 then step 2' }] },
+    { sessionId: 's-1', prompt: [{ type: 'text', text: 'skip step 2 and say STEERED' }] },
+  ]);
+
+  // First prompt resolves early with end_turn and partial usage while c1 is still open.
+  script.transport.say({ id: firstId, result: { stopReason: 'end_turn', usage: { inputTokens: 100, outputTokens: 20, cachedReadTokens: 50, cachedWriteTokens: 10, thoughtTokens: 5 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+  expect(events.some((e) => e.kind === 'tool_end')).toBe(false);
+
+  // c1 completes after the superseded prompt resolved, then the steered work runs and finishes.
+  update(script.transport.say, { sessionUpdate: 'tool_call_update', toolCallId: 'c1', name: 'run_command', status: 'completed', rawOutput: { output: 'ok', exit_code: 0 } });
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'STEERED' } });
+  update(script.transport.say, { sessionUpdate: 'usage_update', used: 650, size: 1000 });
+  script.transport.say({ id: secondId, result: { stopReason: 'end_turn', usage: { inputTokens: 150, outputTokens: 30, cachedReadTokens: 70, cachedWriteTokens: 5, thoughtTokens: 8 } } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([
+    {
+      kind: 'turn_end',
+      outcome: 'ok',
+      model: 'gemini-4-neon',
+      usage: { inputTokens: 250, outputTokens: 50, cacheReadInputTokens: 120, cacheCreationInputTokens: 15, thoughtTokens: 13, contextTokens: 650, contextWindow: 1000 },
+    },
+  ]);
+  expect(events.filter((e) => e.kind !== 'delta')).toEqual([
+    { kind: 'tool_start', callId: 'c1', tool: 'run_command', arg: 'node step.mjs 1 5' },
+    { kind: 'tool_end', callId: 'c1', tool: 'run_command', status: 'ok', output: ['ok'] },
+    { kind: 'assistant', text: 'STEERED' },
+    expect.objectContaining({ kind: 'turn_end', outcome: 'ok' }),
+  ]);
+});
+
+test('multiple steers in one turn accumulate usage across every superseded prompt and emit one turn_end when the latest resolves', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('first');
+  await until(() => promptIds(script).length === 1);
+  update(script.transport.say, { sessionUpdate: 'usage_update', used: 300, size: 1000 });
+
+  await conversation.steer!('second');
+  await until(() => promptIds(script).length === 2);
+  const [id1, id2] = promptIds(script);
+  script.transport.say({ id: id1!, result: { stopReason: 'end_turn', usage: { inputTokens: 10, outputTokens: 4 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+
+  await conversation.steer!('third');
+  await until(() => promptIds(script).length === 3);
+  const id3 = promptIds(script)[2]!;
+  script.transport.say({ id: id2!, result: { stopReason: 'end_turn', usage: { inputTokens: 20, outputTokens: 6 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'final' } });
+  script.transport.say({ id: id3, result: { stopReason: 'end_turn', usage: { inputTokens: 30, outputTokens: 10 } } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([
+    { kind: 'turn_end', outcome: 'ok', model: 'gemini-4-neon', usage: { inputTokens: 60, outputTokens: 20, contextTokens: 300, contextWindow: 1000 } },
+  ]);
+});
+
+test('a superseded prompt rejection is ignored while the steered prompt runs, and a latest prompt rejection closes the turn with accumulated usage', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('first');
+  await until(() => promptIds(script).length === 1);
+  await conversation.steer!('second');
+  await until(() => promptIds(script).length === 2);
+  const [id1, id2] = promptIds(script);
+
+  // Older prompt rejects after being superseded: no error, no turn_end.
+  script.transport.say({ id: id1!, error: { code: -32800, message: 'superseded' } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'error' || e.kind === 'turn_end')).toBe(false);
+
+  // Steer again, let id2 resolve with usage, then fail id3.
+  await conversation.steer!('third');
+  await until(() => promptIds(script).length === 3);
+  const id3 = promptIds(script)[2]!;
+  script.transport.say({ id: id2!, result: { stopReason: 'end_turn', usage: { inputTokens: 40, outputTokens: 12 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+
+  script.transport.say({ id: id3, error: { code: -32603, message: 'boom' } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.filter((e) => e.kind === 'error')).toHaveLength(1);
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([
+    { kind: 'turn_end', outcome: 'error', model: 'gemini-4-neon', usage: { inputTokens: 40, outputTokens: 12 } },
+  ]);
+});
+
+test('steering while text and thinking are streaming does not split the message mid-chunk and emits one turn_end with combined usage', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('write a long story');
+  await until(() => promptIds(script).length === 1);
+  update(script.transport.say, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'planning' } });
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Part 1' } });
+
+  await conversation.steer!('stop and say DONE');
+  expect(events.some((e) => e.kind === 'assistant' || e.kind === 'reasoning' || e.kind === 'turn_end')).toBe(false);
+
+  await until(() => promptIds(script).length === 2);
+  const [id1, id2] = promptIds(script);
+  script.transport.say({ id: id1!, result: { stopReason: 'end_turn', usage: { inputTokens: 10, outputTokens: 5 } } });
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '\n\nDONE' } });
+  script.transport.say({ id: id2!, result: { stopReason: 'end_turn', usage: { inputTokens: 15, outputTokens: 3 } } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+
+  expect(events.filter((e) => e.kind !== 'delta')).toEqual([
+    { kind: 'reasoning', text: 'planning' },
+    { kind: 'assistant', text: 'Part 1\n\nDONE' },
+    { kind: 'turn_end', outcome: 'ok', model: 'gemini-4-neon', usage: { inputTokens: 25, outputTokens: 8 } },
+  ]);
+});
+
+test('steering when no turn is open starts a normal turn cleanly without dropping the message', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_params, say) => {
+        update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Hello' } });
+        say({ id: promptIds(script).at(-1)!, result: { stopReason: 'end_turn', usage: { inputTokens: 5, outputTokens: 2 } } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  await conversation.steer!('hi there');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(script.written.find((m) => m.method === 'session/prompt')!.params).toEqual({ sessionId: 's-1', prompt: [{ type: 'text', text: 'hi there' }] });
+  expect(events.filter((e) => e.kind !== 'delta')).toEqual([
+    { kind: 'assistant', text: 'Hello' },
+    { kind: 'turn_end', outcome: 'ok', model: 'gemini-4-neon', usage: { inputTokens: 5, outputTokens: 2 } },
+  ]);
+});
+
+test('steering after the agy process ended rejects instead of starting a turn', async () => {
+  const script = server();
+  const conversation = await open(script);
+  script.transport.exit();
+  await expect(conversation.steer!('late')).rejects.toThrow('ended');
+});

@@ -75,6 +75,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
 
     private var field: some View {
         TextField(placeholder, text: $text, axis: .vertical)
+            .textFieldStyle(.plain)
             .lineLimit(1...8)
             .scaledFont(17)
             .focused($focused)

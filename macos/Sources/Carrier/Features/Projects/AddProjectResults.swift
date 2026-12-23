@@ -18,15 +18,13 @@ extension AddProjectSheet {
         let typedPath = expandedSheetPath(query, home: model.home) != nil
         // nothing has arrived yet: the shape of the rows keeps their place
         let readingProjects = model.loaded == false && model.hostReadProblem == nil && typedPath == false && current.sections.contains { $0.id == "projects" } == false
-        let readingRepos = repos == nil && loadingRepos && model.repositories.isEmpty && typedPath == false
+        // with none read yet, or none listed for what was typed while more pages are on their way
+        let readingRepos = repos == nil && loadingRepos && (model.repositories.isEmpty || current.sections.isEmpty) && typedPath == false
         // not lazy: ↑ and ↓ scroll to a row of a card that may not be in sight yet
         return ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
                 // the host the sheet acts on that could not be read says so first, where its projects would be
-                if let problem = model.hostReadProblem {
-                    hostHeading(nil)
-                    HostProblemCard(problem: problem, host: hostName(nil)) { await retryChosenHost(reconnect: problem.reconnects) }
-                }
+                actingHostProblem
                 ForEach(current.sections.filter { $0.id != "repos" }) { section in
                     PickerSectionLabel(section.title, note: section.note)
                     card(section.items, typed: section.id == "path")
@@ -51,27 +49,52 @@ extension AddProjectSheet {
         }
     }
 
-    /// No project and no repository, or none that matches what was typed: the whole list says so, with the ways out.
-    private func fullEmpty(_ empty: ProjectSheetEmpty, notice: String?) -> some View {
-        VStack(spacing: Tokens.Space.none) {
-            if case .noMatch(let name) = empty {
-                let clear = (title: Copy.projectsClearSearch(), run: { query = "" })
-                EmptyStateView(
-                    icon: .search, title: empty.title(), line: empty.line(mode: mode),
-                    action: name.map { name in (Copy.projectsSheetNewNamed(name: name), { startNewProject(name) }) } ?? clear,
-                    other: name == nil ? nil : clear, actionStyle: name == nil ? .secondary : .primary)
-            } else {
-                EmptyStateView(
-                    icon: .folderPlus, title: empty.title(), line: empty.line(mode: mode),
-                    action: (Copy.projectsOpenFolder(), { browse(.openFolder(mode)) }),
-                    other: (Copy.projectsNewProjectEllipsis(), { startNewProject("") }), actionStyle: .primary)
+    /// No project and no repository, or none that matches what was typed: the whole list says so, with the ways out. A host that could not be read keeps its card above, since
+    /// what is said to be missing is only what the others answered; the two then scroll together.
+    @ViewBuilder private func fullEmpty(_ empty: ProjectSheetEmpty, notice: String?) -> some View {
+        if model.hostReadProblem != nil || hosts.listed.contains(where: { others[$0]?.problem != nil }) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                    actingHostProblem
+                    unreachableHosts
+                    emptyState(empty, size: .compact)
+                    if let notice { githubCard(notice) }
+                }
+                .padding(.horizontal, Tokens.Space.s16)
+                .padding(.bottom, Tokens.Space.s14)
             }
-            if let notice { githubCard(notice).padding(Tokens.Space.s16) }
+        } else {
+            VStack(spacing: Tokens.Space.none) {
+                emptyState(empty, size: .regular)
+                if let notice { githubCard(notice).padding(Tokens.Space.s16) }
+            }
         }
+    }
+
+    private func emptyState(_ empty: ProjectSheetEmpty, size: EmptyStateSize) -> EmptyStateView {
+        if case .noMatch(let name) = empty {
+            let clear = (title: Copy.projectsClearSearch(), run: { query = "" })
+            return EmptyStateView(
+                icon: .search, title: empty.title(), line: empty.line(mode: mode),
+                action: name.map { name in (Copy.projectsSheetNewNamed(name: name), { startNewProject(name) }) } ?? clear,
+                other: name == nil ? nil : clear, actionStyle: name == nil ? .secondary : .primary, size: size)
+        }
+        return EmptyStateView(
+            icon: .folderPlus, title: empty.title(), line: empty.line(mode: mode),
+            action: (Copy.projectsOpenFolder(), { browse(.openFolder(mode)) }),
+            other: (Copy.projectsNewProjectEllipsis(), { startNewProject("") }), actionStyle: .primary, size: size)
     }
 
     private func githubCard(_ notice: String) -> some View {
         RetryCard(title: Copy.projectsSheetGithubProblem(), line: notice, button: Copy.projectsBrowseTryAgain()) { await readRepositories() }
+    }
+
+    /// The host the sheet acts on, when it could not be read: its heading and card.
+    @ViewBuilder private var actingHostProblem: some View {
+        if let problem = model.hostReadProblem {
+            hostHeading(nil)
+            HostProblemCard(problem: problem, host: hostName(nil)) { await retryChosenHost(reconnect: problem.reconnects) }
+        }
     }
 
     /// The other hosts the list shows that could not be read, each under its own heading, so a missing host is not a host with no projects.
@@ -119,9 +142,15 @@ extension AddProjectSheet {
             fill: highlighted ? theme.accent.opacity(0.16) : nil
         ) { _ in
             HStack(spacing: Tokens.Space.s12) {
-                // a folder that is gone is a grey tile, whatever the row is doing
-                ProjectIcon(tile: item.tile, images: ProjectsHostsModel.shared.existing(forHost: item.host ?? actingHost)?.iconImages)
-                    .environment(\.rowActive, item.isMissing == false)
+                // a folder that is gone is a grey tile, whatever the row is doing; Scratch's is the dashed one of its sessions
+                Group {
+                    if item.kind == .scratch {
+                        ProjectIcon(initials: "", color: ProjectIcon.scratchColor, scratch: true)
+                    } else {
+                        ProjectIcon(tile: item.tile, images: ProjectsHostsModel.shared.existing(forHost: item.host ?? actingHost)?.iconImages)
+                    }
+                }
+                .environment(\.rowActive, item.isMissing == false)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     HStack(spacing: Tokens.Space.s6) {
                         Text(item.title).scaledFont(13, weight: .medium).lineLimit(1).truncationMode(.tail)
@@ -153,9 +182,8 @@ extension AddProjectSheet {
             .padding(.vertical, Tokens.Space.s8)
         }
         .id(item.id)
-        .focused($focusedRowId, equals: item.id)
-        // the row Tab reaches becomes the highlighted one, in the theme's accent; the system's own ring would be in the system's colour
-        .focusEffectDisabled()
+        // the field holds the keyboard, not each row: ↑ and ↓ choose, so Tab on its way to Change… leaves the chosen row alone
+        .focusable(false)
         .disabled(item.isEnabled == false)
         .accessibilityLabel(item.accessibilityLabel())
         .accessibilityHint(item.isEnabled ? item.actionTitle : "")

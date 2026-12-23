@@ -12,6 +12,8 @@ import Observation
         didSet { if filter != oldValue { filterChanged(from: oldValue) } }
     }
     private var tree: FolderTree
+    /// The filter holds a path that has not been shown yet (not there, or not read): `selected` is still what was chosen before, so nothing is chosen until it is, or the person picks a row.
+    private var unresolved = false
     /// Until the first folder to show has been read.
     private var opening = true
 
@@ -61,9 +63,10 @@ import Observation
         }
     }
 
-    /// The folder the accent button and Return choose; nil while the first folder is read, when the host could not read the selected one, and when a filter matches nothing.
+    /// The folder the accent button and Return choose; nil while the first folder is read, when the host could not read the selected one, when a filter matches nothing and while a typed path
+    /// is not the selection.
     public var chosen: String? {
-        guard opening == false, tree.failures[selected] == nil, filtering == false || rows.contains(where: { $0.path == selected }) else { return nil }
+        guard opening == false, unresolved == false, tree.failures[selected] == nil, filtering == false || rows.contains(where: { $0.path == selected }) else { return nil }
         return selected
     }
 
@@ -148,7 +151,7 @@ import Observation
         switch fileTreeStep(key, rows: rows, selected: selected) {
         case .select(let path):
             latest += 1
-            selected = path
+            (selected, unresolved) = (path, false)
         case .toggle(let path): await toggle(path)
         case .stay: break
         }
@@ -176,6 +179,7 @@ import Observation
 
     private func toggle(_ path: String) async {
         latest += 1
+        unresolved = false
         if filtering {
             // found by name: its folders were all read, so it shows in the tree at once
             selected = path
@@ -190,6 +194,8 @@ import Observation
     }
 
     private func filterChanged(from old: String) {
+        let path = expandedSheetPath(filter, home: home)
+        unresolved = path != nil
         guard opening == false else { return }
         latest += 1
         // leaving the flat list, the folders above the choice open so it is still seen
@@ -200,7 +206,7 @@ import Observation
                 above = folderParent(of: folder)
             }
         }
-        if let path = expandedSheetPath(filter, home: home) {
+        if let path {
             typed = Task { await reveal(path, orNearest: false) }
         } else if filtering, let first = rows.first {
             selected = first.path
@@ -256,6 +262,8 @@ import Observation
         tree.expanded.formUnion(chain)
         tree.revealed.formUnion(hidden)
         (selected, opening) = (at, false)
+        // only a typed path asks for itself or nothing
+        if orNearest == false { unresolved = false }
         // what was typed while the first folder was read
         if wasOpening, filter.isEmpty == false { filterChanged(from: "") }
         if at != tree.root, tree.failures[at] == nil { await load(at) }

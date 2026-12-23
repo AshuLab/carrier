@@ -25,6 +25,10 @@ public func projectSheetHosts(mode: ProjectSheetMode, draftHost: String?, hosts:
     }
 }
 
+/// Whether enough is known of the projects to say what is not there: every host the sheet lists has answered or failed, and one at least answered, so a host that cannot be read
+/// does not hide what the others say. `nil` is a host not heard from yet, `false` one that could not be read.
+public func projectSheetKnowsProjects(_ answered: [Bool?]) -> Bool { answered.allSatisfy { $0 != nil } && answered.contains(true) }
+
 /// What the sheet lists of a host other than the one it acts on: its projects, as `ProjectsModel.sheetRows` gives them.
 public struct ProjectSheetHost: Equatable, Sendable {
     public let id: String

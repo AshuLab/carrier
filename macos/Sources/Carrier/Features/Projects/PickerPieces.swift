@@ -51,7 +51,7 @@ struct PickerFrame<Screen: PushScreen, Place: View, Strip: View, Content: View, 
         VStack(spacing: Tokens.Space.none) {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
                 head
-                    .frame(height: Tokens.Space.s40)
+                    .frame(height: 40)
                     .animation(reduceMotion ? nil : PickerMotion.field, value: trail.current)
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(title)
@@ -59,7 +59,7 @@ struct PickerFrame<Screen: PushScreen, Place: View, Strip: View, Content: View, 
                 PushLayers(trail, motion: .fade) { screen, current in
                     HStack(spacing: Tokens.Space.s8) { strip(screen, current) }
                 }
-                .frame(height: Tokens.Space.s34)
+                .frame(height: 34)
                 .padding(.top, Tokens.Space.s10)
             }
             .padding(.horizontal, Tokens.Space.s16)
@@ -74,7 +74,7 @@ struct PickerFrame<Screen: PushScreen, Place: View, Strip: View, Content: View, 
 
             foot
                 .padding(.horizontal, Tokens.Space.s16)
-                .frame(height: Tokens.Space.s34 + Tokens.Space.s28)
+                .frame(height: 62)
         }
         // the one Escape of the sheet: a key equivalent wins over the field that has the keyboard, so the screen says what it does first (clear, go back, close)
         .background {
@@ -92,7 +92,7 @@ struct PickerFrame<Screen: PushScreen, Place: View, Strip: View, Content: View, 
         HStack(spacing: Tokens.Space.s8) {
             if let back {
                 Button(action: back.run) {
-                    Glyph(.arrowLeft, size: CarrierButtonStyle.Size.toolbar.iconOnlyGlyph).frame(width: Tokens.Space.s40, height: Tokens.Space.s40)
+                    Glyph(.arrowLeft, size: CarrierButtonStyle.Size.toolbar.iconOnlyGlyph).frame(width: 40, height: 40)
                 }
                 .buttonStyle(CarrierButtonStyle(.neutralGlass, size: .toolbar, iconOnly: true))
                 .accessibilityLabel(back.name)
@@ -122,7 +122,7 @@ struct PickerFrame<Screen: PushScreen, Place: View, Strip: View, Content: View, 
     private var foot: some View {
         HStack(spacing: Tokens.Space.s10) {
             footer
-            Button(action: cancel.run) { Text(cancel.name).frame(minWidth: Tokens.Space.s32 * 2) }
+            Button(action: cancel.run) { Text(cancel.name).frame(minWidth: 64) }
                 .buttonStyle(CarrierButtonStyle(.neutralGlass, size: .large))
                 .fixedSize()
             if let primary {
@@ -194,7 +194,7 @@ struct PickerSectionLabel<Leading: View>: View {
             if let note { Text(note).scaledFont(11).foregroundStyle(.tertiary) }
         }
         .lineLimit(1)
-        .frame(height: Tokens.Space.s32, alignment: .bottom)
+        .frame(height: 32, alignment: .bottom)
         .padding(.horizontal, Tokens.Space.s10)
         .padding(.bottom, Tokens.Space.s6)
     }

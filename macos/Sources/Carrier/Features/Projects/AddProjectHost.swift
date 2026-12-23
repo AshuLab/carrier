@@ -45,12 +45,14 @@ extension AddProjectSheet {
         return ChoicePopUp(
             label: Copy.projectsHostMenuLabel(), options: options, icons: icons,
             action: SelectMenu.Action(title: Copy.serversAddHost(), icon: Image(nsImage: plus)) { addingHost = true },
-            capsule: Tokens.Space.s40,
+            capsule: 40,
             selection: Binding(
                 get: { all ? Self.allHostsId : actingHost },
                 set: { id in
                     if id == Self.allHostsId {
                         showAll = true
+                        // picking one host dropped what the others had said
+                        Task { await loadOtherHosts() }
                     } else if let row = rows.first(where: { $0.id == id }), row.tone != .bad || row.record == nil {
                         showAll = false
                         useHost(row)

@@ -53308,7 +53308,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir “%1$@”"
+            "value": "Añadir «%1$@»"
           }
         }
       }
@@ -53421,13 +53421,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No folder matches"
+            "value": "No opened folder matches"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna carpeta coincide"
+            "value": "Ninguna carpeta abierta coincide"
           }
         }
       }
@@ -53438,13 +53438,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try other letters, or type a path."
+            "value": "Only the folders you have opened are searched. Try other letters, or type a path."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prueba con otras letras o escribe una ruta."
+            "value": "Solo se busca en las carpetas que ya abriste. Prueba con otras letras o escribe una ruta."
           }
         }
       }
@@ -53607,7 +53607,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar “%1$@”"
+            "value": "Usar «%1$@»"
           }
         }
       }

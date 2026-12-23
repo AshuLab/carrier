@@ -95,6 +95,29 @@ private let studio = ProjectSheetHost(id: "studio", name: "Studio", home: "/home
     #expect(list(projects: []).offersScratch == false)
 }
 
+@Test func typingTheStartOfScratchsNameListsItFirstAndOffersNoProjectOfThatName() {
+    let mine = [worked("/Users/ana/scripts", "scripts", hoursAgo: 1)]
+    for query in ["s", "Scra", "scratch"] {
+        let state = list(query, projects: mine, offersScratch: true)
+        #expect(state.defaultResult?.kind == .scratch && state.stops.first == "scratch" && state.empty == nil, Comment(rawValue: query))
+    }
+    let alone = list("scratch", projects: mine, offersScratch: true)
+    #expect(alone.items.map(\.title) == ["Scratch"] && alone.items[0].actionTitle == "Use" && alone.items[0].status == alone.items[0].detail && alone.items[0].kind.detailIsPath == false)
+    // a letter inside the name, a path, a host without it and Add project list no Scratch
+    for state in [
+        list("cr", projects: mine, offersScratch: true), list("~/scratch", projects: mine, offersScratch: true), list("scratch", projects: mine),
+        list("scratch", mode: .settings, projects: mine, offersScratch: true),
+    ] { #expect(state.items.contains { $0.kind == .scratch } == false) }
+}
+
+@Test func aHostThatCannotBeReadDoesNotHideWhatTheOthersSayIsNotThere() {
+    #expect(projectSheetKnowsProjects([true]))
+    #expect(projectSheetKnowsProjects([true, false]) && projectSheetKnowsProjects([false, true]))
+    // one still to answer, or none that did
+    #expect(projectSheetKnowsProjects([true, nil]) == false && projectSheetKnowsProjects([nil]) == false)
+    #expect(projectSheetKnowsProjects([false]) == false && projectSheetKnowsProjects([false, false]) == false)
+}
+
 @Test func theEmptyStatesAreNoProjectsNothingAtAllAndNothingMatches() {
     let mine = [worked("/Users/ana/a", "a", hoursAgo: 1)]
     #expect(list(projects: mine).empty == nil)
@@ -104,6 +127,8 @@ private let studio = ProjectSheetHost(id: "studio", name: "Studio", home: "/home
     #expect(list(projects: [], loading: true).empty == .noProjects)
     #expect(list(projects: [], known: false).empty == nil)
     #expect(list("zzz", projects: mine, loading: true).empty == nil)
+    // a page of repositories is in and more are on the way: a later one may match
+    #expect(list("zzz", projects: mine, repos: myRepos, loading: true).empty == nil)
     #expect(list("zzz", projects: mine, known: false).empty == nil)
     #expect(list("zzz", projects: mine).empty == .noMatch(newProjectName: "zzz"))
     #expect(list("z z", projects: mine).empty == .noMatch(newProjectName: nil))

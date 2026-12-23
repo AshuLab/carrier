@@ -27,6 +27,8 @@ public struct FileTree: View {
     let click: (FileTreeRow) -> Void
     let press: (FileTreeKey) -> Void
     @FocusState private var focused: Bool
+    /// The tree has shown what was chosen when it came, or the person has acted on it: rows that arrive or change later never scroll it.
+    @State private var shown = false
 
     public init(
         rows: [FileTreeRow], selected: String?, menu: ((FileTreeRow) -> [[Action]])? = nil, label: String = Copy.explorerTree(), flat: Bool = false, choose: (() -> Void)? = nil,
@@ -46,7 +48,7 @@ public struct FileTree: View {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     ForEach(rows) { row in
                         FileTreeLine(row: row, selected: row.selectable && row.path == selected, focused: focused, flat: flat, menu: menu) {
-                            focused = true
+                            (focused, shown) = (true, true)
                             click(row)
                         }
                         .id(row.id)
@@ -59,14 +61,19 @@ public struct FileTree: View {
             .focusEffectDisabled()
             .onKeyPress(keys: Set(Self.keys.keys)) { event in
                 guard event.modifiers.contains(.command) == false, let key = Self.keys[event.key] else { return .ignored }
+                shown = true
                 if event.key == .return, let choose { choose() } else { press(key) }
                 return .handled
             }
             // the keyboard that arrives with nothing chosen chooses the first row, so there is something to see
             .onChange(of: focused) { if focused, selected == nil { press(.home) } }
             .onChange(of: selected) { if let selected { proxy.scrollTo(selected) } }
-            // a tree that comes back, after a file had the panel to itself, shows what is chosen
-            .onAppear { if let selected { proxy.scrollTo(selected) } }
+            // a tree that comes, or comes back after a file had the panel to itself, shows what is chosen: once its row is there, which may be after its folders are read
+            .onChange(of: rows.contains { $0.selectable && $0.path == selected }, initial: true) { _, listed in
+                guard listed, shown == false, let selected else { return }
+                shown = true
+                Task { proxy.scrollTo(selected) }
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)

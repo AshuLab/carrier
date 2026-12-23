@@ -16,7 +16,7 @@ struct AddProjectSheet: View {
     @Environment(\.dismiss) var dismiss
     @State var query = ""
     @State var highlightedId: String?
-    /// Whether the person has moved the highlight: until then it is the state's default, as what it lists arrives.
+    /// Whether the person has moved the highlight: until then it follows the state's default when the acting host's projects first arrive.
     @State var moved = false
     /// What the button of the strip under the pointer does, for the line at the foot.
     @State var hint: String?
@@ -47,8 +47,6 @@ struct AddProjectSheet: View {
     @State var addingHost = false
     /// The one field of the head, on every screen.
     @FocusState var fieldFocused: Bool
-    /// The listed row Tab has reached: it becomes the chosen one, so the foot says what it does and offers its Change….
-    @FocusState var focusedRowId: String?
 
     /// The projects of the host the sheet acts on: This Mac's in Add project, the draft's host's in New session.
     var model: ProjectsModel { mode == .settings ? ProjectsModel.thisMac : (newSession?.projects ?? ProjectsModel.thisMac) }
@@ -74,7 +72,8 @@ struct AddProjectSheet: View {
         return projectSheetState(
             mode: mode, query: query, projects: model.sheetRows(sessions: sessions[actingHost] ?? []), github: known, home: model.home,
             hostName: listed.isEmpty ? nil : hostName(nil), others: read, current: newSession?.folder, allRepositories: allRepositories,
-            projectsKnown: model.loaded && model.hostReadProblem == nil && read.count == listed.count, offersScratch: newSession?.offersScratch ?? false)
+            projectsKnown: projectSheetKnowsProjects([model.loaded ? model.hostReadProblem == nil : nil] + listed.map { others[$0].map { $0.problem == nil } }),
+            offersScratch: newSession?.offersScratch ?? false)
     }
 
     var body: some View {
@@ -139,13 +138,10 @@ struct AddProjectSheet: View {
         resultsList(current)
             .onAppear {
                 fieldFocused = true
-                // back from the folder browser or the form, the row the person had moved to is still the chosen one (its Change… was what they went to)
-                if moved == false || highlightedId.map(current.stops.contains) != true { highlightedId = current.defaultResult?.id }
+                // back from the folder browser or the form, the chosen row is still the one (its Change… was what the person went to)
+                if highlightedId.map(current.stops.contains) != true { highlightedId = current.defaultResult?.id }
                 // after the field has the keyboard: a scroll while it is being given to it keeps it from arriving
                 if let id = highlightedId { Task { proxy.scrollTo(id) } }
-            }
-            .onChange(of: focusedRowId) { _, id in
-                if let id { (highlightedId, moved) = (id, true) }
             }
             .onChange(of: query) {
                 problem = nil
@@ -153,9 +149,14 @@ struct AddProjectSheet: View {
                 highlightedId = state.defaultResult?.id
                 checkPastedRepository()
             }
+            // what arrives late never moves the chosen row under the person: it stays while it is listed
             .onChange(of: current.stops) { _, stops in
-                if moved, let highlightedId, stops.contains(highlightedId) { return }
+                if let highlightedId, stops.contains(highlightedId) { return }
                 highlightedId = state.defaultResult?.id
+            }
+            // until the acting host's projects are first read there is nothing to choose among yet (the draft's folder is one of them)
+            .onChange(of: model.loaded) {
+                if moved == false { highlightedId = state.defaultResult?.id }
             }
     }
 
@@ -220,7 +221,7 @@ struct AddProjectSheet: View {
         guard stops.isEmpty == false else { return .ignored }
         let index = highlightedId.flatMap(stops.firstIndex(of:))
         let next = index.map { min(max($0 + step, 0), stops.count - 1) } ?? (step > 0 ? 0 : stops.count - 1)
-        (highlightedId, moved, hint) = (stops[next], true, nil)
+        (highlightedId, moved, hint, problem) = (stops[next], true, nil, nil)
         proxy.scrollTo(stops[next])
         return .handled
     }

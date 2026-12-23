@@ -29,6 +29,9 @@ extension AddProjectSheet {
             openProject(project.path)
         case .cloneRepo(let repo, let parent):
             clone(repo, into: parent)
+        case .scratch:
+            // only New session lists it
+            break
         }
     }
 

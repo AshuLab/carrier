@@ -203,6 +203,15 @@ public func projectSheetState(
             sections.append(typedSection(result))
         }
     } else {
+        // the strip has the button; typing its name lists it too, so the keyboard reaches it. Only the start of the name finds it: a letter inside it would make Scratch the first result of a project's name
+        let scratch = Copy.sessionScratch(bundle: bundle, locale: locale)
+        if mode == .newSession, offersScratch, scratch.range(of: trimmed, options: [.anchored, .caseInsensitive, .diacriticInsensitive], locale: locale) != nil {
+            var result = ProjectSheetResult(
+                id: "scratch", kind: .scratch, title: scratch, detail: Copy.newSessionScratchNote(bundle: bundle, locale: locale),
+                actionTitle: Copy.projectsSheetUse(bundle: bundle, locale: locale), tile: projectTile(name: scratch, colorKey: "scratch"))
+            result.status = result.detail
+            sections.append(typedSection(result))
+        }
         // a pasted address of a repository that is a project: that project first, with its folder, and it is not listed again below
         let pasted = projectOfRepo(trimmed)
         if let pasted { sections.append(typedSection(alreadyResult(pasted))) }
@@ -246,7 +255,7 @@ public func projectSheetState(
         if projectsKnown {
             if trimmed.isEmpty {
                 if hasProjects == false { empty = sections.isEmpty && reading == false ? .nothing : .noProjects }
-            } else if sections.isEmpty, reading == false {
+            } else if sections.isEmpty, github?.loading != true {
                 empty = .noMatch(newProjectName: projectNameProblem(trimmed) == nil ? trimmed : nil)
             }
         }

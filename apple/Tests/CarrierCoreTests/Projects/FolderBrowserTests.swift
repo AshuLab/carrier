@@ -27,12 +27,16 @@ private func disk() -> BrowseHost {
     return host
 }
 
-@MainActor private func model(_ host: BrowseHost, start: String? = nil, projects: [String] = [ana + "/code/carrier", ana + "/code/web"]) -> FolderBrowserModel {
-    FolderBrowserModel(host: host, start: start, home: ana, projectsPath: ana + "/.carrier/projects", projects: projects, bundle: english.bundle, locale: english.locale)
+@MainActor private func model(
+    _ host: BrowseHost, start: String? = nil, projects: [String] = [ana + "/code/carrier", ana + "/code/web"], language: (bundle: Bundle, locale: Locale) = english
+) -> FolderBrowserModel {
+    FolderBrowserModel(host: host, start: start, home: ana, projectsPath: ana + "/.carrier/projects", projects: projects, bundle: language.bundle, locale: language.locale)
 }
 
-@MainActor private func opened(_ host: BrowseHost = disk(), start: String? = nil, projects: [String] = [ana + "/code/carrier", ana + "/code/web"]) async -> FolderBrowserModel {
-    let browsing = model(host, start: start, projects: projects)
+@MainActor private func opened(
+    _ host: BrowseHost = disk(), start: String? = nil, projects: [String] = [ana + "/code/carrier", ana + "/code/web"], language: (bundle: Bundle, locale: Locale) = english
+) async -> FolderBrowserModel {
+    let browsing = model(host, start: start, projects: projects, language: language)
     await browsing.start()
     return browsing
 }
@@ -200,7 +204,19 @@ private func disk() -> BrowseHost {
     let browsing = await opened()
     browsing.filter = "~/code/we"
     await browsing.settled()
-    #expect(browsing.filtering == false && browsing.chosen == ana + "/code")
+    // the selection stays where it was, and is not what Return takes
+    #expect(browsing.filtering == false && browsing.selected == ana + "/code" && browsing.chosen == nil)
+    // a path that passes through one that exists does not leave that one chosen
+    browsing.filter = "~"
+    await browsing.settled()
+    #expect(browsing.chosen == ana)
+    browsing.filter = "~/Projcts"
+    #expect(browsing.chosen == nil)
+    await browsing.settled()
+    #expect(browsing.selected == ana && browsing.chosen == nil)
+    // a row the person picks is chosen, whatever the field still says
+    await browsing.press(.down)
+    #expect(browsing.chosen == browsing.selected && browsing.chosen != ana)
     browsing.filter = "~/Code/web"
     await browsing.settled()
     #expect(browsing.chosen == ana + "/code/web" && drawn(browsing).contains("--> src"))
@@ -217,9 +233,13 @@ private func disk() -> BrowseHost {
     host.answers[ana] = .success(listing(ana, [".one", ".two"]))
     let hidden = await opened(host, projects: [])
     #expect(hidden.rows.isEmpty && hidden.emptyLine == "Only 2 hidden folders in here. Show hidden folders to see them.")
+    #expect(await opened(host, projects: [], language: spanish).emptyLine == "Solo hay 2 carpetas ocultas aquí dentro. Muestra las carpetas ocultas para verlas.")
+    host.answers[ana] = .success(listing(ana, [".one"]))
+    #expect(await opened(host, projects: [], language: spanish).emptyLine == "Solo hay 1 carpeta oculta aquí dentro. Muestra las carpetas ocultas para verla.")
     host.answers[ana] = .success(listing(ana, []))
     let none = await opened(host, projects: [])
     #expect(none.emptyLine == "There are no folders in here")
+    #expect(await opened(host, projects: [], language: spanish).emptyLine == "No hay carpetas aquí dentro")
 }
 
 @Test func eachRefusalOfListDirectoryHasItsWordsInBothLanguagesAndAHostThatDoesNotAnswerOrIsOlderSaysSo() {
@@ -271,7 +291,7 @@ private func disk() -> BrowseHost {
     #expect(FolderBrowserPurpose.openFolder(.newSession).primaryTitle(folder: "web", bundle: english.bundle, locale: english.locale) == "Use “web”")
     #expect(FolderBrowserPurpose.openFolder(.newSession).message(bundle: spanish.bundle, locale: spanish.locale) == "Elige la carpeta donde trabajar")
     #expect(FolderBrowserPurpose.cloneParent(repo: "acme/web").message(bundle: english.bundle, locale: english.locale) == "Choose the folder acme/web is cloned into")
-    #expect(FolderBrowserPurpose.newProjectParent.primaryTitle(folder: "web", bundle: spanish.bundle, locale: spanish.locale) == "Usar “web”")
+    #expect(FolderBrowserPurpose.newProjectParent.primaryTitle(folder: "web", bundle: spanish.bundle, locale: spanish.locale) == "Usar «web»")
     // a folder to open is any; a parent is refused inside the host's Carrier folder
     #expect(open.refusal(of: "/Users/ana/Carrier/engine/x", carrierFolder: "/Users/ana/Carrier") == nil)
     for purpose in [FolderBrowserPurpose.cloneParent(repo: "acme/web"), .newProjectParent] {

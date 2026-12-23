@@ -1403,6 +1403,14 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(draft.inScratch == false && draft.hasWorkspace == false)
 }
 
+@MainActor @Test func theScratchResultTheSheetListsForItsNameFillsThePlanAsItsButtonDoes() async {
+    let (_, draft) = await scratchDraft()
+    let listed = projectSheetState(mode: .newSession, query: "scratch", projects: [], home: "/Users/nobody", offersScratch: draft.offersScratch, bundle: english.bundle, locale: english.locale)
+    guard let result = listed.defaultResult else { return #expect(Bool(false), "no result") }
+    await draft.choose(result)
+    #expect(draft.inScratch && draft.folder == nil && draft.newProject == nil)
+}
+
 @MainActor @Test func theChooserChangesScratchBackToAProjectAndAProjectToScratch() async {
     let (rig, draft) = await scratchDraft()
     draft.chooseScratch()

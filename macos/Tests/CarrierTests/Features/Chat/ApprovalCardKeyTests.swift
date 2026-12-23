@@ -87,7 +87,7 @@ final class ApprovalCardKeyTests: XCTestCase {
         XCTAssertTrue(held.draft.minimized)
         try press("1", "1", 18, .control)
         XCTAssertFalse(held.draft.minimized)
-        held.draft.show(now: .distantFuture)
+        held.draft.show()
         try press("1", "1", 18, .control)
         XCTAssertEqual(answered, [])
         waited()

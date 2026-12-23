@@ -50,6 +50,9 @@ public actor ServiceConnection {
     /// Asks the transport for proof of life and ends the connection when none comes in `limit`.
     public nonisolated func probe(within limit: Duration) async { await transport.probe(within: limit) }
 
+    /// `probe` after a signal (a wake, a change of network): a pong waits behind the frame being sent, so a connection with a request waiting is given longer.
+    public func probe() async { await probe(within: .seconds(pending.isEmpty ? 5 : 15)) }
+
     /// Ends the connection: every request that waits fails with `ControlError.closed`.
     public func close() {
         transport.close()

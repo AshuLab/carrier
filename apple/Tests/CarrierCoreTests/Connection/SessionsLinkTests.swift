@@ -20,14 +20,22 @@ private final class ScriptHost: @unchecked Sendable {
     private var gate: DispatchSemaphore?
     private var dropping = 0
     private var refusing = false
+    private var onDrop: @Sendable () -> Void = {}
+    private var muted: DispatchSemaphore?
     private var open: [ServerConnection] = []
     private(set) var server: TestServer!
 
     init(path: String? = nil) {
         server = TestServer(path: path) { [self] connection in
-            locked { connected += 1; open.append(connection) }
+            let mute = locked { () -> DispatchSemaphore? in
+                connected += 1
+                open.append(connection)
+                defer { muted = nil }
+                return muted
+            }
             // what is shut down later must still be open: the server closes the descriptor after this returns, and another test may be given its number
             defer { locked { open.removeAll { $0.fd == connection.fd } } }
+            mute?.wait()
             connection.send(hello)
             while let line = connection.readLine() {
                 let request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
@@ -37,7 +45,7 @@ private final class ScriptHost: @unchecked Sendable {
                     return command == "list" ? gate : nil
                 }
                 if command == "stall" { continue }
-                if command == "list", locked({ () -> Bool in defer { dropping -= 1 }; return dropping > 0 }) { return }
+                if command == "list", locked({ () -> Bool in defer { dropping -= 1 }; return dropping > 0 }) { return locked { onDrop }() }
                 if command == "list", locked({ refusing }) {
                     connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"no\",\"code\":\"list.failed\"}\n")
                     continue
@@ -69,7 +77,13 @@ private final class ScriptHost: @unchecked Sendable {
         held?.signal()
     }
     /// The next `count` asks for a list end their connection with no answer.
-    func drop(_ count: Int) { locked { dropping = count } }
+    func drop(_ count: Int, then: @escaping @Sendable () -> Void = {}) { locked { (dropping, onDrop) = (count, then) } }
+    /// The next connection says no hello until `release`.
+    func holdHello() -> DispatchSemaphore {
+        let held = DispatchSemaphore(value: 0)
+        locked { muted = held }
+        return held
+    }
     /// `list` is refused from now on.
     func refuse() { locked { refusing = true } }
     /// What is connected is closed; the host still takes a connection.
@@ -278,6 +292,20 @@ private final class Collected: @unchecked Sendable {
     #expect(await rig.ticker.waits.suffix(2) == [0.25, 4])
 }
 
+@Test func aFailureThatTookTenSecondsIsToldAtOnce() async throws {
+    let rig = Rig()
+    defer { rig.host.stop() }
+    rig.host.set(active: ["a"])
+    var updates = await rig.link.sessions().makeAsyncIterator()
+    _ = await updates.next()
+    let clock = rig.clock
+    rig.host.drop(2) { clock.advance(5) }
+    await rig.ticker.release()
+    let update = try #require(await updates.next())
+    #expect(update.stale)
+    #expect(await rig.ticker.waits.contains(0.25) == false)
+}
+
 @Test func aRefusalIsToldAtOnce() async throws {
     let rig = Rig()
     defer { rig.host.stop() }
@@ -313,6 +341,36 @@ private func stall(_ link: SessionsLink) async {
     await stall(link)
     _ = try await link.list(archived: false)
     #expect(server.accepted == 2)
+}
+
+@Test func twoRequestsThatRunOutInTheSameStallAreOneTimeout() async throws {
+    let server = try RemoteHostServer(.serving(version: "x"))
+    defer { server.stop() }
+    let link = SessionsLink(address: .webSocket(url: try #require(URL(string: server.url)), token: ""))
+    _ = try await link.list(archived: false)
+    async let first: Void = stall(link)
+    async let second: Void = stall(link)
+    _ = await (first, second)
+    _ = try await link.list(archived: false)
+    #expect(server.accepted == 1)
+}
+
+@Test func aResetWhileAConnectionOpensLeavesTheNextRequestANewOne() async throws {
+    let host = ScriptHost()
+    defer { host.stop() }
+    let hello = host.holdHello()
+    let link = SessionsLink(address: .unix(path: host.path))
+    let waiting = Task { try await link.list(archived: false) }
+    #expect(await until { host.connections == 1 })
+    await link.recover(replacing: true)
+    // another list than the one that waits, which would be shared
+    _ = try await link.list(archived: true)
+    #expect(host.connections == 2)
+    hello.signal()
+    // it is answered on the connection it waited for or told that one closed, and either way it ends
+    _ = await waiting.result
+    _ = try await link.list(archived: false)
+    #expect(host.connections == 2)
 }
 
 @Test func theSocketConnectionIsDroppedAtTheFirstTimeout() async throws {

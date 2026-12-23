@@ -153,6 +153,23 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     #expect(await until { remote.accepted == 2 })
 }
 
+@MainActor @Test func removingARemoteHostClosesItsConnection() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["a"])
+    defer { remote.stop() }
+    let registry = registry()
+    let hosts = connections(registry)
+    hosts.start()
+    defer { hosts.stop() }
+    let record = try add(registry, remote)
+    #expect(await until { remote.subscribed.isEmpty == false })
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(remote.closed == 0)
+    registry.remove(record)
+    #expect(await until { remote.closed == 1 })
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(remote.accepted == 1)
+}
+
 // Two hosts at once, each answering its own.
 
 @MainActor @Test func twoHostsAreConnectedAtOnceAndEachAnswersItsOwnSessions() async throws {

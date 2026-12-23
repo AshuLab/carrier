@@ -181,6 +181,10 @@ final class HostAddress: Sendable {
     func update(_ choice: ServerChoice, remote: ServiceAddress?) {
         if self.choice != choice { self.choice = choice }
         guard let remote, remote != address.current else { return }
+        let wasStarted = started
+        stop()
+        // while the address is still the old one: it is the old link's connection that ends
+        recover(replacing: true)
         address.set(remote: remote)
         addressEpoch += 1
         reach = .reading
@@ -191,15 +195,14 @@ final class HostAddress: Sendable {
         offers = nil
         offersReadAt = nil
         usage.forget()
-        if started {
-            stop()
-            start()
-        }
+        if wasStarted { start() }
     }
 
     /// The host is gone from the registry: its listeners end.
     func finish() {
         stop()
+        // or its connection is pinged until the app quits
+        if isLocal == false { recover(replacing: true) }
         listeners.values.forEach { $0.finish() }
         listeners = [:]
     }

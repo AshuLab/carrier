@@ -10,7 +10,7 @@ import Synchronization
 /// The sessions are read by one loop for everyone who listens (`sessions()`) and a miss is told once, here. The host is subscribed on this connection (to the sessions list while
 /// someone listens, and to each session a conversation `follow`s) and pushes a notice when something changed: the loop waits for one and reads when it comes, and otherwise reads every
 /// `PollPace.safetySeconds` (a notice is at most once). While the host is not pushing on the connection (it is new, it dropped or the host did not answer), the read waits at the pace of `PollPace` and backs off while the host does not answer.
-/// A connection that fails once after the host was answering is read again at once, and only a second failure is told. `recover` is for what may have killed the socket unseen (a wake, a change of network, the phone back from the background).
+/// A read that fails in under 10 s, once, after the host was answering is made again at once, and only a second failure is told. `recover` is for what may have killed the socket unseen (a wake, a change of network, the phone back from the background).
 /// The loop does not renew the keep-alive of any session (the host closes an idle one that no request names for ten minutes): a conversation's own `events` do, or its subscription, which names the session for as long as it holds.
 public actor SessionsLink {
     private static let links = Mutex<[ServiceAddress: SessionsLink]>([:])
@@ -31,6 +31,7 @@ public actor SessionsLink {
     private let nap = PollNap()
     let board: NoticeBoard
     private let subscribing = Serial()
+    private let now: @Sendable () -> Date
     private let pace: @Sendable () -> TimeInterval
     private let looking: @Sendable () -> Bool
     private let safety: @Sendable (Bool) -> TimeInterval
@@ -60,6 +61,7 @@ public actor SessionsLink {
     ) {
         self.address = address
         reader = SessionsReader(archivedEvery: archivedEvery, now: now)
+        self.now = now
         self.pace = pace
         self.looking = looking
         self.safety = safety
@@ -102,7 +104,7 @@ public actor SessionsLink {
     /// Cuts the current wait short and starts the back-off again. The kept connection is probed, or with `replacing` ended, so that the next read opens another.
     public func recover(replacing: Bool) async {
         failures = 0
-        if replacing { await connection.reset() } else { await connection.probe(within: .seconds(5)) }
+        if replacing { await connection.reset() } else { await connection.probe() }
         nap.wake()
     }
 
@@ -116,8 +118,8 @@ public actor SessionsLink {
         while Task.isCancelled == false {
             var (update, failure) = await reader.readWithDrafts { try await self.listPage(archived: $0) }
             if Task.isCancelled { return }
-            // one broken connection or slow answer is not yet a host that does not answer
-            if retried == false, latest?.stale == false, let error = failure as? ControlError, error == .closed || error == .timeout {
+            // one broken connection or slow answer is not yet a host that does not answer; a hello that ran out of its 15 s is told at once, or a dead host takes twice as long to be told
+            if retried == false, latest?.stale == false, now().timeIntervalSince(update.readAt) < 10, let error = failure as? ControlError, error == .closed || error == .timeout {
                 retried = true
                 await pause(0.25)
                 continue
@@ -262,8 +264,9 @@ public actor SessionsLink {
 
     /// After the set changed (a conversation closed, the last listener left): tells the host, when it is pushing.
     func resubscribe() async {
-        guard live != nil else { return }
-        do { try await connection.perform(address) { try await self.prepare($0) } } catch {
+        // on the live connection only: a host that was let go is not connected to again just to be told less
+        guard let live, await live.connection.isOpen else { return }
+        do { try await prepare(live.connection) } catch {
             log("could not change what the sessions service pushes: \(error)")
         }
     }

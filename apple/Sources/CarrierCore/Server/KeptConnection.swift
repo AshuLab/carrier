@@ -28,7 +28,7 @@ actor KeptConnection {
                 if case ControlError.timeout = error, address.isLocal == false {
                     guard let slow, slow.connection === connection else {
                         self.slow = (connection, .now)
-                        Task { await connection.probe(within: .seconds(5)) }
+                        Task { await connection.probe(within: .seconds(15)) }
                         throw error
                     }
                     // a request that was already waiting when the first one ran out is the same stall, not a second one
@@ -44,9 +44,10 @@ actor KeptConnection {
     }
 
     /// Asks the connection in use for proof of life; one that gives none is ended.
-    func probe(within limit: Duration) async { await current?.connection.probe(within: limit) }
+    func probe() async { await current?.connection.probe() }
 
-    /// Ends the connection in use and the one being opened: the next request opens another. A request that waits on it gets `.closed`, and `perform` makes it again.
+    /// Ends the connection in use and the one being opened: the next request opens another. A request that waits on the one in use gets `.closed`, and `perform` makes it again;
+    /// one that waits for the one being opened may get that `.closed` itself, since a failure on a new connection is not tried again.
     func reset() {
         if let connection = current?.connection { drop(connection) }
         if let stale = opening?.task {

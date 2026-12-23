@@ -50,4 +50,6 @@ Several addresses for one host, racing them: useful when a host is also on the l
 An app that talks to an older server still gets a 401 for a check with no answer, and tries again as before.
 A quiet remote connection costs a ping every 10 seconds while the app runs.
 An unreachable host can take 15 seconds, not 5, to be told as such, because the first message now has time for a slow path.
+A single reply that takes longer than about 10 seconds to arrive can still end the connection, because the pong waits behind it and a second request times out meanwhile.
+A host that goes away is told within about 40 seconds: 25 to find the dead socket and 15 for the new attempt.
 Each action still opens a connection of its own, so an action on a slow path pays for the handshake; sharing one is a later step.

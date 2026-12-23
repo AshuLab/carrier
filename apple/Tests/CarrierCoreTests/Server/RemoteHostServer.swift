@@ -24,6 +24,7 @@ final class RemoteHostServer: @unchecked Sendable {
     /// Set by `stop` before anything is closed: a connection that comes after it is closed at once, so a host that stopped is not served again by the reconnect of the one that was just closed.
     private var stopped = false
     private var activeIds: [String] = []
+    private var ended = 0
     /// The state each listed session is in on the wire (`working`, `waiting_approval`), `idle` for one with none; and whether `list` is refused, as a host that fails when asked.
     private var states: [String: String] = [:]
     private var listFails = false
@@ -152,6 +153,8 @@ final class RemoteHostServer: @unchecked Sendable {
     func asks(_ command: String) -> Int { lock.withLock { asked[command, default: 0] } }
     /// How many connections it accepted.
     var accepted: Int { lock.withLock { connections.count } }
+    /// How many of them the app closed.
+    var closed: Int { lock.withLock { ended } }
     /// How many connections have asked something: every request, `hostInfo` that says the server's id included, counts.
     var connectionsAsking: Int { lock.withLock { askers.count } }
 
@@ -172,7 +175,7 @@ final class RemoteHostServer: @unchecked Sendable {
 
     private func receive(_ connection: NWConnection) {
         connection.receiveMessage { [self] data, _, _, error in
-            guard error == nil, let data else { return }
+            guard error == nil, let data else { return lock.withLock { ended += 1 } }
             if let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String {
                 let named = (request["sessionId"] as? String).map { [$0] } ?? request["sessionIds"] as? [String] ?? []
                 lock.withLock {

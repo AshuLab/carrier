@@ -28,7 +28,7 @@ import Observation
     /// Opens the sessions service of the server at `url` with `token` and returns the version its hello said, throwing why it did not open (the server's refusal of the
     /// token, a timeout, a closed connection). What Add Remote Host asks before keeping a server, which has no connection yet.
     nonisolated static func verify(url: URL, token: String) async throws -> String? {
-        let connection = try await ServiceConnection.open(.remote(url, token: token.trimmingCharacters(in: .whitespacesAndNewlines), service: .sessions), timeout: .seconds(5))
+        let connection = try await ServiceConnection.open(.remote(url, token: token.trimmingCharacters(in: .whitespacesAndNewlines), service: .sessions))
         let version = await connection.hello.version
         await connection.close()
         return version

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { networkInterfaces } from 'node:os';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { networkInterfaces, tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { deviceLookup, isTailnetAddress, parseTailscaleStatus, tailscaleInfo, tailscaleSelfUser, tailscaleWhois } from './tailscale.ts';
 
 /** Whether the lookup calls a connection the owner's own device. */
@@ -32,14 +34,46 @@ const whoisReply = (extra: object = {}) => JSON.stringify({ Node: { ID: 1, User:
 test('whois says the user of a device and whether it has tags', async () => {
   expect(await tailscaleWhois('100.102.50.69', async () => whoisReply())).toMatchObject({ user: 7, tagged: false });
   expect(await tailscaleWhois('100.102.50.69', async () => whoisReply({ Tags: ['tag:server'] }))).toMatchObject({ user: 7, tagged: true });
-  expect(await tailscaleWhois('100.102.50.69', async () => { throw new Error('no such peer'); })).toBeUndefined();
-  expect(await tailscaleWhois('100.102.50.69', async () => 'not json')).toBeUndefined();
+  expect(await tailscaleWhois('100.102.50.69', async () => { throw new Error('Command failed: tailscale whois\n2026/12/23 00:45:22 peer not found\n'); })).toBeUndefined();
+  await expect(tailscaleWhois('100.102.50.69', async () => { throw new Error('exit 1'); })).rejects.toThrow('exit 1');
+  await expect(tailscaleWhois('100.102.50.69', async () => 'not json')).rejects.toThrow();
+});
+
+test('a try that hangs or prints no JSON is asked again with a longer time; a real no and no command line are not', async () => {
+  for (const bad of [() => { throw Object.assign(new Error('timed out'), { killed: true }); }, () => 'The Tailscale GUI failed to start']) {
+    const timeouts: Array<number | undefined> = [];
+    expect(await tailscaleWhois('100.102.50.69', async (_command, _args, timeout) => { timeouts.push(timeout); return timeouts.length === 1 ? bad() : whoisReply(); })).toMatchObject({ user: 7 });
+    expect(timeouts).toEqual([1500, 3000]);
+  }
+  let calls = 0;
+  expect(await tailscaleWhois('100.102.50.69', async () => { calls += 1; throw new Error('peer not found'); })).toBeUndefined();
+  expect(calls).toBe(1);
+  calls = 0;
+  expect(await tailscaleSelfUser(async () => { calls += 1; throw Object.assign(new Error('x'), { code: 'ENOENT' }); })).toBeUndefined();
+  expect(calls).toBe(2); // one for each place it can be
+});
+
+test('the command line is run as a command line, and its "peer not found" is read from what it prints', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ts-'));
+  const path = process.env.PATH;
+  try {
+    writeFileSync(join(dir, 'tailscale'), '#!/bin/sh\nif [ "$1" = whois ]; then echo "2026/12/23 00:45:22 peer not found" >&2; exit 1; fi\necho "{\\"BackendState\\":\\"Running\\",\\"Self\\":{\\"UserID\\":$TAILSCALE_BE_CLI}}"\n');
+    chmodSync(join(dir, 'tailscale'), 0o755);
+    process.env.PATH = dir;
+    expect(await tailscaleSelfUser()).toBe(1);
+    expect(await tailscaleWhois('100.64.0.1')).toBeUndefined();
+  } finally {
+    process.env.PATH = path;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the user this machine is signed in as is read from status, and only while Tailscale runs', async () => {
   expect(await tailscaleSelfUser(async () => JSON.stringify({ BackendState: 'Running', Self: { UserID: 7 } }))).toBe(7);
   expect(await tailscaleSelfUser(async () => JSON.stringify({ BackendState: 'Stopped', Self: { UserID: 7 } }))).toBeUndefined();
   expect(await tailscaleSelfUser(async () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }); })).toBeUndefined();
+  await expect(tailscaleSelfUser(async () => { throw new Error('exit 1'); })).rejects.toThrow('exit 1');
+  await expect(tailscaleSelfUser(async () => '{}')).rejects.toThrow('BackendState');
 });
 
 test('a device of the same user with no tags is the owner\'s own; any other is not, and a loopback or outside address is never asked', async () => {
@@ -115,4 +149,26 @@ test('connections that arrive together from one address ask Tailscale once', asy
   expect(devices.map((device) => device?.id)).toEqual(['100.102.50.69', '100.102.50.69', '100.102.50.69']);
   await lookup('100.102.50.70');
   expect(asked).toBe(2);
+});
+
+test('a check Tailscale did not answer is not an own device, is asked again at once, and never stretches an older yes', async () => {
+  let clock = 1_000;
+  let hung = false;
+  const lookup = deviceLookup({ whois: async () => { if (hung) throw new Error('timed out'); return { user: 7, tagged: false, id: 'nPhone' }; }, selfUser: async () => 7, now: () => clock, own: () => [] });
+  expect(await lookup('100.64.0.9')).toMatchObject({ own: true });
+  hung = true;
+  clock += 31_000;
+  expect(await lookup('100.64.0.9')).toMatchObject({ id: '100.64.0.9', own: false, unanswered: true });
+  hung = false;
+  expect(await lookup('100.64.0.9')).toMatchObject({ id: 'nPhone', own: true });
+});
+
+test('one of the two asks failing is unanswered unless the other one already says no', async () => {
+  const hung = async (): Promise<never> => { throw new Error('timed out'); };
+  const check = (options: Parameters<typeof deviceLookup>[0]) => deviceLookup({ own: () => [], ...options })('100.64.0.9');
+  expect(await check({ whois: async () => ({ user: 7, tagged: false, id: 'nPhone' }), selfUser: hung })).toMatchObject({ id: 'nPhone', own: false, unanswered: true });
+  expect(await check({ whois: hung, selfUser: async () => 7 })).toMatchObject({ own: false, unanswered: true });
+  for (const settled of [{ whois: async () => undefined, selfUser: hung }, { whois: async () => ({ user: 7, tagged: true }), selfUser: hung }, { whois: hung, selfUser: async () => undefined }]) {
+    expect((await check(settled))?.unanswered).toBeUndefined();
+  }
 });

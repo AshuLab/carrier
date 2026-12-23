@@ -12,7 +12,7 @@ public final class PollPace: Sendable {
     public static let backgroundSeconds: TimeInterval = 5
     public static let lowPowerSeconds: TimeInterval = 10
     /// The longest a host goes unread while someone can see the window, and while nobody can: a notice is at most once and may be lost, so this is how late a change
-    /// can show, and how late a host that went silent is told as not answering (the read then waits at most 5 seconds more).
+    /// can show, and how late This Mac's service gone silent is told as not answering (the read then waits at most 5 seconds more). A remote host's silent socket is ended sooner, by `WebSocketTransport`'s heartbeat.
     public static let safetyLookingSeconds: TimeInterval = 20
     public static let safetyAwaySeconds: TimeInterval = 60
 

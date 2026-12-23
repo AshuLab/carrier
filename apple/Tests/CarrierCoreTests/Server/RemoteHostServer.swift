@@ -8,6 +8,8 @@ import Network
 enum RemoteHostAnswer {
     case serving(version: String)
     case status(Int)
+    /// The 503 of a server whose Tailscale did not say whose device this is, which says so in a header.
+    case unanswered
     /// The 403 of a device the person blocked there, which says so in a header.
     case blocked
 }
@@ -22,6 +24,7 @@ final class RemoteHostServer: @unchecked Sendable {
     /// Set by `stop` before anything is closed: a connection that comes after it is closed at once, so a host that stopped is not served again by the reconnect of the one that was just closed.
     private var stopped = false
     private var activeIds: [String] = []
+    private var ended = 0
     /// The state each listed session is in on the wire (`working`, `waiting_approval`), `idle` for one with none; and whether `list` is refused, as a host that fails when asked.
     private var states: [String: String] = [:]
     private var listFails = false
@@ -57,7 +60,7 @@ final class RemoteHostServer: @unchecked Sendable {
             options.autoReplyPing = true
             parameters = NWParameters.tcp
             parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
-        case .status, .blocked:
+        case .status, .unanswered, .blocked:
             parameters = NWParameters.tcp
         }
         parameters.requiredInterfaceType = .loopback
@@ -69,8 +72,12 @@ final class RemoteHostServer: @unchecked Sendable {
             case .serving(let version):
                 say(connection, #"{"event":"hello","protocol":\#(lock.withLock { speaks }),"version":"\#(version)"}"#)
                 receive(connection)
-            case .status, .blocked:
-                let status = if case .status(let code) = answer { "\(code) Refused" } else { "403 Forbidden\r\nX-Carrier-Refusal: blocked" }
+            case .status, .unanswered, .blocked:
+                let status = switch answer {
+                case .status(let code): "\(code) Refused"
+                case .unanswered: "503 Service Unavailable\r\nX-Carrier-Refusal: unanswered"
+                default: "403 Forbidden\r\nX-Carrier-Refusal: blocked"
+                }
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
                     let head = "HTTP/1.1 \(status)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                     connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in connection.cancel() })
@@ -146,6 +153,8 @@ final class RemoteHostServer: @unchecked Sendable {
     func asks(_ command: String) -> Int { lock.withLock { asked[command, default: 0] } }
     /// How many connections it accepted.
     var accepted: Int { lock.withLock { connections.count } }
+    /// How many of them the app closed.
+    var closed: Int { lock.withLock { ended } }
     /// How many connections have asked something: every request, `hostInfo` that says the server's id included, counts.
     var connectionsAsking: Int { lock.withLock { askers.count } }
 
@@ -166,7 +175,7 @@ final class RemoteHostServer: @unchecked Sendable {
 
     private func receive(_ connection: NWConnection) {
         connection.receiveMessage { [self] data, _, _, error in
-            guard error == nil, let data else { return }
+            guard error == nil, let data else { return lock.withLock { ended += 1 } }
             if let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String {
                 let named = (request["sessionId"] as? String).map { [$0] } ?? request["sessionIds"] as? [String] ?? []
                 lock.withLock {
@@ -180,6 +189,11 @@ final class RemoteHostServer: @unchecked Sendable {
                         if request["offers"] as? Bool == true { offerListeners.insert(ObjectIdentifier(connection)) } else { offerListeners.remove(ObjectIdentifier(connection)) }
                     }
                     say(connection, ok(id, #"{"rev":1,"cursors":{}}"#))
+                    receive(connection)
+                    return
+                }
+                // a request the service is stuck on: it is never answered
+                if command == "stall" {
                     receive(connection)
                     return
                 }

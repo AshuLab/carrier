@@ -56,6 +56,18 @@ private func opened(_ transport: ScriptedTransport, hello: String = helloText) a
     #expect(transport.closes >= 1)
 }
 
+@Test func aProbeAfterASignalGivesAConnectionWithAWaitingRequestLonger() async throws {
+    let transport = ScriptedTransport()
+    let connection = try await opened(transport)
+    await connection.probe()
+    let reply = Task { () async throws -> Counted in try await connection.request("count", Ask(name: "x")) }
+    let id = try #require(await transport.nextSent()["id"] as? Int)
+    await connection.probe()
+    transport.say(ok(id, #"{"n":1}"#))
+    _ = try await reply.value
+    #expect(transport.probes == [.seconds(5), .seconds(15)])
+}
+
 // Notices: what the service says on its own (an `event` and no `id`)
 
 private final class Heard: @unchecked Sendable {

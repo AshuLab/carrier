@@ -2,12 +2,12 @@
 
 ## Purpose
 
-The message held while the agent works, as one line in the Message box dock, on the Mac and the iPhone.
+The message held while the agent works, as a bar in the Message box dock, on the Mac and the iPhone.
 
 ## Parts
 
 - The clock, and on the Mac the word "Queued".
-- The message in one line; it is the button that takes it back into the box.
+- The message, in one line on the Mac and up to two on the iPhone, where the buttons leave little width; it is the button that takes it back into the box.
 - On the Mac "↑ edit"; on the iPhone an edit button.
 - Send now.
 - The × that drops it.
@@ -17,7 +17,7 @@ The caller makes the line (`messagePreview`).
 
 ## Measures
 
-- 36 tall on the Mac, 44 on the iPhone, growing with the text size.
+- 36 tall on the Mac, 44 on the iPhone, growing with the text size and, on the iPhone, with a second line.
 - Radius `Tokens.Radius.card`, glass with the card's veil, flat with Glass off.
 - 8 over the box.
 

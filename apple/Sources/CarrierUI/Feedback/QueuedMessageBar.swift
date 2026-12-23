@@ -2,6 +2,13 @@ import CarrierCore
 import SwiftUI
 
 public struct QueuedMessageBar: View {
+    #if os(macOS)
+    private static let lines = 1
+    private static let textPadding = Tokens.Space.none
+    #else
+    private static let lines = 2
+    private static let textPadding = Tokens.Space.s4
+    #endif
     private let text: String
     private let edit: () -> Void
     private let sendNow: () -> Void
@@ -18,7 +25,7 @@ public struct QueuedMessageBar: View {
             Text(Copy.chatQueued()).scaledFont(12).foregroundStyle(.secondary).accessibilityHidden(true)
             #endif
             Button(action: edit) {
-                Text(text).lineLimit(1).frame(maxWidth: .infinity, minHeight: DockBar.height, alignment: .leading).contentShape(Rectangle())
+                Text(text).lineLimit(Self.lines).multilineTextAlignment(.leading).padding(.vertical, Self.textPadding).frame(maxWidth: .infinity, minHeight: DockBar.height, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(Copy.chatQueued()), \(text)").accessibilityHint(Copy.chatQueuedEdit())
@@ -38,7 +45,7 @@ public struct QueuedMessageBar: View {
 
     #if os(iOS)
     private func finger(_ icon: AppIcon, _ name: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Glyph(icon, size: 15).foregroundStyle(.secondary).frame(width: 44, height: 44).contentShape(Rectangle()) }
+        Button(action: action) { Glyph(icon, size: 15).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(.plain).accessibilityLabel(name)
     }
     #endif

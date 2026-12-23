@@ -49,6 +49,25 @@ private func data(_ value: Any?) throws -> Data { try JSONSerialization.data(wit
     #expect(try JSONDecoder().decode(OffersReply.self, from: Data(#"{"rev":"r","scratch":false,"agents":[],"accounts":[]}"#.utf8)).offers.scratch == false)
 }
 
+@Test func theGoldenReplyOfOffersSaysTheHostSteersAndAnOlderHostsOffersReadAsFalse() throws {
+    let offers = try JSONDecoder().decode(OffersReply.self, from: try data((try golden()["reply"] as? [String: Any])?["data"])).offers
+    #expect(offers.steers)
+    // an older host leaves `steer` out, which reads as false; so does an explicit false or default init
+    let older = try JSONDecoder().decode(OffersReply.self, from: Data(#"{"rev":"r","agents":[],"accounts":[]}"#.utf8)).offers
+    #expect(older.steers == false && HostOffers(rev: "r").steers == false)
+    #expect(try JSONDecoder().decode(OffersReply.self, from: Data(#"{"rev":"r","steer":false,"agents":[],"accounts":[]}"#.utf8)).offers.steers == false)
+}
+
+@Test func theGoldenSendSteerFixtureCarriesSteerTrueAndNotSteerableRefusal() throws {
+    let url = testPaths().fixtures.appendingPathComponent("chat-send-steer.json")
+    let fixture = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let request = try #require(fixture["request"] as? [String: Any])
+    #expect(request["cmd"] as? String == "send")
+    #expect(request["steer"] as? Bool == true)
+    let refusal = try #require(fixture["refusal"] as? [String: Any])
+    #expect(refusal["code"] as? String == "session.notSteerable")
+}
+
 private func harnessGolden() throws -> [String: Any] {
     let url = testPaths().fixtures.appendingPathComponent("chat-harness-models.json")
     return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])

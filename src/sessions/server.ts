@@ -171,7 +171,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('cancelPreparation'), sessionId }),
   z.strictObject({ id, cmd: z.literal('resume'), sessionId }),
   // a message has text, unless it invokes a command, which may take nothing after its name
-  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
+  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional(), steer: z.boolean().optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
   z.strictObject({ id, cmd: z.literal('answer'), sessionId, approvalId: z.string().min(1), choiceId: z.string().min(1), answers: z.record(z.string().max(1000), z.string().max(4000)).refine((a) => Object.keys(a).length <= 4).optional() }),
   z.strictObject({ id, cmd: z.literal('interrupt'), sessionId, keepBackground: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('switchAgent'), sessionId, agent: z.string().min(1).max(200) }),
@@ -459,7 +459,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'resume':
       return controls.resume({ sessionId: request.sessionId });
     case 'send':
-      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command, references: request.references });
+      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command, references: request.references, steer: request.steer });
     case 'answer':
       return controls.answer({ sessionId: request.sessionId, approvalId: request.approvalId, choiceId: request.choiceId, answers: request.answers });
     case 'interrupt':

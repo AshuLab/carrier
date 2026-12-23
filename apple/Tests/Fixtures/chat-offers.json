@@ -7,6 +7,7 @@
       "rev": "9f3c1a07be42d815",
       "scratch": true,
       "keepBackground": true,
+      "steer": true,
       "agents": [
         { "name": "claude", "harness": "claude", "account": "claude", "model": "claude-sonnet-5-5", "found": true },
         { "name": "work", "harness": "claude", "account": "claude-work", "found": true },

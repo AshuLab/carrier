@@ -515,6 +515,7 @@
   "text.session.host.notReachable": "The host \"{host}\" is not reachable yet: only this session's own host, \"{own}\", is",
   "text.session.list.child": "A provider run cannot list the other sessions",
   "text.session.message.tooLong": "That message has {length, number} characters; the most a message can have is {max, number}",
+  "text.session.notSteerable": "This turn cannot be steered right now",
   "text.session.notice.actionWentOn": "{reason}. The session went on without it.",
   "text.session.notice.actionsNotRun": "This project's actions did not run: projects.json {path} {problem}.",
   "text.session.notice.agentSwitched": "The agent changed from {from} to {to}. {to} goes on from a selection of the messages above and can read the rest; reasoning and tool results did not carry over.",

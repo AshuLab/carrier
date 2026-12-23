@@ -111,6 +111,8 @@ export interface ChatConversation {
   readonly process?: { pid: number; pgid: number; command: string };
   /** `text` is the message, or what follows the command's name when one is invoked (the provider's own way of invoking it is the adapter's). */
   send(text: string, command?: ChatCommand): void;
+  /** Steers the active turn with a follow-up message from the person without cancelling in-flight work. Absent when the provider cannot steer; rejects with `session.notSteerable` when the active turn cannot be steered. */
+  steer?(text: string): Promise<void>;
   answer(approvalId: string, choiceId: string, answers?: Record<string, string>): void;
   interrupt(): Promise<void>;
   /** Ends one running subagent by the task id its `task` event carried; the end itself arrives as that task's `stopped` event. Absent when the provider has no subagents to stop. */

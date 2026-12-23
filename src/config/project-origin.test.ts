@@ -30,6 +30,26 @@ test('a projects.json that cannot be read, and a project whose folder is not a r
   expect(projectClone(folder)('acme/web')).toBeUndefined();
 });
 
+test('a git that does not answer in time is said in the log, and a folder that is not a repository is not', () => {
+  addProjects(folder, ['acme/web']);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  mkdirSync(join(folder, 'plain'));
+  expect(cloneOf([{ path: join(folder, 'plain'), origin: 'added' }], 'acme/web')).toBeUndefined();
+  expect(warn).not.toHaveBeenCalled();
+  const bin = join(folder, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'git'), '#!/bin/sh\nexec sleep 20\n');
+  chmodSync(join(bin, 'git'), 0o755);
+  vi.stubEnv('PATH', `${bin}:${process.env.PATH}`);
+  try {
+    expect(projectClone(folder)('acme/web')).toBeUndefined();
+    expect(warn.mock.calls.flat().join(' ')).toContain('git took more than 5 s');
+  } finally {
+    vi.unstubAllEnvs();
+    warn.mockRestore();
+  }
+}, 15_000);
+
 test('a repository is a project exactly when it has a clone', () => {
   addProjects(folder, ['acme/web']);
   const read = readProjectsFile(folder);

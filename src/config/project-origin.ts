@@ -15,7 +15,9 @@ function originOf(project: ProjectEntry): string | undefined {
   try {
     if (git(['rev-parse', '--show-prefix']).trim() !== '') return undefined; // empty at the top of a repository
     return git(['remote', 'get-url', 'origin']);
-  } catch {
+  } catch (error) {
+    // any other failure is an answer (no repository, no origin); this one is git saying nothing, and the project would be taken for one that is not there
+    if ((error as NodeJS.ErrnoException).code === 'ETIMEDOUT') log.warn('git took more than 5 s to say where a project comes from, so the project matches no repository: try again', { folder: project.path });
     return undefined;
   }
 }

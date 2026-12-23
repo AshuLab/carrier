@@ -25,6 +25,7 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case pastedTextCard = "PastedTextCard"
     case dockNotice = "DockNotice"
     case composerSurface = "ComposerSurface"
+    case phoneMessageBox = "PhoneMessageBox"
     case composerChip = "ComposerChip"
     case quote = "Quote"
     case replyPill = "ReplyPillView"
@@ -61,6 +62,7 @@ struct ComponentVariants: View {
             case .pastedTextCard: ComponentPastedTextCardVariants()
             case .dockNotice: ComponentDockNoticeVariants()
             case .composerSurface: ComponentComposerSurfaceVariants()
+            case .phoneMessageBox: ComponentPhoneMessageBoxVariants()
             case .composerChip: ComponentComposerChipVariants()
             case .quote: ComponentQuoteVariants()
             case .replyPill: ComponentReplyPillVariants()

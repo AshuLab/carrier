@@ -142,7 +142,7 @@ Its pages are `Carrier/Features/Components/`.
 
 ## The catalog
 
-The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../apple/Sources/CarrierUI/COMPONENTS.md), and not here: `CarrierButtonStyle`, `CarrierButtonGroup`, `EmptyStateView`, `EmptyLine`, `AlertView`, `MessageFooter`, `composerSurface`, `ComposerChip`, `Quote`, `ReplyPillView`, `HistoryRail`.
+The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../apple/Sources/CarrierUI/COMPONENTS.md), and not here: `CarrierButtonStyle`, `CarrierButtonGroup`, `EmptyStateView`, `EmptyLine`, `AlertView`, `MessageFooter`, `composerSurface`, `PhoneMessageBox`, `ComposerChip`, `Quote`, `ReplyPillView`, `HistoryRail`.
 
 One entry per piece: every type declared at the top level of a file under `CarrierUI/`, outside `Tokens/` and `Modifiers/`, and the pieces that are modifiers (`SettingsField`, `HoverCard`, `WorkCard`) or families of one file.
 `Kind` is the folder, `File` is where it lives, `Web` is its name in a web front-end, `Takes` is its API, `States` are the ones it has (hover and pressed are the live piece's, where a piece has them).

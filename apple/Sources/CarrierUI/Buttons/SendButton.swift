@@ -59,6 +59,8 @@ public struct SendButton: View {
 
     private var tint: Color { action == .interrupt ? Color.orange.mix(with: .black, by: 0.35) : theme.accentGlass }
 
+    private var still: Bool { reduceMotion || glassOn == false }
+
     private var help: String {
         let key = sendKey == .return ? "↩" : "⌘↩"
         return switch action {
@@ -87,8 +89,8 @@ public struct SendButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: enabled)
-        .animation(reduceMotion || glassOn == false ? nil : .bouncy(duration: 0.45), value: word)
+        .animation(still ? nil : .smooth(duration: 0.25), value: enabled)
+        .animation(still ? nil : .bouncy(duration: 0.45), value: word)
         .help(help)
     }
 

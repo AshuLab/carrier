@@ -35,9 +35,8 @@ The caller says `written` (the box is not empty) apart from `canSend` (it can go
 - For 0.6 s after a send, Stop ignores clicks, so a double click does not stop the turn just started.
 - Interrupt is orange; the rest of the Mac's drops are the accent's glass, flat with Glass off.
 - The Mac's word is a second drop of liquid glass that comes out of the circle and goes back into it (`GlassEffectContainer` and `glassEffectID`, bouncy 0.45 s); the circle does not move.
-- Word, circle and the gap between them are one button from the moment the word starts to appear.
-- With Glass off the word appears and goes without movement.
-- With Reduce Motion nothing animates.
+- Word, circle and the gap between them are one button; while the drop comes out, a click takes where it is already drawn.
+- With Glass off or Reduce Motion nothing on the Mac's button animates.
 
 ## Keys
 

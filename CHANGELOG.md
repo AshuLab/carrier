@@ -8,7 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- New session on the iPhone: the sheet is one list of projects by last use, with a server selector and Scratch under a `+`, and picking one leaves you on the new session's empty chat.
+- New session on the iPhone: the sheet is one list of projects by last use, a project that is on several servers on one row with a chip per server, with a server selector and, beside the search, a `+` for Scratch, Open folder and New project.
+  Picking one leaves you on the new session's empty chat.
   The first message turns that same screen into the session's chat, a tap on its title changes the project, and the box takes attachments.
 
 ### Fixed

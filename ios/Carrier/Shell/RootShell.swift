@@ -24,6 +24,8 @@ struct RootShell: View {
     private struct Picking: Identifiable {
         let id = UUID()
         let picker: NewSessionPicker
+        /// The screen of the `+` it opens on (fixture mode).
+        var opening: PickerRoute.Start?
     }
 
     init(servers: PhoneServers) {
@@ -72,7 +74,7 @@ struct RootShell: View {
         .background(ActionTabGate(act: act))
         .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
         .sheet(item: $picking) { picking in
-            NewSessionFlow(picker: picking.picker, colors: servers.hostColors) { pick($0, on: picking.picker) }.themed()
+            NewSessionFlow(picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
         }
         .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
         .task { list.start(following: .shared) }
@@ -80,8 +82,8 @@ struct RootShell: View {
         .task { await playFixture() }
     }
 
-    private func newSession(only: String?) {
-        picking = Picking(picker: NewSessionPicker(connections: servers.connections, only: only, sharing: picker))
+    private func newSession(only: String?, opening: PickerRoute.Start? = nil) {
+        picking = Picking(picker: NewSessionPicker(connections: servers.connections, only: only, sharing: picker), opening: opening)
     }
 
     private func newChat(_ start: NewChatStart) -> NewChat {
@@ -106,11 +108,17 @@ struct RootShell: View {
         }
     }
 
-    /// Fixture mode's `--fixture-new <picker|write|branch|agent>`: the sheet, or the chat of a new session in `--fixture-project`, with what is asked written and sent as a person would, so each screen can be looked at with no tapping.
+    /// Fixture mode's `--fixture-new <picker|folder|new-project|write|branch|agent>`: the sheet (or one of its `+` screens), or the chat of a new session in `--fixture-project`, with what is asked written and sent as a person would, so each screen can be looked at with no tapping.
     private func playFixture() async {
         let script = servers.script
         guard servers.fixtureMode, let step = script.newSession else { return }
         if step == "picker" { return newSession(only: nil) }
+        if step == "folder" || step == "new-project" {
+            for _ in 0..<100 where picker.folderHosts.isEmpty && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+            guard let host = picker.folderHosts.first?.id else { return }
+            await picker.projectsModel(for: host)?.refresh()
+            return newSession(only: nil, opening: step == "folder" ? .folder(host: host) : .newProject(host: host))
+        }
         // the fixture servers connect a moment after launch; the picker reads them as they do
         func find() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.row.name == (script.project ?? "carrier") } }
         for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }

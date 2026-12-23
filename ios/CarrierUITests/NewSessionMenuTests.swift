@@ -33,6 +33,34 @@ import XCTest
         XCTAssertFalse(app.navigationBars.buttons["Close"].exists, "the sheet left")
     }
 
+    private var search: XCUIElement { app.textFields["Search projects"] }
+
+    private func narrow(to server: String) {
+        app.navigationBars["New session"].buttons["Host"].tap()
+        app.buttons[server].firstMatch.tap()
+    }
+
+    /// A row of the `+`, which says its title and then its line.
+    private func more(_ title: String) {
+        let plus = app.buttons["More ways to start"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 20))
+        plus.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), title)
+        row.tap()
+    }
+
+    /// The question of which machine, asked while every server is shown.
+    private func choose(machine: String) {
+        XCTAssertTrue(app.staticTexts["On which machine?"].waitForExistence(timeout: 5))
+        app.buttons[machine].firstMatch.tap()
+    }
+
+    private func emptyChat(of name: String) {
+        XCTAssertTrue(app.staticTexts["What shall we do in \(name)?"].waitForExistence(timeout: 15), "the empty chat")
+        XCTAssertFalse(app.navigationBars.buttons["Close"].exists, "the sheet left")
+    }
+
     private func write(_ words: String) {
         XCTAssertTrue(app.textViews["Message"].waitForExistence(timeout: 5) || app.textFields["Message"].exists)
         box.tap()
@@ -54,35 +82,107 @@ import XCTest
         launch()
         openPicker()
         XCTAssertTrue(project("carrier").waitForExistence(timeout: 20))
-        app.navigationBars["New session"].buttons["Host"].tap()
-        app.buttons["Work Mac"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Work Mac, web"].exists, "a project of two servers says both")
+        XCTAssertTrue(app.buttons["Mac Studio, web"].exists)
+        narrow(to: "Work Mac")
         XCTAssertTrue(project("carrier").waitForNonExistence(timeout: 5), "another server's project is gone")
         XCTAssertTrue(project("docs").exists)
+        XCTAssertTrue(project("web").exists)
+        XCTAssertFalse(app.buttons["Work Mac, web"].exists, "one server, no chips")
+    }
+
+    func testAChipPicksThatMachineAndTheRowTheLastUsed() {
+        launch()
+        openPicker()
+        let chip = app.buttons["Mac Studio, web"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 20))
+        chip.tap()
+        emptyChat(of: "web")
+        XCTAssertTrue(chatTitle.label.contains("Mac Studio"), chatTitle.label)
+        app.navigationBars.buttons.firstMatch.tap()
+        openPicker()
+        pick("web")
+        XCTAssertTrue(chatTitle.label.contains("Work Mac"), chatTitle.label)
     }
 
     func testSearchingFindsAProjectAndGrowsTheSheet() {
         launch()
         openPicker()
         let part = app.navigationBars["New session"].frame.minY
-        app.searchFields["Search projects"].tap()
-        app.searchFields["Search projects"].typeText("store")
+        search.tap()
+        search.typeText("store")
         XCTAssertTrue(project("storefront").waitForExistence(timeout: 5))
         XCTAssertTrue(project("carrier").waitForNonExistence(timeout: 5))
-        // while the search has the keyboard the sheet has no bar; the row found is where the top of the whole sheet is
-        XCTAssertTrue(project("storefront").frame.minY < part, "the sheet grew to the whole screen")
+        XCTAssertTrue(app.navigationBars["New session"].frame.minY < part, "the sheet grew to the whole screen")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.frame.maxY <= keyboard.frame.minY, "the search rides above the keyboard")
+        XCTAssertTrue(app.buttons["More ways to start"].isHittable)
+    }
+
+    func testTheListScrollsClearOfTheFloatingSearch() {
+        launch()
+        openPicker()
+        XCTAssertTrue(project("carrier").waitForExistence(timeout: 20))
+        for _ in 0..<5 { app.swipeUp() }
+        let last = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Home server")).firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 5), "the last notice")
+        XCTAssertTrue(last.frame.maxY <= search.frame.minY, "\(last.frame) under \(search.frame)")
     }
 
     func testPlusOpensTheEmptyChatOfASessionWithNoProject() {
         launch()
         openPicker()
-        let more = app.buttons["More ways to start"]
-        XCTAssertTrue(more.waitForExistence(timeout: 20))
-        more.tap()
-        let scratch = app.buttons["Scratch session, No project"]
-        XCTAssertTrue(scratch.waitForExistence(timeout: 5))
-        scratch.tap()
+        more("Scratch session")
         XCTAssertTrue(app.staticTexts["A new empty folder, not a project, kept for a few days."].waitForExistence(timeout: 15))
         XCTAssertTrue(chatTitle.label.contains("Scratch"))
+    }
+
+    func testOpenFolderAsksTheMachineAndTakesAFolderFoundByGoingIn() {
+        launch()
+        openPicker()
+        more("Open folder")
+        choose(machine: "Mac Studio")
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10), "the server's home")
+        let code = app.buttons["code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 10))
+        code.tap()
+        XCTAssertTrue(app.navigationBars["code"].waitForExistence(timeout: 10))
+        let use = app.buttons["Use “dotfiles”"]
+        XCTAssertTrue(use.waitForExistence(timeout: 10))
+        use.tap()
+        emptyChat(of: "dotfiles")
+        XCTAssertTrue(chatTitle.label.contains("Mac Studio"), chatTitle.label)
+    }
+
+    func testOpenFolderTakesTheFolderShownFromTheButtonAtTheFoot() {
+        launch()
+        openPicker()
+        narrow(to: "Work Mac")
+        more("Open folder")
+        let tools = app.buttons["tools"]
+        XCTAssertTrue(tools.waitForExistence(timeout: 10), "no question: one server is shown")
+        tools.tap()
+        XCTAssertTrue(app.navigationBars["tools"].waitForExistence(timeout: 10))
+        app.buttons["Use “tools”"].tap()
+        emptyChat(of: "tools")
+        XCTAssertTrue(chatTitle.label.contains("Work Mac"), chatTitle.label)
+    }
+
+    func testNewProjectAsksTheMachineAndAName() {
+        launch()
+        openPicker()
+        more("New project")
+        choose(machine: "Work Mac")
+        let name = app.textFields["Name of the new project"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        let use = app.buttons["Use this project"]
+        XCTAssertFalse(use.isEnabled, "no name yet")
+        name.typeText("kite-lab")
+        XCTAssertTrue(use.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        use.tap()
+        emptyChat(of: "kite-lab")
+        XCTAssertTrue(chatTitle.label.contains("Work Mac"), chatTitle.label)
     }
 
     func testSendingTurnsTheEmptyChatIntoTheSessionAndTheBoxStaysWhereItIs() {

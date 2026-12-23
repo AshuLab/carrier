@@ -2,8 +2,9 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The sheet that picks where a new session runs: the projects of every server in one list by last use (`pickerList`), the server to narrow it to at the top right, and at the foot the search with `+` beside it, whose menu starts a session with no project.
-/// A server that does not answer, is still read, has a problem or has no projects says so under the list. A row names its server only when it is not the main one (`NewSessionPicker.mainHost`: the first of the person's servers). Picking makes nothing on a server.
+/// The sheet that picks where a new session runs: the projects of every server in one list by last use, a project of several servers on one row (`NewSessionPicker.groups`), the server to
+/// narrow it to at the top right, and floating at the foot the search with a round `+` beside it (a session with no project, a folder to open, a new project).
+/// A server that does not answer, is still read, has a problem or has no projects says so under the list. Picking makes nothing on a server.
 struct ProjectPickerView: View {
     let picker: NewSessionPicker
     /// The color the person gave each server, by id.
@@ -13,26 +14,39 @@ struct ProjectPickerView: View {
     /// The sheet is at its full height, as it is while the search has the keyboard.
     @Binding var expanded: Bool
     let pick: (NewChatChoice) -> Void
+    /// Open folder and New project, on the server chosen: the sheet pushes their screens.
+    let open: (PickerRoute.Start) -> Void
     let close: () -> Void
 
-    @State private var searchPresented = false
+    @FocusState private var searching: Bool
+    /// What the `+` asked for while several servers could do it, until the person says which.
+    @State private var asking: Asking?
+
+    private enum Asking { case folder, newProject }
 
     var body: some View {
         @Bindable var picker = picker
         let sections = picker.sections
         let words = picker.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let projects = pickerList(sections, server: picker.narrowed)
+        let groups = picker.groups
         let asked = sections.filter { picker.narrowed == nil || $0.id == picker.narrowed }
         // one empty state for a search that no server's projects match; a server that does not answer says so under it
-        let nothingFound = words.isEmpty == false && projects.isEmpty && asked.contains(where: \.unmatched) && asked.allSatisfy { $0.unmatched || $0.answers == false }
+        let nothingFound = words.isEmpty == false && groups.isEmpty && asked.contains(where: \.unmatched) && asked.allSatisfy { $0.unmatched || $0.answers == false }
+        let mixed = picker.narrowed == nil && picker.hosts.count > 1
         ThemedList {
             if sections.isEmpty == false, sections.allSatisfy({ $0.answers == false }) {
                 Section {
                     Label(Copy.phoneNewSessionNoServer(), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention))
                 }
             }
-            if projects.isEmpty == false {
-                Section { ForEach(projects) { row($0) } }
+            if groups.isEmpty == false {
+                Section {
+                    ForEach(groups) { group in
+                        ProjectPickerRow(
+                            group: group, colors: colors, mixed: mixed, serverName: mixed ? picker.serverName(of: group.latest) : nil, current: current,
+                            pick: { pick(.project($0)) })
+                    }
+                }
             }
             if nothingFound {
                 Section { NoProjectsMatch(line: EmptyState.noResultsLine(for: words)) }.listRowBackground(Color.clear)
@@ -47,13 +61,12 @@ struct ProjectPickerView: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
-        // the rows fade under the search and the + instead of stopping at a bar
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
+        .scrollDismissesKeyboard(.immediately)
+        .floatingFoot { foot }
         .navigationTitle(Copy.phoneNewSessionTitle())
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $picker.query, isPresented: $searchPresented, placement: .toolbar, prompt: Copy.projectsSearch())
-        .onChange(of: searchPresented) { _, searching in if searching { expanded = true } }
+        .onChange(of: searching) { _, now in if now { expanded = true } }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: close) { Image(systemName: "xmark") }.accessibilityLabel(Copy.phoneServersClose())
@@ -61,24 +74,27 @@ struct ProjectPickerView: View {
             if picker.hosts.count > 1 {
                 ToolbarItem(placement: .topBarTrailing) { serverMenu }
             }
-            DefaultToolbarItem(kind: .search, placement: .bottomBar)
-            if let host = picker.scratchTarget {
-                // the + draws its own accent circle: a `glassProminent` menu apart from the search opens but its rows take no tap (iOS 27.3)
-                ToolbarSpacer(.fixed, placement: .bottomBar)
-                ToolbarItem(placement: .bottomBar) { moreMenu(scratch: host) }.sharedBackgroundVisibility(.hidden)
-            }
         }
         .task(id: picker.answering) { await picker.refresh() }
         .refreshable { await picker.refresh() }
     }
 
+    private var foot: some View {
+        @Bindable var picker = picker
+        return HStack(spacing: Tokens.Space.s10) {
+            GlassSearchField(text: $picker.query, prompt: Copy.projectsSearch(), size: .touch, focus: $searching)
+                .submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
+            if picker.scratchTarget != nil || picker.folderHosts.isEmpty == false { plus }
+        }
+    }
+
     /// Whose projects the list shows: every server's, or one's.
     private var serverMenu: some View {
         @Bindable var picker = picker
-        let name = picker.hosts.first { $0.id == picker.narrowed }?.name ?? Copy.projectsAllHosts()
+        let name = picker.hosts.first { $0.id == picker.narrowed }?.name ?? Copy.phoneNewSessionAllMachines()
         return Menu {
             Picker(Copy.sessionsFilterHost(), selection: $picker.server) {
-                Text(Copy.projectsAllHosts()).tag(String?.none)
+                Text(Copy.phoneNewSessionAllMachines()).tag(String?.none)
                 ForEach(picker.hosts, id: \.id) { Text($0.name).tag(String?.some($0.id)) }
             }
         } label: {
@@ -91,20 +107,51 @@ struct ProjectPickerView: View {
         .accessibilityValue(name)
     }
 
-    /// The other ways to start a session: for now the one with no project.
-    private func moreMenu(scratch host: String) -> some View {
-        let server = host == picker.mainHost ? nil : picker.hosts.first { $0.id == host }?.name
+    /// The other ways to start a session: with no project, in a folder of a server, in a new project.
+    private var plus: some View {
+        let scratch = picker.scratchTarget
+        let server = scratch == picker.mainHost ? nil : picker.hosts.first { $0.id == scratch }?.name
+        let targets = picker.folderHosts
         return Menu {
-            Button { pick(.scratch(host: host)) } label: {
-                Text(Copy.phoneNewSessionScratch())
-                Text([Copy.phoneNewSessionScratchLine(), server].compactMap { $0 }.joined(separator: " · "))
-                Image(systemName: "square.and.pencil")
+            if let scratch {
+                Button { pick(.scratch(host: scratch)) } label: {
+                    Text(Copy.phoneNewSessionScratch())
+                    Text([Copy.phoneNewSessionScratchLine(), server].compactMap { $0 }.joined(separator: " · "))
+                    Image(systemName: "square.and.pencil")
+                }
+            }
+            if targets.isEmpty == false {
+                Button { ask(.folder, of: targets) } label: {
+                    Text(Copy.projectsOpenFolderTitle())
+                    Text(Copy.phoneNewSessionOpenFolderLine())
+                    Image(systemName: "folder")
+                }
+                Button { ask(.newProject, of: targets) } label: {
+                    Text(Copy.projectsNewTitle())
+                    Text(Copy.phoneNewSessionNewProjectLine())
+                    Image(systemName: "folder.badge.plus")
+                }
             }
         } label: {
-            Image(systemName: "plus").font(.system(size: 19, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 48, height: 48).background(Circle().fill(Color.accentColor)).contentShape(Circle())
+            FloatingRoundLabel(symbol: "plus")
         }
+        .menuOrder(.fixed)
         .accessibilityLabel(Copy.phoneNewSessionMore())
+        .confirmationDialog(Copy.phoneNewSessionWhichMachine(), isPresented: Binding(get: { asking != nil }, set: { if $0 == false { asking = nil } }), titleVisibility: .visible, presenting: asking) { what in
+            ForEach(targets, id: \.id) { host in
+                Button(host.name) { start(what, on: host.id) }
+            }
+        }
+    }
+
+    /// Acts at once on the only server that can, else asks which.
+    private func ask(_ what: Asking, of targets: [PickerHost]) {
+        if targets.count == 1 { start(what, on: targets[0].id) } else { asking = what }
+    }
+
+    private func start(_ what: Asking, on host: String) {
+        searching = false
+        open(what == .folder ? .folder(host: host) : .newProject(host: host))
     }
 
     @ViewBuilder private func content(of section: PickerSection) -> some View {
@@ -131,50 +178,5 @@ struct ProjectPickerView: View {
         .scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-
-    /// A project: its tile, its name and, under it, its repository or where it is, with its server when that is not the main one.
-    private func row(_ project: PickerProject) -> some View {
-        let server = picker.serverName(of: project)
-        let chosen = project.id == current
-        return Button { pick(.project(project)) } label: {
-            HStack(spacing: Tokens.Space.s12) {
-                ProjectTileView(tile: project.row.tile, side: 38)
-                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    Text(project.row.name).scaledFont(15, weight: .medium).foregroundStyle(.primary).lineLimit(1)
-                    HStack(spacing: Tokens.Space.s6) {
-                        Text(project.row.repo ?? project.row.path).scaledFont(12).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                        if let server { HostPill(icon: HostGlyph(icon: project.hostIcon, size: 10), name: server) }
-                    }
-                }
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-                Spacer(minLength: Tokens.Space.s4)
-                if chosen {
-                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.accentColor).accessibilityHidden(true)
-                }
-            }
-            .frame(minHeight: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([project.row.name, project.row.repo, server.map { Copy.sessionOnHost(name: $0) }].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-/// A project's tile as the sessions' rows draw it: its own color (or the palette's at its index), its mark or its initials, solid.
-struct ProjectTileView: View {
-    let tile: ProjectTile
-    var side: CGFloat = ProjectIcon.size
-
-    var body: some View {
-        let color: Color = switch tile.color {
-        case .named(let named): named.color
-        case .hashed(let index): ProjectIcon.palette[index % ProjectIcon.palette.count]
-        }
-        switch tile.content {
-        case .initials(let letters): ProjectIcon(initials: letters, color: color, side: side, solid: true)
-        case .mark(let icon): ProjectIcon(initials: "", color: color, mark: icon, side: side, solid: true)
-        }
     }
 }

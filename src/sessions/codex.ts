@@ -114,8 +114,7 @@ const mcpToolName = (item: { server?: unknown; tool?: unknown }) => `mcp__${Stri
 type Agent = { callId: string; taskId: string; /** The subagent's own call that launched this one, when it is a subagent's. */ parentCallId?: string; parentTaskId?: string; text: string; agentType?: string; turnId?: string; ended: boolean; tools: number; tokens: number; startedAt: number; /** What it last said: what it returned when its turn completes. */ last?: string };
 /** A command that holds a terminal after its turn ended, as `thread/backgroundTerminals/list` says. Its id is the task's. */
 type Terminal = { processId: string; itemId: string; threadId: string; command: string; startedAt: number };
-/** A command Codex started with a process id and has not completed: it is a background terminal once its turn has ended and it is still alive. */
-type OpenCommand = { processId: string; threadId: string; command: string; startedAt: number };
+type OpenCommand = { threadId: string; command: string; startedAt: number };
 
 /** What `thread/started` says of a thread that a `spawnAgent` call may name later. */
 type ThreadMeta = { nickname?: string; role?: string };
@@ -664,7 +663,7 @@ class CodexConversation implements ChatConversation {
     if (item.type !== 'commandExecution') return [];
     const threadId = agent?.taskId ?? this.nativeId ?? '';
     if (started) {
-      if (typeof item.processId === 'string' && item.status === 'inProgress') this.openCommands.set(item.id, { processId: item.processId, threadId, command: typeof item.command === 'string' ? item.command : '', startedAt: Date.now() });
+      if (item.status === 'inProgress') this.openCommands.set(item.id, { threadId, command: typeof item.command === 'string' ? item.command : '', startedAt: Date.now() });
       return [{ kind: 'tool_start', callId: item.id, tool: 'command', arg: typeof item.command === 'string' ? item.command : undefined, ...own }, ...this.progress(agent, 'command')];
     }
     this.openCommands.delete(item.id);
@@ -883,7 +882,7 @@ class CodexConversation implements ChatConversation {
   }
 
   /**
-   * A turn ended with commands that still hold a process: the ones `thread/backgroundTerminals/list` still names are background terminals, and the rest ended
+   * A turn ended with commands that have not completed: the ones `thread/backgroundTerminals/list` still names are background terminals, and the rest ended
    * with no `item/completed` (Codex can end a turn that way). The answer comes after the turn's end, as its own `background` event.
    */
   private checkTerminals(threadId: string) {
@@ -894,8 +893,8 @@ class CodexConversation implements ChatConversation {
         if (this.closing) return;
         const events: ChatEvent[] = [];
         for (const [itemId, command] of open) {
-          this.openCommands.delete(itemId);
-          const found = alive.find((t) => t.processId === command.processId);
+          if (!this.openCommands.delete(itemId)) continue;
+          const found = alive.find((t) => t.itemId === itemId);
           if (found !== undefined) this.terminals.set(found.processId, { processId: found.processId, itemId, threadId, command: command.command || found.command, startedAt: command.startedAt });
         }
         for (const terminal of [...this.terminals.values()]) {
@@ -911,11 +910,11 @@ class CodexConversation implements ChatConversation {
 
   /** The terminals of a thread that are alive, by the pages of `thread/backgroundTerminals/list`. */
   private async listTerminals(threadId: string) {
-    const alive: { processId: string; command: string }[] = [];
+    const alive: { itemId: unknown; processId: string; command: string }[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < 10; page++) {
       const listed = await this.request('thread/backgroundTerminals/list', { threadId, ...(cursor !== undefined && { cursor }) });
-      for (const terminal of Array.isArray(listed?.data) ? listed.data : []) if (typeof terminal?.processId === 'string') alive.push({ processId: terminal.processId, command: typeof terminal.command === 'string' ? terminal.command : '' });
+      for (const terminal of Array.isArray(listed?.data) ? listed.data : []) if (typeof terminal?.processId === 'string') alive.push({ itemId: terminal.itemId, processId: terminal.processId, command: typeof terminal.command === 'string' ? terminal.command : '' });
       cursor = text(listed?.nextCursor);
       if (cursor === undefined) break;
     }

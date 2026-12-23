@@ -33,7 +33,7 @@ const prompt = (background: string, subagent: string, hold: boolean) =>
 const BEAT_BG = '`node beat.mjs bg 150`';
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-type Agent = { name: string; enabled: boolean; runner: () => ChatRunner; command?: string; options: Record<string, string>; hold: boolean; prompt: string };
+type Agent = { name: string; enabled: boolean; runner: () => ChatRunner; command?: string; options: Record<string, string>; hold: boolean; prompt: string; listsTerminal?: boolean };
 
 const claude = { enabled: process.env.CARRIER_IT_CLAUDE_CHAT === '1', runner: claudeChatRunner, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode: 'default' } };
 const claudeBackground = `Run ${BEAT_BG} with the Bash tool and run_in_background true.`;
@@ -48,7 +48,8 @@ const AGENTS: Agent[] = [
     command: process.env.CARRIER_IT_CODEX_COMMAND,
     options: { model: 'gpt-6-luna', effort: 'low' },
     hold: true,
-    prompt: prompt(`Start ${BEAT_BG} with your shell tool with a yield time of 1000 ms, so that it stays as a background terminal. Do not wait for it, and do not use \`&\` or nohup.`, 'Spawn one subagent.', true),
+    listsTerminal: true,
+    prompt: prompt(`Start ${BEAT_BG} with your shell tool with a yield time of 1000 ms, so that it stays as a background terminal. Do not wait for it, and do not use \`&\` or nohup.`, 'Spawn one subagent with your agent spawning tool: I explicitly ask you to delegate, so do not skip this step.', true),
   },
   {
     name: 'antigravity',
@@ -109,6 +110,12 @@ describe.concurrent('what interrupting a turn leaves running', () => {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
       expect(endedBefore).toBe(0);
       expect(events.slice(at).find((e) => e.kind === 'turn_end')).toMatchObject({ outcome: 'interrupted' });
+      if (agent.listsTerminal) {
+        const listed = events.findLast((e) => e.kind === 'background')?.tasks.find((t) => t.kind === 'unified_exec' && t.description.includes('beat.mjs bg'));
+        expect(listed).toBeDefined();
+        await conversation.stopTask!(listed!.id);
+        await expect.poll(() => state('bg'), { timeout: 15_000, interval: 500 }).not.toBe('running');
+      }
     });
   }
 });

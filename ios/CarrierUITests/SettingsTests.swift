@@ -45,7 +45,7 @@ import XCTest
         for row in ["Project icon", "Branch", "Pull request", "Lines changed", "Providers", "Age"] { XCTAssertTrue(scrolled(to: app.switches[row].firstMatch), row) }
         back()
         open("General")
-        for row in ["Time format", "12 or 24 hours", "Ask before deleting a session", "Offline cache", "Clear cache"] { XCTAssertTrue(element(row).waitForExistence(timeout: 5), row) }
+        for row in ["Time format", "12 or 24 hours", "Ask before deleting a session", "Offline cache", "Cache limit", "Clear cache"] { XCTAssertTrue(element(row).waitForExistence(timeout: 5), row) }
         back()
         open("About")
         for row in ["What’s new", "Documentation", "Report a problem", "Source code", "Show the introduction again"] { XCTAssertTrue(scrolled(to: element(row)), row) }

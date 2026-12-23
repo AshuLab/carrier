@@ -20493,28 +20493,40 @@ public enum Copy {
         String(localized: "phoneAboutIntro", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneStorageTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneStorageTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func storageTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneStorageCache(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneStorageCache", bundle: bundle ?? carrierResources, locale: locale)
+    public static func storageCache(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageCache", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneStorageFooter(limit: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneStorageFooter \(limit)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func storageCacheDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageCacheDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneStorageClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneStorageClear", bundle: bundle ?? carrierResources, locale: locale)
+    public static func storageLimit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageLimit", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneStorageClearTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneStorageClearTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func storageLimitDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageLimitDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneStorageClearMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneStorageClearMessage", bundle: bundle ?? carrierResources, locale: locale)
+    public static func storageFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageClear", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageClearTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageClearTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageClearMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageClearMessage", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneProjectsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

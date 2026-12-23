@@ -8,11 +8,12 @@ public actor SessionCacheKeeper {
     private let files = FileManager.default
     private let log: @Sendable (String) -> Void
 
-    /// The most the iPhone keeps.
-    public static let phoneLimit = 200_000_000
-    private let limit: Int?
+    private let limit: @Sendable () -> Int?
 
-    public init(root: URL, limit: Int? = nil, log: @escaping @Sendable (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }) {
+    /// The app's one, over its cache folder and with the limit chosen in Settings; none when the app has no cache folder (`SessionCache.appRoot`).
+    public static let app = SessionCache.appRoot.map { SessionCacheKeeper(root: $0, limit: { CacheLimit.bytes() }) }
+
+    public init(root: URL, limit: @escaping @Sendable () -> Int? = { nil }, log: @escaping @Sendable (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }) {
         self.root = root
         self.log = log
         self.limit = limit
@@ -26,7 +27,7 @@ public actor SessionCacheKeeper {
         Task {
             await sweep(keeping: hosts)
             for await change in changes {
-                if await connections.connection(for: change.host) == nil { await removed(host: change.host) } else { await reconcile(with: change) }
+                if connections.connection(for: change.host) == nil { await removed(host: change.host) } else { await reconcile(with: change) }
             }
         }
     }
@@ -102,8 +103,8 @@ public actor SessionCacheKeeper {
     }
 
     /// Over the limit, the transcripts used longest ago go first; the newest stays, as it may be on screen.
-    private func trim() {
-        guard let limit else { return }
+    public func trim() {
+        guard let limit = limit() else { return }
         var over = size() - limit
         guard over > 0 else { return }
         let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]

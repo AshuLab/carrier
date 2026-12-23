@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 import Synchronization
@@ -117,6 +118,12 @@ final class HostAddress: Sendable {
         continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.listeners[key] = nil } }
         if let sessions { continuation.yield(sessions.replayedCopy) }
         return stream
+    }
+
+    /// The folder of this host's kept lists. This Mac's is one for each Carrier folder, by its socket: a dev build and the installed app share the cache folder.
+    var listsName: String {
+        guard isLocal, case .unix(let path) = address.current else { return id }
+        return "this-mac-" + SHA256.hash(data: Data(path.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Shows what `lists` has of this host until it answers, and keeps there what it answers from now on.

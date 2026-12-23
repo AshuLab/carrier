@@ -95,8 +95,9 @@ public struct HostSessions: Equatable {
             case .needsToken, .blocked, .needsUpdate: standing
             default: nil
             }
+            // rows from disk are old, and no failure of the host until it is asked: its reach says how it stands
             return HostLabel(
-                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt, hidden: connection.isHidden, problem: problem
+                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale && held.kept == false), answeredAt: held.answeredAt, hidden: connection.isHidden, problem: problem
             )
         }
     }
@@ -212,11 +213,9 @@ public struct HostSessions: Equatable {
         // the rows of a host that did not answer are the last good ones, and say so
         for index in rows.indices { rows[index].stale = update.stale }
         let known = held[id]?.read ?? false
-        // rows from disk that nothing has been asked about are no failure of the host: its status is the connection's
-        let failed = update.stale && (update.kept == false || update.miss != nil)
         let drafts = update.newDrafts.map { NewSessionDraftRow(host: id, record: $0, stale: update.stale) }
         held[id] = Held(
-            active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), newDrafts: drafts, read: known || update.stale == false || update.kept, stale: failed,
+            active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), newDrafts: drafts, read: known || update.stale == false || update.kept, stale: update.stale,
             authoritative: update.authoritative && update.stale == false, answeredAt: update.stale && update.kept == false ? held[id]?.answeredAt : update.readAt,
             epoch: connections.connection(for: id)?.addressEpoch ?? 0, kept: update.kept
         )

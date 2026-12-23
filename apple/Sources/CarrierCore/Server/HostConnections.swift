@@ -39,7 +39,7 @@ private let watchNetworkPath: NetworkWatch = { changed in
     @ObservationIgnored private let offersSafety: @Sendable (Bool) -> TimeInterval
     @ObservationIgnored private var observation: RegistryObservation?
     @ObservationIgnored private var started = false
-    /// The cache folder the hosts' lists are kept in; nil keeps none (the Mac).
+    /// The cache folder the hosts' lists are kept in; nil keeps none.
     @ObservationIgnored private var listsRoot: URL?
     @ObservationIgnored private var wasStopped = false
     @ObservationIgnored private let watchNetwork: NetworkWatch
@@ -140,7 +140,7 @@ private let watchNetworkPath: NetworkWatch = { changed in
     /// Keeps each host's last lists and offers under `root`, and shows them until the host answers, for the hosts there are and each one added.
     public func keepLists(in root: URL) {
         listsRoot = root
-        connections.forEach { $0.keep(in: HostListsCache(root: root, host: $0.id)) }
+        connections.forEach { $0.keep(in: HostListsCache(root: root, host: $0.listsName)) }
     }
 
     /// Begins reading every host, and each one added from now on. A second call does nothing.

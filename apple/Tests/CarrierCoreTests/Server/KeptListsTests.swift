@@ -68,11 +68,12 @@ private final class Links: @unchecked Sendable {
         #expect(await until { all.host(id)?.read == true })
         let cold = try #require(all.host(id))
         #expect(cold.active.map(\.id) == ["a", "b"] && cold.active.allSatisfy(\.stale))
-        #expect(cold.kept && cold.stale == false && cold.canPrune == false && cold.reach == .reading)
+        #expect(cold.kept && cold.stale && cold.canPrune == false && cold.reach == .reading)
+        #expect(all.labels.first { $0.id == id }?.status == .reading)
         #expect(second.offers(of: id)?.agents.map(\.name) == ["claude"])
 
         second.start()
-        #expect(await until { all.host(id)?.stale == true })
+        #expect(await until { all.labels.first { $0.id == id }?.status == .notAnswering })
         #expect(all.host(id)?.active.map(\.id) == ["a", "b"])
         #expect(all.host(id)?.kept == true && all.host(id)?.answeredAt != nil)
         second.stop()
@@ -136,10 +137,10 @@ private final class Links: @unchecked Sendable {
         // opening the oldest one puts it first again
         try await store.touch("oldest")
         let one = await SessionCacheKeeper(root: root).size() / 3
-        await SessionCacheKeeper(root: root, limit: one * 2).sweep()
+        await SessionCacheKeeper(root: root, limit: { one * 2 }).sweep()
         #expect(SessionCache.database(of: "older", in: root) == nil)
         #expect(SessionCache.database(of: "oldest", in: root) == "db" && SessionCache.database(of: "newest", in: root) == "db")
-        await SessionCacheKeeper(root: root, limit: 1).sweep()
+        await SessionCacheKeeper(root: root, limit: { 1 }).sweep()
         #expect(SessionCache.database(of: "oldest", in: root) == "db" && SessionCache.database(of: "newest", in: root) == nil)
     }
 
@@ -162,6 +163,14 @@ private final class Links: @unchecked Sendable {
         hosts.refreshSessions()
         #expect(await until { FileManager.default.fileExists(atPath: file.path) })
         hosts.stop()
+    }
+
+    @Test func thisMacsListsAreOneForEachCarrierFolder() {
+        func name(_ folder: String) -> String {
+            HostConnections(registry: ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), places: { CarrierPlaces(folder: folder) })).thisMac.listsName
+        }
+        #expect(name("/tmp/cc-one") == name("/tmp/cc-one") && name("/tmp/cc-one") != name("/tmp/cc-two"))
+        #expect((try? SessionCache.check(name("/tmp/cc-one"))) != nil)
     }
 
     @Test func rowsKeptOnDiskDoNotSayASessionIsGone() {

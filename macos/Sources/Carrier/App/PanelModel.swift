@@ -36,7 +36,7 @@ import SwiftUI
         return actions
     }()
     /// Keeps the session cache with the sessions lists; none when the app has no cache folder (`SessionCache.appRoot`).
-    let cacheKeeper = SessionCache.appRoot.map { SessionCacheKeeper(root: $0) }
+    let cacheKeeper = SessionCacheKeeper.app
     /// Keeps the events of the sessions that work in the background in the cache, with no view of them open.
     let cacheFollower = SessionCache.appRoot.map { root in SessionCacheFollower(root: root) { HostConnections.shared.host(for: $0) } }
     /// The file explorer of each session: what it has read, and how it was left (`ExplorerMemory`).

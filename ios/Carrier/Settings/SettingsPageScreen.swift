@@ -22,7 +22,7 @@ struct SettingsPageScreen: View {
                 case .chat: ChatSettings()
                 case .sidebar: SessionListSettings()
                 case .about: AboutSettings(servers: servers)
-                default: GeneralSettings(keeper: servers.cacheKeeper)
+                default: GeneralSettings()
                 }
             }
             .environment(\.settingsForm, true)

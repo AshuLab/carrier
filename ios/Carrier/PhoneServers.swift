@@ -15,7 +15,7 @@ import Observation
     let sidebarStore: SidebarStore
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
     /// Keeps the session cache with the servers and their lists (ADR 0094); none when the app has no cache folder (`SessionCache.appRoot`).
-    let cacheKeeper = SessionCache.appRoot.map { SessionCacheKeeper(root: $0, limit: SessionCacheKeeper.phoneLimit) }
+    let cacheKeeper = SessionCacheKeeper.app
     /// The first message of each session the new session sheet made, until the chat of that session takes it (`takeFirstMessage`): the host records it as the preparation ends, and the chat shows it meanwhile, as the Mac's does.
     @ObservationIgnored private var firstMessages: [SessionKey: String] = [:]
 

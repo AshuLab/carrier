@@ -8,8 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- The iPhone app shows each server's sessions as it last read them as soon as it opens, dimmed until the server answers, and keeps showing them when it does not, so the chats it has kept can be read offline.
-- The iPhone app keeps up to 200 MB of chats and lists, dropping the ones opened longest ago first, and Settings › General says how much that is and clears it.
+- The Mac and iPhone apps show each server's sessions as it last read them as soon as they open, dimmed until the server answers, and keep showing them when it does not, so the chats it has kept can be read offline.
+- Settings › General has Storage, on the Mac and the iPhone: how much the offline cache takes, Clear cache, and its limit (1 GB on the Mac and 200 MB on the iPhone unless you choose another). Over it, the chats used longest ago go first.
 
 ### Fixed
 

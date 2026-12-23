@@ -5,13 +5,16 @@
   "reply": {
     "ok": true,
     "data": {
-      "rev": "5791924bbdb90311",
+      "rev": "75eef7a2651efcfb",
       "exists": true,
       "config": {
         "pollIntervalMinutes": 5,
         "labels": {
           "epic": "solve:epic",
           "ready": "solve:ready",
+          "triage": "carrier:triage",
+          "triageHuman": "solve:triage:needs-human",
+          "triageFull": "solve:triage:needs-shaping",
           "running": "carrier:status:running",
           "readyForTest": "carrier:status:ready-for-test",
           "needsHuman": "carrier:status:needs-human"
@@ -57,6 +60,7 @@
           }
         },
         "skills": {
+          "triage": "triage",
           "ship": "ship",
           "review": {
             "review": "code-review",

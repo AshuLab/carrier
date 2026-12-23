@@ -67,6 +67,7 @@ describe('resolveRepoConfig skills', () => {
       repos: [{ name: 'AshuLab/carrier', skills: { fix: 'r-fix', review: { publish: null } }, agents: { author: { skills: { ship: 'role-ship' } } } }],
     });
     expect(resolved.skills).toEqual({
+      triage: { name: 'triage', named: false },
       ship: { name: 'role-ship', named: true },
       review: { review: { name: 'role-review', named: true }, publish: null },
       fix: { name: 'r-fix', named: true },

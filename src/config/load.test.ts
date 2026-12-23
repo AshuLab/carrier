@@ -507,7 +507,7 @@ describe('chat', () => {
 
 describe('skills', () => {
   const skills = (value: unknown) => ({ skills: value });
-  const solve = { ship: 'ship', review: { review: 'code-review', publish: 'code-post' }, fix: 'code-resolve' };
+  const solve = { triage: 'triage', ship: 'ship', review: { review: 'code-review', publish: 'code-post' }, fix: 'code-resolve' };
 
   test('the defaults are Solve\'s and reach the JSON schema as optional', () => {
     expect(load({})).toMatchObject({ ok: true, config: { skills: solve } });

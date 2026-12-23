@@ -92,3 +92,32 @@ test('a branch that names no feature (`/epic`, `a//epic`) takes no folder for a 
   expect(existsSync(stray)).toBe(true);
   expect(git(project, 'worktree', 'list')).toContain(stray);
 });
+
+test('a triage has its own worktree at the default branch: a retry keeps it, a new run makes it again, and the epic\'s takes its place', async () => {
+  const ws = workspaces();
+  const path = await ws.prepareTriage(repo, 3, { keep: false });
+  expect(git(path, 'rev-parse', 'HEAD')).toBe(git(project, 'rev-parse', 'origin/main'));
+  writeFileSync(join(path, 'notes'), 'half done');
+  expect(await ws.prepareTriage(repo, 3, { keep: true })).toBe(path);
+  expect(existsSync(join(path, 'notes'))).toBe(true);
+  expect(await ws.prepareTriage(repo, 3, { keep: false })).toBe(path);
+  expect(existsSync(join(path, 'notes'))).toBe(false);
+
+  git(path, 'switch', '-c', 'feat/x/epic');
+  const author = await ws.prepareAuthor(repo, 3);
+  expect(author).not.toBe(path);
+  expect(existsSync(path)).toBe(false);
+  git(author, 'switch', 'feat/x/epic'); // the branch the triage left is free for the epic
+});
+
+test('a triage worktree with work that is nowhere else stays when the epic starts and when it is cleaned', async () => {
+  const ws = workspaces();
+  const path = await ws.prepareTriage(repo, 3, { keep: false });
+  writeFileSync(join(path, 'notes'), 'only here');
+  await ws.prepareAuthor(repo, 3);
+  expect(existsSync(path)).toBe(true);
+  expect(await ws.cleanUp(repo, 3, null)).toEqual({ kept: [path] });
+  rmSync(join(path, 'notes'));
+  expect(await ws.cleanUp(repo, 3, null)).toEqual({ kept: [] });
+  expect(existsSync(path)).toBe(false);
+});

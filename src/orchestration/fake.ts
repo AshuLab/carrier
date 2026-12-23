@@ -11,6 +11,8 @@ export class FakeGitHub implements GitHub {
   }
   /** The ready label the tests run with: an entry of `ready` is listed while its issue has it. */
   readyLabel: () => string = () => defaultLabels.ready;
+  /** The label that asks for a triage, which the tests run with: listing by it gives the open issues that carry it. */
+  triageLabel: () => string = () => defaultLabels.triage;
   /** The epics GitHub lists as open besides `openEpics`; their labels are the issue's, as GitHub lists them, and the engine reads `ready` from them. */
   ready: Record<string, { issue: number; title: string }[]> = {};
   unavailable: GitHubUnavailable | null = null;
@@ -71,6 +73,10 @@ export class FakeGitHub implements GitHub {
     const failure = this.unavailable ?? this.openEpicsUnavailable;
     if (failure) throw failure;
     this.openEpicsAsked.push(label);
+    if (label === this.triageLabel()) {
+      return Object.entries(this.issues).filter(([key, { state, labels }]) => key.startsWith(`${repo}#`) && state === 'open' && hasLabel(labels, label))
+        .map(([key, { labels }]) => ({ issue: Number(key.split('#')[1]), title: '', labels: [...labels], slices: null }));
+    }
     const epics = (this.openEpics[repo] ?? []).map((epic) => ({ title: '', ...epic, labels: [...(this.issues[`${repo}#${epic.issue}`]?.labels ?? [])] }));
     for (const ready of this.ready[repo] ?? []) {
       const { labels } = this.issue(repo, ready.issue);

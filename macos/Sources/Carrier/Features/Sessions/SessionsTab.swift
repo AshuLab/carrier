@@ -16,6 +16,12 @@ struct SessionsTabView: View {
     @State private var newSession = NewSessionChoice()
     /// `idleCloseMinutes` of sessions.json, as the file says
     @State private var idle = defaultIdleClose
+    /// `instructions` of sessions.json, as it is being written
+    @State private var instructions = ""
+    /// what the file has of them
+    @State private var sentInstructions = ""
+    /// the host has the setting: an older one's `sessions.json` refuses the key
+    @State private var offersInstructions = false
     /// fields whose text is not a number yet
     @State private var unparsable: Set<String> = []
     /// why the last request failed, and the group that made it (nil when the file could not be read)
@@ -31,7 +37,7 @@ struct SessionsTabView: View {
     @State private var unreadable = false
     private let catalog = ModelCatalog.thisMac
 
-    private enum Group { case newSessions, idle, ages, scratchAges }
+    private enum Group { case newSessions, instructions, idle, ages, scratchAges }
 
     /// What a new session opens with and where it works: the two changes the person makes in this group, written together.
     private struct NewSessionChoice: Equatable {
@@ -90,6 +96,9 @@ struct SessionsTabView: View {
                 .foregroundStyle(startOff == nil ? Color.primary : Color.secondary)
             }
             .problem(failed(.newSessions))
+            if offersInstructions {
+                SessionsInstructionsGroup(text: $instructions, saved: instructions == sentInstructions, disabled: unreadable, failure: failed(.instructions), save: saveInstructions)
+            }
             SettingsGroup(
                 id: "idle-sessions", title: Copy.sessionsSettingsIdleSessions(),
                 footer: Copy.sessionsSettingsIdleFooter()
@@ -162,7 +171,7 @@ struct SessionsTabView: View {
         .foregroundStyle(off == nil ? Color.primary : Color.secondary)
     }
 
-    /// Every setting of the page goes back to its default when the host's settings can be read (each change is written by its own `save`).
+    /// Every setting of the page goes back to its default when the host's settings can be read (each change is written by its own `save`). The person's instructions are their words, not a setting with a default: Reset leaves them.
     private func reset() {
         if unreadable == false {
             unparsable = []
@@ -184,6 +193,10 @@ struct SessionsTabView: View {
             scratchDraft = scratchSaved
             start = read.defaults.worktreeStart
             idle = read.idleClose
+            // a text that is not saved yet is not written over
+            if instructions == sentInstructions { instructions = read.instructions ?? "" }
+            sentInstructions = read.instructions ?? ""
+            offersInstructions = read.instructions != nil
             newSession = NewSessionChoice(start: read.defaults.start, workIn: read.defaults.workIn)
             (sentStart, sentIdle, sentNewSession) = (start, idle, newSession)
             SessionsDefaultsStore.shared.set(read.defaults, host: ServerChoice.thisMacID)
@@ -214,6 +227,13 @@ struct SessionsTabView: View {
         send(.worktreeStart(start), from: .newSessions)
     }
 
+    private func saveInstructions() {
+        guard unreadable == false, instructions != sentInstructions, sessionInstructionsLength(instructions) <= sessionInstructionsLimit else { return }
+        let text = instructions
+        // noted as saved only once it is: one that fails stays in the field and is sent again
+        send(.instructions(text), from: .instructions) { sentInstructions = text }
+    }
+
     private func saveNewSession() {
         guard newSession != sentNewSession else { return }
         sentNewSession = newSession
@@ -227,7 +247,7 @@ struct SessionsTabView: View {
     }
 
     /// Sends the change after the one before it; when it is refused or fails, the rows go back to what the file says and its group says why.
-    private func send(_ changes: SessionsSettingChanges, from group: Group) {
+    private func send(_ changes: SessionsSettingChanges, from group: Group, done: @escaping () -> Void = {}) {
         let before = saving
         saving = Task {
             await before?.value
@@ -236,6 +256,7 @@ struct SessionsTabView: View {
                 // a new session's draft and the palette take what was written at once
                 SessionsDefaultsStore.shared.set(SessionsDefaults(start: newSession.start, workIn: newSession.workIn, worktreeStart: start), host: ServerChoice.thisMacID)
                 failure = nil
+                done()
             } catch {
                 FileHandle.standardError.write(Data("carrier: saving sessions.json failed: \(error)\n".utf8))
                 let words = Self.words(error)

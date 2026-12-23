@@ -78,6 +78,28 @@ public enum SessionRemovalKind: Sendable {
     /// Marks the session seen at `at`: the time of the activity read, and the epoch for Mark as unread.
     public func seen(_ key: SessionKey, at: Date) async -> String? { await run("mark as seen", key) { try await $0.seen(key.id, at: at) } }
 
+    /// Sets or clears the unsent composer draft on an existing session (ADR 0110).
+    @discardableResult public func setDraft(_ key: SessionKey, draft: SessionDraftRecord?) async -> String? {
+        await run("save draft", key) { try await $0.setDraft(key.id, draft: draft) }
+    }
+
+    /// Creates or updates a New session draft on `host` (ADR 0110), returning the saved record.
+    @discardableResult public func saveNewDraft(
+        host: String, id: String? = nil, text: String, files: [DraftAttachmentRecord] = [], references: [DraftReferenceRecord] = [],
+        plan: NewSessionDraftPlanRecord, updatedAt: Int? = nil
+    ) async -> (draft: NewSessionDraftRecord?, refusal: String?) {
+        let key = SessionKey(host: host, id: id ?? "")
+        switch await attempt("save draft", key, { try await $0.saveNewDraft(id: id, text: text, files: files, references: references, plan: plan, updatedAt: updatedAt) }) {
+        case .success(let saved): return (saved, nil)
+        case .failure(let refusal): return (nil, refusal.words)
+        }
+    }
+
+    /// Deletes a New session draft on `host` (ADR 0110).
+    @discardableResult public func deleteNewDraft(_ key: DraftKey) async -> String? {
+        await run("delete draft", SessionKey(host: key.host, id: key.id)) { try await $0.deleteNewDraft(key.id) }
+    }
+
     /// The same when it is not the person's doing (`SeenMarks`): whether the host answered, kept or refused, so what could not be asked is asked again.
     func markSeen(_ key: SessionKey, at: Date) async -> Bool {
         if case .failure(let refusal) = await attempt("mark as seen", key, { try await $0.seen(key.id, at: at) }) { return refusal.answered }

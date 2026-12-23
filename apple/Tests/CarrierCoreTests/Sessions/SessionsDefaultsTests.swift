@@ -30,3 +30,14 @@ func sessionsSettingsRead(_ json: String) -> SessionsSettingsRead {
     #expect(sessionsSettingsRead(#"{"newSession":"claude"}"#).defaults == SessionsDefaults())
 }
 
+
+@Test func thePersonsInstructionsAreReadWrittenAndABlankTextRemovesThem() {
+    #expect(sessionsSettingsRead(#"{"instructions":"Be brief."}"#).instructions == "Be brief.")
+    #expect(sessionsSettingsRead(#"{"instructions":""}"#).instructions == "")
+    // an older host has no such setting
+    #expect(sessionsSettingsRead("{}").instructions == nil)
+    #expect(SessionsSettingChanges.instructions("Be brief.").values == ["instructions": .text("Be brief.")])
+    #expect(SessionsSettingChanges.instructions(" \n ").values == ["instructions": .remove])
+    // counted as the host counts: in UTF-16 units
+    #expect(sessionInstructionsLength("a👍") == 3)
+}

@@ -241,6 +241,7 @@ struct IndexBuilder {
         case .sessions:
             return page(.sessions, "new-sessions", "sessionsSettingsNewSessions", [("starts-with", "sessionsSettingsStartsWith", "sessionsSettingsStartsWithDetail"), ("work-in", "sessionsSettingsWorkIn", "sessionsSettingsWorkInDetail"),
                 ("start-from", "sessionsSettingsStartFrom", "settingsIndexSessionsStartFromDetail")])
+                + page(.sessions, "your-instructions", "sessionsSettingsInstructions", [("add-your-own-instructions", "sessionsSettingsInstructionsAdd", "sessionsSettingsInstructionsDetail")])
                 + page(.sessions, "idle-sessions", "sessionsSettingsIdleSessions", [
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [

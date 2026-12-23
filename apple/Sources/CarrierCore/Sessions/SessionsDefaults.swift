@@ -20,17 +20,23 @@ public struct SessionsDefaults: Equatable, Sendable {
     }
 }
 
+/// The most the person's instructions can have, and their length as the host counts it (`instructionsLimit` of `src/sessions/config.ts`).
+public let sessionInstructionsLimit = 2000
+public func sessionInstructionsLength(_ text: String) -> Int { text.utf16.count }
+
 /// `getSessionsSettings`: the settings of the host's `sessions.json` as the host reads them, with the defaults in. A value the host would not have sent reads as its default.
 public struct SessionsSettingsRead: Decodable, Equatable, Sendable {
     public var ages = SessionAges()
     public var scratchAges = SessionAges.scratchDefaults
     public var idleClose = defaultIdleClose
     public var defaults = SessionsDefaults()
+    /// The person's own instructions, empty when there are none; nil from a host that has no such setting.
+    public var instructions: String?
 
     public init() {}
 
     private enum Key: String, CodingKey {
-        case settings, archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession, agent, model, effort, access, workIn
+        case settings, archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession, instructions, agent, model, effort, access, workIn
     }
 
     public init(from decoder: Decoder) throws {
@@ -43,6 +49,7 @@ public struct SessionsSettingsRead: Decodable, Equatable, Sendable {
         scratchAges = SessionAges(archive: age(.scratchArchiveAfterDays, defaultScratchArchiveAfterDays), delete: age(.scratchDeleteAfterDays, defaultScratchDeleteAfterDays))
         idleClose = (try? settings.decode(Int.self, forKey: .idleCloseMinutes)).flatMap(IdleClose.init(rawValue:)) ?? defaultIdleClose
         defaults.worktreeStart = (try? settings.decode(String.self, forKey: .worktreeStart)).flatMap(WorktreeStart.init(rawValue:)) ?? defaultWorktreeStart
+        instructions = try? settings.decode(String.self, forKey: .instructions)
         guard let new = try? settings.nestedContainer(keyedBy: Key.self, forKey: .newSession) else { return }
         func text(_ key: Key) -> String { (try? new.decode(String.self, forKey: key)) ?? "" }
         defaults.start = NewSessionStart(agent: text(.agent), model: text(.model), effort: text(.effort), access: (try? new.decode([String: String].self, forKey: .access)) ?? [:])

@@ -8,6 +8,8 @@ import Synchronization
 public struct SessionsUpdate: Equatable, Sendable {
     public let active: [SessionRecord]
     public let archived: [SessionRecord]
+    /// The host's unsent New session drafts (ADR 0110), newest first.
+    public let newDrafts: [NewSessionDraftRecord]
     /// The host did not answer this time: the lists are the last good ones (empty when none was ever read), never an empty list the host did not say.
     public let stale: Bool
     /// Both lists were read in this cycle and the host answered: what the terminals' pruning needs to see a session gone for good.
@@ -20,13 +22,13 @@ public struct SessionsUpdate: Equatable, Sendable {
     public let miss: HostReach?
 
     public init(
-        active: [SessionRecord], archived: [SessionRecord], stale: Bool = false, authoritative: Bool = false, replayed: Bool = false, readAt: Date = Date(), miss: HostReach? = nil
+        active: [SessionRecord], archived: [SessionRecord], newDrafts: [NewSessionDraftRecord] = [], stale: Bool = false, authoritative: Bool = false, replayed: Bool = false, readAt: Date = Date(), miss: HostReach? = nil
     ) {
-        (self.active, self.archived, self.stale, self.authoritative, self.replayed, self.readAt, self.miss) = (active, archived, stale, authoritative, replayed, readAt, miss)
+        (self.active, self.archived, self.newDrafts, self.stale, self.authoritative, self.replayed, self.readAt, self.miss) = (active, archived, newDrafts, stale, authoritative, replayed, readAt, miss)
     }
 
     /// This update given again to someone who just began to listen: not a read made for them, so it is not authoritative.
-    public var replayedCopy: SessionsUpdate { SessionsUpdate(active: active, archived: archived, stale: stale, replayed: true, readAt: readAt, miss: miss) }
+    public var replayedCopy: SessionsUpdate { SessionsUpdate(active: active, archived: archived, newDrafts: newDrafts, stale: stale, replayed: true, readAt: readAt, miss: miss) }
 }
 
 /// The wait before the next read of the sessions: the pace while the host answers, and once for each read in a row that failed, double the last wait
@@ -45,6 +47,7 @@ final class SessionsReader: Sendable {
     private struct State {
         var active: [SessionRecord] = []
         var archived: [SessionRecord] = []
+        var newDrafts: [NewSessionDraftRecord] = []
         var archivedAt: Date?
         /// The ids the last active list had: one that is gone from it and is not in the archived list was archived or deleted by something other than the app.
         var activeIds: Set<String> = []
@@ -65,17 +68,26 @@ final class SessionsReader: Sendable {
 
     /// One cycle through `list`; the failure is what the host's miss was, for whoever tells it.
     func read(_ list: (Bool) async throws -> [SessionRecord]) async -> (update: SessionsUpdate, failure: Error?) {
+        await readWithDrafts { archived in (try await list(archived), []) }
+    }
+
+    func readWithDrafts(_ list: (Bool) async throws -> (sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord])) async -> (update: SessionsUpdate, failure: Error?) {
         let signpost = Signposts.poll.beginInterval("sessions poll", id: Signposts.poll.makeSignpostID())
         var outcome = "failed"
         defer { Signposts.poll.endInterval("sessions poll", signpost, "\(outcome, privacy: .public)") }
         let started = now()
         let active: [SessionRecord]
-        do { active = try await list(false) } catch {
+        let newDrafts: [NewSessionDraftRecord]
+        do {
+            let page = try await list(false)
+            active = page.sessions
+            newDrafts = page.newDrafts
+        } catch {
             let last = state.withLock { state in
                 state.archivedAt = nil
                 return state
             }
-            return (SessionsUpdate(active: last.active, archived: last.archived, stale: true, readAt: started), error)
+            return (SessionsUpdate(active: last.active, archived: last.archived, newDrafts: last.newDrafts, stale: true, readAt: started), error)
         }
         let (due, invalidated, gone) = state.withLock { state in
             let invalidated = state.invalidated
@@ -88,7 +100,7 @@ final class SessionsReader: Sendable {
         if due {
             if let listed = try? await list(true) {
                 state.withLock {
-                    $0.archived = listed
+                    $0.archived = listed.sessions
                     $0.archivedAt = now()
                 }
                 refreshed = true
@@ -98,12 +110,13 @@ final class SessionsReader: Sendable {
         }
         let archived = state.withLock { state in
             state.active = active
+            state.newDrafts = newDrafts
             // what left the active list is remembered until the archived list has answered for it
             if refreshed || gone.isEmpty { state.activeIds = Set(active.map(\.id)) }
             return state.archived
         }
         outcome = "ok"
-        return (SessionsUpdate(active: active, archived: archived, authoritative: refreshed, readAt: started), nil)
+        return (SessionsUpdate(active: active, archived: archived, newDrafts: newDrafts, authoritative: refreshed, readAt: started), nil)
     }
 }
 
@@ -142,7 +155,7 @@ public actor SessionsLink {
     private let safety: @Sendable (Bool) -> TimeInterval
     private let sleep: (@Sendable (TimeInterval) async -> Void)?
     private let log: @Sendable (String) -> Void
-    private var reads: [Bool: (generation: Int, task: Task<[SessionRecord], Error>)] = [:]
+    private var reads: [Bool: (generation: Int, task: Task<(sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord]), Error>)] = [:]
     /// Bumped by each `refresh`: a read that began under an older one cannot say how things are after what the refresh was told of.
     private nonisolated let refreshes = Mutex(0)
     private var listeners: [Int: AsyncStream<SessionsUpdate>.Continuation] = [:]
@@ -206,10 +219,10 @@ public actor SessionsLink {
     private func run() async {
         var failures = 0
         while Task.isCancelled == false {
-            var (update, failure) = await reader.read { try await self.list(archived: $0) }
+            var (update, failure) = await reader.readWithDrafts { try await self.listPage(archived: $0) }
             if Task.isCancelled { return }
             if update.stale {
-                update = SessionsUpdate(active: update.active, archived: update.archived, stale: true, readAt: update.readAt, miss: failure.map(hostReach(failedWith:)) ?? .unreachable)
+                update = SessionsUpdate(active: update.active, archived: update.archived, newDrafts: update.newDrafts, stale: true, readAt: update.readAt, miss: failure.map(hostReach(failedWith:)) ?? .unreachable)
             }
             if update.stale {
                 failures += 1
@@ -246,12 +259,16 @@ public actor SessionsLink {
     /// The sessions the host lists, active or archived. Two asks at the same time share one request, unless a `refresh` came between them: the read
     /// that began before it still answers its own callers, and the ask after it makes a read of its own.
     public func list(archived: Bool) async throws -> [SessionRecord] {
+        try await listPage(archived: archived).sessions
+    }
+
+    private func listPage(archived: Bool) async throws -> (sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord]) {
         let generation = refreshes.withLock { $0 }
         if let read = reads[archived], read.generation == generation { return try await read.task.value }
-        let read = Task<[SessionRecord], Error> {
+        let read = Task<(sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord]), Error> {
             defer { if reads[archived]?.generation == generation { reads[archived] = nil } }
             let reply: SessionsListReply = try await self.read("list", fields: ",\"archived\":\(archived)")
-            return reply.sessions
+            return (reply.sessions, reply.newDrafts)
         }
         reads[archived] = (generation, read)
         return try await read.value

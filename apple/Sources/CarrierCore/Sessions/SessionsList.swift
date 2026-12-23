@@ -56,7 +56,7 @@ public struct SessionQuestion: Identifiable {
     /// A question to answer before archiving a session that has processes or deleting one; the view draws it as an alert.
     public var asking: SessionQuestion?
 
-    @ObservationIgnored private let actions: SessionActions
+    @ObservationIgnored public let actions: SessionActions
     @ObservationIgnored private let titles: TitleRegeneration
     @ObservationIgnored private let store: SidebarStore
     @ObservationIgnored private let setHidden: @MainActor (String, Bool) -> Void

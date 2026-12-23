@@ -23,6 +23,10 @@ struct SessionRowView: View {
     var restores = false
     /// The Snoozed section's rows: the pointer brings Bring back in the time's place, which ends the snooze now.
     var wakes = false
+    /// Whether this session is currently focused in the window; draft indicators only show in the sidebar when unfocused (ADR 0110).
+    var focused = false
+    /// Called when the person discards this session's unsent draft from the sidebar hover actions.
+    var onDiscardDraft: (() -> Void)?
     @State private var hovered = false
     /// The Snooze button's popover is open: its buttons stay while the pointer is in it, and not on the row.
     @State private var snoozing = false
@@ -55,6 +59,12 @@ struct SessionRowView: View {
     }
 
     private var pinned: Bool { row.pinned }
+
+    /// Unsent draft shown in the sidebar only while this session is not focused (ADR 0110).
+    private var unfocusedDraft: SessionDraftRecord? {
+        guard focused == false, let draft = row.draft, draft.isEmpty == false else { return nil }
+        return draft
+    }
 
     private func togglePin() { WindowController.shared.pin(row.key, pinned == false) }
 
@@ -97,6 +107,8 @@ struct SessionRowView: View {
             Text(Copy.sessionStatusNeedsYou()).fontWeight(.medium).foregroundStyle(Self.attention)
         } else if row.status == .unread && doneAtTop(content) == false {
             Text(Copy.sessionDone()).fontWeight(.medium).foregroundStyle(Color.sessionDone)
+        } else if let draft = unfocusedDraft {
+            Text(draft.preview()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
         } else {
             // the workspace keeps its words and the place gives way, as the end of one line did
             HStack(spacing: Tokens.Space.s4) {
@@ -118,7 +130,15 @@ struct SessionRowView: View {
     private func ageSlot(_ content: SessionRowContent) -> some View {
         let buttons = (hoverActions || restores || wakes) && (hovered || snoozing) && listMoving == false
         return ZStack(alignment: .trailing) {
-            ageOrStopwatch(content).opacity(buttons ? 0 : 1)
+            HStack(spacing: Tokens.Space.s4) {
+                if unfocusedDraft != nil {
+                    Badge(Copy.sessionDraftBadge(), tone: .warning, icon: .pencil, style: .soft, size: .small).fixedSize()
+                }
+                if unfocusedDraft == nil || waitsAtTop(content) || doneAtTop(content) {
+                    ageOrStopwatch(content)
+                }
+            }
+            .opacity(buttons ? 0 : 1)
             if buttons {
                 HStack(spacing: Tokens.Space.s2) {
                     if restores {
@@ -126,6 +146,9 @@ struct SessionRowView: View {
                     } else if wakes {
                         hoverButton(.undo, Copy.sessionUnsnooze(), wake)
                     } else {
+                        if unfocusedDraft != nil, let onDiscardDraft {
+                            hoverButton(.trash, Copy.sessionDraftDiscard(), onDiscardDraft)
+                        }
                         hoverButton(pinned ? .pinOff : .pin, pinned ? Copy.sessionUnpin() : Copy.sessionPin(), togglePin)
                         hoverButton(.clock, Copy.sessionSnooze(), why: snoozeBlock(row)) { snoozing = true }
                             .popover(isPresented: $snoozing, arrowEdge: .bottom) {
@@ -205,6 +228,7 @@ struct SessionRowView: View {
         .accessibilityAction(named: Copy.sessionRestore()) { if restores { restore() } }
         .accessibilityAction(named: Copy.sessionUnsnooze()) { if wakes { wake() } }
         .accessibilityAction(named: Copy.sessionSnooze()) { if hoverActions && snoozeBlock(row) == nil { snoozing = true } }
+        .accessibilityAction(named: Copy.sessionDraftDiscard()) { if unfocusedDraft != nil { onDiscardDraft?() } }
     }
 
     /// `why` is what keeps the button off: it is the tooltip then, and what VoiceOver reads after the name.

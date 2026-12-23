@@ -17,6 +17,8 @@ extension ConversationModel {
             return
         }
         guard let last = held.last else { return }
+        // it only moves the session back in the line of what goes for room
+        try? await store.touch(sessionId)
         cache = (store, dbId)
         events = held
         cursor = last.id

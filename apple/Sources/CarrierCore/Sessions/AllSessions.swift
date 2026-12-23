@@ -22,14 +22,17 @@ public struct HostSessions: Equatable {
     public var answeredAt: Date?
     /// Which address of the host the rows were read at (`HostConnection.addressEpoch`): a change says that what was kept of the host before is not its list now.
     public var epoch: Int
+    /// The rows are the ones kept on disk: the host has not answered a list in this run.
+    public var kept: Bool
 
     public init(
         host: String, reach: HostReach = .reading, read: Bool = false, stale: Bool = false, authoritative: Bool = false, active: [SessionRow] = [], archived: [SessionRow] = [],
-        newDrafts: [NewSessionDraftRow] = [], answeredAt: Date? = nil, epoch: Int = 0
+        newDrafts: [NewSessionDraftRow] = [], answeredAt: Date? = nil, epoch: Int = 0, kept: Bool = false
     ) {
         (self.host, self.reach, self.read, self.stale, self.authoritative, self.active, self.archived, self.newDrafts) = (host, reach, read, stale, authoritative, active, archived, newDrafts)
         self.answeredAt = answeredAt
         self.epoch = epoch
+        self.kept = kept
     }
 
     /// Active, then archived.
@@ -53,6 +56,7 @@ public struct HostSessions: Equatable {
         var authoritative: Bool
         var answeredAt: Date?
         var epoch = 0
+        var kept = false
     }
 
     @ObservationIgnored private let connections: HostConnections
@@ -91,8 +95,9 @@ public struct HostSessions: Equatable {
             case .needsToken, .blocked, .needsUpdate: standing
             default: nil
             }
+            // rows from disk are old, and no failure of the host until it is asked: its reach says how it stands
             return HostLabel(
-                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt, hidden: connection.isHidden, problem: problem
+                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale && held.kept == false), answeredAt: held.answeredAt, hidden: connection.isHidden, problem: problem
             )
         }
     }
@@ -129,7 +134,7 @@ public struct HostSessions: Equatable {
         let kept = connection.sessions == nil ? nil : held[connection.id]
         return HostSessions(
             host: connection.id, reach: connection.reach, read: kept?.read ?? false, stale: kept?.stale ?? false, authoritative: kept?.authoritative ?? false,
-            active: kept?.active ?? [], archived: kept?.archived ?? [], newDrafts: kept?.newDrafts ?? [], answeredAt: kept?.answeredAt, epoch: connection.addressEpoch
+            active: kept?.active ?? [], archived: kept?.archived ?? [], newDrafts: kept?.newDrafts ?? [], answeredAt: kept?.answeredAt, epoch: connection.addressEpoch, kept: kept?.kept ?? false
         )
     }
 
@@ -210,9 +215,9 @@ public struct HostSessions: Equatable {
         let known = held[id]?.read ?? false
         let drafts = update.newDrafts.map { NewSessionDraftRow(host: id, record: $0, stale: update.stale) }
         held[id] = Held(
-            active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), newDrafts: drafts, read: known || update.stale == false, stale: update.stale,
-            authoritative: update.authoritative && update.stale == false, answeredAt: update.stale ? held[id]?.answeredAt : update.readAt,
-            epoch: connections.connection(for: id)?.addressEpoch ?? 0
+            active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), newDrafts: drafts, read: known || update.stale == false || update.kept, stale: update.stale,
+            authoritative: update.authoritative && update.stale == false, answeredAt: update.stale && update.kept == false ? held[id]?.answeredAt : update.readAt,
+            epoch: connections.connection(for: id)?.addressEpoch ?? 0, kept: update.kept
         )
         if let connection = connections.connection(for: id), connections.duplicates[id] == nil { publish(state(of: connection)) }
     }

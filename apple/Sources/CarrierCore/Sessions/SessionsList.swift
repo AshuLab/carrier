@@ -36,8 +36,9 @@ public struct SessionQuestion: Identifiable {
     public private(set) var archivedCount = 0
     /// No server has answered a list yet: what is empty is not read, so the list says it is reading and not that there is nothing.
     public private(set) var reading = true
-    /// The servers whose list was read: a session of one of them that its list does not have any more is gone.
+    /// The servers whose list was read: a session of one of them that its list does not have any more is gone. Rows still kept on disk (`keptHosts`) say nothing of that.
     private var readHosts: Set<String> = []
+    @ObservationIgnored private var keptHosts: Set<String> = []
     /// What the list is about: reading, nothing shown (every server hidden, none answers, no sessions), or the sessions.
     public private(set) var place = SessionsPlace.reading
     /// The servers the person hid from the list (`ServerRecord.hidden`, the Remote Hosts view's "Show in Sessions" switch), by server id; their sessions are left out.
@@ -128,7 +129,7 @@ public struct SessionQuestion: Identifiable {
 
     /// A change of one server's sessions (`AllSessions.updates`). A server that is gone, or has no list, takes its rows with it.
     public func adopt(_ change: HostSessions) {
-        if change.read { hostRows[change.host] = change.rows } else { hostRows[change.host] = nil }
+        (hostRows[change.host], keptHosts) = (change.read ? change.rows : nil, change.kept ? keptHosts.union([change.host]) : keptHosts.subtracting([change.host]))
         refresh()
     }
 
@@ -367,7 +368,7 @@ public struct SessionQuestion: Identifiable {
             if leaving.contains(key) { rows[index].archived = true }
         }
         sendOwedSeen(rows)
-        if readHosts != Set(hostRows.keys) { readHosts = Set(hostRows.keys) }
+        if readHosts != Set(hostRows.keys).subtracting(keptHosts) { readHosts = Set(hostRows.keys).subtracting(keptHosts) }
         scheduleWake(holding.values.min())
         let visible = rows.filter { hidden.contains($0.host) == false }
         self.rows = visible

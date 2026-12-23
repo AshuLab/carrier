@@ -70,6 +70,9 @@ CONFIG
 if PATH="$BARE_PATH" command -v node >/dev/null 2>&1; then echo "warning: node is on $BARE_PATH, so this run does not prove the executable needs none" >&2; fi
 reference() { (cd "$ROOT" && env -i HOME="$WORK/home-os" PATH="$PATH" CARRIER_HOME="$HOME_DIR" node src/terminal/cli/main.ts "$@"); }
 mkdir -p "$WORK/home-os"
+# macOS's git is a launcher that asks Xcode where git is and keeps the answer for a while. An Intel executable on a fresh Apple Silicon runner waits about 100 s for it, and the engine gives git 5 s,
+# so it is asked here, in the executable's architecture, just before it is needed
+if [ "$(uname)" = Darwin ]; then env -i HOME="$WORK/home-os" PATH="$BARE_PATH" arch "-$(lipo -archs "$CARRIER")" git -C "$WORK/project" remote get-url origin >/dev/null; fi
 
 [ "$(run --version)" = "$WANT" ] || fail "--version is not $WANT"
 for args in "--help" "schema"; do

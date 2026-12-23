@@ -203,7 +203,7 @@ What happens next is read from the labels the skill leaves on the issue, never f
 
 To answer a stop, reply on the issue, then put `carrier:triage` back (or Resume it in the app, or `carrier restart <owner/name>#<issue>`): it goes on from the stage it stopped in, triage or refine, in a new worktree and session.
 A reply alone starts nothing.
-`ready` alone does not restart a `triage_human` stop; on any other stop before ship it says you prepared the issue yourself, and it goes to ship.
+`ready` alone does not restart a `triage_human` stop; on any other stop before ship it says you prepared the issue yourself, and it goes to ship (with `solve:epic` beside it, as any epic: Carrier looks for `ready` only on epics).
 
 An issue with several of them takes the safest: `triageHuman`, then `ready`, then `triageFull`.
 An issue that has `ready` when its turn comes is not triaged: it ships.

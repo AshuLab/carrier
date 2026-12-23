@@ -18,11 +18,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Agents are told that you may be reading from another Mac or an iPhone, not at the machine they run on.
 - The Sessions row of the sidebar has one button for sort and filter instead of two, and the Sessions page's Filter opens the same menu: the sort, then what to show by status, agent and server, each with its icon and how many sessions it has.
   What is filtered shows as quiet chips with a × that clears them all, and the sidebar's button turns to the accent color with a dot.
+- The message box and what sits over it no longer move the conversation, on the Mac and on the iPhone.
+  - A permission, a plan and the agent's questions are one card, with no on the left and yes on the right.
+    It floats over the conversation, minimizes to one line, keeps what you had half answered when you leave the session, and takes no answer in its first 0.6 seconds.
+    On the Mac its choices are ⌃1 to ⌃9 instead of ⌥1 to ⌥9.
+  - A queued message is a one-line bar over the box, and Up on an empty box edits it.
+  - A sleeping session, a deleted folder, a refused option and a refused send are said over the box.
+  - One button stops, queues, interrupts or sends, and while an approval waits your message is queued.
+- On the Mac, the `/` and `@` lists float over the message box, with a tab for each kind (⇥ and ⇧⇥), the letters you typed highlighted and the names you took last first.
+  ⇥ no longer takes a row: Return or a click does.
+- On the Mac, Esc goes back one step at a time and leaves background work running; a turn with no answer yet gives you its message back.
+- On the Mac, the message box has a + button to attach, its attachments in one row that scrolls sideways and its controls in one size, and Queue or Interrupt grows out of the send button as a drop of glass.
+- On the iPhone, the attachments and pasted text of a sent message look as they do on the Mac.
 
 ### Fixed
 
 - A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
 - Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
+- Interrupting with a new message, and Send now, no longer stop the subagents and background processes of an agent that can keep them: only Stop does.
+- A file that failed to upload on the Mac can be sent again from its chip.
 
 ## [0.39.0] - 2026-12-22
 

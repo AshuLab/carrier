@@ -47,6 +47,9 @@ public actor ServiceConnection {
         }
     }
 
+    /// Asks the transport for proof of life and ends the connection when none comes in `limit`.
+    public nonisolated func probe(within limit: Duration) async { await transport.probe(within: limit) }
+
     /// Ends the connection: every request that waits fails with `ControlError.closed`.
     public func close() {
         transport.close()

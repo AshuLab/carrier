@@ -4,18 +4,36 @@ import Foundation
 /// through it, so a poll opens no connection and a hello is read once.
 /// It is opened when there is none, when the service went away, or when the address is another one (the person changed server), and a request that finds it
 /// closed is made once more on a new one, since the service may have been replaced since the last request. An error reply is the caller's and the connection stays;
-/// any other failure drops it.
+/// any other failure drops it, except the first timeout of a remote connection: a slow path is not a dead one, so it is probed, and dropped when a later request times out too with no answer in between.
 actor KeptConnection {
     private var current: (address: ServiceAddress, connection: ServiceConnection)?
     private var opening: (address: ServiceAddress, task: Task<ServiceConnection, Error>)?
+    private var slow: (connection: ServiceConnection, since: ContinuousClock.Instant)?
 
     /// Runs `work` on the connection to `address`.
     func perform<Value: Sendable>(_ address: ServiceAddress, _ work: @Sendable (ServiceConnection) async throws -> Value) async throws -> Value {
         for attempt in 0..<2 {
             let (connection, reused) = try await connection(for: address)
-            do { return try await work(connection) } catch {
+            let started = ContinuousClock.now
+            do {
+                let value = try await work(connection)
+                answered(connection)
+                return value
+            } catch {
                 if error is CancellationError { throw error }
-                if case ControlError.remote = error { throw error }
+                if case ControlError.remote = error {
+                    answered(connection)
+                    throw error
+                }
+                if case ControlError.timeout = error, address.isLocal == false {
+                    guard let slow, slow.connection === connection else {
+                        self.slow = (connection, .now)
+                        Task { await connection.probe(within: .seconds(5)) }
+                        throw error
+                    }
+                    // a request that was already waiting when the first one ran out is the same stall, not a second one
+                    if started < slow.since { throw error }
+                }
                 drop(connection)
                 // a connection that had been idle may have been closed by a service that went away a moment ago
                 if let error = error as? ControlError, error == .closed, reused, attempt == 0 { continue }
@@ -23,6 +41,22 @@ actor KeptConnection {
             }
         }
         throw ControlError.closed
+    }
+
+    /// Asks the connection in use for proof of life; one that gives none is ended.
+    func probe(within limit: Duration) async { await current?.connection.probe(within: limit) }
+
+    /// Ends the connection in use and the one being opened: the next request opens another. A request that waits on it gets `.closed`, and `perform` makes it again.
+    func reset() {
+        if let connection = current?.connection { drop(connection) }
+        if let stale = opening?.task {
+            opening = nil
+            Task { try? await stale.value.close() }
+        }
+    }
+
+    private func answered(_ connection: ServiceConnection) {
+        if slow?.connection === connection { slow = nil }
     }
 
     private func connection(for address: ServiceAddress) async throws -> (ServiceConnection, reused: Bool) {
@@ -34,9 +68,10 @@ actor KeptConnection {
         }
         let task = Task { try await ServiceConnection.open(address) }
         opening = (address, task)
-        defer { if opening?.address == address { opening = nil } }
+        defer { if opening?.task == task { opening = nil } }
         let connection = try await task.value
-        current = (address, connection)
+        // one that was reset while it opened is not kept
+        if opening?.task == task { current = (address, connection) }
         return (connection, false)
     }
 

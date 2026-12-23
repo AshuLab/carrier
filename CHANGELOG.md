@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Your own devices are no longer refused at times as if they needed a token when they connect over Tailscale: the server asks Tailscale again when its command hangs, and tells the app to try later instead of answering that the token is wrong.
+  The server's Mac needs this version for it.
+- A remote host comes back within moments after the Mac wakes, the network changes or the iPhone app is opened again, and one slow answer no longer drops a connection that works or shows the host as not answering.
 - The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
 - A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
 - Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.

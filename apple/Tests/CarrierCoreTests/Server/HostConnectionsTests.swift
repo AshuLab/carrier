@@ -35,6 +35,20 @@ private final class Readers: @unchecked Sendable {
     func waits(_ address: ServiceAddress) -> [TimeInterval] { lock.withLock { waited[address] ?? [] } }
 }
 
+/// A network watch in the test's hands.
+private final class Network: @unchecked Sendable {
+    private let lock = NSLock()
+    private var listener: (@Sendable () -> Void)?
+    var watching: Bool { lock.withLock { listener != nil } }
+    func change() { lock.withLock { listener }?() }
+    var watch: NetworkWatch {
+        { [self] changed in
+            lock.withLock { listener = changed }
+            return { [self] in lock.withLock { listener = nil } }
+        }
+    }
+}
+
 private extension HostReach {
     var version: String? { if case .connected(let said) = self { said } else { nil } }
 }
@@ -96,6 +110,47 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     let record = try registry.add(name: "A", address: "ws://127.0.0.1:47770", token: "t0ken")
     #expect(hosts.thisMac.client.address() == .unix(path: "/tmp/cc-host-connections/sessions/state/sessions.sock"))
     #expect(hosts.connection(for: record.id.uuidString)?.client.address() == .webSocket(url: URL(string: "ws://127.0.0.1:47770/sessions")!, token: "t0ken"))
+}
+
+// A change of network, and the phone coming back.
+
+@MainActor @Test func aNetworkChangeReadsTheRemoteHostsAgainAndNeverThisMac() async throws {
+    let local = try FixtureServer(fixtures: fixtures)
+    let remote = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["a"])
+    defer { remote.stop(); local.stop() }
+    let registry = registry(folder: local.home)
+    let readers = Readers()
+    let network = Network()
+    let hosts = HostConnections(registry: registry, links: { readers.link(for: $0) }, watchNetwork: network.watch)
+    _ = try add(registry, remote)
+    hosts.start()
+    #expect(await until { remote.subscribed.isEmpty == false && local.sessionsRequests["subscribe"] != nil })
+    try await Task.sleep(for: .milliseconds(200))
+    let (asked, here) = (remote.asks("list"), local.sessionsRequests["list"])
+    network.change()
+    #expect(await until { remote.asks("list") > asked })
+    #expect(local.sessionsRequests["list"] == here && remote.accepted == 1)
+    hosts.stop()
+    #expect(network.watching == false)
+}
+
+@MainActor @Test func comingBackReplacesTheRemoteConnectionsOnlyAfterAStop() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["a"])
+    defer { remote.stop() }
+    let registry = registry()
+    let hosts = connections(registry)
+    let record = try add(registry, remote)
+    let casa = try #require(hosts.connection(for: record.id.uuidString))
+    defer { hosts.foreground(false) }
+    hosts.foreground(true)
+    #expect(await until { ids(casa) == ["a"] })
+    // the scene turning active again without having left
+    hosts.foreground(true)
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(remote.accepted == 1)
+    hosts.foreground(false)
+    hosts.foreground(true)
+    #expect(await until { remote.accepted == 2 })
 }
 
 // Two hosts at once, each answering its own.

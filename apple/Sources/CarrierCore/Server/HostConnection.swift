@@ -58,6 +58,8 @@ final class HostAddress: Sendable {
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var asking: Task<Void, Never>?
     @ObservationIgnored private var started = false
+    /// The end of the old connection, which `start` waits for.
+    @ObservationIgnored private var replacement: Task<Void, Never>?
     @ObservationIgnored private var listeners: [Int: AsyncStream<SessionsUpdate>.Continuation] = [:]
     @ObservationIgnored private var listenerCount = 0
     /// Where the offers of every host are kept by host and agent; this host's are dropped when its revision changes.
@@ -119,12 +121,21 @@ final class HostAddress: Sendable {
         started = true
         guard reading == nil else { return }
         let client = client
+        let replacement = replacement
         reading = Task { [weak self] in
+            await replacement?.value
             for await update in await client.sessionUpdates() {
                 guard let self else { return }
                 await apply(update)
             }
         }
+    }
+
+    /// The socket may have died unseen: it is probed, or with `replacing` ended and opened again (`SessionsLink.recover`).
+    func recover(replacing: Bool) {
+        let link = client.link
+        let recovery = Task { await link.recover(replacing: replacing) }
+        if replacing { replacement = recovery }
     }
 
     /// Stops reading; what was last read stays. A second call does nothing.

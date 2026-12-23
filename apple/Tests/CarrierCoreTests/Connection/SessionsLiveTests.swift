@@ -147,12 +147,14 @@ private final class Waits: @unchecked Sendable {
     #expect(await until { waits.all == [20] })
     host.stop()
     waits.release()
-    // the read that follows fails: the wait is today's back-off, twice the pace, and then four times
+    // the read that follows fails: it is made again at once, and when that fails too the wait is the back-off, twice the pace, and then four times
+    #expect(await until { waits.all == [20, 0.25] })
+    waits.release()
     let missed = await next(feed)
     #expect(missed?.stale == true)
-    #expect(await until { waits.all == [20, 4] })
+    #expect(await until { waits.all == [20, 0.25, 4] })
     waits.release()
-    #expect(await until { waits.all == [20, 4, 8] })
+    #expect(await until { waits.all == [20, 0.25, 4, 8] })
 }
 
 // Notices on the connection

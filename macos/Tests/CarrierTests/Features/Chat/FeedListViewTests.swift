@@ -23,7 +23,7 @@ private struct TestRow: View {
     var nearTop = 0
     var place: FeedPlace?
 
-    init(_ count: Int, opensAt place: FeedPlace? = nil) {
+    init(_ count: Int, opensAt place: FeedPlace? = nil, room: CGFloat = 0) {
         window.isReleasedWhenClosed = false
         ids = (0..<count).map { "r\($0)" }
         for (index, id) in ids.enumerated() { heights.of[id] = 40 + CGFloat((index * 97) % 300) }
@@ -37,6 +37,7 @@ private struct TestRow: View {
         list.frame = window.contentView!.bounds
         window.contentView!.addSubview(list)
         list.cover(top: 50, bottom: 100)
+        list.leave(room: room)
         show(opensAt: place)
     }
 
@@ -316,9 +317,7 @@ private struct TestRow: View {
     }
 
     @Test func aFeedThatOpensUnderSomethingOrGetsACardWithNewOutputEndsAboveIt() {
-        let rig = Rig(80)
-        rig.list.leave(room: 90)
-        rig.settle()
+        let rig = Rig(80, room: 90)
         #expect(abs(rig.fromEnd) < 1)
         let live = opened(80)
         live.ids.append("call")

@@ -37,7 +37,6 @@ struct FeedMeasure: Equatable {
     }
     private var heldEnd: CGFloat?
     private var approval: String?
-    /// Until when the dock's room is followed: a card came in the same read as new output, which has to end above it. The card is measured more than once, so it is a while and not one change.
     private var cardCameWithOutput: CFTimeInterval = 0
     private var onScreen = true
     private var applied = UIEdgeInsets.zero

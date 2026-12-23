@@ -60,6 +60,13 @@ private let later = shown.addingTimeInterval(approvalIgnoresPressesAfterShown)
     #expect(never == false && early == false && due)
 }
 
+@Test func aClockSetBackDoesNotHoldTheCard() {
+    var draft = ApprovalAnswer()
+    draft.show(now: later)
+    let taken = draft.takesPress(repeated: false, now: shown)
+    #expect(taken)
+}
+
 @Test func theNextCardInPlaceWaitsForItsOwnTime() {
     var first = ApprovalAnswer()
     first.show(now: shown)

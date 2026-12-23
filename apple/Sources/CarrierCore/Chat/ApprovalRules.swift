@@ -12,7 +12,8 @@ extension ApprovalAnswer {
             show(now: now)
             return false
         }
-        return shownAt.map { now.timeIntervalSince($0) >= approvalIgnoresPressesAfterShown } ?? false
+        guard let shownAt else { return false }
+        return (0..<approvalIgnoresPressesAfterShown).contains(now.timeIntervalSince(shownAt)) == false
     }
 }
 

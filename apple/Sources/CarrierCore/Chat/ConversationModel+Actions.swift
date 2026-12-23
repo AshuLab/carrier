@@ -231,10 +231,17 @@ extension ConversationModel {
     /// Try again on a banner: the refused message again, or the person's last message when the turn failed.
     public func retry() async {
         // two taps on Try again are one send
-        guard holds.retrying == false, let text = refusedText ?? lastUserText else { return }
+        guard holds.retrying == false else { return }
         holds.retrying = true
         defer { holds.retrying = false }
-        await deliver(text, refill: false)
+        // a steer that failed is steered again while its turn runs: the queued one from the queue, where it stayed
+        if busy, refusedText == nil, canSendQueuedNow {
+            await sendQueuedNow()
+        } else if busy, let refusedText, canSteerTurn {
+            await steer(refusedText)
+        } else if let text = refusedText ?? lastUserText {
+            await deliver(text, refill: false)
+        }
     }
 
     /// The first message the draft sent with the plan of this session: it shows as the person's message until the host records it.
@@ -305,10 +312,10 @@ extension ConversationModel {
     }
 
     /// Whether Send now on the queued bar can steer the queued message into the running turn:
-    /// false when nothing is queued, when the queued message invokes a `/command`, when the host cannot steer, or while an approval waits.
+    /// false when nothing is queued, when the queued message invokes a `/command`, when the host cannot steer, while the session is being prepared, or while an approval waits.
     public var canSendQueuedNow: Bool {
         guard takesMessages, let queued else { return false }
-        guard canSteerHost else { return false }
+        guard canSteerTurn else { return false }
         guard pendingApprovals(rows).isEmpty else { return false }
         return invokedCommand(in: queued, among: shownCommands) == nil
     }

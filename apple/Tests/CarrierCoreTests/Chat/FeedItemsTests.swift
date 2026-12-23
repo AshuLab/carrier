@@ -69,7 +69,7 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
     func liveRun() {
         let first = ToolGroup(calls: [], thoughts: [Thought(id: "x", text: "hm", at: 1, before: 0)])
         let rows: [FeedRow] = [
-            .user(id: "u1", text: "hi"), .tools(id: "t1", first), .agent(id: "a1", text: "done", inProgress: false), .user(id: "u2", text: "again"), .tools(id: "t2", first),
+            .user(id: "u1", text: "hi"), .tools(id: "t1", first), .agent(id: "a1", text: "done", inProgress: false), .stopped(id: "s1"), .user(id: "u2", text: "again"), .tools(id: "t2", first),
         ]
         let times = ["u1": 1000, "u2": 5000]
         let made = items(rows, busy: true, times: times)

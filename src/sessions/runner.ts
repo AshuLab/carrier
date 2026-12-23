@@ -38,7 +38,7 @@ export type ChatUsage = Record<string, number>;
 export type BackgroundTask = { id: string; kind: string; description: string; agentWork: boolean; parentTaskId?: string };
 
 export type ChatEvent =
-  | { kind: 'user'; text: string; /** The name of the command invoked, when the message invoked one. */ command?: string; /** What the text names, for the app to draw (`references.ts`). */ references?: Reference[]; /** Set for a message another session sent: who, with the title it had. */ from?: { sessionId: string; title: string }; /** The `requestId` of the `session_send` that sent it. */ requestId?: string }
+  | { kind: 'user'; text: string; /** The name of the command invoked, when the message invoked one. */ command?: string; /** What the text names, for the app to draw (`references.ts`). */ references?: Reference[]; /** Set for a message another session sent: who, with the title it had. */ from?: { sessionId: string; title: string }; /** The `requestId` of the `session_send` that sent it. */ requestId?: string; /** Set when it steered a turn that was open, which goes on: it does not begin one. */ steered?: true }
   // `parentCallId` is the call that launched the subagent the event was made in; absent for the main agent's own
   | { kind: 'assistant'; text: string; parentCallId?: string } // a finished message
   | { kind: 'reasoning'; text: string; parentCallId?: string } // one finished thinking block, before the answer of its turn; never streamed

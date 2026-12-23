@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve as resolvePath } from 'node:path';
@@ -152,6 +153,14 @@ class ClaudeConversation implements ChatConversation {
   private mcpTools = new Set<string>();
   private turning = false;
   private interrupting = false;
+  /** The steers Claude Code has queued and not yet read, by the uuid each was pushed with: its `command_lifecycle` messages say when one is read or cancelled. */
+  private steers = new Map<string, { queued: boolean }>();
+  /** Whether this Claude Code says what becomes of each message (`msg_lifecycle_v1` of its `system/init`): one that does not leaves nothing to wait for. */
+  private saysLifecycle = false;
+  /** The end of a turn that a queued steer goes on: Claude Code gives a result and answers the steer in a second one, which the host must see as one turn. */
+  private held: { usage: ChatUsage; end: ChatEvent; waiting: boolean } | undefined;
+  /** The end of a turn on its way to the host (it waits for the title): a steer that comes meanwhile opens the next turn after it. */
+  private settling: Promise<void> | undefined;
   /** Turns that Carrier started itself (an `/effort` change) and the person must not see. */
   private hidden = 0;
   private lastModel: string | undefined;
@@ -273,12 +282,17 @@ class ClaudeConversation implements ChatConversation {
   }
 
   async steer(text: string) {
+    await this.settling;
+    if (this.closing) throw new Error('The Claude conversation is closed');
     if (!this.turning) {
+      this.emit({ kind: 'turn_start' });
       this.send(text);
       return;
     }
-    // Push without `priority` so Claude folds the steer into the running turn with a single `result` (docs/research/steer-mid-turn.md).
-    this.input.push(text);
+    // Push without `priority` so Claude folds the steer into the running turn (docs/research/steer-mid-turn.md); the uuid is what a stop cancels it by.
+    const uuid = randomUUID();
+    this.steers.set(uuid, { queued: false });
+    this.input.push(text, uuid);
   }
 
   answer(approvalId: string, choiceId: string, answers?: Record<string, string>) {
@@ -298,7 +312,11 @@ class ClaudeConversation implements ChatConversation {
     if (!this.turning) return;
     this.interrupting = true;
     this.denyPending();
-    await this.query.interrupt();
+    // One still on its way to Claude Code would come after the interrupt and not be cancelled by it, so its `queued` is waited for.
+    for (let waited = 0; this.saysLifecycle && this.turning && waited < 1_000 && [...this.steers.values()].some((steer) => !steer.queued); waited += 20) await new Promise((resolve) => setTimeout(resolve, 20));
+    if (!this.turning) return;
+    // A steer still queued survives a plain interrupt and would start a turn of its own after the stop. The option is in the SDK's runtime and not in its types.
+    await (this.query.interrupt as (options?: { cancelQueued: boolean }) => Promise<unknown>).call(this.query, ...(this.steers.size > 0 ? [{ cancelQueued: true }] : []));
     // The turn ends at its `result`; wait for it, so the host never sees the next turn start before this one's end.
     for (let waited = 0; this.turning && waited < 5_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -399,10 +417,17 @@ class ClaudeConversation implements ChatConversation {
           const events = this.translate(message);
           // the provider's title goes before the end of the turn that earned it, so the session has it when the host looks for a title of its own
           if (events.some((event) => event.kind === 'turn_end' && event.outcome === 'ok')) {
-            const title = await this.providerTitle();
-            if (title !== undefined) this.emit({ kind: 'title', title });
-          }
-          this.emit(...events);
+            let settled!: () => void;
+            this.settling = new Promise((resolve) => (settled = resolve));
+            try {
+              const title = await this.providerTitle();
+              if (title !== undefined) this.emit({ kind: 'title', title });
+              this.emit(...events);
+            } finally {
+              this.settling = undefined;
+              settled();
+            }
+          } else this.emit(...events);
         } catch (error) {
           log.error('a claude message could not be handled', error);
         }
@@ -425,6 +450,8 @@ class ClaudeConversation implements ChatConversation {
     if (m.type === 'system' && m.subtype === 'init') this.fork = undefined;
     if (typeof m.session_id === 'string' && this.fork === undefined) this.nativeId = m.session_id;
     if (m.type === 'result') return this.turnEnd(m);
+    if (m.type === 'command_lifecycle') return this.steerMoved(m);
+    if (m.type === 'system' && m.subtype === 'init' && Array.isArray(m.capabilities)) this.saysLifecycle = m.capabilities.includes('msg_lifecycle_v1');
     // the whole set of live background tasks each time (the SDK's level signal); the ones that are not activity (watchers) are left out
     if (m.type === 'system' && m.subtype === 'background_tasks_changed' && Array.isArray(m.tasks)) {
       const tasks = (m.tasks as { task_id?: unknown; task_type?: unknown; description?: unknown; ambient?: unknown; parent_task_id?: unknown }[]).filter((task) => task.ambient !== true && typeof task.task_id === 'string');
@@ -551,8 +578,7 @@ class ClaudeConversation implements ChatConversation {
       return [];
     }
     const interrupted = this.interrupting;
-    this.turning = false;
-    this.interrupting = false;
+    if (interrupted || !this.saysLifecycle) this.steers.clear();
     const events: ChatEvent[] = [];
     if (m.is_error && !interrupted) {
       const text = failureText(m);
@@ -571,8 +597,42 @@ class ClaudeConversation implements ChatConversation {
     const sizes = (m.modelUsage ?? {}) as Record<string, { contextWindow?: unknown } | undefined>;
     const window = (sizes[model ?? ''] ?? (Object.keys(sizes).length === 1 ? Object.values(sizes)[0] : undefined))?.contextWindow;
     if (typeof window === 'number' && window > 0) usage.context_window = window;
-    events.push({ kind: 'turn_end', outcome: interrupted ? 'interrupted' : m.is_error ? 'error' : 'ok', model, usage, ...(providerTurnId !== undefined && { providerTurnId }) });
-    return events;
+    // what the results before this one of the same turn used; the cost already adds up over the conversation, and the context is the last call's
+    for (const [key, value] of Object.entries(this.held?.usage ?? {})) if (['total_cost_usd', 'context_tokens', 'context_window'].includes(key)) usage[key] ??= value;
+      else usage[key] = (usage[key] ?? 0) + value;
+    const end: ChatEvent = { kind: 'turn_end', outcome: interrupted ? 'interrupted' : m.is_error ? 'error' : 'ok', model, usage, ...(providerTurnId !== undefined && { providerTurnId }) };
+    if (this.steers.size > 0) {
+      this.held = { usage, end, waiting: true };
+      return events;
+    }
+    this.endTurn();
+    return [...events, end];
+  }
+
+  private endTurn() {
+    this.turning = false;
+    this.interrupting = false;
+    this.held = undefined;
+  }
+
+  /** Claude Code read a queued steer, or dropped it. The last one dropped after the turn's result leaves nothing to go on, so the end that was held goes out. */
+  private steerMoved(m: Record<string, unknown>): ChatEvent[] {
+    if (typeof m.command_uuid !== 'string') return [];
+    if (m.state === 'queued') {
+      const steer = this.steers.get(m.command_uuid);
+      if (steer !== undefined) steer.queued = true;
+      return [];
+    }
+    if (!this.steers.delete(m.command_uuid)) return [];
+    if (this.held === undefined || !this.held.waiting) return [];
+    if (m.state === 'started' || m.state === 'completed') this.held.waiting = false;
+    else if (this.steers.size === 0) {
+      const { end } = this.held;
+      const interrupted = this.interrupting;
+      this.endTurn();
+      return [interrupted && end.kind === 'turn_end' ? { ...end, outcome: 'interrupted' } : end];
+    }
+    return [];
   }
 }
 
@@ -625,8 +685,8 @@ function inputQueue() {
   let wake: (() => void) | undefined;
   let ended = false;
   return {
-    push(text: string) {
-      waiting.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null });
+    push(text: string, uuid?: ReturnType<typeof randomUUID>) {
+      waiting.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null, ...(uuid !== undefined && { uuid }) });
       wake?.();
     },
     end() {

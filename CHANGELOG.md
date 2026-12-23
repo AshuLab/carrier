@@ -8,13 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Steer an active turn without interrupting in-flight tool calls or subagents across Claude Code, Codex and Antigravity.
-  Settings › Chat › "While the agent works" adds **Steer** as the default alongside Queue and Interrupt, `SendButton` distinguishes Steer (accent glass with a divert arrow), Queue (neutral) and Interrupt (orange) on Mac and iPhone, and `QueuedMessageBar`'s Send now steers the running turn (hiding itself when a `/command`, pending approval or older host cannot steer).
+- Steer: a message sent while the agent works goes into the running turn without stopping what it is doing, with Claude Code, Codex and Antigravity, on the Mac and the iPhone.
 - The Mac and iPhone apps show each server's sessions as it last read them as soon as they open, dimmed until the server answers, and keep showing them when it does not, so the chats it has kept can be read offline.
 - Settings › General has Storage, on the Mac and the iPhone: how much the offline cache takes, Clear cache, and its limit (1 GB on the Mac and 200 MB on the iPhone unless you choose another). Over it, the chats used longest ago go first.
 
 ### Changed
 
+- Settings › Chat › "While the agent works" starts on Steer instead of Queue; a choice you already made is kept.
+- Send now on a queued message steers the running turn instead of stopping it.
 - New session on the iPhone: the sheet is one list of projects by last use, a project that is on several servers on one row with a chip per server, with a server selector and, beside the search, a `+` for Scratch, Open folder and New project.
   Picking one leaves you on the new session's empty chat, where one card says the machine, which you can change, the worktree and the branch it starts from, and the branches are a sheet over it with the search at the bottom.
   A server that wants a token says so in the list, not that it is not answering.

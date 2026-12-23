@@ -229,9 +229,12 @@ import Observation
     /// Whether the session's host can steer an active turn: what its offers say when known, or true before offers have been read
     /// (an older host that does not know `steer` then refuses with `request.invalid` and the message queues).
     public var canSteerHost: Bool {
-        if let steers = (try? owner().heldOffers)?.steers { return steers }
-        return hostSteers ?? true
+        // read first and always, so a view is drawn again when a round reads other offers: the ones held are not observed
+        let read = hostSteers
+        return (try? owner().heldOffers)?.steers ?? read ?? true
     }
+    /// Whether a message can go into the turn now: not while the session is being prepared, when no agent has answered yet and the message waits for the turn's end.
+    var canSteerTurn: Bool { canSteerHost && preparation == nil }
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 

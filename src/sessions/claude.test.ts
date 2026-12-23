@@ -778,6 +778,7 @@ function liveQuery() {
   const queued: Line[] = [];
   let wake: (() => void) | undefined;
   let interrupted = 0;
+  const interrupts: unknown[] = [];
   const emit = (line: Line) => {
     queued.push(line);
     wake?.();
@@ -796,11 +797,11 @@ function liveQuery() {
     return Object.assign(lines, {
       initializationResult: async () => ({ models, commands: [] }),
       mcpServerStatus: async () => [],
-      interrupt: async () => void interrupted++,
+      interrupt: async (options?: unknown) => void (interrupted++, interrupts.push(options)),
       close: () => {},
     });
   }) as unknown as typeof sdkQuery;
-  return { query, pushed, emit, interrupted: () => interrupted };
+  return { query, pushed, emit, interrupted: () => interrupted, interrupts };
 }
 
 test('steer during an active turn pushes an SDKUserMessage without priority, keeps the turn open, and emits a single turn_end on result', async () => {
@@ -820,7 +821,7 @@ test('steer during an active turn pushes an SDKUserMessage without priority, kee
   await vi.waitFor(() => expect(live.pushed).toHaveLength(2));
 
   const steered = live.pushed[1]!;
-  expect(steered).toEqual({ type: 'user', message: { role: 'user', content: 'skip step 2 and reply STEERED' }, parent_tool_use_id: null });
+  expect(steered).toEqual({ type: 'user', message: { role: 'user', content: 'skip step 2 and reply STEERED' }, parent_tool_use_id: null, uuid: expect.any(String) });
   expect('priority' in steered).toBe(false);
   expect(events.filter((e) => e.kind === 'turn_end')).toEqual([]);
   // the turn is still active, so changing effort mid-turn is refused
@@ -870,4 +871,84 @@ test('steer when no turn is open starts a normal turn cleanly without dropping t
     { kind: 'assistant', text: 'AGAIN' },
   ]);
   expect(live.interrupted()).toBe(0);
+});
+
+/** A turn with a steer that Claude Code has queued and not read, as it says it (docs/research/steer-mid-turn.md). */
+async function steeredWhileWriting(over: Partial<ClaudeChatDeps> = {}) {
+  const live = liveQuery();
+  const conversation = await claudeChatRunner(deps(live.query, over)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+  const init = { type: 'system', subtype: 'init', session_id: 'sess-steer', permissionMode: 'default', capabilities: ['msg_lifecycle_v1'] };
+  const said = (text: string) => ({ type: 'assistant', message: { model: 'claude-haiku-5-5', content: [{ type: 'text', text }] } });
+  const result = (output_tokens: number, total_cost_usd: number) => ({ type: 'result', subtype: 'success', is_error: false, usage: { output_tokens }, total_cost_usd, modelUsage: {} });
+  conversation.send('count to 300');
+  live.emit(init);
+  live.emit({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: '1' } } });
+  await vi.waitFor(() => expect(events.some((e) => e.kind === 'delta')).toBe(true));
+  await conversation.steer!('stop counting');
+  await vi.waitFor(() => expect(live.pushed).toHaveLength(2));
+  const moved = (state: string) => live.emit({ type: 'command_lifecycle', command_uuid: live.pushed[1]!.uuid, state });
+  moved('queued');
+  return { live, conversation, events, init, said, result, moved, ends: () => events.filter((e) => e.kind === 'turn_end') };
+}
+
+test('a steer Claude answers after the result of the text it was writing stays in the same turn, with one turn_end that adds both results up', async () => {
+  const { live, events, init, said, result, moved, ends } = await steeredWhileWriting();
+  live.emit(said('1 to 300'));
+  live.emit(result(100, 0.01));
+  moved('started');
+  live.emit(init);
+  live.emit(said('STEERED'));
+  await vi.waitFor(() => expect(events.filter((e) => e.kind === 'assistant')).toHaveLength(2));
+  expect(ends()).toEqual([]);
+  live.emit(result(5, 0.02));
+  await vi.waitFor(() => expect(ends()).toHaveLength(1));
+  expect(ends()[0]).toMatchObject({ outcome: 'ok', usage: { output_tokens: 105, total_cost_usd: 0.02 } });
+  expect(events.some((e) => e.kind === 'turn_start')).toBe(false);
+});
+
+test('a stop cancels the steer Claude has not read, and a plain turn is stopped without that option', async () => {
+  const { live, conversation, moved, ends } = await steeredWhileWriting();
+  const stopping = conversation.interrupt();
+  await vi.waitFor(() => expect(live.interrupts).toEqual([{ cancelQueued: true }]));
+  live.emit({ type: 'result', subtype: 'error_during_execution', is_error: true, usage: {}, modelUsage: {} });
+  moved('cancelled');
+  await stopping;
+  expect(ends()).toMatchObject([{ outcome: 'interrupted' }]);
+
+  conversation.send('again');
+  const again = conversation.interrupt();
+  await vi.waitFor(() => expect(live.interrupts).toEqual([{ cancelQueued: true }, undefined]));
+  live.emit({ type: 'result', subtype: 'error_during_execution', is_error: true, usage: {}, modelUsage: {} });
+  await again;
+  expect(ends()).toHaveLength(2);
+});
+
+test('a steer cancelled between the two results ends the turn that was held for it', async () => {
+  const { live, conversation, events, said, result, moved, ends } = await steeredWhileWriting();
+  live.emit(said('1 to 300'));
+  live.emit(result(100, 0.01));
+  await vi.waitFor(() => expect(events.some((e) => e.kind === 'assistant')).toBe(true));
+  const stopping = conversation.interrupt();
+  moved('cancelled');
+  await stopping;
+  expect(ends()).toMatchObject([{ outcome: 'interrupted', usage: { output_tokens: 100 } }]);
+});
+
+test('a steer that comes while the end of the turn waits for the title opens the next turn after that end', async () => {
+  let giveTitle!: (title: string) => void;
+  const live = liveQuery();
+  const conversation = await claudeChatRunner(deps(live.query, { title: () => new Promise((resolve) => (giveTitle = resolve)) })).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+  conversation.send('first');
+  live.emit({ type: 'system', subtype: 'init', session_id: 'sess-title', permissionMode: 'default' });
+  live.emit({ type: 'result', subtype: 'success', is_error: false, usage: {}, modelUsage: {} });
+  await vi.waitFor(() => expect(giveTitle).toBeDefined());
+  const steering = conversation.steer!('second');
+  giveTitle('A title');
+  await steering;
+  expect(events.map((e) => e.kind)).toEqual(['title', 'turn_end', 'turn_start']);
+  await vi.waitFor(() => expect(live.pushed.map((m) => m.message.content)).toEqual(['first', 'second']));
 });

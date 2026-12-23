@@ -753,3 +753,57 @@ func sendQueuedNowKeepsMessageQueuedWithoutErrorBannerWhenHostRefuses(code: Stri
     }
     #expect(chat.queued == "fallback session.notSteerable\n\nfallback request.invalid")
 }
+
+@MainActor @Test func aMessageWrittenWhileTheSessionIsPreparedWaitsInTheQueueAndSendNowIsNotOffered() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    chat.preparation = .running
+    chat.draft = "and this"
+    await chat.submit()
+    #expect(chat.queued == "and this" && chat.draft == "" && chat.refusal == nil && chat.canSendQueuedNow == false)
+    #expect(host.calls == ["send first"])
+    chat.preparation = nil
+    #expect(chat.canSendQueuedNow)
+}
+
+@MainActor @Test func tryAgainOnASteerThatFailedSteersAgainAndAQueuedOneIsHeldOnce() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    host.refuse["steer"] = ControlError.remote(Refusal(code: "session.deliveryFailed", text: "not delivered"))
+    chat.draft = "typed"
+    await chat.submit()
+    #expect(chat.draft == "typed" && chat.refusedText == "typed" && chat.refusal != nil)
+    await chat.retry()
+    #expect(chat.draft == "typed" && host.calls == ["send first", "steer typed", "steer typed"])
+    host.refuse = [:]
+    await chat.retry()
+    #expect(chat.draft == "" && chat.refusal == nil && host.calls.last == "steer typed")
+
+    host.refuse["steer"] = ControlError.remote(Refusal(code: "session.deliveryFailed", text: "not delivered"))
+    chat.queued = "held"
+    await chat.sendQueuedNow()
+    #expect(chat.queued == "held" && chat.refusedText == nil && chat.refusal != nil)
+    host.refuse = [:]
+    await chat.retry()
+    #expect(chat.queued == nil && chat.refusal == nil && host.calls.last == "steer held")
+}
+
+@MainActor @Test func aRefusedSteerIsNotLostWhenSomethingElseWasTypedAndACommandIsQueued() async {
+    let host = FakeChat()
+    let chat = model(host)
+    chat.rememberedCommands = [ChatCommand(id: "compact", name: "compact", description: "", kind: .command)]
+    chat.draft = "first"
+    await chat.submit()
+    chat.queued = "/compact"
+    for code in ["session.notSteerable", "session.deliveryFailed"] {
+        host.refuse["steer"] = ControlError.remote(Refusal(code: code, text: "no"))
+        host.beforeSend = { @MainActor in chat.draft = "typed since" }
+        chat.draft = "the steer"
+        await chat.submit()
+        #expect(chat.draft == "the steer\ntyped since" && chat.queued == "/compact")
+    }
+}

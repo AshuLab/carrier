@@ -278,7 +278,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
     }
   });
 
-  test('steering while streaming text without a tool call in flight delivers the steer and records the turn lifecycle', { timeout: 240_000 }, async () => {
+  test('steering while streaming text without a tool call in flight answers the steer in the same turn, with a single turn_end', { timeout: 240_000 }, async () => {
     const work = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-claude-steer-stream-')));
     onTestFinished(() => rmSync(work, { recursive: true, force: true }));
     const own = await claudeChatRunner().open({ folder: work, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode: 'default' }, env: process.env });
@@ -290,17 +290,35 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
       await own.steer!('Stop counting and reply with just the word: STEERED');
       await expect.poll(() => events.filter((e) => e.kind === 'assistant').map((e) => (e as { text: string }).text).join(' ').includes('STEERED'), { timeout: 180_000, interval: 200 }).toBe(true);
       await expect.poll(() => events.at(-1)?.kind === 'turn_end', { timeout: 30_000, interval: 200 }).toBe(true);
-      // Without a tool call in flight, Claude Code finishes the streaming response (first `result` -> `turn_end`)
-      // and then opens a follow-up turn (`system/init` -> `turn_start`) to answer the steered message (second `turn_end`).
-      const turnEnds = events.filter((e) => e.kind === 'turn_end');
-      expect(turnEnds.length).toBeGreaterThanOrEqual(1);
-      expect(turnEnds.length).toBeLessThanOrEqual(2);
-      if (turnEnds.length === 2) expect(events.some((e) => e.kind === 'turn_start')).toBe(true);
-      expect(turnEnds.every((e) => e.kind === 'turn_end' && e.outcome === 'ok')).toBe(true);
+      // Claude Code gives a `result` for the text it was writing and a second one for the steer: the adapter holds the first, so the host sees one turn.
+      expect(events.filter((e) => e.kind === 'turn_end')).toMatchObject([{ outcome: 'ok' }]);
+      expect(events.some((e) => e.kind === 'turn_start')).toBe(false);
       expect(events.filter((e) => e.kind === 'assistant').map((e) => (e as { text: string }).text).join(' ')).toContain('STEERED');
     } finally {
       await own.close();
       rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  test('a stop drops the steer Claude has not read, which does not run after it', { timeout: 120_000 }, async () => {
+    const work = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-claude-steer-stop-')));
+    onTestFinished(() => rmSync(work, { recursive: true, force: true }));
+    const own = await claudeChatRunner().open({ folder: work, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode: 'default' }, env: process.env });
+    const events: ChatEvent[] = [];
+    own.onEvent((event) => {
+      events.push(event);
+      if (event.kind === 'approval') queueMicrotask(() => own.answer(event.approvalId, 'allow'));
+    });
+    try {
+      own.send('Run `node -e "require(\'fs\').writeFileSync(\'started\', \'1\'); setTimeout(() => {}, 20000)"` with Bash in the foreground, then reply DONE.');
+      await expect.poll(() => existsSync(join(work, 'started')), { timeout: 60_000, interval: 100 }).toBe(true);
+      await own.steer!('Reply with just the word: STEERED');
+      await own.interrupt();
+      expect(events.filter((e) => e.kind === 'turn_end')).toMatchObject([{ outcome: 'interrupted' }]);
+      await new Promise((resolve) => setTimeout(resolve, 5_000)); // left queued, it was answered within two seconds of the stop
+      expect(events.some((e) => e.kind === 'turn_start' || (e.kind === 'assistant' && e.text.includes('STEERED')))).toBe(false);
+    } finally {
+      await own.close();
     }
   });
 });

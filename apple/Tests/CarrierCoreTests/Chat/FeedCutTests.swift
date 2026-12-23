@@ -354,7 +354,7 @@ private func steeredMidTurnConversation() throws -> [ChatEvent] {
     try conversation([
         "\"kind\":\"user\",\"text\":\"refactor the parser\"",
         "\"kind\":\"tool_start\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arg\":\"pnpm test\"",
-        "\"kind\":\"user\",\"text\":\"stop and fix the lint first\"",
+        "\"kind\":\"user\",\"steered\":true,\"text\":\"stop and fix the lint first\"",
         "\"kind\":\"tool_end\",\"callId\":\"c1\",\"tool\":\"Bash\",\"status\":\"ok\",\"output\":[\"12 passed\"]",
         "\"kind\":\"tool_start\",\"callId\":\"c2\",\"tool\":\"Bash\",\"arg\":\"pnpm lint\"",
         "\"kind\":\"tool_end\",\"callId\":\"c2\",\"tool\":\"Bash\",\"status\":\"ok\",\"output\":[\"clean\"]",
@@ -427,4 +427,33 @@ private func steeredMidTurnConversation() throws -> [ChatEvent] {
             #expect(made.piece.forkPoints == whole.forks && made.piece.mentions == whole.mentions && made.piece.ended == whole.ended)
         }
     }
+}
+
+@Test func aSteerLeavesTheRunOverItWorkingWhileItsCallGoesAndTheTurnCountsFromItsFirstMessage() throws {
+    let events = try steeredMidTurnConversation()
+    func working(_ count: Int) -> FeedWorking {
+        let piece = FeedPiece(Array(events.prefix(count)), contextBefore: nil, working: true)
+        return FeedWorking(feed: piece.rows, times: piece.times, waiting: false, busy: true, preparing: false)
+    }
+    let steered = working(3)
+    #expect(steered.run == "e2" && steered.thinking == false && steered.began == events[0].at)
+    // the call ended and nothing after it shows yet: the agent is thinking about the steer, in the same turn
+    let read = working(4)
+    #expect(read.run == nil && read.thinking && read.began == events[0].at)
+    #expect(working(5).run == "e5" && working(5).began == events[0].at)
+    // the next turn counts from its own message
+    #expect(working(9).began == events[8].at)
+}
+
+@Test func aTurnAfterOneWhoseEndWasNeverRecordedCountsFromItsOwnMessage() throws {
+    let rows = chatFeed(
+        try conversation([
+            "\"kind\":\"user\",\"text\":\"first\"",
+            "\"kind\":\"tool_start\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arg\":\"pnpm test\"",
+            "\"kind\":\"user\",\"text\":\"are you there?\"",
+            "\"kind\":\"assistant\",\"text\":\"yes\"",
+            "\"kind\":\"turn_end\",\"outcome\":\"ok\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"output_tokens\":42}",
+        ]), working: false, bundle: english.bundle, locale: english.locale)
+    guard case .turnEnd(_, let summary)? = rows.last else { Issue.record("no end: \(rows)"); return }
+    #expect(summary.duration == "2s")
 }

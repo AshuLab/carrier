@@ -47,6 +47,6 @@ extension ConversationModel {
         return SendTurn(
             running: busy && preparation != .failed, agentWork: background.contains { $0.agentWork },
             approval: pendingApprovals(rows).isEmpty == false, whileWorking: whileWorking,
-            canSteer: canSteerHost, command: invokedCommand(in: trimmed, among: shownCommands) != nil)
+            canSteer: canSteerTurn, command: invokedCommand(in: trimmed, among: shownCommands) != nil)
     }
 }

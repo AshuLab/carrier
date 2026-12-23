@@ -2735,10 +2735,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       notSwitching(sessionId);
       const current = row(sessionId);
       const live = lives.get(sessionId);
+      // a session being prepared has no agent yet, or one whose first answer decides whether the preparation worked: the message waits in the client's queue
+      if (steer === true && (current.state === 'preparing' || live?.awaitingAnswer === true)) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
       if (live === undefined) throw new ChatRefused('session.closed', 'This session is closed');
       if (steer === true) {
         if (live.state === 'waiting_approval' || live.approvals.size > 0 || command !== undefined) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
-        if (live.turn !== undefined) {
+        const steered = live.turn;
+        if (steered !== undefined) {
           const steerTurn = live.conversation.steer;
           if (steerTurn === undefined) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
           checkReferences(sessionId, references);
@@ -2763,7 +2766,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             if (currentRow.draft !== null) patch.draft = null;
             updateRow(sessionId, patch);
             reach(sessionId, sessionIdsIn(references));
-            store(sessionId, { kind: 'user', text, ...(references.length > 0 && { references }) });
+            // a turn that ended before the steer reached it is followed by one the message opens, which is no steer
+            store(sessionId, { kind: 'user', text, ...(references.length > 0 && { references }), ...(live.turn === steered && { steered: true as const }) });
             if (live.turn !== undefined) live.turn.byPerson = true;
             return {};
           })();

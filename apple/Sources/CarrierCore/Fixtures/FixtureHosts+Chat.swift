@@ -307,7 +307,7 @@ final class FixtureChats: @unchecked Sendable {
             let outcome: SteerOutcome = lock.withLock {
                 var held = chats[id] ?? chat(of: id, listed)
                 guard held.preparation == nil, held.pending == nil, listed["fixtureNotSteerable"] as? Bool != true else { return .notSteerable }
-                held.events.append(Self.event(held.events, ["kind": "user", "text": text]))
+                held.events.append(Self.event(held.events, ["kind": "user", "text": text].merging(held.turn ? ["steered": true] : [:]) { $1 }))
                 if held.turn {
                     chats[id] = held
                     return .steered

@@ -5982,6 +5982,21 @@ describe('steering an active turn', () => {
     expect(turnSnapshots).toHaveLength(1);
   });
 
+  test('steering is refused with session.notSteerable, and nothing is stored, until the first answer of a session being prepared', async () => {
+    const s = setup();
+    s.claude.setup = (conversation) => void (conversation.reply = () => {});
+    const { session } = await s.sessions.openPlan({ plan: { agent: 'claude', text: 'first', workspace: { kind: 'scratch' } } as never });
+    const steer = () => Promise.resolve().then(() => s.sessions.send({ sessionId: session.id, text: 'and this', steer: true }));
+    await expect(steer()).rejects.toMatchObject({ code: 'session.notSteerable' }); // no agent yet
+    await vi.waitFor(() => expect(s.claude.conversations).toHaveLength(1));
+    await vi.waitFor(() => expect(s.sessions.events({ sessionId: session.id, limit: 50 }).events.some((e) => e.kind === 'user')).toBe(true));
+    await expect(steer()).rejects.toMatchObject({ code: 'session.notSteerable' }); // the agent has not answered
+    s.claude.conversations[0]!.emit({ kind: 'assistant', text: 'On it.' });
+    await steer();
+    expect(s.claude.conversations[0]!.steered).toEqual(['and this']);
+    expect(s.sessions.events({ sessionId: session.id, limit: 50 }).events.filter((e) => e.kind === 'user').map((e) => (e as { steered?: true }).steered)).toEqual([undefined, true]);
+  });
+
   test('steering validates references and message length before invoking conversation.steer', async () => {
     const one = await openOne();
     await one.sessions.send({ sessionId: one.id, text: 'go' });

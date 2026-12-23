@@ -1051,7 +1051,7 @@ test('steer waits briefly for turnId when turn/start has not answered yet', asyn
   });
 });
 
-test('steer falls back to turn/start when the turn just ended (no active turn to steer), on expectedTurnId mismatch, or when idle', async () => {
+test('steer falls back to turn/start when the turn just ended (no active turn to steer) or when idle, and steers the turn that runs when Codex names another', async () => {
   const { transport, written } = scriptedCodex({
     'turn/steer': (m, play) => {
       // Turn 1 finishes right before turn/steer rejects with -32600 "no active turn to steer".
@@ -1082,18 +1082,37 @@ test('steer falls back to turn/start when the turn just ended (no active turn to
   expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(3);
   expect(written.filter((m) => m.method === 'turn/start')[2]!.params.input).toEqual([{ type: 'text', text: 'while idle', text_elements: [] }]);
 
-  // An expectedTurnId mismatch also falls back to turn/start.
+  // Codex names the turn that runs: the steer goes to it, and no second turn starts beside it.
   const mismatch = scriptedCodex({
     'turn/steer': (m, play) => {
-      play({ id: m.id, error: { code: -32600, message: 'expectedTurnId does not match active turn' } });
+      if (m.params.expectedTurnId === 'turn-9') play({ id: m.id, result: { turnId: 'turn-9' } });
+      else play({ id: m.id, error: { code: -32600, message: 'expected active turn id `turn-1` but found `turn-9`' } });
     },
   });
   const conv2 = await codexChatRunner(deps(mismatch.transport)).open({ folder: '/work', env: {} });
   conv2.send('first');
   await vi.waitFor(() => expect(mismatch.written.filter((m) => m.method === 'turn/start')).toHaveLength(1));
   await conv2.steer!('fallback on mismatch');
-  expect(mismatch.written.filter((m) => m.method === 'turn/start')).toHaveLength(2);
-  expect(mismatch.written.filter((m) => m.method === 'turn/start')[1]!.params.input).toEqual([{ type: 'text', text: 'fallback on mismatch', text_elements: [] }]);
+  expect(mismatch.written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+  expect(mismatch.written.filter((m) => m.method === 'turn/steer').map((m) => m.params.expectedTurnId)).toEqual(['turn-1', 'turn-9']);
+});
+
+test('a steer refused before the end of the turn arrives waits for that end, so it does not close the turn the steer opens', async () => {
+  const { transport, written } = scriptedCodex({
+    'turn/steer': (m, play) => play({ id: m.id, error: { code: -32600, message: 'no active turn to steer' } }),
+  });
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+  conversation.send('first');
+  const steering = conversation.steer!('second');
+  await vi.waitFor(() => expect(written.some((m) => m.method === 'turn/steer')).toBe(true));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(1);
+  transport.play({ method: 'turn/completed', params: { threadId: 'thread-steer', turn: { id: 'turn-1', status: 'completed' } } });
+  await steering;
+  expect(events.map((e) => e.kind)).toEqual(['turn_end', 'turn_start']);
+  expect(written.filter((m) => m.method === 'turn/start')).toHaveLength(2);
 });
 
 test.each([

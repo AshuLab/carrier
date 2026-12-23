@@ -107,12 +107,12 @@ extension ConversationModel {
         guard trimmed.isEmpty == false else { return false }
         if folderGone {
             refusal = .folderGone
-            if fromQueue { queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed }
+            if fromQueue { requeue(trimmed) }
             return false
         }
-        if canSteerHost == false || pendingApprovals(rows).isEmpty == false || invokedCommand(in: trimmed, among: shownCommands) != nil {
+        if canSteerTurn == false || pendingApprovals(rows).isEmpty == false || invokedCommand(in: trimmed, among: shownCommands) != nil {
             if fromQueue {
-                queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed
+                requeue(trimmed)
             } else {
                 if draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
                 queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
@@ -141,9 +141,9 @@ extension ConversationModel {
             await remake()
             clearRefusal()
             if fromQueue {
-                queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed
+                requeue(trimmed)
             } else if let existing = queued, invokedCommand(in: existing, among: shownCommands) != nil {
-                if draft.isEmpty { putBack(trimmed) }
+                giveBack(trimmed)
                 self.refusal = .commandQueues
             } else {
                 queued = queued.map { joinedMessages($0, trimmed) } ?? trimmed
@@ -153,12 +153,9 @@ extension ConversationModel {
             outgoing = nil
             await remake()
             refusal = report(error, "send the message")
-            refusedText = trimmed
-            if fromQueue {
-                queued = queued.map { joinedMessages(trimmed, $0) } ?? trimmed
-            } else if draft.isEmpty {
-                putBack(trimmed)
-            }
+            // one that came from the queue is there again: held here too, it could be sent twice
+            refusedText = fromQueue ? nil : trimmed
+            if fromQueue { requeue(trimmed) } else { giveBack(trimmed) }
             return false
         }
         clearRefusal()
@@ -171,6 +168,16 @@ extension ConversationModel {
         nap.wake()
         await poll()
         return true
+    }
+
+    /// A message taken from the queue goes back to its start.
+    private func requeue(_ text: String) {
+        queued = queued.map { joinedMessages(text, $0) } ?? text
+    }
+
+    /// A steer that did not go returns to the box, above what was typed meanwhile, unless a try before this one left it there.
+    private func giveBack(_ text: String) {
+        if draft.contains(text) == false { putBack(text) }
     }
 
     /// Whether the session's agent runs: what the last reply said, else the host's list.

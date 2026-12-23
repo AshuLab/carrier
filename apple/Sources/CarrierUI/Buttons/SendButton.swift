@@ -123,7 +123,7 @@ public struct SendButton: View {
         return switch action {
         case .send, .steer: .accentColor
         case .queue: Color(.systemGray)
-        case .interrupt: .orange
+        case .interrupt: .orange.mix(with: .black, by: 0.35)
         case .stop: .clear
         }
     }

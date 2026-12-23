@@ -25,12 +25,21 @@ All three providers finished step 1 without killing it, skipped step 2, ran `ste
 Push the steered message to `this.input` without setting `priority`.
 Setting `priority: 'now'` splits the turn into two `result` events, which would prematurely flip the session idle between the tool result and the steered response.
 
+Without a tool call in flight there are two `result`s even with no `priority`: Claude Code finishes the text it is writing, gives its `result`, and answers the steer after a fresh `system/init`.
+Each message pushed with a `uuid` gets `command_lifecycle` messages (`queued`, then `started` when it is read, or `cancelled`), measured with 2.1.357: `started` comes at the tool's result when the steer is folded in, and after the first `result` when it is not.
+The adapter therefore holds the `turn_end` of a `result` that comes while a steer is still queued, and the host sees one turn.
+A Claude Code whose `system/init` does not list `msg_lifecycle_v1` still shows two turns there.
+
+A plain `interrupt()` leaves a queued steer in place, and it ran right after the stop (measured).
+`interrupt({ cancelQueued: true })` cancels it; the option is in the SDK's runtime and not in its public types.
+
 ### Codex
 
 Call `turn/steer` with `expectedTurnId: this.turnId`.
 Measured after `turn/completed`, a stale `expectedTurnId` rejects with `{ code: -32600, message: "no active turn to steer" }`.
 The schema (`codex app-server generate-json-schema --experimental`) also documents `activeTurnNotSteerable` when the active turn cannot accept steering (for example `/review` or manual `/compact`).
-A race where the turn closed just before `turn/steer` can therefore fall back to `turn/start`, whereas `activeTurnNotSteerable` should refuse so the host or client can queue the message.
+When another turn is the active one, the binary's words are ``expected active turn id `…` but found `…` ``, and the adapter steers the turn it names.
+A race where the turn closed just before `turn/steer` can therefore fall back to `turn/start`, once the `turn/completed` of the old turn has come, whereas `activeTurnNotSteerable` should refuse so the host or client can queue the message.
 
 ### Antigravity
 

@@ -43,7 +43,7 @@ What a row costs to show is kept low in four ways: the estimates are kept by row
 Before a new session's first message there is no feed and no dock: the footer is the box, which writes the draft, and a refusal over it.
 The other notices (folder gone, asleep, a failed read, a refused option, a refusal with Try again) float in the dock as [`DockNotice`](../components/dock-notice.md), above which is the held message and under which is the waiting approval.
 The held message (one written while a turn is open) floats over the end of the feed in the dock (`ChatDock`) as a [`QueuedMessageBar`](../components/queued-message-bar.md): the message in up to two lines, Send now, edit and remove; `ConversationModel` sends it when the turn ends.
-Send now stops the turn so the message goes out at once.
+Send now steers the running turn with it, without stopping the turn, and is hidden when the message cannot steer.
 Up on an empty box, with a hardware keyboard, puts the held message back in the box.
 The dock's height is room at the end of the feed (`FeedController.room`): queuing moves no message in view, and a session that opens with a message already held opens at its end above the bar.
 An approval that arrives alone moves nothing either; one that arrives in the same read as new output, a step of a run that is already live included (`FeedTail`), while following, leaves that output above the card (`FeedController.update`).

@@ -35,7 +35,7 @@ On the Mac one button is Stop with an empty box and grows into Queue or Interrup
 While an approval waits, sending always queues, so that asking about a request does not throw the request away.
 Esc takes one step each time: ends a dictation, closes the list, leaves the history walk, takes the queued message back into the box, minimizes the approval card, and only then stops the turn.
 With a card waiting, Esc never stops the turn.
-Esc, Interrupt on send and Send now on the queued message stop the turn and nothing else.
+Esc and Interrupt on send stop the turn and nothing else; Send now on the queued message steers the turn and stops nothing ([steer-mid-turn](steer-mid-turn.md)).
 The Stop button also stops the background work, and it stays while the agent's work runs after the turn ended.
 These rules are the same on the Mac and the iPhone.
 
@@ -62,7 +62,7 @@ Every story that draws something is also done only when it works in light and da
 12. The Mac button grows as a drop of glass - done when the word and the circle both take the click, and with glass off or Reduce Motion the word appears without the movement - seam: the Components window; no unit tests, it is motion.
 13. Esc takes one step each time, in the order above - done when each press does only the next step that applies, and none of them stops a turn while a card waits - seam: one function in `CarrierCore` from what is open to the step (unit tests).
 14. Esc on a turn that has answered nothing gives the message back - done when the box is empty, Esc stops the turn and the message is in the box again with its files and quote - seam: `ConversationModel` (fixture server tests).
-15. Only Stop touches background work - done when Esc, Interrupt and Send now leave agent work and background processes running, except what the agent itself ends when its turn is interrupted, even if the turn ended as the request was on its way, and the Stop button and Stop agent (⌘.) stop what they stop today - seam: the sessions service's `interrupt` (tests with the fake adapter) and `ConversationModel` (fixture server tests).
+15. Only Stop touches background work - done when Esc and Interrupt leave agent work and background processes running, except what the agent itself ends when its turn is interrupted, even if the turn ended as the request was on its way, and the Stop button and Stop agent (⌘.) stop what they stop today - seam: the sessions service's `interrupt` (tests with the fake adapter) and `ConversationModel` (fixture server tests).
 16. New session uses the same box and list - done when both work there and its own notes stay under the box - seam: the fixtures app; no unit tests, the box is the one tested above.
 17. Attachments are one row that scrolls sideways - done when ten files make the box no more than 52 pt taller than none - seam: the Components window; no unit tests, it is layout.
 18. The Mac box has a + button to attach, its placeholder names `/` and `@`, and its controls are all 34 pt - done when a file can be attached without dropping or pasting - seam: the fixtures app; no unit tests, the attaching is the existing one.

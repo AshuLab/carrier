@@ -318,26 +318,31 @@ class CodexConversation implements ChatConversation {
     const input = this.inputOf(text);
     for (let waited = 0; this.turnId === undefined && this.turning && !this.closing && !this.dead && waited < 2_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
     if (this.closing || this.dead) throw new Error('The Codex process ended');
-    if (!this.turning || this.turnId === undefined) {
-      this.fallbackTurn(input);
-      return;
-    }
-    try {
-      const steered = await this.request('turn/steer', { threadId: this.nativeId, expectedTurnId: this.turnId, input });
-      if (typeof steered?.turnId === 'string' && this.turning) this.turnId = steered.turnId;
-    } catch (error) {
-      if (this.closing || this.dead) throw error;
-      if (isNotSteerable(error)) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
-      if (!this.turning || isStaleSteer(error)) {
-        this.fallbackTurn(input);
+    const refused = () => new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+    let expected = this.turnId;
+    for (let tries = 0; this.turning; tries++) {
+      if (expected === undefined) throw refused(); // a turn Codex has not named yet: never a second one beside it
+      try {
+        const steered = await this.request('turn/steer', { threadId: this.nativeId, expectedTurnId: expected, input });
+        if (typeof steered?.turnId === 'string' && this.turning) this.turnId = steered.turnId;
         return;
+      } catch (error) {
+        if (this.closing || this.dead) throw error;
+        if (isNotSteerable(error)) throw refused();
+        if (!this.turning) break;
+        const active = activeTurnOf(error);
+        if (active !== undefined && active !== expected && tries === 0) {
+          expected = active; // another turn runs than the one this adapter knew: the steer is for that one
+          continue;
+        }
+        if (active === undefined && !isStaleSteer(error)) throw error;
+        // Codex has closed the turn and its `turn/completed` is on its way (a usage limit holds it up to `limitWaitMs`): the next turn starts after it, or that end would close the new one
+        for (let waited = 0; this.turning && !this.closing && !this.dead && waited < this.limitWaitMs + 1_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+        if (this.closing || this.dead) throw error;
+        if (this.turning) throw refused();
       }
-      throw error;
     }
-  }
-
-  private fallbackTurn(input: unknown[]) {
-    if (!this.turning) this.emit({ kind: 'turn_start' });
+    this.emit({ kind: 'turn_start' });
     this.startTurn(input);
   }
 
@@ -1031,10 +1036,13 @@ const isNotSteerable = (error: unknown): boolean => {
   return /activeTurnNotSteerable|active_turn_not_steerable|not steerable|cannot be steered/i.test(error.message);
 };
 
-/** `turn/steer` rejected because the turn already ended or `expectedTurnId` no longer matches. */
+/** The turn Codex says is the active one when `turn/steer` named another: "expected active turn id `a` but found `b`". */
+const activeTurnOf = (error: unknown): string | undefined => (error instanceof Error ? /expected active turn id `[^`]*` but found `([^`]+)`/i.exec(error.message)?.[1] : undefined);
+
+/** `turn/steer` rejected because the turn already ended. */
 const isStaleSteer = (error: unknown): boolean => {
   if (!(error instanceof Error)) return false;
   const code = (error as { code?: unknown }).code;
   if (code !== undefined && code !== -32600) return false;
-  return /no active turn to steer|expectedTurnId|expected[ _]turn[ _]id|does not match.*active turn|turn id mismatch/i.test(error.message);
+  return /no active turn to steer|expected active turn id/i.test(error.message);
 };

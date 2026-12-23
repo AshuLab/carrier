@@ -48750,6 +48750,23 @@
         }
       }
     },
+    "phoneNewSessionAllMachines": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All machines"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las máquinas"
+          }
+        }
+      }
+    },
     "phoneNewSessionBranchTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -48852,6 +48869,23 @@
         }
       }
     },
+    "phoneNewSessionNewProjectLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty git folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta git vacía"
+          }
+        }
+      }
+    },
     "phoneNewSessionNoMatch": {
       "extractionState": "manual",
       "localizations": {
@@ -48916,6 +48950,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El proyecto no cambió"
+          }
+        }
+      }
+    },
+    "phoneNewSessionOpenFolderLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An existing one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una que ya existe"
           }
         }
       }
@@ -49018,6 +49069,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nueva sesión"
+          }
+        }
+      }
+    },
+    "phoneNewSessionUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar"
+          }
+        }
+      }
+    },
+    "phoneNewSessionWhichMachine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On which machine?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿En qué máquina?"
           }
         }
       }

@@ -6,9 +6,12 @@ import Observation
 
 /// What the picker's sheet answers.
 public enum NewChatChoice: Equatable, Sendable {
+    /// A project, or a folder chosen in the folder browser (`NewSessionPicker.folderChoice`).
     case project(PickerProject)
     /// A session with no project, on this server.
     case scratch(host: String)
+    /// A new project of this name on this server, made when the first message is sent.
+    case newProject(host: String, name: String)
 }
 
 /// The way into a new session's screen.
@@ -28,7 +31,7 @@ public enum NewChatStart {
     public let picker: NewSessionPicker
     /// The draft; nil while the way in is still being followed (`prepare`), and when it found no project (`needsProject`).
     public private(set) var draft: NewSessionModel?
-    /// The project the draft is on; nil for a Scratch session and for a folder its server does not list.
+    /// The project the draft is on, a stand-in named as the folder for one its server does not list; nil for a Scratch session and for a way in that found no such folder listed.
     public private(set) var project: PickerProject?
     /// The session has no project: known as soon as it is picked, before the draft has loaded.
     public private(set) var scratch = false
@@ -113,7 +116,8 @@ public enum NewChatStart {
             if let folder = row.record.plan.folder { _ = await find(folder, on: row.host) }
             guard let made = picker.draft(on: row.host) else { return needsProject = true }
             await made.resumeDraft(row)
-            project = made.askedFolder.flatMap { listed($0, on: row.host) }
+            // a folder its server does not list (one opened in the folder browser, a new project) still has its name and tile
+            project = made.scratch ? nil : made.askedFolder.flatMap { picker.project(at: $0, on: row.host) }
             scratch = made.scratch
             draft = made
         }
@@ -141,6 +145,15 @@ public enum NewChatStart {
                 draft = made
             }
             (project, scratch) = (nil, true)
+        case .newProject(let host, let name):
+            if let draft {
+                if draft.hostId == host, draft.newProject == name { return }
+                guard picker.move(draft, toNewProject: name, on: host) else { return }
+            } else {
+                guard let made = picker.draft(newProject: name, on: host) else { return needsProject = true }
+                draft = made
+            }
+            (project, scratch) = (draft?.folder.flatMap { picker.project(at: $0, on: host) }, false)
         }
         (needsProject, picked) = (false, true)
     }
@@ -157,6 +170,15 @@ public enum NewChatStart {
         }
         loading = (draft.starts, task)
         await task.value
+        followFolder()
+    }
+
+    /// A folder that turned out to be a second clone of a project is that project for the draft (`choose(folder:)`), and so for the screen.
+    private func followFolder() {
+        guard let draft, let shown = project, let folder = draft.folder, draft.hostId == shown.host, isSameSheetFolder(shown.row.path, folder, home: shown.home) == false,
+            let found = listed(folder, on: draft.hostId)
+        else { return }
+        project = found
     }
 
     /// The project's name, or Scratch's; empty while nothing is chosen.

@@ -20009,6 +20009,26 @@ public enum Copy {
         String(localized: "phoneNewSessionNotMoved", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneNewSessionAllMachines(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionAllMachines", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionOpenFolderLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionOpenFolderLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNewProjectLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNewProjectLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionWhichMachine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionWhichMachine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionUse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionUse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneMessagePlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneMessagePlaceholder", bundle: bundle ?? carrierResources, locale: locale)
     }

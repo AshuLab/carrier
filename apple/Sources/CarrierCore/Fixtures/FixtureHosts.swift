@@ -354,8 +354,9 @@ private final class FixtureHostServer: @unchecked Sendable {
                     let body = (try? JSONSerialization.data(withJSONObject: usage, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "hostInfo" where serverId != nil:
-                    say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
-                case "agents", "agentOptions", "listProjects", "workspace", "fetch", "suggestName", "checkName":
+                    let home = book["home"] as? String ?? "/Users/demo"
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"\#(home)","projectsFolder":"\#(home)/projects","carrierFolder":"\#(home)/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
+                case "agents", "agentOptions", "listProjects", "listDirectory", "workspace", "fetch", "suggestName", "checkName":
                     say(connection, newSessionReply(command, id: id, request: request))
                 case _ where FixtureProjectPages.commands.contains(command):
                     say(connection, projectPages.reply(command, id: id, request: request) ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))

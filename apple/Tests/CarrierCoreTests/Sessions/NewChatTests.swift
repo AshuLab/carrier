@@ -268,3 +268,71 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     chat.choose(.project(billing))
     #expect(draft.hostId == billing.host && draft.refusal == nil && draft.text == "What is wrong here")
 }
+
+@MainActor @Test func aProjectOnTwoServersIsOneRowAndItsPlacesAreWhereTheChatCanMove() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let studio = try rig.project("web", on: "Mac Studio"), work = try rig.project("web", on: "Work Mac")
+    let row = try #require(rig.picker.groups.first { $0.latest.row.name == "web" })
+    // the fixture's sessions worked in it last on Work Mac
+    #expect(row.places.map(\.hostName) == ["Work Mac", "Mac Studio"] && rig.picker.groups.filter { $0.latest.row.name == "web" }.count == 1)
+    #expect(rig.picker.places(of: studio).map(\.id) == [work.id, studio.id])
+    // the search keeps the whole row, and narrowing to a server leaves its own folder
+    rig.picker.query = "web"
+    #expect(rig.picker.groups.map { $0.places.count } == [2])
+    rig.picker.query = ""
+    rig.picker.server = studio.host
+    #expect(rig.picker.groups.first { $0.latest.row.name == "web" }?.places.map(\.host) == [studio.host])
+    #expect(rig.picker.folderHosts.map(\.name) == ["Mac Studio"])
+    rig.picker.server = nil
+    #expect(rig.picker.folderHosts.map(\.name) == ["Mac Studio", "Work Mac"])
+    // a picker of one server still knows where else the project is
+    let only = NewSessionPicker(connections: rig.hosts, log: { _ in }, bundle: english.bundle, locale: english.locale, only: studio.host, sharing: rig.picker)
+    #expect(only.places(of: studio).map(\.host) == [work.host, studio.host] && only.folderHosts.map(\.id) == [studio.host])
+    let chat = NewChat(picker: only, start: .chosen(.project(studio)))
+    await load(chat)
+    let other = try #require(only.places(of: studio).first { $0.host != studio.host })
+    chat.choose(.project(other))
+    await load(chat)
+    #expect(chat.draft?.hostId == work.host && chat.draft?.folder == work.row.path && chat.project?.id == work.id)
+}
+
+@MainActor @Test func aFolderChosenInTheBrowserStartsItsSessionThereWithItsNameAndAListedOneIsItsProject() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    #expect(rig.picker.folderChoice("/Users/dev/carrier", on: carrier.host) == .project(carrier))
+    let choice = try #require(rig.picker.folderChoice("/Users/dev/code/dotfiles", on: carrier.host))
+    let chat = NewChat(picker: rig.picker, start: .chosen(choice))
+    await load(chat)
+    let draft = try #require(chat.draft)
+    #expect(chat.name() == "dotfiles" && chat.project?.row.tile != nil && draft.folder == "/Users/dev/code/dotfiles" && draft.workspace?.git == true)
+    draft.text = "Tidy the aliases"
+    await chat.send()
+    #expect(chat.sent != nil)
+}
+
+@MainActor @Test func aNewProjectIsOnlyThePlanUntilTheFirstMessageAndTheDraftMovesToItWithWhatWasWritten() async throws {
+    let rig = try await ready()
+    defer { rig.stop() }
+    let carrier = try rig.project("carrier", on: "Mac Studio")
+    let billing = try rig.project("billing", on: "Work Mac")
+    let chat = NewChat(picker: rig.picker, start: .chosen(.newProject(host: carrier.host, name: "starfish")))
+    let draft = try #require(chat.draft)
+    // planned at once, with the projects folder the server's list said
+    #expect(draft.folder == "/Users/dev/projects/local/starfish" && draft.newProject == "starfish" && chat.name() == "starfish")
+    await load(chat)
+    #expect(draft.folder == "/Users/dev/projects/local/starfish" && draft.projectNote != nil && draft.offersWorktree == false)
+    draft.text = "Start a parser"
+    // from a project to a new one on another server, and the read of the old one changes nothing
+    chat.choose(.project(billing))
+    let before = draft.starts
+    chat.choose(.newProject(host: billing.host, name: "urchin"))
+    #expect(draft.starts > before && draft.newProject == "urchin" && draft.hostId == billing.host && draft.text == "Start a parser")
+    await load(chat)
+    #expect(draft.folder == "/Users/dev/projects/local/urchin" && draft.newProject == "urchin")
+    await chat.send()
+    let key = try #require(chat.sent)
+    let connection = try #require(rig.hosts.connection(for: billing.host))
+    #expect(await until { connection.sessions?.active.first { $0.id == key.id }?.folder == "/Users/dev/projects/local/urchin" })
+}

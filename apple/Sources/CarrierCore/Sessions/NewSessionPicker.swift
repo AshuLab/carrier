@@ -112,22 +112,22 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     public var server: String?
     /// A first message with no project yet (a cancelled preparation gave it back): the next draft starts with it.
     @ObservationIgnored private var kept = ""
-    @ObservationIgnored private let connections: HostConnections
+    @ObservationIgnored let connections: HostConnections
     /// The one server whose projects are offered, when the person started from its page; nil offers every server's.
     @ObservationIgnored private let only: String?
     /// The picker whose project models this one reads, so what that one has read is here from the start and each server has one model.
     @ObservationIgnored private let shared: NewSessionPicker?
     @ObservationIgnored private var models: [String: ProjectsModel] = [:]
     @ObservationIgnored private let log: (String) -> Void
-    @ObservationIgnored private let bundle: Bundle?
-    @ObservationIgnored private let locale: Locale
+    @ObservationIgnored let bundle: Bundle?
+    @ObservationIgnored let locale: Locale
 
     public init(connections: HostConnections, log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }, bundle: Bundle? = nil, locale: Locale = .current, only: String? = nil, sharing shared: NewSessionPicker? = nil) {
         (self.connections, self.log, self.bundle, self.locale, self.only, self.shared) = (connections, log, bundle, locale, only, shared)
     }
 
     /// The app's one picker, which the sheets' and the screens' share.
-    private var root: NewSessionPicker { shared?.root ?? self }
+    var root: NewSessionPicker { shared?.root ?? self }
     /// The new session screens that were left and whose draft the server has not got yet: held until it does, so resuming that draft carries on with it.
     @ObservationIgnored private var leftChats: [NewChat] = []
 
@@ -145,7 +145,7 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
 
     private var shown: [HostConnection] { connections.shown.filter { only == nil || $0.id == only } }
 
-    private func model(for connection: HostConnection) -> ProjectsModel {
+    func model(for connection: HostConnection) -> ProjectsModel {
         if let shared { return shared.model(for: connection) }
         if let known = models[connection.id] { return known }
         let made = ProjectsModel(

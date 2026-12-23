@@ -11,7 +11,7 @@ import Observation
     public var filter = "" {
         didSet { if filter != oldValue { filterChanged(from: oldValue) } }
     }
-    private var tree: FolderTree
+    private(set) var tree: FolderTree
     /// The filter holds a path that has not been shown yet (not there, or not read): `selected` is still what was chosen before, so nothing is chosen until it is, or the person picks a row.
     private var unresolved = false
     /// A jump to another folder (a shortcut, the enclosing folder) is being read: a row above the tree says so and nothing is chosen until it arrives or the person picks a row.
@@ -22,12 +22,12 @@ import Observation
     private var opening = true
 
     @ObservationIgnored private let host: SessionsHost
-    @ObservationIgnored private let home: String
+    @ObservationIgnored let home: String
     @ObservationIgnored private let projectsPath: String
     @ObservationIgnored private let projects: Set<String>
     @ObservationIgnored private let frequent: String?
-    @ObservationIgnored private let bundle: Bundle?
-    @ObservationIgnored private let locale: Locale
+    @ObservationIgnored let bundle: Bundle?
+    @ObservationIgnored let locale: Locale
     @ObservationIgnored private var latest = 0
     @ObservationIgnored private var typed: Task<Void, Never>?
 
@@ -66,10 +66,13 @@ import Observation
     private var readRows: [FileTreeRow] {
         if opening { return [FileTreeRow(path: tree.root, depth: 0, kind: .loading)] }
         if let query { return tree.matches(query, home: home) }
-        return tree.rows { entry in
-            if projects.contains(entry.path) { return (Copy.projectsBrowseProject(bundle: bundle, locale: locale), nil) }
-            return entry.git ? (Copy.projectsBrowseGit(bundle: bundle, locale: locale), Copy.projectsBrowseGitLabel(bundle: bundle, locale: locale)) : nil
-        }
+        return tree.rows(detail: detail)
+    }
+
+    /// What a folder's row says after its name (and to VoiceOver, when that is other words): that it is a project of the server, else that it is a git repository.
+    func detail(of entry: DirectoryEntry) -> (shown: String, spoken: String?)? {
+        if projects.contains(entry.path) { return (Copy.projectsBrowseProject(bundle: bundle, locale: locale), nil) }
+        return entry.git ? (Copy.projectsBrowseGit(bundle: bundle, locale: locale), Copy.projectsBrowseGitLabel(bundle: bundle, locale: locale)) : nil
     }
 
     /// The folder the accent button and Return choose; nil while the first folder or another one jumped to is read, when the host could not read the selected one, when a filter matches nothing
@@ -296,7 +299,7 @@ import Observation
     }
 
     /// Reads a folder once, and keeps the host's words when it cannot.
-    private func load(_ path: String) async {
+    func load(_ path: String) async {
         tree.failures[path] = nil
         do { _ = try await read(path) } catch { tree.failures[path] = words(error) }
     }

@@ -3,6 +3,7 @@
   "menu.animate": { "type": "bool", "default": true, "page": "general" },
   "menu.showEpics": { "type": "bool", "default": true, "page": "general" },
   "display.timeStyle": { "values": ["relative", "clock"], "swift": "TimeStyle", "default": "relative", "page": "general" },
+  "storage.cacheLimit": { "type": "int", "default": 0, "page": "general" },
   "display.clock": { "values": ["system", "h12", "h24"], "swift": "ClockHours", "default": "system", "page": "general" },
   "stop.confirm": { "type": "bool", "default": true, "page": "none" },
   "appearance.colorScheme": { "values": ["system", "light", "dark"], "swift": "ColorSchemeChoice", "default": "system", "page": "appearance" },

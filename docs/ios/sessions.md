@@ -1,7 +1,7 @@
 # Sessions on the iPhone
 
 `Carrier/Sessions/`: `SessionsScreen` is the content of the Sessions tab: the navigation stack and a native `List` of `CarrierCore`'s `SessionsList`, which the shell creates and hands in (`SessionsScreen(servers:list:)`), since the Projects tab and the tab's badge (`needsYouCount`) read it too.
-What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)` and `newSession()`.
+What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)`, `newSession(only)` and `startSession(start)` ([New session](new-session.md)).
 A host with Show in Sessions off in Edit host (`ServerRecord.hidden`) is left out of that list.
 The list is the Mac's (`sessionGroups` over the rows the filter keeps, `SessionsList.groups`): Pinned first (a pinned session is only there, with its own state pill), then the groups of the sort, empty ones left out, each newest first, each header the title and the count.
 By state, which is where the phone starts, they are the Mac's `SessionStatus.allCases` order: Needs you, Unread, Idle, Asleep and Working last; the others are By workspace (Scratch first), By age (Today, Yesterday, Last 7 days, Older) and, with two or more servers, By server (`SessionsList.sort`, `sorts`, `setSort`; the choice is kept on the device).
@@ -20,6 +20,9 @@ Swipes: leading pins, trailing archives (full swipe) and snoozes (a dialog of `s
 The chat's `…` (`Chat/ChatMenu.swift`) is the same view with `inChat`: the Mac's order and groups (Pin, Snooze, Send to sleep, Rename, Regenerate title, New session on its branch, Copy, Archive, Delete) without Mark as unread and Stop (the box has it), and `sleep` and `regenerateTitle` of `SessionsList` are the two actions it added to the list's.
 Every session row (the main list, Snoozed, Archive and the search results) opens the session the same way (`ChatScreen`, below); the rows are solid and Liquid Glass stays on the bars and the controls.
 New logic goes in `SessionsList` (tested in `SessionsListTests`), not in these views.
+At launch the list is what each server last answered, read from the cache folder ([ADR 0094](../adr/sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)): the rows are `stale` (dimmed, no state pill) and nothing is said against the server until it has been asked; one that does not answer keeps them.
+Those rows are never a reason to delete anything or to call a session gone (`HostSessions.kept`).
+`PhoneServers.cacheKeeper` sweeps the cache at launch and follows the lists and the removed servers for as long as the app runs.
 The empty and error states are `SessionsList.place` (`SessionsPlace`, decided by `sessionsPlace(hosts:reading:shown:)`) drawn with the house `EmptyStateView`:
 no sessions (a server answers and none has any), no server answers (every shown server fails plain: "Is Tailscale on?", Try again which looks at all of them again, and Open Tailscale, with what each last said below, dimmed), and every server hidden (Open Remote Hosts, the way back, through the shell).
 No server at all is the onboarding's, not a state of this list.

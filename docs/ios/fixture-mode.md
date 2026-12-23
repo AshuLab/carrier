@@ -25,4 +25,5 @@ The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneSe
 - `--fixture-enter "<chip name>"` fills the address as that scan would and tries it; `--fixture-token <token>` adds a token (`fixture-token` is the right one).
 - For example, `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture --fixture-empty --fixture-step connect --fixture-enter "Home server"` shows the token asked.
 A host's `usage` in `hosts.json` is what its Limits and Usage pages read; a window's `resetsIn` (milliseconds) and a day's `daysAgo` are counted from now, and the reply is the same for every range.
+A host's `home` is its home directory (`/Users/demo` by default) and its `folders` what Open folder in [New session](new-session.md#fixture-mode) lists.
 A host that plays the gateway is `FixtureGate` in front of the host's WebSocket; a new state of a fixture server goes in `FixtureHosts` and `hosts.json`, never in the app.

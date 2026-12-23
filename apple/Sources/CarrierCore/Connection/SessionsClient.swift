@@ -43,10 +43,7 @@ public struct SessionsClient: SessionsHost {
 
     /// From the kept connection: it launches no agent and runs no probe, so it is cheap to ask whenever a host connects.
     public func offers() async throws -> HostOffers {
-        let link = link
-        let reply: OffersReply = try await link.read("offers")
-        await link.hold(reply.offers)
-        return reply.offers
+        try await link.readOffers()
     }
 
     public var heldOffers: HostOffers? { link.offers }
@@ -62,10 +59,11 @@ public struct SessionsClient: SessionsHost {
 
     var link: SessionsLink { links(address()) }
 
+    /// The host may ask the agent what it lists and moves the attached files before it answers, and asking again after a timeout would make a second session: the wait is long. Reaching it is not.
     public func open(plan: SessionPlan) async throws -> String {
         let fields = ",\"plan\":" + plan.wire
         let target = address()
-        let reply: OpenedReply = try await sessionsRequest(target, "open", fields: fields)
+        let reply: OpenedReply = try await sessionsRequest(target, "open", fields: fields, timeout: 60, connect: 10)
         return reply.session.id
     }
 

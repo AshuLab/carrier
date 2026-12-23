@@ -4,18 +4,29 @@ import SwiftUI
 
 /// What the app shows once a server is added: the four tabs (Sessions, Projects, Remote Hosts, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Remote Hosts tab is Add Remote Host.
 /// The shell owns what more than one tab needs: the one `SessionsList` (the Sessions tab shows it, the bar counts what needs the person from it and Projects counts a project's sessions from it), the New session sheet,
-/// the Remote Hosts tab's stack and its Add Remote Host cover. The screens inside the tabs reach it through `ShellActions`.
+/// each tab's stack (a new session's chat is pushed on the one the person is in) and the Add Remote Host cover. The screens inside the tabs reach it through `ShellActions`.
 struct RootShell: View {
     let servers: PhoneServers
     @State private var list: SessionsList
     @State private var tab: PhoneTab
+    @State private var sessionsPath = NavigationPath()
+    @State private var projectsPath = NavigationPath()
     @State private var serversPath = NavigationPath()
+    @State private var settingsPath = NavigationPath()
     @State private var addingServer = false
-    @State private var newSession = false
+    @State private var picking: Picking?
     /// The projects of every server, which the Projects tab lists and New session opens with: read from launch, so the sheet does not fill in while it rises.
     @State private var picker: NewSessionPicker
     @Environment(AppLock.self) private var lock
     @Environment(\.pieceTheme) private var theme
+
+    /// The sheet that picks where a new session runs, with the picker it lists.
+    private struct Picking: Identifiable {
+        let id = UUID()
+        let picker: NewSessionPicker
+        /// The screen of the `+` it opens on (fixture mode).
+        var opening: PickerRoute.Start?
+    }
 
     init(servers: PhoneServers) {
         self.servers = servers
@@ -35,7 +46,7 @@ struct RootShell: View {
 
     /// What the round button does: it is a tab to the system, but it is never selected (`ActionTabGate`), so the person stays where they were.
     private func act() {
-        if tab == .servers { addingServer = true } else { newSession = true }
+        if tab == .servers { addingServer = true } else { newSession(only: nil) }
     }
 
     private var selection: Binding<PhoneTab> {
@@ -47,26 +58,86 @@ struct RootShell: View {
 
     var body: some View {
         TabView(selection: selection) {
-            Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list) } label: { icon(.sessions) }
+            Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath) } label: { icon(.sessions) }
                 .badge(list.waiting)
                 .accessibilityLabel(PhoneTab.sessions.label)
-            Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker) } label: { icon(.projects) }
+            Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath) } label: { icon(.projects) }
                 .accessibilityLabel(PhoneTab.projects.label)
             Tab(value: PhoneTab.servers) { ServersView(servers: servers, list: list, picker: picker, path: $serversPath, adding: $addingServer) } label: { icon(.servers) }
                 .badge(serverProblem ? Text("!") : nil)
                 .accessibilityLabel(PhoneTab.servers.label)
-            Tab(value: PhoneTab.settings) { SettingsScreen(servers: servers) } label: { icon(.settings) }
+            Tab(value: PhoneTab.settings) { SettingsScreen(servers: servers, list: list, path: $settingsPath) } label: { icon(.settings) }
                 .accessibilityLabel(PhoneTab.settings.label)
             Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { actionIcon(adding: tab == .servers) }
                 .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)
         }
         .background(ActionTabGate(act: act))
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession = true }))
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, sharing: picker).themed() }
+        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
+        .sheet(item: $picking) { picking in
+            NewSessionFlow(picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
+        }
         .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
-        .task { list.start(following: .shared) }
+        .task {
+            // a deleted session's transcript goes at once, without waiting for its server's next list
+            list.actions.didDeleteSession = { [keeper = servers.cacheKeeper] key in Task { await keeper?.deleted(key) } }
+            list.start(following: .shared)
+        }
         .task(id: picker.answering) { await picker.refresh() }
-        .task { if servers.fixtureMode, servers.script.newSession != nil { newSession = true } }
+        .task { await playFixture() }
+    }
+
+    private func newSession(only: String?, opening: PickerRoute.Start? = nil) {
+        picking = Picking(picker: NewSessionPicker(connections: servers.connections, only: only, sharing: picker), opening: opening)
+    }
+
+    private func newChat(_ start: NewChatStart) -> NewChat {
+        NewChat(picker: NewSessionPicker(connections: servers.connections, sharing: picker), start: start)
+    }
+
+    /// The sheet leaves and the new session's chat is there under it, already pushed.
+    private func pick(_ choice: NewChatChoice, on picker: NewSessionPicker) {
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { push(NewChatRoute(chat: NewChat(picker: picker, start: .chosen(choice)))) }
+        picking = nil
+    }
+
+    /// Pushes on the stack of the tab on screen (the round button is never the selected one).
+    private func push(_ route: some Hashable) {
+        switch tab {
+        case .sessions, .action: sessionsPath.append(route)
+        case .projects: projectsPath.append(route)
+        case .servers: serversPath.append(route)
+        case .settings: settingsPath.append(route)
+        }
+    }
+
+    /// Fixture mode's `--fixture-new <picker|folder|new-project|write|branch|agent>`: the sheet (or one of its `+` screens), or the chat of a new session in `--fixture-project`, with what is asked written and sent as a person would, so each screen can be looked at with no tapping.
+    private func playFixture() async {
+        let script = servers.script
+        guard servers.fixtureMode, let step = script.newSession else { return }
+        if step == "picker" { return newSession(only: nil) }
+        if step == "folder" || step == "new-project" {
+            for _ in 0..<100 where picker.folderHosts.isEmpty && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+            guard let host = picker.folderHosts.first?.id else { return }
+            await picker.projectsModel(for: host)?.refresh()
+            return newSession(only: nil, opening: step == "folder" ? .folder(host: host) : .newProject(host: host))
+        }
+        // the fixture servers connect a moment after launch; the picker reads them as they do
+        func find() -> PickerProject? { picker.sections.flatMap(\.projects).first { $0.row.name == (script.project ?? "carrier") } }
+        for _ in 0..<100 where find() == nil && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        guard let found = find() else { return }
+        let chat = newChat(.chosen(.project(found)))
+        push(NewChatRoute(chat: chat))
+        guard let draft = chat.draft else { return }
+        // the screen loads the draft; what the script does waits for it
+        while draft.workspace == nil, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(50)) }
+        if script.worktree { await draft.useWorktree(true) }
+        if let text = script.text { draft.text = text }
+        if script.send {
+            try? await Task.sleep(for: .milliseconds(500))
+            await chat.send()
+        }
     }
 
     /// An icon of the person's set at the size the system's bar draws its symbols.

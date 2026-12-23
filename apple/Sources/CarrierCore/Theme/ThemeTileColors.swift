@@ -29,6 +29,12 @@ public func themeTileColors(_ theme: Theme, scheme: ThemeScheme) -> ThemeTileCol
         palette: themeTerminalPalette(for: theme, scheme: scheme))
 }
 
+/// What is drawn on a fill of the accent (a glyph, a button's words): white, as the system draws it, unless the accent is so light that it falls under 3:1 (a yellow, a pastel), and then black.
+public func inkOnAccent(_ accent: RGBA) -> RGBA {
+    let white = RGBA(hex: 0xffffff)
+    return white.contrastRatio(with: accent) >= 3 ? white : RGBA(hex: 0x000000)
+}
+
 /// White or black, whichever reads better over `background`: over any colour the better of the two is at least 4.58 to 1.
 private func readableInk(on background: RGBA) -> RGBA {
     let light = RGBA(hex: 0xffffff), dark = RGBA(hex: 0x000000)

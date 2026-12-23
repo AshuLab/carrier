@@ -1,7 +1,7 @@
 import Foundation
 
 // What a fixture host (FixtureHosts) answers for a new session, from its entry of `hosts.json`: `projects` (each a project entry with its `path`, `name` and `repo`, and `isGit`; one with `refuseOpen` refuses
-// the session with those words), and `workspaces` (what the host says a folder is, by path; one that is not there is a folder that is not a git repository). The agents are the entry's `offers`. In memory and small:
+// the session with those words), `folders` (the folders `listDirectory` lists, by path), and `workspaces` (what the host says a folder is, by path; one that is not there is a folder that is not a git repository). The agents are the entry's `offers`. In memory and small:
 // the point is to walk the phone's flow with no server, not to be one.
 
 enum FixtureNewSession {
@@ -86,6 +86,8 @@ enum FixtureNewSession {
                 return listed
             }
             return line(id, ["rev": "fixture-\(projects.count)", "projects": projects])
+        case "listDirectory":
+            return listing(id, request["path"] as? String ?? "", book: book)
         case "workspace", "fetch":
             guard let folder = request["folder"] as? String else { return refused(id, "request.invalid", "invalid request") }
             // `fetchedAgo` is how long before now the host fetched, so "Fetched 3 minutes ago" stays true whenever the fixture runs
@@ -100,10 +102,24 @@ enum FixtureNewSession {
         }
     }
 
+    /// `listDirectory` over the entry's `folders` (each a list of `name` and `git`); one of those lists is an empty folder, and any other path is one that is not there.
+    private static func listing(_ id: Int, _ asked: String, book: [String: Any]) -> String {
+        let home = book["home"] as? String ?? "/Users/demo"
+        let path = asked == "~" ? home : asked.hasPrefix("~/") ? home + asked.dropFirst() : asked
+        guard let folders = book["folders"] as? [String: [[String: Any]]], let listed = folders[path] else { return refused(id, "folder.missing", "That folder does not exist") }
+        let entries = listed.map { entry -> [String: Any] in
+            let name = entry["name"] as? String ?? ""
+            return ["name": name, "path": path + "/" + name, "git": entry["git"] as? Bool ?? false, "hidden": name.hasPrefix(".")]
+        }
+        return line(id, ["path": path, "parent": (path as NSString).deletingLastPathComponent, "truncated": false, "entries": entries])
+    }
+
     /// The session a plan opens, started and working with its first message; refused as the host does for an agent it does not list or cannot run, and for a project that says it cannot be opened.
     static func session(for plan: [String: Any], book: [String: Any], agents: [[String: Any]], id requested: Int) -> (session: [String: Any]?, refusal: String) {
         let place = plan["workspace"] as? [String: Any]
-        guard let folder = place?["folder"] as? String, let agent = plan["agent"] as? String, let text = plan["text"] as? String else { return (nil, refused(requested, "request.invalid", "invalid request")) }
+        // a new project is a folder the server makes under its projects folder
+        let made = (place?["kind"] as? String == "project" ? place?["name"] as? String : nil).map { "\(book["home"] as? String ?? "/Users/demo")/projects/local/\($0)" }
+        guard let folder = made ?? place?["folder"] as? String, let agent = plan["agent"] as? String, let text = plan["text"] as? String else { return (nil, refused(requested, "request.invalid", "invalid request")) }
         guard let chosen = agents.first(where: { $0["name"] as? String == agent }) else { return (nil, refused(requested, "agent.unknown", "There is no chat agent named \"\(agent)\"")) }
         guard chosen["found"] as? Bool == true else { return (nil, refused(requested, "agent.notFound", "The agent \"\(agent)\" is not found on this machine")) }
         if let why = (book["projects"] as? [[String: Any]])?.first(where: { $0["path"] as? String == folder })?["refuseOpen"] as? String { return (nil, refused(requested, "folder.unreadable", why)) }

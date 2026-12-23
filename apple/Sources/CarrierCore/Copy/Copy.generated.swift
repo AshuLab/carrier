@@ -19953,16 +19953,12 @@ public enum Copy {
         String(localized: "phoneNewSessionTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionRecent", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneNewSessionMore(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionMore", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionAll", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneNewSessionOther(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionOther", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneNewSessionChangeProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionChangeProject", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneNewSessionScratch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19971,10 +19967,6 @@ public enum Copy {
 
     public static func phoneNewSessionScratchLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionScratchLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneNewSessionScratchWriteTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionScratchWriteTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneNewSessionNoProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19989,28 +19981,28 @@ public enum Copy {
         String(localized: "phoneNewSessionNoServer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionChipWorktree(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionChipWorktree \(branch)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneNewSessionWriteTitle(project: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionWriteTitle \(project)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneNewSessionWriteLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionWriteLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneNewSessionBranchTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionBranchTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneNewSessionNameLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneNewSessionNameLabel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func phoneNewSessionStartsFrom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionStartsFrom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNotSent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNotSent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionFolderUntouched(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionFolderUntouched", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionWorksInFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionWorksInFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionUncommittedStay(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionUncommittedStay \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneNewSessionSending(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -20019,6 +20011,30 @@ public enum Copy {
 
     public static func phoneNewSessionFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneNewSessionFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNotMoved(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNotMoved", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionAllMachines(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionAllMachines", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionOpenFolderLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionOpenFolderLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionNewProjectLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionNewProjectLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionWhichMachine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionWhichMachine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneNewSessionUse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneNewSessionUse", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneMessagePlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -20063,10 +20079,6 @@ public enum Copy {
 
     public static func phoneAgentModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAgentModel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func phoneAgentChip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneAgentChip", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneAgentButton(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -20507,6 +20519,42 @@ public enum Copy {
 
     public static func phoneAboutIntro(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAboutIntro", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageCache(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageCache", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageCacheDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageCacheDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageLimit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageLimit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageLimitDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageLimitDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageClear", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageClearTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageClearTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func storageClearMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "storageClearMessage", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneProjectsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -45,6 +45,14 @@ public enum ServerStanding: Equatable, Sendable {
         }
     }
 
+    /// The standing when it is something the person can fix (a token, a block, a version), which a list says in place of "not answering"; nil for any other.
+    public var forThePerson: ServerStanding? {
+        switch self {
+        case .needsToken, .blocked, .needsUpdate: self
+        case .checking, .connected, .notAnswering, .sessionsDown: nil
+        }
+    }
+
     /// The state in words: "Connected", "Not answering · 2 min ago", "Needs a token".
     public func words(now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {

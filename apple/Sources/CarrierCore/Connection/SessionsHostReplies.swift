@@ -49,7 +49,7 @@ struct AnyReply: Decodable { init(from decoder: Decoder) throws {} }
 
 struct DeletePreviewReply: Decodable { let sessions: [SessionDeletePreview] }
 
-struct SessionsListReply: Decodable {
+struct SessionsListReply: Decodable, Equatable {
     let sessions: [SessionRecord]
     let newDrafts: [NewSessionDraftRecord]
 

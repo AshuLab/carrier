@@ -57,7 +57,10 @@ extension NewSessionModel {
 
     /// What sending will do, in order, for the block under the box: download or update the repository, switch the folder's branch, and cut the worktree's branch. Empty
     /// when sending only starts the agent in the folder.
-    public var sendSteps: [SendStep] {
+    public var sendSteps: [SendStep] { folderSteps + worktreeSteps }
+
+    /// The steps that change the folder or the repository itself: download or update it, switch its branch. The phone's empty chat says these, its card already says the worktree's.
+    public var folderSteps: [SendStep] {
         var steps: [SendStep] = []
         if let repo, let folder {
             if toClone {
@@ -74,6 +77,11 @@ extension NewSessionModel {
             let parts = sendParts([change.from, change.to]) { Copy.newSessionStepBranchChangeText(from: $0[0], to: $0[1], bundle: bundle, locale: locale) }
             steps.append(SendStep(icon: .exchange, title: Copy.newSessionStepBranchChange(bundle: bundle, locale: locale), parts: parts, help: folder))
         }
+        return steps
+    }
+
+    private var worktreeSteps: [SendStep] {
+        var steps: [SendStep] = []
         if worktree, let point = startPoint {
             // a repository from GitHub already has its own step that fetches
             if point.side == .remote, repo == nil {

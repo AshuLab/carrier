@@ -67,6 +67,7 @@ public enum Preference {
     public static let menuAnimate = PreferenceKey<Bool>("menu.animate", default: true)
     public static let menuShowEpics = PreferenceKey<Bool>("menu.showEpics", default: true)
     public static let displayTimeStyle = PreferenceKey<TimeStyle>("display.timeStyle", default: TimeStyle(rawValue: "relative")!)
+    public static let storageCacheLimit = PreferenceKey<Int>("storage.cacheLimit", default: 0)
     public static let displayClock = PreferenceKey<ClockHours>("display.clock", default: ClockHours(rawValue: "system")!)
     public static let stopConfirm = PreferenceKey<Bool>("stop.confirm", default: true)
     public static let appearanceColorScheme = PreferenceKey<ColorSchemeChoice>("appearance.colorScheme", default: ColorSchemeChoice(rawValue: "system")!)
@@ -355,6 +356,7 @@ public enum Preference {
         "menu.animate": true,
         "menu.showEpics": true,
         "display.timeStyle": "relative",
+        "storage.cacheLimit": 0,
         "display.clock": "system",
         "stop.confirm": true,
         "appearance.colorScheme": "system",
@@ -587,7 +589,7 @@ public enum Preference {
 
     /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.
     public static let resetNames: [SettingsPage: [String]] = [
-        .general: [menuIconStyle.name, menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, displayClock.name],
+        .general: [menuIconStyle.name, menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, storageCacheLimit.name, displayClock.name],
         .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
         .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyChatFailed.name, notifyTerminal.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
         .keybindings: [keybindings.name],

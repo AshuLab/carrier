@@ -10,6 +10,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Steer an active turn without interrupting in-flight tool calls or subagents across Claude Code, Codex and Antigravity.
   Settings › Chat › "While the agent works" adds **Steer** as the default alongside Queue and Interrupt, `SendButton` distinguishes Steer (accent glass with a divert arrow), Queue (neutral) and Interrupt (orange) on Mac and iPhone, and `QueuedMessageBar`'s Send now steers the running turn (hiding itself when a `/command`, pending approval or older host cannot steer).
+- The Mac and iPhone apps show each server's sessions as it last read them as soon as they open, dimmed until the server answers, and keep showing them when it does not, so the chats it has kept can be read offline.
+- Settings › General has Storage, on the Mac and the iPhone: how much the offline cache takes, Clear cache, and its limit (1 GB on the Mac and 200 MB on the iPhone unless you choose another). Over it, the chats used longest ago go first.
+
+### Changed
+
+- New session on the iPhone: the sheet is one list of projects by last use, a project that is on several servers on one row with a chip per server, with a server selector and, beside the search, a `+` for Scratch, Open folder and New project.
+  Picking one leaves you on the new session's empty chat, where one card says the machine, which you can change, the worktree and the branch it starts from, and the branches are a sheet over it with the search at the bottom.
+  A server that wants a token says so in the list, not that it is not answering.
+  The first message turns that same screen into the session's chat, a tap on its title changes the project, and the box takes attachments.
+
+### Fixed
+
+- Unsent New session drafts keep their model, effort and access when resumed, and their project when left before the folder was read. On the iPhone they are also saved when the app goes to the background, and again until the server has them. A slow server no longer reports a failure for a session it did create.
+- The iPhone app deletes the kept transcripts of deleted sessions and removed servers, as the Mac does. The first launch of this version drops the ones kept before, which are read again when opened.
 
 ## [0.40.0] - 2026-12-23
 

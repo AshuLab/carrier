@@ -54,6 +54,17 @@ extension ProjectsModel {
         }
     }
 
+    /// The check of a name as the New project form has it typed, again each time the name or the folder changes (the caller cancels the one before): `say` gets `idle` for a name that
+    /// cannot be used, else `checking` at once and, after `pause` with no other ask, what the server's listing says (`checkNewProjectName`).
+    public func checkTypedProjectName(_ name: String, into parent: String, pause: Duration = .milliseconds(300), say: @MainActor (NewProjectNameCheck) -> Void) async {
+        guard name.isEmpty == false, projectNameProblem(name) == nil else { return say(.idle) }
+        say(.checking)
+        try? await Task.sleep(for: pause)
+        guard Task.isCancelled == false else { return }
+        let found = await checkNewProjectName(name, into: parent)
+        if Task.isCancelled == false { say(found) }
+    }
+
     /// Forgets a failed clone: the host drops it and the row goes.
     public func dismissClone(_ repo: String) async {
         if let left = try? await host.dismissClone(repo) { clones = left }

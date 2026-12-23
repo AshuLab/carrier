@@ -829,6 +829,15 @@
           "createdBySessionId": "c3000000-0000-4000-8000-000000000104"
         }
       ],
+      "home": "/Users/dev",
+      "folders": {
+        "/Users/dev": [{"name": ".config"}, {"name": "api-core", "git": true}, {"name": "carrier", "git": true}, {"name": "code"}, {"name": "playground"}, {"name": "scheduler", "git": true}, {"name": "storefront"}, {"name": "web", "git": true}],
+        "/Users/dev/code": [{"name": "dotfiles", "git": true}, {"name": "experiments"}],
+        "/Users/dev/code/dotfiles": [],
+        "/Users/dev/code/experiments": [{"name": "kite", "git": true}],
+        "/Users/dev/code/experiments/kite": [],
+        "/Users/dev/playground": []
+      },
       "projects": [
         {
           "path": "/Users/dev/carrier",
@@ -1118,6 +1127,18 @@
           ],
           "fetchedAgo": 180000
         },
+        "/Users/dev/code/dotfiles": {
+          "folder": "/Users/dev/code/dotfiles",
+          "git": true,
+          "bare": false,
+          "linkedWorktree": false,
+          "repo": null,
+          "branch": "main",
+          "defaultBranch": "main",
+          "dirty": 0,
+          "branches": [{"name": "main", "remote": false, "ahead": 0, "behind": 0}],
+          "fetchedAt": null
+        },
         "/Users/dev/scheduler": {
           "folder": "/Users/dev/scheduler",
           "git": true,
@@ -1257,6 +1278,12 @@
           "live": false
         }
       ],
+      "home": "/Users/dev",
+      "folders": {
+        "/Users/dev": [{"name": "billing", "git": true}, {"name": "docs", "git": true}, {"name": "tools"}, {"name": "web", "git": true}],
+        "/Users/dev/tools": [{"name": "release-scripts", "git": true}],
+        "/Users/dev/tools/release-scripts": []
+      },
       "projects": [
         {
           "path": "/Users/dev/docs",

@@ -16,7 +16,7 @@ struct ServerPage: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.pieceTheme) private var theme
     @State private var editing = false
-    @State private var newSession = false
+    @Environment(\.shell) private var shell
     /// Try again is looking: the page stays as it was for a host that does not answer meanwhile.
     @State private var retrying = false
     @State private var weekCost: Double?
@@ -62,13 +62,12 @@ struct ServerPage: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { editing = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel(Copy.phoneEditHost())
-                Button { newSession = true } label: { Image(systemName: "square.and.pencil") }.accessibilityLabel(Copy.phoneNewSessionTitle()).disabled(answers == false)
+                Button { shell.newSession(connection.id) } label: { Image(systemName: "square.and.pencil") }.accessibilityLabel(Copy.phoneNewSessionTitle()).disabled(answers == false)
             }
         }
         .sheet(isPresented: $editing) {
             EditHostSheet(record: record, needsToken: standing == .needsToken, openIcon: servers.fixtureMode && servers.script.open == .icon, removed: removed).themed()
         }
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, only: connection.id, sharing: picker).themed() }
         .task(id: connection.reach) { await checks.look(connection) }
         .task(id: answers) {
             guard answers else { return }

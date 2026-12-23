@@ -5,16 +5,20 @@ import SwiftUI
 /// system's xmark.circle.fill to clear it and the system's focus colour as its ring. Escape clears it and gives the focus back. It rests on the panel's background at a card's
 /// width: put it in a card-less `SettingsGroup(title: "", card: false)`.
 ///
+/// `touch` is the iPhone's, the search that floats over a list: 46 pt, the text at 16 and the accent ring.
+///
 /// `large` is the field that heads a sheet in place of its title: 40 pt, the text at 15, the theme's accent as its ring, orange inside `\.settingsInvalid`. A caller that
 /// gives its own `focus` owns Escape too (a sheet's Escape does more than clear). `onSubmit` and `onKeyPress` are put on the field from outside.
 public struct GlassSearchField: View {
     public enum Size {
         case regular, large
+        /// For a finger: the search that floats over a list of the iPhone.
+        case touch
 
-        var height: CGFloat { self == .large ? 40 : 28 }
-        var font: CGFloat { self == .large ? 15 : 13 }
-        var side: CGFloat { self == .large ? Tokens.Space.s14 : Tokens.Space.s8 }
-        var spacing: CGFloat { self == .large ? Tokens.Space.s8 : Tokens.Space.s6 }
+        var height: CGFloat { switch self { case .regular: 28; case .large: 40; case .touch: 46 } }
+        var font: CGFloat { switch self { case .regular: 13; case .large: 15; case .touch: 16 } }
+        var side: CGFloat { switch self { case .regular: Tokens.Space.s8; case .large: Tokens.Space.s14; case .touch: Tokens.Space.s16 } }
+        var spacing: CGFloat { self == .regular ? Tokens.Space.s6 : Tokens.Space.s8 }
     }
 
     @Binding var text: String
@@ -29,8 +33,8 @@ public struct GlassSearchField: View {
     @Environment(\.settingsInvalid) private var invalid
 
     private var focus: FocusState<Bool>.Binding { external ?? $own }
-    /// The large one has circular ends: a continuous capsule's 2 pt ring at 40 pt leaves a nub at each end.
-    private var shape: Capsule { Capsule(style: size == .large ? .circular : .continuous) }
+    /// The taller ones have circular ends: a continuous capsule's 2 pt ring at 40 pt leaves a nub at each end.
+    private var shape: Capsule { Capsule(style: size == .regular ? .continuous : .circular) }
 
     public init(text: Binding<String>, prompt: String, size: Size = .regular, icon: AppIcon = .search, label: String? = nil, focus: FocusState<Bool>.Binding? = nil) {
         self._text = text
@@ -80,7 +84,7 @@ public struct GlassSearchField: View {
         if invalid {
             shape.strokeBorder(Color.orange, lineWidth: 2)
         } else if focus.wrappedValue {
-            shape.strokeBorder(size == .large ? theme.accent : Color.systemFocusRing, lineWidth: 2)
+            shape.strokeBorder(size == .regular ? Color.systemFocusRing : theme.accent, lineWidth: 2)
         }
     }
 }

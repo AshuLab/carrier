@@ -150,6 +150,13 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     /// The plan of a cancelled preparation, put back in the draft the next time it loads, and the options of it that wait for the agent's list.
     @ObservationIgnored var restoring: SessionPlan?
     @ObservationIgnored var restoredOptions: [String: String]?
+    /// The agent the restored options are of; nil for what Settings > Sessions names, which is worked out again for each agent.
+    @ObservationIgnored var restoredAgent: String?
+    /// The server could not be reached for the agents, or for what the folder is (a refusal is an answer): see `stalled`.
+    var agentsUnread = false
+    var workspaceUnread = false
+    /// What was typed while each session's first message was on its way, until its box takes it.
+    @ObservationIgnored var typedSince: [String: String] = [:]
     /// The folder a workspace header's + asked for, chosen when the draft loads next, and the branch a session's menu asked to cut the worktree from.
     @ObservationIgnored var startFolder: String?
     @ObservationIgnored var startBranchName: String?
@@ -163,11 +170,11 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     /// Counts the asks for a folder, so the open draft loads again for the new one.
     public internal(set) var starts = 0
 
-    /// `host` and `hostId` (`ServerChoice.id`) are the host the draft starts on until `hosts` says another; `hosts` is how the app chooses it and gives what a host needs (nil in a draft that keeps one).
+    /// `host`, `hostId` (`ServerChoice.id`) and `hostName` (as the person knows it, for the sentences that name it) are the host the draft starts on until `hosts` says another; `hosts` is how the app chooses it and gives what a host needs (nil in a draft that keeps one).
     /// `ensureHost` starts This Mac's sessions service when it is not running (#503) and says whether the host answers now.
     /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `defaults` keeps what each host says a new session opens with.
     public init(
-        host: SessionsHost, hostId: String, hosts: DraftHosts? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
+        host: SessionsHost, hostId: String, hostName: String = "", hosts: DraftHosts? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         defaults: SessionsDefaultsStore? = nil,
@@ -178,7 +185,7 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
         self.bundle = bundle
         self.locale = locale
         defaultsStore = defaults ?? SessionsDefaultsStore()
-        draftHost = DraftHost(id: hostId, client: host, projects: projects, ensure: ensureHost)
+        draftHost = DraftHost(id: hostId, name: hostName, client: host, projects: projects, ensure: ensureHost)
         self.hosts = hosts
         self.offers = offers ?? AgentOfferStore()
         self.log = log

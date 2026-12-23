@@ -65,7 +65,48 @@ private func sections(_ hosts: [PickerHost], query: String = "") -> [PickerSecti
     #expect(Set(ids).count == 2)
 }
 
+@Test func aServerThePersonCanFixSaysWhatTheSessionsTabSays() {
+    let hosts = [
+        PickerHost(id: "a", name: "Box", answers: false, standing: .needsToken),
+        PickerHost(id: "b", name: "Old", answers: false, standing: ServerStanding.notAnswering(since: nil).forThePerson),
+    ]
+    #expect(sections(hosts).map(\.status) == ["Needs a token", "Not answering"])
+}
+
 @Test func thePickerTextIsInSpanishToo() {
     let spanishSections = pickerSections([PickerHost(id: "a", name: "Box", answers: false), PickerHost(id: "b", name: "Studio", answers: true)], bundle: spanish.bundle, locale: spanish.locale)
     #expect(spanishSections[0].status == "Sin respuesta" && spanishSections[1].note == "Aún no hay proyectos en este servidor.")
+}
+
+private func row(_ name: String, pinned: Bool = false, ago: TimeInterval? = nil) -> ProjectRow {
+    ProjectRow(path: "/p/\(name)", name: name, repo: nil, pinned: pinned, status: .ready, lastActive: ago.map { Date(timeIntervalSince1970: 10_000 - $0) })
+}
+
+@Test func thePickersOneListHoldsTheProjectsOfEveryServerByLastUseThePinnedFirstAndTheNeverUsedByName() {
+    let all = sections([
+        PickerHost(id: "a", name: "Studio", answers: true, rows: [row("old", ago: 500), row("web", ago: 50), row("zeta")]),
+        PickerHost(id: "b", name: "Work", answers: true, rows: [row("fresh", ago: 5), row("web", ago: 300), row("kept", pinned: true, ago: 900), row("beta")]),
+        PickerHost(id: "c", name: "Box", answers: false, rows: [row("hidden", ago: 1)]),
+    ])
+    #expect(pickerList(all).map { "\($0.host) \($0.row.name)" } == ["b kept", "b fresh", "a web", "b web", "a old", "b beta", "a zeta"])
+    #expect(pickerList(all, server: "a").map(\.row.name) == ["web", "old", "zeta"])
+    #expect(pickerList(all, server: "c").isEmpty)
+    // the same folder, never used, on two servers keeps the servers' order
+    let same = sections([PickerHost(id: "b", name: "Work", answers: true, rows: [row("same")]), PickerHost(id: "a", name: "Studio", answers: true, rows: [row("same")])])
+    #expect(pickerList(same).map(\.host) == ["b", "a"])
+}
+
+@Test func theServersWithNothingToListSayWhyAndAnUnmatchedSearchSaysNothing() {
+    let hosts = [
+        PickerHost(id: "a", name: "Studio", answers: true, rows: [row("alpha")]),
+        PickerHost(id: "b", name: "Box", answers: false),
+        PickerHost(id: "c", name: "Slow", answers: true, loaded: false),
+        PickerHost(id: "d", name: "Broken", answers: true, problem: "projects.json is not valid"),
+        PickerHost(id: "e", name: "Empty", answers: true),
+    ]
+    #expect(pickerNotices(sections(hosts)).map(\.id) == ["b", "c", "d", "e"])
+    #expect(pickerNotices(sections(hosts), server: "b").map(\.id) == ["b"])
+    #expect(pickerNotices(sections(hosts), server: "a").isEmpty)
+    let searched = sections(hosts, query: "zzz")
+    #expect(searched[0].unmatched && pickerNotices(searched).map(\.id) == ["b", "c", "d", "e"])
 }

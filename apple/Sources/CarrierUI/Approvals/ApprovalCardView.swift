@@ -17,7 +17,7 @@ public struct ApprovalCardView<Argument: View>: View {
     @State private var actionsHeight: CGFloat = 0
 
     public init(
-        card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answering: Bool, takesCommandReturn: Bool = true,
+        card: ApprovalCard, behind: Int, draft: Binding<ApprovalAnswer>, answering: Bool, takesCommandReturn: Bool,
         answer: @escaping (String, String, [String: String]?) -> Void, @ViewBuilder argument: @escaping (String) -> Argument
     ) {
         self.card = card

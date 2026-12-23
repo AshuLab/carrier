@@ -345,6 +345,7 @@
   "text.app.server.blocked": "Este servidor bloqueó este dispositivo.",
   "text.app.server.serviceDown": "El servidor está activo pero ese servicio no está corriendo en él.",
   "text.app.server.unauthorized": "El servidor no aceptó el token. Revísalo en los ajustes del servidor.",
+  "text.app.session.commandQueues": "Un comando no puede esperar junto a otro mensaje; envía o quita antes el que está en cola",
   "text.app.session.folderGone": "Su carpeta se eliminó, así que no puede continuar",
   "text.app.session.hostGone": "El host de esta sesión se quitó, así que no se puede hacer nada con ella",
   "text.attachment.incomplete": "Solo llegaron {received, number} de {size, number} bytes del archivo",

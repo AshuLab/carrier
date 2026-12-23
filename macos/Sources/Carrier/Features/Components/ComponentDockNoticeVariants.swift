@@ -11,6 +11,7 @@ struct ComponentDockNoticeVariants: View {
             ComponentSample(".error, action: — what failed, with its way out") {
                 DockNotice(.error, title: sample(.value), line: sample(.longDetail), action: (Copy.pieceTryAgain(), {})).padding(Tokens.Space.s10)
             }
+            ComponentSample("line: nil, dismiss: — one line the person closes") { DockNotice(.warning, title: sample(.value), line: nil, dismiss: {}).padding(Tokens.Space.s10) }
         }
     }
 }

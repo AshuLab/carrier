@@ -21,6 +21,7 @@ struct ChatApproval: View {
             ScrollView {
                 ApprovalCardView(
                     card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
+                    takesCommandReturn: model.boxIsEmpty,
                     answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
                 ) { ApprovalArgumentView(text: $0) }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { natural = $0 }

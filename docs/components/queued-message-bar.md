@@ -24,7 +24,7 @@ The caller makes the line (`messagePreview`).
 ## Behaviour
 
 - One message is held: another one sent while it waits goes under it, a blank line between, with the files of both in one block at the end.
-  A `/command` is invoked only when the held text starts with it, so one added under a message goes as plain text.
+  A `/command` waits alone: when either of the two is one, the second stays in the box and a notice over the box says why.
 - It floats: it is never in the flow, so queuing moves neither the box nor a message in view.
 - It comes and goes with a slide from below; with Reduce Motion it fades on the Mac and appears at once on the iPhone.
 - VoiceOver reads "Queued" and the message, with what a press does; Edit, Send now and Cancel are buttons of their own.

@@ -11,6 +11,11 @@ extension ConversationModel {
             refusal = .folderGone
             return
         }
+        if busy, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
+            refusedText = nil
+            refusal = .commandQueues
+            return
+        }
         let interrupts = sendButton(sendTurn(whileWorking: whileWorking), written: true).action == .interrupt
         if busy == false || interrupts { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with

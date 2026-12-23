@@ -55,10 +55,26 @@ public struct SendButton: View {
         send()
     }
 
+    private var icon: AppIcon {
+        switch action {
+        case .stop: .stopFilled
+        case .steer: .arrowTurnUpRight
+        case .send, .queue, .interrupt: .arrowUp
+        }
+    }
+
     #if os(macOS)
     private var word: String? { action == .steer || action == .queue || action == .interrupt ? name : nil }
 
-    private var tint: Color { action == .interrupt ? Color.orange.mix(with: .black, by: 0.35) : theme.accentGlass }
+    private var neutral: Bool { action == .queue }
+
+    private var tint: Color {
+        switch action {
+        case .interrupt: Color.orange.mix(with: .black, by: 0.35)
+        case .queue: Color.primary.opacity(0.12)
+        case .send, .steer, .stop: theme.accentGlass
+        }
+    }
 
     private var still: Bool { reduceMotion || glassOn == false }
 
@@ -82,7 +98,7 @@ public struct SendButton: View {
                             .glassEffectID("word", in: drops)
                     }
                     drop(
-                        Glyph(action == .stop ? .stopFilled : .arrowUp, size: action == .stop ? 12 : 14, bold: true).glyphKick(sends).frame(width: Self.side, height: Self.side),
+                        Glyph(icon, size: action == .stop ? 12 : 14, bold: true).glyphKick(sends).frame(width: Self.side, height: Self.side),
                         in: Circle()
                     )
                     .glassEffectID("circle", in: drops)
@@ -97,10 +113,30 @@ public struct SendButton: View {
     }
 
     private func drop<Content: View, S: InsettableShape>(_ content: Content, in shape: S) -> some View {
-        content.foregroundStyle(enabled ? .white : .secondary)
+        let ink: Color = enabled ? (neutral ? .primary : .white) : .secondary
+        return content.foregroundStyle(ink)
             .glassSurface(enabled ? .regular.tint(tint).interactive() : .regular, flat: enabled ? tint : Color.primary.opacity(0.08), in: shape)
     }
     #else
+    private var phoneFill: Color {
+        guard canSend else { return Color(.systemGray3) }
+        return switch action {
+        case .send, .steer: .accentColor
+        case .queue: Color(.systemGray)
+        case .interrupt: .orange
+        case .stop: .clear
+        }
+    }
+
+    private var phoneHint: String {
+        switch action {
+        case .steer: Copy.phoneSettingsSteerDetail()
+        case .queue: Copy.phoneChatQueued()
+        case .interrupt: Copy.phoneSettingsInterruptDetail()
+        case .send, .stop: ""
+        }
+    }
+
     @ViewBuilder private var face: some View {
         if action == .stop {
             Button(action: press) {
@@ -114,12 +150,12 @@ public struct SendButton: View {
             ProgressView().frame(width: 44, height: 44).accessibilityLabel(Copy.phoneNewSessionSending())
         } else {
             Button(action: press) {
-                Image(systemName: "arrow.up").scaledFont(15, weight: .bold).foregroundStyle(.white)
+                Glyph(icon, size: 15, bold: true).foregroundStyle(.white)
                     .frame(width: Self.side, height: Self.side)
-                    .background(Circle().fill(canSend ? Color.accentColor : Color(.systemGray3)))
+                    .background(Circle().fill(phoneFill))
                     .frame(width: 44, height: 44).contentShape(Circle())
             }
-            .accessibilityHint(action == .queue ? Copy.phoneChatQueued() : "")
+            .accessibilityHint(phoneHint)
         }
     }
     #endif

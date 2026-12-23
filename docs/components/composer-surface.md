@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The box that holds what a message is made of: the Mac's message box and the iPhone's two.
+The box that holds what a message is made of: the Mac's message box and [the iPhone's](phone-message-box.md).
 
 ## Parts
 
@@ -16,7 +16,7 @@ It owns no state.
 ## Measures
 
 - Radius `Tokens.Radius.panel` (16) on the Mac and 26 on the iPhone.
-- Padding 14 top, 16 sides, 12 bottom; the iPhone's boxes pass their own.
+- Padding 14 top, 16 sides, 12 bottom; the iPhone's box passes its own.
 - The caller lays the parts 10 apart on the Mac.
 
 ## Behaviour

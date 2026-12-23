@@ -212,6 +212,9 @@ This needs Solve 0.35.0 or later, with its setup run again in the repo; the skil
 The label starts an agent with full permissions on the text of an issue, with nobody watching, and that text may be a stranger's.
 GitHub lets anyone with the triage role or more on the repo put a label, so give that role only to people you would let start an agent, and read the issue before you label it.
 
+The agents are told whose comments count: a triage comment only from the account that wrote it, and a reply only from an owner, a member or a collaborator of the repo.
+That is an instruction to an agent and not a barrier.
+
 Carrier creates `carrier:triage` with its own labels, the first time it writes one in a repo; in a repo where it never ran an epic, create it by hand.
 
 ## AI providers

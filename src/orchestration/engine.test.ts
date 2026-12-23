@@ -4684,6 +4684,8 @@ test('an issue with only the trigger label runs triage beside the epic\'s worktr
   await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship']));
 
   const [triage, ship] = runner.tasks as [AgentTask, AgentTask];
+  expect(triage.context).not.toHaveProperty('triaged');
+  expect(ship.context.triaged).toBe(true);
   expect(triage).toMatchObject({ epic: 1, profile: 'a', workspace: '/work/AshuLab/a/1/triage' });
   expect(ship.workspace).toBe('/work/AshuLab/a/1/author');
   expect(workspaces.triages).toEqual([{ repo: 'AshuLab/a', epic: 1, keep: false }]);
@@ -4697,6 +4699,7 @@ test('an issue with both the trigger label and ready goes straight to ship', asy
   const engine = await start(1);
   await clock.advance(5 * MIN);
   await vi.waitFor(() => expect(stagesRun()).toEqual(['ship']));
+  expect(runner.tasks[0]!.context).not.toHaveProperty('triaged');
   expect(labelsOf(1).toSorted()).toEqual(['carrier:status:running', 'solve:epic']);
   expect(rows(engine.db)).toHaveLength(1);
 });

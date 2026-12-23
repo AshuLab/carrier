@@ -847,6 +847,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         ...(observations ? { observations } : leadBlockers.length > 0 ? { blockers: leadBlockers } : (stage === 'fix' || (reviewing && (epic.round ?? 0) > 1)) && { blockers: latestBlockers(db, epic, reviewing ? { slot: slot! } : { tagged: several }) }),
         ...(reviewing && several && { severalReviewers: true as const }),
         ...((retryOf || earlier.length > 0) && { verifyStateFirst: true }),
+        ...(!isPreparation(stage) && stage !== 'fix' && db.select({ id: executions.executionId }).from(executions).where(and(eq(executions.epicId, epic.id), eq(executions.stage, 'triage'))).get() && { triaged: true as const }),
         ...(pr && { pr }),
         ...(epic.round && { round: epic.round }),
       },

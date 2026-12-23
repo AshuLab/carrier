@@ -65,6 +65,14 @@ private func sections(_ hosts: [PickerHost], query: String = "") -> [PickerSecti
     #expect(Set(ids).count == 2)
 }
 
+@Test func aServerThePersonCanFixSaysWhatTheSessionsTabSays() {
+    let hosts = [
+        PickerHost(id: "a", name: "Box", answers: false, standing: .needsToken),
+        PickerHost(id: "b", name: "Old", answers: false, standing: ServerStanding.notAnswering(since: nil).forThePerson),
+    ]
+    #expect(sections(hosts).map(\.status) == ["Needs a token", "Not answering"])
+}
+
 @Test func thePickerTextIsInSpanishToo() {
     let spanishSections = pickerSections([PickerHost(id: "a", name: "Box", answers: false), PickerHost(id: "b", name: "Studio", answers: true)], bundle: spanish.bundle, locale: spanish.locale)
     #expect(spanishSections[0].status == "Sin respuesta" && spanishSections[1].note == "Aún no hay proyectos en este servidor.")

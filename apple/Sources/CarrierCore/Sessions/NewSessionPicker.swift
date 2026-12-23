@@ -18,9 +18,11 @@ public struct PickerHost: Equatable, Sendable {
     public var problem: String?
     /// The server's home folder, what `~` in a project's path or a session's folder stands for.
     public var home: String
+    /// Why a server that does not answer does not, when the person can fix it (`ServerStanding.forThePerson`), as the Sessions tab says it.
+    public var standing: ServerStanding?
 
-    public init(id: String, name: String, icon: HostIcon = .carrier, answers: Bool, rows: [ProjectRow] = [], loaded: Bool = true, problem: String? = nil, home: String = "") {
-        (self.id, self.name, self.icon, self.answers, self.rows, self.loaded, self.problem, self.home) = (id, name, icon, answers, rows, loaded, problem, home)
+    public init(id: String, name: String, icon: HostIcon = .carrier, answers: Bool, rows: [ProjectRow] = [], loaded: Bool = true, problem: String? = nil, home: String = "", standing: ServerStanding? = nil) {
+        (self.id, self.name, self.icon, self.answers, self.rows, self.loaded, self.problem, self.home, self.standing) = (id, name, icon, answers, rows, loaded, problem, home, standing)
     }
 }
 
@@ -39,7 +41,7 @@ public struct PickerSection: Equatable, Identifiable, Sendable {
     public let id: String
     public let name: String
     public let icon: HostIcon
-    /// "3 projects", "Reading projects…" or "Not answering".
+    /// "3 projects", "Reading projects…", "Not answering" or what the person can fix ("Needs a token").
     public let status: String
     public let answers: Bool
     /// The server's first read is on its way: skeleton rows.
@@ -62,7 +64,7 @@ public func pickerSections(_ hosts: [PickerHost], query: String = "", bundle: Bu
         let note: String?
         var unmatched = false
         if host.answers == false {
-            (status, note) = (Copy.phoneServerNotAnswering(bundle: bundle, locale: locale), nil)
+            (status, note) = (host.standing?.words(bundle: bundle, locale: locale) ?? Copy.phoneServerNotAnswering(bundle: bundle, locale: locale), nil)
         } else if loading {
             (status, note) = (Copy.projectsHostReading(bundle: bundle, locale: locale), nil)
         } else if let problem = host.problem {
@@ -166,7 +168,8 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
             let sessions = sessionRows((connection.sessions?.active ?? []) + (connection.sessions?.archived ?? []), host: connection.id, bundle: bundle, locale: locale)
             return PickerHost(
                 id: connection.id, name: connection.name, icon: connection.icon, answers: answers,
-                rows: projectsWithLastActive(model.rows, sessions: sessions, home: model.home), loaded: model.loaded, problem: model.hostProblem, home: model.home)
+                rows: projectsWithLastActive(model.rows, sessions: sessions, home: model.home), loaded: model.loaded, problem: model.hostProblem, home: model.home,
+                standing: ServerStanding(of: connection).forThePerson)
         }
     }
 

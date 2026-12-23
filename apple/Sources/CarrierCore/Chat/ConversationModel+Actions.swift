@@ -20,7 +20,7 @@ extension ConversationModel {
             quote = nil
         }
         if busy {
-            queued = text
+            queued = queued.map { joinedMessages($0, text) } ?? text
             draft = ""
             clearRefusal()
             if interrupts {
@@ -285,8 +285,10 @@ extension ConversationModel {
         putBack(held)
     }
 
+    public var boxIsEmpty: Bool { draft.isEmpty && files.isEmpty && quote == nil }
+
     public func takeBackQueued() -> Bool {
-        guard queued != nil, draft.isEmpty, files.isEmpty, quote == nil else { return false }
+        guard queued != nil, boxIsEmpty else { return false }
         editQueued()
         return true
     }

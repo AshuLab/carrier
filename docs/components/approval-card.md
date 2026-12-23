@@ -18,6 +18,7 @@ Answered, it leaves one line in the conversation (`ApprovalDecidedView`).
 
 Minimized, it is one capsule line: the mark, what it asks (a question's header and then the question), the first line of the argument on the Mac, the count and a chevron up.
 The line is one button that opens the card, and it offers no answer.
+Its VoiceOver value is the question or the first line of the argument, and the count.
 
 It floats in the dock over the conversation, nearest the message box, so the `/` and `@` lists draw over it.
 
@@ -54,7 +55,7 @@ The caller holds what is half answered (`ApprovalAnswer`, minimized included, ke
 |---|---|
 | ⌃1 to ⌃9 | The choice, or the option of the question; on a minimized card ⌃1 opens it |
 | ⎋ | Minimizes it |
-| ⌘↩ | Next or Send |
+| ⌘↩ | Next or Send, while the message box holds no text, file or quote; otherwise the box takes it |
 | ↵ in the own answer | Next or Send |
 | ⌥⎋ | Skip the questions |
 

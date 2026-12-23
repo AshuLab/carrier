@@ -22,7 +22,7 @@ struct ConversationDock: View {
                     .transition(appears)
                 }
                 notices
-                approval
+                DockApproval(model: model, appears: appears)
             }
         }
         .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
@@ -35,18 +35,6 @@ struct ConversationDock: View {
         .animation(.smooth(duration: 0.25), value: dictation.session.failure(for: model.dictationOwner)?.cause)
         .padding(.horizontal, Tokens.Space.s40)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder private var approval: some View {
-        let approvals = pendingApprovals(model.rows)
-        if let card = approvals.first {
-            ApprovalCardView(
-                card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
-                answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
-            ) { CodeBlockView(language: card.tool, code: $0) }
-            .environment(\.alertSurface, .glass)
-            .transition(appears)
-        }
     }
 
     @ViewBuilder private var notices: some View {
@@ -67,6 +55,24 @@ struct ConversationDock: View {
             }
         }
         if model.takesMessages { BoxNotices(dictation: dictation, owner: model.dictationOwner, attachNotice: $attachNotice) }
+    }
+}
+
+private struct DockApproval: View {
+    @Bindable var model: ConversationModel
+    let appears: AnyTransition
+
+    var body: some View {
+        let approvals = pendingApprovals(model.rows)
+        if let card = approvals.first {
+            ApprovalCardView(
+                card: card, behind: approvals.count - 1, draft: $model[answerDraft: card.approvalId], answering: model.isAnswering(card.approvalId),
+                takesCommandReturn: model.boxIsEmpty,
+                answer: { approval, choice, answers in Task { await model.answer(approval, choice: choice, answers: answers) } }
+            ) { CodeBlockView(language: card.tool, code: $0) }
+            .environment(\.alertSurface, .glass)
+            .transition(appears)
+        }
     }
 }
 

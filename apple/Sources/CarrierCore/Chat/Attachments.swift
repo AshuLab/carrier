@@ -149,6 +149,13 @@ public func messageWithAttachments(_ text: String, files: [AttachedFile]) -> Str
     return text + "\n\n" + attachmentsHeading + "\n" + lines.joined(separator: "\n")
 }
 
+public func joinedMessages(_ first: String, _ second: String) -> String {
+    let parts = [splitAttachments(first), splitAttachments(second)]
+    let paths = parts.flatMap(\.paths)
+    let block = paths.isEmpty ? "" : ([attachmentsHeading] + paths.map { "- " + $0 }).joined(separator: "\n")
+    return (parts.map(\.text) + [block]).filter { $0.isEmpty == false }.joined(separator: "\n\n")
+}
+
 /// `text` without the lines of its blocks of attached files, wherever they are, and the paths they listed: a message that came back to the
 /// box can have more text after its block. A line whose path `isThere` refuses stays as text, under its heading, so nothing of it is lost.
 /// What is inside a pasted text or a block of code is not read.

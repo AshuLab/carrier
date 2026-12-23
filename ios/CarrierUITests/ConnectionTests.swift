@@ -49,7 +49,11 @@ import XCTest
 
     func testAChatThatWasReadIsReadAgainFromTheCacheWhileItsServerIsDown() {
         let cache = "/tmp/carrier-uitest-cache-\(UUID().uuidString)"
-        addTeardownBlock { try? FileManager.default.removeItem(atPath: cache) }
+        addTeardownBlock { @MainActor [app] in
+            // the app goes on writing the folder while it runs
+            app.terminate()
+            try? FileManager.default.removeItem(atPath: cache)
+        }
         app.launchEnvironment = ["CARRIER_SESSION_CACHE": cache]
         app.launchArguments = ["--fixture", "--fixture-session", "Run the integration tests", "--fixture-host-down"]
         continueAfterFailure = false

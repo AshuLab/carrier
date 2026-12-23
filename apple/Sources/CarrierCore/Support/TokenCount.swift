@@ -5,8 +5,6 @@ import Foundation
 public func tokenCount(_ count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     let units: [(Double, Copy.TokenCountUnit)] = [(1e9, .billion), (1e6, .million), (1e3, .thousand)]
     guard let (size, unit) = units.first(where: { Double(count) >= $0.0 }) else { return String(count) }
-    var number = String(format: "%.1f", locale: locale, (Double(count) / size * 10).rounded() / 10)
-    let whole = (locale.decimalSeparator ?? ".") + "0"
-    if number.hasSuffix(whole) { number.removeLast(whole.count) }
+    let number = ((Double(count) / size * 10).rounded() / 10).formatted(.number.precision(.fractionLength(0...1)).grouping(.never).locale(locale))
     return number + Copy.tokenCountUnit(which: unit, bundle: bundle, locale: locale)
 }

@@ -314,6 +314,6 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         if clamped <= minimumContrastRange.lowerBound + 0.001 {
             return Copy.terminalContrastOff(bundle: bundle, locale: locale)
         }
-        return Copy.terminalContrastRatio(ratio: String(format: "%.1f", locale: locale, clamped), bundle: bundle, locale: locale)
+        return Copy.terminalContrastRatio(ratio: clamped.formatted(.number.precision(.fractionLength(1)).locale(locale)), bundle: bundle, locale: locale)
     }
 }

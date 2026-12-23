@@ -552,6 +552,7 @@ struct TerminalCoreTests {
             ) == ["JetBrains Mono", "Menlo"]
         )
         #expect(TerminalSettings.availableFontSizes(currentOverride: prefs.terminal.fontSizeOverride) == Array(9...24))
+        _ = String(format: "%.1f", locale: .current, 4.5)
         #expect(TerminalSettings.minimumContrastLabel(1.0, bundle: english.bundle, locale: english.locale) == "Off · 1.0 : 1")
         #expect(TerminalSettings.minimumContrastLabel(4.5, bundle: english.bundle, locale: english.locale) == "4.5 : 1")
 

@@ -20,7 +20,7 @@ _Avoid_: execution retry, orchestrator fix counter.
 **Epic** - `solve:epic` issue with a spec and prepared tickets; the unit that Carrier queues, executes and delivers. It is identified by repo and issue, because different repos reuse numbers.
 _Avoid_: feature, task, job.
 
-**Stage** - Segment of an epic in charge of one role: implementation with `ship`, review or fix. The orchestrator combines the stage with the caller result to decide the next turn.
+**Stage** - Segment of an epic in charge of one role: triage and refine, for an issue labelled for triage, then implementation with `ship`, review, fix or the lead's review. The orchestrator combines the stage with the caller result to decide the next turn.
 _Avoid_: step, phase, epic state.
 
 **Execution** - One invocation of an agent (author or reviewer) with its session, time limit and result. It is the unit of the technical retry and of the timeout; it does not represent the duration of the epic.
@@ -75,7 +75,7 @@ _Avoid_: error type, exit reason, technical failure kind (a technical failure is
 **Reload** - The engine reading `engine.json` and `providers.json` again while it runs, when the app or `carrier reload` asks, and applying them if they are valid; if not, it keeps what it has and says why. What is running keeps what it started with (an agent run its agent and timeout, an epic the configuration it stored) and what starts later uses the new settings.
 _Avoid_: restart (Carrier keeps running and nothing is interrupted), refresh, hot reload.
 
-**Label role** - Each label Carrier reads or writes on an epic's issue has a role, and the config names the label of each role in `labels`: `epic` and `ready` are written by Solve and by people, `running`, `readyForTest` and `needsHuman` by Carrier.
+**Label role** - Each label Carrier reads or writes on an epic's issue has a role, and the config names the label of each role in `labels`: `epic` and `ready` are written by Solve and by people, `triage` by people, the routes `triageHuman` and `triageFull` by Solve, `running`, `readyForTest` and `needsHuman` by Carrier.
 No two roles, stages or reasons may share a label.
 See [ADR 0043](../adr/orchestration/0043-labels-are-named-by-who-writes-them-and-every-one-is-configurable.md).
 _Avoid_: tag, state label (a status label is only the three Carrier writes).
@@ -84,7 +84,7 @@ _Avoid_: tag, state label (a status label is only the three Carrier writes).
 Only Carrier writes it, and it takes off the ones that no longer apply.
 _Avoid_: state label, epic label (that is the `epic` role, the marker Solve writes).
 
-**Stage label** - An optional label, named in `labels.stages` for `ship`, `review` or `fix`, that Carrier puts beside `running` while the epic is in that stage.
+**Stage label** - An optional label, named in `labels.stages` for `triage`, `refine`, `ship`, `review`, `fix` or `lead`, that Carrier puts beside `running` while the epic is in that stage.
 It is off until named, because it is one more write to GitHub at every stage change.
 _Avoid_: phase label, step label.
 
@@ -103,8 +103,8 @@ When the epic stopped on the review limit, resuming gives it more rounds counted
 The epic keeps that cap as its `roundLimit`; an epic with none follows the live `maxReviews`, and a restart from ship clears it with the rounds.
 _Avoid_: restart from review, rewind.
 
-**Stage skill** - The skill a stage invokes, named in the `skills` block of the config (a repo's `skills` replaces what it names): by default Solve's `ship`, `code-review` with `code-post` to publish, and `code-resolve`.
-The prompts of ship, review and fix invoke the names the epic was saved with, so a reload does not change a running epic and a restart from ship takes the new ones.
+**Stage skill** - The skill a stage invokes, named in the `skills` block of the config (a repo's `skills` replaces what it names): by default Solve's `triage`, `sharpen` with `to-spec` and `to-tickets` for refine, `ship`, `code-review` with `code-post` to publish, and `code-resolve`.
+The prompts invoke the names the epic was saved with, so a reload does not change a running epic and a restart from ship takes the new ones.
 Only the name is configurable; Carrier keeps the prompt around it and the result contract, and the skill has to leave what the engine checks, above all a linked worktree and an open pull request that closes the epic after ship.
 See [ADR 0045](../adr/orchestration/0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md).
 _Avoid_: command, plugin, custom prompt (the prompt is not configurable).
@@ -141,7 +141,7 @@ It is off until `limits.autoResume` is set, saves the time as `resumeAt`, checks
 See [ADR 0049](../adr/orchestration/0049-a-quota-stop-wakes-up-by-itself-when-the-provider-says-the-window-is-back.md).
 _Avoid_: auto-retry (a retry is the automatic new execution after a technical failure), auto-restart, resume by timer.
 
-**Cancelled before it started** - An epic cancelled with no execution yet, because its `ready` label was removed or its issue closed; it goes back to the queue when `ready` returns, with nothing of the cancel left on it.
+**Cancelled before it started** - An epic cancelled with no execution yet, because the label that queued it (`ready`, or the trigger of triage) was removed or its issue closed; it goes back to the queue when the label returns, with nothing of the cancel left on it.
 One cancelled because its pull request was closed, because its issue no longer exists or after it had worked is not this, and stays cancelled.
 _Avoid_: dropped, withdrawn.
 

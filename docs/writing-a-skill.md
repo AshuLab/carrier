@@ -160,7 +160,7 @@ Run `carrier reload` to make a running Carrier read the file.
 It applies to epics that start from then on; an epic that is running keeps the skills it started with.
 
 A skill you named that the harness does not list for the role's account stops the epic in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
-Solve's defaults never stop an epic, and neither does an answer of "cannot tell".
+Solve's defaults never stop an epic, except those of triage and refine, and neither does an answer of "cannot tell".
 `carrier doctor` shows the same answer for each role before you queue an epic.
 What to do when it stops is in [troubleshooting](troubleshooting.md).
 

@@ -1460,9 +1460,21 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       const epoch = epochOf(epic.id);
       const cancelWith = (cancelReason: string, cancelKind: CancelKind) =>
         db.update(epics).set({ status: 'cancelled', cancelReason, cancelKind, finishedAt: clock.now(), labelPending: false }).where(and(eq(epics.id, epic.id), eq(epics.status, 'running'))).run();
+      const asked = isPreparation(epic.resumeStage);
+      // An issue that stopped in triage or refine goes on from there whatever else it carries; a new one with both labels is an epic.
+      const prepares = (labels: string[]) => {
+        const goesOn = asked && hasLabel(labels, settings().labels.triage) && db.select({ id: executions.executionId }).from(executions).where(eq(executions.epicId, epic.id)).get() !== undefined;
+        return goesOn || (startsAtTriage(labels) && (asked || epic.resumeStage === null));
+      };
       let issue;
       try {
         issue = await github.getIssue(epic.repo, epic.issue);
+        // Queued by the trigger label and going to ship: the polls list epics by this label, so without it a stop could never be resumed.
+        const { epic: epicLabel, ready, triage } = settings().labels;
+        if (issue.state === 'open' && (asked || hasLabel(issue.labels, triage)) && hasLabel(issue.labels, ready) && !hasLabel(issue.labels, epicLabel) && !prepares(issue.labels)) {
+          await github.setLabels(epic.repo, epic.issue, { add: [epicLabel], remove: [] });
+          issue.labels.push(epicLabel);
+        }
       } catch (e) {
         let gone = false;
         try {
@@ -1484,10 +1496,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       }
       if (!stillRunning(epic.id)) continue; // parked while GitHub was asked: it keeps where it was
       polledLabels.set(`${epic.repo}#${epic.issue}`, issue.labels); // the freshest read: the label write that follows removes only what is there
-      const asked = isPreparation(epic.resumeStage);
-      // An issue that stopped in triage or refine goes on from there whatever else it carries; a new one with both labels is an epic.
-      const goesOn = asked && hasLabel(issue.labels, settings().labels.triage) && db.select({ id: executions.executionId }).from(executions).where(eq(executions.epicId, epic.id)).get() !== undefined;
-      const toPrepare = goesOn || (startsAtTriage(issue.labels) && (asked || epic.resumeStage === null));
+      const toPrepare = prepares(issue.labels);
       if (issue.state === 'closed') cancelWith('closed before it started', 'issue_closed');
       else if (!hasLabel(issue.labels, settings().labels.ready) && !toPrepare) cancelWith(asked ? 'triage label removed' : 'ready label removed', 'ready_removed');
       else {

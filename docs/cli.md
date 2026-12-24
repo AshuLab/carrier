@@ -155,7 +155,7 @@ Without `--author` and `--reviewer`, `--yes` gives the author the first account 
 
 ## `carrier doctor` and `carrier schema`
 
-`carrier doctor` verifies that each repo of the config is a project of `projects.json` (it loads a config that has one that is not, to say so, where `start` refuses it), the tools are installed, that each profile can get a token for each repo, that the orchestrator can read it, and that each repo it could read has the labels Carrier reads (`labels.epic` and `labels.ready`, by default `solve:epic` and `solve:ready`; the fix is to run `solve:setup` in the repo).
+`carrier doctor` verifies that each repo of the config is a project of `projects.json` (it loads a config that has one that is not, to say so, where `start` refuses it), the tools are installed, that each profile can get a token for each repo, that the orchestrator can read it, and that each repo it could read has the labels Carrier reads (`labels.epic`, `labels.ready`, `labels.triageHuman` and `labels.triageFull`, by default `solve:epic`, `solve:ready`, `solve:triage:needs-human` and `solve:triage:needs-shaping`; the fix is to run `solve:setup` in the repo).
 It checks a config of yours or a hand-written one at any time.
 `carrier schema` prints the JSON Schema of the config for your editor.
 
@@ -238,7 +238,7 @@ The epic stops again with `review_limit` when it has used them, and the panel sh
 `--from ship`, or no `--from`, starts from ship with the review rounds reset, as before.
 An issue that stopped in triage or refine goes on from that stage, in a new worktree and session: reply on the issue first, then restart it with no `--from` (naming a stage is refused, since it never shipped).
 A Carrier that does not list `resumeFromStage` in its hello is not asked for `--from` or `--extra-rounds`, and the command says it is too old (restart it).
-Every restart is an event of the epic, `resumed`, that says a command asked for it and from which stage (`ship` when none is named).
+Every restart is an event of the epic, `resumed`, that says a command asked for it and from which stage (when none is named, `ship`, or the `triage` or `refine` where the issue stopped).
 It prints one line and exits 0; a refusal prints the engine's reason and exits 1 (so does no Carrier running), a malformed argument or another protocol exits 2.
 
 ## Recover a running epic

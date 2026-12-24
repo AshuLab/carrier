@@ -549,8 +549,8 @@ The skills the account of a role has, as its harness lists them, are read with `
 Carrier remembers which skills you named at any level (a global one that is Solve's own name counts as not named) and which are Solve's defaults.
 
 Before an epic starts, resumes or changes the option of a role (a failover, or `carrier restart` with an option for a role: `--author`, `--reviewer`, `--lead` or `--extra-reviewer-option "<key>=<option>"`), Carrier asks the harness of that role for the skills of its account, from the Carrier folder and never from a repo, and checks each skill the role invokes against that list.
-Only a skill you named stops an epic, and only when the answer is that it is absent: the epic stops in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
-A skill that is Solve's default never stops an epic, and neither does an answer of "cannot tell" (Carrier read the list from folders because the harness did not answer, and a place it cannot read might hold the skill), so a role that runs today keeps running.
+Only a skill you named, or one of triage or refine, stops an epic, and only when the answer is that it is absent: the epic stops in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
+Any other skill that is Solve's default never stops an epic, and neither does an answer of "cannot tell" (Carrier read the list from folders because the harness did not answer, and a place it cannot read might hold the skill), so a role that runs today keeps running.
 A skill that lives only inside a repo is not on the list, so naming one stops the epic.
 Claude Code and Codex are asked for their skills; Antigravity (`agy`) is read from folders for now, and [troubleshooting](troubleshooting.md) says where.
 See [troubleshooting](troubleshooting.md) for what to do when it stops.

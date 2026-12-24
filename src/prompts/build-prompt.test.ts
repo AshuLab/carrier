@@ -272,3 +272,7 @@ test('triage and refine say whose comments count, and refine that a reply settle
   for (const stage of ['triage', 'refine'] as const) expect(buildPrompt(task(stage))).toMatch(/viewerDidAuthor is true[\s\S]*OWNER, MEMBER or COLLABORATOR/);
   expect(buildPrompt(task('refine'))).toContain('A reply that counts to a comment "Stopped in ..." settles the call it asked for');
 });
+
+test('a triage that ran before is told to route again from the replies, and that what it left is no reason to stop', () => {
+  expect(buildPrompt(task('triage', { verifyStateFirst: true }))).toContain('This stage already ran on this issue. Before acting, verify what it left (comments, labels, branches, sub-issues) and the replies since, and go on from there: what it left is yours to finish, never to publish twice, and an epic branch or a sub-issue of its own is no reason to stop for a person. Its route labels may be gone: leave the route again, in a new comment and as a label.');
+});

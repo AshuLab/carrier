@@ -5041,3 +5041,21 @@ test.each(['triage', 'refine'] as const)('a ready the agent left before its %s t
   await clock.advance(5 * MIN);
   expect(runner.tasks.filter(({ epic, stage: ran }) => epic === 1 && ran === 'ship')).toEqual([]);
 });
+
+test.each([['when it is queued', true], ['while it waits', false]])('an issue marked ready beside the trigger label %s becomes an epic, so a stop of its ship can be resumed', async (_, atOnce) => {
+  labelled('carrier:triage', ...(atOnce ? ['solve:ready'] : []));
+  const engine = await start(0);
+  await clock.advance(5 * MIN);
+  if (!atOnce) labelled('solve:ready');
+  runner.behavior = (task) => ({ write: result(task, { outcome: 'needs_human', reason: 'why' }) });
+  settings.maxConcurrentEpics = 1;
+  github.setLabelsUnavailable = new GitHubUnavailable('network', 'down');
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'queued' }); // the label that makes it an epic could not be put: it waits
+  github.setLabelsUnavailable = null;
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(stagesRun()).toEqual(['ship']);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'ship' });
+  expect(labelsOf(1)).toContain('solve:epic');
+});

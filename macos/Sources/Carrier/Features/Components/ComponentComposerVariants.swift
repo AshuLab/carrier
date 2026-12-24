@@ -30,7 +30,7 @@ struct ComponentPhoneMessageBoxVariants: View {
     }
 
     private func chat(_ text: String, tall: Bool = false) -> some View {
-        PhoneMessageBox(text: .constant(text), placeholder: sample(.value), canSend: text.isEmpty == false, tall: tall, tray: EmptyView?.none, send: {}, stop: {}) {
+        PhoneMessageBox(text: .constant(text), selection: .constant(nil), placeholder: sample(.value), canSend: text.isEmpty == false, tall: tall, tray: EmptyView?.none, send: {}, stop: {}) {
             Button {} label: { Image(systemName: "plus") }.buttonStyle(.plain).frame(width: 44, height: 44)
         } agent: { twoRows in
             ComposerChip([sample(.value)], prominent: true, collapsed: twoRows == false) { ProviderMark(name: "claude", size: 14) }

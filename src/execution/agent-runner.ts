@@ -8,7 +8,7 @@ export interface AgentTask extends AccountRuntime {
   executionId: string;
   repo: string; // "owner/name"
   epic: number;
-  stage: 'ship' | 'review' | 'fix' | 'lead';
+  stage: 'triage' | 'refine' | 'ship' | 'review' | 'fix' | 'lead';
   reviewer?: Slot; // a review's slot (an extra reviewer's key); absent for ship and fix
   reviewerName?: string; // an extra reviewer's name, which the prompt calls it by; absent for the others
   profile: string; // GitHub profile of the effective config
@@ -31,6 +31,8 @@ export interface AgentTask extends AccountRuntime {
     round?: number;
     previousSummaries: string[];
     verifyStateFirst?: boolean;
+    /** The epic was an issue triage prepared: the prompt says which of its comments count. */
+    triaged?: true;
     /** Fix turn: what the last review asked to change, with the reviewer of each when the epic has several. Review turn after the first: the reviewer's own blockers of the round before, to reuse their ids. */
     blockers?: { id?: string; title: string; url?: string; reviewer?: Slot }[];
     /** Fix turn after reviews that completed with non-blocking findings: the threads to answer and leave open, with the reviewer of each when the epic has several. Takes the place of `blockers`. */

@@ -321,6 +321,12 @@ describe('a process that exits 0 after printing an error', () => {
     writeResult(task);
     expect(await runner.run(task).done).toMatchObject({ exit: 'ok' });
   });
+
+  test.each(['triage', 'refine'] as const)('a %s with a valid result file is a success', async (stage) => {
+    const task = taskIn(`exit0-recovered-${stage}`, { harness: 'codex', model: 'api_error_exit0', stage });
+    writeResult(task);
+    expect(await runner.run(task).done).toMatchObject({ exit: 'ok' });
+  });
 });
 
 describe('host runner with a fake codex binary', () => {

@@ -126,10 +126,10 @@ The accounts the roles name (`claude` and `codex` here) are declared in `provide
 | `agents.extraReviewers` | no | none | A map of up to three more reviewers beside `agents.reviewer`, from a key to `{ type, name, profile, provider, model, effort?, persona?, skills?, failover? }`. The engine runs them with the mandatory reviewer in every review round, in parallel; they are checked by `carrier doctor` and saved with the epic. See [Extra reviewers and the lead reviewer](#extra-reviewers-and-the-lead-reviewer). |
 | `agents.<role>.effort` | no | none | How hard the model thinks: one of `low`, `medium`, `high`, `xhigh` or `max`, in the global role and in a repo's override of it. Passed as `--effort` to Claude and Antigravity and as `-c model_reasoning_effort=<level>` to Codex, in every run and resume. Without it nothing is passed and the CLI uses its own. Anything else is refused naming the key. |
 | `agents.<role>.persona` | no | none | `{ name?, prompt? }`: who the agent of that role is. `name` is one line of at most 40 characters; `prompt` is text of at most 4000 characters, given to the agent as you wrote it. See [Personas](#personas). |
-| `skills` | no | Solve's: `ship`, `code-review` with `code-post`, `code-resolve` | The skill each stage runs: `{ ship, review: { review, publish }, fix, lead: { review, publish } }`, also in a repo and in a role. `lead` is the lead reviewer's and has no default of its own: left out, it takes `review`. See [Skills](#skills). |
+| `skills` | no | Solve's: `triage`, `sharpen` with `to-spec` and `to-tickets`, `ship`, `code-review` with `code-post`, `code-resolve` | The skill each stage runs: `{ triage, refine: { sharpen, spec, tickets }, ship, review: { review, publish }, fix, lead: { review, publish } }`, also in a repo and in a role. `lead` is the lead reviewer's and has no default of its own: left out, it takes `review`. See [Skills](#skills). |
 | `failover` | no | none | `{ triggers?, roles? }`: for each role, a list of steps it moves through when its credits run out or service fails. See [Failover](#failover). |
 | `pollIntervalMinutes` | no | `5` | How often it looks for ready epics. |
-| `labels` | no | the `solve:epic…` names below | The label of each role, the same in every repo: `{ epic, ready, running, readyForTest, needsHuman }`, each optional. A name is one line without commas, at most 50 characters, and no two roles, stages or kinds of stop may share one (GitHub ignores case, so `Solve:Epic` is `solve:epic`): a config that repeats one is refused naming the second. See [Labels](#labels). |
+| `labels` | no | the `solve:epic…` names below | The label of each role, the same in every repo: `{ epic, ready, triage, triageHuman, triageFull, running, readyForTest, needsHuman }`, each optional. A name is one line without commas, at most 50 characters, and no two roles, stages or kinds of stop may share one (GitHub ignores case, so `Solve:Epic` is `solve:epic`): a config that repeats one is refused naming the second. See [Labels](#labels). |
 | `finishedWindowDays` | no | `15` | Days a merged or cancelled epic stays in the snapshot after it ends, a whole number from 1 to 30 (30 is the retention purge). |
 | `logLevel` | no | `info` | `debug`, `info`, `warn` or `error`. |
 | `limits.maxConcurrentEpics` | no | `3` | Epics running at the same time. |
@@ -144,24 +144,29 @@ The accounts the roles name (`claude` and `codex` here) are declared in `provide
 
 ## Labels
 
-Carrier reads and writes five labels on an epic's issue, each named by a role in `labels`:
+Carrier reads and writes eight labels on an issue, each named by a role in `labels`:
 
 | Role | Default | Who writes it | What it means |
 | --- | --- | --- | --- |
 | `epic` | `solve:epic` | Solve, a person | Marks an epic. Carrier reads the open ones for the slice progress and the title. |
-| `ready` | `solve:epic:ready` | Solve, a person | Queues the epic. Carrier takes it off in every status except queued (running, needs human, ready for test, merged, cancelled) and never leaves it on a stopped one, so a person puts it back to restart: pick a label that is not part of your own workflow. A removal that failed is retried at the next check, and until it succeeds the `ready` on a stopped epic is not read as a restart. |
+| `ready` | `solve:ready` | Solve, a person | Queues the epic. Carrier takes it off in every status except queued (running, needs human, ready for test, merged, cancelled) and never leaves it on a stopped one, so a person puts it back to restart: pick a label that is not part of your own workflow. A removal that failed is retried at the next check, and until it succeeds the `ready` on a stopped epic is not read as a restart. |
+| `triage` | `carrier:triage` | A person | Asks Carrier to triage the issue. Carrier takes it off when the triage starts. |
+| `triageHuman` | `solve:triage:needs-human` | Solve's `triage` | A route: a decision is left for a person, and the issue stops. |
+| `triageFull` | `solve:triage:needs-shaping` | Solve's `triage` | A route: the issue has to be refined before anyone builds it, which Carrier starts by itself. |
 | `running` | `carrier:status:running` | Carrier | An orchestrator is building the epic. |
 | `readyForTest` | `carrier:status:ready-for-test` | Carrier | Reviewed on the current head; a person tests and merges. |
 | `needsHuman` | `carrier:status:needs-human` | Carrier | Stopped for a person, with the reason in the app. |
 
-Solve writes `epic` and `ready`, so they keep the `solve:` names; Carrier writes the other three, so they are named `carrier:status:*`.
+Solve writes `epic`, `ready` and the routes, so they keep the `solve:` names; Carrier writes the last three, so they are named `carrier:status:*`.
 An issue that already carries an old name (`solve:epic:running`, `solve:epic:ready-for-test` or `solve:epic:needs-human`) keeps it: Carrier only removes the labels it names now, and nothing cleans the old ones.
+Up to 0.41.0 the default of `ready` was `solve:epic:ready`; Solve 0.35.0 renamed it.
+An open issue with only the old label is not queued: run Solve's setup again in each repo, which creates the new label, and put `solve:ready` on those issues.
 A board or an automation keyed on an old name changes it, or you set the old names in `labels`.
 
-Two more groups are off until you name them, so a Carrier that does not name them writes nothing more than the five above:
+Two more groups are off until you name them, so a Carrier that does not name them writes nothing more than the ones above:
 
-- `labels.stages`: `{ ship, review, fix, lead }`, each optional. While an epic runs, the issue carries the label of its stage beside `running`, and the next stage replaces it.
-- `labels.reasons`: one optional label per kind of stop, `review_limit`, `agent_needs_human`, `retries_exhausted`, `timeout`, `auth`, `workspace`, `pr_invalid`, `usage_limit`, `engine_error`, `skill_missing`, `reviewers_failed` and `lead_limit`.
+- `labels.stages`: `{ triage, refine, ship, review, fix, lead }`, each optional. While an epic runs, the issue carries the label of its stage beside `running`, and the next stage replaces it.
+- `labels.reasons`: one optional label per kind of stop, `review_limit`, `agent_needs_human`, `retries_exhausted`, `timeout`, `auth`, `workspace`, `pr_invalid`, `usage_limit`, `engine_error`, `skill_missing`, `reviewers_failed`, `lead_limit` and `triage_human`.
   While an epic waits for a person, the issue carries the label of its kind beside `needsHuman`.
   `reviewers_failed` and `lead_limit` are the two kinds of several reviewers and a lead, explained under [Extra reviewers and the lead reviewer](#extra-reviewers-and-the-lead-reviewer).
 
@@ -169,6 +174,8 @@ The names below are proposals you may copy into `labels`; none is on until you n
 
 | Where | Label |
 | --- | --- |
+| `labels.stages.triage` | `carrier:stage:triaging` |
+| `labels.stages.refine` | `carrier:stage:refining` |
 | `labels.stages.ship` | `carrier:stage:building` |
 | `labels.stages.review` | `carrier:stage:reviewing` |
 | `labels.stages.fix` | `carrier:stage:fixing-review` |
@@ -179,9 +186,36 @@ A stage label costs one more write to GitHub at each stage change, which is why 
 A status change removes only the owned labels the issue has, taken from the labels the poll read in the same check (or read once from GitHub when a request causes the change), so the writes do not grow with the labels named.
 Carrier creates these labels in a repo like the three it owns (a stage in light blue, a stop in yellow), and removes them from the issue when the epic moves on or ends.
 
-The first time Carrier writes a label on a repo it creates the three it owns that the repo lacks, with their colour and description; it never creates `epic` or `ready` (Solve creates the defaults), and `carrier doctor` reports one of them missing in a repo, saying you create it when its name is not the default.
+The first time Carrier writes a label on a repo it creates the three it owns and `triage` that the repo lacks, with their colour and description; it never creates `epic`, `ready` or the routes (Solve creates the defaults), and `carrier doctor` reports one of them missing in a repo, saying you create it when its name is not the default.
 Carrier writes no label to a repo that is not in the configuration, whatever the status of the epic; the write waits until the repo is back.
-A change applies to the next check after a reload: an epic already queued stays queued (and is cancelled at its start if its issue lost the `ready` label then in force), and an issue that carries the old name of a status label keeps it, because Carrier only removes the names it has now.
+A change applies to the next check after a reload: an epic already queued stays queued (and is cancelled at its start if its issue has neither the `ready` nor the `triage` label then in force), and an issue that carries the old name of a status label keeps it, because Carrier only removes the names it has now.
+
+### Triage
+
+Put `carrier:triage` on an open issue and Carrier runs Solve's `triage` skill on it, as the author, in a worktree of its own.
+It takes a slot and a place in the queue like an epic.
+What happens next is read from the labels the skill leaves on the issue, never from what the agent says it did:
+
+- `ready`: the issue itself becomes the epic and goes on to ship.
+- `triageHuman`: it stops with the kind `triage_human`, and the triage's comment on the issue says what a person has to decide.
+- `triageFull`: it is refined: one more run of the author invokes Solve's `sharpen`, `to-spec` and `to-tickets` on it, and the `ready` they leave takes it to ship. Without `ready` it stops with the agent's reason.
+- none of them: it stops with the agent's reason.
+
+To answer a stop, reply on the issue, then put `carrier:triage` back (or Resume it in the app, or `carrier restart <owner/name>#<issue>`): it goes on from the stage it stopped in, triage or refine, in a new worktree and session.
+A reply alone starts nothing.
+`ready` alone does not restart a `triage_human` stop; on any other stop before ship it says you prepared the issue yourself, and it goes to ship (with `solve:epic` beside it, as any epic: Carrier looks for `ready` only on epics).
+
+An issue with several of them takes the safest: `triageHuman`, then `ready`, then `triageFull`.
+An issue that has `ready` when its turn comes is not triaged: it ships.
+This needs Solve 0.35.0 or later, with its setup run again in the repo; the skills of each of the two stages are checked before its run, and an account that lacks one stops the issue with `skill_missing`.
+
+The label starts an agent with full permissions on the text of an issue, with nobody watching, and that text may be a stranger's.
+GitHub lets anyone with the triage role or more on the repo put a label, so give that role only to people you would let start an agent, and read the issue before you label it.
+
+The agents are told whose comments count: a triage comment only from the account that wrote it, and a reply only from an owner, a member or a collaborator of the repo.
+That is an instruction to an agent and not a barrier.
+
+Carrier creates `carrier:triage` with its own labels, the first time it writes one in a repo; in a repo where it never ran an epic, create it by hand.
 
 ## AI providers
 
@@ -466,12 +500,14 @@ A repo's `agents.<role>.persona` replaces the global persona of that role whole,
 ## Skills
 
 The prompt of each stage invokes a skill by name, and `skills` says which.
-By default they are Solve's: `ship` for the ship stage, `code-review` (and `code-post`, which publishes its report) for the review stage, and `code-resolve` for the fix stage.
+By default they are Solve's: `triage` for an issue [labelled for triage](#triage), `sharpen`, `to-spec` and `to-tickets` (`refine`) for one that has to be refined, `ship` for the ship stage, `code-review` (and `code-post`, which publishes its report) for the review stage, and `code-resolve` for the fix stage.
 What each stage does and what a skill of yours has to leave for the engine is in [writing a skill](writing-a-skill.md).
 
 ```json
 {
   "skills": {
+    "triage": "triage",
+    "refine": { "sharpen": "sharpen", "spec": "to-spec", "tickets": "to-tickets" },
     "ship": "ship",
     "review": { "review": "code-review", "publish": "code-post" },
     "fix": "code-resolve"
@@ -487,6 +523,8 @@ Every block is strict, so an unknown key is refused naming it.
 `publish` is a name, or `null` for a review skill that publishes by itself; left out, it is inherited.
 
 The order is the role's own `skills`, then the repo's, then the global, then Solve's, merged by key and one level inside `review`.
+`triage` and `refine` are named globally or in a repo, not in a role, and each skill of `refine` on its own.
+They are the only default skills that stop an issue when the account lacks one.
 A role names only the stages it runs: the author `ship` and `fix`, the reviewer and each extra reviewer `review`, the lead reviewer `lead`; another key is refused naming it.
 `skills.lead` has the shape of `skills.review` (a name, and `publish` a name or `null`) and takes the same skill-name rule, at the global level, in a repo and in the lead's role.
 The lead's skills are the lead's own, then the repo's `skills.lead`, then the global `skills.lead`; what none of them names is taken from the repo's or the global `skills.review` (never from another role's own `skills`) and then from Solve's defaults.
@@ -511,8 +549,8 @@ The skills the account of a role has, as its harness lists them, are read with `
 Carrier remembers which skills you named at any level (a global one that is Solve's own name counts as not named) and which are Solve's defaults.
 
 Before an epic starts, resumes or changes the option of a role (a failover, or `carrier restart` with an option for a role: `--author`, `--reviewer`, `--lead` or `--extra-reviewer-option "<key>=<option>"`), Carrier asks the harness of that role for the skills of its account, from the Carrier folder and never from a repo, and checks each skill the role invokes against that list.
-Only a skill you named stops an epic, and only when the answer is that it is absent: the epic stops in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
-A skill that is Solve's default never stops an epic, and neither does an answer of "cannot tell" (Carrier read the list from folders because the harness did not answer, and a place it cannot read might hold the skill), so a role that runs today keeps running.
+Only a skill you named, or one of triage or refine, stops an epic, and only when the answer is that it is absent: the epic stops in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
+Any other skill that is Solve's default never stops an epic, and neither does an answer of "cannot tell" (Carrier read the list from folders because the harness did not answer, and a place it cannot read might hold the skill), so a role that runs today keeps running.
 A skill that lives only inside a repo is not on the list, so naming one stops the epic.
 Claude Code and Codex are asked for their skills; Antigravity (`agy`) is read from folders for now, and [troubleshooting](troubleshooting.md) says where.
 See [troubleshooting](troubleshooting.md) for what to do when it stops.

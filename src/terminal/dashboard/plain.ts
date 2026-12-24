@@ -1,7 +1,7 @@
 import { formatDuration } from '../../format/duration.ts';
 import { printable } from './printable.ts';
 import type { PanelSnapshot } from '../../status/types.ts';
-import { reviewersLine } from './dashboard.ts';
+import { activeOf, reviewersLine } from './dashboard.ts';
 import { finishedSections } from './ui-state.ts';
 
 // The one-line-per-change form for a pipe (a terminal gets the dashboard). Pure: no ANSI.
@@ -11,7 +11,7 @@ export function renderPanel(s: PanelSnapshot): string[] {
   for (const e of epics) {
     const parts = [
       `${e.repo}#${e.issue}`,
-      e.status === 'needs_human' ? 'NEEDS HUMAN' : e.lead ? 'lead' : (e.stage ?? 'starting'), // the stage lead is reported as `review` with `lead` set
+      e.status === 'needs_human' ? 'NEEDS HUMAN' : (activeOf(e) ?? 'starting'),
       ...(e.round === null ? [] : [`round ${e.round}/${e.maxReviews}`]),
       ...(e.slices && e.slices.total > 0 ? [`slices ${e.slices.done}/${e.slices.total}`] : []),
       `blockers ${e.blockers}`,

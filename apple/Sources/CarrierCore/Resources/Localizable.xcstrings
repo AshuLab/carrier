@@ -24256,13 +24256,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mark an epic solve:epic:ready in a watched repo to start one."
+            "value": "Mark an epic solve:ready in a watched repo to start one."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marca un epic con solve:epic:ready en un repo vigilado para empezar uno."
+            "value": "Marca un epic con solve:ready en un repo vigilado para empezar uno."
           }
         }
       }
@@ -24324,13 +24324,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Label an issue solve:epic:ready and Fleet will pick it up."
+            "value": "Label an issue solve:ready and Fleet will pick it up."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etiqueta un issue con solve:epic:ready y Fleet lo recogerá."
+            "value": "Etiqueta un issue con solve:ready y Fleet lo recogerá."
           }
         }
       }
@@ -24681,13 +24681,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Epics marked solve:epic:ready show up here."
+            "value": "Epics marked solve:ready show up here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los epics marcados con solve:epic:ready aparecen aquí."
+            "value": "Los epics marcados con solve:ready aparecen aquí."
           }
         }
       }
@@ -29705,13 +29705,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "solve:epic:ready goes back on the issue."
+            "value": "solve:ready goes back on the issue."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "solve:epic:ready vuelve a ponerse en el issue."
+            "value": "solve:ready vuelve a ponerse en el issue."
           }
         }
       }
@@ -36868,13 +36868,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An issue is ready when it has the label solve:epic:ready, added once its spec and tickets are prepared. Fleet builds each ready issue as an epic."
+            "value": "An issue is ready when it has the label solve:ready, added once its spec and tickets are prepared. Fleet builds each ready issue as an epic."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un issue está listo cuando tiene la etiqueta solve:epic:ready, que se añade cuando su especificación y sus tickets están preparados. Fleet construye cada issue listo como un epic."
+            "value": "Un issue está listo cuando tiene la etiqueta solve:ready, que se añade cuando su especificación y sus tickets están preparados. Fleet construye cada issue listo como un epic."
           }
         }
       }
@@ -97480,6 +97480,23 @@
         }
       }
     },
+    "text.epic.stop.noRoute %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ended without leaving a route on the issue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ terminó sin dejar una ruta en el issue"
+          }
+        }
+      }
+    },
     "text.epic.stop.pullRequestHeadMismatch %@ %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -97710,6 +97727,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "la ejecución de %1$@ superó el límite de tiempo de %2$@ (limits.maxExecutionHours) · la sesión y el worktree se conservan: sube el límite o ponlo en \"unlimited\" y reanuda el epic"
+          }
+        }
+      }
+    },
+    "text.epic.stop.triageHuman %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage left a decision for a person: answer its comment on the issue, then put the label %1$@ back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "triage dejó una decisión para una persona: responde a su comentario en el issue y vuelve a poner la etiqueta %1$@"
           }
         }
       }
@@ -99469,6 +99503,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El epic aún no tiene pull request, así que solo se puede reiniciar desde ship."
+          }
+        }
+      }
+    },
+    "text.resume.notShippedYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The issue is still being triaged or refined, so there is nothing to restart from ship, review or fix. Restart it with no --from: it goes on from the stage where it stopped."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El issue todavía está en triage o en refinamiento, así que no hay nada que reiniciar desde ship, review o fix. Reinícialo sin --from: sigue desde la etapa en la que se detuvo."
           }
         }
       }

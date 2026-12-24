@@ -29,7 +29,7 @@ afterEach(() => {
 const add = (repo: string, issue: number, status: (typeof epicStates)[number], extra: Partial<typeof epics.$inferInsert> = {}) =>
   db.insert(epics).values({
     repo, issue, status, title: `Issue ${issue} of ${repo}`, branch: `feat/issue-${issue}/epic`,
-    labels: ['solve:epic', ...(repo === 'acme/web' && issue === 12 ? ['solve:epic:ready'] : [])], ...extra,
+    labels: ['solve:epic', ...(repo === 'acme/web' && issue === 12 ? ['solve:ready'] : [])], ...extra,
   }).returning().get();
 const exec = (executionId: string, epicId: number, stage: 'ship' | 'review' | 'fix', startedAt: number) =>
   db.insert(executions).values({ executionId, epicId, stage, resultPath: '/r', startedAt }).run();

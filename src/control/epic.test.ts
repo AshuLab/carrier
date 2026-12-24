@@ -78,7 +78,7 @@ async function drive(script: (string[] | 'approved')[], { maxReviews = 5, flaky 
   await clock.advance(5 * MIN);
   await engine.idle();
   const again = async () => {
-    github.issue('AshuLab/a', 1).labels.push('solve:epic:ready'); // a person puts it back
+    github.issue('AshuLab/a', 1).labels.push('solve:ready'); // a person puts it back
     await clock.advance(5 * MIN);
     await engine.idle();
   };

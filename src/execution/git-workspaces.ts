@@ -131,6 +131,47 @@ export class GitWorkspaces implements Workspaces {
     return join(this.places.worktrees, `epic-${epic}`, repo.split('/')[1]!);
   }
 
+  private triagePath(repo: string, epic: number) {
+    return `${this.authorPath(repo, epic)}--triage`;
+  }
+
+  /** Whether a worktree has what is nowhere else: uncommitted files, or commits of a detached HEAD on no branch. */
+  private async holdsWork(path: string) {
+    return (await git(['status', '--porcelain'], { cwd: path })) !== '' || (await git(['rev-list', '--count', 'HEAD', '--not', '--branches', '--remotes'], { cwd: path })) !== '0';
+  }
+
+  /** The worktree of the epic's triage as git reports it, by its real path; undefined when there is none. */
+  private async triageWorktree(clone: string, repo: string, epic: number) {
+    const path = this.triagePath(repo, epic);
+    if (!existsSync(join(path, '.git'))) return undefined;
+    const real = await realpath(path);
+    return (await this.linkedWorktrees(clone)).find((w) => w.path === real)?.path;
+  }
+
+  /** A worktree at `path`, detached at the fetched default branch. Callers hold the repo's queue. */
+  private async addAtDefault(repo: string, clone: string, path: string) {
+    const head = /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(await this.remote(repo, ['ls-remote', '--symref', 'origin', 'HEAD'], clone))?.[1];
+    if (head === undefined) throw new Error(`could not tell the default branch of ${repo}`);
+    await mkdir(dirname(path), { recursive: true });
+    await this.retried(['worktree', 'prune'], { cwd: clone });
+    await git(['worktree', 'add', '--detach', path, `origin/${head}`], { cwd: clone });
+  }
+
+  async prepareTriage(repo: string, epic: number, { keep }: { keep: boolean }) {
+    assertCount(epic, 'epic');
+    return this.serial(repo, async () => {
+      const clone = await this.ensureClone(repo);
+      const path = this.triagePath(repo, epic);
+      const there = await this.triageWorktree(clone, repo, epic);
+      if (there !== undefined) {
+        if (keep) return path;
+        await git(['worktree', 'remove', '--force', there], { cwd: clone });
+      }
+      await this.addAtDefault(repo, clone, path);
+      return path;
+    });
+  }
+
   /**
    * The epic's own worktree, cut from the project's clone detached at the fetched default branch: the tree `ship` is given and drains in, so the project's
    * folder keeps its branch, index and files. One that exists (the engine restarted, or the stage is run again) is reused as it is, with the work in it.
@@ -139,17 +180,19 @@ export class GitWorkspaces implements Workspaces {
     assertCount(epic, 'epic');
     return this.serial(repo, async () => {
       const clone = await this.ensureClone(repo);
+      // A branch the triage left checked out could not be checked out in the epic's worktree.
+      const triage = await this.triageWorktree(clone, repo, epic);
+      if (triage !== undefined) {
+        if (await this.holdsWork(triage)) await git(['switch', '--detach'], { cwd: triage }); // its files stay, its branch is free
+        else await git(['worktree', 'remove', '--force', triage], { cwd: clone });
+      }
       const path = this.authorPath(repo, epic);
       // git reports real paths; the engine's folder may be reached through a link.
       if (existsSync(join(path, '.git'))) {
         const real = await realpath(path);
         if ((await this.linkedWorktrees(clone)).some((w) => w.path === real)) return path;
       }
-      const head = /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(await this.remote(repo, ['ls-remote', '--symref', 'origin', 'HEAD'], clone))?.[1];
-      if (head === undefined) throw new Error(`could not tell the default branch of ${repo}`);
-      await mkdir(dirname(path), { recursive: true });
-      await this.retried(['worktree', 'prune'], { cwd: clone });
-      await git(['worktree', 'add', '--detach', path, `origin/${head}`], { cwd: clone });
+      await this.addAtDefault(repo, clone, path);
       return path;
     });
   }
@@ -204,7 +247,8 @@ export class GitWorkspaces implements Workspaces {
       // `<prefix>/<feature>/epic` has its lanes in `<feature>--lane-<N>`, wherever they are.
       const feature = branch?.endsWith('/epic') ? branch.split('/').at(-2) || undefined : undefined; // `/epic` and `a//epic` name no feature
       const isLane = (path: string) => feature !== undefined && basename(path).startsWith(`${feature}--lane-`) && /^\d+$/.test(basename(path).slice(feature.length + '--lane-'.length));
-      const doomed = linked.filter((w) => isReview(w.path) || w.path === ownReal || w.path === author || isLane(w.path));
+      const triage = await this.triageWorktree(clone, repo, epic);
+      const doomed = linked.filter((w) => isReview(w.path) || w.path === ownReal || w.path === triage || w.path === author || isLane(w.path));
       // Fetched first, so a commit is judged against the remote as it is now.
       if (branch) await this.remote(repo, ['fetch', '--prune', 'origin'], clone);
       const kept: string[] = [];
@@ -213,9 +257,7 @@ export class GitWorkspaces implements Workspaces {
         // A reviewer's checkout is detached at the PR's head, which is on the remote; an author or lane worktree may hold work nowhere else:
         // uncommitted files, or commits of a detached HEAD on no branch. Such a one stays, and its branch with it (it is checked out).
         if (!isReview(path)) {
-          const dirty = (await git(['status', '--porcelain'], { cwd: path })) !== '';
-          const unsaved = (await git(['rev-list', '--count', 'HEAD', '--not', '--branches', '--remotes'], { cwd: path })) !== '0';
-          if (dirty || unsaved) {
+          if (await this.holdsWork(path)) {
             kept.push(path);
             continue;
           }

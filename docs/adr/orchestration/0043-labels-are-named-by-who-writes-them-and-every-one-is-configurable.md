@@ -1,6 +1,6 @@
 # 0043 - Labels are named by who writes them, and every one is configurable
 
-- Status: accepted
+- Status: accepted; amended by [0113](0113-an-issue-labelled-for-triage-is-prepared-by-fleet-and-its-route-is-read-from-its-labels.md) (the default of `ready` is `solve:ready`)
 - Date: 2026-11-22
 
 ## Context

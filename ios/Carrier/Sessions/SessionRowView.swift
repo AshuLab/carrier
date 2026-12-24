@@ -59,8 +59,8 @@ struct SessionRowView: View {
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         }
         .padding(.vertical, Tokens.Space.s2)
-        // a server that does not answer keeps its rows as they were, dimmed and with no motion
-        .opacity(row.stale ? 0.5 : row.archived ? 0.6 : 1)
+        // a server that does not answer keeps its rows as they were, dimmed and with no motion; an archived one is dimmed only among the others, in a search
+        .opacity(row.stale ? 0.5 : tag ? 0.6 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(content))
     }

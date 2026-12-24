@@ -159,8 +159,8 @@ describe('invalid config', () => {
 });
 
 describe('labels', () => {
-  test('default to solve:epic and solve:epic:ready for Solve and carrier:status:* for Carrier, and take another name per role, trimmed', () => {
-    expect(load({})).toMatchObject({ ok: true, config: { labels: { epic: 'solve:epic', ready: 'solve:epic:ready', running: 'carrier:status:running', readyForTest: 'carrier:status:ready-for-test', needsHuman: 'carrier:status:needs-human' } } });
+  test('default to solve:epic and solve:ready for Solve and carrier:status:* for Carrier, and take another name per role, trimmed', () => {
+    expect(load({})).toMatchObject({ ok: true, config: { labels: { epic: 'solve:epic', ready: 'solve:ready', running: 'carrier:status:running', readyForTest: 'carrier:status:ready-for-test', needsHuman: 'carrier:status:needs-human' } } });
     expect(load({ labels: { ready: '  carrier go ', running: 'carrier:busy' } })).toMatchObject({ ok: true, config: { labels: { epic: 'solve:epic', ready: 'carrier go', running: 'carrier:busy', needsHuman: 'carrier:status:needs-human' } } });
   });
 
@@ -507,7 +507,7 @@ describe('chat', () => {
 
 describe('skills', () => {
   const skills = (value: unknown) => ({ skills: value });
-  const solve = { ship: 'ship', review: { review: 'code-review', publish: 'code-post' }, fix: 'code-resolve' };
+  const solve = { triage: 'triage', refine: { sharpen: 'sharpen', spec: 'to-spec', tickets: 'to-tickets' }, ship: 'ship', review: { review: 'code-review', publish: 'code-post' }, fix: 'code-resolve' };
 
   test('the defaults are Solve\'s and reach the JSON schema as optional', () => {
     expect(load({})).toMatchObject({ ok: true, config: { skills: solve } });

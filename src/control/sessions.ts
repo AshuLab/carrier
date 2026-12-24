@@ -5,7 +5,7 @@ import { agentOfSlot } from '../orchestration/slots.ts';
 import { epics } from '../storage/schema.ts';
 import { configDirVariable } from '../harnesses/names.ts';
 import type { PanelAgent } from '../status/types.ts';
-import type { CallerResult } from '../execution/caller-result.ts';
+import type { CallerResult, TriageResult } from '../execution/caller-result.ts';
 import { redact } from '../logging/redact.ts';
 import { callerResults } from '../storage/caller-results.ts';
 import type { SessionFailure, SessionResult, SessionsReply } from './replies.ts';
@@ -20,11 +20,11 @@ const safe = (text: string, max: number) => redact(text).slice(0, max);
 
 function resultOf(raw: string | null): SessionResult | null {
   if (raw === null) return null;
-  const parsed = JSON.parse(raw) as CallerResult;
+  const parsed = JSON.parse(raw) as CallerResult | TriageResult;
   return {
     outcome: parsed.outcome,
     summary: safe(parsed.summary, MAX_SUMMARY),
-    verification: parsed.outcome === 'completed' ? { ci: parsed.verification.ci, evidence: safe(parsed.verification.evidence, MAX_EVIDENCE) } : null,
+    verification: parsed.outcome === 'completed' && 'verification' in parsed ? { ci: parsed.verification.ci, evidence: safe(parsed.verification.evidence, MAX_EVIDENCE) } : null,
     reason: parsed.outcome === 'needs_human' ? safe(parsed.reason, MAX_REASON) : null,
   };
 }

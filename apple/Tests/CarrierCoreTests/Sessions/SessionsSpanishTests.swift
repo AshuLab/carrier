@@ -30,7 +30,7 @@ private func row(
     #expect(EmptyState.noSessions.line(bundle: es.bundle, locale: es.locale) == "Las sesiones que inicies aparecen aquí.")
     #expect(EmptyState.noSessionsMatch.title(bundle: es.bundle, locale: es.locale) == "Ninguna sesión coincide")
     #expect(EmptyState.nothingArchived.title(bundle: es.bundle, locale: es.locale) == "Nada archivado")
-    #expect(EmptyState.noEpics.line(bundle: es.bundle, locale: es.locale).contains("solve:epic:ready"))
+    #expect(EmptyState.noEpics.line(bundle: es.bundle, locale: es.locale).contains("solve:ready"))
     #expect(EmptyState.noResultsLine(for: "zzz", bundle: es.bundle, locale: es.locale) == "Nada coincide con «zzz»")
 }
 

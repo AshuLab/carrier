@@ -76,6 +76,16 @@ import XCTest
         XCTAssertFalse(pill.exists)
     }
 
+    func testTheArrowTakesThePersonToTheEndWithNothingNew() {
+        open("Long conversation", ["--fixture-feed-up", "3000"], waitForMessages: false)
+        let arrow = app.buttons["Go to the latest message"]
+        XCTAssertTrue(arrow.waitForExistence(timeout: 30), "the person is reading up")
+        arrow.tap()
+        sleep(2)
+        XCTAssertEqual(place, 100)
+        XCTAssertFalse(arrow.exists)
+    }
+
     /// Where the feed is as its scroll bar says it: 100% at the end, 0% at the start.
     private var place: Int {
         let bar = feed.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Vertical scroll bar'")).firstMatch

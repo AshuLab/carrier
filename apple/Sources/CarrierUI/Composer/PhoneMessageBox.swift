@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @Binding private var text: String
+    @Binding private var selection: TextSelection?
     private let placeholder: String
     private let canSend: Bool
     private let turn: SendTurn
@@ -11,6 +12,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     private let autofocus: Bool
     private let tray: Tray?
     private let tall: Bool
+    private let onFocus: (Bool) -> Void
     private let send: () -> Void
     private let stop: () -> Void
     private let leading: Leading
@@ -26,15 +28,24 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @State private var oneRowWidth: CGFloat = 0
 
     public init(
-        text: Binding<String>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?,
+        text: Binding<String>, selection: Binding<TextSelection?>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?, onFocus: @escaping (Bool) -> Void = { _ in },
         send: @escaping () -> Void, stop: @escaping () -> Void, @ViewBuilder plus: () -> Leading, @ViewBuilder agent: @escaping (_ twoRows: Bool) -> Agent
     ) {
         (_text, self.placeholder, self.canSend, self.turn, self.sending, self.offline, self.autofocus) = (text, placeholder, canSend, turn, sending, offline, autofocus)
+        _selection = selection
+        self.onFocus = onFocus
         (self.tall, self.tray, self.send, self.stop, leading, self.agent) = (tall, tray, send, stop, plus(), agent)
     }
 
     private var wraps: Bool { (lineHeight > 0 && fieldHeight > lineHeight * 1.5) || (oneRowWidth > 0 && wordsWidth > oneRowWidth - Tokens.Space.s20 - Tokens.Space.s4) }
-    private var twoRows: Bool { tall || expanded || typeSize.isAccessibilitySize || tray != nil }
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSize
+    private var roomForTall: Bool { verticalSize != .compact }
+    #else
+    private var roomForTall: Bool { true }
+    #endif
+
+    private var twoRows: Bool { (tall && roomForTall) || expanded || typeSize.isAccessibilitySize || tray != nil }
 
     private var fieldInsets: EdgeInsets {
         EdgeInsets(top: twoRows ? Tokens.Space.s14 : Tokens.Space.s6, leading: Tokens.Space.s10, bottom: twoRows ? Tokens.Space.s10 : Tokens.Space.s6, trailing: Tokens.Space.s10)
@@ -59,11 +70,12 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: twoRows)
         .onAppear { if autofocus { focused = true }; refresh() }
         .onChange(of: text) { refresh() }
+        .onChange(of: focused) { onFocus(focused) }
         .onChange(of: wraps) { refresh() }
     }
 
     private var field: some View {
-        TextField(placeholder, text: $text, axis: .vertical)
+        TextField(placeholder, text: $text, selection: $selection, axis: .vertical)
             .textFieldStyle(.plain)
             .lineLimit(1...8)
             .scaledFont(17)

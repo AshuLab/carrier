@@ -1,4 +1,4 @@
-import { colorWanted, renderDashboard } from './dashboard.ts';
+import { activeOf, colorWanted, renderDashboard } from './dashboard.ts';
 import { renderPanel } from './plain.ts';
 import type { PanelEpic, PanelSnapshot } from '../../status/types.ts';
 
@@ -13,7 +13,7 @@ export interface PanelOutput {
 }
 
 // What a person reads as "the state changed": durations tick every second and do not count.
-const stateOf = (e: PanelEpic) => [e.status, e.stage, e.round, e.blockers, e.needsHumanReason, e.lastError, e.retryAt].join('|');
+const stateOf = (e: PanelEpic) => [e.status, activeOf(e), e.round, e.blockers, e.needsHumanReason, e.lastError, e.retryAt].join('|');
 
 /**
  * Shows the snapshot on `out` every `intervalMs`: redrawn in place with ANSI on a terminal, one plain line

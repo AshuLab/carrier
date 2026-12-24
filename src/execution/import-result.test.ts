@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { callerResults } from '../storage/caller-results.ts';
 import { openDatabase, type Db } from '../storage/db.ts';
 import { epics } from '../storage/schema.ts';
-import type { Expected } from './caller-result.ts';
+import { parseCallerResult, type Expected } from './caller-result.ts';
 import { importResult } from './import-result.ts';
 
 const expected: Expected = { executionId: 'e1', repo: 'AshuLab/carrier', epic: 3, stage: 'ship' };
@@ -36,7 +36,7 @@ const advance = (tx: Parameters<Parameters<Db['transaction']>[0]>[0]): void => {
 };
 
 test('stores the result and runs the transition together', () => {
-  expect(importResult(db, raw, expected, advance)).toMatchObject({ ok: true });
+  expect(importResult(db, parseCallerResult(raw, expected), advance)).toMatchObject({ ok: true });
   const rows = db.select().from(callerResults).all();
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ executionId: 'e1', outcome: 'completed' });
@@ -49,7 +49,7 @@ test('a failing transition leaves neither the result nor the change', () => {
     advance(tx);
     throw new Error('boom');
   };
-  expect(() => importResult(db, raw, expected, fail)).toThrow('boom');
+  expect(() => importResult(db, parseCallerResult(raw, expected), fail)).toThrow('boom');
   expect(db.select().from(callerResults).all()).toEqual([]);
   expect(status()).toBe('running');
 });
@@ -60,14 +60,14 @@ test('importing the same execution twice keeps one row and one transition', () =
     transitions++;
     advance(tx);
   };
-  expect(importResult(db, raw, expected, count)).toMatchObject({ ok: true });
-  expect(importResult(db, raw, expected, count)).toMatchObject({ ok: true, duplicate: true });
+  expect(importResult(db, parseCallerResult(raw, expected), count)).toMatchObject({ ok: true });
+  expect(importResult(db, parseCallerResult(raw, expected), count)).toMatchObject({ ok: true, duplicate: true });
   expect(db.select().from(callerResults).all()).toHaveLength(1);
   expect(transitions).toBe(1);
 });
 
 test.each(['{"outcome":"comp', ])('invalid file %j persists nothing and does not transition', (bad) => {
-  expect(importResult(db, bad, expected, advance)).toMatchObject({ ok: false, kind: 'invalid' });
+  expect(importResult(db, parseCallerResult(bad, expected), advance)).toMatchObject({ ok: false, kind: 'invalid' });
   expect(db.select().from(callerResults).all()).toEqual([]);
   expect(status()).toBe('running');
 });

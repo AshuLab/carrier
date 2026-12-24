@@ -372,6 +372,6 @@ export async function runInit(flags: InitFlags, ui: Ui, deps: InitDeps = realDep
       if (!(error instanceof Cancelled || error instanceof Back)) throw error; // the config is saved and checked: Ctrl+C, and Esc with nothing to go back to, are a no
     }
   }
-  if (!start) ui.outro(`Ready. Start it with: carrier${use}\n${answers.repos.length > 0 ? `Then add the label solve:epic:ready to an epic in ${answers.repos.join(' or ')} and Carrier picks it up.` : 'No repos yet: add one to "repos" in the config, or in the app\'s Settings, Repos.'}`); // otherwise the caller carries on in the same frame
+  if (!start) ui.outro(`Ready. Start it with: carrier${use}\n${answers.repos.length > 0 ? `Then add the label solve:ready to an epic in ${answers.repos.join(' or ')} and Carrier picks it up, or carrier:triage to a small issue and Carrier prepares it first.` : 'No repos yet: add one to "repos" in the config, or in the app\'s Settings, Repos.'}`); // otherwise the caller carries on in the same frame
   return { path: out, checks, config: made.config, start };
 }

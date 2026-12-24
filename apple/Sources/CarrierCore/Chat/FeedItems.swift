@@ -147,7 +147,7 @@ private func showsWorking(after last: FeedRow?) -> Bool {
     }
 }
 
-/// The row the person has seen when the feed is at its end: the last one that is not the line of the agent at work, nor the answer being written, which becomes a row with another id when it ends and would be "not there any more" (what the pill counts from).
+/// The row the person has seen when the feed is at its end: the last one that is not the line of the agent at work, nor the answer being written, which becomes a row with another id when it ends and would be "not there any more" (what the button back to the end counts from).
 public func lastSeenRow(in items: [FeedItem]) -> String? {
     items.last { item in
         if item.comesAndGoes { return false }
@@ -156,7 +156,7 @@ public func lastSeenRow(in items: [FeedItem]) -> String? {
     }?.id
 }
 
-/// How many answers and outcomes came after the row the person was last at the end of: what the "N new" pill says. A row that is not there any more (the feed was made again around it) counts nothing.
+/// How many answers and outcomes came after the row the person was last at the end of: what "N new" says on the button back to the end. A row that is not there any more (the feed was made again around it) counts nothing.
 public func newRowCount(in items: [FeedItem], after seen: String?) -> Int {
     guard let seen, let at = items.firstIndex(where: { $0.id == seen }) else { return 0 }
     return items[(at + 1)...].filter {

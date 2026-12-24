@@ -41,6 +41,9 @@ test('without a terminal it writes one plain line per state change, no ANSI', ()
   expect(writes).toHaveLength(2); // the slots/queue line and the epic
   vi.advanceTimersByTime(5000);
   expect(writes).toHaveLength(2); // time passing is not a state change
+  state.epics = [{ ...epic, stage: 'ship', preparing: 'triage' }];
+  vi.advanceTimersByTime(1000);
+  expect(writes.pop()).toContain('acme/web#12  triage'); // a triage and the ship after it are both `ship` in the snapshot
   state.epics = [{ ...epic, stage: 'review', round: 1 }];
   vi.advanceTimersByTime(1000);
   expect(writes).toHaveLength(3);

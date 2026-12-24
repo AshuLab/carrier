@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { colorWanted, fit, quietAfterMs, renderDashboard, stuckAfterMs, unansweredLine, visibleLength, type DashboardOptions } from './dashboard.ts';
 import type { PanelEpic, PanelSnapshot } from '../../status/types.ts';
+import { defaultLabels } from '../../orchestration/github.ts';
 
 const now = 10 * 3_600_000;
 const epic = (over: Partial<PanelEpic> = {}): PanelEpic => ({
@@ -41,6 +42,21 @@ test('with no repos, idle says so instead of asking for a label in a repo that i
   expect(out).toContain('watching 0 repos ·');
   expect(out).toContain('No repos are watched yet');
   expect(out).not.toContain('Mark an epic');
+  expect(out).not.toContain('carrier:triage');
+});
+
+test('an idle panel says both ways in, by the labels the engine runs on, and only the first for an engine from before triage', () => {
+  const idle = (labels?: PanelSnapshot['labels']) => plain(snap({ epics: [], queue: [], done: [], ...(labels && { labels }) }));
+  expect(idle()).toMatch(/Mark an epic solve:ready[\s\S]*Put carrier:triage on a small issue/);
+  const { triage: _triage, ...old } = defaultLabels;
+  expect(idle(old as typeof defaultLabels)).not.toContain('small issue');
+});
+
+test('an issue in triage or refine (reported as ship with preparing set) shows that stage as the active one, before ship', () => {
+  const out = (preparing?: 'triage' | 'refine') => plain(snap({ epics: [epic({ stage: 'ship', round: null, ...(preparing && { preparing }) })] }));
+  expect(out('triage')).toContain('┃ [triage] ▸ ship ▸ review ▸ fix');
+  expect(out('refine')).toContain('┃ triage ▸ [refine] ▸ ship ▸ review ▸ fix');
+  expect(out()).toContain('┃ [ship] ▸ review ▸ fix');
 });
 
 test('an epic in the stage lead (reported as review with lead set) shows the lead as the active stage, and an epic in review does not show it', () => {

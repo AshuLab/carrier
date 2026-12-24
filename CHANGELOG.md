@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Put `carrier:triage` on a small issue and Carrier takes it to a pull request with nobody watching: it runs Solve's `triage`, refines the issue when it has to (`sharpen`, `to-spec` and `to-tickets` in one run), and ships it.
   What follows is read from the labels the skill leaves on the issue; when a decision is a person's it stops with the kind `triage_human`: reply on the issue, then put the label back or resume it.
   It starts an agent on the text of an issue, so only people you trust should be able to put the label ([Triage](docs/configuration.md#triage)).
+- `carrier status` and `carrier watch` show triage and refine as stages of their own, before ship.
 - `carrier doctor` checks the labels and the skills of triage, and `engine.json` can name them (`labels.triage`, `triageHuman`, `triageFull`, `skills.triage`, `skills.refine`).
 
 ### Changed

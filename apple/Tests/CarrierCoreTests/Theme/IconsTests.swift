@@ -22,6 +22,11 @@ func everyIconIsInEverySetWithItsFileOrItsSymbol(set: IconSet) throws {
     }
 }
 
+@Test(arguments: IconSet.allCases)
+func subagentsAndProviderRunsNeverShareAnIcon(set: IconSet) {
+    #expect(iconAsset(BackgroundKind.subagents.icon, in: set) != iconAsset(BackgroundKind.runs.icon, in: set))
+}
+
 @Test func theSetsThatAreBundledCarryTheirLicencesNextToTheirIcons() throws {
     let tabler = try #require(carrierResources.url(forResource: "LICENSE", withExtension: nil, subdirectory: "TablerIcons"))
     #expect(try String(contentsOf: tabler, encoding: .utf8).hasPrefix("MIT License\n\nCopyright (c) 2020-2024 Paweł Kuna"))

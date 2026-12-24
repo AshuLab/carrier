@@ -19,6 +19,7 @@ Specs of one area that build on each other are listed oldest first.
 - [engine-in-the-carrier-folder](engine-in-the-carrier-folder.md): the engine keeps its files in the Carrier folder. Implemented (v0.1.0).
 - [engine-start-is-quick](engine-start-is-quick.md): the engine starts without waiting for GitHub. Implemented (v0.4.0).
 - [settings-apply-without-restart](settings-apply-without-restart.md): the engine reloads its configuration on request. Implemented (v0.4.0).
+- [unattended-triage](unattended-triage.md): Fleet prepares an issue a person labelled for triage, with Solve's triage and preparation skills. Spec.
 
 ## Command line, install and updates
 

@@ -4,9 +4,10 @@ import { dirname } from 'node:path';
 import { freemem, loadavg } from 'node:os';
 import { promisify } from 'node:util';
 import type { AgentDone, AgentFailure, AgentRun, AgentRunner, AgentTask } from '../execution/agent-runner.ts';
-import { parseCallerResult } from '../execution/caller-result.ts';
+import { parseCallerResult, parseTriageResult } from '../execution/caller-result.ts';
 import { failureDetail } from '../execution/failure.ts';
 import { addUsage } from '../execution/usage.ts';
+import { isPreparation } from '../orchestration/github.ts';
 import type { ExecutionUsage } from '../storage/executions.ts';
 import { createEventState, type AgentEvent } from '../execution/events.ts';
 import { claudeAdapter } from './claude.ts';
@@ -79,9 +80,9 @@ function leftValidResult(task: AgentTask) {
   try {
     raw = readFileSync(task.resultPath, 'utf8');
   } catch {
-    // no file: the result is missing, which is what parseCallerResult reports
+    // no file: the result is missing, which is what the parser reports
   }
-  return parseCallerResult(raw, task).ok;
+  return (isPreparation(task.stage) ? parseTriageResult : parseCallerResult)(raw, task).ok;
 }
 
 const alive = (pid: number) => {

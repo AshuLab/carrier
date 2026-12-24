@@ -3,7 +3,10 @@
     "pollIntervalMinutes": 5,
     "labels": {
       "epic": "solve:epic",
-      "ready": "solve:epic:ready",
+      "ready": "solve:ready",
+      "triage": "carrier:triage",
+      "triageHuman": "solve:triage:needs-human",
+      "triageFull": "solve:triage:needs-shaping",
       "running": "carrier:status:running",
       "readyForTest": "carrier:status:ready-for-test",
       "needsHuman": "carrier:status:needs-human"
@@ -11,6 +14,12 @@
     "finishedWindowDays": 15,
     "logLevel": "info",
     "skills": {
+      "triage": "triage",
+      "refine": {
+        "sharpen": "sharpen",
+        "spec": "to-spec",
+        "tickets": "to-tickets"
+      },
       "ship": "ship",
       "review": {
         "review": "code-review",

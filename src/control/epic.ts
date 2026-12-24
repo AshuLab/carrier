@@ -197,6 +197,7 @@ export async function epicOf(db: Db, repo: string, issue: number): Promise<EpicR
       }
       continue;
     }
+    if (run.stage === 'triage' || run.stage === 'refine') continue; // before the epic: no round
     worked = true;
     if (run.stage === 'lead') {
       leading = true;
@@ -285,7 +286,7 @@ export async function epicOf(db: Db, repo: string, issue: number): Promise<EpicR
   const stages: EpicReply['stages'] = [{ stage: 'queued', startedAt: epic.queuedAt, endedAt: epic.startedAt }];
   if (epic.startedAt !== null) {
     const startedAt = epic.startedAt;
-    const segments: { stage: 'ship' | 'review' | 'fix' | 'lead'; startedAt: number; slots: Slot[] }[] = [];
+    const segments: { stage: 'triage' | 'refine' | 'ship' | 'review' | 'fix' | 'lead'; startedAt: number; slots: Slot[] }[] = [];
     for (const { run } of runs) {
       if (run.startedAt < startedAt) continue;
       if (segments.at(-1)?.stage !== run.stage) segments.push({ stage: run.stage, startedAt: segments.length === 0 ? startedAt : run.startedAt, slots: [] });

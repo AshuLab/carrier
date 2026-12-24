@@ -68,6 +68,12 @@ test('queued epics in order next to the busy slots', () => {
   `);
 });
 
+test.each(['triage', 'refine'] as const)('an issue in %s is a line with that stage, not ship', (preparing) => {
+  const line = renderPanel(snapshot({ epics: [epic({ stage: 'ship', preparing, round: null })] }))[1];
+  expect(line).toContain(`acme/web#12  ${preparing}  blockers`);
+  expect(line).not.toContain('ship');
+});
+
 test('an epic in the stage lead is a line with the stage lead, not review', () => {
   const line = renderPanel(snapshot({ epics: [epic({ stage: 'review', lead: true, round: 2 })] }))[1];
   expect(line).toContain('acme/web#12  lead  round 2/5');

@@ -21,7 +21,7 @@ export const refusals: Record<string, (target: string, params?: TextParams) => s
   'dismiss.notClosed': (target) => `${target} is not closed: only a merged or cancelled epic can be dismissed.`,
   'resume.notStopped': (target) => `${target} is not stopped, so there is nothing to restart.`,
   'github.unavailable': () => 'GitHub did not answer, so nothing changed. Try again in a moment.',
-  'resume.didNotRestart': () => 'The ready label is back on the issue, but the epic did not start within 30 seconds. The next check will take it.',
+  'resume.didNotRestart': () => 'The label is back on the issue, but the epic did not start within 30 seconds. The next check will take it.',
   'resume.optionUnknown': () => 'That account is not declared in providers.json. Use a name declared there.',
   'resume.roleUnknown': (target) => `${target} does not have that reviewer or lead. Name only the roles its configuration has.`,
   'resume.extraReviewerUnknown': (target, { key } = {}) => `${target} does not have an extra reviewer with the key ${key}. Name only the keys its configuration has.`,
@@ -29,6 +29,7 @@ export const refusals: Record<string, (target: string, params?: TextParams) => s
   'resume.noPullRequest': (target) => `${target} has no pull request yet, so it can only be restarted from ship.`,
   'resume.extraRoundsNeedStage': () => '--extra-rounds needs --from review or --from fix: a restart from ship starts the rounds over.',
   'resume.extraRoundsNeedReviewLimit': (target) => `--extra-rounds grants rounds to an epic that stopped on the review limit, and ${target} stopped for another reason.`,
+  'resume.notShippedYet': (target) => `${target} is still being triaged or refined, so there is nothing to restart from ship, review or fix. Restart it with no --from: it goes on from the stage where it stopped.`,
   'resume.pullRequestNotOpen': () => 'The epic\'s pull request is not open any more, so nothing was changed. Restart it from ship, or reopen the pull request.',
   'resume.pullRequestHeadChanged': () => 'The pull request has a different head than the one Carrier saved, so nothing was changed. Restart it with --from review to review the new head, or from ship to start over.',
 };

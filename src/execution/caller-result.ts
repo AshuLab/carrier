@@ -48,16 +48,26 @@ export const CallerResult = z.discriminatedUnion('outcome', [
 ]);
 export type CallerResult = z.infer<typeof CallerResult>;
 
-/** What the engine expected when it launched the execution; the caller repeats it back. */
-export type Expected = Pick<CallerResult, 'executionId' | 'repo' | 'epic' | 'stage'>;
+/** What a triage or a refine leaves: it opens no pull request and verifies nothing, and its route is read from the issue's labels, not from here (ADR 0113). */
+export const TriageResult = z.discriminatedUnion('outcome', [
+  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('completed') }),
+  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('needs_human'), reason: z.string().min(1) }),
+]);
+export type TriageResult = z.infer<typeof TriageResult>;
 
-export type ParseOutcome =
-  | { ok: true; result: CallerResult }
+/** What the engine expected when it launched the execution; the caller repeats it back. */
+export type Expected = Pick<CallerResult | TriageResult, 'executionId' | 'repo' | 'epic' | 'stage'>;
+
+export type ParseOutcome<Result = CallerResult> =
+  | { ok: true; result: Result }
   // invalid: not a usable result at all. mismatch: well-formed but for a different execution.
   | { ok: false; kind: 'invalid' | 'mismatch'; message: string };
 
 /** `raw` is the file content, or null when the caller left no file. */
-export function parseCallerResult(raw: string | null, expected: Expected): ParseOutcome {
+export const parseCallerResult = (raw: string | null, expected: Expected) => parseAs(CallerResult, raw, expected);
+export const parseTriageResult = (raw: string | null, expected: Expected) => parseAs(TriageResult, raw, expected);
+
+function parseAs<Result extends Expected>(schema: z.ZodType<Result>, raw: string | null, expected: Expected): ParseOutcome<Result> {
   if (raw === null) return { ok: false, kind: 'invalid', message: 'result file is missing' };
   let json: unknown;
   try {
@@ -65,7 +75,7 @@ export function parseCallerResult(raw: string | null, expected: Expected): Parse
   } catch {
     return { ok: false, kind: 'invalid', message: 'result is not valid JSON' };
   }
-  const parsed = CallerResult.safeParse(json);
+  const parsed = schema.safeParse(json);
   if (!parsed.success) return { ok: false, kind: 'invalid', message: z.prettifyError(parsed.error) };
   const result = parsed.data;
   for (const key of ['executionId', 'repo', 'epic', 'stage'] as const) {

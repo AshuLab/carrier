@@ -1,5 +1,6 @@
 import type { AgentTask } from '../execution/agent-runner.ts';
 import { invoke, skillsOf } from './invoke.ts';
+import { againstTriage } from './triage-comment.ts';
 
 /** Stage `lead`: the final review of the PR, after the reviewers agreed, ending with its formal approval when it finds no blocker. */
 export const lead = (task: AgentTask, pr: { number: number; headSha: string }): string[] => {
@@ -10,6 +11,7 @@ export const lead = (task: AgentTask, pr: { number: number; headSha: string }): 
     `Review PR #${pr.number} as the final reviewer: the reviewers of this epic agreed on it, and nobody reviews after you. First confirm the PR head is ${pr.headSha}; if it is not, return needs_human.`,
     ...(reviewerSummaries.length > 0 ? ['What the reviewers concluded, by reviewer:', ...reviewerSummaries.map((r) => `- ${r.reviewer}: ${r.summary}`)] : []),
     `Invoke ${invoke(task, reviewing.name)} against the epic's spec and tickets, taking what the reviewers concluded into account and checking that nothing regressed${publish ? `, then publish the findings with ${invoke(task, publish.name)}` : ''}.`,
+    ...(task.context.triaged ? [againstTriage(task.epic, pr.number)] : []),
     `When you find no blocker, give the pull request its formal approval with your own identity (gh pr review ${pr.number} --approve), and say in "approval" of the result whether you submitted it, with the link of the review when you have one.`,
     task.sharedIdentity
       ? 'Your GitHub account is the author\'s, and GitHub does not let an account approve its own pull request: do not try, and return "approval" with "submitted" false.'

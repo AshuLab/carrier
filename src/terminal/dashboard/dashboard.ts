@@ -58,9 +58,10 @@ export const quietAfterMs = 5 * 60_000;
 export const stuckAfterMs = 15 * 60_000;
 
 const stages = ['ship', 'review', 'fix'] as const;
-/** The stage lead is `review` with `lead` set in the snapshot (the app's stage is a strict enum): the chain draws it as a stage of its own, after the others. */
-const chainOf = (e: Pick<PanelEpic, 'stage' | 'lead'>) => (e.lead ? [...stages, 'lead' as const] : stages);
-const activeOf = (e: Pick<PanelEpic, 'stage' | 'lead'>) => (e.lead ? 'lead' : e.stage);
+type Staged = Pick<PanelEpic, 'stage' | 'lead' | 'preparing'>;
+/** The snapshot reports the lead as `review` with `lead` set, and triage and refine as `ship` with `preparing` (the app's stage is a strict enum): here each is a stage of its own, the lead after the others and the two before them. */
+const chainOf = (e: Staged) => [...(e.preparing ? ['triage' as const] : []), ...(e.preparing === 'refine' ? ['refine' as const] : []), ...stages, ...(e.lead ? ['lead' as const] : [])];
+export const activeOf = (e: Staged) => (e.lead ? 'lead' : (e.preparing ?? e.stage));
 
 export type DashboardOptions = {
   columns?: number;
@@ -165,7 +166,8 @@ export function renderDashboard(s: PanelSnapshot, { columns = 80, rows: rowsGive
     // A resume that waits for its second R says what it will do, and stays until answered or withdrawn: it is not a toast that fades.
     const asked = ui?.confirm === undefined ? undefined : itemsOf(s, closedOpen).find((i) => i.key === ui.confirm);
     if (asked) {
-      foot.push(`   ${paint(`Resume ${printable(asked.key)}? It starts again from ship, on the same agents.`, 'yellow')}`);
+      const from = s.epics.find((e) => `${e.repo}#${e.issue}` === asked.key)?.preparing ?? 'ship';
+      foot.push(`   ${paint(`Resume ${printable(asked.key)}? It starts again from ${from}, on the same agents.`, 'yellow')}`);
       if (asked.usage) foot.push(`   ${paint('It ran out of usage: carrier restart lets you pick another agent.', 'yellow')}`);
       foot.push(`   ${paint('r confirms · any other key cancels', 'yellow')}`);
     } else if (ui?.toast) foot.push(`   ${paint(printable(ui.toast.text), 'cyan')}`);
@@ -334,6 +336,8 @@ export function renderDashboard(s: PanelSnapshot, { columns = 80, rows: rowsGive
   if (s.epics.length === 0 && s.queue.length === 0 && s.done.length === 0) {
     add();
     add(s.repos === 0 ? `   ${paint('Idle.', 'bold')} No repos are watched yet: add one to the config's ${paint('repos', 'cyan')}.` : `   ${paint('Idle.', 'bold')} Mark an epic ${paint((s.labels ?? defaultLabels).ready, 'cyan')} in a watched repo to start one.`);
+    const { triage } = s.labels ?? defaultLabels;
+    if (s.repos !== 0 && triage) add(`   Put ${paint(triage, 'cyan')} on a small issue and Carrier prepares it first.`); // an engine from before triage sends no such label
   }
 
   // The epics that ended: with keys they are one section that starts folded (they are done, and the live ones matter more); read-only they are listed.

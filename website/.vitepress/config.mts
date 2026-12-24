@@ -284,6 +284,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: 'Read and write in a chat', link: '/iphone/chat/the-chat' },
+            { text: 'Commands and mentions', link: '/iphone/chat/commands-and-mentions' },
             { text: 'Attach photos and files', link: '/iphone/chat/attachments' },
             { text: 'The session menu and card', link: '/iphone/chat/session-actions' },
             { text: 'Work in the background', link: '/iphone/chat/background-work' },
@@ -390,6 +391,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: 'How an epic goes', link: '/fleet/how-it-works/how-an-epic-goes' },
+            { text: 'Triage a small issue', link: '/fleet/how-it-works/triage' },
             { text: 'Slots and slices', link: '/fleet/how-it-works/slots-and-slices' },
           ],
         },

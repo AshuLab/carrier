@@ -38,7 +38,7 @@ const { theme } = useData()
 
 ## Fleet, in four steps
 
-1. **Mark it.** Add the label `solve:epic:ready` to an epic in a repository Carrier watches.
+1. **Mark it.** Add the label `solve:ready` (`solve:epic:ready` up to 0.41.0) to an epic in a repository Carrier watches.
 2. **Build.** An author agent ships the epic in a worktree of its own.
 3. **Review.** A reviewer with a different GitHub identity reviews the pull request, and the author fixes what it asks.
 4. **Test.** The epic ends ready for test, or needing you. Carrier never merges: you test it and decide.

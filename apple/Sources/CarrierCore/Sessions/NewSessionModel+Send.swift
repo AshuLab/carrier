@@ -73,7 +73,7 @@ extension NewSessionModel {
         await deleteSavedDraft()
         // what was typed while the message went is not part of it
         let more = text == typed ? "" : text.hasPrefix(typed) ? String(text.dropFirst(typed.count)).trimmingCharacters(in: .whitespacesAndNewlines) : text
-        if more.isEmpty == false { typedSince[id] = more }
+        if more.isEmpty == false { typedSince[id] = BoxContent(text: more, references: sentReferences(in: more, picked: pickedReferences)) }
         blank()
         return id
     }
@@ -82,7 +82,7 @@ extension NewSessionModel {
     public func takeFirstMessage(of id: String) -> String? { firstMessages.removeValue(forKey: id) }
 
     /// What was typed while the first message of the session `id` was on its way, handed over once to its box.
-    public func takeTypedSince(of id: String) -> String? { typedSince.removeValue(forKey: id) }
+    public func takeTypedSince(of id: String) -> BoxContent? { typedSince.removeValue(forKey: id) }
 
     func report(_ error: Error, _ doing: String) -> Refusal {
         let refusal = ConversationModel.refusal(error)

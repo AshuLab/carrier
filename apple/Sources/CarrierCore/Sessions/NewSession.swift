@@ -156,7 +156,7 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     var agentsUnread = false
     var workspaceUnread = false
     /// What was typed while each session's first message was on its way, until its box takes it.
-    @ObservationIgnored var typedSince: [String: String] = [:]
+    @ObservationIgnored var typedSince: [String: BoxContent] = [:]
     /// The folder a workspace header's + asked for, chosen when the draft loads next, and the branch a session's menu asked to cut the worktree from.
     @ObservationIgnored var startFolder: String?
     @ObservationIgnored var startBranchName: String?

@@ -43,7 +43,7 @@ public enum NewChatStart {
     public private(set) var firstMessage: String?
 
     /// What was typed while that message was on its way, which the session's box takes.
-    @ObservationIgnored private var typedSince: String?
+    @ObservationIgnored private var typedSince: BoxContent?
     @ObservationIgnored private var start: NewChatStart?
     /// The server the way in named.
     @ObservationIgnored private let startHost: String?
@@ -224,7 +224,10 @@ public enum NewChatStart {
         if let agent = draft?.agent { conversation.agent = agent }
         conversation.remembered = draft?.shownOptions ?? []
         if let firstMessage { conversation.show(firstMessage: firstMessage) }
-        if let typedSince { conversation.draft = typedSince }
+        if let typedSince {
+            conversation.picked = typedSince.references
+            conversation.draft = typedSince.text
+        }
     }
 
     /// Saves what is written and unsent on the server as a draft, as New session always has; nothing written keeps nothing. False when the server has not got all of it.

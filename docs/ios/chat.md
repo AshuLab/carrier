@@ -51,6 +51,7 @@ A cancelled preparation turns the chat back into a new session's draft, with the
 Only `ChatComposer` reads the draft (the `AgentChip` is its own view), so typing redraws nothing else.
 The box is [`PhoneMessageBox`](../components/phone-message-box.md), on [`composerSurface`](../components/composer-surface.md) with a [`ComposerChip`](../components/composer-chip.md) as its agent button: one row while the text fits a line (`+`, field, agent button, send), two once it wraps or holds a newline (the field on top at full width; under it the `+` at the left, the agent as a capsule with the model and reasoning in full, and send).
 `messageBoxExpanded` (`CarrierCore`) is the rule: it stays on two rows until the text is empty, so the narrow and the wide field do not flip-flop, and at the accessibility text sizes it is always two rows.
+Typing `/` or `@` opens [`SuggestionList`](../components/suggestion-list.md) over the box, in a session and in a new one.
 The field is one view in both layouts (a custom `Layout`), so the keyboard stays up when the box changes.
 The agent button shows only the provider's mark in a round button, and opens `AgentSheet` with `ConversationModel.agentTabs` and `agentChip` (`NewSessionChips.swift`); the choice applies to the next message.
 VoiceOver says the whole agent ("Agent: Claude, Opus 5.5, High").

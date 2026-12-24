@@ -80,7 +80,7 @@ extension View {
     public func themedList() -> some View {
         let surfaces = AppTheme.shared.surfaces
         return scrollContentBackground(surfaces.card == nil ? .automatic : .hidden)
-            .background(surfaces.card == nil ? Color.clear : Color(surfaces.window))
+            .background { (surfaces.card == nil ? Color.clear : Color(surfaces.window)).ignoresSafeArea() }
     }
 }
 
@@ -134,7 +134,7 @@ extension View {
     }
 
     /// The color the theme gives the windows, under the content and under the title bar, where a page would otherwise show the system's grey.
-    public func themedWindowBackground() -> some View { background(Color(AppTheme.shared.surfaces.window), ignoresSafeAreaEdges: .all) }
+    public func themedWindowBackground() -> some View { background { Color(AppTheme.shared.surfaces.window).ignoresSafeArea() } }
 
     /// The color the theme gives the sidebar, under the content.
     public func themedSidebarBackground() -> some View { background(Color(AppTheme.shared.surfaces.sidebar)) }

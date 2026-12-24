@@ -63,28 +63,29 @@ import XCTest
     }
 
     func testTheBoxStaysAboveTheKeyboardInLandscapeAndWithLargeText() {
-        let large = "UICTContentSizeCategoryAccessibilityXL"
-        let cases: [(UIDeviceOrientation, String, Bool)] = [(.landscapeLeft, "UICTContentSizeCategoryL", true), (.portrait, large, true), (.landscapeLeft, large, false)]
-        for (orientation, size, listed) in cases {
+        let session = ["--fixture-session", "Release 0.36.0"], new = ["--fixture-new", "carrier"]
+        let normal = "UICTContentSizeCategoryL", large = "UICTContentSizeCategoryAccessibilityXL"
+        for (orientation, size, screen) in [(UIDeviceOrientation.landscapeLeft, normal, session), (.landscapeLeft, normal, new), (.portrait, large, session), (.landscapeLeft, large, session)] {
             XCUIDevice.shared.orientation = .portrait
             let app = XCUIApplication()
-            app.launchArguments = ["--fixture", "--fixture-session", "Release 0.36.0", "-UIPreferredContentSizeCategoryName", size]
+            app.launchArguments = ["--fixture", "-UIPreferredContentSizeCategoryName", size] + screen
             app.launch()
             let box = app.textFields["Message"]
             XCTAssertTrue(box.waitForExistence(timeout: 20))
             XCUIDevice.shared.orientation = orientation
             box.tap()
             box.typeText("/")
-            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'ship'")).firstMatch
-            XCTAssertEqual(row.waitForExistence(timeout: 3), listed, "the list, \(size)")
-            sleep(1)
+            sleep(2)
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "\(orientation.rawValue)-\(size)"
+            shot.name = "\(orientation.rawValue)-\(size)-\(screen[0])"
             shot.lifetime = .keepAlways
             add(shot)
-            XCTAssertTrue(app.buttons["Send"].isHittable, "Send, \(size)")
-            XCTAssertLessThanOrEqual(box.frame.maxY, app.keyboards.firstMatch.frame.minY, "the box, \(size)")
-            if listed { XCTAssertTrue(row.isHittable, "a row, \(size)") }
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'ship'")).firstMatch
+            let place = "\(orientation.rawValue) \(size) \(screen[0])"
+            let short = orientation.isLandscape && (size == large || app.windows.firstMatch.frame.height < 390)
+            XCTAssertEqual(row.exists && row.isHittable, short == false, "a row, \(place)")
+            XCTAssertTrue(app.buttons["Send"].isHittable, "Send, \(place)")
+            XCTAssertLessThanOrEqual(box.frame.maxY, app.keyboards.firstMatch.frame.minY, "the box, \(place)")
             app.terminate()
         }
     }

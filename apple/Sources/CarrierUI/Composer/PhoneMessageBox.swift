@@ -38,7 +38,14 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     }
 
     private var wraps: Bool { (lineHeight > 0 && fieldHeight > lineHeight * 1.5) || (oneRowWidth > 0 && wordsWidth > oneRowWidth - Tokens.Space.s20 - Tokens.Space.s4) }
-    private var twoRows: Bool { tall || expanded || typeSize.isAccessibilitySize || tray != nil }
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSize
+    private var roomForTall: Bool { verticalSize != .compact }
+    #else
+    private var roomForTall: Bool { true }
+    #endif
+
+    private var twoRows: Bool { (tall && roomForTall) || expanded || typeSize.isAccessibilitySize || tray != nil }
 
     private var fieldInsets: EdgeInsets {
         EdgeInsets(top: twoRows ? Tokens.Space.s14 : Tokens.Space.s6, leading: Tokens.Space.s10, bottom: twoRows ? Tokens.Space.s10 : Tokens.Space.s6, trailing: Tokens.Space.s10)

@@ -85,6 +85,7 @@ private struct ChatComposer: View {
     @State private var tab = 0
     @State private var focused = false
     @State private var closedWord: SuggestionWord?
+    @Environment(\.verticalSizeClass) private var verticalSize
 
     private var host: String? { model?.key.host ?? draft?.hostId }
     private var commands: [ChatCommand] { model?.shownCommands ?? draft?.agentCommands ?? [] }
@@ -107,11 +108,12 @@ private struct ChatComposer: View {
     private var canSend: Bool { model.map { $0.loaded && $0.canSendDraft } ?? draft?.canSendBox ?? false }
 
     var body: some View {
-        VStack(spacing: Tokens.Space.s8) {
+        VStack(spacing: verticalSize == .compact ? Tokens.Space.s4 : Tokens.Space.s8) {
             if focused, let word, word != closedWord, let host { suggestionList(word, host: host) }
             box.layoutPriority(1)
         }
         .onChange(of: word == nil) { tab = 0 }
+        .onChange(of: verticalSize) { tab = 0 }
         .onChange(of: word) { if let word, word != closedWord { closedWord = nil } }
     }
 

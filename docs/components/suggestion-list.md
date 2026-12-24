@@ -39,7 +39,8 @@ Which tabs and rows there are, their order and the highlighted letters are decid
 
 It stands over the box in the chat and in a new session's chat.
 A row grows with the text size, and the list shrinks to the room over the box.
-In landscape it has no tabs and a row is one line of 36; with the accessibility text sizes there is no room for it there, and it is not shown.
+In landscape it has no tabs, shows one row of one line, 30 tall and 4 over the box, and the box of a new session goes back to one row.
+There it is not shown when that row does not fit over the box (an iPhone mini in an open session), nor with the accessibility text sizes.
 A tap takes a row; no row is marked and there are no keys.
 An agent picked there runs with its own model and reasoning: the tag has no panel.
 

@@ -20,7 +20,7 @@ public struct SuggestionList<Mark: View>: View {
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.dynamicTypeSize) private var typeSize
     private var oneLine: Bool { verticalSize == .compact }
-    private var rowHeight: CGFloat { oneLine ? 36 : tallRow }
+    private var rowHeight: CGFloat { oneLine ? 30 : tallRow }
     private var rowsHeight: CGFloat { rowHeight * 4.5 }
     private var fits: Bool { oneLine == false || typeSize.isAccessibilitySize == false }
     #else
@@ -56,16 +56,22 @@ public struct SuggestionList<Mark: View>: View {
     #endif
 
     public var body: some View {
-        if fits { list }
+        if fits {
+            if oneLine {
+                ViewThatFits(in: .vertical) {
+                    list
+                    Color.clear.frame(height: 0)
+                }
+            } else {
+                list
+            }
+        }
     }
 
     private var list: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             if oneLine == false {
-                HStack(spacing: Tokens.Space.s4) {
-                    ForEach(tabs.indices, id: \.self) { index in tabButton(index) }
-                }
-                .padding(.horizontal, Tokens.Space.s4).padding(.top, Tokens.Space.s3).padding(.bottom, Tokens.Space.s6)
+                tabRow
                 Divider()
             }
             if rows.isEmpty {
@@ -80,7 +86,7 @@ public struct SuggestionList<Mark: View>: View {
             #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(oneLine ? Tokens.Space.s2 : Tokens.Space.s5)
+        .padding(oneLine ? Tokens.Space.none : Tokens.Space.s5)
         .glassSurface(veil: CardGlass.veil, in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .accessibilityElement(children: .contain).accessibilityLabel(Copy.chatSuggestions())
         .onChange(of: markedRow?.id) {
@@ -93,6 +99,18 @@ public struct SuggestionList<Mark: View>: View {
         #endif
     }
 
+    @ViewBuilder private var tabRow: some View {
+        let buttons = HStack(spacing: Tokens.Space.s4) {
+            ForEach(tabs.indices, id: \.self) { index in tabButton(index) }
+        }
+        .padding(.horizontal, Tokens.Space.s4).padding(.top, Tokens.Space.s3).padding(.bottom, Tokens.Space.s6)
+        #if os(iOS)
+        ScrollView(.horizontal) { buttons }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        #else
+        buttons
+        #endif
+    }
+
     private var scroll: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -101,7 +119,7 @@ public struct SuggestionList<Mark: View>: View {
                 }
             }
             #if os(iOS)
-            .frame(maxHeight: min(CGFloat(rows.count) * rowHeight, rowsHeight))
+            .frame(minHeight: oneLine ? rowHeight : 0, maxHeight: oneLine ? rowHeight : min(CGFloat(rows.count) * rowHeight, rowsHeight))
             #else
             .frame(height: min(CGFloat(rows.count) * rowHeight, rowsHeight))
             #endif
@@ -115,7 +133,7 @@ public struct SuggestionList<Mark: View>: View {
         Button { selectTab(index) } label: {
             Text(tabs[index]).scaledFont(12, weight: index == tab ? .semibold : .medium)
                 .foregroundStyle(index == tab ? .primary : .secondary)
-                .padding(.horizontal, Tokens.Space.s10).frame(height: 24)
+                .padding(.horizontal, Tokens.Space.s10).frame(minHeight: 24)
                 .background(Capsule().fill(Color.primary.opacity(index == tab ? 0.1 : 0)))
                 .contentShape(Capsule())
                 .fingerTall()

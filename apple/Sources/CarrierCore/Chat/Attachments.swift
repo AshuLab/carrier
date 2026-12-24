@@ -138,6 +138,13 @@ public func sentFile(at path: String, host: String, carrierFolder: String, fileM
     return file
 }
 
+/// The id of the copy at `path` when it is one a host keeps until its message is sent (`sessions/pending/<id>/<name>`), else nil.
+public func pendingCopyId(_ path: String) -> String? {
+    let parts = path.split(separator: "/")
+    guard parts.count >= 4, parts[parts.count - 3] == "pending", parts[parts.count - 4] == "sessions", UUID(uuidString: String(parts[parts.count - 2])) != nil else { return nil }
+    return String(parts[parts.count - 2])
+}
+
 private let attachmentsHeading = "Attached files:"
 
 /// The message the agent gets: what the person wrote, then a line a file with its path (a folder's ends with a slash). The files that cannot
@@ -147,6 +154,13 @@ public func messageWithAttachments(_ text: String, files: [AttachedFile]) -> Str
     guard going.isEmpty == false else { return text }
     let lines = going.map { "- " + $0.path + ($0.kind == .folder ? "/" : "") }
     return text + "\n\n" + attachmentsHeading + "\n" + lines.joined(separator: "\n")
+}
+
+public func joinedMessages(_ first: String, _ second: String) -> String {
+    let parts = [splitAttachments(first), splitAttachments(second)]
+    let paths = parts.flatMap(\.paths)
+    let block = paths.isEmpty ? "" : ([attachmentsHeading] + paths.map { "- " + $0 }).joined(separator: "\n")
+    return (parts.map(\.text) + [block]).filter { $0.isEmpty == false }.joined(separator: "\n\n")
 }
 
 /// `text` without the lines of its blocks of attached files, wherever they are, and the paths they listed: a message that came back to the

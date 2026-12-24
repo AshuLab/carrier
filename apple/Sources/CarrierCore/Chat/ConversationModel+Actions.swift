@@ -2,10 +2,7 @@ import Foundation
 import Observation
 
 extension ConversationModel {
-    /// Enter or the send button: sends what is typed, or holds it as the queued message while a turn is open (replacing
-    /// the one that was held); with only subagents running in the background the host takes it at once. With `.interrupt` the turn is stopped as well: the host answers the stop once the turn has ended, and the
-    /// poll that sees the session idle delivers the held message.
-    public func submit(whileWorking: WhileWorking = .queue) async {
+    public func submit(whileWorking: WhileWorking = .steer) async {
         guard takesMessages else { return }
         var text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else { return }
@@ -14,20 +11,31 @@ extension ConversationModel {
             refusal = .folderGone
             return
         }
-        // the feed goes to its end, wherever the person was reading (a reply is often written from an old message)
-        submits += 1
+        // a message still on its way to the host is as good as a turn that is open
+        let waits = busy || waking
+        let action = sendButton(sendTurn(whileWorking: whileWorking), written: true).action
+        let steers = waits && action == .steer
+        let interrupts = waits && action == .interrupt
+        if waits, steers == false, let queued, [queued, text].contains(where: { invokedCommand(in: $0, among: shownCommands) != nil }) {
+            refusedText = nil
+            refusal = .commandQueues
+            return
+        }
+        if waits == false || interrupts || steers { submits += 1 }
         // a reply carries its quote at the start of the message; the line in the box is done with
         if quote != nil {
             text = replyMessage(quote: quote, text: text, among: shownCommands)
             draft = text
             quote = nil
         }
-        if busy {
-            queued = text
+        if steers {
+            await steer(text)
+        } else if waits {
+            queued = queued.map { joinedMessages($0, text) } ?? text
             draft = ""
             clearRefusal()
-            if whileWorking == .interrupt {
-                await stop()
+            if interrupts {
+                await stopTurn()
                 await poll()
             }
         } else {
@@ -38,11 +46,11 @@ extension ConversationModel {
     /// A button of an approval card: passes the choice to the host and polls, so the card becomes the line once the host recorded the
     /// answer. A refusal (not pending any more, not one of the choices) is shown in words; the next poll draws what the host says.
     public func answer(_ approvalId: String, choice: String, answers: [String: String]? = nil) async {
-        holds.answered.insert(approvalId)
+        guard pendingApprovals(rows).contains(where: { $0.approvalId == approvalId }), answeringApprovals.insert(approvalId).inserted else { return }
         do {
             try await owner().answer(sessionId, approval: approvalId, choice: choice, answers: answers)
         } catch {
-            holds.answered.remove(approvalId)
+            answeringApprovals.remove(approvalId)
             refusedText = nil
             refusal = report(error, "answer the approval")
             return
@@ -54,8 +62,26 @@ extension ConversationModel {
     /// Whether the approval was answered and is still among the pending ones: the card waits for the round that reads the answer back (one that was running when the answer went may not have it), and takes no second answer.
     /// It is false once the approval is gone, and when the answer was refused (the card is answerable again), so it never holds a card for good.
     public func isAnswering(_ approvalId: String) -> Bool {
-        holds.answered.contains(approvalId) && pendingApprovals(rows).contains { $0.approvalId == approvalId }
+        answeringApprovals.contains(approvalId) && pendingApprovals(rows).contains { $0.approvalId == approvalId }
     }
+
+    public var approvalShown: ApprovalShown? {
+        pendingApprovals(rows).first.map { self[answerDraft: $0.approvalId].minimized ? .minimized : .open }
+    }
+
+    public func minimizeApproval() {
+        guard let card = pendingApprovals(rows).first else { return }
+        self[answerDraft: card.approvalId].minimized = true
+    }
+
+    public subscript(answerDraft approval: String) -> ApprovalAnswer {
+        get { answerDrafts[approval] ?? ApprovalAnswer() }
+        set { answerDrafts[approval] = newValue }
+    }
+
+    /// Whether another device deleted the session: the host says so (`gone`), or the server's list, read, does not have it any more. A provider run is never in that list, so the list judges only a session the host has answered for and
+    /// that is not a run (`parentId` comes with the first answer, and the cache does not hold it): until then a run would read as deleted.
+    public func deleted(in list: SessionsList, awaited: Bool = false) -> Bool { gone || (awaited == false && answered && parentId == nil && list.isGone(key)) }
 
     /// Chooses a value in the options panel: asks the host and reads the session again, so the pill shows what the host says. A
     /// refusal is kept in words for the panel and nothing changes here.
@@ -147,7 +173,7 @@ extension ConversationModel {
     }
 
     /// Continue on the mark of a stopped turn.
-    public func continueTurn() async { await deliver("Continue", refill: false) }
+    public func continueTurn() async { await deliver("Continue", refill: false, typed: false) }
 
     /// Fork under an answer: the host makes the new session and the app opens it; this one stays as it was. A refusal is said in words.
     public func fork(at eventId: Int) async {
@@ -205,10 +231,17 @@ extension ConversationModel {
     /// Try again on a banner: the refused message again, or the person's last message when the turn failed.
     public func retry() async {
         // two taps on Try again are one send
-        guard holds.retrying == false, let text = refusedText ?? lastUserText else { return }
+        guard holds.retrying == false else { return }
         holds.retrying = true
         defer { holds.retrying = false }
-        await deliver(text, refill: false)
+        // a steer that failed is steered again while its turn runs: the queued one from the queue, where it stayed
+        if busy, refusedText == nil, canSendQueuedNow {
+            await sendQueuedNow()
+        } else if busy, let refusedText, canSteerTurn {
+            await steer(refusedText)
+        } else if let text = refusedText ?? lastUserText {
+            await deliver(text, refill: false, typed: refusedText == nil || refusedTyped)
+        }
     }
 
     /// The first message the draft sent with the plan of this session: it shows as the person's message until the host records it.
@@ -270,70 +303,37 @@ extension ConversationModel {
         putBack(held)
     }
 
-    /// Send now on the queued message: stops the turn, and the poll that sees the agent idle delivers it.
+    public var boxIsEmpty: Bool { draft.isEmpty && files.isEmpty && quote == nil }
+
+    public func takeBackQueued() -> Bool {
+        guard queued != nil, boxIsEmpty else { return false }
+        editQueued()
+        return true
+    }
+
+    /// Whether Send now on the queued bar can steer the queued message into the running turn:
+    /// false when nothing is queued, when the queued message invokes a `/command`, when the host cannot steer, while the session is being prepared, or while an approval waits.
+    public var canSendQueuedNow: Bool {
+        guard takesMessages, let queued else { return false }
+        guard canSteerTurn else { return false }
+        guard pendingApprovals(rows).isEmpty else { return false }
+        return invokedCommand(in: queued, among: shownCommands) == nil
+    }
+
+    /// Steers the running turn with `text` without interrupting it, keeping any already-queued message intact for the end of the turn.
+    /// If the host refuses with `session.notSteerable` or `request.invalid`, moves `text` cleanly into `queued` without an error banner.
+    @discardableResult
+    public func steer(_ text: String) async -> Bool {
+        await steer(text, fromQueue: false)
+    }
+
+    /// Send now on the queued message: steers a queued non-command message into the running turn without calling `interruptTurn`.
+    /// Keeps the message queued without an error banner if the host refuses with `session.notSteerable` or `request.invalid`.
     public func sendQueuedNow() async {
-        guard queued != nil else { return }
-        await stop()
-        await poll()
-    }
-
-    /// Stops one of the tasks the agent waits for in the background; the host refuses one that has already ended.
-    public func stopTask(_ taskId: String) async {
-        do {
-            try await owner().stopTask(sessionId, task: taskId)
-            clearRefusal()
-            // like the other actions: the row reads as stopped now, not when the host's push or the next round gets here
-            await poll()
-        } catch {
-            refusedText = nil
-            refusal = report(error, "stop the task")
-        }
-    }
-
-    /// The Stop all of the Subagents list: each subagent that runs in the view, through `stopTask`, as the header's Stop does one; a refusal means it ended meanwhile.
-    public func stopSubagents() async {
-        for task in subagents.running.compactMap(\.taskId) {
-            do {
-                try await owner().stopTask(sessionId, task: task)
-            } catch {
-                _ = report(error, "stop the subagent")
-            }
-        }
-        await poll()
-    }
-
-    /// The Stop of the processes card's line: each process through `stopTask`, one at a time, and never `interrupt`, which with no turn running would stop
-    /// the agent work as well. A refusal is said by `stopTask`, and the first one stays up when a later process stops cleanly; the rest are still asked.
-    public func stopProcesses() async {
-        var first: Refusal?
-        for process in processesCard?.running ?? [] {
-            await stopTask(process.id)
-            first = first ?? refusal
-        }
-        if let first {
-            refusedText = nil
-            refusal = first
-        }
-    }
-
-    /// The Stop button: ends the turn (with none running, the host stops what the agent waits for in the background), then stops each subagent
-    /// still running (a refusal means it ended meanwhile); the queued message, if any, goes when the poll
-    /// sees the agent idle.
-    public func stop() async {
-        do {
-            try await owner().interrupt(sessionId)
-            clearRefusal()
-        } catch {
-            refusedText = nil
-            refusal = report(error, "stop the turn")
-        }
-        for task in runningTasks(in: events) {
-            do {
-                try await owner().stopTask(sessionId, task: task)
-            } catch {
-                _ = report(error, "stop the subagent")
-            }
-        }
+        guard canSendQueuedNow, let held = queued else { return }
+        queued = nil
+        submits += 1
+        await steer(held, fromQueue: true)
     }
 }
 

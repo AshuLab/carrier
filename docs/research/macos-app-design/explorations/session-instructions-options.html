@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Settings: instructions for every session</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+.win{height:760px}
+.side{width:220px;overflow:auto}
+.i-nav{padding:3px 8px;border-radius:8px;display:flex;gap:8px;align-items:center}
+.i-nav i{width:18px;height:18px;border-radius:5px;flex:none}
+.i-nav.on{background:var(--sel)}
+.i-head{font-size:11px;font-weight:600;color:var(--faint);margin:10px 8px 3px}
+.i-rule{height:1px;background:var(--line);margin:8px}
+.i-col{max-width:760px;margin:0 auto}
+.i-title{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin:18px 12px 6px}
+.i-card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line) inset}
+.i-row{display:flex;gap:12px;align-items:center;padding:10px 14px}
+.i-row+.i-row{border-top:1px solid var(--line)}
+.i-row>div:first-child{flex:1}
+.i-row small,.i-stack small{display:block;color:var(--dim);font-size:11.5px}
+.i-foot{color:var(--dim);font-size:11.5px;margin:6px 12px 0}
+.i-stack{padding:12px 14px}
+.i-area{width:100%;min-height:150px;margin-top:10px;resize:vertical;background:rgba(0,0,0,.18);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12.5px/1.5 var(--font)}
+body.light .i-area{background:#fff}
+.i-under{display:flex;justify-content:space-between;gap:12px;margin-top:6px;color:var(--faint);font-size:11.5px}
+.i-bad{color:var(--red)}
+</style>
+</head>
+<body>
+<h1>Instrucciones para todas las sesiones</h1>
+<div class="sub">Settings › Sessions. El texto se guarda en el host (<code>sessions.json</code>) y se suma a lo que recibe cada sesión.</div>
+<div class="bar" id="bar"></div>
+
+<div class="win">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="side" id="side"></div>
+  <div class="main">
+    <div class="tb"><h2>Sessions</h2><button class="glass sm">Reset</button></div>
+    <div class="scroll"><div class="i-col" id="body"></div></div>
+  </div>
+</div>
+
+<script>
+const LIMIT = 2000;
+const EXAMPLE = `A session works best as an email thread: one goal, archived when it is done.
+A follow-up, a bug or a review of that goal belongs here, and so does a quick question.
+When I ask for work toward a different goal, say so in one line before starting it and ask whether to take it to a new session.
+If I prefer to stay, do it here and do not bring it up again.`;
+const state = { fill: 'filled', text: EXAMPLE };
+
+const nav = (name, color, on) => `<div class="i-nav${on ? ' on' : ''}"><i style="background:${color}"></i>${name}</div>`;
+function side() {
+  return nav('Server', '#0a84ff') + nav('Remote Hosts', '#30b0c7') +
+    '<div class="i-head">Work</div>' + nav('Providers', '#bf5af2') + nav('Sessions', '#5856d6', true) + nav('Projects', '#34c759') +
+    '<div class="i-head">Fleet</div>' + nav('Watching', '#30d158') + nav('Roles', '#ff9f0a') + nav('Identities', '#5856d6') + nav('Behavior', '#a2845e') +
+    '<div class="i-rule"></div>' + nav('General', '#8e8e93') + nav('Appearance', '#007aff') + nav('Notifications', '#ff453a') +
+    '<div class="i-head">Workspace</div>' + nav('Chat', '#30b0c7') + nav('Sidebar', '#32ade6') + nav('Terminal', '#404040');
+}
+
+const row = (title, detail, control) => `<div class="i-row"><div>${title}<small>${detail}</small></div>${control}</div>`;
+const group = (title, rows, foot) => `<div class="i-title">${title}</div><div class="i-card">${rows}</div>${foot ? `<div class="i-foot">${foot}</div>` : ''}`;
+const select = v => `<span class="glass sm">${v} ⌄</span>`;
+
+function editor() {
+  const n = state.text.length, over = n > LIMIT;
+  const status = over ? `<span class="i-bad">Not saved: over ${LIMIT.toLocaleString('en')} characters</span>`
+    : state.fill === 'error' ? '<span class="i-bad">Not saved: the server did not answer</span>' : `<span>${n ? 'Saved' : ''}</span>`;
+  return `<div class="i-stack">Add your own instructions<small>They change how the agent behaves in every session, whatever the project. For the rules of one project, use its AGENTS.md or CLAUDE.md.</small>
+    <textarea class="i-area" id="area" placeholder="For example: answer in Spanish, and keep it short.">${state.text.replace(/</g, '&lt;')}</textarea>
+    <div class="i-under">${status}<span class="${over ? 'i-bad' : ''}">${n.toLocaleString('en')} / ${LIMIT.toLocaleString('en')}</span></div></div>`;
+}
+const APPLIES = 'Applies the next time a session’s agent starts. Delegated sessions do not get them.';
+
+function newSessions() {
+  return group('New sessions',
+    row('Starts with', 'Provider, model and reasoning', select('Claude · Opus')) +
+    row('Work in', 'A new worktree is a separate copy on its own branch', select('New worktree')) +
+    row('Start from', 'Remote fetches the branch first', select('Remote')),
+    'Defaults for every new session. You can still change them for each session.');
+}
+const rest = () => group('Idle sessions', row('Sleep after', 'Time before an idle session stops its agent', select('30 minutes'))) +
+  group('Archive and delete', row('Archive after', 'Days without activity', select('Days')) + row('Delete after', 'Days before an archived session is deleted', select('Never')));
+
+const body = () => newSessions() + group('Your instructions', editor(), APPLIES) + rest();
+
+function button(label, on, click) {
+  const b = document.createElement('button');
+  b.className = 'tab' + (on ? ' on' : '');
+  b.textContent = label;
+  b.onclick = click;
+  return b;
+}
+function draw() {
+  document.getElementById('bar').replaceChildren(
+    ...[['empty', 'Vacío', ''], ['filled', 'Con texto', EXAMPLE], ['over', 'Pasado del límite', (EXAMPLE + '\n').repeat(12)], ['error', 'Error al guardar', EXAMPLE]]
+      .map(([k, l, text]) => button(l, state.fill === k, () => { state.fill = k; state.text = text; draw(); })),
+    Object.assign(document.createElement('span'), { className: 'sp' }),
+    button('Claro / oscuro', false, () => document.body.classList.toggle('light'))
+  );
+  document.getElementById('side').innerHTML = side();
+  document.getElementById('body').innerHTML = body();
+  const area = document.getElementById('area');
+  area.oninput = () => {
+    const at = area.selectionStart;
+    state.text = area.value;
+    draw();
+    const next = document.getElementById('area');
+    next.focus();
+    next.setSelectionRange(at, at);
+  };
+}
+draw();
+</script>
+</body>
+</html>

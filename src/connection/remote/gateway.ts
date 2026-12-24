@@ -20,7 +20,7 @@ const log = createScopedLogger('gateway');
 //
 // Every request carries `Authorization: Bearer <token>`. A wrong or missing token is a 401 with no body, whatever else is wrong with the request;
 // a browser (a request with an Origin) is refused with a 403, since a page must never be able to drive this machine; a device the person blocked is a 403 too, even with the token, with `X-Carrier-Refusal: blocked`;
-// a service with no socket is a 503. The token and the blocked devices are read again while it runs (`recheck`), so a change ends the connections that no longer have a way in.
+// a service with no socket is a 503, and so is a caller with no valid token whose device Tailscale did not answer about, with `X-Carrier-Refusal: unanswered`: it passes, so the client tries again instead of blaming its token. The token and the blocked devices are read again while it runs (`recheck`), so a change ends the connections that no longer have a way in.
 
 const MAX_CONNECTIONS = 64;
 // the most a request line may weigh on the longest of the services' sockets (MAX_LINE_BYTES of the sessions service in src/sessions/server.ts, 1 MiB): a `send` of 64,000 characters is 192,000 bytes of
@@ -54,8 +54,15 @@ function reach(path: string): Promise<Socket | null> {
   });
 }
 
-/** Goes with the 403 of a blocked device, so a client tells it from another 403 (a browser's, a proxy's in the middle). */
-const blockedHeader = { 'X-Carrier-Refusal': 'blocked' };
+/** Goes with the 403 of a blocked device and the 503 of a check Tailscale did not answer, so a client tells them from another 403 (a browser's, a proxy's in the middle) or 503 (a service that is not running). */
+const refusalHeaders = (status: 401 | 403 | 503): Record<string, string> => (status === 401 ? {} : { 'X-Carrier-Refusal': status === 403 ? 'blocked' : 'unanswered' });
+
+/** The status line of a refused upgrade, and what the log says of it. */
+const refusals = {
+  401: ['401 Unauthorized', "wrong or missing token, and not the owner's own device"],
+  403: ['403 Forbidden', 'a blocked device'],
+  503: ['503 Service Unavailable', 'no valid token, and Tailscale did not say whose device it is'],
+} as const;
 
 const refuseUpgrade = (socket: Duplex, status: string, headers: Record<string, string> = {}) => {
   socket.end(`HTTP/1.1 ${status}\r\n${Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('')}Connection: close\r\nContent-Length: 0\r\n\r\n`);
@@ -71,11 +78,12 @@ export async function startGateway({ address, token, serverId, version, sockets,
     const header = request.headers.authorization ?? '';
     return { device: await device?.(request.socket.remoteAddress), shown: header.startsWith('Bearer ') ? digest(header.slice('Bearer '.length)) : undefined };
   };
-  /** 403 for a blocked device, whatever it shows; else the token or being the owner's own device lets it in. */
-  const refusal = ({ device, shown }: Caller): 401 | 403 | null => {
+  /** 403 for a blocked device, whatever it shows; else the token or being the owner's own device lets it in; else 503 when Tailscale did not say whose it is. */
+  const refusal = ({ device, shown }: Caller): 401 | 403 | 503 | null => {
     if (device !== undefined && blocked(device)) return 403;
     if (device?.own === true) return null;
-    return shown !== undefined && timingSafeEqual(shown, digest(token())) ? null : 401;
+    if (shown !== undefined && timingSafeEqual(shown, digest(token()))) return null;
+    return device?.unanswered === true ? 503 : 401;
   };
   const joined = new Map<WebSocket, { caller: Caller; end: () => void }>();
 
@@ -126,6 +134,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
 
     // the client's frames come in one per line
     client.on('message', (data, isBinary) => {
+      alive = true; // a pong can wait behind what the client is sending
       if (isBinary) return client.close(1003, 'text frames only');
       const text = data.toString('utf8');
       if (text.includes('\n')) return client.close(1008, 'one message per frame');
@@ -140,8 +149,10 @@ export async function startGateway({ address, token, serverId, version, sockets,
     };
     if (request.headers.origin !== undefined) return finish(403);
     const refused = refusal(await callerOf(request));
-    if (refused === 403) for (const [name, value] of Object.entries(blockedHeader)) response.setHeader(name, value);
-    if (refused !== null) return finish(refused);
+    if (refused !== null) {
+      for (const [name, value] of Object.entries(refusalHeaders(refused))) response.setHeader(name, value);
+      return finish(refused);
+    }
     if (request.method !== 'GET' || new URL(request.url ?? '/', 'http://x').pathname !== '/info') return finish(404);
     finish(200, { protocol: protocolVersion, serverId, version, services: { engine: existsSync(sockets.engine), sessions: existsSync(sockets.sessions) } });
   })().catch((error) => {
@@ -155,9 +166,10 @@ export async function startGateway({ address, token, serverId, version, sockets,
     void (async () => {
       if (request.headers.origin !== undefined) return refuseUpgrade(socket, '403 Forbidden');
       const caller = await callerOf(request);
-      const refuse = (status: 401 | 403) => {
-        log.warn(`client refused (${status === 403 ? 'a blocked device' : "wrong or missing token, and not the owner's own device"}): ${request.socket.remoteAddress ?? '?'}`);
-        refuseUpgrade(socket, status === 403 ? '403 Forbidden' : '401 Unauthorized', status === 403 ? blockedHeader : {});
+      const refuse = (status: 401 | 403 | 503) => {
+        const [line, why] = refusals[status];
+        log.warn(`client refused (${why}): ${request.socket.remoteAddress ?? '?'}`);
+        refuseUpgrade(socket, line, refusalHeaders(status));
       };
       const refused = refusal(caller);
       if (refused !== null) return refuse(refused);

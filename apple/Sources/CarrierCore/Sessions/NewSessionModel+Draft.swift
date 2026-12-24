@@ -4,9 +4,11 @@ import Observation
 extension NewSessionModel {
     /// Reads the agents again, each time the draft is shown. The draft is as the person left it (workspace, branch, worktree and what was written);
     /// only an old refusal goes. A host that does not answer is started (the + is always on, so this is where it comes up) and asked once more; one
-    /// that still does not answer leaves what was there.
+    /// that still does not answer leaves what was there, and what was asked of it stays pending for the next load.
     public func load() async {
         refusal = nil
+        // the ask this load answers: a newer one (another project was picked) has a load of its own, which takes what is pending
+        let asked = starts
         // where the host puts a clone or a new project is what the plan says of it, so it is known before anything is chosen
         await loadHostInfo()
         do {
@@ -14,25 +16,54 @@ extension NewSessionModel {
                 guard await ensureHost() else { throw error }
                 try await read()
             }
+            agentsUnread = false
         } catch {
+            if case ControlError.remote = error {} else { agentsUnread = true }
             log("new session: \(ConversationModel.refusal(error).text)")
         }
+        guard asked == starts, Task.isCancelled == false else { return }
         pickAvailableAgent()
         if let plan = restoring {
-            restoring = nil
-            startsScratch = false
-            await apply(plan)
-        } else if let path = startFolder {
+            // the plan says its own workspace: a folder asked for to open this draft must not be chosen again over it by a later load
             startFolder = nil
-            let branch = startBranchName
             startBranchName = nil
+            startsScratch = false
+            await apply(plan, asked: asked)
+            if asked == starts, workspaceUnread == false, Task.isCancelled == false { restoring = nil }
+        } else if let path = startFolder {
             // a folder is a folder of one host: a draft on another host (the first did not answer) does not choose it
-            guard startFolderHost == hostId else { return }
+            guard startFolderHost == hostId else { return (startFolder, startBranchName) = (nil, nil) }
+            let branch = startBranchName
             await choose(folder: path)
+            guard asked == starts, Task.isCancelled == false else { return }
             if let branch { await cutWorktree(from: branch) }
+            if workspaceUnread == false { (startFolder, startBranchName) = (nil, nil) }
         } else if startsScratch {
             startsScratch = false
             chooseScratch()
+        } else if workspaceUnread, let folder {
+            await choose(folder: folder)
+        }
+    }
+
+    /// The server could not be reached for what the draft needs of it (its agents, or what the folder is): nothing is sent until a load gets through.
+    public var stalled: Bool { workspaceUnread || (agentsUnread && agents.isEmpty) }
+
+    /// Whether the draft's host answers now; a draft that does not choose its host says yes.
+    public var hostAnswers: Bool { hosts?.options().first { $0.id == hostId }?.answers ?? true }
+
+    /// Whether the draft's host is still one of the app's: a removed one takes nothing more.
+    var hostListed: Bool { hosts?.options().contains { $0.id == hostId } ?? true }
+
+    /// The folder the draft is on, or was asked for while its server has not answered.
+    public var askedFolder: String? { folder ?? (startFolderHost == hostId ? startFolder : nil) ?? restoring?.folder }
+
+    /// The name of the workspace, the one asked for while it is not read yet; empty with none.
+    public var workspaceName: String {
+        if let askedFolder { return URL(fileURLWithPath: askedFolder).lastPathComponent }
+        return switch restoring?.workspace {
+        case .repo(let name), .newProject(let name): URL(fileURLWithPath: name).lastPathComponent
+        default: ""
         }
     }
 
@@ -65,27 +96,46 @@ extension NewSessionModel {
         await useWorktree(true)
     }
 
-    /// A cancelled preparation gives the plan back: the draft that loads next has the folder, the branch or the worktree, the agent and its
-    /// options and the text it was sent with, so nothing typed is lost.
-    public func restore(_ plan: SessionPlan) { restoring = plan }
+    /// A cancelled preparation gives the plan back: its text is in the draft at once, and the draft that loads next has the folder, the branch or the worktree, the agent and its
+    /// options it was sent with, so nothing typed is lost. With `filesAsChips` the copies its text names (`sessions/pending`) come back as files of the box and not as lines of text.
+    public func restore(_ plan: SessionPlan, filesAsChips: Bool = false) {
+        restoring = plan
+        var sent = plan.text
+        if filesAsChips {
+            let split = extractAttachments(sent, isThere: { pendingCopyId($0) != nil })
+            sent = split.text
+            files += split.paths.compactMap { path in
+                pendingCopyId(path).map { id in
+                    var file = AttachedFile(path: path, kind: attachmentKind(ofExtension: (path as NSString).pathExtension), id: id)
+                    file.copy = HostCopy(id: id, at: Date())
+                    file.onHost = true
+                    return file
+                }
+            }
+        }
+        // the plan's text goes first and what was already written stays under it, as `editQueued` does; the files stay with their text
+        // a quote the message started with is the line over the box again, not raw `> ` lines in it
+        let split = splitQuote(sent)
+        let words = split.quote == nil || quote != nil ? sent : split.rest
+        if quote == nil, let quoted = split.quote { quote = quoted }
+        text = text.isEmpty ? words : words + "\n" + text
+        if plan.agent.isEmpty == false { agent = plan.agent }
+        (restoredOptions, restoredAgent) = (plan.options, plan.agent)
+    }
 
-    private func apply(_ plan: SessionPlan) async {
+    private func apply(_ plan: SessionPlan, asked: Int) async {
         switch plan.workspace {
         case .folder(let path): await choose(folder: path)
         case .repo(let name): await choose(repo: name)
         case .newProject(let name): choose(newProject: name)
         case .scratch: keepScratch()
         }
-        // the plan's text goes first and what was already written stays under it, as `editQueued` does; the files stay with their text
-        // a quote the message started with is the line over the box again, not raw `> ` lines in it
-        let split = splitQuote(plan.text)
-        let words = split.quote == nil || quote != nil ? plan.text : split.rest
-        if quote == nil, let quoted = split.quote { quote = quoted }
-        text = text.isEmpty ? words : words + "\n" + text
+        // another project was picked while this one was read: the rest of the plan was for the old one
+        guard asked == starts else { return }
         if agents.contains(where: { $0.name == plan.agent && $0.available }) { agent = plan.agent }
-        restoredOptions = plan.options
+        (restoredOptions, restoredAgent) = (plan.options, plan.agent)
         if let wanted = plan.worktree {
-            picked = wanted.from
+            picked = wanted.from.isEmpty ? nil : wanted.from
             chosenStart = wanted.startFrom
             await useWorktree(true)
             // an empty name is the host's to generate, which the draft already did
@@ -112,10 +162,16 @@ extension NewSessionModel {
         quote = nil
         files = []
         pickedReferences = []
+        savedDraftId = nil
+        savedDraftHost = nil
+        (restoredOptions, restoredAgent) = (nil, nil)
     }
 
-    /// The workspace chip's ✕: drops the workspace and what depends on it (branch, worktree choice and name).
-    public func clearWorkspace() { reset(folder: nil) }
+    /// The workspace chip's ✕: drops the workspace and what depends on it (branch, worktree choice and name), and what was asked for and not read yet.
+    public func clearWorkspace() {
+        (startFolder, startBranchName, startsScratch, restoring) = (nil, nil, false, nil)
+        reset(folder: nil)
+    }
 
     /// Keeps the chosen provider while it can be chosen, else takes the one Settings > Sessions names when it can work, else the first one
     /// that can; none when none can.
@@ -154,9 +210,12 @@ extension NewSessionModel {
         // what Settings > Sessions names: the model and reasoning go to the provider it names, the access to any provider that lists those options,
         // all as far as the provider lists them
         let wanted = startForNewSession()
-        if restoredOptions == nil {
+        if restoredAgent == name {
+            // the choices of a plan or a saved draft go with the message even if the agent cannot be asked what it lists
+            chosenOptions = restoredOptions ?? [:]
+        } else {
             let own = wanted.agent == name ? ["model": wanted.model, "effort": wanted.effort].filter { $0.value.isEmpty == false } : [:]
-            restoredOptions = wanted.access.merging(own) { _, own in own }
+            (restoredOptions, restoredAgent) = (wanted.access.merging(own) { _, own in own }, nil)
         }
         let known = offers.offer(name, host: hostId)
         agentOptions = known?.options ?? []
@@ -176,10 +235,10 @@ extension NewSessionModel {
         loadingOptions = false
     }
 
-    /// The options of a restored plan, as far as the agent lists them.
+    /// The options of a restored plan, as far as the agent lists them. They wait while it lists none.
     private func takeRestoredOptions() {
-        guard let wanted = restoredOptions, loadingOptions == false, agent == optionsAgent else { return }
-        restoredOptions = nil
+        guard let wanted = restoredOptions, loadingOptions == false, agent == optionsAgent, agentOptions.isEmpty == false else { return }
+        (restoredOptions, restoredAgent, chosenOptions) = (nil, nil, [:])
         // the model first: the reasoning levels are the chosen model's, so its effort is checked against them
         if let model = wanted["model"] { choose(option: "model", value: model) }
         for (option, value) in wanted where option != "model" { choose(option: option, value: value) }

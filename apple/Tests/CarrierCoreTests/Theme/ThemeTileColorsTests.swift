@@ -12,3 +12,10 @@ import Testing
         }
     }
 }
+
+@Test func whatIsDrawnOnTheAccentIsWhiteUnlessTheAccentIsTooLightForIt() {
+    let white = RGBA(hex: 0xffffff), black = RGBA(hex: 0x000000)
+    // the system's blue keeps the system's white; a yellow and a white accent take black
+    #expect(inkOnAccent(RGBA(hex: 0x007aff)) == white && inkOnAccent(RGBA(hex: 0x1a1a1a)) == white)
+    #expect(inkOnAccent(RGBA(hex: 0xf7e40b)) == black && inkOnAccent(white) == black)
+}

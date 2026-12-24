@@ -14,11 +14,12 @@ struct SessionsScreen: View {
     @State private var snoozing: SessionRow?
     @Environment(\.openURL) private var openURL
     /// What the stack shows over the list: the folders and the chat of a session.
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
 
-    init(servers: PhoneServers, list: SessionsList) {
+    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>) {
         self.servers = servers
         self.list = list
+        _path = path
     }
 
     enum Folder: Hashable { case snoozed, archive }
@@ -43,7 +44,8 @@ struct SessionsScreen: View {
 
     private var searching: Bool { list.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
-    private func openServers(_ id: String? = nil) { shell.openServers(id) }
+    /// Nothing is kept and no server answers: the empty state takes the screen and no capsule repeats it.
+    private var cold: Bool { list.place == .noServerAnswers && list.rows.isEmpty && AllSessions.shared.newDrafts.isEmpty }
 
     var body: some View {
         NavigationStack(path: $path) { screen }
@@ -56,6 +58,8 @@ struct SessionsScreen: View {
         TickingTimeline(every: 60) { context in
             content(now: context.date)
         }
+        .connectionCapsule(servers, hidden: cold)
+        .offlineToast(list.missed)
         .screenTitle(Copy.phoneSessionsTitle())
         .safeAreaInset(edge: .top, spacing: 0) { subtitle }
         .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
@@ -73,10 +77,20 @@ struct SessionsScreen: View {
                 case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
                 }
             }
+            .connectionCapsule(servers)
+            .offlineToast(list.missed)
             .toolbarVisibility(.hidden, for: .tabBar)
         }
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
+        .overlay(alignment: .bottom) {
+            if list.draftUndo.deleted != nil {
+                UndoToast(message: Copy.sessionDraftDeleted(), actionTitle: Copy.sessionDraftUndo()) {
+                    list.undoDeletedDraft()
+                }
+                .padding(.bottom, Tokens.Space.s16)
+            }
+        }
         .onAppear { list.start(following: .shared) }
     }
 
@@ -138,11 +152,11 @@ struct SessionsScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// No server answers: the question to ask first (is Tailscale on?) and the two things to do, with what each last said below.
+    /// No server answers and nothing is kept: the question to ask first (is Tailscale on?) and the two things to do.
     private var noServerAnswers: some View {
         EmptyStateView(
             icon: .cloudOff, title: Copy.phoneNoServerAnswersTitle(count: list.hosts.count), line: Copy.phoneNoServerAnswersLine(),
-            action: (Copy.phoneTryAgain(), { reconnectAll() }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }), actionIcon: .refresh, actionStyle: .glass, size: .compact, tint: Color(Tokens.Status.attention)
+            action: (Copy.phoneTryAgain(), { reconnectAll() }), other: (Copy.phoneOpenTailscale(), { Tailscale.open(orElse: openURL) }), actionIcon: .refresh, actionStyle: .glass
         )
         .frame(maxWidth: .infinity)
     }
@@ -155,17 +169,59 @@ struct SessionsScreen: View {
     // MARK: - The groups
 
     @ViewBuilder private func browse(now: Date) -> some View {
-        if list.place == .noServerAnswers {
+        if cold {
             Section { noServerAnswers }.listRowBackground(Color.clear)
         }
         if list.place == .noSessions {
             Section { empty(.noSessions, searched: list.filter.count > 0) }
                 .listRowBackground(Color.clear)
         }
-        // a server that does not answer or wants a token or an update says so at the top, where no header of its own says it (the card does when none answers)
-        if list.place != .noServerAnswers {
-            ForEach(list.hosts.filter { $0.notAnswering && $0.hidden == false }) { host in
-                Section { HostProblemRow(host: host, now: now) { shell.openServers(host.id) } }
+        let newDrafts = AllSessions.shared.newDrafts
+        if newDrafts.isEmpty == false {
+            Section {
+                ForEach(newDrafts) { draft in
+                    // the list is the stack's root: with a screen already over it, this is the second tap of a double one
+                    Button { if path.isEmpty { shell.startSession(.draft(draft)) } } label: {
+                        HStack(alignment: .center, spacing: Tokens.Space.s12) {
+                            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                                HStack(spacing: Tokens.Space.s8) {
+                                    Text(draft.title()).scaledFont(15, weight: .medium).lineLimit(1)
+                                    Spacer(minLength: Tokens.Space.s4)
+                                    Badge(Copy.sessionDraftBadge(), tone: .warning, icon: .pencil, style: .soft, size: .small).fixedSize()
+                                }
+                                HStack(spacing: Tokens.Space.s6) {
+                                    if let agent = draft.agent { ProviderMark(name: agent, size: 12) }
+                                    let workspace = draft.workspaceLabel()
+                                    if workspace.isEmpty == false { Text(workspace).lineLimit(1) }
+                                    if let branch = draft.branch, draft.scratch == false {
+                                        if workspace.isEmpty == false { Text("·") }
+                                        Glyph(.gitBranch, size: 11)
+                                        Text(branch).lineLimit(1).truncationMode(.middle)
+                                    }
+                                }
+                                .scaledFont(12).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, Tokens.Space.s2)
+                        .opacity(draft.stale ? 0.5 : 1)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel([Copy.sessionDraftBadge(), draft.title(), draft.workspaceLabel()].filter { $0.isEmpty == false }.joined(separator: ", "))
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) { discard(draft) } label: {
+                            Label(Copy.chatDraftDelete(), systemImage: "trash")
+                        }
+                    }
+                    .contextMenu {
+                        Button(role: .destructive) { discard(draft) } label: {
+                            Label(Copy.chatDraftDelete(), systemImage: "trash")
+                        }
+                    }
+                }
+            } header: {
+                header(Copy.chatDraftsTitle(), count: newDrafts.count)
             }
         }
         ForEach(list.groups) { group in
@@ -186,6 +242,10 @@ struct SessionsScreen: View {
                 .scaledFont(14)
             }
         }
+    }
+
+    private func discard(_ draft: NewSessionDraftRow) {
+        if list.discardNewDraft(draft) { shell.forgetDraft(draft) }
     }
 
     private func header(_ title: String, count: Int) -> some View {
@@ -217,6 +277,11 @@ struct SessionsScreen: View {
                     .tint(.gray)
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    if row.draft?.isEmpty == false {
+                        Button(role: .destructive) { list.discardSessionDraft(row) } label: {
+                            Label(Copy.sessionDraftDiscard(), systemImage: "trash")
+                        }
+                    }
                     Button { list.archive(row) } label: { Label(Copy.sessionArchive(), systemImage: "archivebox") }.tint(.accentColor)
                     Button { snoozing = row } label: { Label(Copy.sessionSnooze(), systemImage: "clock") }.tint(.purple)
                 }
@@ -245,7 +310,7 @@ struct SessionsScreen: View {
         let shown = searched && state == .noSessions ? EmptyState.noSessionsMatch : state
         return EmptyStateView(
             icon: shown.icon, title: shown.title(), line: shown == .noSessions ? Copy.phoneNoSessionsLine() : shown.line(),
-            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { shell.newSession() }) : nil, actionStyle: .glass
+            action: shown == .noSessions ? (Copy.phoneNewSessionTitle(), { shell.newSession(nil) }) : nil, actionStyle: .glass
         ).frame(maxWidth: .infinity)
     }
 }

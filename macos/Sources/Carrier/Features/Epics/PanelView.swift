@@ -153,13 +153,15 @@ struct PanelView: View {
                 shell.selection = .newSession
             }, scratch: model.scratchStart, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
                 .environment(model.flights)
+                .environment(model)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
-                .onChange(of: shell.selection) { old, _ in
+                .onChange(of: shell.selection) { old, new in
                     if case .session(let key) = old { model.leave(key) } else { model.refreshUnread() }
+                    if old == .newSession, new != .newSession { model.newSession.saveAndBlank() }
                 }
-                // the + or the menu while the draft is open: it starts over, but what was written stays
-                .onChange(of: shell.newSessionRestarted) { model.newSession.reopen() }
+                // the + or the menu while the draft is open: save current draft first, then start a fresh blank one
+                .onChange(of: shell.newSessionRestarted) { model.newSession.saveAndBlank() }
                 .onChange(of: terminalStore.displayedTerminals().map(\.id)) { old, new in
                     // the selection leaves a closed terminal first, so the history can forget it
                     reconcileSelectedTerminal(listedAs: old)
@@ -371,6 +373,12 @@ struct PanelView: View {
                 } else {
                     CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette)
                 }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if model.draftUndo.deleted != nil {
+                UndoToast(message: Copy.sessionDraftDeleted(), actionTitle: Copy.sessionDraftUndo()) { model.undoDeletedDraft() }
+                    .padding(.bottom, Tokens.Space.s18)
             }
         }
         .onChange(of: shell.quickOpenRequest) {

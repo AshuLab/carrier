@@ -30,7 +30,6 @@ import Foundation
     }
 
     /// Dropped files become chips, the ones already there kept once, and each file starts going to the host. A folder is no upload: it stays the path it is, which only This Mac's host can read.
-    /// `cleanup` runs once every file of the drop has ended, for a file made only to be dropped (a picture that came as data).
     @discardableResult public func attach(_ urls: [URL], cleanup: (@Sendable () -> Void)? = nil) -> Bool {
         guard let box else { return false }
         let fresh = urls.filter(\.isFileURL).filter { url in box.files.contains { $0.local == url.standardizedFileURL.path } == false }
@@ -40,7 +39,13 @@ import Foundation
             box.files.append(AttachedFile(path: url.standardizedFileURL.path, kind: .other))
             if let task = begin(id: url.standardizedFileURL.path, from: url) { running.append(task) }
         }
-        if let cleanup { Task { for task in running { await task.value }; cleanup() } }
+        if let cleanup {
+            let ids = Set(fresh.map(\.standardizedFileURL.path))
+            Task {
+                for task in running { await task.value }
+                if box.files.contains(where: { ids.contains($0.id) && $0.problem != nil }) == false { cleanup() }
+            }
+        }
         return true
     }
 
@@ -61,9 +66,10 @@ import Foundation
     public func moved(from old: (any SessionsHost)?) {
         guard let box else { return }
         for file in box.files {
+            // a copy with no original here (a saved draft's) is the only one there is: it is not taken away
+            guard let source = file.source else { continue }
             tasks.removeValue(forKey: file.id)?.cancel()
             if let copy = file.copy { discard(copy, on: old) }
-            guard let source = file.source else { continue }
             begin(id: file.id, from: URL(fileURLWithPath: source))
         }
     }

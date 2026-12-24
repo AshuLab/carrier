@@ -27,9 +27,13 @@ public struct FileTreeRow: Identifiable, Equatable, Sendable {
     public let holdsChanges: Bool
     /// The folder of a row of a flat list, drawn after its name.
     public let detail: String?
+    /// What VoiceOver says in place of `detail`, when the word drawn is too short to be said.
+    public let spokenDetail: String?
 
-    public init(path: String, depth: Int, kind: Kind, ignored: Bool = false, mark: SessionChange.Status? = nil, holdsChanges: Bool = false, detail: String? = nil) {
-        (self.path, self.depth, self.kind, self.ignored, self.mark, self.holdsChanges, self.detail) = (path, depth, kind, ignored, mark, holdsChanges, detail)
+    public init(
+        path: String, depth: Int, kind: Kind, ignored: Bool = false, mark: SessionChange.Status? = nil, holdsChanges: Bool = false, detail: String? = nil, spokenDetail: String? = nil
+    ) {
+        (self.path, self.depth, self.kind, self.ignored, self.mark, self.holdsChanges, self.detail, self.spokenDetail) = (path, depth, kind, ignored, mark, holdsChanges, detail, spokenDetail)
     }
 
     public var name: String { (path as NSString).lastPathComponent }

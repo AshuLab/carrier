@@ -72,6 +72,16 @@ public struct Refusal: Equatable, Sendable {
 
     /// Whether this is the refusal `code` stands for; a refusal with no code is none.
     public func has(_ code: String) -> Bool { self.code == code }
+
+    /// Whether it says the server cannot be talked to, and not that it refused what was asked.
+    public var isConnection: Bool {
+        Self.connections.contains(self)
+    }
+
+    static var connections: [Refusal] { [.hostNotRunning, .hostNotAnswering, .hostTookTooLong, .serverUnauthorized, .serverBlocked, .serverServiceDown, .carrierOlder, .appOlder] }
+
+    /// For what only kept the words of a refusal.
+    static func saysConnection(_ words: String) -> Bool { connections.contains { $0.shown() == words } }
 }
 
 /// The text codes of the refusals the app makes itself, each with the words it always had. A refusal the app copies from Node (`WorkspaceSources`)
@@ -83,12 +93,16 @@ extension Refusal {
     }
 
     static let folderGone = Refusal(code: "app.session.folderGone", text: "Its folder was deleted, so it cannot go on")
+    static let commandQueues = Refusal(code: "app.session.commandQueues", text: "A command cannot wait with another message; send or remove the queued one first")
     /// An action on a session whose host is no longer in the registry (docs/adr/server/0077): it is not sent anywhere else.
     static let sessionHostGone = Refusal(code: "app.session.hostGone", text: "This session's host was removed, so nothing can be done to it")
     static let hostNotRunning = Refusal(code: "app.sessionsService.notRunning", text: CarrierCore.hostNotRunning)
     static let hostNotAnswering = Refusal(code: "app.sessionsService.notAnswering", text: "The sessions service is not answering")
     static let hostTookTooLong = Refusal(code: "app.sessionsService.tookTooLong", text: "The sessions service took too long to answer")
     static let hostNotUnderstood = Refusal(code: "app.sessionsService.notUnderstood", text: "The sessions service sent something that was not understood")
+    static func filesHeld(_ host: String) -> Refusal {
+        Refusal(code: "app.draft.filesHeld", params: ["host": .string(host)], text: "The attached files are only on \(host). Remove them to start somewhere else")
+    }
     static let folderUnusable = Refusal(code: "app.folder.unusable", text: "That folder cannot be used")
     static let sessionIdInvalid = Refusal(code: "app.request.sessionIdInvalid", text: "not a valid session id")
     static let rangeInvalid = Refusal(code: "app.request.rangeInvalid", text: "not a valid range")

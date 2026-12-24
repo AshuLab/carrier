@@ -4,7 +4,7 @@ import Foundation
 public let phoneSettingsRows: [SettingsPage: Set<String>] = [
     .appearance: ["theme", "color-scheme", "accent-color", "icon-set", "icon-weight", "font", "size", "line-height", "ligatures", "wrap-long-lines", "line-numbers"],
     .chat: ["line-spacing", "message-spacing", "show-reasoning", "while-the-agent-works"],
-    .general: ["time-format", "clock", "ask-before-deleting-a-session"],
+    .general: ["time-format", "clock", "ask-before-deleting-a-session", "offline-cache", "cache-limit"],
     .sidebar: ["project-icon", "branch", "pull-request", "lines-changed", "providers", "age"],
     .about: [],
 ]

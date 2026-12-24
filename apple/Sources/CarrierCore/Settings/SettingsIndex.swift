@@ -109,6 +109,8 @@ struct IndexBuilder {
                 ("list-epics-in-the-menu", "generalListEpics", "generalListEpicsDetail"),
             ]) + page(.general, "display", "generalDisplay", [
                 ("time-format", "generalTimeFormat", "generalTimeFormatDetail"), ("clock", "generalClock", "generalClockDetail"),
+            ]) + page(.general, "storage", "storageTitle", [
+                ("offline-cache", "storageCache", "storageCacheDetail"), ("cache-limit", "storageLimit", "storageLimitDetail"),
             ])
         case .providers:
             return page(.providers, "accounts-that-need-attention", "providersGroupAttention", [("accounts-that-need-attention", "providersGroupAttention", "settingsIndexProvidersAccountsThatNeedAttentionDetail")])
@@ -241,6 +243,7 @@ struct IndexBuilder {
         case .sessions:
             return page(.sessions, "new-sessions", "sessionsSettingsNewSessions", [("starts-with", "sessionsSettingsStartsWith", "sessionsSettingsStartsWithDetail"), ("work-in", "sessionsSettingsWorkIn", "sessionsSettingsWorkInDetail"),
                 ("start-from", "sessionsSettingsStartFrom", "settingsIndexSessionsStartFromDetail")])
+                + page(.sessions, "your-instructions", "sessionsSettingsInstructions", [("add-your-own-instructions", "sessionsSettingsInstructionsAdd", "sessionsSettingsInstructionsDetail")])
                 + page(.sessions, "idle-sessions", "sessionsSettingsIdleSessions", [
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [

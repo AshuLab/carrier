@@ -10,14 +10,15 @@ How `codex app-server` 0.175.0 reports a subagent and a command that outlives it
 
 - A subagent is a thread of its own. Its notifications come down the same pipe as the main thread's, with its own `threadId` and `turnId`; no `thread/started` is sent for it in 0.175.0.
 - A spawn is **not** a `collabAgentToolCall` in 0.175.0. It is a `subAgentActivity` item, `{ id: <the call>, kind: started, agentThreadId, agentPath: "/root/<task_name>", model, reasoningEffort }`, sent as `item/started` and again as `item/completed`. The same item with `kind: completed` and id `subagent-completed-<turn id>` comes when the child's turn ends. What the child was asked is not in the item: the adapter titles it with the last part of `agentPath`.
+- A message between agents (`send_message`, `followup_task`) is a `subAgentActivity` with `kind: interacted` on the sender's thread that names the receiver (read in the 0.179.0 source, not run): `agentPath: "/root"` when a subagent reports back to the conversation. Only `followup_task` starts a turn. The adapter ignores one that names the conversation's thread, and one that names a thread it has not met is a task only once that thread takes a turn.
 - `collabAgentToolCall` is still in the schema (`spawnAgent`, `sendInput`, `resumeAgent`, `wait`, `closeAgent`, `sendMessage`, `followupTask`, `interruptAgent`, `listAgents`, with `receiverThreadIds` and `agentsStates` of `pendingInit | running | interrupted | completed | errored | shutdown | notFound`). In the run only `wait` came that way. The adapter reads it too, for servers that spawn through it.
 - The child's own turn runs after the parent's has ended when the parent did not wait: its items keep coming, and `turn/completed` of the child's thread is its end. Codex did not open a turn of the parent when the child ended.
 - `turn/interrupt` of the child's thread and turn ends it (`turn/completed` with `interrupted`).
 
 ## Background terminals
 
-- A command that Codex starts with a process id is a `commandExecution` item with `processId` and `source: unifiedExecStartup`. A command that outlives the turn stays `inProgress` with no `item/completed` until the process ends.
-- No notification says that the set of terminals changed. `thread/backgroundTerminals/list { threadId, cursor?, limit? }` answers `{ data: [{ itemId, processId, command, cwd, osPid?, cpuPercent?, rssKb? }], nextCursor }`. The adapter asks it once a turn has ended with a command still open, and when a subagent's turn ends.
+- A command is a `commandExecution` item. When it waits for an approval, its `item/started` has `processId: null` ([interrupt-background-work](interrupt-background-work.md#when-codex-gives-the-processid)). A command that outlives the turn stays `inProgress` with no `item/completed` until the process ends.
+- No notification says that the set of terminals changed. `thread/backgroundTerminals/list { threadId, cursor?, limit? }` answers `{ data: [{ itemId, processId, command, cwd, osPid?, cpuPercent?, rssKb? }], nextCursor }`. The adapter asks it once a turn has ended with a command still open, and when a subagent's turn ends, and matches its answer by `itemId`.
 - `thread/backgroundTerminals/terminate { threadId, processId }` answers `{ terminated }`. After a `terminate` Codex's `item/completed` of the command comes as failed; the adapter has already written the record as stopped.
 - `thread/closed { threadId }`: unloading a thread kills its terminals with no `item/completed`.
 

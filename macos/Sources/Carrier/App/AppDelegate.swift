@@ -50,6 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        // the sessions lists of the last run show until each host answers (ADR 0094)
+        if let root = SessionCache.appRoot { HostConnections.shared.keepLists(in: root) }
         // after the servers the person added are known: every host is read from now on, each through its own connection (docs/adr/server/0075); a self-test reads none
         if Self.selfTestPath() == nil { HostConnections.shared.start() }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -230,6 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             workspace.addObserver(forName: start, object: nil, queue: .main) { _ in MainActor.assumeIsolated { WindowController.shared.sleeping(reason, true) } }
             workspace.addObserver(forName: end, object: nil, queue: .main) { _ in MainActor.assumeIsolated { WindowController.shared.sleeping(reason, false) } }
         }
+        // a sleep can leave a remote host's socket dead with nothing to say so
+        workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { HostConnections.shared.recover() } }
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { WindowController.shared.refreshPace() }
         }

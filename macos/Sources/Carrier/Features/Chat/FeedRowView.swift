@@ -30,7 +30,7 @@ struct FeedRowView: View, Equatable {
     /// What the row names beside its words: the tags of a message, who sent it, the session a notice is about.
     let mention: RowMention?
     @Environment(\.feedActions) private var actions
-    /// What the row keeps for itself (hover, the copy tick) is the conversation's model's, so it is there when the lazy stack makes the row again; a row with no model (the Settings preview) keeps it here.
+    /// What the row keeps for itself (hover, the copy tick) is the conversation's model's, so it is there when the list makes the row again; a row with no model (the Settings preview) keeps it here.
     @State private var kept = FeedRowState()
     private var state: FeedRowState { actions.model?.state(ofRow: row.id) ?? kept }
 
@@ -63,7 +63,7 @@ struct FeedRowView: View, Equatable {
             let quoteInBubble = parts.first.map { if case .typed = $0 { true } else { false } } ?? false
             VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
                 if let quote = split.quote, quoteInBubble == false {
-                    QuoteInset(text: quote, jump: { actions.jump(to: quote, from: row.id) }).padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8).frame(maxWidth: 440, alignment: .leading)
+                    Quote(sent: quote, jump: { actions.jump(to: quote, from: row.id) }).padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8).frame(maxWidth: 440, alignment: .leading)
                         .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }
                 if let from = mention?.from {
@@ -78,13 +78,13 @@ struct FeedRowView: View, Equatable {
                     switch part {
                     case .typed(let words):
                         VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                            if index == 0, let quote = split.quote { QuoteInset(text: quote, jump: { actions.jump(to: quote, from: row.id) }) }
+                            if index == 0, let quote = split.quote { Quote(sent: quote, jump: { actions.jump(to: quote, from: row.id) }) }
                             SentMessageText(text: words, commands: commands, host: host, references: mention?.references ?? [], openSession: { actions.open($0) })
                         }
                             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
                             .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                     case .pasted(let pasted):
-                        PastedTextCard(text: pasted).frame(maxWidth: 440)
+                        PastedTextCard(text: pasted)
                     case .code(let language, let code):
                         CodeBlockView(language: language, code: code).frame(maxWidth: 560)
                     }

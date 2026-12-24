@@ -17,6 +17,21 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case settingsGroup = "SettingsGroup"
     case foldCard = "FoldCard"
     case messageFooter = "MessageFooter"
+    case suggestionList = "SuggestionList"
+    case approvalCard = "ApprovalCardView"
+    case queuedMessageBar = "QueuedMessageBar"
+    case attachmentRow = "AttachmentRow"
+    case attachmentChip = "AttachmentChip"
+    case pastedTextCard = "PastedTextCard"
+    case dockNotice = "DockNotice"
+    case statusCapsule = "StatusCapsule"
+    case composerSurface = "ComposerSurface"
+    case phoneMessageBox = "PhoneMessageBox"
+    case composerChip = "ComposerChip"
+    case quote = "Quote"
+    case replyPill = "ReplyPillView"
+    case historyRail = "HistoryRail"
+    case sendButton = "SendButton"
 
     var id: Self { self }
     var name: String { rawValue }
@@ -40,6 +55,21 @@ struct ComponentVariants: View {
             case .settingsGroup: ComponentSettingsGroupVariants()
             case .foldCard: ComponentFoldCardVariants()
             case .messageFooter: ComponentMessageFooterVariants()
+            case .suggestionList: ComponentSuggestionListVariants()
+            case .approvalCard: ComponentApprovalCardVariants()
+            case .queuedMessageBar: ComponentQueuedMessageBarVariants()
+            case .attachmentRow: ComponentAttachmentRowVariants()
+            case .attachmentChip: ComponentAttachmentChipVariants()
+            case .pastedTextCard: ComponentPastedTextCardVariants()
+            case .dockNotice: ComponentDockNoticeVariants()
+            case .statusCapsule: ComponentStatusCapsuleVariants()
+            case .composerSurface: ComponentComposerSurfaceVariants()
+            case .phoneMessageBox: ComponentPhoneMessageBoxVariants()
+            case .composerChip: ComponentComposerChipVariants()
+            case .quote: ComponentQuoteVariants()
+            case .replyPill: ComponentReplyPillVariants()
+            case .historyRail: ComponentHistoryRailVariants()
+            case .sendButton: ComponentSendButtonVariants()
             }
         }
     }

@@ -38,7 +38,7 @@ export type ChatUsage = Record<string, number>;
 export type BackgroundTask = { id: string; kind: string; description: string; agentWork: boolean; parentTaskId?: string };
 
 export type ChatEvent =
-  | { kind: 'user'; text: string; /** The name of the command invoked, when the message invoked one. */ command?: string; /** What the text names, for the app to draw (`references.ts`). */ references?: Reference[]; /** Set for a message another session sent: who, with the title it had. */ from?: { sessionId: string; title: string }; /** The `requestId` of the `session_send` that sent it. */ requestId?: string }
+  | { kind: 'user'; text: string; /** The name of the command invoked, when the message invoked one. */ command?: string; /** What the text names, for the app to draw (`references.ts`). */ references?: Reference[]; /** Set for a message another session sent: who, with the title it had. */ from?: { sessionId: string; title: string }; /** The `requestId` of the `session_send` that sent it. */ requestId?: string; /** Set when it steered a turn that was open, which goes on: it does not begin one. */ steered?: true }
   // `parentCallId` is the call that launched the subagent the event was made in; absent for the main agent's own
   | { kind: 'assistant'; text: string; parentCallId?: string } // a finished message
   | { kind: 'reasoning'; text: string; parentCallId?: string } // one finished thinking block, before the answer of its turn; never streamed
@@ -111,6 +111,8 @@ export interface ChatConversation {
   readonly process?: { pid: number; pgid: number; command: string };
   /** `text` is the message, or what follows the command's name when one is invoked (the provider's own way of invoking it is the adapter's). */
   send(text: string, command?: ChatCommand): void;
+  /** Steers the active turn with a follow-up message from the person without cancelling in-flight work. Absent when the provider cannot steer; rejects with `session.notSteerable` when the active turn cannot be steered. */
+  steer?(text: string): Promise<void>;
   answer(approvalId: string, choiceId: string, answers?: Record<string, string>): void;
   interrupt(): Promise<void>;
   /** Ends one running subagent by the task id its `task` event carried; the end itself arrives as that task's `stopped` event. Absent when the provider has no subagents to stop. */

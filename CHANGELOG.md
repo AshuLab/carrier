@@ -6,6 +6,94 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-23
+
+A message sent while the agent works can steer the turn that is running, and the apps on the Mac and the iPhone open at once with what they last read, even with no connection.
+On the iPhone, New session is one list of projects that leads straight to the chat, and a connection problem is told in one place.
+Antigravity sessions no longer hang or ask permission for their own bookkeeping.
+0.40.0 was only published to npm, so this is also the version that brings its changes to the apps and to Homebrew.
+
+### Added
+
+- Steer: a message sent while the agent works goes into the running turn without stopping what it is doing, with Claude Code, Codex and Antigravity, on the Mac and the iPhone.
+- The Mac and iPhone apps show each server's sessions as it last read them as soon as they open, dimmed until the server answers, and keep showing them when it does not, so the chats it has kept can be read offline.
+- Settings › General has Storage, on the Mac and the iPhone: how much the offline cache takes, Clear cache, and its limit (1 GB on the Mac and 200 MB on the iPhone unless you choose another). Over it, the chats used longest ago go first.
+
+### Changed
+
+- The empty states of the iPhone app are larger, with a full-width button.
+- The iPhone app tells a connection problem in one capsule at the top of the screen instead of rows, cards and alerts: it waits a few seconds, says "Reconnecting…" and then "Offline", turns orange when you have to act, and a tap shows what to do.
+  While a host does not answer, sending, answering permissions and stopping are off and what you wrote stays in the box.
+- Settings › Chat › "While the agent works" starts on Steer instead of Queue; a choice you already made is kept.
+- Send now on a queued message steers the running turn instead of stopping it.
+- New session on the iPhone: the sheet is one list of projects by last use, a project that is on several servers on one row with a chip per server, with a server selector and, beside the search, a `+` for Scratch, Open folder and New project.
+  Picking one leaves you on the new session's empty chat, where one card says the machine, which you can change, the worktree and the branch it starts from, and the branches are a sheet over it with the search at the bottom.
+  A server that wants a token says so in the list, not that it is not answering.
+  The first message turns that same screen into the session's chat, a tap on its title changes the project, and the box takes attachments.
+
+### Fixed
+
+- When git takes more than 5 seconds to say where a project comes from, the log says so, and not only that the repository is not a project.
+- Antigravity sessions no longer ask permission for agy's own bookkeeping: looking at or ending its background tasks, timers, and the messages between its subagents, which used to expire after a minute and lose the subagent's report.
+- Antigravity sessions no longer hang: a permission agy gave up on closes its card, an answer agy begins on its own (a background command ended) ends, and a turn with no sign of life for 15 minutes is stopped and says so.
+- A session closed while it waited for a permission no longer stays waiting for ever, on any agent, and those already stuck are freed when the sessions service starts.
+- Antigravity says when a turn failed because the quota ran out or the connection dropped, shows the lines an edit changed, uses Carrier's tools by their name, and reopens a session whose model no longer exists.
+- Unsent New session drafts keep their model, effort and access when resumed, and their project when left before the folder was read. On the iPhone they are also saved when the app goes to the background, and again until the server has them. A slow server no longer reports a failure for a session it did create.
+- The iPhone app deletes the kept transcripts of deleted sessions and removed servers, as the Mac does. The first launch of this version drops the ones kept before, which are read again when opened.
+
+## [0.40.0] - 2026-12-23
+
+The conversation on the Mac has a new list, and permissions, plans and questions are one card that floats over it, on the Mac and on the iPhone.
+Drafts sync between Mac and iPhone, every session can be told your own instructions, and the sheet that chooses where to work is redesigned.
+
+### Added
+
+- Session drafts and New session drafts are now stored on each host's sessions service and synced across Mac and iPhone.
+  Unfocused sessions with unsent text or attachments show a Draft badge and one-line preview in the sidebar, and unsent New session drafts appear in a top Drafts group where they can be resumed or discarded with Undo.
+- Settings › Sessions has Your instructions: your own text, up to 2,000 characters, that every session of this Mac is told after what Carrier tells it, whatever the project. It applies the next time a session's agent starts.
+- An agent can create a session without being woken with its answer (`wake: false` in `session_create`), for a subject you move there.
+
+### Changed
+
+- The conversation on the Mac has a new list: a session opens at its end or where you left it at once, the text you are reading stays still while older messages load or an answer is written, and the screen is never blank while you scroll.
+  A message shows the moment you send it, older messages are read before you reach the top, and a button takes you back to the end and says how many answers came meanwhile.
+- The last 8 sessions you opened reopen as you left them, with what you had unfolded.
+- Agents are told that you may be reading from another Mac or an iPhone, not at the machine they run on.
+- The Sessions row of the sidebar has one button for sort and filter instead of two, and the Sessions page's Filter opens the same menu: the sort, then what to show by status, agent and server, each with its icon and how many sessions it has.
+  What is filtered shows as quiet chips with a × that clears them all, and the sidebar's button turns to the accent color with a dot.
+- The message box and what sits over it no longer move the conversation, on the Mac and on the iPhone.
+  - A permission, a plan and the agent's questions are one card, with no on the left and yes on the right.
+    It floats over the conversation, minimizes to one line, keeps what you had half answered when you leave the session, and takes no answer in its first 0.6 seconds.
+    On the Mac its choices are ⌃1 to ⌃9 instead of ⌥1 to ⌥9.
+  - A queued message is a bar over the box, one line on the Mac and up to two on the iPhone, and Up on an empty box edits it.
+  - A sleeping session, a deleted folder, a refused option, a refused send, a failed dictation and a refused folder are said over the box; the last two close with a ×.
+  - One button stops, queues, interrupts or sends, and while an approval waits your message is queued.
+- On the Mac, the `/` and `@` lists float over the message box, with a tab for each kind (⇥ and ⇧⇥), the letters you typed highlighted and the names you took last first.
+  ⇥ no longer takes a row: Return or a click does.
+- On the Mac, Esc goes back one step at a time and leaves background work running; a turn with no answer yet gives you its message back.
+- On the Mac, the message box has a + button to attach, its attachments in one row that scrolls sideways and its controls in one size, and Queue or Interrupt grows out of the send button as a drop of glass.
+- On the iPhone, the attachments and pasted text of a sent message look as they do on the Mac.
+- The sheet that chooses where to work (and Settings' Add project) is redesigned: it starts at a large search field with the host beside it, nothing moves while it loads, Scratch, Open a folder… and New project… sit under the search, its screens slide in and back out, Cancel and the main button are larger and follow your theme, the current folder is marked, the repositories show the four last pushed with "Show all", a project's row no longer says what it takes on disk (its page and the Projects list do), and what cannot be read (a host, GitHub) says so in its place with a button to try again.
+- Open folder is a tree that opens in place, with a filter, shortcuts to Home and to where your projects are, and a button that names the folder it takes.
+
+### Fixed
+
+- Your own devices are no longer refused at times as if they needed a token when they connect over Tailscale: the server asks Tailscale again when its command hangs, and tells the app to try later instead of answering that the token is wrong.
+  The server's Mac needs this version for it.
+- A remote host comes back within moments after the Mac wakes, the network changes or the iPhone app is opened again, and one slow answer no longer drops a connection that works or shows the host as not answering.
+- The sheets New session opens (where to work, the branch) no longer draw their rows and titles dimmed.
+- A Codex session no longer stays under Working after its subagent reports back to it, or after a message to a subagent that had already finished.
+- Usage counts the Antigravity conversations it was leaving out, and the sessions service's log no longer fills with `an Antigravity database could not be read`.
+- Interrupting with a new message, and Send now, no longer stop the subagents and background processes of an agent that can keep them: only Stop does.
+- A file that failed to upload on the Mac can be sent again from its chip.
+- Queuing a second message no longer replaces the first: it goes under it, and a `/command`, which has to go alone, stays in the box and says why. A queued message whose project folder is deleted comes back to the box.
+- On the Mac, with ⌘↩ as the send key, a message you typed no longer answers the question card, a box with only files no longer shows Stop during a turn, and ⌘. stops an agent that only has subagents at work.
+- VoiceOver reads the command or the question of a minimized approval card.
+- On the iPhone, a sent file with a long name no longer goes off the screen at the largest text sizes.
+- A Codex command you approved that keeps running after its turn shows in the background and can be stopped.
+- On the iPhone, a tap on the status bar reaches the top of the conversation while older messages load.
+- The terminal's contrast and the token counts keep the decimal mark of your language, whatever was drawn before.
+
 ## [0.39.0] - 2026-12-22
 
 Carrier for iPhone grows into a full app: first run, Remote Hosts with their pages and usage, a chat with the Mac's cards, steps and message line, Settings, themes, and a New session flow.

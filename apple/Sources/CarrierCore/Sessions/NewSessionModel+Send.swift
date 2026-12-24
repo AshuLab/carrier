@@ -30,8 +30,28 @@ extension NewSessionModel {
     /// `open` was refused or was not made (the draft keeps the text and says why). The host prepares the session in the background and its
     /// conversation shows the steps; the message is kept in `takeFirstMessage` for it.
     public func send() async -> String? {
-        guard canSend, let place = planWorkspace, let agent else { return nil }
-        let message = replyMessage(quote: quote, text: text.trimmingCharacters(in: .whitespacesAndNewlines), among: agentCommands)
+        guard canSend else { return nil }
+        return await open(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Whether the iPhone's box may send: something is to go (text or a file), every file is up, the server has been read, and the rest is ready.
+    public var canSendBox: Bool { canSendWithText && stalled == false && phoneBoxCanSend(text: text, files: files) }
+
+    /// `send` for a box that keeps its files beside the text (the iPhone's): they go as paths under what is typed, as a session's do (`ConversationModel.submitDraft`). A copy the host may have swept
+    /// is uploaded again first and this send does nothing: the box is off until it is up. A refusal leaves the text and the files as they were.
+    public func sendWithFiles() async -> String? {
+        guard canSendBox, files.isEmpty || uploads.refreshStale() == false else { return nil }
+        let written = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return await open(files.isEmpty ? written : messageWithAttachments(written, files: files).trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// The words over the box go: a connection failure is said by the toast and the capsule.
+    public func clearRefusal() { refusal = nil }
+
+    private func open(_ written: String) async -> String? {
+        guard let place = planWorkspace, let agent else { return nil }
+        let message = replyMessage(quote: quote, text: written, among: agentCommands)
+        let typed = text
         sending = true
         refusal = nil
         defer { sending = false }
@@ -50,12 +70,19 @@ extension NewSessionModel {
         }
         firstMessages[id] = message
         hosts?.remember(hostId)
+        await deleteSavedDraft()
+        // what was typed while the message went is not part of it
+        let more = text == typed ? "" : text.hasPrefix(typed) ? String(text.dropFirst(typed.count)).trimmingCharacters(in: .whitespacesAndNewlines) : text
+        if more.isEmpty == false { typedSince[id] = more }
         blank()
         return id
     }
 
     /// The first message of a session this draft opened, handed over once to the conversation that shows it.
     public func takeFirstMessage(of id: String) -> String? { firstMessages.removeValue(forKey: id) }
+
+    /// What was typed while the first message of the session `id` was on its way, handed over once to its box.
+    public func takeTypedSince(of id: String) -> String? { typedSince.removeValue(forKey: id) }
 
     func report(_ error: Error, _ doing: String) -> Refusal {
         let refusal = ConversationModel.refusal(error)

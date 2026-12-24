@@ -43,9 +43,10 @@ public struct SessionsClient: SessionsHost {
 
     /// From the kept connection: it launches no agent and runs no probe, so it is cheap to ask whenever a host connects.
     public func offers() async throws -> HostOffers {
-        let reply: OffersReply = try await link.read("offers")
-        return reply.offers
+        try await link.readOffers()
     }
+
+    public var heldOffers: HostOffers? { link.offers }
 
     public func offerNotices() async -> AsyncStream<String>? { await link.offerNotices() }
 
@@ -58,10 +59,11 @@ public struct SessionsClient: SessionsHost {
 
     var link: SessionsLink { links(address()) }
 
+    /// The host may ask the agent what it lists and moves the attached files before it answers, and asking again after a timeout would make a second session: the wait is long. Reaching it is not.
     public func open(plan: SessionPlan) async throws -> String {
         let fields = ",\"plan\":" + plan.wire
         let target = address()
-        let reply: OpenedReply = try await sessionsRequest(target, "open", fields: fields)
+        let reply: OpenedReply = try await sessionsRequest(target, "open", fields: fields, timeout: 60, connect: 10)
         return reply.session.id
     }
 
@@ -297,17 +299,16 @@ public struct SessionsClient: SessionsHost {
     public func send(_ id: String, _ text: String, command: String?) async throws { try await send(id, text, command: command, references: []) }
 
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws {
+        try await send(id, text, command: command, references: references, steer: false)
+    }
+
+    public func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool) async throws {
         let fields = ",\"sessionId\":\"\(try wireId(id))\",\"text\":" + jsonString(text) + (command.map { ",\"command\":" + jsonString($0) } ?? "")
             + (references.isEmpty ? "" : ",\"references\":" + referencesJSON(references))
+            + (steer ? ",\"steer\":true" : "")
         let target = address()
         // the first message of a session waits while the host keeps the state of its folder, which reads every file of a repository
         let _: AnyReply = try await sessionsRequest(target, "send", fields: fields, timeout: 60)
-    }
-
-    public func interrupt(_ id: String) async throws {
-        let fields = ",\"sessionId\":\"\(try wireId(id))\""
-        let target = address()
-        let _: AnyReply = try await sessionsRequest(target, "interrupt", fields: fields)
     }
 
     public func stopTask(_ id: String, task: String) async throws {

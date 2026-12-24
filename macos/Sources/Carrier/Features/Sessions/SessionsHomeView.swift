@@ -7,6 +7,7 @@ import SwiftUI
 /// is `sessionsPage`; the search and the filter are not remembered between visits, the sort is (it is the sidebar's).
 struct SessionsHomeView: View {
     let sessions: Sessions
+    @Environment(\.pieceTheme) private var theme
     @Binding var sort: SessionSort
     /// Shared with the sidebar's Filter (`PanelModel.filter`): the same state while the app runs.
     @Binding var filter: SessionFilter
@@ -16,7 +17,6 @@ struct SessionsHomeView: View {
     let select: (SessionKey) -> Void
     /// The search field's text while it is open, nil while it is closed.
     @State private var query: String?
-    @State private var filterOpen = false
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     /// The row the arrow keys are on, by id; Return opens it.
@@ -114,12 +114,9 @@ struct SessionsHomeView: View {
     }
 
     private var filterItem: some View {
-        ToolbarPillButton(title: Copy.sessionsFilter(), icon: .filter, badge: filter.count) { filterOpen.toggle() }
-            .popover(isPresented: $filterOpen, arrowEdge: .bottom) {
-                SessionFilterPopover(
-                    sort: $sort, sorts: offeredSessionSorts(hostCount: sessions.hosts.count), filter: $filter, agents: Set(sessions.rows.map(\.agent)).sorted(), hosts: sessions.hosts
-                )
-            }
+        NativeMenuAnchor(sections: { sessionViewMenu(sort: $sort, filter: $filter, rows: sessions.rows, hosts: sessions.hosts, theme: theme) }) { open in
+            ToolbarPillButton(title: Copy.sessionsFilter(), icon: .filter, badge: filter.count, action: open)
+        }
     }
 
     private var chips: some View {

@@ -1,0 +1,5 @@
+{
+  "request": { "id": 17, "cmd": "send", "sessionId": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50", "text": "Switch to tests first", "steer": true },
+  "reply": { "id": 17, "ok": true, "data": {} },
+  "refusal": { "id": 17, "ok": false, "error": "This turn cannot be steered right now", "code": "session.notSteerable", "params": {} }
+}

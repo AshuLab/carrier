@@ -11,7 +11,7 @@ struct ProjectPageScreen: View {
     let list: SessionsList
     let picker: NewSessionPicker
     @Environment(\.openURL) private var openURL
-    @State private var newSession = false
+    @Environment(\.shell) private var shell
     @State private var checked: CheckButton.Phase = .idle
 
     private var project: PickerProject? { picker.sections.flatMap(\.projects).first { $0.id == route.id } }
@@ -27,6 +27,7 @@ struct ProjectPageScreen: View {
             }
         }
         .titleOnScroll(project?.row.name ?? "")
+        .connectionCapsule(servers, only: project?.host, hidden: project == nil)
     }
 
     private func page(_ project: PickerProject, _ model: ProjectsModel) -> some View {
@@ -59,7 +60,6 @@ struct ProjectPageScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { newSessionButton(project) }
         }
-        .sheet(isPresented: $newSession) { NewSessionFlow(servers: servers, starting: (project.host, row.path, nil), sharing: picker).themed() }
         // the figures the host has are read when the page opens, and again when its server comes back; nothing is measured until Check again asks
         .task(id: route.id + (answers ? "+" : "-")) {
             guard answers else { return }
@@ -74,9 +74,9 @@ struct ProjectPageScreen: View {
 
     // MARK: - The top
 
-    /// The round button at the top right, with a host page's compose icon: it opens the new session on this project, with the picker skipped.
+    /// The round button at the top right, with a host page's compose icon: it opens the new session's chat on this project, with the picker skipped.
     private func newSessionButton(_ project: PickerProject) -> some View {
-        Button { newSession = true } label: { Image(systemName: "square.and.pencil") }
+        Button { shell.startSession(.folder(host: project.host, path: project.row.path, branch: nil)) } label: { Image(systemName: "square.and.pencil") }
             .accessibilityLabel(Copy.phoneNewSessionTitle())
             .disabled(ProjectNewSession(row: project.row, hostDown: answers == false).isEnabled == false)
     }
@@ -105,9 +105,7 @@ struct ProjectPageScreen: View {
 
     /// What is wrong before anything else: the server does not answer (the page shows what it last said), or the folder is not on it any more.
     @ViewBuilder private func notice(_ project: PickerProject) -> some View {
-        if answers == false {
-            Section { Label(Copy.projectsDetailHostDown(host: project.hostName), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention)) }
-        } else if project.row.status != .ready {
+        if answers, project.row.status != .ready {
             Section { Label(Copy.projectsDetailFolderGone(host: project.hostName), systemImage: "exclamationmark.triangle").scaledFont(14).foregroundStyle(Color(Tokens.Status.attention)) }
         }
     }

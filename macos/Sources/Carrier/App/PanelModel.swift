@@ -36,7 +36,7 @@ import SwiftUI
         return actions
     }()
     /// Keeps the session cache with the sessions lists; none when the app has no cache folder (`SessionCache.appRoot`).
-    let cacheKeeper = SessionCache.appRoot.map { SessionCacheKeeper(root: $0) }
+    let cacheKeeper = SessionCacheKeeper.app
     /// Keeps the events of the sessions that work in the background in the cache, with no view of them open.
     let cacheFollower = SessionCache.appRoot.map { root in SessionCacheFollower(root: root) { HostConnections.shared.host(for: $0) } }
     /// The file explorer of each session: what it has read, and how it was left (`ExplorerMemory`).
@@ -78,6 +78,32 @@ import SwiftUI
     @ObservationIgnored @MainActor private lazy var seen = SeenMarks(actions: actions)
     /// Holds the place of the sessions that work, so the lists do not move them with each event of their agents (`WorkingOrder`).
     @ObservationIgnored private var workOrder = WorkingOrder()
+
+    /// Shared undo state for discarded drafts (ADR 0110).
+    let draftUndo = MainActor.assumeIsolated { DraftUndo() }
+
+    @MainActor func resumeNewDraft(_ row: NewSessionDraftRow) {
+        if shell.selection == .newSession, newSession.savedDraftId != row.record.id {
+            newSession.saveAndBlank()
+        }
+        Task {
+            await newSession.resumeDraft(row)
+            if shell.selection != .newSession { shell.selection = .newSession }
+        }
+    }
+
+    @MainActor func discardNewDraft(_ row: NewSessionDraftRow) {
+        if shell.selection == .newSession && newSession.savedDraftId == row.record.id { newSession.blank() }
+        draftUndo.discardNewDraft(row, actions: actions)
+    }
+
+    @MainActor func discardSessionDraft(_ row: SessionRow) {
+        draftUndo.discardSessionDraft(row, actions: actions)
+    }
+
+    @MainActor func undoDeletedDraft() {
+        draftUndo.undo(actions: actions)
+    }
 
     /// A change of one host's sessions (`AllSessions.updates`), on the main thread. A list read in full says which of that host's sessions are gone, and the terminals of those go. The rows of every host
     /// that has answered become the window's.
@@ -302,7 +328,7 @@ import SwiftUI
             remember: { AppPreferences().lastNewSessionHost = $0 },
             scratch: { HostConnections.shared.offers(of: $0)?.scratch ?? false })
         return NewSessionModel(
-            host: thisMac.client, hostId: thisMac.id, hosts: hosts, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
+            host: thisMac.client, hostId: thisMac.id, hostName: thisMac.name, hosts: hosts, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
             defaults: .shared, projects: .thisMac)
     }
 

@@ -59,3 +59,20 @@ import Testing
     // with no store nothing is a link
     #expect(drawn("Edit `README.md`", in: MarkdownStyle(size: 13, lineSpacing: 0, accent: .systemBlue, dark: true)).isEmpty)
 }
+
+/// A message being written changes at its end only: what it shows and how tall it is are those of the same text shown at once, and what was selected before the end stays selected.
+@MainActor @Test func aTextThatGrowsIsTheSameAsTheWholeOneShownAtOnce() {
+    let style = MarkdownStyle(size: 13, lineSpacing: 4, accent: .systemBlue, dark: true)
+    let whole = "## Title\nfirst line with `code` in it\n- a bullet long enough to wrap onto a second line at this width, and then some\n- another **bold** one\n\nlast words"
+    let grown = MarkdownTextView.make()
+    grown.frame.size.width = 260
+    for end in stride(from: 5, through: whole.count, by: 7) + [whole.count] {
+        let text = style.paragraphs(markdownBlocks(String(whole.prefix(end))))
+        grown.show(text)
+        let once = MarkdownTextView.make()
+        once.show(text)
+        #expect(grown.textStorage!.isEqual(to: text) && grown.fitting(width: 260) == once.fitting(width: 260), "at \(end)")
+        if end == 19 { grown.setSelectedRange(NSRange(location: 0, length: 3)) }
+    }
+    #expect(grown.selectedRange() == NSRange(location: 0, length: 3))
+}

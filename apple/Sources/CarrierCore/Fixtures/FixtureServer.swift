@@ -62,7 +62,6 @@ public let fixtureForgeRegistry = """
 
 public final class FixtureServer {
     public let home: String
-    /// A listed session with `fixtureRefuseSend` (a sentence) refuses its sends with it, so the refusal's banner can be looked at.
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
     public var sessionsSocketPath: String { CarrierPlaces(folder: home).sessionsSocket }
 
@@ -113,6 +112,10 @@ public final class FixtureServer {
     var chatOptions: [String: [[String: Any]]] = [:]
     /// How many times the sessions socket was asked each request, for the tests that count what the app asks (read with `lock`).
     var sessionsAsked: [String: Int] = [:]
+    /// How many `send` requests carried `steer: true` (read with `lock`).
+    var sessionsSteered = 0
+    /// When set, `send` with `steer: true` refuses with this code (`"session.notSteerable"` or `"request.invalid"`) (read with `lock`).
+    var fixtureSteerRefusal: String?
     /// How many connections the sessions socket accepted (each one gets a hello), for the tests that count what the app opens.
     var sessionsConnected = 0
     /// The same two counts for the engine's socket.

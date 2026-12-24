@@ -70,7 +70,7 @@ struct PromptDraftButton: View {
         let opens = holdsMessage == false && count > 0
         IconButton(
             icon: .inbox, name: opens ? Copy.chatDraftsTitle() : Copy.chatDraftSave(), enabled: holdsMessage || count > 0,
-            shortcut: "⌘S", pressed: open, size: .large, action: { if opens { open.toggle() } else { save() } }
+            shortcut: "⌘S", pressed: open, size: .control, action: { if opens { open.toggle() } else { save() } }
         )
         .keyboardShortcut("s", modifiers: .command)
         .accessibilityValue(count > 0 ? "\(count)" : "")
@@ -147,12 +147,12 @@ private struct PromptDraftRow: View {
 /// A draft's file in its row: the picture itself for an image, the file glyph for the rest.
 private struct DraftFileMark: View {
     let path: String
-    @State private var thumbnail: NSImage?
+    @State private var thumbnail: CGImage?
 
     var body: some View {
         Group {
             if let thumbnail {
-                Image(nsImage: thumbnail).resizable().scaledToFill()
+                Image(decorative: thumbnail, scale: 1).resizable().scaledToFill()
             } else {
                 Glyph(.file, size: 12).foregroundStyle(.secondary)
             }
@@ -161,7 +161,7 @@ private struct DraftFileMark: View {
         .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.small))
         .accessibilityHidden(true)
         .task(id: path) {
-            thumbnail = await AttachmentChip.thumbnail(of: AttachedFile(path: path, kind: attachmentKind(ofExtension: (path as NSString).pathExtension)))
+            thumbnail = attachmentKind(ofExtension: (path as NSString).pathExtension) == .image ? await imageThumbnail(at: path, maxPixel: 96) : nil
         }
     }
 }

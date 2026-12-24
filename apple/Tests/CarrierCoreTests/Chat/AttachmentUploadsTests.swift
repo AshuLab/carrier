@@ -309,6 +309,24 @@ private actor Gate {
     #expect(removed.value)
 }
 
+@MainActor @Test func aFileMadeToBeDroppedStaysWhenItsUploadFailedSoItCanGoAgain() async throws {
+    let rig = try Rig()
+    defer { try? FileManager.default.removeItem(at: rig.folder) }
+    let good = rig.host.script
+    rig.host.script = { _, _ in throw ControlError.closed }
+    let url = try rig.file("Image.png")
+    let removed = LockedFlag()
+    rig.uploads.attach([url]) { removed.set() }
+    await rig.uploads.settled()
+    try await Task.sleep(for: .milliseconds(100))
+    let chip = try #require(rig.box.files.first)
+    #expect(removed.value == false && chip.problem != nil)
+    rig.host.script = good
+    rig.uploads.begin(id: chip.id, from: URL(fileURLWithPath: try #require(chip.source)))
+    await rig.uploads.settled()
+    #expect(rig.box.files.first?.problem == nil && rig.box.files.first?.copy != nil)
+}
+
 private final class LockedFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var flag = false

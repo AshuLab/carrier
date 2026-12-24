@@ -17,7 +17,7 @@ struct CarrierApp: App {
                 .background(LockInstaller(lock: lock))
                 .environment(lock)
         }
-        // the WebSocket does not survive the background: the hosts are let go on leaving and read again, at once, on coming back
+        // the WebSocket does not survive the background: the hosts are let go on leaving and read again, at once and on new connections, on coming back
         .onChange(of: phase, initial: true) {
             servers.connections.foreground(phase != .background)
             // who is looking sets how often an open conversation reads when nothing is announced (`ConversationModel`): never while the app is away

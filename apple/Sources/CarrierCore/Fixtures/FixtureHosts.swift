@@ -139,6 +139,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var stopped = false
     /// The sessions the host lists; the person's marks on them change with `pin`, `snooze` and `seen`, under `lock`.
     private var sessions: [[String: Any]]
+    /// The unsent New session drafts it keeps (FixtureHosts+Drafts.swift), under `lock`.
+    private var drafts: [[String: Any]] = []
     /// The connections that asked to be told when the list changes.
     private var listeners: [NWConnection] = []
     /// The connections that asked to be told when a session's conversation changes, with the sessions each follows (`subscribe`'s `sessionIds`).
@@ -221,8 +223,10 @@ private final class FixtureHostServer: @unchecked Sendable {
         self.harnessModels = harnessModels
         let builtIn: [String: Any] = ["archiveAfterDays": 15, "deleteAfterDays": 30, "scratchArchiveAfterDays": 3, "scratchDeleteAfterDays": 7, "worktreeStart": "remote", "idleCloseMinutes": 10, "newSession": ["agent": "", "model": "", "effort": "", "access": [String: String](), "workIn": "baseFolder"] as [String: Any]]
         self.settings = builtIn.merging(settings) { $1 }
-        let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)) ?? Data()
-        self.offers = offers.merging(["rev": SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()]) { _, rev in rev }
+        var advertised = offers
+        if advertised["steer"] == nil { advertised["steer"] = true }
+        let body = (try? JSONSerialization.data(withJSONObject: advertised, options: .sortedKeys)) ?? Data()
+        self.offers = advertised.merging(["rev": SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()]) { _, rev in rev }
         self.helloDelay = helloDelay
         self.protocolVersion = protocolVersion
         let options = NWProtocolWebSocket.Options()
@@ -288,8 +292,8 @@ private final class FixtureHostServer: @unchecked Sendable {
                 switch command {
                 case "list":
                     let archived = request["archived"] as? Bool ?? false
-                    let rows = lock.withLock { Self.listed(sessions, archived: archived) }
-                    let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
+                    let (rows, unsent) = lock.withLock { (Self.listed(sessions, archived: archived), archived ? [] : drafts) }
+                    let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows, "newDrafts": unsent], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "subscribe":
                     // it answers what the connection asked to be told about, and says the list changed when a mark does (the person's marks, archives, renames and deletes are what changes here)
@@ -352,13 +356,21 @@ private final class FixtureHostServer: @unchecked Sendable {
                     let body = (try? JSONSerialization.data(withJSONObject: usage, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "hostInfo" where serverId != nil:
-                    say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
-                case "agents", "agentOptions", "listProjects", "workspace", "fetch", "suggestName", "checkName":
+                    let home = book["home"] as? String ?? "/Users/demo"
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"\#(home)","projectsFolder":"\#(home)/projects","carrierFolder":"\#(home)/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
+                case "agents", "agentOptions", "listProjects", "listDirectory", "workspace", "fetch", "suggestName", "checkName":
                     say(connection, newSessionReply(command, id: id, request: request))
                 case _ where FixtureProjectPages.commands.contains(command):
                     say(connection, projectPages.reply(command, id: id, request: request) ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
                 case "open":
                     openSession(connection, id: id, plan: request["plan"] as? [String: Any])
+                case "saveNewDraft":
+                    var saved: [String: Any]?
+                    changed { saved = FixtureDrafts.save(request, in: &drafts); return saved != nil }
+                    say(connection, saved.map { FixtureNewSession.line(id, ["draft": $0]) } ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
+                case "deleteNewDraft":
+                    changed { drafts.removeAll { $0["id"] as? String == request["draftId"] as? String }; return true }
+                    say(connection, FixtureNewSession.line(id, [String: Any]()))
                 case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask":
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 default:

@@ -4,115 +4,13 @@ import Synchronization
 // The app's reads of the sessions service (docs/macos/sessions.md#how-the-app-reads-the-sessions-service): one connection kept for the socket, one place where a miss is told, and the sessions
 // list read once for everyone who wants it.
 
-/// The sessions as of one read of the host.
-public struct SessionsUpdate: Equatable, Sendable {
-    public let active: [SessionRecord]
-    public let archived: [SessionRecord]
-    /// The host did not answer this time: the lists are the last good ones (empty when none was ever read), never an empty list the host did not say.
-    public let stale: Bool
-    /// Both lists were read in this cycle and the host answered: what the terminals' pruning needs to see a session gone for good.
-    public let authoritative: Bool
-    /// The last update, given again to someone who just began to listen: not a read made for them, so it is not authoritative.
-    public let replayed: Bool
-    /// When the read began: a list read before something happened cannot say how it came out.
-    public let readAt: Date
-    /// What the miss of a stale update was (the host did not answer, refused the token, has no sessions service running); nil for an update the host answered.
-    public let miss: HostReach?
-
-    public init(
-        active: [SessionRecord], archived: [SessionRecord], stale: Bool = false, authoritative: Bool = false, replayed: Bool = false, readAt: Date = Date(), miss: HostReach? = nil
-    ) {
-        (self.active, self.archived, self.stale, self.authoritative, self.replayed, self.readAt, self.miss) = (active, archived, stale, authoritative, replayed, readAt, miss)
-    }
-
-    /// This update given again to someone who just began to listen: not a read made for them, so it is not authoritative.
-    public var replayedCopy: SessionsUpdate { SessionsUpdate(active: active, archived: archived, stale: stale, replayed: true, readAt: readAt, miss: miss) }
-}
-
-/// The wait before the next read of the sessions: the pace while the host answers, and once for each read in a row that failed, double the last wait
-/// (the first miss waits twice the pace: 4 seconds at a pace of 2), up to 10 seconds while someone can see the window (a host restarted by hand shows
-/// within that, as the window's own poll did) and up to 30 when nobody can.
-func sessionsPollWait(pace: TimeInterval, failures: Int, looking: Bool) -> TimeInterval {
-    failures == 0 ? pace : min(pace * Double(1 << min(failures, 5)), looking ? 10 : 30)
-}
-
-/// The rules for reading the sessions. The active list is read every time. The archived one every `archivedEvery` seconds (the host builds all of
-/// it each time), at once after an archive, a restore or a delete of the app's own (`invalidateArchived`), and when a session leaves the active list
-/// without being in the archived one (something other than the app archived or deleted it: the terminals of a session are pruned only once the
-/// archived list has answered for it). A host that does not answer changes nothing: the lists stay as they were, and the archived one is read
-/// again when it answers; one that fails only on the archived list keeps the archived rows it had.
-final class SessionsReader: Sendable {
-    private struct State {
-        var active: [SessionRecord] = []
-        var archived: [SessionRecord] = []
-        var archivedAt: Date?
-        /// The ids the last active list had: one that is gone from it and is not in the archived list was archived or deleted by something other than the app.
-        var activeIds: Set<String> = []
-        var invalidated = false
-    }
-
-    private let archivedEvery: TimeInterval
-    private let now: @Sendable () -> Date
-    private let state = Mutex(State())
-
-    init(archivedEvery: TimeInterval = 60, now: @escaping @Sendable () -> Date = { Date() }) {
-        self.archivedEvery = archivedEvery
-        self.now = now
-    }
-
-    /// The archived list is read again at the next `read`, whatever its age. Callable from any thread.
-    func invalidateArchived() { state.withLock { $0.invalidated = true } }
-
-    /// One cycle through `list`; the failure is what the host's miss was, for whoever tells it.
-    func read(_ list: (Bool) async throws -> [SessionRecord]) async -> (update: SessionsUpdate, failure: Error?) {
-        let signpost = Signposts.poll.beginInterval("sessions poll", id: Signposts.poll.makeSignpostID())
-        var outcome = "failed"
-        defer { Signposts.poll.endInterval("sessions poll", signpost, "\(outcome, privacy: .public)") }
-        let started = now()
-        let active: [SessionRecord]
-        do { active = try await list(false) } catch {
-            let last = state.withLock { state in
-                state.archivedAt = nil
-                return state
-            }
-            return (SessionsUpdate(active: last.active, archived: last.archived, stale: true, readAt: started), error)
-        }
-        let (due, invalidated, gone) = state.withLock { state in
-            let invalidated = state.invalidated
-            state.invalidated = false
-            let gone = state.activeIds.subtracting(active.map(\.id)).subtracting(state.archived.map(\.id))
-            let aged = state.archivedAt.map { now().timeIntervalSince($0) >= archivedEvery } ?? true
-            return (invalidated || !gone.isEmpty || aged, invalidated, gone)
-        }
-        var refreshed = false
-        if due {
-            if let listed = try? await list(true) {
-                state.withLock {
-                    $0.archived = listed
-                    $0.archivedAt = now()
-                }
-                refreshed = true
-            } else if invalidated {
-                invalidateArchived() // the app asked for a read and it failed: asked again at the next cycle
-            }
-        }
-        let archived = state.withLock { state in
-            state.active = active
-            // what left the active list is remembered until the archived list has answered for it
-            if refreshed || gone.isEmpty { state.activeIds = Set(active.map(\.id)) }
-            return state.archived
-        }
-        outcome = "ok"
-        return (SessionsUpdate(active: active, archived: archived, authoritative: refreshed, readAt: started), nil)
-    }
-}
-
 /// The app's one reader of a sessions service, over the connection its address says (local or remote).
 /// One connection is kept for what the app asks again and again (the sessions, a conversation's `events`, the hello's version), so a read
 /// opens no connection and a hello is read once; only requests that return at once go here (the host answers a connection one request at a time): anything that can take long (`send`, `resume`, `usage`, a clone) is an action and keeps its own connection (`SessionsClient`).
 /// The sessions are read by one loop for everyone who listens (`sessions()`) and a miss is told once, here. The host is subscribed on this connection (to the sessions list while
 /// someone listens, and to each session a conversation `follow`s) and pushes a notice when something changed: the loop waits for one and reads when it comes, and otherwise reads every
 /// `PollPace.safetySeconds` (a notice is at most once). While the host is not pushing on the connection (it is new, it dropped or the host did not answer), the read waits at the pace of `PollPace` and backs off while the host does not answer.
+/// A read that fails in under 10 s, once, after the host was answering is made again at once, and only a second failure is told. `recover` is for what may have killed the socket unseen (a wake, a change of network, the phone back from the background).
 /// The loop does not renew the keep-alive of any session (the host closes an idle one that no request names for ten minutes): a conversation's own `events` do, or its subscription, which names the session for as long as it holds.
 public actor SessionsLink {
     private static let links = Mutex<[ServiceAddress: SessionsLink]>([:])
@@ -127,25 +25,56 @@ public actor SessionsLink {
         }
     }
 
+    private nonisolated let heldOffers = Mutex<HostOffers?>(nil)
+    nonisolated var offers: HostOffers? { heldOffers.withLock { $0 } }
+
+    func hold(_ offers: HostOffers) { heldOffers.withLock { $0 = offers } }
+
+    func keep(in lists: HostListsCache?) {
+        self.lists = lists
+        keptLists = [:]
+    }
+
+    /// Reads `offers`, and keeps the line.
+    func readOffers() async throws -> HostOffers {
+        let read: Lined<OffersReply> = try await self.read("offers")
+        if let line = read.line { lists?.save(line, as: .offers) }
+        hold(read.reply.offers)
+        return read.reply.offers
+    }
+
+    private func keepList(_ read: Lined<SessionsListReply>, as name: HostListsCache.Name) {
+        guard let lists, let line = read.line else { return }
+        if keptLists[name] == read.reply, lists.touch(name) { return }
+        keptLists[name] = read.reply
+        lists.save(line, as: name)
+    }
+
     let address: ServiceAddress
     let connection = KeptConnection()
     private let reader: SessionsReader
     private let nap = PollNap()
     let board: NoticeBoard
     private let subscribing = Serial()
+    private let now: @Sendable () -> Date
     private let pace: @Sendable () -> TimeInterval
     private let looking: @Sendable () -> Bool
     private let safety: @Sendable (Bool) -> TimeInterval
     private let sleep: (@Sendable (TimeInterval) async -> Void)?
     private let log: @Sendable (String) -> Void
-    private var reads: [Bool: (generation: Int, task: Task<[SessionRecord], Error>)] = [:]
+    private var reads: [Bool: (generation: Int, task: Task<(sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord]), Error>)] = [:]
     /// Bumped by each `refresh`: a read that began under an older one cannot say how things are after what the refresh was told of.
     private nonisolated let refreshes = Mutex(0)
     private var listeners: [Int: AsyncStream<SessionsUpdate>.Continuation] = [:]
     private var listenerCount = 0
     private var latest: SessionsUpdate?
+    /// Where what this host answers is kept; nil unless the app asked (`HostConnections.keepLists`).
+    private var lists: HostListsCache?
+    private var keptLists: [HostListsCache.Name: SessionsListReply] = [:]
     private var loop: Task<Void, Never>?
     private var answering = true
+    /// The reads in a row that were told as missed: what the back-off doubles on.
+    private var failures = 0
     /// The connection the host has been told what to push on, and what it was told; nil when there is none or the host does not push.
     var live: (connection: ServiceConnection, sent: Subscription)?
     /// A connection whose host refused `subscribe`: its reads go on as polls and it is not asked again.
@@ -160,6 +89,7 @@ public actor SessionsLink {
     ) {
         self.address = address
         reader = SessionsReader(archivedEvery: archivedEvery, now: now)
+        self.now = now
         self.pace = pace
         self.looking = looking
         self.safety = safety
@@ -199,13 +129,32 @@ public actor SessionsLink {
         nap.wake()
     }
 
+    /// Cuts the current wait short and starts the back-off again. The kept connection is probed, or with `replacing` ended, so that the next read opens another.
+    public func recover(replacing: Bool) async {
+        failures = 0
+        if replacing { await connection.reset() } else { await connection.probe() }
+        nap.wake()
+    }
+
+    private func pause(_ seconds: TimeInterval) async {
+        if let sleep { await sleep(seconds) } else { await nap.sleep(seconds: seconds) }
+    }
+
     private func run() async {
-        var failures = 0
+        failures = 0
+        var retried = false
         while Task.isCancelled == false {
-            var (update, failure) = await reader.read { try await self.list(archived: $0) }
+            var (update, failure) = await reader.readWithDrafts { try await self.listPage(archived: $0) }
             if Task.isCancelled { return }
+            // one broken connection or slow answer is not yet a host that does not answer; a hello that ran out of its 15 s is told at once, or a dead host takes twice as long to be told
+            if retried == false, latest?.stale == false, now().timeIntervalSince(update.readAt) < 10, let error = failure as? ControlError, error == .closed || error == .timeout {
+                retried = true
+                await pause(0.25)
+                continue
+            }
+            retried = false
             if update.stale {
-                update = SessionsUpdate(active: update.active, archived: update.archived, stale: true, readAt: update.readAt, miss: failure.map(hostReach(failedWith:)) ?? .unreachable)
+                update = SessionsUpdate(active: update.active, archived: update.archived, newDrafts: update.newDrafts, stale: true, readAt: update.readAt, miss: failure.map(hostReach(failedWith:)) ?? .unreachable)
             }
             if update.stale {
                 failures += 1
@@ -227,7 +176,7 @@ public actor SessionsLink {
                 board.setIdleLive(false)
             }
             let wait = waitsForNotices ? safety(looking()) : sessionsPollWait(pace: pace(), failures: failures, looking: looking())
-            if let sleep { await sleep(wait) } else { await nap.sleep(seconds: wait) }
+            await pause(wait)
             board.setIdleLive(false)
         }
     }
@@ -242,12 +191,17 @@ public actor SessionsLink {
     /// The sessions the host lists, active or archived. Two asks at the same time share one request, unless a `refresh` came between them: the read
     /// that began before it still answers its own callers, and the ask after it makes a read of its own.
     public func list(archived: Bool) async throws -> [SessionRecord] {
+        try await listPage(archived: archived).sessions
+    }
+
+    private func listPage(archived: Bool) async throws -> (sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord]) {
         let generation = refreshes.withLock { $0 }
         if let read = reads[archived], read.generation == generation { return try await read.task.value }
-        let read = Task<[SessionRecord], Error> {
+        let read = Task<(sessions: [SessionRecord], newDrafts: [NewSessionDraftRecord]), Error> {
             defer { if reads[archived]?.generation == generation { reads[archived] = nil } }
-            let reply: SessionsListReply = try await self.read("list", fields: ",\"archived\":\(archived)")
-            return reply.sessions
+            let read: Lined<SessionsListReply> = try await self.read("list", fields: ",\"archived\":\(archived)")
+            keepList(read, as: archived ? .archived : .active)
+            return (read.reply.sessions, read.reply.newDrafts)
         }
         reads[archived] = (generation, read)
         return try await read.value
@@ -339,8 +293,9 @@ public actor SessionsLink {
 
     /// After the set changed (a conversation closed, the last listener left): tells the host, when it is pushing.
     func resubscribe() async {
-        guard live != nil else { return }
-        do { try await connection.perform(address) { try await self.prepare($0) } } catch {
+        // on the live connection only: a host that was let go is not connected to again just to be told less
+        guard let live, await live.connection.isOpen else { return }
+        do { try await prepare(live.connection) } catch {
             log("could not change what the sessions service pushes: \(error)")
         }
     }

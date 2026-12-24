@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 import Synchronization
@@ -29,7 +30,9 @@ final class HostAddress: Sendable {
     /// The registry's record of the host as it is now; a rename or a new icon changes it in place.
     public private(set) var choice: ServerChoice
     /// What the host answered; `reading` until it has.
-    public private(set) var reach = HostReach.reading
+    public private(set) var reach = HostReach.reading { didSet { noteReach() } }
+    /// When it stopped answering or first failed to, for the iPhone's status capsule; nil while it answers.
+    public private(set) var downSince: Date?
     /// When the host stopped answering, having answered before in this run (to the second read that missed): what "Not answering · 2 m ago" counts from. Nil while it has not answered yet, and it is not touched while the host answers.
     public private(set) var answeredAt: Date?
     /// The sessions as of the last read, with `stale` set when the host did not answer that time; nil until the first read.
@@ -58,6 +61,11 @@ final class HostAddress: Sendable {
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var asking: Task<Void, Never>?
     @ObservationIgnored private var started = false
+    /// The end of the old connection, which `start` waits for.
+    @ObservationIgnored private var replacement: Task<Void, Never>?
+    @ObservationIgnored private var lists: HostListsCache?
+    /// The lists read from disk, until the host answers one.
+    @ObservationIgnored private var kept: SessionsUpdate?
     @ObservationIgnored private var listeners: [Int: AsyncStream<SessionsUpdate>.Continuation] = [:]
     @ObservationIgnored private var listenerCount = 0
     /// Where the offers of every host are kept by host and agent; this host's are dropped when its revision changes.
@@ -87,6 +95,16 @@ final class HostAddress: Sendable {
     /// The key of a session of this host (docs/adr/server/0077).
     public func key(for sessionId: String) -> SessionKey { SessionKey(host: id, id: sessionId) }
 
+    private func noteReach() {
+        let next = CarrierCore.downSince(downSince, reach: reach, now: Date())
+        if downSince != next { downSince = next }
+    }
+
+    /// Back from the background: a server that was down may answer now, so its time starts over. What needs the person stays.
+    func forgetSilence() {
+        if ServerStanding(of: self).needsPerson == false { downSince = nil }
+    }
+
     public var isLocal: Bool { choice.isLocal }
     public var name: String { choice.displayName() }
 
@@ -114,17 +132,56 @@ final class HostAddress: Sendable {
         return stream
     }
 
+    /// The folder of this host's kept lists. This Mac's is one for each Carrier folder, by its socket: a dev build and the installed app share the cache folder.
+    var listsName: String {
+        guard isLocal, case .unix(let path) = address.current else { return id }
+        return "this-mac-" + SHA256.hash(data: Data(path.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Shows what `lists` has of this host until it answers, and keeps there what it answers from now on.
+    func keep(in lists: HostListsCache?) {
+        guard let lists else { return }
+        self.lists = lists
+        if offers == nil { offers = lists.load(.offers, as: OffersReply.self)?.reply.offers }
+        if sessions == nil, let active = lists.load(.active, as: SessionsListReply.self) {
+            let archived = lists.load(.archived, as: SessionsListReply.self)
+            let update = SessionsUpdate(
+                active: active.reply.sessions, archived: archived?.reply.sessions ?? [], newDrafts: active.reply.newDrafts, stale: true, readAt: active.at, kept: true)
+            (kept, sessions) = (update, update)
+            listeners.values.forEach { $0.yield(update) }
+        }
+        sendLists()
+    }
+
+    /// The link of the address in use writes what it reads; the client makes its reads wait for this.
+    private func sendLists() {
+        let (link, lists, waiting) = (client.link, lists, replacement)
+        replacement = Task {
+            await waiting?.value
+            await link.keep(in: lists)
+        }
+    }
+
     /// Begins reading the host's sessions. A second call does nothing.
     public func start() {
         started = true
         guard reading == nil else { return }
         let client = client
+        let replacement = replacement
         reading = Task { [weak self] in
+            await replacement?.value
             for await update in await client.sessionUpdates() {
                 guard let self else { return }
                 await apply(update)
             }
         }
+    }
+
+    /// The socket may have died unseen: it is probed, or with `replacing` ended and opened again (`SessionsLink.recover`).
+    func recover(replacing: Bool) {
+        let link = client.link
+        let recovery = Task { await link.recover(replacing: replacing) }
+        if replacing { replacement = recovery }
     }
 
     /// Stops reading; what was last read stays. A second call does nothing.
@@ -170,6 +227,14 @@ final class HostAddress: Sendable {
     func update(_ choice: ServerChoice, remote: ServiceAddress?) {
         if self.choice != choice { self.choice = choice }
         guard let remote, remote != address.current else { return }
+        let wasStarted = started
+        stop()
+        // while the address is still the old one: it is the old link's connection that ends, and what it kept is not the new one's
+        let old = client.link
+        Task { await old.keep(in: nil) }
+        lists?.remove()
+        kept = nil
+        recover(replacing: true)
         address.set(remote: remote)
         addressEpoch += 1
         reach = .reading
@@ -177,24 +242,34 @@ final class HostAddress: Sendable {
         serverId = nil
         computerName = nil
         answeredAt = nil
+        downSince = nil
         offers = nil
         offersReadAt = nil
         usage.forget()
-        if started {
-            stop()
-            start()
-        }
+        if lists != nil { sendLists() }
+        if wasStarted { start() }
     }
 
     /// The host is gone from the registry: its listeners end.
     func finish() {
         stop()
+        let link = client.link
+        Task { await link.keep(in: nil) }
+        // or its connection is pinged until the app quits
+        if isLocal == false { recover(replacing: true) }
         listeners.values.forEach { $0.finish() }
         listeners = [:]
     }
 
     private func apply(_ update: SessionsUpdate) async {
         let before = reach
+        var update = update
+        // a host that has not answered yet has no list of its own: the one kept on disk stays
+        if update.stale, let kept {
+            update = SessionsUpdate(active: kept.active, archived: kept.archived, newDrafts: kept.newDrafts, stale: true, readAt: kept.readAt, miss: update.miss, kept: true)
+        } else {
+            kept = nil
+        }
         sessions = update
         if update.stale {
             if before.answers { answeredAt = Date() }

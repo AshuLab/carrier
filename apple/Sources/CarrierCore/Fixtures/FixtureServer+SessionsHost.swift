@@ -127,13 +127,14 @@ extension FixtureServer {
             }
             let reply: [String: Any] = [
                 "events": page, "cursor": page.last?["id"] as? Int ?? after, "more": older, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": conversation.1] as [String: Any],
-                "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [],
+                "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [], "commands": Self.sampleCommands,
                 "session": locked {
                     let listed = listedOrChild(session)
                     var summary: [String: Any] = ["state": listed?["state"] as? String ?? "idle"]
                     if let preparation = listed?["preparation"] as? String { summary["preparation"] = preparation }
                     // what the real host adds to the summary of `events`, from the row its list gives
                     for key in ["agent", "archived", "live", "background", "parentSessionId", "title"] { if let value = listed?[key] { summary[key] = value } }
+                    if listed?["fixtureFolderGone"] as? Bool == true { summary["folder"] = listed?["folder"] }
                     // a turn is open while the session works, unless its row says only subagents run (`turn: false`)
                     summary["turn"] = listed?["turn"] as? Bool ?? (summary["state"] as? String != "idle")
                     return summary
@@ -227,14 +228,26 @@ extension FixtureServer {
             return cancelFork(id, session)
         case "send":
             guard let session = request?["sessionId"] as? String, let text = request?["text"] as? String else { break }
+            if let raw = request?["steer"], !(raw is Bool) { return Self.refused(id, "request.invalid", "invalid request") }
+            let steer = request?["steer"] as? Bool == true
+            if steer { locked { sessionsSteered += 1 } }
             // a session whose list entry says `fixtureRefuseSend` refuses every send with those words (a provider that is not signed in)
             if let refusal = locked({ chatSessions.first { $0["id"] as? String == session }?["fixtureRefuseSend"] as? String }) { return Self.refused(id, "agent.notLoggedIn", refusal) }
-            let found = locked { () -> Bool in
-                guard let listed = chatSessions.first(where: { $0["id"] as? String == session }) else { return false }
+            enum SendOutcome { case ok, unknown, notSteerable, invalid }
+            let outcome: SendOutcome = locked {
+                guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return .unknown }
+                let listed = chatSessions[at]
                 var events = chatConversations[session]?.events ?? []
+                if steer {
+                    if let code = fixtureSteerRefusal { return code == "request.invalid" ? .invalid : .notSteerable }
+                    if request?["command"] != nil || listed["state"] as? String == "waiting_approval" || Self.pending(events).isEmpty == false || listed["fixtureNotSteerable"] as? Bool == true {
+                        return .notSteerable
+                    }
+                }
                 // a list entry's `fixtureReplies` says what comes after a message of those words (a stop, an error, a compaction), to see it arrive
                 let replies = (listed["fixtureReplies"] as? [String: [[String: Any]]])?[text] ?? []
                 var said: [String: Any] = ["kind": "user", "text": text]
+                if request?["steer"] as? Bool == true, chatSessions[at]["state"] as? String == "working" { said["steered"] = true }
                 // the tags the message carried, as the host stores them
                 if let references = request?["references"] { said["references"] = references }
                 for var event in [said] + replies {
@@ -245,10 +258,15 @@ extension FixtureServer {
                 }
                 chatConversations[session, default: ([], "")].events = events
                 // `fixtureWorksOnSend`: the session is left working, to see what the conversation shows while the agent has not answered
-                if listed["fixtureWorksOnSend"] as? Bool == true, let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) { chatSessions[at]["state"] = "working" }
-                return true
+                if listed["fixtureWorksOnSend"] as? Bool == true { chatSessions[at]["state"] = "working" }
+                return .ok
             }
-            return found ? Self.answer(id, [String: Any]()) : Self.refused(id, "session.unknown", "unknown session")
+            switch outcome {
+            case .ok: return Self.answer(id, [String: Any]())
+            case .unknown: return Self.refused(id, "session.unknown", "unknown session")
+            case .notSteerable: return Self.refused(id, "session.notSteerable", "This turn cannot be steered right now")
+            case .invalid: return Self.refused(id, "request.invalid", "invalid request")
+            }
         case "answer":
             guard let session = request?["sessionId"] as? String, let approval = request?["approvalId"] as? String, let choice = request?["choiceId"] as? String else { break }
             lock.lock()
@@ -269,6 +287,7 @@ extension FixtureServer {
             guard let session = request?["sessionId"] as? String, let option = request?["option"] as? String, let value = request?["value"] as? String,
                 let at = chatOptions[session]?.firstIndex(where: { $0["id"] as? String == option })
             else { return Self.refused(id, "session.option.unknown", "This agent has no such option", ["option": .string(request?["option"] as? String ?? "")]) }
+            if let refusal = locked({ chatSessions.first { $0["id"] as? String == session }?["fixtureRefuseOption"] as? String }) { return Self.refused(id, "session.option.valueUnknown", refusal) }
             let listed = (chatOptions[session]?[at]["values"] as? [[String: Any]])?.contains { $0["id"] as? String == value } ?? false
             guard listed else { return Self.refused(id, "session.option.valueUnknown", "The agent does not offer that value for \(option)", ["option": .string(option), "value": .string(value)]) }
             chatOptions[session]?[at]["current"] = value
@@ -308,8 +327,7 @@ extension FixtureServer {
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
         case "interrupt":
             guard let session = request?["sessionId"] as? String else { break }
-            // with no turn running it stops what the session waits for in the background
-            locked { if let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) { chatSessions[at]["background"] = [] as [[String: Any]] } }
+            interrupt(session, keepBackground: request?["keepBackground"] as? Bool == true)
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
         case "regenerateTitle":
             guard let session = request?["sessionId"] as? String else { break }
@@ -368,29 +386,13 @@ extension FixtureServer {
         case "archive", "delete":
             let verb = request?["cmd"] as? String ?? ""
             guard let session = request?["sessionId"] as? String, let archived = verb == "delete" ? false : request?["archived"] as? Bool else { break }
-            let refusal: String? = locked {
-                guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return "unknown session" }
-                // as the host does: a session that is working or waiting for an approval is not archived or deleted
-                let state = chatSessions[at]["state"] as? String
-                if verb == "delete" || archived, state != "idle" {
-                    return "This session is \(state == "working" ? "working" : "waiting for an approval"); interrupt or close it first, then \(verb) it"
-                }
-                if verb == "delete" { chatSessions.remove(at: at) } else { chatSessions[at]["archived"] = archived }
-                return nil
-            }
-            if let refusal { return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"\(refusal)\"}") }
-            return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
+            return archiveOrDelete(id, verb: verb, session: session, archived: archived)
         case "pin", "snooze", "seen":
             guard let session = request?["sessionId"] as? String, let request else { break }
             return markReply(id, session, request)
         case "deletePreview":
             guard let asked = request?["sessionIds"] as? [String] else { break }
-            let listed = locked { Set(chatSessions.compactMap { $0["id"] as? String }) }
-            // as the host does: one unknown id refuses the whole request
-            guard asked.allSatisfy(listed.contains) else { return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"There is no such session\"}") }
-            let sessions = asked.map { ["sessionId": $0, "worktree": sessionsWorktrees[$0] ?? NSNull()] as [String: Any] }
-            guard let body = try? JSONSerialization.data(withJSONObject: ["sessions": sessions], options: .sortedKeys) else { break }
-            return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}")
+            return deletePreviewReply(id, asked: asked)
         default: break
         }
         return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"unknown request\"}")

@@ -49,7 +49,22 @@ struct AnyReply: Decodable { init(from decoder: Decoder) throws {} }
 
 struct DeletePreviewReply: Decodable { let sessions: [SessionDeletePreview] }
 
-struct SessionsListReply: Decodable { let sessions: [SessionRecord] }
+struct SessionsListReply: Decodable, Equatable {
+    let sessions: [SessionRecord]
+    let newDrafts: [NewSessionDraftRecord]
+
+    private enum CodingKeys: String, CodingKey { case sessions, newDrafts }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        sessions = try values.decode([SessionRecord].self, forKey: .sessions)
+        newDrafts = (try? values.decodeIfPresent([NewSessionDraftRecord].self, forKey: .newDrafts)) ?? []
+    }
+}
+
+struct NewSessionDraftReply: Decodable {
+    let draft: NewSessionDraftRecord?
+}
 
 /// The options and the commands of each session as the host last sent them, with its name for that version (`listsRev`): the one thing of a
 /// reply that is most of its bytes and almost never changes. A reference, so every copy of the host that holds it shares what was kept.

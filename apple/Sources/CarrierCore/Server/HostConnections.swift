@@ -1,9 +1,30 @@
 import Foundation
+import Network
 import Observation
+import Synchronization
+
+/// Calls `changed` each time the network changes to one that works, until the closure it returns is called.
+typealias NetworkWatch = @Sendable (_ changed: @escaping @Sendable () -> Void) -> @Sendable () -> Void
+
+/// The machine's own watch: a new monitor each time, as a cancelled one cannot be started again.
+private let watchNetworkPath: NetworkWatch = { changed in
+    let monitor = NWPathMonitor()
+    // the first update is the path as it is, not a change
+    let first = Mutex(true)
+    monitor.pathUpdateHandler = { path in
+        let isFirst = first.withLock { value in
+            defer { value = false }
+            return value
+        }
+        if isFirst == false, path.status == .satisfied { changed() }
+    }
+    monitor.start(queue: DispatchQueue(label: "carrier.network-path"))
+    return { monitor.cancel() }
+}
 
 /// The app's host connections (docs/adr/server/0075): one `HostConnection` for each server the registry lists, This Mac's first (the iPhone's registry has none, and `thisMac` is then not one of the connections), all held at the same time and kept in step with
 /// the registry: a host that is added is connected, one that is edited (address, token, name, icon) is changed in place, one that is removed is dropped. It owns the lifecycle
-/// (`start` at launch, `stop` at quit). Whatever acts names its host (docs/adr/server/0080).
+/// (`start` at launch, `stop` at quit, `recover` after a wake or a change of network). Whatever acts names its host (docs/adr/server/0080).
 @MainActor @Observable public final class HostConnections {
     public static let shared = HostConnections()
 
@@ -18,22 +39,29 @@ import Observation
     @ObservationIgnored private let offersSafety: @Sendable (Bool) -> TimeInterval
     @ObservationIgnored private var observation: RegistryObservation?
     @ObservationIgnored private var started = false
+    /// The cache folder the hosts' lists are kept in; nil keeps none.
+    @ObservationIgnored private var listsRoot: URL?
+    @ObservationIgnored private var wasStopped = false
+    @ObservationIgnored private let watchNetwork: NetworkWatch
+    @ObservationIgnored private var unwatch: (@Sendable () -> Void)?
 
     public convenience init(registry: ServerRegistry = .shared) {
-        self.init(registry: registry, links: { SessionsLink.link(for: $0) }, offerStore: .shared)
+        self.init(registry: registry, links: { SessionsLink.link(for: $0) }, offerStore: .shared, watchNetwork: watchNetworkPath)
     }
 
     /// `links` gives the reader of an address: the tests bring their own, with the wait between two reads in their hands. `offerStore` keeps what each host's agents offered, by host (a store of its own, in memory, when none is given); `offersSafety` is the wait between two safety reads
     /// of a host's offers.
     init(
         registry: ServerRegistry, links: @escaping @Sendable (ServiceAddress) -> SessionsLink, offerStore: AgentOfferStore? = nil,
-        offersSafety: @escaping @Sendable (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) }
+        offersSafety: @escaping @Sendable (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
+        watchNetwork: @escaping NetworkWatch = { _ in {} }
     ) {
         self.registry = registry
         self.links = links
         let offerStore = offerStore ?? AgentOfferStore()
         self.offerStore = offerStore
         self.offersSafety = offersSafety
+        self.watchNetwork = watchNetwork
         thisMac = HostConnection(
             choice: .thisMac, address: HostAddress(remote: nil, local: { registry.address(of: .thisMac, for: .sessions) }), links: links, offerStore: offerStore,
             offersSafety: offersSafety)
@@ -109,25 +137,48 @@ import Observation
         for connection in connections { connection.client.refreshSessions(archived: false) }
     }
 
+    /// Keeps each host's last lists and offers under `root`, and shows them until the host answers, for the hosts there are and each one added.
+    public func keepLists(in root: URL) {
+        listsRoot = root
+        connections.forEach { $0.keep(in: HostListsCache(root: root, host: $0.listsName)) }
+    }
+
     /// Begins reading every host, and each one added from now on. A second call does nothing.
     public func start() {
         guard started == false else { return }
         started = true
         connections.forEach { $0.start() }
+        unwatch = watchNetwork { [weak self] in Task { @MainActor in self?.recover() } }
     }
 
     /// Stops reading every host. A second call does nothing.
     public func stop() {
         guard started else { return }
         started = false
+        wasStopped = true
+        unwatch?()
+        unwatch = nil
         connections.forEach { $0.stop() }
+    }
+
+    /// The network changed or the Mac woke: every remote host's socket may have died unseen, so each is probed and read again. This Mac's Unix socket says for itself.
+    public func recover() {
+        for connection in connections where connection.isLocal == false { connection.recover(replacing: false) }
     }
 
     /// The phone's scene: a WebSocket does not survive the background, so every host is let go only when the scene reaches `.background` (`active` false) and read again, at once, when it leaves it (`active` true).
     /// The scene's `.inactive` (app switcher, Notification or Control Center, a call banner, the Face ID prompt) is not the background: the caller keeps `active` true there, so no socket drops and reconnects.
     /// What the screens read is each connection's own state and `updates()`, never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
+    /// Coming back after a stop, the remote sockets are not probed but replaced.
     public func foreground(_ active: Bool) {
-        if active { start() } else { stop() }
+        guard active else { return stop() }
+        if started == false, wasStopped {
+            for connection in connections where connection.isLocal == false {
+                connection.forgetSilence()
+                connection.recover(replacing: true)
+            }
+        }
+        start()
     }
 
     /// Takes the registry's list: connections for the hosts that are new, the changes of the ones that stay, and the end of the ones that went.
@@ -142,6 +193,7 @@ import Observation
             } else if case .remote = choice, let remote {
                 let made = HostConnection(
                     choice: choice, address: HostAddress(remote: remote, local: { remote }), links: links, offerStore: offerStore, offersSafety: offersSafety)
+                if let listsRoot { made.keep(in: HostListsCache(root: listsRoot, host: made.id)) }
                 if started { made.start() }
                 next.append(made)
             }

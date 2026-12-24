@@ -185,7 +185,7 @@ import XCTest
     // MARK: under the feed
 
     func testAnApprovalThatArrivesInALongConversationKeepsTheEndInView() {
-        open("Approval in a long conversation")
+        open("Approval in a long conversation", waitForMessages: false)
         let yes = app.buttons["Yes"]
         XCTAssertTrue(yes.waitForExistence(timeout: 20), "the approval arrived")
         let last = message("I need your answer before I go on.")
@@ -200,6 +200,7 @@ import XCTest
         card.tap()
         let yes = app.buttons["Yes"]
         XCTAssertTrue(yes.waitForExistence(timeout: 10), "the run asks")
+        sleep(1)
         yes.tap()
         XCTAssertFalse(yes.waitForExistence(timeout: 3) && yes.isHittable, "the answer went")
         let back = app.buttons["Back to chat"]
@@ -290,13 +291,13 @@ import XCTest
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 20), "an empty box offers Stop while the turn is open")
         box.tap()
         box.typeText("Then run the lint")
-        XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 5), "with words in the box the button is Send")
+        XCTAssertTrue(app.buttons["Queue"].waitForExistence(timeout: 5), "with words in the box the button queues")
         XCTAssertFalse(app.buttons["Stop"].exists)
         // the test types before the keyboard is up: once it is, the box has moved, and a tap made meanwhile would miss the button
         _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         sleep(1)
-        app.buttons["Send"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Sends when the turn ends"].waitForExistence(timeout: 10), "the message is held")
+        app.buttons["Queue"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Queued, Then run the lint"].waitForExistence(timeout: 10), "the message is held")
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5), "the box is empty and Stop is back")
     }
 
@@ -318,7 +319,7 @@ import XCTest
         app = XCUIApplication()
         app.launchArguments = ["--fixture", "--fixture-session", "Run the integration tests", "--fixture-chat-down"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Couldn't read this session"].waitForExistence(timeout: 30), "what happened is shown")
+        XCTAssertTrue(app.staticTexts["Not on this iPhone yet"].waitForExistence(timeout: 30), "what happened is shown")
     }
 
     func testEveryChoiceOfAnApprovalIsReachableAtTheLargestTextWithTheBoxInView() {

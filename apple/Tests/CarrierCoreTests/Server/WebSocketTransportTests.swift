@@ -13,9 +13,10 @@ private final class WebSocketServer: @unchecked Sendable {
     private var connections: [NWConnection] = []
     var port: UInt16 { listener.port?.rawValue ?? 0 }
 
-    init() throws {
+    /// Without `pongs` it takes a ping and answers nothing, as a socket that died unseen.
+    init(pongs: Bool = true) throws {
         let options = NWProtocolWebSocket.Options()
-        options.autoReplyPing = true
+        options.autoReplyPing = pongs
         let authorization = authorization
         options.setClientRequestHandler(queue) { _, headers in
             authorization.set(headers.first { $0.name.lowercased() == "authorization" }?.value ?? "")
@@ -41,6 +42,9 @@ private final class WebSocketServer: @unchecked Sendable {
         listener.cancel()
         lock.withLock { connections.forEach { $0.cancel() } }
     }
+
+    /// Says `text` to everyone connected, unasked.
+    func broadcast(_ text: String) { lock.withLock { connections }.forEach { say($0, text) } }
 
     private func say(_ connection: NWConnection, _ text: String) {
         let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
@@ -86,4 +90,42 @@ private final class WebSocketServer: @unchecked Sendable {
 @Test func nobodyListeningIsAClosedConnection() async throws {
     let transport = WebSocketTransport(url: try #require(URL(string: "ws://127.0.0.1:1/sessions")), token: "t")
     await #expect(throws: ControlError.closed) { for try await _ in transport.messages {} }
+}
+
+// Liveness.
+
+private func transport(to server: WebSocketServer, idle: Duration, patience: Duration) throws -> WebSocketTransport {
+    WebSocketTransport(url: try #require(URL(string: "ws://127.0.0.1:\(server.port)/sessions")), token: "", idle: idle, patience: patience)
+}
+
+@Test func aServerThatStopsAnsweringPingsEndsTheTransport() async throws {
+    let server = try WebSocketServer(pongs: false)
+    defer { server.stop() }
+    let transport = try transport(to: server, idle: .milliseconds(100), patience: .milliseconds(200))
+    defer { transport.close() }
+    await #expect(throws: ControlError.closed) { for try await _ in transport.messages {} }
+    #expect(transport.isOpen == false)
+}
+
+@Test func aServerThatAnswersPingsKeepsTheTransportPastSeveralIntervals() async throws {
+    let server = try WebSocketServer()
+    defer { server.stop() }
+    let transport = try transport(to: server, idle: .milliseconds(50), patience: .seconds(1))
+    defer { transport.close() }
+    try await Task.sleep(for: .milliseconds(2500))
+    #expect(transport.isOpen)
+}
+
+@Test func aMessageCountsAsProofOfLife() async throws {
+    let server = try WebSocketServer(pongs: false)
+    defer { server.stop() }
+    let transport = try transport(to: server, idle: .seconds(60), patience: .seconds(60))
+    defer { transport.close() }
+    var messages = transport.messages.makeAsyncIterator()
+    _ = try await messages.next()
+    let probe = Task { await transport.probe(within: .seconds(10)) }
+    try await Task.sleep(for: .milliseconds(100))
+    server.broadcast(#"{"event":"changed"}"#)
+    await probe.value
+    #expect(transport.isOpen)
 }

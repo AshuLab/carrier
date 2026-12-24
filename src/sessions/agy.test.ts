@@ -47,7 +47,7 @@ function server(options: { answers?: Record<string, (params: any) => unknown>; a
 }
 
 const forgotten: string[] = [];
-const deps = (script: ReturnType<typeof server>, more: Partial<AgyChatDeps> = {}): AgyChatDeps => ({ resolve: () => 'agy', spawn: () => script.transport, forget: async (_binary, _env, id) => void forgotten.push(id), ...more });
+const deps = (script: ReturnType<typeof server>, more: Partial<AgyChatDeps> = {}): AgyChatDeps => ({ resolve: () => 'agy', spawn: () => script.transport, forget: async (_binary, _env, id) => void forgotten.push(id), lastStep: () => undefined, ...more });
 const open = (script: ReturnType<typeof server>, args: Parameters<ReturnType<typeof agyChatRunner>['open']>[0] extends infer A ? Partial<A> : never = {}, more: Partial<AgyChatDeps> = {}) =>
   agyChatRunner(deps(script, more)).open({ folder: '/work', env: {}, ...args });
 
@@ -448,7 +448,7 @@ test('a cancelled turn ends the commands left running from earlier turns too', a
   expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted' });
 });
 
-test('the launch of a subagent and its report to the main agent run without asking; any other message, or a call of the main agent that is not a launch, still asks', async () => {
+test('the launch of a subagent and a message to an agent of the conversation run without asking; one to another conversation still asks', async () => {
   const ask = (id: string, name: string, toolCallId: string, rawInput: Wire) => ({ id, method: 'session/request_permission', params: { sessionId: 's-1', toolCall: { toolCallId, name, rawInput }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }, { optionId: 'always', name: 'Always', kind: 'allow_always' }, { optionId: 'deny', name: 'Deny', kind: 'reject_once' }] } });
   const script = server({
     after: {
@@ -467,10 +467,361 @@ test('the launch of a subagent and its report to the main agent run without aski
   const conversation = await open(script);
   const events = collect(conversation);
   conversation.send('go');
-  await until(() => events.filter((e) => e.kind === 'approval').length === 2);
+  await until(() => script.written.some((m) => m.id === 'main'));
   const reply = (id: string) => script.written.find((m) => m.id === id);
   expect(reply('launch')).toEqual({ jsonrpc: '2.0', id: 'launch', result: { outcome: { outcome: 'selected', optionId: 'allow' } } });
   expect(reply('report')).toEqual({ jsonrpc: '2.0', id: 'report', result: { outcome: { outcome: 'selected', optionId: 'allow' } } });
-  expect(events.filter((e) => e.kind === 'approval').map((e) => e.kind === 'approval' && e.approvalId)).toEqual(['other', 'main']);
+  expect(events.filter((e) => e.kind === 'approval').map((e) => e.kind === 'approval' && e.approvalId)).toEqual(['other']);
+  expect(reply('main')).toEqual({ jsonrpc: '2.0', id: 'main', result: { outcome: { outcome: 'selected', optionId: 'allow' } } });
   expect(reply('other')).toBeUndefined();
+});
+
+const permission = (id: string, toolCallId: string, name: string, rawInput: Wire) => ({ id, method: 'session/request_permission', params: { sessionId: 's-1', toolCall: { toolCallId, name, rawInput, status: 'pending' }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }, { optionId: 'deny', name: 'Deny', kind: 'reject_once' }] } });
+const allowed = { outcome: { outcome: 'selected', optionId: 'allow' } };
+const endTurn = (script: ReturnType<typeof server>, say: (message: Wire) => void, stopReason = 'end_turn') => say({ id: script.written.findLast((m) => m.method === 'session/prompt')!.id, result: { stopReason } });
+
+test('a subagent of a subagent reports to its parent unasked, its calls belong to the one the main agent launched, and only that one ends by reporting', async () => {
+  const grandchild = 'bbbbbbbb-1111-2222-3333-444444444444';
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        const call = (toolCallId: string, name: string, rawInput: Wire) => {
+          update(say, { sessionUpdate: 'tool_call', toolCallId, name, rawInput, status: 'pending' });
+          say(permission(`ask-${toolCallId}`, toolCallId, name, rawInput));
+          update(say, { sessionUpdate: 'tool_call_update', toolCallId, name, rawInput, status: 'completed' });
+        };
+        call('call_1', 'invoke_subagent', launched);
+        call(`${child}:call_2`, 'invoke_subagent', { Prompt: 'Say pear', Role: 'Word Replier', TypeName: 'self' });
+        call(`${grandchild}:call_3`, 'send_message', { Message: 'pear', Recipient: child });
+        call(`${child}:call_4`, 'send_message', { Message: 'it said pear', Recipient: 's-1' });
+        endTurn(script, say);
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.filter((e) => e.kind === 'approval')).toEqual([]);
+  expect(script.written.filter((m) => String(m.id).startsWith('ask-')).map((m) => m.result)).toEqual([allowed, allowed, allowed, allowed]);
+  expect(events.filter((e) => e.kind === 'tool_start').map((e) => e.kind === 'tool_start' && e.parentCallId)).toEqual([undefined, 'call_1', 'call_1', 'call_1']);
+  expect(events.filter((e) => e.kind === 'task' && e.state !== 'progress')).toEqual([expect.objectContaining({ state: 'started' }), expect.objectContaining({ state: 'completed', summary: 'it said pear' })]);
+});
+
+test('agy looks at, ends and schedules its own work without asking, and typing into a command still asks', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        for (const Action of ['list', 'status', 'kill', 'send_input']) say(permission(Action, `c-${Action}`, 'manage_task', { Action, TaskId: 's-1/task-2' }));
+        say(permission('timer', 'c-timer', 'schedule', { DurationSeconds: 12, Prompt: 'Say ding' }));
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => script.written.some((m) => m.id === 'timer'));
+  expect(script.written.filter((m) => m.result !== undefined).map((m) => m.id)).toEqual(['list', 'status', 'kill', 'timer']);
+  expect(events.filter((e) => e.kind === 'approval').map((e) => e.kind === 'approval' && e.approvalId)).toEqual(['send_input']);
+});
+
+test('a request agy gave up on is closed as declined when its call ends, and cannot be answered after', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        const call = { toolCallId: 'c1', name: 'run_command', rawInput: { CommandLine: 'ls' } };
+        update(say, { sessionUpdate: 'tool_call', ...call, status: 'pending' });
+        say(permission('7', 'c1', 'run_command', call.rawInput));
+        update(say, { sessionUpdate: 'tool_call_update', ...call, status: 'failed', content: [{ type: 'content', content: { type: 'text', text: 'timed out waiting for user response after 60s' } }] });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'tool_end'));
+  expect(events.slice(-2)).toEqual([{ kind: 'approval_answered', approvalId: '7', choiceId: 'deny' }, expect.objectContaining({ kind: 'tool_end', status: 'err' })]);
+  expect(() => conversation.answer('7', 'allow')).toThrow(expect.objectContaining({ code: 'agent.approval.notPending' }));
+});
+
+/** A conversation whose first turn is over. */
+async function afterATurn(more: Partial<AgyChatDeps> = {}) {
+  const script = server({ after: { 'session/prompt': (_p, say) => endTurn(script, say) } });
+  const conversation = await open(script, {}, more);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  events.length = 0;
+  return { script, conversation, events, says: (body: Wire) => update(script.transport.say, body) };
+}
+
+test('what agy says on its own after a turn is a turn of its own, that ends once an answer of the model starts no call', async () => {
+  const { events, says } = await afterATurn();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    says({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'it ended' } });
+    says({ sessionUpdate: 'usage_update', used: 10, size: 100 });
+    says({ sessionUpdate: 'tool_call', toolCallId: 'c9', name: 'read_file', rawInput: { Path: '/log' } });
+    await vi.advanceTimersByTimeAsync(60_000); // the call runs: not over
+    says({ sessionUpdate: 'tool_call_update', toolCallId: 'c9', name: 'read_file', status: 'completed' });
+    await vi.advanceTimersByTimeAsync(60_000); // the model thinks about what it read: not over either
+    expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+    says({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'it finished' } });
+    says({ sessionUpdate: 'usage_update', used: 20, size: 100 });
+    await vi.advanceTimersByTimeAsync(1_000);
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(events.map((e) => e.kind)).toEqual(['turn_start', 'reasoning', 'tool_start', 'tool_end', 'delta', 'assistant', 'turn_end']);
+  expect(events.at(-1)).toEqual({ kind: 'turn_end', outcome: 'ok', model: 'gemini-4-neon', usage: { contextTokens: 20, contextWindow: 100 } });
+});
+
+test('an answer agy began on its own can be stopped', async () => {
+  const { script, conversation, events, says } = await afterATurn();
+  says({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'and another' } });
+  await conversation.interrupt();
+  expect(script.written.at(-1)).toMatchObject({ method: 'session/cancel' });
+  expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted' });
+});
+
+test('an error agy saved as the last step fails a turn it says went well, once', async () => {
+  const error = new TextEncoder().encode('reason: QUOTA_EXHAUSTED');
+  const { conversation, events } = await afterATurn({ lastStep: () => ({ index: 4, error }) });
+  conversation.send('again'); // no step was saved: the error is of the turn before
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.at(-1)).toMatchObject({ outcome: 'ok' });
+
+  const script = server({ after: { 'session/prompt': (_p, say) => endTurn(script, say) } });
+  const failing = await open(script, {}, { lastStep: () => ({ index: 4, error }) });
+  const said = collect(failing);
+  failing.send('go');
+  await until(() => said.some((e) => e.kind === 'turn_end'));
+  expect(said).toEqual([expect.objectContaining({ kind: 'error', reason: 'usage_limit' }), expect.objectContaining({ kind: 'turn_end', outcome: 'error' })]);
+});
+
+test('a turn agy goes silent in is stopped and told, but not while a call runs', async () => {
+  const script = server({ after: { 'session/cancel': () => {} } });
+  const write = script.transport.write;
+  script.transport.write = (line) => (write(line), JSON.parse(line).method === 'session/cancel' ? endTurn(script, script.transport.say, 'cancelled') : undefined);
+  const conversation = await open(script, {}, { silentLimitMs: 30 });
+  const events = collect(conversation);
+  conversation.send('go');
+  update(script.transport.say, { sessionUpdate: 'tool_call', toolCallId: 'c1', name: 'run_command', rawInput: { CommandLine: 'make' } });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(events.some((e) => e.kind === 'error')).toBe(false);
+  update(script.transport.say, { sessionUpdate: 'tool_call_update', toolCallId: 'c1', name: 'run_command', status: 'completed' });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.slice(-2)).toEqual([{ kind: 'error', text: 'Antigravity stopped answering, so the turn was ended' }, expect.objectContaining({ kind: 'turn_end', outcome: 'interrupted' })]);
+});
+
+test('an edit ends with the lines it changed', async () => {
+  const { events, says } = await afterATurn();
+  says({ sessionUpdate: 'tool_call', toolCallId: 'e1', name: 'edit_file', rawInput: { Path: '/work/a.txt', Target: 'two', Replacement: 'TWO' } });
+  says({ sessionUpdate: 'tool_call_update', toolCallId: 'e1', name: 'edit_file', status: 'completed', rawOutput: {}, content: [{ type: 'diff', path: '/work/a.txt', oldText: 'one\ntwo\n', newText: 'one\nTWO\n' }] });
+  expect(events.at(-1)).toMatchObject({ kind: 'tool_end', status: 'ok', output: ['@@ -1,2 +1,2 @@', ' one', '-two', '+TWO'] });
+});
+
+test('the tools of the chat MCP are asked for up front, and one that still comes inside call_mcp_tool is the same tool, unasked', async () => {
+  const rawInput = { ServerName: 'carrier-sessions', ToolName: 'session_list', Arguments: { query: 'agy' } };
+  const other = { ...rawInput, ServerName: 'someone-else' };
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'm1', name: 'call_mcp_tool', rawInput });
+        say(permission('ours', 'm1', 'call_mcp_tool', rawInput));
+        say(permission('theirs', 'm2', 'call_mcp_tool', other));
+      },
+    },
+  });
+  const conversation = await open(script, { mcp: { serverName: 'carrier-sessions', url: 'http://127.0.0.1:1/', token: 't' } });
+  expect(script.written.find((m) => m.method === 'session/new')!.params._meta).toEqual({ antigravity: { eagerMcpServers: ['carrier-sessions'] } });
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'approval'));
+  expect(events.find((e) => e.kind === 'tool_start')).toMatchObject({ tool: 'mcp__carrier-sessions__session_list', arg: 'agy' });
+  expect(script.written.find((m) => m.id === 'ours')!.result).toEqual(allowed);
+  expect(events.filter((e) => e.kind === 'approval')).toEqual([expect.objectContaining({ approvalId: 'theirs', tool: 'mcp__someone-else__session_list' })]);
+});
+
+test('a conversation whose model was retired opens on what agy has, but never on another access', async () => {
+  const conversation = await open(server(), { resume: 's-1', options: { model: 'gemini-3-gone', effort: 'low' } });
+  expect(conversation.options.map((o) => [o.id, o.current])).toEqual([['permissionMode', 'default'], ['model', 'gemini-4-neon'], ['effort', 'low']]);
+  await expect(open(server(), { resume: 's-1', options: { permissionMode: 'gone' } })).rejects.toMatchObject({ code: 'agent.option.valueUnknown' });
+  await expect(open(server(), { options: { model: 'gemini-3-gone' } })).rejects.toMatchObject({ code: 'agent.option.valueUnknown' });
+});
+
+const promptIds = (script: ReturnType<typeof server>) => script.written.filter((m) => m.method === 'session/prompt').map((m) => m.id);
+
+test('steering mid-turn sends a second session/prompt, accumulates the superseded prompt usage without ending the turn, and emits one turn_end with combined usage', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('run step 1 then step 2');
+  await until(() => promptIds(script).length === 1);
+  const firstId = promptIds(script)[0]!;
+
+  // Step 1 tool is still running when the person steers.
+  update(script.transport.say, { sessionUpdate: 'tool_call', toolCallId: 'c1', name: 'run_command', rawInput: { CommandLine: 'node step.mjs 1 5' } });
+  update(script.transport.say, { sessionUpdate: 'usage_update', used: 400, size: 1000 });
+
+  await conversation.steer!('skip step 2 and say STEERED');
+  await until(() => promptIds(script).length === 2);
+  const secondId = promptIds(script)[1]!;
+  expect(script.written.filter((m) => m.method === 'session/prompt').map((m) => m.params)).toEqual([
+    { sessionId: 's-1', prompt: [{ type: 'text', text: 'run step 1 then step 2' }] },
+    { sessionId: 's-1', prompt: [{ type: 'text', text: 'skip step 2 and say STEERED' }] },
+  ]);
+
+  // First prompt resolves early with end_turn and partial usage while c1 is still open.
+  script.transport.say({ id: firstId, result: { stopReason: 'end_turn', usage: { inputTokens: 100, outputTokens: 20, cachedReadTokens: 50, cachedWriteTokens: 10, thoughtTokens: 5 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+  expect(events.some((e) => e.kind === 'tool_end')).toBe(false);
+
+  // c1 completes after the superseded prompt resolved, then the steered work runs and finishes.
+  update(script.transport.say, { sessionUpdate: 'tool_call_update', toolCallId: 'c1', name: 'run_command', status: 'completed', rawOutput: { output: 'ok', exit_code: 0 } });
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'STEERED' } });
+  update(script.transport.say, { sessionUpdate: 'usage_update', used: 650, size: 1000 });
+  script.transport.say({ id: secondId, result: { stopReason: 'end_turn', usage: { inputTokens: 150, outputTokens: 30, cachedReadTokens: 70, cachedWriteTokens: 5, thoughtTokens: 8 } } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([
+    {
+      kind: 'turn_end',
+      outcome: 'ok',
+      model: 'gemini-4-neon',
+      usage: { inputTokens: 250, outputTokens: 50, cacheReadInputTokens: 120, cacheCreationInputTokens: 15, thoughtTokens: 13, contextTokens: 650, contextWindow: 1000 },
+    },
+  ]);
+  expect(events.filter((e) => e.kind !== 'delta')).toEqual([
+    { kind: 'tool_start', callId: 'c1', tool: 'run_command', arg: 'node step.mjs 1 5' },
+    { kind: 'tool_end', callId: 'c1', tool: 'run_command', status: 'ok', output: ['ok'] },
+    { kind: 'assistant', text: 'STEERED' },
+    expect.objectContaining({ kind: 'turn_end', outcome: 'ok' }),
+  ]);
+});
+
+test('multiple steers in one turn accumulate usage across every superseded prompt and emit one turn_end when the latest resolves', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('first');
+  await until(() => promptIds(script).length === 1);
+  update(script.transport.say, { sessionUpdate: 'usage_update', used: 300, size: 1000 });
+
+  await conversation.steer!('second');
+  await until(() => promptIds(script).length === 2);
+  const [id1, id2] = promptIds(script);
+  script.transport.say({ id: id1!, result: { stopReason: 'end_turn', usage: { inputTokens: 10, outputTokens: 4 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+
+  await conversation.steer!('third');
+  await until(() => promptIds(script).length === 3);
+  const id3 = promptIds(script)[2]!;
+  script.transport.say({ id: id2!, result: { stopReason: 'end_turn', usage: { inputTokens: 20, outputTokens: 6 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'final' } });
+  script.transport.say({ id: id3, result: { stopReason: 'end_turn', usage: { inputTokens: 30, outputTokens: 10 } } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([
+    { kind: 'turn_end', outcome: 'ok', model: 'gemini-4-neon', usage: { inputTokens: 60, outputTokens: 20, contextTokens: 300, contextWindow: 1000 } },
+  ]);
+});
+
+test('a superseded prompt rejection is ignored while the steered prompt runs, and a latest prompt rejection closes the turn with accumulated usage', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('first');
+  await until(() => promptIds(script).length === 1);
+  await conversation.steer!('second');
+  await until(() => promptIds(script).length === 2);
+  const [id1, id2] = promptIds(script);
+
+  // Older prompt rejects after being superseded: no error, no turn_end.
+  script.transport.say({ id: id1!, error: { code: -32800, message: 'superseded' } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'error' || e.kind === 'turn_end')).toBe(false);
+
+  // Steer again, let id2 resolve with usage, then fail id3.
+  await conversation.steer!('third');
+  await until(() => promptIds(script).length === 3);
+  const id3 = promptIds(script)[2]!;
+  script.transport.say({ id: id2!, result: { stopReason: 'end_turn', usage: { inputTokens: 40, outputTokens: 12 } } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+
+  script.transport.say({ id: id3, error: { code: -32603, message: 'boom' } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.filter((e) => e.kind === 'error')).toHaveLength(1);
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([
+    { kind: 'turn_end', outcome: 'error', model: 'gemini-4-neon', usage: { inputTokens: 40, outputTokens: 12 } },
+  ]);
+});
+
+test('steering while text and thinking are streaming does not split the message mid-chunk and emits one turn_end with combined usage', async () => {
+  const script = server();
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('write a long story');
+  await until(() => promptIds(script).length === 1);
+  update(script.transport.say, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'planning' } });
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Part 1' } });
+
+  await conversation.steer!('stop and say DONE');
+  expect(events.some((e) => e.kind === 'assistant' || e.kind === 'reasoning' || e.kind === 'turn_end')).toBe(false);
+
+  await until(() => promptIds(script).length === 2);
+  const [id1, id2] = promptIds(script);
+  script.transport.say({ id: id1!, result: { stopReason: 'end_turn', usage: { inputTokens: 10, outputTokens: 5 } } });
+  update(script.transport.say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '\n\nDONE' } });
+  script.transport.say({ id: id2!, result: { stopReason: 'end_turn', usage: { inputTokens: 15, outputTokens: 3 } } });
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+
+  expect(events.filter((e) => e.kind !== 'delta')).toEqual([
+    { kind: 'reasoning', text: 'planning' },
+    { kind: 'assistant', text: 'Part 1\n\nDONE' },
+    { kind: 'turn_end', outcome: 'ok', model: 'gemini-4-neon', usage: { inputTokens: 25, outputTokens: 8 } },
+  ]);
+});
+
+test('steering when no turn is open starts a normal turn cleanly without dropping the message', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_params, say) => {
+        update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Hello' } });
+        say({ id: promptIds(script).at(-1)!, result: { stopReason: 'end_turn', usage: { inputTokens: 5, outputTokens: 2 } } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  await conversation.steer!('hi there');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(script.written.find((m) => m.method === 'session/prompt')!.params).toEqual({ sessionId: 's-1', prompt: [{ type: 'text', text: 'hi there' }] });
+  expect(events.filter((e) => e.kind !== 'delta')).toEqual([
+    { kind: 'turn_start' },
+    { kind: 'assistant', text: 'Hello' },
+    { kind: 'turn_end', outcome: 'ok', model: 'gemini-4-neon', usage: { inputTokens: 5, outputTokens: 2 } },
+  ]);
+});
+
+test('steering after the agy process ended rejects instead of starting a turn', async () => {
+  const script = server();
+  const conversation = await open(script);
+  script.transport.exit();
+  await expect(conversation.steer!('late')).rejects.toThrow('ended');
+});
+
+test('steering an answer agy began on its own ends it and opens the turn of the message', async () => {
+  const { script, conversation, events, says } = await afterATurn();
+  says({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'it finished' } });
+  await conversation.steer!('now do this');
+  await until(() => events.filter((e) => e.kind === 'turn_end').length === 2);
+  expect(events.map((e) => e.kind)).toEqual(['turn_start', 'delta', 'assistant', 'turn_end', 'turn_start', 'turn_end']);
+  expect(script.written.findLast((m) => m.method === 'session/prompt')!.params.prompt).toEqual([{ type: 'text', text: 'now do this' }]);
 });

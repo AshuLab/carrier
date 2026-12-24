@@ -84,6 +84,12 @@ extension FixtureServer {
     /// What the sessions socket was asked so far, by request name.
     var sessionsRequests: [String: Int] { locked { sessionsAsked } }
 
+    /// How many `send` requests carried `steer: true`.
+    var sessionsSteers: Int { locked { sessionsSteered } }
+
+    /// Configures a refusal code (`"session.notSteerable"` or `"request.invalid"`) for `send` with `steer: true`, or clears it with nil.
+    func setSteerRefusal(_ code: String?) { locked { fixtureSteerRefusal = code } }
+
     /// How many connections the sessions socket has accepted so far.
     var sessionsConnections: Int { locked { sessionsConnected } }
 

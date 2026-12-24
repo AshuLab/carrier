@@ -29,7 +29,7 @@ struct SubagentScreen: View {
                         ToolbarItem(placement: .topBarTrailing) {
                             BackgroundCapsuleView(
                                 capsule: BackgroundCapsule(subagents: model.subagents, processes: model.processesCard, handed: .empty), subagent: work.header,
-                                stop: work.header.canStop ? { Task { await model.stopOpenSubagent() } } : nil,
+                                stop: work.header.canStop ? { Task { await model.stopOpenSubagent() } } : nil, stopOff: servers.connections.connection(for: model.key.host)?.downSince != nil,
                                 open: { openBackground(BackgroundRoute(model: model, kind: $0, levels: route.levels + 1)) })
                         }
                         .sharedBackgroundVisibility(.hidden)
@@ -39,6 +39,7 @@ struct SubagentScreen: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .connectionCapsule(servers, only: model.key.host)
         .onAppear { model.show(subagent: route.call) }
         // a screen over this one (a page of what it launched) leaves it open; going back to the page that listed it gives the conversation back
         .onDisappear { if model.openCall == route.call { model.show(subagent: nil) } }

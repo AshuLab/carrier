@@ -114,8 +114,7 @@ const mcpToolName = (item: { server?: unknown; tool?: unknown }) => `mcp__${Stri
 type Agent = { callId: string; taskId: string; /** The subagent's own call that launched this one, when it is a subagent's. */ parentCallId?: string; parentTaskId?: string; text: string; agentType?: string; turnId?: string; ended: boolean; tools: number; tokens: number; startedAt: number; /** What it last said: what it returned when its turn completes. */ last?: string };
 /** A command that holds a terminal after its turn ended, as `thread/backgroundTerminals/list` says. Its id is the task's. */
 type Terminal = { processId: string; itemId: string; threadId: string; command: string; startedAt: number };
-/** A command Codex started with a process id and has not completed: it is a background terminal once its turn has ended and it is still alive. */
-type OpenCommand = { processId: string; threadId: string; command: string; startedAt: number };
+type OpenCommand = { threadId: string; command: string; startedAt: number };
 
 /** What `thread/started` says of a thread that a `spawnAgent` call may name later. */
 type ThreadMeta = { nickname?: string; role?: string };
@@ -188,6 +187,7 @@ class CodexConversation implements ChatConversation {
   /** The size of the model's window, which the token updates carry (`modelContextWindow`), to say how full the context is. */
   private lastContextWindow: number | undefined;
   private closing = false;
+  private dead = false;
   private chosen: Record<string, string>;
   private binary: string;
   /** A child session: its approvals offer no always-allow of a command. */
@@ -206,6 +206,8 @@ class CodexConversation implements ChatConversation {
   private threads = new Map<string, ThreadMeta>();
   /** What threads not yet known as subagents sent: a child may start its turn before the call that spawned it completes. */
   private early = new Map<string, { method: string; params: any }[]>();
+  /** Threads a message reached before this conversation knew them: what launches each as a subagent once it takes a turn. */
+  private reached = new Map<string, () => ChatEvent[]>();
   private openCommands = new Map<string, OpenCommand>(); // by the command item's id
   private terminals = new Map<string, Terminal>(); // by process id
   /** The file changes whose `tool_start` went out, by item id: a `fileChange` item has the changes at its start only when Codex knows them by then. */
@@ -310,6 +312,38 @@ class CodexConversation implements ChatConversation {
 
   send(text: string, command?: ChatCommand) {
     this.startTurn(this.inputOf(text, command));
+  }
+
+  async steer(text: string) {
+    const input = this.inputOf(text);
+    for (let waited = 0; this.turnId === undefined && this.turning && !this.closing && !this.dead && waited < 2_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (this.closing || this.dead) throw new Error('The Codex process ended');
+    const refused = () => new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+    let expected = this.turnId;
+    for (let tries = 0; this.turning; tries++) {
+      if (expected === undefined) throw refused(); // a turn Codex has not named yet: never a second one beside it
+      try {
+        const steered = await this.request('turn/steer', { threadId: this.nativeId, expectedTurnId: expected, input });
+        if (typeof steered?.turnId === 'string' && this.turning) this.turnId = steered.turnId;
+        return;
+      } catch (error) {
+        if (this.closing || this.dead) throw error;
+        if (isNotSteerable(error)) throw refused();
+        if (!this.turning) break;
+        const active = activeTurnOf(error);
+        if (active !== undefined && active !== expected && tries === 0) {
+          expected = active; // another turn runs than the one this adapter knew: the steer is for that one
+          continue;
+        }
+        if (active === undefined && !isStaleSteer(error)) throw error;
+        // Codex has closed the turn and its `turn/completed` is on its way (a usage limit holds it up to `limitWaitMs`): the next turn starts after it, or that end would close the new one
+        for (let waited = 0; this.turning && !this.closing && !this.dead && waited < this.limitWaitMs + 1_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+        if (this.closing || this.dead) throw error;
+        if (this.turning) throw refused();
+      }
+    }
+    this.emit({ kind: 'turn_start' });
+    this.startTurn(input);
   }
 
   private startTurn(input: unknown[]) {
@@ -429,6 +463,7 @@ class CodexConversation implements ChatConversation {
   }
 
   private ended() {
+    this.dead = true;
     this.rejectWaiting();
     if (this.closing) return;
     // The process ended on its own: that is the end of the turn that was running.
@@ -457,7 +492,7 @@ class CodexConversation implements ChatConversation {
   /** One line from the server. Never throws: a line it cannot read or does not know gives no event. */
   private receive(line: string) {
     try {
-      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { code?: unknown; message?: unknown } };
+      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { code?: unknown; message?: unknown; data?: unknown; codexErrorInfo?: unknown } };
       if (typeof m.method === 'string' && m.id !== undefined) this.serverRequest(m.id, m.method, m.params);
       else if (typeof m.method === 'string') {
         const events = this.translate(m.method, m.params);
@@ -468,7 +503,7 @@ class CodexConversation implements ChatConversation {
         const call = this.waiting.get(m.id);
         this.waiting.delete(m.id);
         if (m.error === undefined) call?.resolve(m.result);
-        else call?.reject(Object.assign(new Error(`codex answered with an error: ${String(m.error?.message)}`), { code: m.error?.code }));
+        else call?.reject(Object.assign(new Error(`codex answered with an error: ${String(m.error?.message)}`), { code: m.error?.code, ...(m.error?.data !== undefined && { data: m.error.data }), ...(m.error?.codexErrorInfo !== undefined && { codexErrorInfo: m.error.codexErrorInfo }) }));
       }
     } catch (error) {
       log.error('a codex message could not be handled', error);
@@ -662,7 +697,7 @@ class CodexConversation implements ChatConversation {
     if (item.type !== 'commandExecution') return [];
     const threadId = agent?.taskId ?? this.nativeId ?? '';
     if (started) {
-      if (typeof item.processId === 'string' && item.status === 'inProgress') this.openCommands.set(item.id, { processId: item.processId, threadId, command: typeof item.command === 'string' ? item.command : '', startedAt: Date.now() });
+      if (item.status === 'inProgress') this.openCommands.set(item.id, { threadId, command: typeof item.command === 'string' ? item.command : '', startedAt: Date.now() });
       return [{ kind: 'tool_start', callId: item.id, tool: 'command', arg: typeof item.command === 'string' ? item.command : undefined, ...own }, ...this.progress(agent, 'command')];
     }
     this.openCommands.delete(item.id);
@@ -734,17 +769,24 @@ class CodexConversation implements ChatConversation {
    * Its id is the launching call's, and the child's own thread says what it does. What it was asked is not in the item: its title is the name its path ends with.
    */
   private activity(item: { id: string; kind?: unknown; agentThreadId?: unknown; agentPath?: unknown }, from: Agent | undefined): ChatEvent[] {
-    if (typeof item.agentThreadId !== 'string') return [];
+    // A subagent that reports back names the conversation's own thread: it is no subagent, and a task for it would never end.
+    if (typeof item.agentThreadId !== 'string' || item.agentThreadId === this.nativeId) return [];
     const known = this.agents.get(item.agentThreadId);
     if (item.kind === 'interrupted') return [...this.settle(item.agentThreadId, 'interrupted'), ...this.backgroundChanged()];
     if (item.kind === 'completed') return [...this.settle(item.agentThreadId, 'completed', known?.last), ...this.backgroundChanged()];
     if (known !== undefined) return [];
-    // `started`, or `interacted` with a child this conversation has not met (a resumed one)
+    const threadId = item.agentThreadId;
     const title = text(item.agentPath)?.split('/').filter((part) => part !== '').at(-1)?.replaceAll('_', ' ');
     const own = from === undefined ? {} : { parentCallId: from.callId };
-    const events = this.register({ id: item.id, senderThreadId: from?.taskId }, item.agentThreadId, title);
     // the launching call, which the feed hides for the subagent's run line: the call has returned, the subagent goes on
-    return [{ kind: 'tool_start', callId: item.id, tool: 'Agent', arg: JSON.stringify({ description: title ?? 'Subagent' }), ...own }, { kind: 'tool_end', callId: item.id, tool: 'Agent', status: 'ok', ...own }, ...events, ...this.backgroundChanged()];
+    const launch = (): ChatEvent[] => {
+      this.reached.delete(threadId);
+      return [{ kind: 'tool_start', callId: item.id, tool: 'Agent', arg: JSON.stringify({ description: title ?? 'Subagent' }), ...own }, { kind: 'tool_end', callId: item.id, tool: 'Agent', status: 'ok', ...own }, ...this.register({ id: item.id, senderThreadId: from?.taskId }, threadId, title), ...this.backgroundChanged()];
+    };
+    // `interacted` with a thread this conversation has not met (a resumed one) may only queue a message: with no turn it is no task, or the task would never end
+    if (item.kind !== 'interacted' || this.early.get(threadId)?.some((said) => said.method === 'turn/started')) return launch();
+    this.reached.set(threadId, launch);
+    return [];
   }
 
   /** The subagent that a spawn started in `threadId`: its `task` starts, and what its thread said before this is told now. */
@@ -807,6 +849,8 @@ class CodexConversation implements ChatConversation {
   private subagent(threadId: string, method: string, params: any): ChatEvent[] {
     const agent = this.agents.get(threadId);
     if (agent === undefined) {
+      const launch = method === 'turn/started' ? this.reached.get(threadId) : undefined;
+      if (launch !== undefined) return [...launch(), ...this.subagent(threadId, method, params)];
       // not named yet: the `spawnAgent` call completes after the child has begun
       if (!['turn/started', 'item/started', 'item/completed', 'turn/completed', 'thread/tokenUsage/updated'].includes(method)) return [];
       const kept = this.early.get(threadId) ?? [];
@@ -872,7 +916,7 @@ class CodexConversation implements ChatConversation {
   }
 
   /**
-   * A turn ended with commands that still hold a process: the ones `thread/backgroundTerminals/list` still names are background terminals, and the rest ended
+   * A turn ended with commands that have not completed: the ones `thread/backgroundTerminals/list` still names are background terminals, and the rest ended
    * with no `item/completed` (Codex can end a turn that way). The answer comes after the turn's end, as its own `background` event.
    */
   private checkTerminals(threadId: string) {
@@ -883,8 +927,8 @@ class CodexConversation implements ChatConversation {
         if (this.closing) return;
         const events: ChatEvent[] = [];
         for (const [itemId, command] of open) {
-          this.openCommands.delete(itemId);
-          const found = alive.find((t) => t.processId === command.processId);
+          if (!this.openCommands.delete(itemId)) continue;
+          const found = alive.find((t) => t.itemId === itemId);
           if (found !== undefined) this.terminals.set(found.processId, { processId: found.processId, itemId, threadId, command: command.command || found.command, startedAt: command.startedAt });
         }
         for (const terminal of [...this.terminals.values()]) {
@@ -900,11 +944,11 @@ class CodexConversation implements ChatConversation {
 
   /** The terminals of a thread that are alive, by the pages of `thread/backgroundTerminals/list`. */
   private async listTerminals(threadId: string) {
-    const alive: { processId: string; command: string }[] = [];
+    const alive: { itemId: unknown; processId: string; command: string }[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < 10; page++) {
       const listed = await this.request('thread/backgroundTerminals/list', { threadId, ...(cursor !== undefined && { cursor }) });
-      for (const terminal of Array.isArray(listed?.data) ? listed.data : []) if (typeof terminal?.processId === 'string') alive.push({ processId: terminal.processId, command: typeof terminal.command === 'string' ? terminal.command : '' });
+      for (const terminal of Array.isArray(listed?.data) ? listed.data : []) if (typeof terminal?.processId === 'string') alive.push({ itemId: terminal.itemId, processId: terminal.processId, command: typeof terminal.command === 'string' ? terminal.command : '' });
       cursor = text(listed?.nextCursor);
       if (cursor === undefined) break;
     }
@@ -973,3 +1017,32 @@ type Window = { usedPercent?: unknown; resetsAt?: unknown };
 
 /** The `codexErrorInfo` of an account that ran out. A rate limit Codex retries is `rateLimitExceeded`, or a 429 in `responseTooManyFailedAttempts`: neither is this. */
 const isUsageLimit = (error: { codexErrorInfo?: unknown } | null | undefined) => error?.codexErrorInfo === 'usageLimitExceeded';
+
+/** Whether a JSON-RPC error carries a `codexErrorInfo` variant named `key` (directly or under `data`). */
+const hasCodexErrorInfo = (value: unknown, key: string, depth = 0): boolean => {
+  if (depth > 4) return false;
+  if (value === key) return true;
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (key in record) return true;
+  return hasCodexErrorInfo(record.codexErrorInfo, key, depth + 1) || hasCodexErrorInfo(record.codex_error_info, key, depth + 1) || hasCodexErrorInfo(record.data, key, depth + 1) || hasCodexErrorInfo(record.error, key, depth + 1);
+};
+
+/** `turn/steer` rejected because the active turn cannot accept steering (e.g. `/review`, `/compact`, or an older server without `turn/steer`). */
+const isNotSteerable = (error: unknown): boolean => {
+  if (hasCodexErrorInfo(error, 'activeTurnNotSteerable')) return true;
+  if (!(error instanceof Error)) return false;
+  if ((error as { code?: unknown }).code === -32601) return true;
+  return /activeTurnNotSteerable|active_turn_not_steerable|not steerable|cannot be steered/i.test(error.message);
+};
+
+/** The turn Codex says is the active one when `turn/steer` named another: "expected active turn id `a` but found `b`". */
+const activeTurnOf = (error: unknown): string | undefined => (error instanceof Error ? /expected active turn id `[^`]*` but found `([^`]+)`/i.exec(error.message)?.[1] : undefined);
+
+/** `turn/steer` rejected because the turn already ended. */
+const isStaleSteer = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false;
+  const code = (error as { code?: unknown }).code;
+  if (code !== undefined && code !== -32600) return false;
+  return /no active turn to steer|expected active turn id/i.test(error.message);
+};

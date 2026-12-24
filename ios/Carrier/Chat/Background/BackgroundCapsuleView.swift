@@ -10,6 +10,7 @@ struct BackgroundCapsuleView: View {
     /// The subagent view that is open: its state is the first segment.
     var subagent: SubagentHeader?
     var stop: (() -> Void)?
+    var stopOff = false
     let open: (BackgroundKind) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pieceTheme) private var theme
@@ -34,6 +35,7 @@ struct BackgroundCapsuleView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Copy.epicsToolbarStopSubagentHelp())
+                .disabled(stopOff).opacity(stopOff ? 0.4 : 1)
             }
         }
         .frame(height: Self.height)

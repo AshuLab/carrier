@@ -2,96 +2,116 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What stands under the conversation: the approval the session waits for, the notices of how the session stands, the message held while a turn is open, and the message box with the agent chip. Nothing above it reads what is typed: the box is the only view the draft draws again.
+/// What stands under the conversation: the runs that wait for the person, the notice of an archived session or of a provider run, and the message box with the agent chip. What floats over the end of the feed is `ChatDock`'s. Nothing here reads what is
+/// typed but the box. A new session's screen has it before there is a session (`model` nil): the same box writes the draft, so sending leaves the box where it is.
 struct ChatFooter: View {
-    @Bindable var model: ConversationModel
+    /// The session's conversation; nil while the screen is a new session's draft.
+    let model: ConversationModel?
+    /// Set on a screen that started as a new session.
+    var chat: NewChat?
+    /// The session was just made and the list does not hold it yet: not holding it is not a deletion.
+    var awaited = false
     let list: SessionsList
     /// The server of the session: its accounts name the agents and mark them, and its list says which runs the session started wait for the person.
     let connection: HostConnection?
     @Binding var choosingAgent: Bool
-    /// Fixture mode's `--fixture-focus`: the box takes the keyboard.
+    /// The box takes the keyboard.
     var autofocus = false
     let backToList: () -> Void
 
     private var offers: HostOffers? { connection?.offers }
-    /// Another device deleted the session (a provider run is not judged by the list: `ConversationModel.deleted`).
-    private var deleted: Bool { model.deleted(in: list) }
+    /// Another device deleted the session.
+    private var deleted: Bool { model?.deleted(in: list, awaited: awaited) ?? false }
+    /// The box is there for a draft and for a session that takes messages: one view for both.
+    private var boxed: Bool {
+        guard let model else { return chat?.draft != nil }
+        return deleted == false && (model.loaded || chat != nil) && model.takesMessages && model.archived == false
+    }
 
     var body: some View {
         VStack(spacing: Tokens.Space.s8) {
+            above
+            if boxed {
+                ChatComposer(model: model, draft: model == nil ? chat?.draft : nil, sendDraft: { Task { await chat?.send() } }, offers: offers, offline: connection?.downSince != nil, choosingAgent: $choosingAgent, autofocus: autofocus, tall: chat != nil)
+            }
+        }
+        .smoothly(value: deleted)
+        // a new session that could not start, or could not move, is said too to someone who does not see the notice come in
+        .onChange(of: chat?.draft?.refusal) { _, refusal in
+            if let refusal, refusal.isConnection == false { AccessibilityNotification.Announcement("\(refusal.newSessionTitle). \(refusal.shown())").post() }
+        }
+    }
+
+    /// What is said over the box: a session's; a draft's notices, its refusal among them, are in the empty chat.
+    @ViewBuilder private var above: some View {
+        if let model {
             if deleted {
                 AlertView(.neutral, icon: .trash, title: Copy.phoneChatDeletedTitle(), line: Copy.phoneChatDeletedLine(), action: (Copy.phoneChatBack(), backToList))
                     .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
-            } else if model.loaded {
-                ChatApproval(model: model)
+            } else if model.loaded || chat != nil {
                 if model.takesMessages {
                     WaitingRuns(parent: model.key, connection: connection)
-                    notices
-                    if let held = model.queued { QueuedMessageView(text: held, edit: { model.editQueued() }, remove: { model.cancelQueued() }).moving(.move(edge: .bottom).combined(with: .opacity)) }
-                    if model.archived == false { ChatComposer(model: model, offers: offers, choosingAgent: $choosingAgent, autofocus: autofocus) }
+                    if model.archived { archivedNotice(model) }
                 } else {
-                    // a run takes nothing from the person but the answer to what it asks, which is the card above; what the host refused of that answer is said under it
-                    refusalNotice.padding(.horizontal, Tokens.Space.s12)
                     RunReadOnlyNote(back: backToList)
                 }
             }
         }
-        .smoothly(value: model.queued)
-        .smoothly(value: deleted)
-        .smoothly(value: pendingApprovals(model.rows).first?.approvalId)
     }
 
-    /// How the session stands, as the Mac says it above its box, and what the host refused of the last thing asked.
-    @ViewBuilder private var notices: some View {
-        VStack(spacing: Tokens.Space.s8) {
-            if model.archived {
-                AlertView(icon: .archive, title: archivedSessionNotice().title, line: archivedSessionNotice().detail, action: (Copy.sessionResume(), resume)).detailLines(2)
-            } else if model.folderGone {
-                AlertView(icon: .trash, title: folderGoneNotice().title, line: folderGoneNotice().detail)
-            } else if model.asleep {
-                AlertView(icon: .sleep, title: closedSessionNotice().title, line: model.wakeOptions.isEmpty ? closedSessionNotice().detail : closedSessionNotice().chosen)
-            }
-            if let failure = model.failure { AlertView(.warning, title: Copy.chatProblemReadFailed(), line: failure) }
-            if let refusal = model.optionRefusal { AlertView(.warning, title: Copy.chatProblemFailed(), line: refusal) }
-            refusalNotice
-        }
-        .padding(.horizontal, Tokens.Space.s12)
+    private func archivedNotice(_ model: ConversationModel) -> some View {
+        AlertView(icon: .archive, title: archivedSessionNotice().title, line: archivedSessionNotice().detail, action: (Copy.sessionResume(), { resume(model) }))
+            .detailLines(2)
+            .padding(.horizontal, Tokens.Space.s12)
     }
 
-    /// What the host refused of the last thing asked: a failed message with Try again, or the words of a refusal (a failed answer to an approval too).
-    @ViewBuilder private var refusalNotice: some View {
-        if let refusal = model.refusal {
-            let banner = refusalBanner(agent: offers?.shortName(of: model.agent) ?? model.agent, reason: refusal)
-            AlertView(banner.warns ? .warning : .error, title: banner.title, line: banner.detail, action: model.refusedText == nil ? nil : (Copy.pieceTryAgain(), { Task { await model.retry() } })).hint(banner.hint)
-        }
-    }
-
-    private func resume() {
+    private func resume(_ model: ConversationModel) {
         if let row = list.row(for: model.key) { list.restore(row) }
     }
 }
 
-/// The message box of an open session with its agent button. A message written while a turn is open is held (`ConversationModel.submit`), and the send button is Stop while the turn is open and the box is empty.
+/// The message box with its attach and agent buttons, writing to the session's conversation or, before there is one, to the new session's draft.
 private struct ChatComposer: View {
-    @Bindable var model: ConversationModel
+    let model: ConversationModel?
+    let draft: NewSessionModel?
+    let sendDraft: () -> Void
     let offers: HostOffers?
+    let offline: Bool
     @Binding var choosingAgent: Bool
     let autofocus: Bool
+    let tall: Bool
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
 
+    private var text: Binding<String> {
+        if let model { return Binding(get: { model.draft }, set: { model.draft = $0 }) }
+        return Binding(get: { draft?.text ?? "" }, set: { draft?.text = $0 })
+    }
+    private var files: [AttachedFile] { model?.files ?? draft?.files ?? [] }
+    private var uploads: AttachmentUploads? { model?.uploads ?? draft?.uploads }
+    private var canSend: Bool { model.map { $0.loaded && $0.canSendDraft } ?? draft?.canSendBox ?? false }
+
     var body: some View {
-        ChatMessageBox(
-            text: $model.draft, placeholder: Copy.phoneMessagePlaceholder(), canSend: model.canSendDraft, running: model.busy && model.preparation != .failed, autofocus: autofocus,
-            tray: model.files.isEmpty ? nil : AttachmentTray(files: model.files, remove: { discard($0) }, retry: { model.uploads.retry($0) }),
-            send: { Task { await model.submitDraft(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } },
-            plus: { AttachButton(attach: { data in Task { await model.uploads.attachPhoto(data) } }, attachFile: { model.uploads.attach([$0]) }, attachChosen: { await model.uploads.attachChosen($0) }) },
-            agent: { twoRows in AgentChip(model: model, offers: offers, twoRows: twoRows) { choosingAgent = true } }
+        PhoneMessageBox(
+            text: text, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend && offline == false, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
+            sending: draft?.sending ?? false, offline: offline, autofocus: autofocus, tall: tall,
+            // the files of a first message on its way are what goes: none is added or taken out meanwhile (what is typed goes to the session's box)
+            tray: files.isEmpty ? nil : AttachmentTray(files: files, remove: { if draft?.sending != true { discard($0) } }, retry: { uploads?.retry($0) }),
+            send: { if let model { Task { await model.submitDraft(whileWorking: whileWorking) } } else { sendDraft() } }, stop: { Task { await model?.stop() } },
+            plus: {
+                if let uploads {
+                    AttachButton(attach: { data in Task { await uploads.attachPhoto(data) } }, attachFile: { uploads.attach([$0]) }, attachChosen: { await uploads.attachChosen($0) })
+                        .disabled(draft?.sending == true)
+                }
+            },
+            agent: { twoRows in AgentChip(model: model, draft: draft, offers: offers, twoRows: twoRows) { choosingAgent = true }.disabled(offline) }
         )
+        .smoothly(value: files.map(\.id))
+        .onKeyPress(.upArrow) { model?.takeBackQueued() == true ? .handled : .ignored }
     }
 
     /// Takes the picture out of the box, and its file (made for it in a folder of its own) with it.
     private func discard(_ file: AttachedFile) {
-        model.uploads.remove(file)
+        uploads?.remove(file)
         // shortcut: the folder of a picture that was sent stays in the temporary folder until the system clears it
         if let source = file.source, source.hasPrefix(FileManager.default.temporaryDirectory.path) { try? FileManager.default.removeItem(atPath: (source as NSString).deletingLastPathComponent) }
     }
@@ -99,43 +119,25 @@ private struct ChatComposer: View {
 
 /// The agent button: the model, the reasoning and the access the next message goes out with. Its own view, so the words are worked out when the options change and not at each key.
 private struct AgentChip: View {
-    let model: ConversationModel
+    let model: ConversationModel?
+    let draft: NewSessionModel?
     let offers: HostOffers?
     let twoRows: Bool
     let open: () -> Void
 
     var body: some View {
-        let tab = model.agentTabs(offers: offers).first { $0.name == (model.pendingAgent ?? model.agent) }
-        let words = model.agentChip()
-        AgentButton(icon: tab?.icon, words: words, label: Copy.phoneAgentButton(agent: ([tab?.title].compactMap { $0 } + words).joined(separator: ", ")), twoRows: twoRows, action: open)
-    }
-}
-
-/// The message held while a turn is open: what it says, that it goes out when the turn ends, and the ways to change it (take it back into the box to edit it, or remove it).
-struct QueuedMessageView: View {
-    let text: String
-    let edit: () -> Void
-    let remove: () -> Void
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            Glyph(.clock, size: 15).foregroundStyle(Color.accentColor).accessibilityHidden(true)
-            Button(action: edit) {
-                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                    Text(Copy.phoneChatQueued()).scaledFont(12).foregroundStyle(.secondary)
-                    Text(messagePreview(text)).scaledFont(15).lineLimit(2).multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityHint(Copy.phoneChatQueuedEdit())
-            Button(action: edit) { Glyph(.pencil, size: 15).foregroundStyle(.secondary).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).accessibilityLabel(Copy.phoneChatQueuedEdit())
-            Button(action: remove) { Glyph(.close, size: 14).foregroundStyle(.secondary).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).accessibilityLabel(Copy.phoneChatQueuedRemove())
+        let tab = if let model {
+            model.agentTabs(offers: offers).first { $0.name == (model.pendingAgent ?? model.agent) }
+        } else {
+            agentTabs(draft?.agents ?? [], offers: offers).first { $0.name == draft?.agent }
         }
-        .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s4).padding(.vertical, Tokens.Space.s4)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).fill(Color.themeRaised))
-        .padding(.horizontal, Tokens.Space.s12)
-        .accessibilityElement(children: .contain)
+        let words = model?.agentChip() ?? draft?.agentChip ?? []
+        Button(action: open) {
+            ComposerChip(words, prominent: true, collapsed: twoRows == false) {
+                if let icon = tab?.icon { ProviderMark(name: icon, size: twoRows ? 14 : 17) } else { Text("…") }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Copy.phoneAgentButton(agent: ([tab?.title].compactMap { $0 } + words).joined(separator: ", ")))
     }
 }

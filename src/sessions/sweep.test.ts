@@ -68,3 +68,10 @@ test('a group that cannot be signalled keeps its record for the next start', asy
   expect(await sweepDeadHost(db, processes)).toBe(0);
   expect(rowOf(db, 'denied')).toMatchObject({ pid: 100, pgid: 100 });
 });
+
+test('a session left working or waiting with no process is idle again, and one being prepared is left as it is', async () => {
+  const db = recorded();
+  for (const state of ['working', 'waiting_approval', 'preparing'] as const) db.insert(sessions).values({ id: state, agent: 'agy', harness: 'agy', folder: '/work', state, createdAt: 1, lastActiveAt: 1 }).run();
+  await sweepDeadHost(db, table({}).processes);
+  expect(['working', 'waiting_approval', 'preparing'].map((id) => rowOf(db, id).state)).toEqual(['idle', 'idle', 'preparing']);
+});

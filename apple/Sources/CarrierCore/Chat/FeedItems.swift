@@ -25,8 +25,23 @@ public struct FeedWorking: Equatable {
     public init(feed: [FeedRow], times: [String: Int], waiting: Bool, busy: Bool, preparing: Bool) {
         run = busy ? workInProgress(in: feed) : nil
         self.waiting = waiting
-        began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { times[$0.id] }
-        if busy, preparing == false, case .user? = feed.last { thinking = true } else { thinking = false }
+        began = Self.opener(of: feed).flatMap { times[$0] }
+        if busy, preparing == false, run == nil, case .user? = feed.last { thinking = true } else { thinking = false }
+    }
+
+    /// The message that opened the last turn: the first one after the turn before it, as the ones that follow steer it.
+    private static func opener(of feed: [FeedRow]) -> String? {
+        var first: String?
+        for row in feed.reversed() {
+            switch row {
+            case .user(let id, _): first = id
+            case .turnEnd, .stopped, .cleared: return first
+            // these can also come in the middle of a turn
+            case .compacted, .error: if let first { return first }
+            default: continue
+            }
+        }
+        return first
     }
 
     /// What a run of the feed draws itself from; nil for one that has nothing live in it.
@@ -68,6 +83,25 @@ public struct FeedItem: Identifiable, Equatable {
 
     /// What is at the end only while the agent has the turn and is no message to count from or to be kept where it was: the working line and the thinking card.
     public var comesAndGoes: Bool { content == .working || id == Self.thinkingId }
+}
+
+/// The newest output of the feed: its last message or card, and how many steps a run that works there shows, which its item does not carry.
+public struct FeedTail: Equatable {
+    private let id: String?
+    private let content: FeedItem.Content?
+    private let steps: Int
+
+    public init(items: [FeedItem], rows: [FeedRow], showsReasoning: Bool) {
+        let last = items.last { $0.comesAndGoes == false }
+        var steps = 0
+        if let last, last.work?.live == true {
+            for case .tools(let id, let group) in rows.reversed() where id == last.id {
+                steps = group.showing(reasoning: showsReasoning).steps.count
+                break
+            }
+        }
+        (id, content, self.steps) = (last?.id, last?.content, steps)
+    }
 }
 
 /// The items of the feed for a conversation's rows: what `visibleFeed` leaves, with the closing line of a turn folded into its answer, each preparation where it stands (`preparationGroupPlace`), and the line

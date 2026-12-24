@@ -132,9 +132,9 @@ public enum SendKey: String, CaseIterable {
     }
 }
 
-/// What sending does while the agent answers: hold the message until the turn ends, or stop the turn and send it.
-public enum WhileWorking: String, CaseIterable {
-    case queue, interrupt
+/// What sending does while the agent answers: steer the running turn, hold the message until the turn ends, or stop the turn and send it.
+public enum WhileWorking: String, CaseIterable, Sendable {
+    case steer, queue, interrupt
 }
 
 /// What the agent's tools show in a conversation: nothing, each run folded, or every call open.

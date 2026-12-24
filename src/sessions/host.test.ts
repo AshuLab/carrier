@@ -45,7 +45,7 @@ test('the host starts from an empty Carrier folder: state is 0700 with a 0600 so
   db.close();
   const client = await connectControl(join(state, 'sessions.sock'));
   expect(client.hello.protocol).toBe(3);
-  expect(await client.request('list')).toEqual({ sessions: [] });
+  expect(await client.request('list')).toEqual({ sessions: [], newDrafts: [] });
   client.close();
   expect(readdirSync(root)).toEqual(['sessions']); // the folder is the only place touched
 });
@@ -688,7 +688,7 @@ test('the providers request answers over the socket the accounts with their stat
   });
   writeFileSync(join(root, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude', autoCompact: '300000' } } }));
   expect(await client.request('providers')).toMatchObject({ accounts: [], problem: { path: 'providers.claude.autoCompact' } });
-  expect(await client.request('list')).toEqual({ sessions: [] });
+  expect(await client.request('list')).toEqual({ sessions: [], newDrafts: [] });
   client.close();
 });
 
@@ -736,7 +736,7 @@ test('usage answers over the socket the quotas of each account and the history r
 
   writeFileSync(join(root, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude', autoCompact: '300000' } } }));
   await expect(client.request('usage')).rejects.toThrow('providers.claude.autoCompact');
-  expect(await client.request('list')).toEqual({ sessions: [] });
+  expect(await client.request('list')).toEqual({ sessions: [], newDrafts: [] });
   expect(existsSync(join(root, 'engine'))).toBe(false); // the usage never started an engine nor made its folder
   client.close();
 });

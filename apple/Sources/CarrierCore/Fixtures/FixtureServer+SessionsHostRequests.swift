@@ -38,7 +38,7 @@ extension FixtureServer {
             "archiveAfterDays": age("archiveAfterDays", 15), "deleteAfterDays": age("deleteAfterDays", 30),
             "scratchArchiveAfterDays": age("scratchArchiveAfterDays", 3), "scratchDeleteAfterDays": age("scratchDeleteAfterDays", 7),
             "worktreeStart": ["remote", "local"].contains(file["worktreeStart"] as? String ?? "") ? file["worktreeStart"]! : "remote",
-            "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession,
+            "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession, "instructions": file["instructions"] as? String ?? "",
         ]])
     }
 
@@ -72,6 +72,7 @@ extension FixtureServer {
         if let new = changes["newSession"] as? [String: Any], let wrong = Self.newSessionFields(new).wrong.first {
             return refusal("newSession" + (["agent", "model", "effort", "access", "workIn"].contains(wrong) ? ".\(wrong)" : ""), "invalid_value", "Invalid value")
         }
+        if let own = file["instructions"], (own as? String).map({ sessionInstructionsLength($0) <= sessionInstructionsLimit }) != true { return refusal("instructions", "too_big", "must be \(sessionInstructionsLimit) characters at most") }
         if let start = file["worktreeStart"], ["remote", "local"].contains(start as? String ?? "") == false { return refusal("worktreeStart", "invalid_value", "Invalid option: expected one of \"remote\"|\"local\"") }
         if let idle = file["idleCloseMinutes"], [10, 30, 60].contains(idle as? Int ?? 0) == false { return refusal("idleCloseMinutes", "invalid_union", "must be 10, 30 or 60 (minutes)") }
         if let archive = archive.days, let delete = delete.days, delete <= archive { return refusal("deleteAfterDays", "custom", "must be greater than archiveAfterDays") }
@@ -85,6 +86,18 @@ extension FixtureServer {
     /// The golden check of a worktree name: free unless `chat-names.json` says why not.
     func nameCheck(_ name: String) -> [String: Any] {
         (chatNames["checks"] as? [String: [String: Any]])?[name] ?? chatNames["free"] as? [String: Any] ?? ["valid": true, "free": true]
+    }
+
+    func interrupt(_ session: String, keepBackground: Bool) {
+        locked {
+            guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return }
+            if keepBackground == false { chatSessions[at]["background"] = [] as [[String: Any]] }
+            guard chatSessions[at]["fixtureWorksOnSend"] as? Bool == true, chatSessions[at]["state"] as? String == "working" else { return }
+            chatSessions[at]["state"] = "idle"
+            var events = chatConversations[session]?.events ?? []
+            events.append(["id": (events.last?["id"] as? Int ?? 0) + 1, "at": Int(Date().timeIntervalSince1970 * 1000), "kind": "turn_end", "outcome": "interrupted"])
+            chatConversations[session, default: ([], "")].events = events
+        }
     }
 
     /// `open`: a session in memory, in a worktree of the folder when asked; refused as the host does. A plan opens the same session with its
@@ -246,5 +259,31 @@ extension FixtureServer {
             return entry
         }
         return reply
+    }
+
+    func archiveOrDelete(_ id: Int, verb: String, session: String, archived: Bool) -> Data {
+        let refusal: String? = locked {
+            guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return "unknown session" }
+            // as the host does: a session that is working or waiting for an approval is not archived or deleted
+            let state = chatSessions[at]["state"] as? String
+            if verb == "delete" || archived, state != "idle" {
+                return "This session is \(state == "working" ? "working" : "waiting for an approval"); interrupt or close it first, then \(verb) it"
+            }
+            if verb == "delete" { chatSessions.remove(at: at) } else { chatSessions[at]["archived"] = archived }
+            return nil
+        }
+        if let refusal { return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"\(refusal)\"}") }
+        return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
+    }
+
+    func deletePreviewReply(_ id: Int, asked: [String]) -> Data {
+        let listed = locked { Set(chatSessions.compactMap { $0["id"] as? String }) }
+        // as the host does: one unknown id refuses the whole request
+        guard asked.allSatisfy(listed.contains) else { return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"There is no such session\"}") }
+        let sessions = asked.map { ["sessionId": $0, "worktree": sessionsWorktrees[$0] ?? NSNull()] as [String: Any] }
+        guard let body = try? JSONSerialization.data(withJSONObject: ["sessions": sessions], options: .sortedKeys) else {
+            return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"unknown request\"}")
+        }
+        return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}")
     }
 }

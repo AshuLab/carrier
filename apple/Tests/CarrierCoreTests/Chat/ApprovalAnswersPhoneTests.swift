@@ -106,14 +106,14 @@ private final class Readers: @unchecked Sendable {
     #expect(decided.count == 1 && decided[0].contains("CardChevron") && decided[0].contains("The tools group, Setup"))
 }
 
-@MainActor @Test func anApprovalThatIsNotWaitingOrAChoiceThatIsNotItsIsRefusedInWordsAndTheCardStays() async throws {
+@MainActor @Test func anApprovalThatIsNotWaitingSendsNothingAndAChoiceThatIsNotItsIsRefusedInWordsAndTheCardStays() async throws {
     let rig = try Rig()
     defer { rig.stop() }
     let model = try await rig.conversation("Run the integration tests")
     let card = try #require(pendingApprovals(model.rows).first)
-    await model.answer(card.approvalId, choice: "not-a-choice")
-    #expect(model.refusal != nil && pendingApprovals(model.rows).count == 1)
     await model.answer("not-waiting", choice: card.choices[0].id)
+    #expect(model.refusal == nil && pendingApprovals(model.rows).count == 1)
+    await model.answer(card.approvalId, choice: "not-a-choice")
     #expect(model.refusal != nil && pendingApprovals(model.rows).count == 1)
 }
 
@@ -162,4 +162,5 @@ private final class Readers: @unchecked Sendable {
     #expect(list.isGone(other.key) && other.deleted(in: list) == false, "the host has not answered for it yet")
     other.answered = true
     #expect(other.deleted(in: list), "answered, not a run, and the list does not have it")
+    #expect(other.deleted(in: list, awaited: true) == false, "a session just made, which the list has not had yet")
 }

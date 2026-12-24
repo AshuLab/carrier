@@ -18,9 +18,15 @@ _Avoid_: agent event (the epic executions' events), message, log line.
 **User session** - A conversation the person starts inside the app with the agent of their choice, in a workspace. It belongs to no epic ([0012](../adr/sessions/0012-sessions-and-epics-are-two-separate-worlds.md)), is disposable once its job is done, and can be archived. It is a Session in the sense above, when that conversation is not an epic's execution.
 _Avoid_: chat, thread.
 
-**New session draft** - What the app shows in New session before the first message: a plan (a folder, a repository to clone or a new project; the branch, worktree and its name; the agent and its options; the text). Choosing or changing any of it does nothing on the machine, and it is blank every time New session opens and after a send ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)).
+**New session draft** - What the app shows in New session before the first message: a plan (a folder, a repository to clone or a new project; the branch, worktree and its name; the agent and its options; the text and attachments).
+Choosing or changing any of it does nothing on the machine ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)).
+When the person leaves New session with text or attachments unsent, the host keeps it as a named draft in the sidebar's Drafts group so it can be resumed or discarded from any device ([0110](../adr/sessions/0110-session-and-new-session-drafts-are-kept-by-the-server.md)).
 The plan's workspace is one of four kinds: a `folder` that exists, a `repo` to clone or fetch, a new project (`newProject` in Swift and `newProjectKind` in TypeScript, `project` on the wire), an empty folder the host makes with `git init`, or `scratch` (`scratchKind`), which names no folder and takes no branch and no worktree: the host makes its folder when the message is sent.
 _Avoid_: new chat, new session (the session does not exist yet), form, wizard.
+
+**Session draft** - Unsent text, references or attachments left in an existing user session's message box, kept on that session's host ([0110](../adr/sessions/0110-session-and-new-session-drafts-are-kept-by-the-server.md)).
+It appears in the sidebar only while that session is not focused, and is cleared when sent, discarded or when the session is archived or deleted.
+_Avoid_: reply draft, unsent buffer, saved prompt (that is `PromptDrafts`, reusable snippets).
 
 **Preparation** - What the sessions service does after the first message is sent, in the background and in order, only the steps the plan needs: `clone` (or `fetch`) or `project`, `worktree` or `checkout`, the project's `actions`, `agent`, `message`. The session is `preparing` and the conversation shows it as a group of its log under the first message, with a row for each step as it starts; the group folds when the agent answers and stays as "Prepared the session" ([0098](../adr/app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md)); a failed step stops it and opens its row with the reason in words, and Try again repeats what did not finish, while Cancel stops the running step and deletes the session (a finished clone stays in the projects folder). A repository to watch is added to the engine's `repos` only after the agent has answered.
 _Avoid_: setup (that is a repository's own scripts, out of scope), provisioning, bootstrap.
@@ -81,6 +87,10 @@ _Avoid_: permission mode (Claude's own option), sandbox (Codex's own option), ac
 A session is working only during a turn or while it has agent work; what is left running after the turn ended is not the model working.
 _Avoid_: run, job, activity (anything that is not the model acting).
 
+**Steer** - Sending a message into an active turn so the agent incorporates it without cancelling the work already in flight.
+Unlike queueing (which holds the message until the turn ends) and interrupting (which stops the turn before starting a new one), steering keeps the running turn open and ends with a single turn completion.
+_Avoid_: mid-turn interrupt, inject, nudge, redirect (in code and English copy; Spanish copy uses "Redirigir").
+
 **Background task** - Anything the agent started that is still running after its turn ended, as the host lists it in a session's `background`: an agent work or a background process.
 _Avoid_: job, pending task.
 
@@ -117,3 +127,7 @@ It shows its states and subagents like any session, has the sessions MCP, and is
 A session an agent creates from a scratch session is another scratch session.
 It is not a New session draft, which is the plan the app shows before a first message, and it never enters `projects.json`.
 _Avoid_: draft (taken by New session draft), throwaway session, session without a project, sandbox (it isolates nothing).
+
+**Approval** - What a session waits on the person for before its turn goes on: a permission for a tool, a plan to accept, or questions to answer.
+Answered once, from any device, it leaves one line in the conversation.
+_Avoid_: prompt (what is told to an agent), request, permission (one of the three).

@@ -123,3 +123,9 @@ _Avoid_: ignored folder (an ignored file such as `.env.local` is shown), build f
 
 **Withheld file** - A file the explorer lists but does not draw, with the reason and what can be done: a probable secret that asks for a click, an app or an installer which is shown in Finder only, a binary, an image over the size the preview takes, a symlink that leads out of the session root, or an empty one. A script is drawn and never opened from the explorer.
 _Avoid_: blocked file, unsupported file, hidden file.
+
+**Message box** - Where the person writes to a session, in an open session and in a New session draft.
+_Avoid_: composer, input, chat box.
+
+**Message box dock** - The place that floats over the Message box, above the conversation, for what is about the session and is not part of the message: the queued message, notices and the waiting Approval.
+_Avoid_: dock on its own (the macOS Dock), tray.

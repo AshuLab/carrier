@@ -13,7 +13,7 @@ public enum SessionCacheError: Error, Equatable {
 /// Nothing else reads these files, and the service stays the authority: a file that is missing or unreadable is simply empty.
 public actor SessionCache {
     /// Changes with any change of what a `ChatEvent` writes (`SessionCacheTests` holds the keys of each format): a folder of another format is dropped, not converted.
-    public static let format = 2
+    public static let format = 3
 
     /// The app's folder for the cache, in the caches folder that backups leave out; `CARRIER_SESSION_CACHE` names another one, and `--fixture` has none unless it does,
     /// as a run on the fixture must not touch what a real run kept.
@@ -57,7 +57,8 @@ public actor SessionCache {
 
     /// The first and last id the session's file holds; nil when there is no file or it holds nothing.
     public func ids(of session: String) throws -> ClosedRange<Int>? {
-        guard let held = try read(session), let first = held.first, let last = held.last else { return nil }
+        let held = try read(session)
+        guard let first = held.first, let last = held.last else { return nil }
         return try id(of: first)...id(of: last)
     }
 
@@ -70,12 +71,18 @@ public actor SessionCache {
 
     /// The newest `count` events, in order.
     public func tail(of session: String, count: Int) throws -> [ChatEvent] {
-        try (read(session) ?? []).suffix(count).map(decode)
+        try read(session).suffix(count).map(decode)
     }
 
-    /// The newest `count` events before `id`, in order.
+    /// The newest `count` events before `id`, in order. The ids only grow, so the place of `id` is found by halves and only the events answered are decoded.
     public func before(_ id: Int, in session: String, count: Int) throws -> [ChatEvent] {
-        Array(try (read(session) ?? []).map(decode).filter { $0.id < id }.suffix(count))
+        let held = try read(session)
+        var low = 0, high = held.count
+        while low < high {
+            let middle = (low + high) / 2
+            if try self.id(of: held[middle]) < id { low = middle + 1 } else { high = middle }
+        }
+        return try held[..<low].suffix(count).map(decode)
     }
 
     /// Adds events after the last one the file holds, skipping the ones it already holds (a conversation and a follower read the same events); refuses events that are not in order.
@@ -111,6 +118,12 @@ public actor SessionCache {
         }
         try write(data, to: file(session))
         try keepOutOfBackups(file(session))
+    }
+
+    /// The person opened the session: what goes for room starts with the ones used longest ago.
+    public func touch(_ session: String) throws {
+        try Self.check(session)
+        try files.setAttributes([.modificationDate: Date()], ofItemAtPath: file(session).path)
     }
 
     public func remove(_ session: String) throws {
@@ -156,9 +169,13 @@ public actor SessionCache {
         return data
     }
 
-    private func decode(_ line: Data) throws -> ChatEvent { try JSONDecoder().decode(ChatEvent.self, from: line) }
+    private let decoder = JSONDecoder()
 
-    private func id(of line: Data) throws -> Int { try decode(line).id }
+    private struct Numbered: Decodable { let id: Int }
+
+    private func decode(_ line: Data) throws -> ChatEvent { try decoder.decode(ChatEvent.self, from: line) }
+
+    private func id(of line: Data) throws -> Int { try decoder.decode(Numbered.self, from: line).id }
 
     /// The last finished line of a file and where the finished part ends, read from the end in growing windows; with `repairing`, a last line with no newline (a write cut short) is cut off the file.
     /// nil when the file holds no finished line.
@@ -187,8 +204,8 @@ public actor SessionCache {
         }
     }
 
-    private func read(_ session: String) throws -> [Data]? {
-        try finished(session).map { $0.split(separator: 0x0A).map { Data($0) } }
+    private func read(_ session: String) throws -> [Data] {
+        try finished(session)?.split(separator: 0x0A) ?? []
     }
 
     /// The finished lines of a session's file, newline included. A last line with no newline was cut short and is not one: with `repairing` it is cut off the file too, so the next write starts on a line of its own.

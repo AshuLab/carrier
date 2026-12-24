@@ -9,7 +9,7 @@ import { carrierHome, enginePlacesOf, expandHome, sessionsPlacesOf } from '../co
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
 import { readProvidersFile, type Providers } from '../config/providers.ts';
-import { claimAttachments, releaseAttachments, sessionFolder } from './attachments.ts';
+import { claimAttachments, releaseAttachments, removePendingAttachments, sessionFolder } from './attachments.ts';
 import { type ChatAgent, scratchAges, type SessionsSettings, type WorktreeCleanup } from './config.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
@@ -28,7 +28,7 @@ import { redact } from '../logging/redact.ts';
 import type { CodedText, TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner } from './runner.ts';
 import { clean } from '../execution/events.ts';
-import { chatEvents, chatTurns, databaseIdentity, sessions } from './schema.ts';
+import { chatEvents, chatTurns, databaseIdentity, newSessionDrafts, sessions, type DraftAttachment, type DraftReference, type NewSessionDraftPlan, type SessionDraftData } from './schema.ts';
 import { wordsFor, type Reference } from './references.ts';
 import { sessionDiff as readDiff } from './diff.ts';
 import { sessionLinks as readLinks } from './links.ts';
@@ -91,7 +91,7 @@ const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
 const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
-export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
+export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession' | 'instructions'>>;
 /** The two ages that rule a session: a scratch session's own (ADR 0105), or the common pair; settings that name no scratch ages have the defaults. */
 const agesOf = (scratch: boolean, settings: LiveSettings) =>
   scratch
@@ -555,6 +555,22 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     workspace: workspaceKind === 'worktree' ? { kind: 'worktree', branch: worktreeBranch!, from: worktreeFrom!, base: worktreeBase!, path: worktreePath! } : { kind: 'folder' },
   });
 
+  const activeDraftAttachmentIds = (): Set<string> => {
+    const ids = new Set<string>();
+    for (const found of db.select({ draft: sessions.draft }).from(sessions).where(isNotNull(sessions.draft)).all()) {
+      for (const file of found.draft?.files ?? []) ids.add(file.id);
+    }
+    for (const found of db.select({ files: newSessionDrafts.files }).from(newSessionDrafts).where(isNotNull(newSessionDrafts.files)).all()) {
+      for (const file of found.files ?? []) ids.add(file.id);
+    }
+    return ids;
+  };
+  const cleanupUnreferencedDraftFiles = (files: DraftAttachment[]) => {
+    const kept = activeDraftAttachmentIds();
+    const stale = files.map((f) => f.id).filter((id) => kept.has(id) === false);
+    if (stale.length > 0) removePendingAttachments(stale);
+  };
+
   /** What a list says of how a session went: the words its agent last wrote, not a subagent's (one line, already redacted as stored), the turns that finished, the model of the last and how it ended (`ok`, `interrupted` or `error`; null before any), which is how a client knows an idle session stopped on a failure. */
   const activity = (sessionId: string) => {
     const message = db.select({ data: chatEvents.data }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'assistant'), sql`json_extract(${chatEvents.data}, '$.parentCallId') is null`)).orderBy(desc(chatEvents.id)).limit(1).get();
@@ -703,6 +719,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** What a session keeps of its conversation's id, once it has one: a fork with one of its own is not forked again. */
   const nativeIdOf = ({ nativeId }: ChatConversation) => (nativeId === undefined ? {} : { nativeId, forkPending: null });
   const touch = (sessionId: string, live: Live, state: State = live.state) => {
+    // an agent can still speak while it is being closed (agy fails the call it was asking about): a closed session is idle, whatever it says
+    if (state !== 'idle' && lives.get(sessionId) !== live) return;
     live.state = state;
     updateRow(sessionId, { state, lastActiveAt: clock.now(), ...nativeIdOf(live.conversation) });
     armIdle(sessionId, live);
@@ -1077,7 +1095,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       });
     }
     const next = event.kind === 'turn_end' ? (busy ? 'working' : 'idle') : event.kind === 'task' ? (busy || lastEnded ? (live.state === 'idle' ? 'working' : live.state) : 'idle') : live.state;
-    touch(sessionId, live, event.kind === 'approval' ? 'waiting_approval' : event.kind === 'approval_answered' ? 'working' : next);
+    touch(sessionId, live, event.kind === 'approval' ? 'waiting_approval' : event.kind === 'approval_answered' ? (live.approvals.size > 0 ? 'waiting_approval' : 'working') : next);
     if (event.kind === 'turn_end') firstTaskEnded(sessionId, live);
   };
 
@@ -1183,7 +1201,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; probe?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
     // `args.instructions` is the handoff, when there is one; a probe sends no message, so it is told nothing
-    const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, handoff: args.instructions });
+    const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, user: ages().instructions, handoff: args.instructions });
     try {
       return await runner.open({ ...args, ...(instructions !== undefined && { instructions }), command, launch, env });
     } catch (error) {
@@ -1249,7 +1267,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // a fork reads its source's snapshot until it has its worktree and its agent, a Try again included
       if (db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.forkedFromSessionId, sessionId), isNotNull(sessions.plan))).get() !== undefined) throw new ChatRefused('session.fork.unprepared', 'A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one');
       await settle(sessionId, 'delete');
-      const { folder, scratch, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
+      const { folder, scratch, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, draft: sessionDraft } = row(sessionId);
       const family = [...kidsOf(sessionId), sessionId]; // the children first: they reference the parent
       await Promise.all(family.map((id) => snapshotting.get(id))); // git is not removing a folder another git reads
       // The worktree goes first: one that cannot be removed stops the deletion and the session stays.
@@ -1263,6 +1281,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         tx.delete(chatTurns).where(inArray(chatTurns.sessionId, family)).run();
         for (const id of family) tx.delete(sessions).where(eq(sessions.id, id)).run();
       });
+      if (sessionDraft?.files?.length) cleanupUnreferencedDraftFiles(sessionDraft.files);
       changes.sessionsChanged();
       for (const id of family) {
         try {
@@ -1813,7 +1832,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    */
   const offers = (): OffersReply => {
     const accounts = readAccounts();
-    return { rev: digestOf(accounts), scratch: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
+    return { rev: digestOf(accounts), scratch: true, keepBackground: true, steer: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
   };
 
   /** Whether an account's binary is there: its own `command`, else its harness's on the PATH. */
@@ -2145,7 +2164,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
 
   /** Creates a user session for the caller: in its repository (or the registered project `projectFolder` names, as the folder or as a function that resolves it; another scratch session when the caller is one and names none) with a worktree of its own when that is a repository with a branch to cut from (else the folder itself), on its agent or the one named, at the higher of its level and the person's default for that agent. */
-  async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string }): Promise<{ sessionId: string }> {
+  async function createSession(callerId: string, { task, agent, model, effort, projectFolder, requestId, wake }: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string; wake?: boolean }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
     if (seen !== undefined) return { sessionId: seen.id };
@@ -2175,7 +2194,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const options = { ...createdOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const { session } = await api.openPlan(
       { plan: { workspace: inScratch ? { kind: scratchKind } : { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
-      { createdBySessionId: callerId, creatorRequestId: requestId ?? null },
+      // a creator that asked not to be woken counts as told already (ADR 0099): no turn and no answer come back
+      { createdBySessionId: callerId, creatorRequestId: requestId ?? null, creatorTold: wake === false },
     );
     reach(callerId, [session.id]);
     return { sessionId: session.id };
@@ -2471,6 +2491,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
           const workspace = row.workspace.kind === 'worktree' && branch !== null ? { ...row.workspace, branch } : row.workspace;
           return { ...row, workspace, providers, live: lives.has(found.id), turn: lives.get(found.id)?.turn !== undefined, kept, deleteAt: kept ? null : dueAt, ...activity(found.id), ...view, background: lives.get(found.id)?.background ?? [] };
         }),
+        newDrafts: archived
+          ? []
+          : db
+              .select()
+              .from(newSessionDrafts)
+              .orderBy(desc(newSessionDrafts.updatedAt))
+              .all()
+              .map((d) => ({ id: d.id, text: d.text, files: d.files ?? [], references: d.references ?? [], plan: d.plan, updatedAt: d.updatedAt })),
       };
     },
 
@@ -2519,7 +2547,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /**
      * Opens a session from a plan: it exists at once as `preparing`, and the steps run in the background and record their events.
      */
-    async openPlan({ plan: requested }: { plan: PlanRequest }, creator?: { createdBySessionId: string; creatorRequestId: string | null }) {
+    async openPlan({ plan: requested }: { plan: PlanRequest }, creator?: { createdBySessionId: string; creatorRequestId: string | null; creatorTold?: boolean }) {
       if (requested.text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${requested.text.length} characters; the most a message can have is ${chatCaps.message}`, { length: requested.text.length, max: chatCaps.message });
       const { agent, options } = await startingWith(requested.agent, requested.options);
       const asked: Plan = { ...requested, agent, ...(options !== undefined && { options }) };
@@ -2702,14 +2730,51 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return { session: summary(current), options: conversation.options };
     },
 
-    send({ sessionId, text: written, command, references = [] }: { sessionId: string; text: string; command?: string; references?: Reference[] }): Record<string, never> | Promise<Record<string, never>> {
+    send({ sessionId, text: written, command, references = [], steer }: { sessionId: string; text: string; command?: string; references?: Reference[]; steer?: boolean }): Record<string, never> | Promise<Record<string, never>> {
       let text = written;
       refuseChild(sessionId, 'send');
       if (text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${text.length} characters; the most a message can have is ${chatCaps.message}`, { length: text.length, max: chatCaps.message });
       notSwitching(sessionId);
       const current = row(sessionId);
       const live = lives.get(sessionId);
+      // a session being prepared has no agent yet, or one whose first answer decides whether the preparation worked: the message waits in the client's queue
+      if (steer === true && (current.state === 'preparing' || live?.awaitingAnswer === true)) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
       if (live === undefined) throw new ChatRefused('session.closed', 'This session is closed');
+      if (steer === true) {
+        if (live.state === 'waiting_approval' || live.approvals.size > 0 || command !== undefined) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+        const steered = live.turn;
+        if (steered !== undefined) {
+          const steerTurn = live.conversation.steer;
+          if (steerTurn === undefined) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+          checkReferences(sessionId, references);
+          text = claimAttachments(text, sessionId);
+          if (text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${text.length} characters; the most a message can have is ${chatCaps.message}`, { length: text.length, max: chatCaps.message });
+          const worded = wordsFor(text, references, titleNow);
+          return (async () => {
+            try {
+              await steerTurn.call(live.conversation, worded);
+            } catch (error) {
+              if (error instanceof ChatRefused) throw error;
+              log.error('steering a turn failed', error);
+              throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
+            }
+            if (lives.get(sessionId) !== live) throw new ChatRefused('session.closed', 'This session is closed');
+            const currentRow = row(sessionId);
+            const patch: Partial<typeof sessions.$inferInsert> = { lastActiveAt: clock.now() };
+            if (currentRow.title === null) {
+              patch.title = titleOf(text);
+              patch.titleSource = 'first_line';
+            }
+            if (currentRow.draft !== null) patch.draft = null;
+            updateRow(sessionId, patch);
+            reach(sessionId, sessionIdsIn(references));
+            // a turn that ended before the steer reached it is followed by one the message opens, which is no steer
+            store(sessionId, { kind: 'user', text, ...(references.length > 0 && { references }), ...(live.turn === steered && { steered: true as const }) });
+            if (live.turn !== undefined) live.turn.byPerson = true;
+            return {};
+          })();
+        }
+      }
       // open while only subagents run (the turn is closed): the SDK takes the message as a turn of its own and the background work goes on
       if (starting.has(sessionId) || (live.state !== 'idle' && (live.state !== 'working' || live.turn !== undefined))) throw new ChatRefused('session.answering', 'The agent is still answering');
       // a command is named by the id the session listed; what the person sees of it is a slash and its name, whatever the provider does with it
@@ -2719,13 +2784,20 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // a message from another session had its permission lowered, and the person writing gives it its own back (ADR 0090). Not under work that is
       // still running in the background, which closing would end: that message runs lowered too.
       if (current.ownOptions !== null && live.tasks.size === 0 && live.background.length === 0) {
-        return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references }));
+        return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references, steer }));
       }
       const dispatch = () => {
         text = claimAttachments(text, sessionId);
         const shown = invoked === undefined ? text : `/${invoked.name}${text === '' ? '' : ` ${text}`}`;
         if (shown.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${shown.length} characters; the most a message can have is ${chatCaps.message}`, { length: shown.length, max: chatCaps.message });
-        if (row(sessionId).title === null) updateRow(sessionId, { title: titleOf(shown), titleSource: 'first_line' }); // read now: a rename may have come in while the state was taken
+        const currentRow = row(sessionId);
+        const patch: Partial<typeof sessions.$inferInsert> = {};
+        if (currentRow.title === null) {
+          patch.title = titleOf(shown);
+          patch.titleSource = 'first_line';
+        }
+        if (currentRow.draft !== null) patch.draft = null;
+        if (Object.keys(patch).length > 0) updateRow(sessionId, patch); // read now: a rename may have come in while the state was taken
         reach(sessionId, sessionIdsIn(references));
         deliver(sessionId, live, shown, wordsFor(text, references, titleNow), invoked, { byPerson: true, ...(references.length > 0 && { references }) });
         return {};
@@ -2773,14 +2845,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return {};
     },
 
-    /** Ends the turn that is running, if any, and leaves the session idle for the next message. With no turn running it stops what the agent waits for in the background, or changes nothing. */
-    async interrupt({ sessionId }: { sessionId: string }) {
+    async interrupt({ sessionId, keepBackground }: { sessionId: string; keepBackground?: boolean }) {
       notSwitching(sessionId);
       row(sessionId);
       const live = lives.get(sessionId);
       if (live?.turn === undefined) {
         // no turn to end, but what the agent waits for in the background can be stopped: that is what the person sees as the session working
-        if (live !== undefined) await Promise.all(live.background.map((task) => live.conversation.stopTask?.(task.id).catch((error) => log.error('stopping a background task failed', error))));
+        if (live !== undefined && keepBackground !== true) await Promise.all(live.background.map((task) => live.conversation.stopTask?.(task.id).catch((error) => log.error('stopping a background task failed', error))));
         return {};
       }
       try {
@@ -2893,11 +2964,72 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /** Sets or clears the archived mark. A live idle session is closed first; a working or waiting one is refused. */
     async archive({ sessionId, archived }: { sessionId: string; archived: boolean }) {
       refuseChild(sessionId, archived ? 'archive' : 'restore');
+      const previousDraft = archived ? row(sessionId).draft : null;
       if (archived) await settle(sessionId, 'archive');
       else row(sessionId);
-      updateRow(sessionId, { archived, ...(archived === false && { lastActiveAt: clock.now(), keptAt: null }) });
+      updateRow(sessionId, { archived, ...(archived ? { draft: null } : { lastActiveAt: clock.now(), keptAt: null }) });
+      if (previousDraft?.files?.length) cleanupUnreferencedDraftFiles(previousDraft.files);
       if (archived) wakeCreatorSoon(sessionId); // the wakes it was owed become notices
       return {};
+    },
+
+    /** Sets or clears the unsent composer draft of an existing session (ADR 0110). */
+    setDraft({ sessionId, draft }: { sessionId: string; draft: { text: string; files?: DraftAttachment[]; references?: DraftReference[]; updatedAt?: number } | null }) {
+      const existing = row(sessionId).draft;
+      const files = draft?.files ?? [];
+      const references = draft?.references ?? [];
+      const hasContent = draft !== null && (draft.text.trim().length > 0 || files.length > 0);
+      const next: SessionDraftData | null = hasContent
+        ? {
+            text: draft.text,
+            ...(files.length > 0 && { files }),
+            ...(references.length > 0 && { references }),
+            updatedAt: draft.updatedAt ?? clock.now(),
+          }
+        : null;
+      // last-write-wins: ignore an older write arriving out of order when setting a draft
+      if (next !== null && existing !== null && next.updatedAt < existing.updatedAt) return { draft: existing };
+      updateRow(sessionId, { draft: next });
+      return { draft: next };
+    },
+
+    /** Creates or updates an unsent New session draft on this host (ADR 0110). */
+    saveNewDraft({ draftId, text, files = [], references = [], plan, updatedAt }: { draftId?: string; text: string; files?: DraftAttachment[]; references?: DraftReference[]; plan: NewSessionDraftPlan; updatedAt?: number }) {
+      const id = draftId ?? randomUUID();
+      const existing = db.select().from(newSessionDrafts).where(eq(newSessionDrafts.id, id)).get();
+      const hasContent = text.trim().length > 0 || files.length > 0;
+      if (hasContent === false) {
+        if (existing !== undefined) {
+          db.delete(newSessionDrafts).where(eq(newSessionDrafts.id, id)).run();
+          changes.sessionsChanged();
+        }
+        return { draft: null };
+      }
+      const nextUpdatedAt = updatedAt ?? clock.now();
+      if (existing !== undefined && nextUpdatedAt < existing.updatedAt) {
+        return { draft: { id: existing.id, text: existing.text, files: existing.files ?? [], references: existing.references ?? [], plan: existing.plan, updatedAt: existing.updatedAt } };
+      }
+      const record = { id, text, files: files.length > 0 ? files : null, references: references.length > 0 ? references : null, plan, updatedAt: nextUpdatedAt };
+      db.insert(newSessionDrafts)
+        .values(record)
+        .onConflictDoUpdate({ target: newSessionDrafts.id, set: { text: record.text, files: record.files, references: record.references, plan: record.plan, updatedAt: record.updatedAt } })
+        .run();
+      changes.sessionsChanged();
+      return { draft: { id, text, files, references, plan, updatedAt: nextUpdatedAt } };
+    },
+
+    /** Deletes a New session draft from this host (ADR 0110). Pending files are left for `sweepPending` so Undo can restore them safely. */
+    deleteNewDraft({ draftId }: { draftId: string }) {
+      const existing = db.select().from(newSessionDrafts).where(eq(newSessionDrafts.id, draftId)).get();
+      if (existing === undefined) return {};
+      db.delete(newSessionDrafts).where(eq(newSessionDrafts.id, draftId)).run();
+      changes.sessionsChanged();
+      return {};
+    },
+
+    /** Attachment ids currently referenced by any session draft or New session draft, so `sweepPending` spares them. */
+    draftAttachmentIds(): Set<string> {
+      return activeDraftAttachmentIds();
     },
 
     /** Sets or clears the pinned mark (ADR 0103): the person's, so it is fine while the session works. */

@@ -8,6 +8,8 @@ import SwiftUI
 /// an unpriced model is told, not mapped. It has a `UsageStore` of its own, so what is chosen here does not move the query behind the host page's limits.
 struct HostUsagePage: View {
     @State private var store: UsageStore
+    private let connection: HostConnection
+    private let servers: PhoneServers
 
     /// What the host is asked: a change of any of them asks again.
     private struct Ask: Hashable {
@@ -16,7 +18,9 @@ struct HostUsagePage: View {
         var source: UsageSourceFilter
     }
 
-    init(client: SessionsClient) {
+    init(connection: HostConnection, servers: PhoneServers) {
+        (self.connection, self.servers) = (connection, servers)
+        let client = connection.client
         _store = State(initialValue: {
             let store = UsageStore(host: client)
             store.days = 7
@@ -33,15 +37,19 @@ struct HostUsagePage: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s16)
         .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
+        // with nothing read and nothing to read it from, the page's own empty state says it
+        .connectionCapsule(servers, only: connection.id, hidden: store.snapshot == nil && store.error != nil)
         .navigationTitle(Copy.phoneUsageTitle())
         .navigationBarTitleDisplayMode(.inline)
         .task(id: Ask(days: store.days, provider: store.providerFilter, source: store.sourceFilter)) { await store.load() }
         .refreshable { await store.load(refresh: true) }
     }
 
+    private var offline: Bool { connection.downSince != nil }
+
     @ViewBuilder private var content: some View {
-        if let error = store.error, store.snapshot == nil || store.isRefreshing == false {
-            state(EmptyStateView(icon: .warning, title: Copy.phoneUsageFailed(), line: error.shown(), action: (Copy.phoneTryAgain(), { Task { await store.load() } }), actionStyle: .glass, size: .compact))
+        if let error = store.error, store.snapshot == nil || (store.isRefreshing == false && offline == false) {
+            state(EmptyStateView(icon: .warning, title: Copy.phoneUsageFailed(), line: error.shown(), action: (Copy.phoneTryAgain(), { Task { await store.load() } }), actionStyle: .glass))
         } else if let snapshot = store.snapshot {
             // what the range before said stays, dimmed, until the new numbers come
             if usageIsEmpty(snapshot) {
@@ -58,10 +66,10 @@ struct HostUsagePage: View {
         if store.hasActiveFilters {
             state(EmptyStateView(
                 icon: .chartBar, title: Copy.usageNoMatchTitle(), line: store.days == 1 ? Copy.usageNoMatchLineHours() : Copy.usageNoMatchLine(days: store.days),
-                action: (Copy.usageClearFilters(), { store.clearFilters() }), actionIcon: .close, size: .compact
+                action: (Copy.usageClearFilters(), { store.clearFilters() }), actionIcon: .close
             ))
         } else {
-            state(EmptyStateView(icon: .chartBar, title: store.days == 1 ? Copy.usageNoUsageTitleHours() : Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine(), size: .compact))
+            state(EmptyStateView(icon: .chartBar, title: store.days == 1 ? Copy.usageNoUsageTitleHours() : Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine()))
         }
     }
 

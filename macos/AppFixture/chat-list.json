@@ -475,6 +475,9 @@
       "lastActiveAgo": 20000,
       "archived": false,
       "live": true
-    }
+    },
+    {"agent": "claude", "harness": "claude", "folder": "/Users/dev/carrier", "workspace": {"kind": "folder"}, "providers": ["claude"], "state": "idle", "createdAgo": 7200000, "lastActiveAgo": 90000, "archived": false, "live": false, "id": "b6000000-0000-4000-8000-000000000001", "title": "Dock: asleep"},
+    {"agent": "claude", "harness": "claude", "folder": "/Users/dev/carrier", "workspace": {"kind": "folder"}, "providers": ["claude"], "state": "idle", "createdAgo": 7200000, "lastActiveAgo": 90000, "archived": false, "live": false, "id": "b6000000-0000-4000-8000-000000000002", "title": "Dock: folder gone", "fixtureFolderGone": true},
+    {"agent": "claude", "harness": "claude", "folder": "/Users/dev/carrier", "workspace": {"kind": "folder"}, "providers": ["claude"], "state": "idle", "createdAgo": 7200000, "lastActiveAgo": 90000, "archived": false, "live": true, "id": "b6000000-0000-4000-8000-000000000003", "title": "Dock: refuses a send and an option", "fixtureRefuseSend": "The provider is not signed in", "fixtureRefuseOption": "The agent does not offer that value for effort"}
   ]
 }

@@ -2,6 +2,7 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
 import { sessionsSocketIn } from '../config/places.ts';
 import { repoNamePattern } from '../config/schema.ts';
+import { instructionsLimit } from './config.ts';
 import { harnessNames } from '../harnesses/names.ts';
 import { ConfigRefused } from '../config/engine-edit.ts';
 import { openLocalListener } from '../connection/local/listener.ts';
@@ -28,6 +29,37 @@ const MAX_LINE_BYTES = 1024 * 1024;
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
+const draftId = z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
+const draftAttachment = z.strictObject({
+  id: z.string().min(1).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/),
+  name: z.string().min(1).max(1000),
+  path: z.string().min(1).max(4096),
+  size: z.number().int().min(0),
+});
+const draftReference = z.strictObject({
+  kind: z.enum(['session', 'agent']),
+  sessionId: z.string().min(1).max(128).optional(),
+  agent: z.string().min(1).max(200).optional(),
+  label: z.string().min(1).max(1000),
+});
+const sessionDraftInput = z.strictObject({
+  text: z.string().max(100_000),
+  files: z.array(draftAttachment).max(50).optional(),
+  references: z.array(draftReference).max(50).optional(),
+  updatedAt: z.number().int().min(0).optional(),
+});
+const newSessionDraftPlan = z.strictObject({
+  workspaceKind: z.enum(['folder', 'repo', 'newProject', 'scratch', 'none']),
+  folder: z.string().max(4096).optional(),
+  repo: z.string().max(500).optional(),
+  newProject: z.string().max(500).optional(),
+  worktree: z.boolean().optional(),
+  worktreeName: z.string().max(1000).optional(),
+  branch: z.string().max(1000).optional(),
+  startFrom: z.enum(['local', 'remote']).optional(),
+  agent: z.string().max(200).optional(),
+  options: z.record(z.string().max(200), z.string().max(200)).optional(),
+});
 const model = z.string().trim().min(1).max(200);
 const rate = z.number().finite().nonnegative().max(10_000);
 // The price of a model a person sets: `local` is `$0.00`, `alias` borrows a catalog model's rates, `custom` gives its own, `clear` goes back to the table.
@@ -41,7 +73,7 @@ const newSessionChange = z.union([z.record(z.string().max(100), z.union([z.strin
 export const editSessionsSettingsRequest = z.strictObject({
   id,
   cmd: z.literal('editSessionsSettings'),
-  changes: z.strictObject({ archiveAfterDays: settingValue.optional(), deleteAfterDays: settingValue.optional(), scratchArchiveAfterDays: settingValue.optional(), scratchDeleteAfterDays: settingValue.optional(), worktreeStart: settingValue.optional(), idleCloseMinutes: settingValue.optional(), newSession: newSessionChange.optional() }),
+  changes: z.strictObject({ archiveAfterDays: settingValue.optional(), deleteAfterDays: settingValue.optional(), scratchArchiveAfterDays: settingValue.optional(), scratchDeleteAfterDays: settingValue.optional(), worktreeStart: settingValue.optional(), idleCloseMinutes: settingValue.optional(), newSession: newSessionChange.optional(), instructions: z.union([z.string().max(instructionsLimit), z.null()]).optional() }),
 });
 // the `getSessionsSettings` request: the settings of `sessions.json` as the host reads them now, defaults in (what the Sessions page shows and a new session's draft starts from)
 export const getSessionsSettingsRequest = z.strictObject({ id, cmd: z.literal('getSessionsSettings') });
@@ -139,9 +171,9 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('cancelPreparation'), sessionId }),
   z.strictObject({ id, cmd: z.literal('resume'), sessionId }),
   // a message has text, unless it invokes a command, which may take nothing after its name
-  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
+  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional(), steer: z.boolean().optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
   z.strictObject({ id, cmd: z.literal('answer'), sessionId, approvalId: z.string().min(1), choiceId: z.string().min(1), answers: z.record(z.string().max(1000), z.string().max(4000)).refine((a) => Object.keys(a).length <= 4).optional() }),
-  z.strictObject({ id, cmd: z.literal('interrupt'), sessionId }),
+  z.strictObject({ id, cmd: z.literal('interrupt'), sessionId, keepBackground: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('switchAgent'), sessionId, agent: z.string().min(1).max(200) }),
   z.strictObject({ id, cmd: z.literal('fork'), sessionId, eventId: id }),
   z.strictObject({ id, cmd: z.literal('stopTask'), sessionId, taskId: z.string().min(1) }),
@@ -153,6 +185,9 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('pin'), sessionId, pinned: z.boolean() }),
   z.strictObject({ id, cmd: z.literal('snooze'), sessionId, until: z.number().int().min(0).nullable() }),
   z.strictObject({ id, cmd: z.literal('seen'), sessionId, at: z.number().int().min(0) }),
+  z.strictObject({ id, cmd: z.literal('setDraft'), sessionId, draft: sessionDraftInput.nullable() }),
+  z.strictObject({ id, cmd: z.literal('saveNewDraft'), draftId: draftId.optional(), text: z.string().max(100_000), files: z.array(draftAttachment).max(50).optional(), references: z.array(draftReference).max(50).optional(), plan: newSessionDraftPlan, updatedAt: z.number().int().min(0).optional() }),
+  z.strictObject({ id, cmd: z.literal('deleteNewDraft'), draftId }),
   z.strictObject({ id, cmd: z.literal('delete'), sessionId }),
   z.strictObject({ id, cmd: z.literal('rename'), sessionId, title: z.string().max(1000) }),
   z.strictObject({ id, cmd: z.literal('regenerateTitle'), sessionId }),
@@ -279,6 +314,12 @@ export type ChatControls = {
   snooze(args: Args<'snooze'>): unknown;
   /** Marks the session seen at a time (ms); refused in words for one that is not there. */
   seen(args: Args<'seen'>): unknown;
+  /** Sets or clears the unsent composer draft of an existing session (ADR 0110). */
+  setDraft(args: Args<'setDraft'>): unknown;
+  /** Creates or updates an unsent New session draft on this host (ADR 0110). */
+  saveNewDraft(args: Args<'saveNewDraft'>): unknown;
+  /** Removes a New session draft from this host (ADR 0110). */
+  deleteNewDraft(args: Args<'deleteNewDraft'>): unknown;
   delete(args: Args<'delete'>): Promise<unknown>;
   /** Sets the session's title, whatever its state; refused in words for an empty one. */
   rename(args: Args<'rename'>): unknown;
@@ -418,11 +459,11 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'resume':
       return controls.resume({ sessionId: request.sessionId });
     case 'send':
-      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command, references: request.references });
+      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command, references: request.references, steer: request.steer });
     case 'answer':
       return controls.answer({ sessionId: request.sessionId, approvalId: request.approvalId, choiceId: request.choiceId, answers: request.answers });
     case 'interrupt':
-      return controls.interrupt({ sessionId: request.sessionId });
+      return controls.interrupt({ sessionId: request.sessionId, keepBackground: request.keepBackground });
     case 'switchAgent':
       return controls.switchAgent({ sessionId: request.sessionId, agent: request.agent });
     case 'fork':
@@ -445,6 +486,12 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.snooze({ sessionId: request.sessionId, until: request.until });
     case 'seen':
       return controls.seen({ sessionId: request.sessionId, at: request.at });
+    case 'setDraft':
+      return controls.setDraft({ sessionId: request.sessionId, draft: request.draft });
+    case 'saveNewDraft':
+      return controls.saveNewDraft({ draftId: request.draftId, text: request.text, files: request.files, references: request.references, plan: request.plan, updatedAt: request.updatedAt });
+    case 'deleteNewDraft':
+      return controls.deleteNewDraft({ draftId: request.draftId });
     case 'delete':
       return controls.delete({ sessionId: request.sessionId });
     case 'rename':

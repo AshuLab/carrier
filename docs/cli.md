@@ -155,7 +155,7 @@ Without `--author` and `--reviewer`, `--yes` gives the author the first account 
 
 ## `carrier doctor` and `carrier schema`
 
-`carrier doctor` verifies that each repo of the config is a project of `projects.json` (it loads a config that has one that is not, to say so, where `start` refuses it), the tools are installed, that each profile can get a token for each repo, that the orchestrator can read it, and that each repo it could read has the labels Carrier reads (`labels.epic` and `labels.ready`, by default `solve:epic` and `solve:epic:ready`; the fix is to run `solve:setup` in the repo).
+`carrier doctor` verifies that each repo of the config is a project of `projects.json` (it loads a config that has one that is not, to say so, where `start` refuses it), the tools are installed, that each profile can get a token for each repo, that the orchestrator can read it, and that each repo it could read has the labels Carrier reads (`labels.epic`, `labels.ready`, `labels.triageHuman` and `labels.triageFull`, by default `solve:epic`, `solve:ready`, `solve:triage:needs-human` and `solve:triage:needs-shaping`; the fix is to run `solve:setup` in the repo).
 It checks a config of yours or a hand-written one at any time.
 `carrier schema` prints the JSON Schema of the config for your editor.
 
@@ -185,6 +185,7 @@ See [configuration](configuration.md): the minimal file, every field with its de
 `carrier status` prints the panel of the running Carrier once, from any terminal; exit 0 it runs, 1 it is not running, 2 it speaks another protocol.
 `carrier watch` attaches the live panel to it with the same keys as the foreground one, except `q` (and `Ctrl+C`) only leave: Carrier keeps running.
 It exits 1 when none runs or when the Carrier it watches stops.
+Both name the stage an epic is in, `triage` and `refine` included for an issue [labelled for triage](configuration.md#triage): `[triage] ▸ ship ▸ review ▸ fix`.
 Both show each epic's stage history (running, needing you, or ready for test), asked over the socket, and under a ready-for-test epic that has them a line such as `2 unanswered observations: pass already taken` (or `last round`; [why](troubleshooting.md#an-epic-is-ready-for-test-with-observations-nobody-answered)); on a running card, `retrying in 2m` while an `api_error` waits for its retry ([why](troubleshooting.md#an-epic-waits-before-it-retries)); a Carrier that does not list `sessions` in its hello is drawn from the snapshot alone, and an epic whose request fails is drawn without it.
 An epic with several reviewers also shows how many reviewers gave a verdict out of how many are configured, for its latest decided round: `reviewers 1 of 3 gave a verdict` in the dashboard and `reviewers: 1 of 3 gave a verdict` in the plain lines.
 Under it each reviewer that gave none has a line with its slot (an extra reviewer's key) and why (`seguridad-api: ran out of usage`), on a running card, under an epic that needs you and, in the dashboard, under a ready-for-test epic that had fewer verdicts than reviewers, which is ready for test all the same.
@@ -203,7 +204,7 @@ The footer lists only the keys that apply: `↑`/`↓` (or `j`/`k`) select, `ent
 
 On a card, `active 6m 00s ago ▲` turns yellow after 5 minutes without agent output and red after 15 (the `▲` is there without color too); an epic waiting out a retry is not marked, since it is quiet on purpose.
 The panel is drawn again at once when the terminal changes size, and paints nothing when `NO_COLOR` is set to a non-empty value or the terminal is `dumb`.
-`r` on a row of NEEDS YOU asks first (the status bar says what it will do, and a second `r` confirms; any other key withdraws it), then resumes the epic the way `carrier restart owner/name#N` does when it has no terminal to ask in: the same agents, from ship, as the Resume button of the Mac app (the panel never asks which agent to use).
+`r` on a row of NEEDS YOU asks first (the status bar says what it will do, and a second `r` confirms; any other key withdraws it), then resumes the epic the way `carrier restart owner/name#N` does when it has no terminal to ask in: the same agents, from ship (or from triage or refine, when the issue stopped there), as the Resume button of the Mac app (the panel never asks which agent to use).
 The engine answers when the epic has started again, up to 30 seconds later, so `carrier watch` sends it on a connection of its own and the panel shows `Resuming …` until the answer, then `Resumed …` or the engine's reason.
 An epic that stopped on its agent's quota says so in the question, since resuming it on the same account stops again: `carrier restart` lets you pick another agent.
 The key is offered only when the Carrier lists `resumeEpic` in its hello.
@@ -236,8 +237,9 @@ An epic that stopped on the review limit and is resumed at `review` or `fix` get
 `--extra-rounds` needs `--from review` or `--from fix`, and an epic that stopped on the review limit: it is refused otherwise, with the reason printed.
 The epic stops again with `review_limit` when it has used them, and the panel shows its own cap in the round.
 `--from ship`, or no `--from`, starts from ship with the review rounds reset, as before.
+An issue that stopped in triage or refine goes on from that stage, in a new worktree and session: reply on the issue first, then restart it with no `--from` (naming a stage is refused, since it never shipped).
 A Carrier that does not list `resumeFromStage` in its hello is not asked for `--from` or `--extra-rounds`, and the command says it is too old (restart it).
-Every restart is an event of the epic, `resumed`, that says a command asked for it and from which stage (`ship` when none is named).
+Every restart is an event of the epic, `resumed`, that says a command asked for it and from which stage (when none is named, `ship`, or the `triage` or `refine` where the issue stopped).
 It prints one line and exits 0; a refusal prints the engine's reason and exits 1 (so does no Carrier running), a malformed argument or another protocol exits 2.
 
 ## Recover a running epic

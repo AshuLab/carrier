@@ -13,6 +13,11 @@ export interface Workspaces {
   /** The epic's own worktree, cut from the project's clone and detached at its default branch: the tree `ship` is given. The same one when asked again. */
   prepareAuthor(repo: string, epic: number): Promise<string>;
   /**
+   * The worktree of an issue's triage, beside the epic's own and never the same: made again at the default branch, or the one that is there with `keep` (a retry).
+   * `prepareAuthor` removes it, unless it holds work that is nowhere else.
+   */
+  prepareTriage(repo: string, epic: number, options: { keep: boolean }): Promise<string>;
+  /**
    * A separate checkout for a reviewer slot (`reviewer` by default, then an extra reviewer's key, named in the folder, and `lead`), at `commit` or, when none is given, the PR's
    * head, reset and cleaned of untracked files: its path and the commit it was made at. The same slot of an epic reuses its checkout; two slots never share one.
    */
@@ -25,7 +30,7 @@ export interface Workspaces {
   /** Whether a saved workspace path is still on disk. */
   exists(path: string): Promise<boolean>;
   /**
-   * Removes what a merged or cancelled epic left: the checkouts of its reviewers, the epic's worktree and its lanes (found by what git reports), and the
+   * Removes what a merged or cancelled epic left: the checkouts of its reviewers, the worktree of its triage, the epic's worktree and its lanes (found by what git reports), and the
    * epic's local branches already on the remote. Returns the worktrees it kept because they hold uncommitted or unsaved work, and the
    * local branches it kept because they were not on the remote.
    */

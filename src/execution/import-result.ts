@@ -1,20 +1,18 @@
 import { callerResults } from '../storage/caller-results.ts';
 import type { Db } from '../storage/db.ts';
-import { parseCallerResult, type CallerResult, type Expected, type ParseOutcome } from './caller-result.ts';
+import type { CallerResult, ParseOutcome, TriageResult } from './caller-result.ts';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 /**
- * Validates the result, stores it and runs `transition` in one transaction: if `transition` throws,
+ * Stores a parsed result (one that did not parse is given back as it is) and runs `transition` in one transaction: if `transition` throws,
  * neither is kept. Importing the same executionId again changes nothing and skips `transition`.
  */
-export function importResult(
+export function importResult<Result extends CallerResult | TriageResult>(
   db: Db,
-  raw: string | null,
-  expected: Expected,
-  transition: (tx: Tx, result: CallerResult) => void,
-): ParseOutcome & { duplicate?: true } {
-  const parsed = parseCallerResult(raw, expected);
+  parsed: ParseOutcome<Result>,
+  transition: (tx: Tx, result: Result) => void,
+): ParseOutcome<Result> & { duplicate?: true } {
   if (!parsed.ok) return parsed;
   return db.transaction((tx) => {
     const { result } = parsed;

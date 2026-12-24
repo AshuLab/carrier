@@ -215,6 +215,11 @@
       "limit": 2
     }
   },
+  "epic.stop.noRoute": {
+    "params": {
+      "stage": "example"
+    }
+  },
   "epic.stop.pullRequestHeadMismatch": {
     "params": {
       "found": "example",
@@ -276,6 +281,11 @@
     "params": {
       "limit": "example",
       "stage": "example"
+    }
+  },
+  "epic.stop.triageHuman": {
+    "params": {
+      "label": "example"
     }
   },
   "epic.stop.usageLimit": {
@@ -658,6 +668,9 @@
     "params": {}
   },
   "resume.noPullRequest": {
+    "params": {}
+  },
+  "resume.notShippedYet": {
     "params": {}
   },
   "resume.notStopped": {

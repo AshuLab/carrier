@@ -5,7 +5,9 @@ const own = (name: string) => ({ name, named: true });
 
 describe('resolveSkills', () => {
   test('the global wins over Solve\'s defaults and counts as named only when it differs', () => {
-    expect(resolveSkills({ ship: 'my-ship', review: { review: 'code-review', publish: null }, fix: 'code-resolve' })).toEqual({
+    expect(resolveSkills({ triage: 'my-triage', refine: { sharpen: 'sharpen', spec: 'my-spec', tickets: 'to-tickets' }, ship: 'my-ship', review: { review: 'code-review', publish: null }, fix: 'code-resolve' })).toEqual({
+      triage: own('my-triage'),
+      refine: { sharpen: { name: 'sharpen', named: false }, spec: own('my-spec'), tickets: { name: 'to-tickets', named: false } },
       ship: own('my-ship'),
       review: { review: { name: 'code-review', named: false }, publish: null },
       fix: { name: 'code-resolve', named: false },

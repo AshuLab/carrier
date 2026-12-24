@@ -16,7 +16,7 @@ Each Bash call is a new shell, so an `export` does not reach the next one: write
 
 - **Look at the app, no backend**: `--fixture` (a fake engine and sessions service inside the app). Fastest; use it for UI work, with the macos-ui-change skill.
 - **App + real sessions service from this clone**: steps 1-5.
-- **Engine**: only with a config whose repos are throwaway ones. A real engine picks up `solve:epic:ready` epics and runs agents with the person's permissions. Ask first. Not covered here.
+- **Engine**: only with a config whose repos are throwaway ones. A real engine picks up `solve:ready` epics and runs agents with the person's permissions. Ask first. Not covered here.
 
 ## Steps
 

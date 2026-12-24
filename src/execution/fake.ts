@@ -97,6 +97,13 @@ export class FakeWorkspaces implements Workspaces {
     return path;
   }
 
+  /** Every worktree asked for a triage, in order, and whether the one there was kept. */
+  readonly triages: { repo: string; epic: number; keep: boolean }[] = [];
+  async prepareTriage(repo: string, epic: number, { keep }: { keep: boolean }) {
+    this.triages.push({ repo, epic, keep });
+    return `/work/${repo}/${epic}/triage`;
+  }
+
   /** The commit a reviewer checkout reports when it is not given one. */
   reviewerCommit: (repo: string, pr: number, slot: string) => string = () => 'a'.repeat(40);
   async prepareReviewer(repo: string, epic: number, pr: number, options: { slot?: string; commit?: string } = {}) {

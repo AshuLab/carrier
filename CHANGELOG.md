@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   It starts an agent on the text of an issue, so only people you trust should be able to put the label ([Triage](docs/configuration.md#triage)).
 - `carrier status` and `carrier watch` show triage and refine as stages of their own, before ship.
 - `carrier doctor` checks the labels and the skills of triage, and `engine.json` can name them (`labels.triage`, `triageHuman`, `triageFull`, `skills.triage`, `skills.refine`).
+- The iPhone app's message box now lists commands and skills when you type `/`, and agents and sessions when you type `@`.
 
 ### Changed
 

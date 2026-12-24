@@ -36,6 +36,7 @@ private func session(_ id: String, folder: String, base: String? = nil, at: Int,
     var names = ["brave-marine-aiur", "keen-ghost-char"]
     /// Holds the answer of `suggestName` until the test lets it go.
     var suggestGate: (() async -> Void)?
+    var openGate: (() async -> Void)?
     var taken: [String: NameCheck] = [:]
     /// The plan of each `open`.
     var plans: [SessionPlan] = []
@@ -90,6 +91,7 @@ private func session(_ id: String, folder: String, base: String? = nil, at: Int,
     func open(plan: SessionPlan) async throws -> String {
         calls.append("open \(plan.agent) \(plan.folder ?? "")")
         plans.append(plan)
+        await openGate?()
         if let error = refuse["open"] { throw error }
         return opened
     }
@@ -214,6 +216,20 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.text == "" && model.refusal == nil && model.sending == false)
     // the message goes to the conversation that shows the session, once
     #expect(model.takeFirstMessage(of: opened) == "fix the bug" && model.takeFirstMessage(of: opened) == nil)
+}
+
+@MainActor @Test func aMentionPickedWhileTheFirstMessageGoesStaysWithWhatWasTyped() async {
+    let host = FakeChat()
+    let model = await draft(host)
+    await model.choose(folder: "/w/api")
+    model.text = "fix the bug"
+    let mention = MessageReference.agent("codex", token: "@codex")
+    host.openGate = { @MainActor in
+        model.text = "fix the bug ask @codex"
+        model.pickedReferences = [mention]
+    }
+    _ = await model.send()
+    #expect(model.takeTypedSince(of: opened) == BoxContent(text: "ask @codex", references: [mention]))
 }
 
 @MainActor @Test func aHostThatCannotStartStopsTheSendBeforeOpen() async {

@@ -3,34 +3,6 @@ import CarrierUI
 import SwiftUI
 
 extension MessageBox {
-    /// The `@` word under the caret; nil in a box that takes no references, and during a walk through the messages sent.
-    var typedReference: ReferenceWord? {
-        guard picked != nil, walk.walking == false, let word = referenceWord(in: text, cursor: cursor) else { return nil }
-        // a word that is already a picked tag has nothing left to pick
-        let taken = referenceSpans(in: text, among: picked?.wrappedValue ?? []).contains { NSIntersectionRange($0.range, word.range).length > 0 }
-        return taken ? nil : word
-    }
-
-    func take(agent: ChatAgent) {
-        guard let picked else { return }
-        take(.agent(agent.name, token: referenceToken(name: agent.name, target: agent.name, among: picked.wrappedValue)))
-        Task { await catalog.loadOffer(agent.name) }
-    }
-
-    func take(session: SessionChoice) {
-        guard let picked else { return }
-        take(.session(session.id, token: referenceToken(name: session.title, target: session.id, among: picked.wrappedValue)))
-    }
-
-    private func take(_ reference: MessageReference) {
-        guard let word = typedReference, let picked else { return }
-        picked.wrappedValue = picked.wrappedValue.filter { $0.token != reference.token } + [reference]
-        let taken = inserting(reference, over: word, in: text)
-        text = taken.text
-        cursor = taken.cursor
-        focus.wrappedValue = true
-    }
-
     /// The panel of an agent's tag: its models and the reasoning levels of the chosen one, for this message only.
     @ViewBuilder func tuningPanel(token: String) -> some View {
         if let picked, let reference = picked.wrappedValue.last(where: { $0.token == token }), let agent = reference.agent {

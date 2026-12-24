@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The conversation of an open session: the feed's rows in `FeedController`, the pill that says how many answers came while the person was reading up, and the line that says the session is being read. It reads the model's rows and nothing the person types,
+/// The conversation of an open session: the feed's rows in `FeedController`, the way back to the end while the person is reading up, and the line that says the session is being read. It reads the model's rows and nothing the person types,
 /// so a key never draws it again; the message being written is read by its own row (`StreamingAnswer`).
 struct ChatFeed: View {
     let model: ConversationModel
@@ -14,8 +14,10 @@ struct ChatFeed: View {
     let cancel: () -> Void
     @State private var commands = FeedCommands()
     @State private var atEnd = true
+    /// The person left the end: the button back to it shows.
+    @State private var away = false
     @State private var dockRoom: CGFloat?
-    /// The last row the person saw at the end: the pill counts what came after it.
+    /// The last row the person saw at the end: the button counts what came after it.
     @State private var seen: String?
     @State private var opened = FeedOpened()
     /// What covers the feed: the bar, the foot and the keyboard (see `body`); the screen that covers the chat while it is pushed takes them away for a moment, and that is not taken as the foot gone.
@@ -86,29 +88,43 @@ struct ChatFeed: View {
         .overlay(alignment: .bottom) {
             VStack(spacing: Tokens.Space.none) {
                 let fresh = atEnd ? 0 : newRowCount(in: items, after: seen)
-                if fresh > 0 {
+                if away {
                     Button { commands.scrollToEnd() } label: {
-                        Text(Copy.phoneChatNew(count: fresh)).scaledFont(14, weight: .semibold).padding(.horizontal, Tokens.Space.s16).frame(minHeight: 44)
+                        HStack(spacing: Tokens.Space.s6) {
+                            Glyph(.arrowDown, size: 18)
+                            if fresh > 0 { Text(Copy.phoneChatNew(count: fresh)).scaledFont(14, weight: .semibold) }
+                        }
+                        .padding(.horizontal, Tokens.Space.s12).frame(minWidth: 44, minHeight: 44).contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .glassSurface(.regular.interactive(), flat: Color.themeRaised, in: Capsule())
                     .padding(.bottom, Tokens.Space.s8)
                     .moving(.scale(scale: 0.8).combined(with: .opacity))
-                    .accessibilityHint(Copy.phoneChatNewHint())
+                    .accessibilityLabel(fresh > 0 ? Copy.phoneChatNew(count: fresh) : Copy.phoneChatNewHint())
+                    .accessibilityHint(fresh > 0 ? Copy.phoneChatNewHint() : "")
                 }
                 if model.loaded || model.firstMessage != nil {
                     dock.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
                 }
             }
         }
-        .smoothly(0.2, value: atEnd)
+        .smoothly(0.2, value: away)
+        // a feed that is passing by its end, or growing faster than it follows, is not one the person left
+        .task(id: atEnd) {
+            if atEnd {
+                away = false
+            } else {
+                try? await Task.sleep(for: .milliseconds(150))
+                if Task.isCancelled == false { away = true }
+            }
+        }
         .sheet(item: $card) { card in
             WorkSheet(model: model, row: card.id, host: host, opens: { openSession(SessionKey(host: host, id: $0)) }).themed()
         }
     }
 }
 
-/// How the screen reaches the feed's list: the pill asks it for the end.
+/// How the screen reaches the feed's list: the button asks it for the end.
 @MainActor final class FeedCommands {
     fileprivate weak var controller: FeedController?
 

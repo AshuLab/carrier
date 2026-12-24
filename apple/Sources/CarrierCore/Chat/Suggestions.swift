@@ -1,6 +1,27 @@
 import Foundation
 
-public enum SuggestionKind: CaseIterable, Sendable { case skill, command, agent, session }
+public enum SuggestionKind: CaseIterable, Sendable {
+    case skill, command, agent, session
+
+    public func tab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch self {
+        case .skill: ChatCommand.Kind.skill.plural(bundle: bundle, locale: locale)
+        case .command: ChatCommand.Kind.command.plural(bundle: bundle, locale: locale)
+        case .agent: Copy.chatSuggestionsAgents(bundle: bundle, locale: locale)
+        case .session: Copy.chatSuggestionsSessions(bundle: bundle, locale: locale)
+        }
+    }
+}
+
+extension ChatCommand.Kind {
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        self == .skill ? Copy.chatSkill(bundle: bundle, locale: locale) : Copy.chatCommand(bundle: bundle, locale: locale)
+    }
+    public func plural(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        self == .skill ? Copy.chatSkillPlural(bundle: bundle, locale: locale) : Copy.chatCommandPlural(bundle: bundle, locale: locale)
+    }
+    public var symbol: AppIcon { self == .skill ? .sparkles : .command }
+}
 
 public enum SuggestionWord: Equatable {
     case command(CommandToken)
@@ -57,6 +78,39 @@ public enum Suggestion: Identifiable, Equatable {
         case .session(let session): session.title
         }
     }
+}
+
+/// The word under the caret that opens the list: a `/` in a box with commands, or an `@` in a box that takes references (`picked` not nil) and is not a tag already picked.
+public func suggestionWord(in text: String, cursor: Int, commands: [ChatCommand], picked: [MessageReference]?) -> SuggestionWord? {
+    if commands.isEmpty == false, let token = commandToken(in: text, cursor: cursor) { return .command(token) }
+    guard let picked, let word = referenceWord(in: text, cursor: cursor) else { return nil }
+    let taken = referenceSpans(in: text, among: picked).contains { NSIntersectionRange($0.range, word.range).length > 0 }
+    return taken ? nil : .reference(word)
+}
+
+/// What the list of a tab offers for a word.
+@MainActor public func suggestions(for word: SuggestionWord, tab: Int, commands: [ChatCommand], catalog: ReferenceCatalog, sessionId: String?, folder: String?) -> [Suggestion] {
+    let found: [Suggestion] = switch word {
+    case .command(let token): commandMatches(commands, query: token.query).map(Suggestion.command)
+    case .reference(let reference):
+        agentChoices(catalog.agents, query: reference.query).map(Suggestion.agent)
+            + sessionChoices(catalog.sessions, current: sessionId, folder: folder, query: reference.query).map(Suggestion.session)
+    }
+    return suggestionRows(found, tab: word.tabs[tab], recent: RecentSuggestions.standard.ids, query: word.query)
+}
+
+/// The text with the suggestion in place of the word, and where the caret goes. A session or an agent is added to `picked`. Nil when the suggestion is not of the word's symbol.
+public func taking(_ suggestion: Suggestion, over word: SuggestionWord, in text: String, picked: inout [MessageReference]) -> (text: String, cursor: Int)? {
+    let reference: MessageReference
+    switch (suggestion, word) {
+    case (.command(let command), .command(let token)): return inserting(command, over: token, in: text)
+    case (.agent(let agent), .reference): reference = .agent(agent.name, token: referenceToken(name: agent.name, target: agent.name, among: picked))
+    case (.session(let session), .reference): reference = .session(session.id, token: referenceToken(name: session.title, target: session.id, among: picked))
+    default: return nil
+    }
+    guard case .reference(let typed) = word else { return nil }
+    picked = picked.filter { $0.token != reference.token } + [reference]
+    return inserting(reference, over: typed, in: text)
 }
 
 public func suggestionRows(_ found: [Suggestion], tab: SuggestionKind?, recent: [String], query: String) -> [Suggestion] {

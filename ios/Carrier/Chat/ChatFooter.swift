@@ -81,6 +81,21 @@ private struct ChatComposer: View {
     let autofocus: Bool
     let tall: Bool
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
+    @State private var selection: TextSelection?
+    @State private var tab = 0
+
+    private var host: String? { model?.key.host ?? draft?.hostId }
+    private var commands: [ChatCommand] { model?.shownCommands ?? draft?.agentCommands ?? [] }
+    private var picked: [MessageReference] { model?.picked ?? draft?.pickedReferences ?? [] }
+    private var word: SuggestionWord? {
+        suggestionWord(in: text.wrappedValue, cursor: cursor, commands: commands, picked: picked)
+    }
+    /// Where the caret is, in UTF-16; the end when the field has not said, or said it of a longer text.
+    private var cursor: Int {
+        let words = text.wrappedValue
+        if case .selection(let range) = selection?.indices, range.upperBound <= words.endIndex { return range.upperBound.utf16Offset(in: words) }
+        return words.utf16.count
+    }
 
     private var text: Binding<String> {
         if let model { return Binding(get: { model.draft }, set: { model.draft = $0 }) }
@@ -91,8 +106,38 @@ private struct ChatComposer: View {
     private var canSend: Bool { model.map { $0.loaded && $0.canSendDraft } ?? draft?.canSendBox ?? false }
 
     var body: some View {
+        VStack(spacing: Tokens.Space.s8) {
+            if let word, let host { suggestionList(word, host: host) }
+            box
+        }
+        .onChange(of: word == nil) { tab = 0 }
+    }
+
+    private func suggestionList(_ word: SuggestionWord, host: String) -> some View {
+        let found = suggestions(for: word, tab: tab, commands: commands, catalog: .of(host), sessionId: model?.sessionId, folder: model?.baseFolder ?? draft?.folder)
+        let byId = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return SuggestionList(
+            tabs: word.tabs.map { $0?.tab() ?? Copy.chatSuggestionsAll() }, tab: tab, rows: found.map(\.row), marked: 0, query: word.query,
+            empty: word.tabs.contains(.skill) ? Copy.chatSuggestionsNoCommand() : Copy.chatSuggestionsNoReference(),
+            selectTab: { tab = $0 }, take: { id in if let suggestion = byId[id] { take(suggestion, over: word) } }
+        ) { id in
+            if let suggestion = byId[id] { SuggestionMark(suggestion, host: host) }
+        }
+        .padding(.horizontal, Tokens.Space.s12)
+    }
+
+    private func take(_ suggestion: Suggestion, over word: SuggestionWord) {
+        RecentSuggestions.standard.remember(suggestion.id)
+        var tags = picked
+        guard let taken = taking(suggestion, over: word, in: text.wrappedValue, picked: &tags) else { return }
+        if let model { model.picked = tags } else { draft?.pickedReferences = tags }
+        text.wrappedValue = taken.text
+        selection = TextSelection(insertionPoint: String.Index(utf16Offset: taken.cursor, in: taken.text))
+    }
+
+    private var box: some View {
         PhoneMessageBox(
-            text: text, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend && offline == false, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
+            text: text, selection: $selection, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend && offline == false, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
             sending: draft?.sending ?? false, offline: offline, autofocus: autofocus, tall: tall,
             // the files of a first message on its way are what goes: none is added or taken out meanwhile (what is typed goes to the session's box)
             tray: files.isEmpty ? nil : AttachmentTray(files: files, remove: { if draft?.sending != true { discard($0) } }, retry: { uploads?.retry($0) }),

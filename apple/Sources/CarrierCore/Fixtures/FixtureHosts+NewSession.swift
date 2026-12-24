@@ -5,6 +5,13 @@ import Foundation
 // the point is to walk the phone's flow with no server, not to be one.
 
 enum FixtureNewSession {
+    static var commands: [[String: Any]] {
+        [
+            ["id": "solve:ship", "name": "solve:ship", "description": "Take a ticket and carry it to done", "argumentHint": "<ticket>", "kind": "skill"],
+            ["id": "compact", "name": "compact", "description": "Summarize the conversation to free up context", "kind": "command"],
+        ]
+    }
+
     private static let names = ["brave-marine-aiur", "keen-ghost-char", "swift-zealot-tarsonis"]
 
     static func line(_ id: Int, _ data: Any) -> String {
@@ -38,7 +45,7 @@ enum FixtureNewSession {
             return ["options": [
                 ["id": "model", "label": "Model", "values": models, "current": model ?? "gemini-pro"],
                 ["id": "permissionMode", "label": "Permissions", "values": values([("default", "Ask"), ("acceptEdits", "Accept edits"), ("dontAsk", "Don't ask")]), "current": "default"],
-            ] as [[String: Any]], "commands": [Any]()]
+            ] as [[String: Any]], "commands": FixtureNewSession.commands]
         }
         guard agent.hasPrefix("codex") else {
             let models: [[String: Any]] = [
@@ -51,7 +58,7 @@ enum FixtureNewSession {
             return ["options": [["id": "model", "label": "Model", "values": models, "current": model ?? "opus"]]
                 + reasoning(models, all: ["low", "medium", "high", "max"], current: "high")
                 + [["id": "permissionMode", "label": "Permissions", "values": access, "current": "default"]]
-                + (model == nil || model == "opus" ? switches([("ultracode", "Ultracode"), ("fastMode", "Fast Mode")]) : []) as [[String: Any]], "commands": [Any]()]
+                + (model == nil || model == "opus" ? switches([("ultracode", "Ultracode"), ("fastMode", "Fast Mode")]) : []) as [[String: Any]], "commands": FixtureNewSession.commands]
         }
         let models: [[String: Any]] = [
             ["id": "gpt-5.5-codex", "label": "GPT-5.5 Codex", "detail": "Coding", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
@@ -63,7 +70,7 @@ enum FixtureNewSession {
             + [
                 ["id": "approvalPolicy", "label": "Approvals", "values": values([("untrusted", "Untrusted"), ("on-request", "On request"), ("never", "Never")]), "current": "untrusted"],
                 ["id": "sandbox", "label": "Sandbox", "values": values([("read-only", "Read only"), ("workspace-write", "Workspace write"), ("danger-full-access", "Full access")]), "current": "workspace-write"],
-            ] as [[String: Any]], "commands": [Any]()]
+            ] as [[String: Any]], "commands": FixtureNewSession.commands]
     }
 
     /// The reply to a read of a new session's draft; `suggested` is how many names were asked for before.

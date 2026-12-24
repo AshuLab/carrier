@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @Binding private var text: String
+    @Binding private var selection: TextSelection?
     private let placeholder: String
     private let canSend: Bool
     private let turn: SendTurn
@@ -26,10 +27,11 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @State private var oneRowWidth: CGFloat = 0
 
     public init(
-        text: Binding<String>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?,
+        text: Binding<String>, selection: Binding<TextSelection?>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?,
         send: @escaping () -> Void, stop: @escaping () -> Void, @ViewBuilder plus: () -> Leading, @ViewBuilder agent: @escaping (_ twoRows: Bool) -> Agent
     ) {
         (_text, self.placeholder, self.canSend, self.turn, self.sending, self.offline, self.autofocus) = (text, placeholder, canSend, turn, sending, offline, autofocus)
+        _selection = selection
         (self.tall, self.tray, self.send, self.stop, leading, self.agent) = (tall, tray, send, stop, plus(), agent)
     }
 
@@ -63,7 +65,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     }
 
     private var field: some View {
-        TextField(placeholder, text: $text, axis: .vertical)
+        TextField(placeholder, text: $text, selection: $selection, axis: .vertical)
             .textFieldStyle(.plain)
             .lineLimit(1...8)
             .scaledFont(17)

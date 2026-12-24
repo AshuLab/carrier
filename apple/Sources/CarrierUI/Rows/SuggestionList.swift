@@ -15,8 +15,14 @@ public struct SuggestionRow: Identifiable, Equatable {
 }
 
 public struct SuggestionList<Mark: View>: View {
+    #if os(iOS)
+    // a finger's row, name over detail, and as many as the keyboard leaves room for
+    private static var rowHeight: CGFloat { 52 }
+    private static var rowsHeight: CGFloat { 234 }
+    #else
     private static var rowHeight: CGFloat { 32 }
     private static var rowsHeight: CGFloat { 211 }
+    #endif
 
     @Environment(\.pieceTheme) private var theme
     private let tabs: [String]
@@ -37,7 +43,12 @@ public struct SuggestionList<Mark: View>: View {
         (self.selectTab, self.take, self.mark) = (selectTab, take, mark)
     }
 
+    #if os(iOS)
+    // no keys move a mark on the phone: a row is tapped
+    private var markedRow: SuggestionRow? { nil }
+    #else
     private var markedRow: SuggestionRow? { rows.indices.contains(marked) ? rows[marked] : rows.last }
+    #endif
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
@@ -51,9 +62,11 @@ public struct SuggestionList<Mark: View>: View {
             } else {
                 scroll
             }
+            #if os(macOS)
             Divider()
             Text(Copy.chatSuggestionsKeys()).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
                 .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s6)
+            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Tokens.Space.s5)
@@ -93,17 +106,40 @@ public struct SuggestionList<Mark: View>: View {
         return HoverRow(action: { take(row.id) }, fill: chosen ? Color.primary.opacity(0.1) : nil) { _ in
             HStack(spacing: Tokens.Space.s10) {
                 mark(row.id).accessibilityHidden(true)
-                HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
-                    Text(label(row)).scaledFont(13, weight: .medium, design: row.mono ? .monospaced : .default).lineLimit(1).layoutPriority(1)
-                    if let hint = row.hint, hint.isEmpty == false {
-                        Text(hint).scaledFont(12, design: .monospaced).foregroundStyle(.secondary).lineLimit(1)
+                #if os(iOS)
+                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
+                        name(row)
+                        hint(row)
                     }
-                    Text(row.detail).scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
+                    detail(row)
                 }
+                Spacer(minLength: 0)
+                #else
+                HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
+                    name(row)
+                    hint(row)
+                    detail(row)
+                }
+                #endif
             }
             .padding(.horizontal, Tokens.Space.s10).frame(height: Self.rowHeight)
         }
         .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    private func name(_ row: SuggestionRow) -> some View {
+        Text(label(row)).scaledFont(13, weight: .medium, design: row.mono ? .monospaced : .default).lineLimit(1).layoutPriority(1)
+    }
+
+    @ViewBuilder private func hint(_ row: SuggestionRow) -> some View {
+        if let hint = row.hint, hint.isEmpty == false {
+            Text(hint).scaledFont(12, design: .monospaced).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+
+    private func detail(_ row: SuggestionRow) -> some View {
+        Text(row.detail).scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
     }
 
     private func label(_ row: SuggestionRow) -> AttributedString {

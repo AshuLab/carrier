@@ -264,7 +264,7 @@ final class FixtureChats: @unchecked Sendable {
         if let preparation = held.preparation { summary["preparation"] = preparation }
         var reply: [String: Any] = [
             "events": page, "cursor": page.last.map(eventId) ?? after, "more": more, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": held.stream ?? ""] as [String: Any],
-            "approvals": held.pending.map { [["approvalId": $0]] } ?? [[String: String]](), "options": options, "commands": [Any](), "session": summary,
+            "approvals": held.pending.map { [["approvalId": $0]] } ?? [[String: String]](), "options": options, "commands": FixtureNewSession.commands, "session": summary,
         ]
         if let progress = held.progress, held.preparation == "running" { reply["progress"] = progress }
         return FixtureNewSession.line(requested, reply)

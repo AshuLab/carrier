@@ -11,9 +11,10 @@ In New session, the title or the subtitle that the list, or a notice floating th
 - Tabs by kind: All, Skills and Commands for `/`; All, Agents and Sessions for `@`.
 - Rows: a mark, the name, what a command takes, and what it is, all in one line.
 - The line that says nothing matches.
-- The key hints, always in view.
+- The key hints, always in view (Mac).
 
 `apple/Sources/CarrierUI/Rows/SuggestionList.swift` draws it from values and closures; the mark of a row is a slot.
+`SuggestionParts.swift` next to it makes a `Suggestion`'s row and mark for both apps.
 Which tabs and rows there are, their order and the highlighted letters are decided in `apple/Sources/CarrierCore/Chat/Suggestions.swift`.
 
 ## Measures
@@ -21,6 +22,7 @@ Which tabs and rows there are, their order and the highlighted letters are decid
 - At most 560 wide and 280 tall, 8 over the box.
 - Radius `Tokens.Radius.card`, padding 5.
 - A row is 32 tall with a 22 mark, so about seven rows are in view.
+- On the iPhone a row is 52 tall, with what it is under the name, and about four and a half rows are in view.
 
 ## Behaviour
 
@@ -31,6 +33,12 @@ Which tabs and rows there are, their order and the highlighted letters are decid
 - With nothing typed after the symbol, the names taken last on this device come first (the last 20, kept between runs).
 - Changing the tab or typing marks the first row again.
 - VoiceOver is told the marked row.
+
+## On the iPhone
+
+It stands over the box in the chat and in a new session's chat.
+A tap takes a row; no row is marked and there are no keys.
+An agent picked there runs with its own model and reasoning: the tag has no panel.
 
 ## Keys
 

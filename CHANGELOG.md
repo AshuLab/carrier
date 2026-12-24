@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The iPhone app's message box now lists commands and skills when you type `/`, and agents and sessions when you type `@`.
+
 ### Fixed
 
 - With SF Symbols as the icon set, subagents no longer wear the chip of provider runs, on the Mac and the iPhone.

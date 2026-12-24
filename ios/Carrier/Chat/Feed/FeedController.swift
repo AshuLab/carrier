@@ -84,7 +84,7 @@ struct FeedMeasure: Equatable {
         }
     }
     private var sizing = Sizing(category: .large, scale: TypeScale())
-    /// An animated scroll is running (the pill's, the status bar's, VoiceOver's): the layout does not cut it to a jump. `assisted` is one the person's own gesture asked for, which decides `following` as a drag does.
+    /// An animated scroll is running (the arrow's, the status bar's, VoiceOver's): the layout does not cut it to a jump. `assisted` is one the person's own gesture asked for, which decides `following` as a drag does.
     private var animatingUntil: CFTimeInterval = 0
     private var assisted = false
     private var goingToTop = false
@@ -135,7 +135,11 @@ struct FeedMeasure: Equatable {
         collection.showsHorizontalScrollIndicator = false
         collection.isPrefetchingEnabled = true
         collection.selfSizingInvalidation = .enabledIncludingConstraints
-        collection.afterLayout = { [unowned self] in stickIfFollowing() }
+        collection.afterLayout = { [unowned self] in
+            stickIfFollowing()
+            // the end can move away with no scroll: a fold opened in the last answer
+            if placed { reportEnd() }
+        }
         collection.assistiveScroll = { [unowned self] in animationBegins(byPerson: true) }
         let watcher = FeedTouchWatcher()
         watcher.began = { [unowned self] point in touched(at: point) }
@@ -304,7 +308,7 @@ struct FeedMeasure: Equatable {
         collection.contentOffset.y = endOffset
     }
 
-    /// The pill: the end, eased.
+    /// The arrow: the end, eased.
     func scrollToEnd(animated: Bool) {
         following = true
         let eased = animated && UIAccessibility.isReduceMotionEnabled == false

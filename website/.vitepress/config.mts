@@ -64,6 +64,7 @@ export default defineConfig({
                 { text: 'Where a session works', link: '/mac/sessions/start/where-a-session-works' },
                 { text: 'Scratch sessions', link: '/mac/sessions/start/scratch-sessions' },
                 { text: 'Permission levels', link: '/mac/sessions/start/permission-levels' },
+                { text: 'Your instructions', link: '/mac/sessions/start/your-instructions' },
               ],
             },
             {
@@ -109,6 +110,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { text: 'Stop, continue and try again', link: '/mac/conversation/steer/stop-and-continue' },
+                { text: 'Steer a running turn', link: '/mac/conversation/steer/steer-a-turn' },
                 { text: 'Reply to part of an answer', link: '/mac/conversation/steer/reply' },
                 { text: 'Move around a long conversation', link: '/mac/conversation/steer/move-around' },
                 { text: 'Files the agent names', link: '/mac/conversation/steer/file-links' },
@@ -197,6 +199,7 @@ export default defineConfig({
           items: [
             { text: 'Add a remote host', link: '/mac/remote-hosts/add-remote-host' },
             { text: 'Work on another host', link: '/mac/remote-hosts/work-on-another-host' },
+            { text: 'When a host is offline', link: '/mac/remote-hosts/offline' },
           ],
         },
         {
@@ -254,6 +257,7 @@ export default defineConfig({
             { text: 'A host\'s page', link: '/iphone/hosts/host-page' },
             { text: 'A host\'s usage', link: '/iphone/hosts/usage' },
             { text: 'When a host does not connect', link: '/iphone/hosts/when-a-host-wont-connect' },
+            { text: 'With no connection', link: '/iphone/hosts/offline' },
           ],
         },
         {
@@ -263,6 +267,8 @@ export default defineConfig({
             { text: 'Find your sessions', link: '/iphone/sessions/your-sessions' },
             { text: 'Snoozed and Archive', link: '/iphone/sessions/snoozed-and-archive' },
             { text: 'Start a session', link: '/iphone/sessions/start-a-session' },
+            { text: 'Where it runs', link: '/iphone/sessions/where-it-runs' },
+            { text: 'Drafts', link: '/iphone/sessions/drafts' },
           ],
         },
         {

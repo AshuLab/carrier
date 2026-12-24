@@ -1,3 +1,5 @@
 # General
 
 > Draft. This page answers: What do the menu bar icon settings change, and which language does the app use?
+>
+> Draft. To add (0.41.0): Storage: what the offline cache takes, Clear cache and its limit (1 GB unless you choose another).

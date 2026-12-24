@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - An epic resumed from review or fix goes on from that stage when Carrier is cut before it started, instead of from ship.
+- With SF Symbols as the icon set, subagents no longer wear the chip of provider runs, on the Mac and the iPhone.
 
 ## [0.41.0] - 2026-12-23
 

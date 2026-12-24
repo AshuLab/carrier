@@ -1329,7 +1329,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     // Refine has one good end; the route triage left may still be on the issue and says nothing about it.
     const route = execution.stage === 'triage' ? routeOf(issue.labels, names) : hasLabel(issue.labels, names.ready) ? 'ready' as const : undefined;
     // The polls list epics by this label, so the issue carries it before it is one.
-    const adopted = route === 'ready' && !hasLabel(issue.labels, names.epic);
+    const adopted = route === 'ready' && issue.state === 'open' && !hasLabel(issue.labels, names.epic);
     if (adopted) await github.setLabels(epic.repo, epic.issue, { add: [names.epic], remove: [] });
     if (!unchanged(epic.id, epoch)) return; // it ended or was parked while GitHub was asked: the next run imports the result
     const key = `${epic.repo}#${epic.issue}`;
@@ -1344,6 +1344,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       else toNeedsHuman(tx, epic.id, 'agent_needs_human', { code: 'epic.stop.noRoute', text: `${execution.stage} ended without leaving a route on the issue`, params: { stage: execution.stage } });
     });
     log.info('issue routed', { stage: execution.stage, repo: epic.repo, epic: epic.issue, executionId: execution.executionId, outcome: parsed.result.outcome, route: route ?? 'none' });
+    if (issue.state === 'closed') await finish(fresh(epic.id), { status: 'cancelled', reason: 'the epic issue was closed without merging', cancelKind: 'issue_closed' }); // before the slot is given: nothing is built for it
     await freeSlot();
   }
 

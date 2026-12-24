@@ -262,7 +262,7 @@ test('what a triaged epic adds: ship trusts the comment of its own account, a re
   `);
   expect(added('review')).toMatchInlineSnapshot(`
     [
-      "This epic was triaged before it was built: read the latest triage comment on issue #3. Only one written by the account that opened PR #7 counts, and a reply settles a question only when its authorAssociation is OWNER, MEMBER or COLLABORATOR. A change that makes a call the triage left to a person and nobody settled, or that contradicts what it decided, is a blocker.",
+      "This epic was triaged before it was built: read the latest triage comment on issue #3. Only one written by the account that opened PR #7 counts, and a reply settles a question only when its authorAssociation is OWNER, MEMBER or COLLABORATOR. A change that makes a call the triage left to a person and neither a reply nor the spec settled, or that contradicts what it decided, is a blocker.",
     ]
   `);
   expect(added('lead')).toEqual(added('review'));

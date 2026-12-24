@@ -6,4 +6,4 @@ export const trustedComments = (issue: number) => [
 
 /** What a reviewer, which runs as another account, checks a triaged epic against. */
 export const againstTriage = (issue: number, pr: number) =>
-  `This epic was triaged before it was built: read the latest triage comment on issue #${issue}. Only one written by the account that opened PR #${pr} counts, and a reply settles a question only when its authorAssociation is OWNER, MEMBER or COLLABORATOR. A change that makes a call the triage left to a person and nobody settled, or that contradicts what it decided, is a blocker.`;
+  `This epic was triaged before it was built: read the latest triage comment on issue #${issue}. Only one written by the account that opened PR #${pr} counts, and a reply settles a question only when its authorAssociation is OWNER, MEMBER or COLLABORATOR. A change that makes a call the triage left to a person and neither a reply nor the spec settled, or that contradicts what it decided, is a blocker.`;

@@ -4832,6 +4832,20 @@ test('an issue stopped by triage and closed on GitHub is cancelled at the next c
   expect(rows(engine.db)[0]).toMatchObject({ status: 'cancelled', cancelKind: 'issue_closed' });
 });
 
+test.each([['ready', ['solve:ready']], ['refine', [routes.full]]])('an issue closed while its triage runs is cancelled, whatever the route it leaves: %s', async (_route, labels) => {
+  labelled('carrier:triage');
+  const leaves = triageLeaves(labels);
+  runner.behavior = (task) => {
+    github.issue('AshuLab/a', 1).state = 'closed';
+    return leaves(task);
+  };
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(runner.tasks.map((t) => t.stage)).toEqual(['triage']);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'cancelled', cancelKind: 'issue_closed' });
+});
+
 test('a triage skill the account does not have stops the issue before any run, although it is Solve\'s default', async () => {
   labelled('carrier:triage');
   skills.answers = { triage: 'absent' };

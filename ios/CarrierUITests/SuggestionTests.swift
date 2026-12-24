@@ -1,9 +1,13 @@
 import XCTest
 
-/// `/` and `@` typed in the message box, on the fixture servers: the list opens over the box and a tap writes the name.
 @MainActor final class SuggestionTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
     }
 
     func testANewSessionTakesACommandToo() {
@@ -41,5 +45,47 @@ import XCTest
         XCTAssertTrue(session.waitForExistence(timeout: 5))
         session.tap()
         XCTAssertEqual(box.value as? String, "/compact ask @Prepare the release notes ")
+    }
+
+    func testAPickedMentionGoesWithTheMessage() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--fixture", "--fixture-session", "Release 0.36.0"]
+        app.launch()
+        let box = app.textFields["Message"]
+        XCTAssertTrue(box.waitForExistence(timeout: 20))
+        box.tap()
+        box.typeText("ask @")
+        app.buttons["Sessions"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Prepare the release notes'")).firstMatch.tap()
+        app.buttons["Send"].tap()
+        let reply = app.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'Named in the message: @Prepare the release notes'")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 15), "the host got the mention")
+    }
+
+    func testTheBoxStaysAboveTheKeyboardInLandscapeAndWithLargeText() {
+        let large = "UICTContentSizeCategoryAccessibilityXL"
+        let cases: [(UIDeviceOrientation, String, Bool)] = [(.landscapeLeft, "UICTContentSizeCategoryL", true), (.portrait, large, true), (.landscapeLeft, large, false)]
+        for (orientation, size, listed) in cases {
+            XCUIDevice.shared.orientation = .portrait
+            let app = XCUIApplication()
+            app.launchArguments = ["--fixture", "--fixture-session", "Release 0.36.0", "-UIPreferredContentSizeCategoryName", size]
+            app.launch()
+            let box = app.textFields["Message"]
+            XCTAssertTrue(box.waitForExistence(timeout: 20))
+            XCUIDevice.shared.orientation = orientation
+            box.tap()
+            box.typeText("/")
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'ship'")).firstMatch
+            XCTAssertEqual(row.waitForExistence(timeout: 3), listed, "the list, \(size)")
+            sleep(1)
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "\(orientation.rawValue)-\(size)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            XCTAssertTrue(app.buttons["Send"].isHittable, "Send, \(size)")
+            XCTAssertLessThanOrEqual(box.frame.maxY, app.keyboards.firstMatch.frame.minY, "the box, \(size)")
+            if listed { XCTAssertTrue(row.isHittable, "a row, \(size)") }
+            app.terminate()
+        }
     }
 }

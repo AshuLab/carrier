@@ -16,12 +16,18 @@ public struct SuggestionRow: Identifiable, Equatable {
 
 public struct SuggestionList<Mark: View>: View {
     #if os(iOS)
-    // a finger's row, name over detail, and as many as the keyboard leaves room for
-    private static var rowHeight: CGFloat { 52 }
-    private static var rowsHeight: CGFloat { 234 }
+    @ScaledMetric private var tallRow: CGFloat = 52
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var oneLine: Bool { verticalSize == .compact }
+    private var rowHeight: CGFloat { oneLine ? 36 : tallRow }
+    private var rowsHeight: CGFloat { rowHeight * 4.5 }
+    private var fits: Bool { oneLine == false || typeSize.isAccessibilitySize == false }
     #else
-    private static var rowHeight: CGFloat { 32 }
-    private static var rowsHeight: CGFloat { 211 }
+    private var oneLine: Bool { false }
+    private var rowHeight: CGFloat { 32 }
+    private var rowsHeight: CGFloat { 211 }
+    private var fits: Bool { true }
     #endif
 
     @Environment(\.pieceTheme) private var theme
@@ -44,21 +50,26 @@ public struct SuggestionList<Mark: View>: View {
     }
 
     #if os(iOS)
-    // no keys move a mark on the phone: a row is tapped
     private var markedRow: SuggestionRow? { nil }
     #else
     private var markedRow: SuggestionRow? { rows.indices.contains(marked) ? rows[marked] : rows.last }
     #endif
 
     public var body: some View {
+        if fits { list }
+    }
+
+    private var list: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            HStack(spacing: Tokens.Space.s4) {
-                ForEach(tabs.indices, id: \.self) { index in tabButton(index) }
+            if oneLine == false {
+                HStack(spacing: Tokens.Space.s4) {
+                    ForEach(tabs.indices, id: \.self) { index in tabButton(index) }
+                }
+                .padding(.horizontal, Tokens.Space.s4).padding(.top, Tokens.Space.s3).padding(.bottom, Tokens.Space.s6)
+                Divider()
             }
-            .padding(.horizontal, Tokens.Space.s4).padding(.top, Tokens.Space.s3).padding(.bottom, Tokens.Space.s6)
-            Divider()
             if rows.isEmpty {
-                Text(empty).scaledFont(12).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s10).frame(height: Self.rowHeight)
+                Text(empty).scaledFont(12).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s10).frame(minHeight: rowHeight)
             } else {
                 scroll
             }
@@ -69,12 +80,17 @@ public struct SuggestionList<Mark: View>: View {
             #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Tokens.Space.s5)
+        .padding(oneLine ? Tokens.Space.s2 : Tokens.Space.s5)
         .glassSurface(veil: CardGlass.veil, in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .accessibilityElement(children: .contain).accessibilityLabel(Copy.chatSuggestions())
         .onChange(of: markedRow?.id) {
             if let row = markedRow { AccessibilityNotification.Announcement("\(row.prefix)\(row.name)").post() }
         }
+        #if os(iOS)
+        .onChange(of: rows.map(\.id), initial: true) {
+            AccessibilityNotification.Announcement(rows.isEmpty ? empty : "\(Copy.chatSuggestions()): \(rows.count)").post()
+        }
+        #endif
     }
 
     private var scroll: some View {
@@ -84,8 +100,14 @@ public struct SuggestionList<Mark: View>: View {
                     ForEach(rows) { row in line(row).id(row.id) }
                 }
             }
-            .frame(height: min(CGFloat(rows.count) * Self.rowHeight, Self.rowsHeight))
+            #if os(iOS)
+            .frame(maxHeight: min(CGFloat(rows.count) * rowHeight, rowsHeight))
+            #else
+            .frame(height: min(CGFloat(rows.count) * rowHeight, rowsHeight))
+            #endif
             .onChange(of: markedRow?.id) { _, id in if let id { proxy.scrollTo(id) } }
+            .onChange(of: tab) { if let first = rows.first { proxy.scrollTo(first.id, anchor: .top) } }
+            .onChange(of: query) { if let first = rows.first { proxy.scrollTo(first.id, anchor: .top) } }
         }
     }
 
@@ -96,6 +118,7 @@ public struct SuggestionList<Mark: View>: View {
                 .padding(.horizontal, Tokens.Space.s10).frame(height: 24)
                 .background(Capsule().fill(Color.primary.opacity(index == tab ? 0.1 : 0)))
                 .contentShape(Capsule())
+                .fingerTall()
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(index == tab ? .isSelected : [])
@@ -107,25 +130,37 @@ public struct SuggestionList<Mark: View>: View {
             HStack(spacing: Tokens.Space.s10) {
                 mark(row.id).accessibilityHidden(true)
                 #if os(iOS)
-                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
-                        name(row)
-                        hint(row)
+                if oneLine {
+                    words(row)
+                } else {
+                    VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
+                            name(row)
+                            hint(row)
+                        }
+                        detail(row)
                     }
-                    detail(row)
                 }
                 Spacer(minLength: 0)
                 #else
-                HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
-                    name(row)
-                    hint(row)
-                    detail(row)
-                }
+                words(row)
                 #endif
             }
-            .padding(.horizontal, Tokens.Space.s10).frame(height: Self.rowHeight)
+            #if os(iOS)
+            .padding(.horizontal, Tokens.Space.s10).frame(minHeight: rowHeight)
+            #else
+            .padding(.horizontal, Tokens.Space.s10).frame(height: rowHeight)
+            #endif
         }
         .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    private func words(_ row: SuggestionRow) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
+            name(row)
+            hint(row)
+            detail(row)
+        }
     }
 
     private func name(_ row: SuggestionRow) -> some View {

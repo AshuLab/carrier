@@ -34,6 +34,10 @@ public enum SuggestionWord: Equatable {
         }
     }
 
+    public var tabTitles: [String] { tabs.map { $0?.tab() ?? Copy.chatSuggestionsAll() } }
+
+    public var emptyText: String { tabs.contains(.skill) ? Copy.chatSuggestionsNoCommand() : Copy.chatSuggestionsNoReference() }
+
     public var tabs: [SuggestionKind?] {
         switch self {
         case .command: [nil, .skill, .command]
@@ -80,7 +84,6 @@ public enum Suggestion: Identifiable, Equatable {
     }
 }
 
-/// The word under the caret that opens the list: a `/` in a box with commands, or an `@` in a box that takes references (`picked` not nil) and is not a tag already picked.
 public func suggestionWord(in text: String, cursor: Int, commands: [ChatCommand], picked: [MessageReference]?) -> SuggestionWord? {
     if commands.isEmpty == false, let token = commandToken(in: text, cursor: cursor) { return .command(token) }
     guard let picked, let word = referenceWord(in: text, cursor: cursor) else { return nil }
@@ -88,7 +91,6 @@ public func suggestionWord(in text: String, cursor: Int, commands: [ChatCommand]
     return taken ? nil : .reference(word)
 }
 
-/// What the list of a tab offers for a word.
 @MainActor public func suggestions(for word: SuggestionWord, tab: Int, commands: [ChatCommand], catalog: ReferenceCatalog, sessionId: String?, folder: String?) -> [Suggestion] {
     let found: [Suggestion] = switch word {
     case .command(let token): commandMatches(commands, query: token.query).map(Suggestion.command)
@@ -99,7 +101,6 @@ public func suggestionWord(in text: String, cursor: Int, commands: [ChatCommand]
     return suggestionRows(found, tab: word.tabs[tab], recent: RecentSuggestions.standard.ids, query: word.query)
 }
 
-/// The text with the suggestion in place of the word, and where the caret goes. A session or an agent is added to `picked`. Nil when the suggestion is not of the word's symbol.
 public func taking(_ suggestion: Suggestion, over word: SuggestionWord, in text: String, picked: inout [MessageReference]) -> (text: String, cursor: Int)? {
     let reference: MessageReference
     switch (suggestion, word) {

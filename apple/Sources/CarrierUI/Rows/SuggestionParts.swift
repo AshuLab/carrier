@@ -27,7 +27,6 @@ extension Suggestion {
     }
 }
 
-/// The mark at the left of a suggestion's row; `host` is the box's, which knows the agents' accounts.
 public struct SuggestionMark: View {
     private let suggestion: Suggestion
     private let host: String

@@ -19,8 +19,8 @@ extension MessageBox {
             let found = suggestions
             let byId = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             SuggestionList(
-                tabs: openWord.tabs.map { $0?.tab() ?? Copy.chatSuggestionsAll() }, tab: tab, rows: found.map(\.row), marked: highlighted, query: openWord.query,
-                empty: openWord.tabs.contains(.skill) ? Copy.chatSuggestionsNoCommand() : Copy.chatSuggestionsNoReference(),
+                tabs: openWord.tabTitles, tab: tab, rows: found.map(\.row), marked: highlighted, query: openWord.query,
+                empty: openWord.emptyText,
                 selectTab: showTab, take: { id in if let suggestion = byId[id] { take(suggestion) } }
             ) { id in
                 if let suggestion = byId[id] { SuggestionMark(suggestion, host: host) }
@@ -39,6 +39,7 @@ extension MessageBox {
         guard let word, let taken = taking(suggestion, over: word, in: text, picked: &tags) else { return }
         picked?.wrappedValue = tags
         text = taken.text
+        if case .agent(let agent) = suggestion { Task { await catalog.loadOffer(agent.name) } }
         cursor = taken.cursor
         focus.wrappedValue = true
     }

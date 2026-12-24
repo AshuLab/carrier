@@ -9,7 +9,7 @@ In New session, the title or the subtitle that the list, or a notice floating th
 ## Parts
 
 - Tabs by kind: All, Skills and Commands for `/`; All, Agents and Sessions for `@`.
-- Rows: a mark, the name, what a command takes, and what it is, all in one line.
+- Rows: a mark, the name, what a command takes, and what it is, all in one line (on the iPhone, what it is goes under the name).
 - The line that says nothing matches.
 - The key hints, always in view (Mac).
 
@@ -29,14 +29,17 @@ Which tabs and rows there are, their order and the highlighted letters are decid
 - Opens on a word that starts with `/` or `@`, also when nothing matches it.
 - Stays closed during a walk through the messages sent, and for `/` in a box with no commands.
 - Stays closed on a command that was sent and is still in the box (it was refused), until the word changes.
+- On the iPhone it is shown only while the field has the keyboard.
 - The typed letters are highlighted in the name.
 - With nothing typed after the symbol, the names taken last on this device come first (the last 20, kept between runs).
 - Changing the tab or typing marks the first row again.
-- VoiceOver is told the marked row.
+- VoiceOver is told the marked row; on the iPhone, how many rows there are, or that nothing matches.
 
 ## On the iPhone
 
 It stands over the box in the chat and in a new session's chat.
+A row grows with the text size, and the list shrinks to the room over the box.
+In landscape it has no tabs and a row is one line of 36; with the accessibility text sizes there is no room for it there, and it is not shown.
 A tap takes a row; no row is marked and there are no keys.
 An agent picked there runs with its own model and reasoning: the tag has no panel.
 

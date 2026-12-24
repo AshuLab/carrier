@@ -12,6 +12,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     private let autofocus: Bool
     private let tray: Tray?
     private let tall: Bool
+    private let onFocus: (Bool) -> Void
     private let send: () -> Void
     private let stop: () -> Void
     private let leading: Leading
@@ -27,11 +28,12 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @State private var oneRowWidth: CGFloat = 0
 
     public init(
-        text: Binding<String>, selection: Binding<TextSelection?>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?,
+        text: Binding<String>, selection: Binding<TextSelection?>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?, onFocus: @escaping (Bool) -> Void = { _ in },
         send: @escaping () -> Void, stop: @escaping () -> Void, @ViewBuilder plus: () -> Leading, @ViewBuilder agent: @escaping (_ twoRows: Bool) -> Agent
     ) {
         (_text, self.placeholder, self.canSend, self.turn, self.sending, self.offline, self.autofocus) = (text, placeholder, canSend, turn, sending, offline, autofocus)
         _selection = selection
+        self.onFocus = onFocus
         (self.tall, self.tray, self.send, self.stop, leading, self.agent) = (tall, tray, send, stop, plus(), agent)
     }
 
@@ -61,6 +63,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: twoRows)
         .onAppear { if autofocus { focused = true }; refresh() }
         .onChange(of: text) { refresh() }
+        .onChange(of: focused) { onFocus(focused) }
         .onChange(of: wraps) { refresh() }
     }
 

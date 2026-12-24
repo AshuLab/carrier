@@ -83,6 +83,8 @@ private struct ChatComposer: View {
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
     @State private var selection: TextSelection?
     @State private var tab = 0
+    @State private var focused = false
+    @State private var closedWord: SuggestionWord?
 
     private var host: String? { model?.key.host ?? draft?.hostId }
     private var commands: [ChatCommand] { model?.shownCommands ?? draft?.agentCommands ?? [] }
@@ -90,7 +92,6 @@ private struct ChatComposer: View {
     private var word: SuggestionWord? {
         suggestionWord(in: text.wrappedValue, cursor: cursor, commands: commands, picked: picked)
     }
-    /// Where the caret is, in UTF-16; the end when the field has not said, or said it of a longer text.
     private var cursor: Int {
         let words = text.wrappedValue
         if case .selection(let range) = selection?.indices, range.upperBound <= words.endIndex { return range.upperBound.utf16Offset(in: words) }
@@ -107,18 +108,19 @@ private struct ChatComposer: View {
 
     var body: some View {
         VStack(spacing: Tokens.Space.s8) {
-            if let word, let host { suggestionList(word, host: host) }
-            box
+            if focused, let word, word != closedWord, let host { suggestionList(word, host: host) }
+            box.layoutPriority(1)
         }
         .onChange(of: word == nil) { tab = 0 }
+        .onChange(of: word) { if let word, word != closedWord { closedWord = nil } }
     }
 
     private func suggestionList(_ word: SuggestionWord, host: String) -> some View {
         let found = suggestions(for: word, tab: tab, commands: commands, catalog: .of(host), sessionId: model?.sessionId, folder: model?.baseFolder ?? draft?.folder)
         let byId = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return SuggestionList(
-            tabs: word.tabs.map { $0?.tab() ?? Copy.chatSuggestionsAll() }, tab: tab, rows: found.map(\.row), marked: 0, query: word.query,
-            empty: word.tabs.contains(.skill) ? Copy.chatSuggestionsNoCommand() : Copy.chatSuggestionsNoReference(),
+            tabs: word.tabTitles, tab: tab, rows: found.map(\.row), marked: 0, query: word.query,
+            empty: word.emptyText,
             selectTab: { tab = $0 }, take: { id in if let suggestion = byId[id] { take(suggestion, over: word) } }
         ) { id in
             if let suggestion = byId[id] { SuggestionMark(suggestion, host: host) }
@@ -141,7 +143,12 @@ private struct ChatComposer: View {
             sending: draft?.sending ?? false, offline: offline, autofocus: autofocus, tall: tall,
             // the files of a first message on its way are what goes: none is added or taken out meanwhile (what is typed goes to the session's box)
             tray: files.isEmpty ? nil : AttachmentTray(files: files, remove: { if draft?.sending != true { discard($0) } }, retry: { uploads?.retry($0) }),
-            send: { if let model { Task { await model.submitDraft(whileWorking: whileWorking) } } else { sendDraft() } }, stop: { Task { await model?.stop() } },
+            onFocus: { focused = $0 },
+            send: {
+                let sent = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                closedWord = commandToken(in: sent, cursor: sent.utf16.count).map(SuggestionWord.command)
+                if let model { Task { await model.submitDraft(whileWorking: whileWorking) } } else { sendDraft() }
+            }, stop: { Task { await model?.stop() } },
             plus: {
                 if let uploads {
                     AttachButton(attach: { data in Task { await uploads.attachPhoto(data) } }, attachFile: { uploads.attach([$0]) }, attachChosen: { await uploads.attachChosen($0) })

@@ -330,6 +330,7 @@ final class FixtureChats: @unchecked Sendable {
                 return FixtureNewSession.line(requested, [String: Any]())
             }
         }
+        let named = (request["references"] as? [[String: Any]] ?? []).compactMap { $0["token"] as? String }
         let sent = lock.withLock { () -> Bool in
             guard var held = chats[id], held.turn == false, held.preparation == nil else { return false }
             held.events.append(Self.event(held.events, ["kind": "user", "text": text]))
@@ -340,7 +341,11 @@ final class FixtureChats: @unchecked Sendable {
         guard sent else { return FixtureNewSession.refused(requested, "session.busy", "The agent is still answering") }
         update(id, ["state": "working", "lastActiveAt": Self.now()])
         told(id)
-        endTurn(of: id, after: Self.seconds(listed["fixtureTurn"]) ?? 3)
+        if named.isEmpty {
+            endTurn(of: id, after: Self.seconds(listed["fixtureTurn"]) ?? 3)
+        } else {
+            endTurn(of: id, after: 1, reply: "Named in the message: \(named.joined(separator: ", "))")
+        }
         return FixtureNewSession.line(requested, [String: Any]())
     }
 

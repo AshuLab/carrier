@@ -215,6 +215,7 @@ struct IndexBuilder {
         case .calls:
             return page(.calls, "brain", "callsGroupBrain", [("provider", "callsProvider", "callsProviderDetail"), ("model", "callsModel", "callsModelDetail"), ("language", "callsLanguage", "callsLanguageDetail")])
                 + page(.calls, "voice-model", "callsVoiceModel", [("voice-model", "callsVoiceModel", "settingsIndexCallsVoiceModelDetail")])
+                + page(.calls, "listening-model", "callsListeningModel", [("listening-model", "callsListeningModel", "callsListeningModelDetail")])
                 + page(.calls, "call-voice", "callsVoice", [("call-voice", "callsVoice", "settingsIndexCallsVoiceDetail")])
                 + page(.calls, "call-shortcuts", "callsGroupShortcuts", [
                     ("shortcut-call", "callsCall", "callsShortcutCallDetail"), ("shortcut-mute", "callsShortcutMute", "callsShortcutMuteDetail"), ("shortcut-hang-up", "callsHangUp", "callsShortcutHangUpDetail"),

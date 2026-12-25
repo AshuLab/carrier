@@ -134,7 +134,7 @@ private struct CallFaceSpeech {
         guard state != states.last else { continue }
         states.append(state)
         let name = switch state { case .downloading(let part): part > 0.3 ? "downloading" : ""; case .activating: "activating"; case .ready: "ready"; default: "" }
-        if name.isEmpty == false { try draw(CallVoiceModelGroup(language: "es").frame(width: 640).padding(12).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark), "model-\(name)", .dark) }
+        if name.isEmpty == false { try draw(CallModelGroups(language: "es").frame(width: 640).padding(12).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark), "model-\(name)", .dark) }
     }
     _ = try await load.value
     print("STATES from \(before): \(states)")

@@ -39,7 +39,7 @@ struct CallsTabView: View {
                         selection: $language)
                 }
             }
-            CallVoiceModelGroup(language: call.language)
+            CallModelGroups(language: call.language)
             CallVoicesGroup(language: call.language)
             SettingsGroup(title: "") { NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), first: true, action: { go(SettingsPlace(.audio)) }) { EmptyView() } }
             SettingsGroup(id: "call-shortcuts", title: Copy.callsGroupShortcuts(), footer: Copy.callsShortcutsFooter()) {

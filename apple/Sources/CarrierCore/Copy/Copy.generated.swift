@@ -1349,6 +1349,22 @@ public enum Copy {
         String(localized: "callsVoiceFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func callsListeningModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsListeningModel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsListeningModelDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsListeningModelDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteModelMessage(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteModelMessage \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteBusy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteBusy", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func callsSayStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsSayStopped", bundle: bundle ?? carrierResources, locale: locale)
     }

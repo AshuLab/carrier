@@ -15,7 +15,7 @@ Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-sess
   A noise, "ajá" or "ok" lets it go on.
   "Stop" said alone stops what the operator is doing.
 - **Headphones with a mute gesture** (some AirPods and Beats) mute the call.
-- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the voice model, the voice (each with a sample) and the shortcuts.
+- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the voice model, the voice (each with a sample), the listening model and the shortcuts.
   Automatic takes the provider's fast model (Haiku or Luna).
   Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
 - **Settings › Audio** has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
@@ -66,6 +66,8 @@ The receiver is told that the person asked for it aloud, in the operator's words
 | Speaks, more natural | Qwen3-TTS 0.6B: 9 voices | about 1 GB |
 
 Picking a voice model, or calling, downloads what is missing; the pointer over Call only loads what is on disk.
+The trash of a model, the listening one too, deletes its files after asking, and says how much it frees; not during a call or while a model loads.
+The one in use can be deleted: the next call that needs it downloads it again.
 The models leave memory five minutes after the last use.
 On disk they are in `~/Library/Caches/dev.ashulab.carrier.dev/call-models`, outside the Carrier folder, so a throwaway folder does not download them again.
 
@@ -84,6 +86,6 @@ A failure goes to the app's standard error (`callLog`), never what was said.
 
 ## Before it ships
 
-- Missing: deleting a downloaded model, and taking the operator's session out of the session lists.
+- Missing: taking the operator's session out of the session lists.
 - Not tried: a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
 - Known limit: half a second of silence ends the person's turn, so a long pause to think cuts it.

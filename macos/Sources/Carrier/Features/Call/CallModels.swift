@@ -30,13 +30,42 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     private var states: [CallVoice.Choice: State] = [:]
 
     func state(_ model: CallVoiceModel, _ language: String) -> State {
+        _ = deleted
         let choice = Self.choice(model, language)
         return states[choice] ?? (Self.exists(Self.mark(choice)) ? .onDisk : .absent)
     }
 
     /// How much of the ears is downloaded, while they are.
     private(set) var earsPart: Double?
-    @ObservationIgnored private var loading = 0
+    @ObservationIgnored private var earsFailure: String?
+    private var loading = 0
+    /// Moves when a model is deleted: the rest is read from the disk, which nothing observes.
+    private var deleted = 0
+
+    var earsState: State {
+        _ = (deleted, loading)
+        if let earsPart { return .downloading(earsPart) }
+        return Self.exists(Self.earsMark) ? .onDisk : earsFailure.map { .failed($0) } ?? .absent
+    }
+
+    /// Nothing is deleted under a call, or while a model is being downloaded or loaded.
+    var busy: Bool { loading > 0 || CallController.shared.active }
+    func canDelete(_ part: CallModelPart) -> Bool {
+        _ = deleted
+        return part.exists()
+    }
+
+    /// Frees what a model takes; the call that needs it again downloads it.
+    func delete(_ part: CallModelPart) throws {
+        guard busy == false else { return }
+        CallSample.shared.stop()
+        release()
+        states = [:]
+        earsFailure = nil
+        defer { deleted += 1 }
+        try part.delete()
+    }
+
     @ObservationIgnored private var idle: Task<Void, Never>?
 
     /// How much of what a call still lacks is downloaded, by the one that has the most left; nil when nothing is being downloaded.
@@ -85,7 +114,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         loading += 1
         defer { loading -= 1 }
         if let listener { return try await listener.value }
-        if Self.exists(Self.earsMark) == false { earsPart = 0 }
+        if Self.exists(Self.earsMark) == false { (earsPart, earsFailure) = (0, nil) }
         let load = Task {
             try await CallListener { part in
                 Task { @MainActor in if let before = self.earsPart, part > before { self.earsPart = (part * 100).rounded(.down) / 100 } }
@@ -99,7 +128,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
             return loaded
         } catch {
             callLog("the recognizer could not be loaded: \(error)")
-            listener = nil
+            (listener, earsFailure) = (nil, error.localizedDescription)
             throw error
         }
     }

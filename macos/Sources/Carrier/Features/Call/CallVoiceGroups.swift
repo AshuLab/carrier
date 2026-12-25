@@ -2,45 +2,66 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The models that can speak, with how far each one is from being ready: choosing one downloads it and loads it.
-struct CallVoiceModelGroup: View {
+/// The models of a call, with how far each one is from being ready: the one that hears, and the ones that can speak, where choosing one downloads it and loads it.
+struct CallModelGroups: View {
     let language: String
     @AppStorage(Preference.callVoiceModel) private var saved
+    @State private var deleting: (part: CallModelPart, name: String, size: String)?
+    @State private var problem: String?
     private let models = CallModels.shared
+    private static let ears = "Parakeet Ultra"
 
     var body: some View {
         SettingsGroup(id: "voice-model", title: Copy.callsVoiceModel(), footer: Copy.callsVoiceFooter()) {
             ForEach(CallVoiceModel.allCases, id: \.self) { model in
-                let chosen = model.rawValue == saved
-                // the chosen one is not ready until the ears are here too
-                let state = chosen ? models.downloading(language).map { .downloading($0) } ?? models.state(model, language) : models.state(model, language)
+                let state = models.state(model, language)
                 SettingsTabRow(
                     title: model.name, detail: Copy.callsVoiceModelDetail(model: model == .kokoro ? .kokoro : .other, count: "\(model.voices(language).count)"), first: model == CallVoiceModel.allCases.first, problem: failure(state), wrapsDetail: true,
-                    leading: AnyView(RadioButton(name: Copy.dictationUseModel(model: model.name), on: chosen) { choose(model) })
-                ) { status(model, state) }
+                    leading: AnyView(RadioButton(name: Copy.dictationUseModel(model: model.name), on: model.rawValue == saved) { choose(model) })
+                ) { status(state, .voice(model), model.name) { choose(model) } }
                 .contentShape(Rectangle()).onTapGesture { choose(model) }
             }
         }
+        SettingsGroup(id: "listening-model", title: Copy.callsListeningModel()) {
+            SettingsTabRow(title: Self.ears, detail: Copy.callsListeningModelDetail(), first: true, problem: failure(models.earsState), wrapsDetail: true) {
+                status(models.earsState, .ears, Self.ears) { Task { _ = try? await models.ears() } }
+            }
+        }
+        .problem(problem)
+        .alert(Copy.dictationDeleteModelTitle(model: deleting?.name ?? ""), isPresented: Binding(get: { deleting != nil }, set: { if $0 == false { deleting = nil } }), presenting: deleting) { one in
+            Button(Copy.dictationCancel(), role: .cancel) {}
+            Button(Copy.dictationDelete(), role: .destructive) { delete(one.part) }
+        } message: { Text(Copy.callsDeleteModelMessage(size: $0.size)) }
     }
 
     private func failure(_ state: CallModels.State) -> String? {
         if case .failed(let reason) = state { Copy.callsVoiceModelFailed(reason: reason) } else { nil }
     }
 
-    @ViewBuilder private func status(_ model: CallVoiceModel, _ state: CallModels.State) -> some View {
-        Group {
+    private func status(_ state: CallModels.State, _ part: CallModelPart, _ name: String, get: @escaping () -> Void) -> some View {
+        HStack(spacing: Tokens.Space.s8) {
             switch state {
-            case .absent: Button(Copy.dictationDownload()) { choose(model) }.buttonStyle(CarrierButtonStyle())
+            case .absent: Button(Copy.dictationDownload(), action: get).buttonStyle(CarrierButtonStyle())
             case .downloading(let part):
                 ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).frame(width: 210)
             case .activating(let loading):
                 TickingTimeline(every: 0.2) { ProgressLine(loading.part(at: $0.date), Copy.callsVoiceActivating()).frame(width: 210) }
             case .ready: Badge(Copy.callsVoiceReady(), tone: .success, dot: true)
             case .onDisk: Badge(Copy.callsVoiceOnDisk())
-            case .failed: Button(Copy.dictationRetry()) { choose(model) }.buttonStyle(CarrierButtonStyle())
+            case .failed: Button(Copy.dictationRetry(), action: get).buttonStyle(CarrierButtonStyle())
+            }
+            if models.canDelete(part) {
+                IconButton(icon: .trash, name: Copy.dictationDeleteModel(model: name), enabled: models.busy == false, why: Copy.callsDeleteBusy()) {
+                    deleting = (part, name, part.bytes().formatted(.byteCount(style: .file)))
+                }
             }
         }
         .fixedSize()
+    }
+
+    private func delete(_ part: CallModelPart) {
+        problem = nil
+        do { try models.delete(part) } catch { problem = error.localizedDescription }
     }
 
     private func choose(_ model: CallVoiceModel) {

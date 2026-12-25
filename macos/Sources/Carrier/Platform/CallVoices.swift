@@ -6,6 +6,44 @@ import TTSKit
 /// Where the prototype keeps the models of a call: a cache of the app, so a throwaway Carrier folder does not download them again.
 let callModelsFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "dev.ashulab.carrier.dev/call-models")
 
+/// What a call downloads, each deleted by itself: the names are the ones the libraries give their folders.
+enum CallModelPart: Equatable {
+    case ears, voice(CallVoiceModel)
+
+    /// Kokoro is one for all its languages: they share most of its files.
+    private var folders: [String] {
+        switch self {
+        case .ears: ["parakeet-ultra", "vad"]
+        case .voice(.kokoro): ["kokoro", "kokoro-82m-coreml"]
+        case .voice(.qwen): ["models"]
+        }
+    }
+    private var mark: String {
+        switch self {
+        case .ears: "ready-ears"
+        case .voice(let model): "ready-\(model.rawValue)"
+        }
+    }
+
+    /// Whether anything of it is on disk, a download left halfway too.
+    func exists(in root: URL = callModelsFolder) -> Bool { folders.contains { FileManager.default.fileExists(atPath: root.appending(path: $0).path) } }
+
+    /// What it takes on disk.
+    func bytes(in root: URL = callModelsFolder) -> Int64 {
+        let files = folders.flatMap { FileManager.default.enumerator(at: root.appending(path: $0), includingPropertiesForKeys: [.totalFileAllocatedSizeKey])?.compactMap { $0 as? URL } ?? [] }
+        return files.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0) }
+    }
+
+    /// The marks go first: one half deleted is not taken for a whole one.
+    func delete(in root: URL = callModelsFolder) throws {
+        let marks = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasPrefix(mark) }
+        for name in marks + folders {
+            let file = root.appending(path: name)
+            if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+        }
+    }
+}
+
 /// The models that can make the voice of a call, all of them on this Mac.
 enum CallVoiceModel: String, CaseIterable, Sendable {
     // the first one is the default: it loads and answers much faster
@@ -76,8 +114,13 @@ struct CallVoice: @unchecked Sendable {
         let spanish = choice.language == "es"
         switch choice.model {
         case .qwen:
-            let config = TTSKitConfig(model: .qwen3TTS_0_6b, downloadBase: callModelsFolder, verbose: false)
+            // the library alone would leave the tokenizer in the person's Documents
+            let tokenizer = Qwen3TTSConstants.defaultTokenizerRepo
+            let config = TTSKitConfig(model: .qwen3TTS_0_6b, downloadBase: callModelsFolder, tokenizerFolder: callModelsFolder.appending(path: "models/\(tokenizer)"), verbose: false)
             config.modelFolder = try await TTSKit.download(config: config) { downloaded(min(0.99, $0.fractionCompleted)) }
+            if FileManager.default.fileExists(atPath: config.tokenizerFolder!.appending(path: "tokenizer.json").path) == false {
+                _ = try await AutoTokenizerWrapper.from(pretrained: tokenizer, hubApi: HubApiWrapper(downloadBase: callModelsFolder, hfToken: WhisperKitRecognizer.noToken, endpoint: WhisperKitRecognizer.hub))
+            }
             downloaded(1)
             engine = .qwen(try await TTSKit(config))
         case .kokoro:

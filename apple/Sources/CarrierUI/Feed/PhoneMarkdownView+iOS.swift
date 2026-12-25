@@ -27,6 +27,8 @@ import SwiftUI
 
 extension EnvironmentValues {
     @Entry public var feedOpened = FeedOpened()
+    /// Draws the Mermaid source of a message, dark or light and with the accent. The app gives it, since it is the one that links the library; with none a diagram is its code.
+    @Entry public var drawsDiagram: ((_ source: String, _ dark: Bool, _ accent: Color) -> CodeBlockView.Diagram)?
 }
 
 /// An agent's message on the iPhone: its lines, headings and lists run together as one text, so a drag selects across them; code, tables, quotes, alerts, details and formulas are views of their own between those.
@@ -79,6 +81,8 @@ private struct PhoneSegmentsView: View {
     let style: PhoneMarkdownStyle
     let key: String
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pieceTheme) private var theme
+    @Environment(\.drawsDiagram) private var drawsDiagram
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
@@ -94,8 +98,7 @@ private struct PhoneSegmentsView: View {
         case .block(.code(let language, let file, let code, let level)):
             CodeBlockView(language: language, file: file, code: code).padding(.leading, CGFloat(level) * style.step)
         case .block(.mermaid(let source, let level)):
-            // a diagram shows its code
-            CodeBlockView(language: "mermaid", code: source).padding(.leading, CGFloat(level) * style.step)
+            CodeBlockView(language: "Mermaid", code: source, diagram: drawsDiagram?(source, scheme == .dark, theme.accent)).padding(.leading, CGFloat(level) * style.step)
         case .block(.table(let table)):
             PhoneTableView(table: table)
         case .block(.math(let formula)):

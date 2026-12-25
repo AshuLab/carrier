@@ -100,7 +100,7 @@ public struct CodeBlockView: View {
     @State private var width: CGFloat = 0
 
     /// A taller drawing shrinks to this; the large view is where it is read.
-    private static let drawingHeight: CGFloat = 360
+    public static let drawingHeight: CGFloat = 360
     /// The air over the first line and under the last one, plain code and diff alike.
     private static let codePadding: CGFloat = Tokens.Space.s14
 
@@ -147,15 +147,28 @@ public struct CodeBlockView: View {
             }
             Spacer(minLength: 0)
             if case let .image(_, expand) = diagram {
+                #if os(iOS) // iOS only: a finger needs 44 pt, and the choice takes the drag that scrolls the feed
+                fingerButton(showsCode ? .eye : .code, name: showsCode ? Copy.pieceDrawingShow() : Copy.pieceDrawingCode()) { showsCode.toggle() }
+                fingerButton(.arrowsMaximize, name: Copy.pieceDrawingExpand(), action: expand)
+                #else
                 SegmentedChoice(options: [(false, Copy.pieceDrawingShow(), nil), (true, Copy.pieceDrawingCode(), nil)], selection: $showsCode, fills: true)
                     .fixedSize()
                 IconButton(icon: .arrowsMaximize, name: Copy.pieceDrawingExpand(), action: expand)
+                #endif
             }
             CodeCopyButton(text: { copyAll?() ?? copyText }, visible: hovering)
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
         .background(Color.primary.opacity(0.045))
     }
+
+    #if os(iOS)
+    private func fingerButton(_ icon: AppIcon, name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Glyph(icon, size: 14).frame(width: 44, height: 44).contentShape(Rectangle()) }
+            .buttonStyle(.carrier(.bare))
+            .accessibilityLabel(name)
+    }
+    #endif
 
     /// The drawing at its own size, or smaller to fit; a click shows it large.
     private func picture(_ image: PlatformImage, expand: @escaping () -> Void) -> some View {

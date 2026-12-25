@@ -62,7 +62,7 @@ enum FixtureConversation {
     }
 
     /// A short conversation the phone's UI tests walk (`fixtureTour` of a `hosts.json` session): `rich` has every kind of message the person writes (attached files, a pasted text, a quote and code), an answer that starts with a link,
-    /// a fork and a turn that was stopped; `stopped` and `failed` end on that cut, which offers Continue and Try again; `cuts` has a run of work, a compaction and a clear. Nothing is random.
+    /// a fork and a turn that was stopped; `stopped` and `failed` end on that cut, which offers Continue and Try again; `cuts` has a run of work, a compaction and a clear; `diagrams` has one that fits, one that cannot be drawn and a tall one. Nothing is random.
     static func tour(_ kind: String, now: Int) -> [[String: Any]] {
         var events: [[String: Any]] = []
         func add(_ fields: [String: Any]) {
@@ -94,6 +94,10 @@ enum FixtureConversation {
             end()
             add(["kind": "user", "text": "Thanks, that is all."])
             add(["kind": "assistant", "text": "Glad it helped."])
+            end()
+        case "diagrams":
+            add(["kind": "user", "text": "Draw how the chat is split."])
+            add(["kind": "assistant", "text": "The screen shows what core gives it:\n\n```mermaid\nflowchart LR\n  C[\"Carrier\"] <--> K[\"core: the chat's logic\"]\n  K <--> P[\"screen: bubbles, buttons, colors\"]\n```\n\nOne that cannot be drawn:\n\n```mermaid\nnot a diagram\n```\n\nAnd a tall one:\n\n```mermaid\nsequenceDiagram\n" + (1...30).map { "  Phone->>Host: message \($0)\n  Host-->>Phone: answer \($0)" }.joined(separator: "\n") + "\n```"])
             end()
         case "failed":
             add(["kind": "user", "text": "Check the spec against the code."])

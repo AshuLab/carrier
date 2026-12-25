@@ -102914,6 +102914,23 @@
         }
       }
     },
+    "text.session.notice.needsYou %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session \"%1$@\" waits for you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión \"%1$@\" te espera."
+          }
+        }
+      }
+    },
     "text.session.notice.projectNotAdded %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -103068,6 +103085,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frenada desde la sesión \"%1$@\"."
+          }
+        }
+      }
+    },
+    "text.session.notice.turnFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session \"%1$@\" stopped with an error."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión \"%1$@\" se detuvo con un error."
+          }
+        }
+      }
+    },
+    "text.session.notice.turnFinished %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session \"%1$@\" finished its turn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión \"%1$@\" terminó su turno."
           }
         }
       }

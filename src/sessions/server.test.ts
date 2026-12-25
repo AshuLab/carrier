@@ -88,6 +88,7 @@ const controls = (): ChatControls => ({
   rename: ({ title }) => ({ title }),
   pin: () => ({}),
   snooze: () => ({}),
+  tellCall: async () => ({ told: true }),
   seen: () => ({}),
   setDraft: ({ draft }) => ({ draft }),
   saveNewDraft: ({ draftId, text, files = [], references = [], plan, updatedAt }) => ({ draft: { id: draftId ?? 'd1', text, files, references, plan, updatedAt: updatedAt ?? 1 } }),
@@ -1334,4 +1335,13 @@ describe('subscribe and the notices (ADR 0076)', () => {
     }
     expect(fixture.notices.map((notice: object) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic'], ['event', 'sessionId', 'topic']]);
   });
+});
+
+test('tellCall takes the call and one to four sessions, and nothing else', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask(`{"id":1,"cmd":"tellCall","sessionId":"${uuid}","about":["${uuid}"]}`)).toEqual({ id: 1, ok: true, data: { told: true } });
+  for (const about of ['[]', '["../x"]', `"${uuid}"`, JSON.stringify(Array(5).fill(uuid))]) {
+    expect(await c.ask(`{"id":2,"cmd":"tellCall","sessionId":"${uuid}","about":${about}}`), about).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+  }
 });

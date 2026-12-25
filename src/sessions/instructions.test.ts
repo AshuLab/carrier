@@ -77,6 +77,7 @@ test('the session of a call is told to speak, after what the person asks of ever
   const text = chatInstructions({ mcp: true, call: true, user: 'Always answer with a table.' });
   expect(text).toContain('`session_send`');
   expect(text).not.toContain('mermaid');
+  expect(text).toContain('(Carrier, not the person)'); // how `tellCall` starts what it gives it
   expect(text.indexOf('This session is a voice call')).toBeGreaterThan(text.indexOf('Always answer with a table.'));
   expect(chatInstructions({ mcp: true })).not.toContain('voice call');
 });

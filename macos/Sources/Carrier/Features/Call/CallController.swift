@@ -23,8 +23,6 @@ import Observation
         let text: String
         /// Said by the agent, and not by the call itself.
         var answer = false
-        /// What happened in another session.
-        var news = false
     }
     /// What the voice had not said when the person took the word; nil while nobody has. It is said after all when it was only a noise.
     @ObservationIgnored private var held: [Line]?
@@ -41,7 +39,7 @@ import Observation
     @ObservationIgnored private var cutting = CuttingIn()
     @ObservationIgnored private var askedAt: Date?
     @ObservationIgnored private var acknowledged = true
-    /// What happened in other sessions, for the agent to know with the next message.
+    /// The other sessions whose turn ended, or that wait for the person, and that the agent has not told yet.
     @ObservationIgnored private var news: [String] = []
 
     /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
@@ -83,7 +81,7 @@ import Observation
             CallAudio.onHeadphonesMute(nil)
         }
         audio?.stop()
-        (work, audio, active, muted, queue, news, told) = (nil, nil, false, false, [], [], 0)
+        (work, audio, active, muted, queue, news) = (nil, nil, false, false, [], [])
         (listener, voice) = (nil, nil)
         CallModels.shared.used()
         calls += 1
@@ -244,8 +242,6 @@ import Observation
     private func answer(_ said: String, _ model: ConversationModel) async {
         let call = calls
         let cut = unsaid.first { $0.answer }
-        // the news that were not said wait for their turn again
-        told -= unsaid.filter(\.news).count
         hush()
         held = nil
         talkedOver = model.writing.isEmpty == false
@@ -260,14 +256,9 @@ import Observation
         let reach = reachable(from: model.key)
         var message = said
         if let cut { message = "(I talked over you. I did not hear from \"\(cut.text)\" on.)\n\n" + message }
-        let known = told
-        if known > 0 { message = "(Carrier: \(news.prefix(known).joined(separator: " ")))\n\n" + message }
         let taken = await model.say(message, naming: reach)
         guard call == calls else { return }
-        if taken {
-            news.removeFirst(known)
-            told -= known
-        } else if model.queued == nil {
+        if taken == false, model.queued == nil {
             askedAt = nil
             queue.append(Line(text: Copy.callsSayNotSent(reason: model.refusal?.shown() ?? "", bundle: words.bundle, locale: words.locale)))
         }
@@ -346,14 +337,11 @@ import Observation
                 queue.append(Line(text: [Copy.callsSayMoment1(bundle: words.bundle, locale: words.locale), Copy.callsSayMoment2(bundle: words.bundle, locale: words.locale), Copy.callsSayMoment3(bundle: words.bundle, locale: words.locale)].randomElement()!))
             }
             for session in others(model.key) {
-                if let was = states[session.id], was != session.state, session.createdBySessionId != model.key.id {
-                    let title = session.title ?? Copy.callsSayUntitled(bundle: words.bundle, locale: words.locale)
-                    if session.state == .waitingApproval { news.append(Copy.callsSayNeedsYou(title: title, bundle: words.bundle, locale: words.locale)) }
-                    if session.state == .idle { news.append(Copy.callsSayFinished(title: title, bundle: words.bundle, locale: words.locale)) }
-                }
+                // a turn is over when the session stops working: what its agent writes between tools changes nothing here
+                if let was = states[session.id], was != session.state, session.state == .waitingApproval || session.state == .idle, news.contains(session.id) == false { news.append(session.id) }
                 states[session.id] = session.state
             }
-            tellNews(model)
+            await tellNews(model)
             try? await Task.sleep(for: .milliseconds(model.busy ? 120 : 400))
         }
     }
@@ -380,11 +368,19 @@ import Observation
         if answeredAt == nil, phase == .speaking { answeredAt = Date() }
     }
 
-    @ObservationIgnored private var told = 0
-    private func tellNews(_ model: ConversationModel) {
-        guard news.count > told, hearing == false, model.busy == false, making == nil, queue.isEmpty, audio?.playingFor == nil else { return }
-        queue += news[told...].map { Line(text: $0, news: true) }
-        told = news.count
+    /// Has the agent tell what the other sessions ended with, once nobody is talking and it has nothing of its own to say.
+    private func tellNews(_ model: ConversationModel) async {
+        guard news.isEmpty == false, answeredAt != nil, hearing == false, half == nil, held == nil, model.busy == false, making == nil, queue.isEmpty, audio?.playingFor == nil else { return }
+        let (call, about) = (calls, Array(news.prefix(4)))
+        news.removeFirst(about.count)
+        do { _ = try await HostConnections.shared.thisMac.client.tellCall(model.key.id, about: about) } catch {
+            guard call == calls, Task.isCancelled == false else { return }
+            callLog("the news could not be given to the agent: \(error)")
+            for session in others(model.key) where about.contains(session.id) {
+                let title = session.title ?? Copy.callsSayUntitled(bundle: words.bundle, locale: words.locale)
+                queue.append(Line(text: session.state == .waitingApproval ? Copy.callsSayNeedsYou(title: title, bundle: words.bundle, locale: words.locale) : Copy.callsSayFinished(title: title, bundle: words.bundle, locale: words.locale)))
+            }
+        }
     }
 
     private func others(_ key: SessionKey) -> [SessionRecord] {

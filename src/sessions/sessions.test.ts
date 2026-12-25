@@ -5971,6 +5971,42 @@ describe('reaching other sessions', () => {
     expect(await s.sessions.mcpView.stopSession(me.id, other.id)).toEqual({ stopped: false });
   });
 
+  /** A voice call that has named `target`, in a turn of the person. */
+  async function calling(s: ReturnType<typeof delegation>, agent: string, target: string) {
+    const { session: call } = await s.sessions.openPlan({ plan: { ...scratchPlan({ call: true }), agent } });
+    await vi.waitFor(() => expect(stepsOf(s, call.id).at(-1)).toBe('message:running'));
+    s.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'Hi' }, { kind: 'turn_end', outcome: 'ok' });
+    await s.sessions.send({ sessionId: call.id, text: 'tell @Fix the bug', ...named(target) });
+    return call;
+  }
+
+  test('a voice call writes into the turn that runs, once and without stopping it', async () => {
+    const s = delegation();
+    const other = await asked(s, 'autonomous', 'Fix the bug');
+    const call = await calling(s, 'autonomous', other.id);
+    const opened = s.claude.opened.length;
+    for (let n = 0; n < 2; n++) await s.sessions.mcpView.sendToSession(call.id, other.id, { message: 'use option A', requestId: 'r1' });
+    expect(other.conversation.steered).toEqual([expect.stringMatching(/^The person asked for this aloud, [^]*\n\nuse option A$/)]);
+    expect(other.conversation).toMatchObject({ interrupts: 0, closed: false });
+    expect(s.claude.opened).toHaveLength(opened);
+    const got = eventsOf(s, other.id).filter((event) => event.kind === 'user').at(-1);
+    expect(got).toMatchObject({ text: 'use option A', steered: true, requestId: 'r1', from: { sessionId: call.id } });
+    end(other.conversation);
+    expect(eventsOf(s, other.id).filter((event) => event.kind === 'turn_end')).toHaveLength(1);
+  });
+
+  test('a voice call does not write into a turn with more permission than its own, nor into one that waits for an approval', async () => {
+    const s = delegation();
+    const other = await asked(s, 'autonomous', 'Fix the bug');
+    const careful = await calling(s, 'careful', other.id);
+    await expect(s.sessions.mcpView.sendToSession(careful.id, other.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.notSteerable' });
+    const call = await calling(s, 'autonomous', other.id);
+    other.conversation.emit({ kind: 'approval', approvalId: 'p', tool: 'Bash', arg: 'ls', choices: [] });
+    await expect(s.sessions.mcpView.sendToSession(call.id, other.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.send.busy' });
+    expect(other.conversation.steered).toEqual([]);
+    expect(eventsOf(s, other.id).filter((event) => event.kind === 'user')).toHaveLength(1);
+  });
+
   test('a session with no permission option is left as it is, not raised to the level of the one that writes to it', async () => {
     const s = delegation();
     const plain = await s.parent('plain');

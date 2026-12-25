@@ -13,6 +13,8 @@ A user session is not a child, so without a rule a session that only reads could
 
 A session created through the sessions MCP has the permission level of the session that created it.
 A message sent through the sessions MCP runs the turn it starts at the lower of the sender's level and the receiver's, and the receiver has its own back when the person next writes to it.
+A message from a voice call goes into the turn that already runs there, without stopping it, when that turn has no more permission than the call; the turn stays whose it was.
+What a voice call writes is given to the receiver as the person's request in the words of the call's agent, because a call can only write in a turn the person started by speaking; any other session's message says that the person did not type it.
 Only a turn that a message of the person started may create a session, send a message or stop one.
 A session that ends its task leaves a notice in its creator's transcript and starts no turn there.
 

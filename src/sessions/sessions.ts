@@ -2118,7 +2118,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const { createdBySessionId } = row(sessionId);
     return createdBySessionId === null ? undefined : { sessionId: createdBySessionId, title: titleNow(createdBySessionId) };
   };
-  const fromAnother = (from: { sessionId: string; title: string }, message: string) => `This message was sent by the agent of the session "${from.title}" (id ${from.sessionId}), not typed by the person:\n\n${message}`;
+  const fromAnother = (from: { sessionId: string; title: string }, message: string) => {
+    const call = db.select({ call: sessions.call }).from(sessions).where(eq(sessions.id, from.sessionId)).get()?.call === true;
+    // only a turn of the person lets a call write (`actingLevel`), so what it passes on is what they just asked for aloud
+    return call
+      ? `The person asked for this aloud, on a voice call with the agent of the session "${from.title}" (id ${from.sessionId}), which wrote it down for you in its own words. Take it as the person's request:\n\n${message}`
+      : `This message was sent by the agent of the session "${from.title}" (id ${from.sessionId}), not typed by the person:\n\n${message}`;
+  };
 
   /** The person's other sessions as an agent sees them; a child sees none. */
   function listSessions(callerId: string) {
@@ -2230,14 +2236,43 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const harness = driveable(target.harness, target.agent);
     if (target.archived) throw new ChatRefused('session.send.archived', 'That session is archived; the person has to restore it first');
     const busy = () => new ChatRefused('session.send.busy', 'That session is working or waiting for an approval; wait for it, or stop it if the person asks');
-    if (target.plan !== null || (lives.get(targetId)?.state ?? target.state) !== 'idle' || reopening.has(targetId) || sending.has(targetId) || switching.has(targetId) || deleting.has(targetId) || restoring.has(targetId)) throw busy();
+    const live = lives.get(targetId);
+    // a voice call does not wait for the turn that runs: what the person says goes into it
+    const steers = row(callerId).call && live?.state === 'working' && live.awaitingAnswer !== true && !starting.has(targetId) ? live : undefined;
+    if (target.plan !== null || (steers === undefined && (live?.state ?? target.state) !== 'idle') || reopening.has(targetId) || sending.has(targetId) || switching.has(targetId) || deleting.has(targetId) || restoring.has(targetId)) throw busy();
     // one message at a time: a second one could resume the session on its stored options while the first lowers them, and run above the sender's level
     sending.add(targetId);
     try {
-      return await deliverLowered(callerId, targetId, level, harness, message, requestId, busy);
+      return await (steers === undefined ? deliverLowered(callerId, targetId, level, harness, message, requestId, busy) : steerFromCall(callerId, targetId, steers, level, harness, message, requestId));
     } finally {
       sending.delete(targetId);
     }
+  }
+
+  /** Puts a call's message into the turn that runs, without stopping it. The turn stays whose it was, and one with more permission than the call takes none (ADR 0090). */
+  async function steerFromCall(callerId: string, targetId: string, live: Live, level: Level, harness: ScaleHarness, message: string, requestId: string | undefined): Promise<{ sent: true }> {
+    const running = levelOf(harness, optionsOf(targetId, null));
+    const steered = live.turn;
+    if ((running !== undefined && running > level) || live.approvals.size > 0 || (steered !== undefined && live.conversation.steer === undefined)) throw new ChatRefused('session.notSteerable', 'This turn cannot be steered right now');
+    const from = { sessionId: callerId, title: titleNow(callerId) };
+    const text = fromAnother(from, message);
+    const said = { from, ...(requestId !== undefined && { requestId }) };
+    // only its background work runs: the message opens a turn beside it
+    if (steered === undefined) {
+      deliver(targetId, live, message, text, undefined, said);
+      return { sent: true };
+    }
+    try {
+      await live.conversation.steer!(text);
+    } catch (error) {
+      if (error instanceof ChatRefused) throw error;
+      log.error('steering a turn failed', error);
+      throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
+    }
+    if (lives.get(targetId) !== live) throw new ChatRefused('session.closed', 'This session is closed');
+    updateRow(targetId, { lastActiveAt: clock.now() });
+    store(targetId, { kind: 'user', text: message, ...said, ...(live.turn === steered && { steered: true as const }) });
+    return { sent: true };
   }
 
   async function deliverLowered(callerId: string, targetId: string, level: Level, harness: ScaleHarness, message: string, requestId: string | undefined, busy: () => ChatRefused): Promise<{ sent: true }> {

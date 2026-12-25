@@ -33,7 +33,7 @@ The names change at once; nothing keeps the old ones working, and the ADRs and s
 | `session_list` | `sessions` | The other sessions: title, repository, host, state, whether this one can reach it | `host`? |
 | `session_read` | `session_read` | Reads a session | `sessionId` |
 | `session_create` | `session_create` | Creates an independent session | `task`, `host`?, `account`?, `model`?, `effort`?, `project`?, `requestId`?, `wake`? |
-| `session_send` | `session_send` | Writes to a session | `sessionId`, `message`, `requestId`? |
+| `session_send` | `session_send` | Writes to a session; from a voice call, also into the turn that runs, without stopping it | `sessionId`, `message`, `requestId`? |
 | `session_stop` | `session_stop` | Stops a session | `sessionId` |
 | `project_list` | (new) | The projects registered on this host, for `session_create`'s `project` ([spec](agent-names-the-project-of-a-created-session.md)) | `host`? |
 | `session_wait` | (new) | Waits until none of the sessions is working | `sessionIds` (1 to 4), `timeoutMs` (1000 to 45000)? |

@@ -126,12 +126,8 @@ private struct SpeechModelRowView: View {
 
     /// Always there so the column is the same on every row: lit on the model in use, plain on a model that is on disk, dim and dead on one that is not.
     private var radio: some View {
-        Button { choose(row.id) } label: {
-            RadioMark(on: row.radio == true)
-        }
-        .buttonStyle(.plain).disabled(row.radio == nil).opacity(row.radio == nil ? 0.35 : 1)
-        .accessibilityLabel(Copy.dictationUseModel(model: row.name))
-        .accessibilityAddTraits(row.radio == true ? .isSelected : [])
+        RadioButton(name: Copy.dictationUseModel(model: row.name), on: row.radio == true) { choose(row.id) }
+        .disabled(row.radio == nil).opacity(row.radio == nil ? 0.35 : 1)
         .accessibilityValue(row.radio == true ? Copy.dictationStatusInUse() : "")
         // a model that is not on disk has nothing to choose yet: its row says so ("not downloaded") and its action is Download
         .accessibilityHidden(row.radio == nil)
@@ -143,8 +139,7 @@ private struct SpeechModelRowView: View {
             Button { download(row.id) } label: { Text(Copy.dictationDownload()).lineLimit(1).fixedSize() }.buttonStyle(CarrierButtonStyle())
         case .downloading(let percent):
             HStack(spacing: Tokens.Space.s6) {
-                ProgressView(value: Double(percent), total: 100)
-                Text("\(percent)%").scaledFont(11).foregroundStyle(.secondary).monospacedDigit()
+                ProgressLine(Double(percent) / 100, "\(percent)%")
                 IconButton(icon: .close, name: Copy.dictationCancelDownload(model: row.name)) { cancel(row.id) }
             }
         case .failed(let cause):
@@ -159,21 +154,5 @@ private struct SpeechModelRowView: View {
             // a frame on an EmptyView collapses, and the whole row would slide a column to the right
             Color.clear.frame(height: 1)
         }
-    }
-}
-
-/// A radio drawn as the system draws its own, in the theme's accent (a native one takes the Mac's): a clear ring at rest, and a disc of the accent with a
-/// white dot on the model in use.
-struct RadioMark: View {
-    @Environment(\.pieceTheme) private var theme
-    let on: Bool
-
-    var body: some View {
-        ZStack {
-            Circle().fill(on ? theme.accent : Color.primary.opacity(0.06))
-            Circle().strokeBorder(Color.primary.opacity(on ? 0 : 0.55), lineWidth: 1.5)
-            if on { Circle().fill(.white).frame(width: 6, height: 6) }
-        }
-        .frame(width: 16, height: 16)
     }
 }

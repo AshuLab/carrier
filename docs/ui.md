@@ -621,6 +621,12 @@ Takes: `used` (0 to 1).
 States: normal; high (orange from 90 %).
 Use for: the number of a quota, beside its bar. Not for: any other percent.
 
+### ProgressLine
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/ProgressLine.swift` · Web: `<ProgressLine>`
+Takes: the part done (0 to 1) and the words after the bar.
+States: some done; done.
+Use for: a model that downloads or loads, in its row (the speech models of Dictation, the voice models of Calls). Not for: a quota (that is `QuotaBar`) or steps (that is `SegmentedProgress`).
+
 ### SegmentedProgress
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SegmentedProgress.swift` · Web: `<SegmentedProgress>`
 Takes: `done`, `total`, `tint`.
@@ -733,6 +739,12 @@ Kind: Rows · File: `apple/Sources/CarrierUI/Rows/SidebarSectionRow.swift` · We
 Takes: `title`, `icon`, `selected`, `keepActions`, `action`, `actions`, `hoverActions` and `below` (slots).
 States: normal; selected; with actions (always there) and hover actions (kept while `keepActions`); hover (live).
 Use for: a sidebar section: an icon, a title and its actions. Not for: a session row.
+
+### RadioButton
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/RadioButton.swift` · Web: `<Radio>`
+Takes: `name` (what choosing it does, for VoiceOver), `on`, `action`.
+States: chosen; not chosen; disabled (the row dims it).
+Use for: the start of a row that is the one in use of a few, each with a state or an action of its own at the end (the speech models of Dictation, the voice models of Calls). Not for: a choice among a few words (that is `SelectMenu`) or a list with nothing else in its rows (that is `ChosenMark`).
 
 ### SelectMenu
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`

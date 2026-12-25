@@ -16,9 +16,7 @@ struct CallVoiceModelGroup: View {
                 let state = chosen ? models.downloading(language).map { .downloading($0) } ?? models.state(model, language) : models.state(model, language)
                 SettingsTabRow(
                     title: model.name, detail: Copy.callsVoiceModelDetail(model: model == .kokoro ? .kokoro : .other, count: "\(model.voices(language).count)"), first: model == CallVoiceModel.allCases.first, problem: failure(state), wrapsDetail: true,
-                    leading: AnyView(
-                        Button { choose(model) } label: { RadioMark(on: chosen).contentShape(Rectangle()) }
-                            .buttonStyle(.plain).accessibilityLabel(model.name).accessibilityAddTraits(chosen ? .isSelected : []))
+                    leading: AnyView(RadioButton(name: Copy.dictationUseModel(model: model.name), on: chosen) { choose(model) })
                 ) { status(model, state) }
                 .contentShape(Rectangle()).onTapGesture { choose(model) }
             }
@@ -34,22 +32,15 @@ struct CallVoiceModelGroup: View {
             switch state {
             case .absent: Button(Copy.dictationDownload()) { choose(model) }.buttonStyle(CarrierButtonStyle())
             case .downloading(let part):
-                progress(Copy.callsVoiceDownloading(percent: "\(Int(part * 100))"), part)
+                ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).frame(width: 210)
             case .activating(let loading):
-                TickingTimeline(every: 0.2) { progress(Copy.callsVoiceActivating(), loading.part(at: $0.date)) }
+                TickingTimeline(every: 0.2) { ProgressLine(loading.part(at: $0.date), Copy.callsVoiceActivating()).frame(width: 210) }
             case .ready: Badge(Copy.callsVoiceReady(), tone: .success, dot: true)
             case .onDisk: Badge(Copy.callsVoiceOnDisk())
             case .failed: Button(Copy.dictationRetry()) { choose(model) }.buttonStyle(CarrierButtonStyle())
             }
         }
         .fixedSize()
-    }
-
-    private func progress(_ words: String, _ part: Double) -> some View {
-        HStack(spacing: Tokens.Space.s8) {
-            Text(words).scaledFont(11, weight: .medium).monospacedDigit()
-            ProgressView(value: part).progressViewStyle(.linear).frame(width: 110).animation(.linear(duration: 0.2), value: part)
-        }
     }
 
     private func choose(_ model: CallVoiceModel) {
@@ -101,7 +92,6 @@ struct CallVoiceTile: View {
     private let sample = CallSample.shared
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hovered = false
 
     private var kind: String {
         let kind = Copy.callsVoiceKind(kind: voice.female ? .female : .other)
@@ -111,8 +101,9 @@ struct CallVoiceTile: View {
     var body: some View {
         let mine = sample.voice == voice.id
         let sounding = mine && sample.sounding
-        Button(action: choose) { card(mine: mine, sounding: sounding) }
-            .buttonStyle(.plain).accessibilityLabel(voice.name + ", " + kind).accessibilityAddTraits(chosen ? .isSelected : [])
+        HoverRow(action: choose, fill: chosen ? theme.accent.opacity(0.14) : nil) { _ in card(mine: mine, sounding: sounding) }
+            .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(chosen ? theme.accent.opacity(0.6) : Color.secondary.opacity(0.2), lineWidth: 1))
+            .accessibilityLabel(voice.name + ", " + kind).accessibilityAddTraits(chosen ? .isSelected : [])
             // over the card and not in it: a button inside another takes no keys
             .overlay(alignment: .leading) {
                 ZStack {
@@ -124,7 +115,6 @@ struct CallVoiceTile: View {
                 }
                 .frame(width: 28, height: 28).padding(.leading, Tokens.Space.s10)
             }
-            .onHover { hovered = $0 }
             .animation(.smooth(duration: 0.2), value: sounding).animation(.smooth(duration: 0.2), value: chosen)
     }
 
@@ -144,8 +134,5 @@ struct CallVoiceTile: View {
             if chosen { ChosenMark() }
         }
         .padding(Tokens.Space.s10)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(chosen ? theme.accent.opacity(0.14) : Color.primary.opacity(hovered ? 0.09 : 0.05)))
-        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(chosen ? theme.accent.opacity(0.7) : .clear, lineWidth: 1))
-        .contentShape(Rectangle())
     }
 }

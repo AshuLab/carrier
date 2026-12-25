@@ -227,6 +227,7 @@ public enum NewChatStart {
         if let typedSince {
             conversation.picked = typedSince.references
             conversation.draft = typedSince.text
+            self.typedSince = nil
         }
     }
 
@@ -250,6 +251,9 @@ public enum NewChatStart {
             if kept { picker.release(self) } else { saveAgain() }
         }
     }
+
+    /// Whether this unsent chat is the saved draft `row`.
+    public func holds(_ row: NewSessionDraftRow) -> Bool { sent == nil && draft?.savedDraftId == row.record.id && draft?.savedDraftHost == row.host }
 
     /// Ends the saving: the draft is on another screen now, or was discarded.
     func stopSaving() {

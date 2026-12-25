@@ -13,6 +13,8 @@ struct ShellActions {
     var newChat: (NewChatStart) -> NewChat? = { _ in nil }
     /// A saved draft is discarded: nothing goes on saving it.
     var forgetDraft: (NewSessionDraftRow) -> Void = { _ in }
+    /// The same for what was written in a session.
+    var forgetSessionDraft: (SessionKey) -> Void = { _ in }
 }
 
 extension EnvironmentValues {

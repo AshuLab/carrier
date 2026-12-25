@@ -6,6 +6,8 @@ import SwiftUI
 /// so a key never draws it again; the message being written is read by its own row (`StreamingAnswer`).
 struct ChatFeed: View {
     let model: ConversationModel
+    let opened: FeedOpened
+    let place: FeedPlace
     let dock: ChatDock
     let connection: HostConnection?
     let host: String
@@ -19,7 +21,6 @@ struct ChatFeed: View {
     @State private var dockRoom: CGFloat?
     /// The last row the person saw at the end: the button counts what came after it.
     @State private var seen: String?
-    @State private var opened = FeedOpened()
     /// What covers the feed: the bar, the foot and the keyboard (see `body`); the screen that covers the chat while it is pushed takes them away for a moment, and that is not taken as the foot gone.
     @State private var covered = EdgeInsets()
     /// What the screen says now and whether the feed is the one on screen: another screen pushed over the chat has its own keyboard and bars, which the feed does not take until it comes back.
@@ -27,6 +28,7 @@ struct ChatFeed: View {
     @State private var shown = true
     /// The card opened in a sheet.
     @State private var card: WorkCardRoute?
+    @Environment(\.wideLayout) private var wide
     @Environment(\.openSession) private var openSession
     @Environment(\.openStep) private var openStep
     @Environment(\.openURL) private var openURL
@@ -46,7 +48,7 @@ struct ChatFeed: View {
             if model.loaded || model.firstMessage != nil {
                 // the reader runs under the bar and the foot: what covers it comes in as insets. The geometry of the view that stays in the safe area has the bar's and the foot's (and the keyboard's), and the one that ignores it only the keyboard's, which already shrinks the feed
                 GeometryReader { inner in
-                    FeedRepresentable(items: items, measure: measure, showsReasoning: showsReasoning, model: model, host: host, script: script, commands: commands, opened: opened, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, room: dockRoom, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
+                    FeedRepresentable(items: items, measure: measure, showsReasoning: showsReasoning, model: model, host: host, script: script, commands: commands, opened: opened, place: place, wide: wide, openSession: openSession, openStep: openStep, openCard: { card = WorkCardRoute(id: $0) }, atEnd: $atEnd, seen: $seen, room: dockRoom, retry: retry, cancel: cancel, insets: EdgeInsets(top: covered.top, leading: 0, bottom: max(0, covered.bottom - inner.safeAreaInsets.bottom), trailing: 0))
                 }
                 .ignoresSafeArea(.container, edges: .vertical)
                     .onChange(of: lastSeenRow(in: items), initial: true) { _, last in if atEnd { seen = last } }
@@ -104,7 +106,7 @@ struct ChatFeed: View {
                     .accessibilityHint(fresh > 0 ? Copy.phoneChatNewHint() : "")
                 }
                 if model.loaded || model.firstMessage != nil {
-                    dock.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                    dock.chatColumn().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
                 }
             }
         }
@@ -140,6 +142,8 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     let script: FixtureScript?
     let commands: FeedCommands
     let opened: FeedOpened
+    let place: FeedPlace
+    let wide: Bool
     let openSession: (SessionKey) -> Void
     let openStep: (StepRoute) -> Void
     let openCard: (String) -> Void
@@ -153,6 +157,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> FeedController {
         let controller = FeedController()
         commands.controller = controller
+        controller.takes(place, wide: wide)
         let model = model, host = host, opened = opened, openSession = openSession, openStep = openStep, openCard = openCard, drawsDiagram = context.environment.drawsDiagram
         let actions = FeedRowActions(
             retry: { Task { await model.retry() } }, continueTurn: { Task { await model.continueTurn() } }, retryPreparation: { Task { await model.retryPreparation() } },

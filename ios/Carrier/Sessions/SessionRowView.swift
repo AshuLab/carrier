@@ -35,10 +35,12 @@ struct SessionRowView: View {
         HStack(alignment: .center, spacing: Tokens.Space.s12) {
             if content.showsIcon { tile }
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                HStack(alignment: .center, spacing: Tokens.Space.s8) {
+                // with accessibility sizes the pill goes under the title, or it leaves it no room
+                let line = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.s4)) : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Space.s8))
+                line {
                     Text(row.title).scaledFont(15, weight: .medium).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     if tag { Badge(Copy.sessionArchivedTag(), style: .outline, size: .small).fixedSize() }
-                    Spacer(minLength: Tokens.Space.s4)
+                    if typeSize.isAccessibilitySize == false { Spacer(minLength: Tokens.Space.s4) }
                     if activeDraft != nil {
                         Badge(Copy.sessionDraftBadge(), tone: .warning, icon: .pencil, style: .soft, size: .small).fixedSize()
                     }

@@ -1,5 +1,7 @@
 # Sessions on the iPhone
 
+On an iPad and an open iPhone Duo this list is the sidebar: [On a wide screen](servers.md#on-a-wide-screen).
+
 `Carrier/Sessions/`: `SessionsScreen` is the content of the Sessions tab: the navigation stack and a native `List` of `CarrierCore`'s `SessionsList`, which the shell creates and hands in (`SessionsScreen(servers:list:)`), since the Projects tab and the tab's badge (`needsYouCount`) read it too.
 What lives outside the tab goes through `@Environment(\.shell)` (`ShellActions`): `openServers(id)`, `newSession(only)` and `startSession(start)` ([New session](new-session.md)).
 A host with Show in Sessions off in Edit host (`ServerRecord.hidden`) is left out of that list.

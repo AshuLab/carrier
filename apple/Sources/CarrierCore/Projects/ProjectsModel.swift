@@ -102,6 +102,8 @@ import Observation
             newProblems = [problem(of: refusal)]
             if rows.isEmpty == false { rows = [] }
         } catch {
+            // whoever asked is gone (the screen was replaced): that says nothing of the host, and another read may have answered meanwhile
+            if Task.isCancelled { return }
             newHostProblem = HostReadProblem.reading(error, bundle: bundle, locale: locale)
         }
         if let said = await asked, said != info { info = said }

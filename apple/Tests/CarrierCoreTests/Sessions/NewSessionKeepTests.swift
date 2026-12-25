@@ -165,6 +165,10 @@ private func file(_ name: String) throws -> URL {
     let conversation = ConversationModel(hosts: { _ in host }, key: key, log: { _ in })
     chat.seed(conversation)
     #expect(chat.firstMessage == "Fix it" && conversation.draft == "and then test it")
+    // a screen rebuilt later (the phone folded) does not bring back words already sent or erased
+    let rebuilt = ConversationModel(hosts: { _ in host }, key: key, log: { _ in })
+    chat.seed(rebuilt)
+    #expect(rebuilt.draft == "")
 }
 
 @MainActor @Test func aServerThatDropsWhileTheDraftIsReadSendsNothingUntilALaterReadGetsThrough() async throws {
@@ -193,6 +197,22 @@ private func file(_ name: String) throws -> URL {
     await first.value
     try? await Task.sleep(for: .milliseconds(50))
     #expect(host.saves.count == 1)
+}
+
+@MainActor @Test func aDraftDiscardedWhileItsScreenIsOpenIsNotSavedAsItLeaves() async throws {
+    let host = KeepHost()
+    let model = await draft(host)
+    model.text = "Never mind"
+    let picker = NewSessionPicker(connections: connections())
+    let chat = NewChat(picker: picker, draft: model, pause: .milliseconds(1))
+    await chat.save()
+    let row = NewSessionDraftRow(host: "studio", record: NewSessionDraftRecord(id: try #require(model.savedDraftId), text: "Never mind", plan: NewSessionDraftPlanRecord(workspaceKind: .none)))
+    #expect(chat.holds(row))
+    let before = host.saves.count
+    picker.forget(row, open: chat)
+    #expect(chat.holds(row) == false && model.text == "")
+    await chat.leave().value
+    #expect(host.saves.dropFirst(before).allSatisfy { $0.text == "" })
 }
 
 @MainActor @Test func resumingADraftStillBeingSavedCarriesOnWithItsFileStillGoingUp() async throws {

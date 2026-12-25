@@ -26,3 +26,15 @@ private func problem(_ error: Error) -> HostReadProblem { HostReadProblem.readin
     #expect(HostReadProblem(kind: .refused, text: "").reconnects == false)
 }
 
+
+@MainActor @Test func aReadWhoseScreenWentAwaySaysNothingOfTheHost() async {
+    let host = CloneHost()
+    host.failure = ControlError.closed
+    let model = ProjectsModel(host: host, bundle: english.bundle, locale: english.locale, isLocal: { true }, name: { "Host" })
+    let read = Task { await model.refresh() }
+    read.cancel()
+    await read.value
+    #expect(model.hostReadProblem == nil)
+    await model.refresh()
+    #expect(model.hostReadProblem?.kind == .notAnswering, "one that was not cancelled is told")
+}

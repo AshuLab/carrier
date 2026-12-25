@@ -744,7 +744,7 @@ Use for: a sidebar section: an icon, a title and its actions. Not for: a session
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/RadioButton.swift` · Web: `<Radio>`
 Takes: `name` (what choosing it does, for VoiceOver), `on`, `action`.
 States: chosen; not chosen; disabled (the row dims it).
-Use for: the start of a row that is the one in use of a few, each with a state or an action of its own at the end (the speech models of Dictation, the voice models of Calls). Not for: a choice among a few words (that is `SelectMenu`) or a list with nothing else in its rows (that is `ChosenMark`).
+Use for: the start of a row that is the one in use of a few, each with a state or an action of its own at the end (the speech models of Dictation, the voice models and the voices of Calls). Inside a card that is itself the button it takes no clicks and is hidden from VoiceOver. Not for: a choice among a few words (that is `SelectMenu`) or a list with nothing else in its rows (that is `ChosenMark`).
 
 ### SelectMenu
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`

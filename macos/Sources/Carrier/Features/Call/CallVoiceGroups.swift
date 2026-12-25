@@ -105,7 +105,7 @@ struct CallVoiceTile: View {
             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(chosen ? theme.accent.opacity(0.6) : Color.secondary.opacity(0.2), lineWidth: 1))
             .accessibilityLabel(voice.name + ", " + kind).accessibilityAddTraits(chosen ? .isSelected : [])
             // over the card and not in it: a button inside another takes no keys
-            .overlay(alignment: .leading) {
+            .overlay(alignment: .trailing) {
                 ZStack {
                     if mine, sounding == false { ProgressView().controlSize(.small) } else {
                         IconButton(
@@ -113,14 +113,15 @@ struct CallVoiceTile: View {
                             why: Copy.callsListenInCall(), filled: true, action: listen)
                     }
                 }
-                .frame(width: 28, height: 28).padding(.leading, Tokens.Space.s10)
+                .frame(width: 28, height: 28).padding(.trailing, Tokens.Space.s10)
             }
             .animation(.smooth(duration: 0.2), value: sounding).animation(.smooth(duration: 0.2), value: chosen)
     }
 
     private func card(mine: Bool, sounding: Bool) -> some View {
         HStack(spacing: Tokens.Space.s10) {
-            Color.clear.frame(width: 28, height: 28)
+            // the card is the button: this one only shows which is in use
+            RadioButton(name: voice.name, on: chosen, action: choose).allowsHitTesting(false).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                 Text(voice.name).scaledFont(13, weight: .medium)
                 ZStack(alignment: .leading) {
@@ -131,7 +132,7 @@ struct CallVoiceTile: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if chosen { ChosenMark() }
+            Color.clear.frame(width: 28, height: 28)
         }
         .padding(Tokens.Space.s10)
     }

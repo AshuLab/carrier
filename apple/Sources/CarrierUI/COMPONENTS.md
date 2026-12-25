@@ -31,7 +31,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 | `AttachmentRow` | The files that go with a message, one row that scrolls sideways ([page](../../../docs/components/attachment-row.md)) | Chips that wrap (`FlowLayout`: the files of a message already sent) |
 | `AttachmentChip`, `AttachmentThumbnail` | A file of a message, in the box or sent; the thumbnail is the iPhone box's ([page](../../../docs/components/attachment-chip.md)) | A thing the text names (a pill) |
 | `PastedTextCard` | A long pasted text of a sent message ([page](../../../docs/components/pasted-text-card.md)) | A block of code (`CodeBlockView`) |
-| `DockNotice` | How a session stands or what failed, in the Message box dock ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
+| `DockNotice` | How a session stands or what failed, in the Message box dock, and on the iPhone why there is no box ([page](../../../docs/components/dock-notice.md)) | A notice on a page, a panel or New session (`AlertView`) |
 | `composerSurface` | The box that holds what a message is made of ([page](../../../docs/components/composer-surface.md)) | A card of the feed or of the dock |
 | `StatusCapsule` | How a whole screen stands while it keeps what it shows: being read, offline, something that needs the person; one a screen | What failed in a session (`DockNotice`), a word that goes away (`Toast`), a tag (`Badge`) |
 | `PhoneMessageBox` | The iPhone's message box, of New session and of the chat ([page](../../../docs/components/phone-message-box.md)) | The Mac's message box (`MessageBox`) |

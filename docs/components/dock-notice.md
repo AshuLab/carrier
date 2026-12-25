@@ -3,6 +3,7 @@
 ## Purpose
 
 How the session stands, or what failed, as a compact card in the Message box dock, on the Mac and the iPhone: a closed session, a gone folder, a refused option and a refused send (on the iPhone, a failed read too).
+On the iPhone it also stands where the message box would be in a provider run and in a subagent's view: why nothing can be typed, with Back to chat.
 On the Mac it is also what the message box says of itself: a dictation that failed and a refused folder (`BoxNotices`), in the dock of an open session and just over the box in New session.
 
 ## Parts

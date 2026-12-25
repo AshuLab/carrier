@@ -174,6 +174,7 @@ extension SettingsPage {
         case .appearance, .about: .blue
         case .notifications: .red
         case .dictation: .pink
+        case .calls: .green
         case .keepAwake: Color.yellow.mix(with: .orange, by: 0.3)
         case .chat, .servers: .teal
         case .server: .accentColor

@@ -653,6 +653,14 @@ Use for: the base of the AppKit views of a motion that loops (`GlowEdgeView`, `S
 The rings (`RingHostView`, `WorkingRingHostView`) are public and keep their own rule, which has no `Viewing`.
 Not for: a motion that SwiftUI must compute each frame (that is `MovingTimeline`).
 
+### VoiceWave
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/VoiceWave+macOS.swift` · Web: none
+Takes: `sound` (the bands of the voice at a moment, `VoiceSound`), `waits`, `dimmed`, and what goes in the middle (the time of a call), or nothing.
+States: a voice (an agent's in the accent, the person's in the text's color); silence (dots); waiting (the bars breathe); dimmed (the microphone is off).
+Use for: a voice as it sounds, a call or a sample.
+It is a `LoopHostView`: the app sends heights twenty times a second only while something sounds, the render server makes the frames, and nothing runs while the window cannot be seen.
+Not for: a voice over time (a recording has its own drawing).
+
 ### WindowVisibility
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WindowVisibility.swift` · Web: none
 Takes: a window and a closure told whether it can be seen.
@@ -728,13 +736,13 @@ Use for: a sidebar section: an icon, a title and its actions. Not for: a session
 
 ### SelectMenu
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
-Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `capsule` (a height, nil by default: outside a form the face is a glass capsule of that height, for a select beside a large field), `selection` (an index).
+Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `capsule` (a height, nil by default: outside a form the face is a glass capsule of that height, for a select beside a large field), `groups` (the indexes where a group starts, none by default: a line over each, for a long list with families), `selection` (an index).
 States: normal; with icons (in the menu and on the face); with an action; disabled; open (the system's menu, live).
 Use for: a choice among a few words, the app's one select. Not for: a few choices at once (that is `SegmentedChoice`).
 
 ### ChoicePopUp
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
-Takes: `label`, `options` (value and title), `icons`, `action` and `capsule` (as `SelectMenu`), `selection` (the value).
+Takes: `label`, `options` (value and title), `icons`, `action`, `capsule` and `groups` (as `SelectMenu`), `selection` (the value).
 States: normal; with icons; disabled.
 Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: an index.
 

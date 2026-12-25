@@ -208,6 +208,13 @@ struct IndexBuilder {
                 + screen(.statistics, "this-week", "dictationGroupWeek", [("this-week", "dictationGroupWeek", "settingsIndexDictationThisWeekDetail")])
                 + screen(.statistics, "records", "dictationGroupRecords", [("records", "dictationGroupRecords", "settingsIndexDictationRecordsDetail")])
                 + screen(.statistics, "statistics-settings", "dictationGroupStatsSettings", [("typing-speed", "dictationTypingSpeed", "settingsIndexDictationTypingSpeedDetail"), ("reset-statistics", "dictationResetStats", "settingsIndexDictationResetStatisticsDetail")])
+        case .calls:
+            return page(.calls, "brain", "callsGroupBrain", [("provider", "callsProvider", "callsProviderDetail"), ("model", "callsModel", "callsModelDetail"), ("language", "callsLanguage", "callsLanguageDetail")])
+                + page(.calls, "voice-model", "callsVoiceModel", [("voice-model", "callsVoiceModel", "settingsIndexCallsVoiceModelDetail")])
+                + page(.calls, "call-voice", "callsVoice", [("call-voice", "callsVoice", "settingsIndexCallsVoiceDetail")])
+                + page(.calls, "call-shortcuts", "callsGroupShortcuts", [
+                    ("shortcut-call", "callsCall", "callsShortcutCallDetail"), ("shortcut-mute", "callsShortcutMute", "callsShortcutMuteDetail"), ("shortcut-hang-up", "callsHangUp", "callsShortcutHangUpDetail"),
+                ])
         case .keepAwake:
             return page(.keepAwake, "now", "awakeGroupNow", [("now", "awakeGroupNow", "settingsIndexKeepAwakeNowDetail")])
                 + page(.keepAwake, "by-hand", "awakeGroupByHand", [

@@ -164,7 +164,7 @@ private struct SpeechModelRowView: View {
 
 /// A radio drawn as the system draws its own, in the theme's accent (a native one takes the Mac's): a clear ring at rest, and a disc of the accent with a
 /// white dot on the model in use.
-private struct RadioMark: View {
+struct RadioMark: View {
     @Environment(\.pieceTheme) private var theme
     let on: Bool
 

@@ -1,0 +1,119 @@
+import CarrierCore
+import FluidAudio
+import Foundation
+import TTSKit
+
+/// Where the prototype keeps the models of a call: a cache of the app, so a throwaway Carrier folder does not download them again.
+let callModelsFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "dev.ashulab.carrier.dev/call-models")
+
+/// The models that can make the voice of a call, all of them on this Mac.
+enum CallVoiceModel: String, CaseIterable, Sendable {
+    case qwen, kokoro
+
+    struct Voice: Identifiable, Equatable, Sendable {
+        let id: String
+        let name: String
+        let female: Bool
+        let trait: Copy.CallsVoiceTrait
+    }
+
+    var name: String {
+        switch self {
+        case .qwen: "Qwen3"
+        case .kokoro: "Kokoro"
+        }
+    }
+
+    /// The voices to choose from in a language; the first is the one used when none of these is chosen.
+    func voices(_ language: String) -> [Voice] {
+        switch self {
+        case .qwen:
+            func voice(_ speaker: Qwen3Speaker, _ female: Bool, _ trait: Copy.CallsVoiceTrait) -> Voice { Voice(id: speaker.rawValue, name: speaker.displayName, female: female, trait: trait) }
+            return [
+                voice(.serena, true, .gentle), voice(.vivian, true, .bright), voice(.sohee, true, .warm), voice(.onoAnna, true, .playful),
+                voice(.ryan, false, .dynamic), voice(.aiden, false, .clear), voice(.eric, false, .husky), voice(.dylan, false, .youthful), voice(.uncleFu, false, .mellow),
+            ]
+        case .kokoro:
+            return language == "es"
+                ? [Voice(id: "ef_dora", name: "Dora", female: true, trait: .other), Voice(id: "em_alex", name: "Alex", female: false, trait: .other), Voice(id: "em_santa", name: "Santa", female: false, trait: .other)]
+                : [
+                    Voice(id: "af_heart", name: "Heart", female: true, trait: .american), Voice(id: "bf_emma", name: "Emma", female: true, trait: .british),
+                    Voice(id: "am_michael", name: "Michael", female: false, trait: .american), Voice(id: "bm_george", name: "George", female: false, trait: .british),
+                ]
+        }
+    }
+
+    /// The chosen voice, or the first one when it belongs to another model or language.
+    func voice(_ saved: String, language: String) -> Voice {
+        let voices = voices(language)
+        return voices.first { $0.id == saved } ?? voices[0]
+    }
+}
+
+/// A voice of a call, loaded: words in, 24 kHz mono audio out as it is made.
+struct CallVoice: @unchecked Sendable {
+    /// What is loaded: Qwen speaks every language with one load and leaves it empty, Kokoro needs one for each.
+    struct Choice: Hashable, Sendable {
+        let model: CallVoiceModel
+        let language: String
+    }
+
+    private enum Engine {
+        case qwen(TTSKit)
+        case kokoro(KokoroAneManager)
+    }
+
+    let choice: Choice
+    private let engine: Engine
+    /// The samples of a sentence made before it starts to sound: Qwen is made about as fast as it is said (0.8 to 1.1 times on an M2 Max), and without them it breaks up.
+    var headStart: Int { choice.model == .qwen ? Int(0.6 * CallAudio.voiceRate) : 0 }
+
+    /// `downloaded` is told how much of the model is on disk, from 0 to 1, and 1 when it starts to load.
+    init(_ choice: Choice, downloaded: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
+        self.choice = choice
+        let spanish = choice.language == "es"
+        switch choice.model {
+        case .qwen:
+            let config = TTSKitConfig(model: .qwen3TTS_0_6b, downloadBase: callModelsFolder, verbose: false)
+            config.modelFolder = try await TTSKit.download(config: config) { downloaded(min(0.99, $0.fractionCompleted)) }
+            downloaded(1)
+            engine = .qwen(try await TTSKit(config))
+        case .kokoro:
+            let variant = spanish ? KokoroAneVariant.spanish : .english
+            _ = try await FluidAudioDownloader.online {
+                try await KokoroAneResourceDownloader.ensureModels(variant: variant, directory: callModelsFolder) { downloaded(min(0.99, $0.fractionCompleted)) }
+            }
+            downloaded(1)
+            let manager = KokoroAneManager(variant: variant, directory: callModelsFolder)
+            try await FluidAudioDownloader.online { try await manager.initialize() }
+            engine = .kokoro(manager)
+        }
+        // the first sentence is much slower than the rest
+        for try await _ in try await say(spanish ? "Hola." : "Hello.", voice: "") {}
+    }
+
+    /// `language` is only for Qwen, which takes it with each sentence.
+    func say(_ text: String, voice: String, language: String? = nil) async throws -> AsyncThrowingStream<[Float], Error> {
+        let (stream, out) = AsyncThrowingStream<[Float], Error>.makeStream()
+        let language = choice.model == .qwen ? language ?? choice.language : choice.language
+        let voice = choice.model.voice(voice, language: language).id
+        let work = Task {
+            do {
+                switch engine {
+                case .qwen(let kit):
+                    // one worker: with more, the audio comes only when all of it is made
+                    _ = try await kit.generate(text: text, voice: voice, language: (language == "es" ? Qwen3Language.spanish : .english).rawValue, options: GenerationOptions(concurrentWorkerCount: 1)) { progress in
+                        out.yield(progress.audio)
+                        return Task.isCancelled == false
+                    }
+                case .kokoro(let manager):
+                    // a voice said for the first time is downloaded then
+                    out.yield(try await FluidAudioDownloader.online { try await manager.synthesizeDetailed(text: text, voice: voice) }.samples)
+                }
+                out.finish()
+            } catch { out.finish(throwing: error) }
+        }
+        out.onTermination = { _ in work.cancel() }
+        return stream
+    }
+}

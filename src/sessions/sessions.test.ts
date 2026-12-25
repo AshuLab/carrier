@@ -2252,6 +2252,20 @@ describe('a scratch session', () => {
     expect(s.claude.opened[1]).toMatchObject({ folder: join(scratchDir(), other.session.id) });
   });
 
+  test('of a voice call says so in the list and opens with the instructions of a call, again when it wakes', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ call: true }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ id: session.id, call: true });
+    expect(s.claude.opened[0]!.instructions).toContain('This session is a voice call');
+    s.claude.conversations[0]!.emit({ kind: 'assistant', text: 'Hi' });
+    s.claude.conversations[0]!.emit({ kind: 'turn_end', outcome: 'ok' });
+    await s.sessions.close({ sessionId: session.id });
+    await s.sessions.resume({ sessionId: session.id });
+    await vi.waitFor(() => expect(s.claude.opened).toHaveLength(2));
+    expect(s.claude.opened[1]!.instructions).toBe(s.claude.opened[0]!.instructions);
+  });
+
   test('leaves nothing on disk for a plan that is never sent or that the host refuses, and makes its folder when a message is sent', async () => {
     const s = setup();
     expect(existsSync(scratchDir())).toBe(false); // opening the page to start one is no request: the host hears of a plan only when it is sent

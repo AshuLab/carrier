@@ -65,7 +65,8 @@ struct FeedMotion {
         link = nil
     }
 
-    @objc private func step() {
+    /// A frame of the way. The display's clock calls it; a test does it too, since that clock stops while the screen is off.
+    @objc func step() {
         guard let list, list.window != nil else { return stop() }
         if CACurrentMediaTime() - began >= Self.lasts { list.glided(self) } else { list.arrange() }
     }

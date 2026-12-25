@@ -54,6 +54,7 @@ export const sessions = sqliteTable(
     folder: text().notNull(), // where the agent runs: the base folder, or the worktree when there is one
     workspaceKind: text({ enum: ['folder', 'worktree'] }).notNull().default('folder'),
     scratch: integer({ mode: 'boolean' }).notNull().default(false), // a scratch session (ADR 0105): its folder is its own, made at the first message, and never a project; its workspace is still a plain folder
+    call: integer({ mode: 'boolean' }).notNull().default(false), // the session of a voice call: its agent is told that what it writes is read aloud
     worktreeBranch: text(), // the four below are set for a worktree session only
     worktreeFrom: text(), // the branch it was cut from, as `workspace` listed it
     worktreeBase: text(), // the folder it was made from

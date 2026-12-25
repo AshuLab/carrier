@@ -72,3 +72,11 @@ test('the person\'s own instructions go after Carrier\'s and before a handoff, a
 test('a handoff goes after everything else', () => {
   expect(chatInstructions({ mcp: true, handoff: 'HANDOFF TEXT' }).endsWith('\n\nHANDOFF TEXT')).toBe(true);
 });
+
+test('the session of a call is told to speak, after what the person asks of every session, and not to draw', () => {
+  const text = chatInstructions({ mcp: true, call: true, user: 'Always answer with a table.' });
+  expect(text).toContain('`session_send`');
+  expect(text).not.toContain('mermaid');
+  expect(text.indexOf('This session is a voice call')).toBeGreaterThan(text.indexOf('Always answer with a table.'));
+  expect(chatInstructions({ mcp: true })).not.toContain('voice call');
+});

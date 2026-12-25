@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` ADD `call` integer DEFAULT false NOT NULL;

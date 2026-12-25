@@ -224,6 +224,14 @@ struct FluidAudioDownloader: ModelDownloader {
         }
     }
 
+    /// Runs what loads the models of a call, which downloads them the first time, with the library online.
+    static func online<Loaded>(_ load: () async throws -> Loaded) async rethrows -> Loaded {
+        ModelRegistry.baseURL = "https://huggingface.co"
+        going(1)
+        defer { going(-1) }
+        return try await load()
+    }
+
     func download(_ model: SpeechModel, into folder: URL, progress: @MainActor @Sendable (Double) -> Void) async throws {
         guard let engine = FluidAudioRecognizer.engine(of: model) else { throw DictationFailure(.notAFluidAudioModel(model.name)) }
         // the library reads REGISTRY_URL and MODEL_REGISTRY_URL from the environment the app was launched with unless this is set: only Hugging Face

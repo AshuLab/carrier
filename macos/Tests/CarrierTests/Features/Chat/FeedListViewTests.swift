@@ -148,7 +148,9 @@ private struct TestRow: View {
         #expect(abs(rig.fromEnd) < 1)
     }
 
-    @Test func theWheelOverARowMovesTheFeed() throws {
+    // AppKit moves a list by the wheel with the display's clock: with the screen off it does not move it at all
+    @Test(.disabled(if: CGDisplayIsAsleep(CGMainDisplayID()) != 0, "the screen is off, and the system scrolls nothing"))
+    func theWheelOverARowMovesTheFeed() throws {
         let rig = Rig(100)
         for _ in 0..<20 {
             let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 30, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)))
@@ -238,7 +240,10 @@ private struct TestRow: View {
         defer { rig.window.close() }
         func arrive() {
             let until = Date().addingTimeInterval(2)
-            while rig.list.glide != nil, Date() < until { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+            while let glide = rig.list.glide, Date() < until {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+                glide.step()
+            }
         }
         rig.list.go(to: .top("r100"))
         arrive()

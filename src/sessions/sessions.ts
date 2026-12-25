@@ -138,8 +138,10 @@ const WORKTREES_PARALLEL = 4;
 /** A child session as its parent's summary lists it; `title` is its task's first line, `level` the permission level it runs at, `needsPerson` says that it waits for an approval or a question, and `lastOutcome` how its last turn ended (null before any). */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; title: string | null; level: Level | null; needsPerson: boolean; lastOutcome: string | null };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'call' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState'> & {
   workspace: SessionWorkspace;
+  /** Set for the session of a voice call. */
+  call?: true;
   /** Set for a fork: the session it was cut from, with the title it has now (null once it is deleted). */
   forkedFrom?: { id: string; title: string | null };
   /** The sessions that this one started by delegating, oldest first. */
@@ -547,8 +549,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       needsPerson: child.state === 'waiting_approval',
       lastOutcome: child.lastOutcome,
     }));
-  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ call, titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
+    ...(call && { call: true as const }),
     ...(forkedFromSessionId !== null && { forkedFrom: { id: forkedFromSessionId, title: db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, forkedFromSessionId)).get()?.title ?? null } }),
     children: childrenOf(rest.id),
     preparation: rest.state === 'preparing' || restoring.has(rest.id) ? 'running' : plan === null ? null : 'failed',
@@ -1199,9 +1202,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
   const revoke = (invocationId: string) => mcp?.registry.revokeByInvocation(invocationId);
 
-  async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; probe?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
+  async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; call?: boolean; probe?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
     // `args.instructions` is the handoff, when there is one; a probe sends no message, so it is told nothing
-    const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, user: ages().instructions, handoff: args.instructions });
+    const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, call: args.call, user: ages().instructions, handoff: args.instructions });
     try {
       return await runner.open({ ...args, ...(instructions !== undefined && { instructions }), command, launch, env });
     } catch (error) {
@@ -1215,11 +1218,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    * Opens a session's conversation again: its own, by its native id, with the instructions a switch or a handoff left it. A fork with no conversation of its own
    * yet is forked at its turn, and when the provider cannot do that it goes on by handoff from then on, which a notice tells (ADR 0082).
    */
-  async function reopen({ id, nativeId, forkPending }: typeof sessions.$inferSelect, launch: Launch, args: Parameters<typeof openConversation>[1]) {
+  async function reopen({ id, nativeId, forkPending, call }: typeof sessions.$inferSelect, launch: Launch, args: Parameters<typeof openConversation>[1]) {
     if (nativeId === null && forkPending !== null) {
       if (forkPending.nativeId !== null) {
         try {
-          return await openConversation(launch, { ...args, fork: { nativeId: forkPending.nativeId, turnId: forkPending.turnId } });
+          return await openConversation(launch, { ...args, call, fork: { nativeId: forkPending.nativeId, turnId: forkPending.turnId } });
         } catch (error) {
           if (error instanceof ChatRefused === false || error.code !== 'agent.forkFailed') throw error;
           log.warn('a conversation could not be forked, so its session goes on by handoff', { sessionId: id });
@@ -1229,7 +1232,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       updateRow(id, { forkPending: null });
     }
     const instructions = instructionsOf(id);
-    return openConversation(launch, { ...args, ...(nativeId !== null && { resume: nativeId }), ...(instructions !== undefined && { instructions }) });
+    return openConversation(launch, { ...args, call, ...(nativeId !== null && { resume: nativeId }), ...(instructions !== undefined && { instructions }) });
   }
 
   /**
@@ -1595,7 +1598,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       let conversation: ChatConversation | undefined;
       const issued = issueMcp(sessionId);
       try {
-        conversation = await openConversation(launch, { folder, options, mcp: issued.args });
+        conversation = await openConversation(launch, { folder, options, call: plan.call, mcp: issued.args });
         for (const [id, value] of Object.entries(options)) checkOption(conversation.options, id, value);
       } catch (error) {
         revoke(issued.invocationId);
@@ -2344,7 +2347,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const issued = issueMcp(sessionId);
       let conversation: ChatConversation | undefined;
       try {
-        conversation = await openConversation(launch, { folder, options, mcp: issued.args, ...(handoff !== undefined && { instructions: handoff }) });
+        conversation = await openConversation(launch, { folder, options, call: current.call, mcp: issued.args, ...(handoff !== undefined && { instructions: handoff }) });
         for (const [id, value] of Object.entries(options)) checkOption(conversation.options, id, value);
         if (mcp !== undefined && (mcp.url() === undefined || conversation.mcpProblem !== undefined)) throw new ChatRefused('session.switchAgent.noTools', `The agent "${agent}" could not get Carrier's own tools, so the session keeps "${current.agent}"`, { agent, current: current.agent });
         if (!exists(sessionId) || deleting.has(sessionId)) throw new ChatRefused('session.deleting', 'This session is being deleted');
@@ -2558,7 +2561,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const plan = { ...asked, text: claimAttachments(asked.text, id) };
       const created = db
         .insert(sessions)
-        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, scratch: plan.workspace.kind === scratchKind, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
+        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, scratch: plan.workspace.kind === scratchKind, call: plan.call ?? false, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
         .returning()
         .get();
       rowChanged(created.id);

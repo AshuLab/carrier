@@ -216,10 +216,10 @@ struct SidebarView: View {
                 ForEach(below, id: \.self) { slot($0, epicCount: epicCount) }
             }
             .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)
-            // two icon buttons at the two ends, no words: the name is the tooltip and the accessible label
-            HStack(spacing: Tokens.Space.none) {
+            // icon buttons at the two ends, no words: the name is the tooltip and the accessible label
+            HStack(spacing: Tokens.Space.s8) {
                 IconButton(icon: .settings, name: Copy.sidebarSettings(), action: openSettings)
-                Spacer(minLength: 0)
+                if isDevBuild { CallBar() } else { Spacer(minLength: 0) }
                 IconButton(icon: .chartBar, name: Copy.sidebarUsage(), pressed: selection == .usage, action: toggleUsage)
             }
             .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)

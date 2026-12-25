@@ -6,6 +6,7 @@ public struct ChoicePopUp<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String)]
     let icons: [Image?]
+    let groups: Set<Int>
     let action: SelectMenu.Action?
     let capsule: CGFloat?
     @Binding var selection: Value
@@ -14,6 +15,7 @@ public struct ChoicePopUp<Value: Hashable>: View {
         label: String,
         options: [(value: Value, title: String)],
         icons: [Image?] = [],
+        groups: Set<Int> = [],
         action: SelectMenu.Action? = nil,
         capsule: CGFloat? = nil,
         selection: Binding<Value>
@@ -21,6 +23,7 @@ public struct ChoicePopUp<Value: Hashable>: View {
         self.label = label
         self.options = options
         self.icons = icons
+        self.groups = groups
         self.action = action
         self.capsule = capsule
         self._selection = selection
@@ -28,7 +31,7 @@ public struct ChoicePopUp<Value: Hashable>: View {
 
     public var body: some View {
         SelectMenu(
-            items: options.map(\.title), icons: icons, action: action, capsule: capsule,
+            items: options.map(\.title), icons: icons, groups: groups, action: action, capsule: capsule,
             selection: Binding(
                 get: { options.firstIndex { $0.value == selection } ?? 0 },
                 set: { selection = options[$0].value }

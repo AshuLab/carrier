@@ -1,6 +1,7 @@
 import type { AgentTask } from '../execution/agent-runner.ts';
 import { solveSkills } from '../config/skills.ts';
 import { invoke, skillsOf } from './invoke.ts';
+import { trustedComments } from './triage-comment.ts';
 
 /** Stage `ship`: drain the epic where it is, in the worktree the engine cut for it, and leave the final PR open. */
 export const ship = (task: AgentTask): string[] => {
@@ -17,5 +18,6 @@ export const ship = (task: AgentTask): string[] => {
     ...(solves
       ? ['The epic\'s design artifacts (spec, ADRs, glossary) must already be on the remote, on the epic branch or the base branch. Do not look for uncommitted files in other directories of this machine. If the epic refers to a spec or ADR that is not there, return needs_human naming what is missing.']
       : []),
+    ...(task.context.triaged ? trustedComments(task.epic) : []),
   ];
 };

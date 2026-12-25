@@ -72,7 +72,8 @@ struct ConversationBox: View {
                 options: model.shownOptions,
                 // a closed session lists what it offered when it last ran, and what is chosen waits for the message that wakes it; one the app
                 // never saw running lists nothing, and the panel says so
-                emptyNote: model.pendingAgent.map { Copy.chatComposerTakingOver(agent: $0) } ?? (model.asleep ? Copy.chatComposerAsleep() : Copy.chatComposerReading()),
+                emptyNote: model.pendingAgent.map { model.pendingOfferLoading ? Copy.chatComposerReading() : model.pendingOfferRefusal ?? Copy.chatComposerTakingOver(agent: $0) }
+                    ?? (model.asleep ? Copy.chatComposerAsleep() : model.listsNothing ? Copy.chatComposerNoneListed(agent: model.agent) : Copy.chatComposerReading()),
                 busy: model.busy, chooseAgent: { name in model.chooseAgent(name) }, choose: { option, value in Task { await model.setOption(option, value) } }
             )
         }

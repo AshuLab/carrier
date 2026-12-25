@@ -6,7 +6,7 @@ export const executionStates = ['running', 'finished', 'failed', 'timed_out', 'i
 /** The slot of a review execution: `reviewer` (the mandatory one), `lead`, or the key of an extra reviewer as its epic's saved configuration carries it (ADR 0057). */
 export type Slot = string;
 
-/** The slot an execution or its task belongs to: null for the author (ship and fix), and a review with no slot written is the mandatory reviewer's. */
+/** The slot an execution or its task belongs to: null for the author (triage, ship and fix), and a review with no slot written is the mandatory reviewer's. */
 export const slotOf = ({ stage, reviewer }: { stage: string; reviewer?: Slot | null }): Slot | null => reviewer ?? (stage === 'review' ? 'reviewer' : null);
 
 export const failureKinds = ['usage_limit', 'api_error', 'killed', 'crashed', 'spawn_error', 'auth', 'session_lost', 'timeout', 'invalid_result', 'unknown'] as const;
@@ -20,7 +20,7 @@ export type ExecutionUsage = ModelUsage & { byModel?: Record<string, ModelUsage>
 export const executions = sqliteTable('executions', {
   executionId: text().primaryKey(),
   epicId: integer().notNull().references(() => epics.id),
-  stage: text({ enum: ['ship', 'review', 'fix', 'lead'] }).notNull(),
+  stage: text({ enum: ['triage', 'refine', 'ship', 'review', 'fix', 'lead'] }).notNull(),
   reviewer: text(), // a review's slot; null for ship and fix, and on rows from before it was recorded (read as `reviewer`: see `slotOf`)
   status: text({ enum: executionStates }).notNull().default('running'),
   sessionId: text(), // saved as soon as the runner reports it, not when it ends

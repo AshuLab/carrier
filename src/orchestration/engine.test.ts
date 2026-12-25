@@ -58,6 +58,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'carrier-'));
   dbs = [];
   github = new FakeGitHub();
+  github.triageLabel = () => settings.labels.triage;
   github.readyLabel = () => settings.labels.ready; // an entry of `ready` is listed while its issue carries the ready label the engine runs with
   workspaces.reviewerCommit = (repo, pr) => github.pulls[`${repo}#${pr}`]?.headSha ?? SHA; // a checkout is at the PR's head as GitHub has it when it is made
   clock = new FakeClock();
@@ -215,13 +216,21 @@ const rows = (db: Db) => db.select().from(epics).all();
 const byStatus = (db: Db, status: string) => rows(db).filter((e) => e.status === status).map((e) => e.issue);
 const labelsOf = (issue: number, repo = 'AshuLab/a') => github.issue(repo, issue).labels;
 
+test('an epic is queued by solve:ready, and one with the label of before Solve 0.35.0 is not', async () => {
+  github.openEpics = { 'AshuLab/a': [{ issue: 1, slices: null }, { issue: 2, slices: null }] };
+  github.issues = { 'AshuLab/a#1': { state: 'open', labels: ['solve:epic', 'solve:ready'] }, 'AshuLab/a#2': { state: 'open', labels: ['solve:epic', 'solve:epic:ready'] } };
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db).map(({ issue }) => issue)).toEqual([1]);
+});
+
 test('GitHubUnavailable on the label change keeps the epic reserved and the next cycle reconciles it once', async () => {
   github.ready = { 'AshuLab/a': ready(4) };
   github.setLabelsUnavailable = new GitHubUnavailable('network', 'down');
   const engine = await start(1);
   await clock.advance(5 * MIN);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'running', labelPending: true });
-  expect(labelsOf(4)).toEqual(['solve:epic:ready']);
+  expect(labelsOf(4)).toEqual(['solve:ready']);
   expect(engine.error).toBe(github.setLabelsUnavailable);
 
   github.setLabelsUnavailable = null;
@@ -309,7 +318,7 @@ test('the open epics are listed by the epic label the config names', async () =>
   settings.labels = { ...defaultLabels, epic: 'carrier:epic' };
   await clock.advance(5 * MIN);
   expect(github.openEpicsAsked.length).toBeGreaterThan(0);
-  expect(new Set(github.openEpicsAsked)).toEqual(new Set(['carrier:epic']));
+  expect(new Set(github.openEpicsAsked)).toEqual(new Set(['carrier:epic', 'carrier:triage'])); // the epics, and the issues labelled for triage
 });
 
 test('labels: when creating them fails with GitHubUnavailable the epic keeps labelPending and is not launched; the next poll with GitHub back creates them and launches', async () => {
@@ -327,7 +336,7 @@ test('labels: when creating them fails with GitHubUnavailable the epic keeps lab
   github.createLabel = createLabel;
   await clock.advance(5 * MIN);
   await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
-  expect(github.repoLabels['AshuLab/a']).toEqual(['carrier:status:running', 'carrier:status:ready-for-test', 'carrier:status:needs-human']);
+  expect(github.repoLabels['AshuLab/a']).toEqual(['carrier:status:running', 'carrier:status:ready-for-test', 'carrier:status:needs-human', 'carrier:triage']);
   expect(rows(engine.db)[0]).toMatchObject({ labelPending: false });
 });
 
@@ -465,7 +474,7 @@ test.each([
     { epicId: 1, at: 5 * MIN, type: 'execution_retried', data: { stage: 'ship', failed: initial.executionId, attempt: 2, pr: { number: 50, state: 'open', headSha: SHA } } },
   ]);
   // Read only, and the epic did not move: same stage, no review round.
-  expect(github.created).toHaveLength(3); // the owned labels of the first label write, nothing from the retry
+  expect(github.created).toHaveLength(4); // the owned labels and the trigger of triage, of the first label write, nothing from the retry
   expect(labelsOf(1)).toEqual(['carrier:status:running']);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'ship', round: null, prNumber: null });
 });
@@ -1790,9 +1799,9 @@ test('a check asked while the start recovers leaves one chain of polls, not two'
   const engine = await startWhileRecovering();
   const before = github.calls;
   await clock.advance(5 * MIN);
-  expect(github.calls - before).toBe(repos.length); // one listing per repo for the interval
+  expect(github.calls - before).toBe(2 * repos.length); // two listings per repo for the interval: the epics and the issues to triage
   await clock.advance(5 * MIN);
-  expect(github.calls - before).toBe(2 * repos.length);
+  expect(github.calls - before).toBe(4 * repos.length);
   engine.stop();
 });
 
@@ -2361,6 +2370,7 @@ const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
   'pull request head changed': 'resume.pullRequestHeadChanged',
   'extra rounds need a stage': 'resume.extraRoundsNeedStage',
   'extra rounds need a review limit': 'resume.extraRoundsNeedReviewLimit',
+  'not shipped yet': 'resume.notShippedYet',
   'not running': 'recover.notRunning',
   'agent alive': 'recover.agentAlive',
   'not started': 'recover.notStarted',
@@ -2445,7 +2455,7 @@ test('resumeEpic on an epic that has not restarted thirty seconds after the labe
   expect(answered).toBe(false);
   await clock.advance(1000);
   expect(await resumed).toBe('did not restart');
-  expect(labelsOf(1)).toContain('solve:epic:ready');
+  expect(labelsOf(1)).toContain('solve:ready');
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human' });
 
   // the next check takes it
@@ -2474,7 +2484,7 @@ test('resumeEpic while a check is already running does not start a second one an
   await flush();
   await clock.advance(1000);
   await resumed;
-  expect(listed).toBe(2); // one per repo of the single poll that ran
+  expect(listed).toBe(4); // two per repo of the single poll that ran
   expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'ship' });
 });
 
@@ -4652,4 +4662,414 @@ test('a restart that changes the lead\'s option checks the skills for that optio
 
   expect(runner.tasks.filter((t) => t.stage === 'lead')).toEqual([]);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'skill_missing' });
+});
+
+// --- triage: an issue a person labelled, whose route is the labels the agent leaves on it (ADR 0113) ---
+
+const labelled = (...labels: string[]) => { github.issues['AshuLab/a#1'] = { state: 'open', labels }; };
+const routes = { human: 'solve:triage:needs-human', full: 'solve:triage:needs-shaping' };
+/** The triage leaves these labels on the issue and reports `outcome`; the stages after it hang. */
+const triageLeaves = (labels: string[], outcome: object = { outcome: 'completed' }) => (task: AgentTask): Behavior => {
+  if (task.stage !== 'triage') return { exit: 'hang' };
+  labelsOf(task.epic).push(...labels);
+  return { write: result(task, outcome) };
+};
+const stagesRun = () => runner.tasks.map((task) => task.stage);
+
+test('an issue with only the trigger label runs triage beside the epic\'s worktree, and the ready it leaves takes the same row to ship as an epic', async () => {
+  labelled('bug', 'carrier:triage');
+  runner.behavior = triageLeaves(['solve:triage:contained', 'solve:ready']);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship']));
+
+  const [triage, ship] = runner.tasks as [AgentTask, AgentTask];
+  expect(triage.context).not.toHaveProperty('triaged');
+  expect(ship.context.triaged).toBe(true);
+  expect(triage).toMatchObject({ epic: 1, profile: 'a', workspace: '/work/AshuLab/a/1/triage' });
+  expect(ship.workspace).toBe('/work/AshuLab/a/1/author');
+  expect(workspaces.triages).toEqual([{ repo: 'AshuLab/a', epic: 1, keep: false }]);
+  expect(rows(engine.db)).toHaveLength(1);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'ship', resumeStage: null, labelPending: false });
+  expect(labelsOf(1).toSorted()).toEqual(['bug', 'carrier:status:running', 'solve:epic', 'solve:triage:contained']);
+});
+
+test('an issue with both the trigger label and ready goes straight to ship', async () => {
+  labelled('solve:epic', 'carrier:triage', 'solve:ready');
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['ship']));
+  expect(runner.tasks[0]!.context).not.toHaveProperty('triaged');
+  expect(labelsOf(1).toSorted()).toEqual(['carrier:status:running', 'solve:epic']);
+  expect(rows(engine.db)).toHaveLength(1);
+});
+
+test('an issue marked ready while it waits for its triage goes to ship when its turn comes', async () => {
+  labelled('carrier:triage');
+  const engine = await start(0);
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'queued', resumeStage: 'triage' });
+  labelsOf(1).push('solve:ready');
+  settings.maxConcurrentEpics = 1;
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['ship']));
+});
+
+test('an issue that lost the trigger label before its turn is cancelled, and comes back to triage with the label', async () => {
+  labelled('carrier:triage');
+  const engine = await start(0);
+  await clock.advance(5 * MIN);
+  labelled();
+  settings.maxConcurrentEpics = 1;
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'cancelled', cancelKind: 'ready_removed', cancelReason: 'triage label removed' });
+
+  labelled('carrier:triage');
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage']));
+});
+
+const human = { needsHumanKind: 'triage_human', needsHumanCode: 'epic.stop.triageHuman', needsHumanParams: { label: 'carrier:triage' } };
+const asked = { outcome: 'needs_human', reason: 'the issue is empty' };
+test.each([
+  ['needs-human', [routes.human], { outcome: 'completed' }, human],
+  ['needs-human beside every other route: the safest wins', ['solve:ready', routes.full, routes.human], { outcome: 'completed' }, human],
+  ['no route, and the agent says why', [], asked, { needsHumanKind: 'agent_needs_human', needsHumanReason: 'the issue is empty' }],
+  ['no route, and the agent says it is done', [], { outcome: 'completed' }, { needsHumanKind: 'agent_needs_human', needsHumanCode: 'epic.stop.noRoute', needsHumanParams: { stage: 'triage' } }],
+])('triage left %s: the issue stops for a person and never ships', async (_, left, outcome, stop) => {
+  labelled('carrier:triage');
+  runner.behavior = triageLeaves(left, outcome);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'triage', ...stop });
+  expect(labelsOf(1)).toContain('carrier:status:needs-human');
+  expect(labelsOf(1)).not.toContain('solve:ready');
+  expect(labelsOf(1)).not.toContain('carrier:triage');
+  await clock.advance(5 * MIN);
+  expect(stagesRun()).toEqual(['triage']);
+});
+
+test('ready on the issue goes to ship over needs-shaping, even when the agent reports that it needs a person', async () => {
+  labelled('carrier:triage');
+  runner.behavior = triageLeaves([routes.full, 'solve:ready'], asked);
+  await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship']));
+});
+
+test('a triage with an unusable result is tried again in the worktree it had', async () => {
+  labelled('carrier:triage');
+  runner.behavior = (task) => (task.resumeSession ? { exit: 'hang' } : { sessionId: 's-1', write: '{nope' });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'triage']));
+  expect(workspaces.triages.map(({ keep }) => keep)).toEqual([false, true]);
+  expect(executionsOf(engine.db).map(({ status }) => status)).toEqual(['invalid_result', 'running']);
+});
+
+test('what an earlier triage left is gone before the agent starts', async () => {
+  labelled('carrier:triage', routes.human, routes.full);
+  let seen: string[] = [];
+  runner.behavior = () => ((seen = [...labelsOf(1)]), { exit: 'hang' });
+  await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  expect(seen).toEqual(['carrier:status:running']);
+});
+
+test('a ready the agent set while triage runs survives a pending label write and a restart of the engine; one on an epic that ships does not', async () => {
+  labelled('carrier:triage');
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  labelsOf(1).push('solve:ready');
+  engine.db.update(epics).set({ labelPending: true }).run();
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ stage: 'triage', labelPending: false });
+  expect(labelsOf(1)).toContain('solve:ready');
+
+  engine.stop();
+  runner.behavior = triageLeaves([]);
+  const again = await start(1);
+  await vi.waitFor(() => expect(stagesRun().at(-1)).toBe('ship'));
+  expect(labelsOf(1)).not.toContain('solve:ready');
+
+  labelsOf(1).push('solve:ready');
+  again.db.update(epics).set({ labelPending: true }).run();
+  await clock.advance(5 * MIN);
+  expect(labelsOf(1)).not.toContain('solve:ready');
+});
+
+test.each([
+  ['before the label was written', { stage: null, resumeStage: 'triage', labelPending: true }, 'triage'],
+  ['after the stage was claimed', { stage: 'triage' }, 'triage'],
+  ['between the route and refine', { stage: null, resumeStage: 'refine', labelPending: true }, 'refine'],
+  ['after refine was claimed', { stage: 'refine' }, 'refine'],
+  ['between the route and ship', { stage: null, labelPending: true }, 'ship'],
+  ['after ship was claimed, before its run', { stage: 'ship' }, 'ship'],
+] as const)('an engine cut %s goes on from there', async (_, extra, stage) => {
+  labelled('solve:epic', 'solve:ready');
+  const db = open();
+  seedEpic(db, 1, extra);
+  if (stage !== 'triage') {
+    seedExecution(db, 'e0', 1, { stage: 'triage', status: 'finished' });
+    db.insert(callerResults).values({ executionId: 'e0', outcome: 'completed', result: '{}' }).run();
+  }
+  await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual([stage]));
+});
+
+test('an issue stopped by triage and closed on GitHub is cancelled at the next check', async () => {
+  labelled('carrier:triage');
+  runner.behavior = triageLeaves([routes.human]);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  github.issue('AshuLab/a', 1).state = 'closed';
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'cancelled', cancelKind: 'issue_closed' });
+});
+
+test.each([['ready', ['solve:ready']], ['refine', [routes.full]]])('an issue closed while its triage runs is cancelled, whatever the route it leaves: %s', async (_route, labels) => {
+  labelled('carrier:triage');
+  const leaves = triageLeaves(labels);
+  runner.behavior = (task) => {
+    github.issue('AshuLab/a', 1).state = 'closed';
+    return leaves(task);
+  };
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(runner.tasks.map((t) => t.stage)).toEqual(['triage']);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'cancelled', cancelKind: 'issue_closed' });
+});
+
+test('a triage skill the account does not have stops the issue before any run, although it is Solve\'s default', async () => {
+  labelled('carrier:triage');
+  skills.answers = { triage: 'absent' };
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'skill_missing' });
+  expect(rows(engine.db)[0]!.needsHumanReason).toContain('triage');
+  expect(executionsOf(engine.db)).toEqual([]);
+});
+
+// --- refine: what triage routed to needs-shaping, taken to an epic in one run ---
+
+/** Triage routes to needs-shaping; refine then leaves these labels and reports `outcome`; ship hangs. */
+const refineLeaves = (labels: string[], outcome: object = { outcome: 'completed' }) => (task: AgentTask): Behavior => {
+  if (task.stage === 'triage') return { sessionId: 's-triage', ...triageLeaves([routes.full])(task) };
+  if (task.stage !== 'refine') return { exit: 'hang' };
+  labelsOf(task.epic).push(...labels);
+  return { write: result(task, outcome) };
+};
+
+test('a needs-shaping route is refined on the same row, in a worktree and a session of its own, and the ready it leaves goes to ship', async () => {
+  labelled('carrier:triage');
+  runner.behavior = refineLeaves(['solve:epic', 'solve:ready']);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'refine', 'ship']));
+  expect(runner.tasks.map(({ resumeSession }) => resumeSession)).toEqual([undefined, undefined, undefined]);
+  expect(workspaces.triages.map(({ keep }) => keep)).toEqual([false, false]);
+  expect(rows(engine.db)).toHaveLength(1);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'ship', resumeStage: null });
+});
+
+test.each([
+  ['and the agent says why', [], asked, { needsHumanReason: 'the issue is empty' }],
+  ['and the agent says it is done', [], { outcome: 'completed' }, { needsHumanCode: 'epic.stop.noRoute', needsHumanParams: { stage: 'refine' } }],
+  ['with another route on the issue', [routes.human], asked, { needsHumanReason: 'the issue is empty' }],
+])('a refine that leaves no ready stops for a person, %s', async (_, left, outcome, stop) => {
+  labelled('carrier:triage');
+  runner.behavior = refineLeaves(left, outcome);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'refine', needsHumanKind: 'agent_needs_human', ...stop });
+  expect(stagesRun()).toEqual(['triage', 'refine']);
+});
+
+test('a ready set while refine runs survives a pending label write and a restart, which goes on in the worktree it had', async () => {
+  labelled('carrier:triage');
+  runner.behavior = (task) => (task.stage === 'triage' ? triageLeaves([routes.full])(task) : { sessionId: 's-refine', exit: 'hang' });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'refine']));
+  labelsOf(1).push('solve:ready');
+  engine.db.update(epics).set({ labelPending: true }).run();
+  await clock.advance(5 * MIN);
+  expect(labelsOf(1)).toContain('solve:ready');
+
+  engine.stop();
+  runner.behavior = refineLeaves([]);
+  await start(1);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'refine', 'refine', 'ship']));
+  expect(runner.tasks[2]).toMatchObject({ resumeSession: 's-refine', context: { verifyStateFirst: true } });
+  expect(workspaces.triages.map(({ keep }) => keep)).toEqual([false, false, true]);
+});
+
+test.each([['sharpen', 'refine.sharpen'], ['to-spec', 'refine.spec'], ['to-tickets', 'refine.tickets']])('refine stops before any run of its own when the account lacks %s', async (skill, key) => {
+  labelled('carrier:triage');
+  skills.answers = { [skill]: 'absent' };
+  runner.behavior = refineLeaves(['solve:ready']);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'refine', needsHumanKind: 'skill_missing' });
+  expect(rows(engine.db)[0]!.needsHumanReason).toContain(`${skill} (skills.${key})`);
+  expect(stagesRun()).toEqual(['triage']);
+});
+
+// --- a stop in triage or refine goes on from its stage ---
+
+/** An engine whose issue stopped in `stage`, with that stage's behavior set to hang for what follows. */
+async function stoppedIn(stage: 'triage' | 'refine', kind: 'triage_human' | 'agent_needs_human' = 'agent_needs_human') {
+  labelled('carrier:triage');
+  runner.behavior = stage === 'refine' ? refineLeaves([], asked) : triageLeaves(kind === 'triage_human' ? [routes.human] : [], asked);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage, needsHumanKind: kind });
+  runner.behavior = () => ({ exit: 'hang' });
+  runner.tasks = [];
+  workspaces.triages.length = 0;
+  await clock.advance(1000); // a person answers later than the instant it stopped
+  return engine;
+}
+const goesOnFrom = async (stage: string) => {
+  await vi.waitFor(() => expect(stagesRun()).toEqual([stage]));
+  expect(runner.tasks[0]!.resumeSession).toBeUndefined();
+  expect(runner.tasks[0]!.context.verifyStateFirst).toBe(true);
+  expect(workspaces.triages).toEqual([{ repo: 'AshuLab/a', epic: 1, keep: false }]);
+};
+
+test.each([['triage', 'triage_human'], ['triage', 'agent_needs_human'], ['refine', 'agent_needs_human']] as const)('the trigger label put back on a stop in %s (%s) goes on from it, in a new worktree and session, even beside ready', async (stage, kind) => {
+  await stoppedIn(stage, kind);
+  labelsOf(1).push('carrier:triage', 'solve:ready');
+  await clock.advance(5 * MIN);
+  await goesOnFrom(stage);
+});
+
+test.each(['triage', 'refine'] as const)('a plain resume of a stop in %s puts the trigger label, not ready, and goes on from it', async (stage) => {
+  const engine = await stoppedIn(stage);
+  const added: string[] = [];
+  const set = github.setLabels.bind(github);
+  github.setLabels = async (repo, issue, change) => (added.push(...change.add), set(repo, issue, change));
+  const resumed = engine.resumeEpic('AshuLab/a', 1);
+  await flush();
+  await clock.advance(1000);
+  await resumed;
+  await goesOnFrom(stage);
+  expect(added).toContain('carrier:triage');
+  expect(added).not.toContain('solve:ready');
+  expect(engine.db.select().from(epicEvents).all().find(({ type }) => type === 'resumed')).toMatchObject({ data: { from: stage } });
+});
+
+test('a resume that names a stage is refused while the issue has not reached ship, and one GitHub refuses changes nothing', async () => {
+  const engine = await stoppedIn('refine');
+  const before = rows(engine.db)[0];
+  for (const from of ['ship', 'review', 'fix'] as const) expect(await refusal(engine.resumeEpic('AshuLab/a', 1, { from }))).toBe('not shipped yet');
+  github.setLabelsUnavailable = new GitHubUnavailable('network', 'down');
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 1))).toBe('github unavailable');
+  expect(rows(engine.db)[0]).toEqual(before);
+  expect(labelsOf(1)).not.toContain('carrier:triage');
+});
+
+test('ready alone leaves a triage_human stopped, and sends any other stop before ship to ship', async () => {
+  const engine = await stoppedIn('triage', 'triage_human');
+  labelsOf(1).push('solve:epic', 'solve:ready');
+  github.openEpics = { 'AshuLab/a': [{ issue: 1, slices: null }] };
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'triage_human' });
+  expect(stagesRun()).toEqual([]);
+
+  engine.db.update(epics).set({ needsHumanKind: 'agent_needs_human' }).run();
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['ship']));
+});
+
+test('the stage an issue goes on from survives a restart of the engine while it waits in the queue', async () => {
+  const engine = await stoppedIn('refine');
+  settings.maxConcurrentEpics = 0;
+  labelsOf(1).push('carrier:triage');
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'queued', resumeStage: 'refine' });
+  engine.stop();
+  await start(1);
+  await clock.advance(5 * MIN);
+  await goesOnFrom('refine');
+});
+
+test.each(['triage', 'refine'] as const)('a stop on quota in %s wakes up in it, through the trigger label', async (stage) => {
+  const db = open();
+  seedEpic(db, 1, { status: 'needs_human', stage, needsHumanKind: 'usage_limit', resumeAt: MIN, config: quotaRepos()[0] });
+  seedExecution(db, 'x1', 1, { status: 'failed', stage, option: 'claude', harness: 'claude', model: 'opus', configDir: '/cfg/claude', failureKind: 'usage_limit' });
+  labelled();
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  const added: string[] = [];
+  const set = github.setLabels.bind(github);
+  github.setLabels = async (repo, issue, change) => (added.push(...change.add), set(repo, issue, change));
+  await start(1, quotaRepos());
+  settings = { ...settings, autoResume: true };
+  await clock.advance(5 * MIN);
+  await goesOnFrom(stage);
+  expect(added).toContain('carrier:triage');
+  expect(added).not.toContain('solve:ready');
+});
+
+test('the review of a triaged epic is told so', async () => {
+  labelled('carrier:triage');
+  pull(50);
+  runner.behavior = (task) => (task.stage === 'triage' ? triageLeaves(['solve:ready'])(task) : task.stage === 'ship' ? { write: completed(task) } : { exit: 'hang' });
+  await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship', 'review']));
+  expect(runner.tasks[2]!.context.triaged).toBe(true);
+});
+
+test.each(['triage', 'refine'] as const)('a ready the agent left before its %s timed out is taken off with the stop, so nothing ships by itself', async (stage) => {
+  github.ready = { 'AshuLab/a': ready(2) };
+  labelled('carrier:triage');
+  github.issue('AshuLab/a', 2);
+  let free = () => {};
+  const held = new Promise<void>((resolve) => (free = resolve));
+  runner.behavior = (task) => {
+    if (task.epic === 2) return { write: result(task, { outcome: 'needs_human', reason: 'why' }), when: held };
+    if (task.stage !== stage) return triageLeaves([routes.full])(task);
+    labelsOf(1).push('solve:epic', 'solve:ready');
+    return { exit: 'timed_out' };
+  };
+  const db = open();
+  db.insert(epics).values({ repo: 'AshuLab/a', issue: 2, queuedAt: 0 }).run(); // it takes the only slot first
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  free(); // the slot is freed between two polls
+  await vi.waitFor(() => expect(rows(engine.db).find(({ issue }) => issue === 1)).toMatchObject({ status: 'needs_human', stage, needsHumanKind: 'timeout', labelPending: false }));
+  expect(labelsOf(1)).not.toContain('solve:ready');
+  github.openEpics = { 'AshuLab/a': [{ issue: 1, slices: null }] };
+  await clock.advance(5 * MIN);
+  expect(runner.tasks.filter(({ epic, stage: ran }) => epic === 1 && ran === 'ship')).toEqual([]);
+});
+
+test.each([['when it is queued', true], ['while it waits', false]])('an issue marked ready beside the trigger label %s becomes an epic, so a stop of its ship can be resumed', async (_, atOnce) => {
+  labelled('carrier:triage', ...(atOnce ? ['solve:ready'] : []));
+  const engine = await start(0);
+  await clock.advance(5 * MIN);
+  if (!atOnce) labelled('solve:ready');
+  runner.behavior = (task) => ({ write: result(task, { outcome: 'needs_human', reason: 'why' }) });
+  settings.maxConcurrentEpics = 1;
+  github.setLabelsUnavailable = new GitHubUnavailable('network', 'down');
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'queued' }); // the label that makes it an epic could not be put: it waits
+  github.setLabelsUnavailable = null;
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(stagesRun()).toEqual(['ship']);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'ship' });
+  expect(labelsOf(1)).toContain('solve:epic');
 });

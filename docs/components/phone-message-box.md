@@ -9,7 +9,7 @@ The iPhone's one message box, of New session and of the chat: where a message is
 - A field that grows with what is written, up to eight lines, then it scrolls.
 - [`SendButton`](send-button.md) at the right.
 - `plus:` (the attach button), `agent:` (the agent button, told whether the box is on two rows) and `tray:` (the files attached, above the field).
-- A new session's chat passes `tall:` (two rows from the start) and, while its first message makes the session, `sending:` (the send button is a spinner).
+- A new session's chat passes `tall:` (two rows from the start, except in landscape) and, while its first message makes the session, `sending:` (the send button is a spinner).
 - What it says and what its buttons open are the caller's: the box owns the field and the send button.
 
 `apple/Sources/CarrierUI/Composer/PhoneMessageBox.swift` draws it, on [`composerSurface`](composer-surface.md), so it is glass.

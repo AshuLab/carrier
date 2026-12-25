@@ -1,5 +1,6 @@
 import type { AgentTask } from '../execution/agent-runner.ts';
 import { invoke, skillsOf } from './invoke.ts';
+import { againstTriage } from './triage-comment.ts';
 
 /** Stage `review`: judge the final PR with a different identity than the author's. */
 export const review = (task: AgentTask, pr: { number: number; headSha: string }): string[] => {
@@ -7,6 +8,7 @@ export const review = (task: AgentTask, pr: { number: number; headSha: string })
   return [
     `Review PR #${pr.number}${task.context.round ? `, round ${task.context.round}` : ''}. First confirm the PR head is ${pr.headSha}; if it is not, return needs_human.`,
     `Invoke ${invoke(task, reviewing.name)} against the epic's spec and tickets, checking that earlier findings were fixed and nothing regressed${publish ? `, then publish the findings with ${invoke(task, publish.name)}` : ''}.`,
+    ...(task.context.triaged ? [againstTriage(task.epic, pr.number)] : []),
     ...(task.context.blockers?.length
       ? [
           'Blockers of the previous round (id and title):',

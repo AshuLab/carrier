@@ -1,6 +1,6 @@
 # 0045 - Each stage runs a skill the config names, and Carrier keeps the contract
 
-- Status: accepted; amended on 2026-11-23 by the research on where each harness looks
+- Status: accepted; amended on 2026-11-23 by the research on where each harness looks, and by [0113](0113-an-issue-labelled-for-triage-is-prepared-by-fleet-and-its-route-is-read-from-its-labels.md) (the default triage and refine skills are checked too)
 - Date: 2026-11-22
 
 ## Context

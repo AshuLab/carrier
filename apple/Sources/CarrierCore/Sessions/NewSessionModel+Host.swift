@@ -72,6 +72,7 @@ extension NewSessionModel {
         chosenOptions = [:]
         optionsAgent = nil
         loadingOptions = false
+        optionsRefusal = nil
         projectsPath = ""
         home = ""
         // the sessions and agents a tag named are the other host's: the words stay as text

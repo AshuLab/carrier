@@ -318,9 +318,10 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
     // The labels the read check already fetched say whether Solve is set up: no second call.
     const solveName = `${repo.name} has the Solve labels`;
     onStart(solveName);
-    const missing = [config.labels.epic, config.labels.ready].filter((label) => !hasLabel(labels, label));
+    const read = ['epic', 'ready', 'triageHuman', 'triageFull'] as const; // the ones Solve creates
+    const missing = read.map((role) => config.labels[role]).filter((label) => !hasLabel(labels, label));
     // Solve creates the default labels; one the person chose is theirs to create.
-    const own = missing.filter((label) => !hasLabel([defaultLabels.epic, defaultLabels.ready], label));
+    const own = missing.filter((label) => !hasLabel(read.map((role) => defaultLabels[role]), label));
     const fix = own.length === 0 ? fixes.solve : fixes.ownLabels(own);
     report(missing.length === 0 ? { name: solveName, status: 'ok', repo: repo.name, profiles: [config.orchestratorProfile] } : { name: solveName, status: 'fail', ...said({ code: 'doctor.labelsMissing', text: `missing ${missing.join(', ')}`, params: { labels: missing.join(', '), count: missing.length } }), ...remedy(fix), repo: repo.name, profiles: [config.orchestratorProfile] });
   }
@@ -329,7 +330,7 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
   // A skill the person named that is absent is a problem; a default that is absent, or any answer that cannot tell, is a warning.
   for (const repo of repos) {
     const invoked = [
-      { role: 'author', who: 'author', agent: repo.agents.author, skills: [repo.skills!.ship, repo.skills!.fix] },
+      { role: 'author', who: 'author', agent: repo.agents.author, skills: [...(repo.skills!.triage ? [repo.skills!.triage] : []), ...Object.values(repo.skills!.refine ?? {}), repo.skills!.ship, repo.skills!.fix] },
       { role: 'reviewer', who: 'reviewer', agent: repo.agents.reviewer, skills: [repo.skills!.review.review, repo.skills!.review.publish] },
       // The checks carry the slot the engine names them by (each extra reviewer's key, and `lead`); the words of a failure name an extra reviewer by its name.
       ...(repo.agents.extraReviewers ?? []).map((agent) => ({ role: agent.key, who: agent.name, agent, skills: [agent.skills.review, agent.skills.publish] })),

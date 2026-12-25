@@ -41,6 +41,8 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     /// What the chosen agent lets the person invoke (skills and its own commands), listed with the options; empty when the host cannot say.
     public internal(set) var agentCommands: [ChatCommand] = []
     public internal(set) var loadingOptions = false
+    /// Why the host did not say what the chosen agent offers, when it failed and nothing was kept of it.
+    public internal(set) var optionsRefusal: String?
     /// What the person changed from the agent's own values: an option and a value each, sent when the session opens.
     public internal(set) var chosenOptions: [String: String] = [:]
     @ObservationIgnored var optionsAgent: String?
@@ -156,7 +158,7 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     var agentsUnread = false
     var workspaceUnread = false
     /// What was typed while each session's first message was on its way, until its box takes it.
-    @ObservationIgnored var typedSince: [String: String] = [:]
+    @ObservationIgnored var typedSince: [String: BoxContent] = [:]
     /// The folder a workspace header's + asked for, chosen when the draft loads next, and the branch a session's menu asked to cut the worktree from.
     @ObservationIgnored var startFolder: String?
     @ObservationIgnored var startBranchName: String?

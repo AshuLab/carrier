@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sql } from 'dr
 import type { EffectiveRepoConfig } from '../config/resolve.ts';
 import { latestBlockers, latestLeadBlockers } from '../orchestration/blockers.ts';
 import { agentOfSlot, roundSlots } from '../orchestration/slots.ts';
-import type { Labels } from '../orchestration/github.ts';
+import type { Labels, StageName } from '../orchestration/github.ts';
 import { latestRoundTally, leadApproval } from '../orchestration/round.ts';
 import { lastBySlot } from '../orchestration/retry.ts';
 import { queueOrder } from '../orchestration/reserve.ts';
@@ -15,6 +15,9 @@ import type { ControlSnapshot, EpicOptions, PanelAgent, PanelAgents, PanelEpic, 
 const agentOf = ({ harness, model, provider }: EffectiveRepoConfig['agents']['author']): PanelAgent => ({ harness, model, provider: provider ?? null });
 /** An extra reviewer beside its harness, model and provider: its key, name and type, which an epic saved before the names lacks. */
 const extraAgentOf = (extra: NonNullable<EffectiveRepoConfig['agents']['extraReviewers']>[number]): PanelAgent => ({ ...agentOf(extra), ...(typeof extra.key === 'string' && { key: extra.key, name: extra.name, type: extra.type }) });
+/** The app's stage is a strict enum of three: the lead's is a review, and a triage and a refine are a ship, each with its own field. */
+const shownStage = (stage: StageName) =>
+  stage === 'lead' ? { stage: 'review' as const, lead: true as const } : stage === 'triage' || stage === 'refine' ? { stage: 'ship' as const, preparing: stage } : { stage };
 const agentsOf = (config: EffectiveRepoConfig): PanelAgents => ({ author: agentOf(config.agents.author), reviewer: agentOf(config.agents.reviewer), ...(config.agents.leadReviewer && { lead: agentOf(config.agents.leadReviewer) }) });
 
 /** The options of an epic as the panel and the epic's reply list them; undefined for one saved before options existed. */
@@ -103,8 +106,7 @@ export function buildSnapshot(
       const saved = e.config && agentOfSlot(e.config, slot);
       const harness = (run.harness ?? saved?.harness) as PanelAgent['harness'] | undefined;
       if (harness === undefined) return [];
-      // The app's stage is a strict enum without `lead`: the lead's session is a review, flagged.
-      return [{ executionId: run.executionId, repo: e.repo, issue: e.issue, stage: run.stage === 'lead' ? 'review' as const : run.stage, ...(run.stage === 'lead' && { lead: true as const }), round: e.round, harness, model: run.model ?? saved?.model ?? '', ...(slot !== null && { reviewer: slot }), startedAt: run.startedAt, last: lastEvent(run.executionId) }];
+      return [{ executionId: run.executionId, repo: e.repo, issue: e.issue, ...shownStage(run.stage), round: e.round, harness, model: run.model ?? saved?.model ?? '', ...(slot !== null && { reviewer: slot }), startedAt: run.startedAt, last: lastEvent(run.executionId) }];
     });
   });
   return {
@@ -128,8 +130,7 @@ export function buildSnapshot(
         repo: e.repo,
         issue: e.issue,
         status: e.status as 'running' | 'needs_human',
-        stage: e.stage === 'lead' ? 'review' : e.stage, // the app's stage has no `lead`: it is a review, flagged
-        ...(e.stage === 'lead' && { lead: true as const }),
+        ...(e.stage === null ? { stage: null } : shownStage(e.stage)),
         round: e.round,
         maxReviews: e.roundLimit ?? maxReviews,
         blockers: blockers.length,

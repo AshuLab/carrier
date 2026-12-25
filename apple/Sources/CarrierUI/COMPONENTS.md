@@ -52,7 +52,7 @@ An icon is drawn with `Image(platform:)`, and only how the image is loaded diffe
 
 - Its modifiers (`.media`, `.footer`, `.untiled`, `.outlined`) go before any other modifier.
 - The app's ready-made states are in `Carrier/Features/Sessions/EmptyStateViews.swift`: look there first.
-- On the iPhone `regular` is large, since it is what the screen is about; `compact` is for a card among other content.
+- On the iPhone `regular` is large, since it is what the screen is about; `compact` is for a card among other content, `medium` for a half-height sheet.
 
 ## SettingsGroup
 

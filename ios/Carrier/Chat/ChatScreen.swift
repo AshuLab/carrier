@@ -228,13 +228,13 @@ struct ChatScreen: View {
         if let model = conversation {
             AgentSheet(
                 tabs: model.agentTabs(offers: offers), agent: model.pendingAgent ?? model.agent, options: model.shownOptions,
-                emptyNote: model.pendingAgent.map { Copy.chatComposerTakingOver(agent: $0) } ?? (model.asleep ? Copy.chatComposerAsleep() : Copy.chatComposerReading()), locked: model.canSwitchNow == false,
+                empty: agentEmptyState(model), locked: model.canSwitchNow == false,
                 chooseAgent: { model.chooseAgent($0) }, choose: { option, value in Task { await model.setOption(option, value) } }
             )
         } else if let draft = chat?.draft {
             AgentSheet(
                 tabs: agentTabs(draft.agents, offers: offers), agent: draft.agent ?? "", options: draft.shownOptions,
-                emptyNote: draft.loadingOptions ? Copy.newSessionReadingOptions() : Copy.newSessionEmptyOptions(),
+                empty: draftEmptyState(draft),
                 chooseAgent: { name in
                     draft.agent = name
                     Task { await draft.loadOptions() }
@@ -242,6 +242,39 @@ struct ChatScreen: View {
                 choose: { option, value in draft.choose(option: option, value: value) }
             )
         }
+    }
+
+    /// Why the sheet lists no models for an open session: asleep, still asking, refused (with a way to ask again) or an agent that listed none.
+    private func agentEmptyState(_ model: ConversationModel) -> EmptyStateView {
+        if let agent = model.pendingAgent, model.pendingOfferLoading == false {
+            if let refusal = model.pendingOfferRefusal {
+                // a turn that started since takes no other pick, so there is nothing to try
+                return refusedState(agent: agent, refusal: refusal, retry: model.canSwitchNow ? { model.chooseAgent(agent) } : nil)
+            }
+            return EmptyStateView(icon: .cpu, title: Copy.chatComposerNoModelsTitle(), line: Copy.chatComposerTakingOver(agent: agent), size: .medium)
+        }
+        if model.pendingAgent == nil, model.asleep {
+            return EmptyStateView(icon: .sleep, title: Copy.chatComposerAsleepTitle(), line: Copy.chatComposerAsleep(), size: .medium)
+        }
+        if model.pendingAgent == nil, model.listsNothing {
+            return EmptyStateView(icon: .cpu, title: Copy.chatComposerNoModelsTitle(), line: Copy.chatComposerNoneListed(agent: model.agent), size: .medium)
+        }
+        return EmptyStateView(loading: Copy.chatComposerLoadingTitle(), line: Copy.chatComposerReading(), size: .medium)
+    }
+
+    private func draftEmptyState(_ draft: NewSessionModel) -> EmptyStateView {
+        if draft.loadingOptions { return EmptyStateView(loading: Copy.chatComposerLoadingTitle(), line: Copy.newSessionReadingOptions(), size: .medium) }
+        if let agent = draft.agent, let refusal = draft.optionsRefusal {
+            return refusedState(agent: agent, refusal: refusal, retry: { Task { await draft.loadOptions() } })
+        }
+        return EmptyStateView(icon: .cpu, title: Copy.chatComposerNoModelsTitle(), line: Copy.newSessionEmptyOptions(), size: .medium)
+    }
+
+    private func refusedState(agent: String, refusal: String, retry: (() -> Void)?) -> EmptyStateView {
+        EmptyStateView(
+            icon: .cloudWarning, title: Copy.chatComposerFailedTitle(agent: agent), line: refusal,
+            action: retry.map { (Copy.pieceTryAgain(), $0) }, size: .medium, tint: .orange
+        )
     }
 
     /// Cancel of a preparation: the host deletes the session and the first message goes back to a new session's draft, on this screen; a fork has none, and the screen goes back to the list.

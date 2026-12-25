@@ -11,7 +11,7 @@ struct AgentSheet: View {
     let agent: String
     let options: [ChatOption]
     /// What stands where the lists would while the agent has listed none.
-    let emptyNote: String
+    let empty: EmptyStateView
     /// The agent cannot change now (a session that is answering): the other tabs are off.
     var locked = false
     let chooseAgent: (String) -> Void
@@ -49,7 +49,7 @@ struct AgentSheet: View {
                 VStack(alignment: .leading, spacing: Tokens.Space.s20) {
                     agentTabs
                     if menu.models.isEmpty {
-                        Text(emptyNote).scaledFont(14).foregroundStyle(.secondary).frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(Tokens.Space.s20)
+                        empty
                     } else {
                         models(menu.models)
                         if lines.isEmpty == false { optionList(lines) }

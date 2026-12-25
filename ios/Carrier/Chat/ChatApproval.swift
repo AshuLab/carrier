@@ -60,7 +60,7 @@ struct RunReadOnlyNote: View {
     let back: () -> Void
 
     var body: some View {
-        AlertView(icon: .lock, title: Copy.chatRunReadOnly(), action: (Copy.chatSubagentBackToChat(), back), actionIcon: .chevronLeft)
-            .padding(.horizontal, Tokens.Space.s12)
+        DockNotice(icon: .lock, title: Copy.chatRunReadOnly(), line: nil, action: (Copy.chatSubagentBackToChat(), back))
+            .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
     }
 }

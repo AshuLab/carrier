@@ -55,6 +55,7 @@ The box is [`PhoneMessageBox`](../components/phone-message-box.md), on [`compose
 Typing `/` or `@` opens [`SuggestionList`](../components/suggestion-list.md) over the box, in a session and in a new one.
 The field is one view in both layouts (a custom `Layout`), so the keyboard stays up when the box changes.
 The agent button shows only the provider's mark in a round button, and opens `AgentSheet` with `ConversationModel.agentTabs` and `agentChip` (`NewSessionChips.swift`); the choice applies to the next message.
+With no models to list the sheet draws a `medium` `EmptyStateView`: loading, session asleep, the host's refusal with Try again (a picked agent, or the one of a new session), or an agent that listed none.
 VoiceOver says the whole agent ("Agent: Claude, Opus 5.5, High").
 Send is grey when empty and blue with text; while a turn or agent work runs and nothing is written it is Stop, an outlined circle with a small square, and with text written it is the blue arrow again ([`SendButton`](../components/send-button.md)).
 The `+` (`MessageBox/AttachMenu.swift`, `AttachButton`) is a native `Menu`: Take photo (the system camera, left out where there is none, as in the Simulator), Photo library, Screenshots and Files.
@@ -81,7 +82,7 @@ A session deleted on another device (the host answers `session.unknown`, or the 
 The card sizes by `conversationHeight` (the feed's pane, set by `ChatScreen`), and past `ChatApproval`'s own room (60% of the chat, half at the accessibility sizes) the whole card scrolls.
 What is half answered (the question it is on, the picks, the person's own words) and whether the card is minimized is `ConversationModel.answerDrafts` by approval id, not the card's: it is there again after leaving the session and coming back, and it goes once the host no longer waits for that approval.
 An answer goes out once (`ConversationModel.isAnswering` turns the card off), then the line it leaves (`ApprovalDecidedView`) shows in the feed.
-A provider run (a session another one started: `ConversationModel.parentId` is set, `takesMessages` is false) shows the same answerable card, as on the Mac; where the message box would be it has `RunReadOnlyNote` with Back to chat, and what the host refused of the answer is in the dock.
+A provider run (a session another one started: `ConversationModel.parentId` is set, `takesMessages` is false) shows the same answerable card, as on the Mac; where the message box would be it has `RunReadOnlyNote`, a [`DockNotice`](../components/dock-notice.md) with Back to chat, and what the host refused of the answer is in the dock.
 A run is not in the server's sessions list, so `SessionsList.isGone` must not judge it: `ConversationModel.deleted(in:)` does, and trusts the list only for a session the host has answered for that is not a run (so a run never flashes "deleted" before `parentId` is known).
 Nothing in the phone opens a run but `WaitingRuns`: above the message box of the session that started it, one `AlertView` for each run that waits for the person (`HandedOverLists.runs.waiting`, read from `SessionRecord.children` of the host's list, which the change notices read again), each a `NavigationLink(value: SessionKey)` like a row of the list; a run goes from it once it is answered.
 The Sessions row of a parent whose run waits says nothing of it, as the Mac's row does (`SessionRow.childrenWaiting` only feeds the notifications).
@@ -113,7 +114,7 @@ Stop and Clear are the Mac's actions (`stopTask`, `stopSubagents`, `stopProcesse
 - Processes: the command in monospace cut in the middle over "<project> · started 3 min ago" (`BackgroundTask.startedLine`) or, once ended, how it ended and how long it took; the rows open nothing.
 - Provider runs and Sessions: the agent's mark, the task, the agent's name and the state as a pill (Needs you, Working, Done); a tap opens that session over the conversation, as `WaitingRuns` opens a run. There is no Stop or Clear: the state is the host's.
 
-A subagent's view (`SubagentScreen`, a `SubagentRoute` over its page) is the Mac's, read only: the brief it was given, its steps drawn as the chat's runs are (`ChatToolGroupView`), what it said and what it returned, and in the place of the box "Subagent work is read-only" with Back to chat, which takes the page and the view off the stack (`popScreens`).
+A subagent's view (`SubagentScreen`, a `SubagentRoute` over its page) is the Mac's, read only: the brief it was given, its steps drawn as the chat's runs are (`ChatToolGroupView`), what it said and what it returned, and in the place of the box a [`DockNotice`](../components/dock-notice.md), "Subagent work is read-only" with Back to chat, which takes the page and the view off the stack (`popScreens`).
 Its capsule starts with how it stands (Running with its timer, Finished · 51 s) and, while it runs and the host can stop it, ends with Stop, which stops that subagent and nothing else; what it launched itself is in the capsule's own segments, one level deep.
 While it is open the conversation reads as the subagent's (`ConversationModel.show(subagent:)`, given back when the view goes), so the lists under it are the subagent's.
 

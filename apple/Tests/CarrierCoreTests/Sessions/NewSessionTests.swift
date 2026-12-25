@@ -809,6 +809,16 @@ private let claudeOptions = [
     #expect(optionsPill(third.shownOptions) == "New")
 }
 
+@MainActor @Test func aDraftWhoseOptionsTheHostCannotListSaysWhyUntilItDoes() async {
+    let host = FakeChat()
+    let model = await draft(host, offers: AgentOfferStore())
+    await model.loadOptions()
+    #expect(model.optionsRefusal != nil && model.loadingOptions == false)
+    host.offered["claude"] = claudeOptions
+    await model.loadOptions()
+    #expect(model.optionsRefusal == nil && model.shownOptions.isEmpty == false)
+}
+
 // Which provider the draft offers: the ones the host found.
 
 @Test func anAgentIsChoosableWhenTheHostFoundItsBinaryAndNotInstalledWhenItDidNot() {

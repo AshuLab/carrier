@@ -206,6 +206,7 @@ extension NewSessionModel {
         defer { takeRestoredOptions() }
         guard let name = agent, optionsAgent != name else { return }
         optionsAgent = name
+        optionsRefusal = nil
         chosenOptions = [:]
         // what Settings > Sessions names: the model and reasoning go to the provider it names, the access to any provider that lists those options,
         // all as far as the provider lists them
@@ -229,7 +230,9 @@ extension NewSessionModel {
             agentCommands = listed.commands
         } catch {
             guard optionsAgent == name else { return }
-            log("new session: could not list the options of \(name): \(ConversationModel.refusal(error).text)")
+            let why = ConversationModel.refusal(error).text
+            log("new session: could not list the options of \(name): \(why)")
+            if agentOptions.isEmpty { optionsRefusal = why }
             optionsAgent = nil  // asked again the next time
         }
         loadingOptions = false

@@ -56,7 +56,7 @@ struct SubagentScreen: View {
         }
         .themedWindowBackground()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            AlertView(icon: .lock, title: Copy.chatSubagentReadOnly(), action: (Copy.chatSubagentBackToChat(), { popScreens(route.levels) }), actionIcon: .chevronLeft)
+            DockNotice(icon: .lock, title: Copy.chatSubagentReadOnly(), line: nil, action: (Copy.chatSubagentBackToChat(), { popScreens(route.levels) }))
                 .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
         }
     }

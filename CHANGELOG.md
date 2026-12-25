@@ -20,12 +20,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- On the iPhone, the read-only notice of a provider run and of a subagent is one row, as on the Mac, instead of a tall card.
 - The label that queues an epic is `solve:ready` instead of `solve:epic:ready`, as Solve 0.35.0 writes it.
   Update Solve to 0.35.0 together with this version, run its setup again in each repo, and put `solve:ready` on the open issues that have the old label: they are not queued otherwise.
+- On the iPhone, the agent sheet with no models to list now says why with an icon and a title: still loading, session asleep, or the host could not list them, with Try again.
+  On the Mac, the agent panel's note tells loading from a failure and from an agent with no models, and shows what the host said.
 
 ### Fixed
 
 - On the iPhone, the sessions in the Archive no longer look disabled.
+- "Prepared the session" no longer keeps spinning once the agent has answered, on the Mac and the iPhone.
 - On the iPhone, the theme's color now reaches behind the keyboard: its rounded corners no longer show black.
 - An epic resumed from review or fix goes on from that stage when Carrier is cut before it started, instead of from ship.
 - With SF Symbols as the icon set, subagents no longer wear the chip of provider runs, on the Mac and the iPhone.

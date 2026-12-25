@@ -3,6 +3,7 @@
 ## Purpose
 
 How the session stands, or what failed, as a compact card in the Message box dock, on the Mac and the iPhone: a closed session, a gone folder, a refused option and a refused send (on the iPhone, a failed read too).
+On the iPhone it also stands where the message box would be in a provider run and in a subagent's view: why nothing can be typed, with Back to chat.
 On the Mac it is also what the message box says of itself: a dictation that failed and a refused folder (`BoxNotices`), in the dock of an open session and just over the box in New session.
 
 ## Parts
@@ -24,6 +25,8 @@ Its title names the agent, so the card has no account mark.
 ## Behaviour
 
 - It floats in the dock: it is never in the flow, so it moves neither the box nor a message in view.
+  The read-only notice on the iPhone is the exception: it takes the place of the box.
+- At an accessibility text size the way out goes under the words.
 - It comes and goes with what it says, so it has no ×.
 - The exception is what nothing else takes away: a failed dictation stays until another dictation starts, and a refused folder until a file is accepted or the host changes, so both have a ×.
 - While the list of `/` or `@` is open over the box, the list wins the place; with no dock, the notices of the box are not drawn until it closes.

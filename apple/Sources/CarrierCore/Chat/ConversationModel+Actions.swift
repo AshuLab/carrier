@@ -113,6 +113,9 @@ extension ConversationModel {
     /// says the rest in words (waiting for an approval, preparing, a child).
     public var canSwitchNow: Bool { switchTargets.isEmpty == false && busy == false && switching == false && archived == false }
 
+    /// The session's agent is running and at rest, so an empty list is all it has and not one still on its way.
+    public var listsNothing: Bool { answered && live && busy == false }
+
     /// Picks the agent the session changes to with the next message, or the session's own again: nothing is asked of the host here (what was chosen for the
     /// old agent is let go). The host keeps the transcript and folder, and the new agent goes on from a selection of the messages and can read the rest.
     public func chooseAgent(_ name: String) {
@@ -123,16 +126,19 @@ extension ConversationModel {
         optionRefusal = nil
         pendingRefresh?.cancel()
         pendingRefresh = nil
+        pendingOfferRefusal = nil
+        pendingOfferLoading = pendingAgent != nil
         guard let target = pendingAgent else { return pendingOffer = [] }
         // what the app kept of the agent shows at once; the host is asked meanwhile, since the accounts may offer other models by now
         pendingOffer = offers.offer(target, host: key.host)?.options ?? []
         pendingRefresh = Task {
             do {
                 let fresh = try await offers.refresh(target, host: key.host, client: owner())
-                if pendingAgent == target { pendingOffer = fresh.options }
+                if pendingAgent == target { (pendingOffer, pendingOfferLoading) = (fresh.options, false) }
             } catch is CancellationError {
             } catch {
                 log("session \(sessionId): could not list what \(target) offers: \(Self.refusal(error).text)")
+                if pendingAgent == target { (pendingOfferRefusal, pendingOfferLoading) = (Self.refusal(error).text, false) }
             }
         }
     }

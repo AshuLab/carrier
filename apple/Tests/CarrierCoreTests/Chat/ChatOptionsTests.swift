@@ -58,9 +58,11 @@ private final class OptionsHost: SessionsHost, @unchecked Sendable {
     var beforeSwitch: (@MainActor () -> Void)?
     var recorded: [ChatEvent] = []
 
+    var refuseOffers: Error?
     func agents() async throws -> [ChatAgent] { targets }
     func agentOptions(_ agent: String) async throws -> AgentOffer {
         asked.append(agent)
+        if let refuseOffers { throw refuseOffers }
         return AgentOffer(options: offers[agent] ?? [])
     }
     func switchAgent(_ id: String, to agent: String) async throws -> AgentSwitch {
@@ -268,6 +270,22 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
     // back to the session's own: its options, not the other's
     model.chooseAgent("claude")
     #expect(model.pendingAgent == nil && model.shownOptions == claude)
+}
+
+@MainActor @Test func aPickedAgentWhoseOptionsTheHostCannotListSaysWhyAndAsksAgain() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host, kept: [])
+    model.agent = "claude"
+    host.refuseOffers = CocoaError(.fileNoSuchFile)
+    model.chooseAgent("codex")
+    #expect(model.pendingOfferLoading && model.pendingOfferRefusal == nil)
+    await model.pendingRefresh?.value
+    #expect(model.pendingOfferLoading == false && model.pendingOfferRefusal != nil)
+    host.refuseOffers = nil
+    model.chooseAgent("codex")
+    #expect(model.pendingOfferLoading && model.pendingOfferRefusal == nil)
+    await model.pendingRefresh?.value
+    #expect(model.pendingOfferLoading == false && model.shownOptions == codex)
 }
 
 @MainActor @Test func theAgentChipSaysTheModelAndReasoningAndTheTabsAreTheAgentsTheSessionCouldSwitchTo() async throws {

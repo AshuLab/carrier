@@ -3,7 +3,7 @@ import CarrierCore
 import Observation
 import SwiftUI
 
-/// What the person opened in the feed's messages (the details of a message, a table's menu), kept apart from the views, which the feed's list drops and makes again as it scrolls.
+/// What the person opened in the feed's messages (the details of a message, a diagram's code), kept apart from the views, which the feed's list drops and makes again as it scrolls.
 @Observable public final class FeedOpened {
     private var ids: Set<String> = []
 
@@ -83,6 +83,7 @@ private struct PhoneSegmentsView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
     @Environment(\.drawsDiagram) private var drawsDiagram
+    @Environment(\.feedOpened) private var opened
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
@@ -98,7 +99,12 @@ private struct PhoneSegmentsView: View {
         case .block(.code(let language, let file, let code, let level)):
             CodeBlockView(language: language, file: file, code: code).padding(.leading, CGFloat(level) * style.step)
         case .block(.mermaid(let source, let level)):
-            CodeBlockView(language: "Mermaid", code: source, diagram: drawsDiagram?(source, scheme == .dark, theme.accent)).padding(.leading, CGFloat(level) * style.step)
+            let id = "\(key)/\(index)"
+            CodeBlockView(
+                language: "Mermaid", code: source, diagram: drawsDiagram?(source, scheme == .dark, theme.accent),
+                keepsCode: Binding(get: { opened.isOpen(id) }, set: { opened.set(id, open: $0) })
+            )
+            .padding(.leading, CGFloat(level) * style.step)
         case .block(.table(let table)):
             PhoneTableView(table: table)
         case .block(.math(let formula)):

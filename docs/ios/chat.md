@@ -37,7 +37,9 @@ Opening or closing a row keeps the line the person touched where it is: `FeedTou
 The markdown of an answer is `CarrierUI`'s `PhoneMarkdownView` (`Feed/`, iOS only): text in TextKit 2 text views, so a drag selects across paragraphs, and tables, details, quotes, alerts, formulas and code as pieces of their own.
 A `mermaid` fence is drawn once it closes (`DrawsDiagrams` in `Chat/DiagramView.swift`, given to the messages as `drawsDiagram` by `opensChats`): the app links MermaidKit, since `apple/` has no dependencies.
 It is kept as a PDF page and a small image for the feed, because the library's own image of a big diagram takes hundreds of megabytes at the phone's scale.
-A tap on it, or Expand, opens it over the whole screen, where a pinch zooms it; what is not drawn, and why, is the Mac's rule (`isDrawableDiagram`, [the Mac's chat](../macos/chat.md)).
+A tap on it, or Expand, opens it over the whole screen, where a pinch zooms it; for VoiceOver, which reads a message as one element, that is an action of the message.
+Whether it shows its code is kept in `FeedOpened`, since the feed's cells are reused.
+What is not drawn, and why, is the Mac's rule (`isDrawableDiagram`, [the Mac's chat](../macos/chat.md)).
 The fixture session "Diagrams" has one that fits, one that cannot be drawn and a tall one.
 The line under an answer, and the one that closes a turn with no answer, is the Mac's `MessageFooter` (`AnswerFooter`, `TurnEndLine`): always in view, since a phone has no pointer, with Copy (as written or as plain text), the time and the turn's numbers, following the Mac's settings for the numbers, the time and how long it took (the phone reads them and does not offer them in its Settings yet).
 Each message is one VoiceOver element: who wrote it, then its plain text, with Copy as an action and each link of an answer as one too (`messageLinks`).

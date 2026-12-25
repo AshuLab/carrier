@@ -16,7 +16,7 @@ import SwiftUI
     private final class Kept { let diagram: DrawnDiagram?; init(_ diagram: DrawnDiagram?) { self.diagram = diagram } }
     private static let kept: NSCache<NSString, Kept> = {
         let cache = NSCache<NSString, Kept>()
-        cache.totalCostLimit = 32 << 20
+        cache.totalCostLimit = 64 << 20
         return cache
     }()
 
@@ -45,7 +45,10 @@ import SwiftUI
         let fitted = CGSize(width: size.width * scale, height: size.height * scale)
         self.document = document
         canvas = theme.canvas
-        image = UIGraphicsImageRenderer(size: fitted).image { renderer in
+        let format = UIGraphicsImageRendererFormat.preferred()
+        // 4 bytes a pixel, which is what the cache counts
+        format.preferredRange = .standard
+        image = UIGraphicsImageRenderer(size: fitted, format: format).image { renderer in
             // a PDF page counts up from its foot
             renderer.cgContext.translateBy(x: 0, y: fitted.height)
             renderer.cgContext.scaleBy(x: scale, y: -scale)

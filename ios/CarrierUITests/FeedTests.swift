@@ -431,6 +431,21 @@ import XCTest
         XCTAssertTrue(code.waitForExistence(timeout: 5), "the chat is back")
     }
 
+    /// The cells are reused: a diagram left on its code is still on it after the row went off the screen and came back.
+    func testADiagramKeepsItsCodeAfterItsRowWentAway() {
+        open("Long conversation")
+        let code = app.buttons["Code"].firstMatch
+        scrollUp(until: code, swipes: 25)
+        XCTAssertTrue(code.isHittable, "a diagram is on screen")
+        code.tap()
+        let drawing = app.buttons["Diagram"].firstMatch
+        XCTAssertTrue(drawing.waitForExistence(timeout: 5), "it shows its code")
+        for _ in 0..<5 { feed.swipeUp() }
+        XCTAssertFalse(drawing.exists, "the row went away")
+        scrollUp(until: drawing, swipes: 12)
+        XCTAssertTrue(drawing.exists, "it is still on its code")
+    }
+
     private func keep(_ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

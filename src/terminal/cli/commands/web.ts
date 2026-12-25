@@ -2,16 +2,16 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LogLevel } from '@ashulab/universal-logger';
-import { controlSocketIn, engineConfigPathOf, enginePlacesOf, sessionsPlacesOf, sessionsSocketIn, webLogPathOf, webStatePathOf } from '../../../config/places.ts';
+import { controlSocketIn, enginePlacesOf, sessionsPlacesOf, sessionsSocketIn, webLogPathOf, webStatePathOf } from '../../../config/places.ts';
 import { webAccess } from '../../../connection/web/access.ts';
-import { startWebServer, type StartFleet } from '../../../connection/web/server.ts';
+import { startWebServer } from '../../../connection/web/server.ts';
 import { askRunning, removeWebState, writeWebState } from '../../../connection/web/state.ts';
 import { installFileLogging } from '../../../logging/logger.ts';
 import type { Flags } from '../args.ts';
 import { CliError } from '../cli-error.ts';
-import { loadConfigFile, noConfig } from '../config-file.ts';
-import { pidAt, startDetached } from '../detached.ts';
+import { startDetached } from '../detached.ts';
 import { openWebPage } from '../open-url.ts';
+import { webMachine } from './web-machine.ts';
 
 const defaultPort = 47780;
 /** The page as `pnpm build:web` leaves it: the same path from `src/` and from `dist/`. */
@@ -23,28 +23,6 @@ function portOf(value: string | undefined): number {
   if (port < 1024 || port > 65_535) throw new CliError(2, '--port takes a number from 1024 to 65535');
   return port;
 }
-
-/** What `carrier start` does, for the page's button. The end of Fleet's log is not said here, where it could hold a secret: the log is. */
-export const fleetStarter = (folder: string): StartFleet => async () => {
-  const { socket, logs } = enginePlacesOf(folder);
-  const configPath = engineConfigPathOf(folder);
-  const logPath = join(logs, 'start.log');
-  if ((await pidAt(socket)) !== undefined) return {};
-  try {
-    if (!existsSync(configPath)) throw noConfig();
-    loadConfigFile(configPath, folder); // refuses a config the detached run would only fail on
-  } catch (error) {
-    if (error instanceof CliError) return { problem: error.message };
-    throw error;
-  }
-  try {
-    await startDetached({ label: 'Carrier', args: ['--config', configPath], socketPath: socket, logPath });
-    return {};
-  } catch (error) {
-    if (error instanceof CliError) return { problem: `${error.lines[0]} Log: ${logPath}` };
-    throw error;
-  }
-};
 
 /**
  * `carrier web`: Carrier in the browser of this machine, in the foreground until a signal. With one already running it opens another tab of that one and ends.
@@ -63,11 +41,12 @@ export async function webCommand(folder: string, flags: Flags): Promise<number |
 
   installFileLogging(webLogPathOf(folder), LogLevel.INFO);
   const access = webAccess();
+  const machine = webMachine(folder);
   const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state) };
   let web: Awaited<ReturnType<typeof startWebServer>>;
   try {
     web = await startWebServer({
-      port, folder: pageFolder, access, sockets, startFleet: fleetStarter(folder),
+      port, folder: pageFolder, access, sockets, machine: machine.answer, hosts: machine.hosts.reach,
       starts: { sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })) },
     });
   } catch (error) {

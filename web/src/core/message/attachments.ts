@@ -92,6 +92,8 @@ export function attachments(host: HostConnection, files: () => AttachedFile[], s
       set(files().filter((file) => file.id !== id));
       if (copy !== undefined) discard(copy.id);
     },
+    /** The files themselves, to attach them somewhere else; not the ones of a draft, which are only on the host. */
+    sources: () => files().flatMap(({ id }) => sources.get(id)?.file ?? []),
     /** Sends again a file that failed. */
     retry: begin,
     /** Makes again the copies the host may have swept, and waits for every file. */

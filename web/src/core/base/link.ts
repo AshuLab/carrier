@@ -5,6 +5,10 @@ import { store } from './store.ts';
 
 export type HostStatus = 'connecting' | 'connected' | Ended | 'otherVersion';
 
+/** How often a host that does not let this machine in is tried again: the person may be putting it right there. */
+const REFUSED_MS = 30_000;
+const waits = { lost: 'soon', noService: 'soon', unreachable: 'soon', needsToken: 'later', blocked: 'later' } as const;
+
 /** The one connection to a service, shared by everything on screen. It connects again by itself, unless trying again cannot help. */
 export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTransport, { retryMs, ready, changed }: { retryMs: number; ready(): void; changed?(notice: ChangeNotice): void }) {
   const { state, set, subscribe } = store<{ status: HostStatus }>({ status: 'connecting' });
@@ -23,19 +27,25 @@ export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTran
       ended: (why) => {
         service = undefined;
         set({ status: why });
-        if (why === 'lost' || why === 'noService') retry = setTimeout(connect, retryMs);
+        if (why in waits) retry = setTimeout(connect, waits[why as keyof typeof waits] === 'soon' ? retryMs : REFUSED_MS);
       },
     });
+  };
+  const stop = () => {
+    clearTimeout(retry);
+    service?.close();
+    service = undefined;
   };
   return {
     state,
     subscribe,
     ask,
     start: connect,
-    stop: () => {
-      clearTimeout(retry);
-      service?.close();
-      service = undefined;
+    /** Tries now: the person asked, or what the host is reached with changed. */
+    again: () => {
+      stop();
+      connect();
     },
+    stop,
   };
 }

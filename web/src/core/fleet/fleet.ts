@@ -10,9 +10,9 @@ export const LOOKING_MS = 2000;
 export const AWAY_MS = 5000;
 
 /** Fleet on this machine. Its status is `noService` while it does not run; `start` starts it, and it goes on when the page closes. */
-export function fleetConnection(open: OpenTransport, startIt: () => Promise<{ problem?: string }>) {
+export function fleetConnection(open: OpenTransport, startIt: () => Promise<unknown>) {
   const readers = new Set<() => void>();
-  const begun = store<{ starting: boolean; problem?: string }>({ starting: false });
+  const begun = store<{ starting: boolean; problem?: Error }>({ starting: false });
   const readAll = () => {
     if (link.state().status === 'connected') for (const read of [...readers]) read();
   };
@@ -58,9 +58,9 @@ export function fleetConnection(open: OpenTransport, startIt: () => Promise<{ pr
       if (begun.state().starting) return;
       begun.set({ starting: true, problem: undefined });
       try {
-        begun.set(await startIt());
+        await startIt();
       } catch (error) {
-        begun.set({ problem: (error as Error).message });
+        begun.set({ problem: error as Error });
       } finally {
         begun.set({ starting: false });
       }

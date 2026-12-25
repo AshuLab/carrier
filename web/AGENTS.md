@@ -13,7 +13,7 @@ A dependency only points down.
 - `src/features/<area>/`: the screens, in React. They read a store of `core` and draw it.
 - `src/core/`: state and rules, with no React and no browser API, so its tests need neither. They use the fixtures the Swift tests use (`apple/Tests/Fixtures`).
 - `src/connection/`: `transport.ts` is what carries messages, `browser.ts` the one for a page (the code, the token, the WebSocket), `service.ts` the hello, the requests and the replies over any of them. Another way in, Electron say, is another transport.
-  `ask` takes any request of either service, with the fields and the reply Carrier gives it.
+  `ask` takes any request of either service, with the fields and the reply Carrier gives it; `machine.ts` is the same for what is asked of the machine and not of a service.
 
 What `core` has, a folder for each part of the app:
 
@@ -23,6 +23,7 @@ What `core` has, a folder for each part of the app:
   `saver.ts` is how a change is saved: each has a key, so the row that made it shows that it is being saved or why it was refused.
   `link.ts` is a connection to a service that connects again by itself, and `fake.ts` the service the tests play.
 - `host/`: `host.ts` is the connection to a host's sessions service. A store follows a topic (a list, a session, a session's files) through it and is told when to read; it says the subscriptions.
+  `hosts.ts` has every host the client uses, this machine first, each with a connection, a sessions list and stores of its own; which one a new session starts on; and which is the same server twice.
   `catalog.ts` is what a host has to start a session with: its agents, its settings, its projects.
 - `sessions/`: the sessions list and the drafts of new sessions kept on the host.
 - `message/`: what a message is made of, for the chat and for a new session: the words (`composing.ts`: `/`, `@`, quotes and what the button does), the files (`attachments.ts`), the models and reasoning (`agent-options.ts`) and what turns them into a draft (`drafts.ts`).
@@ -37,9 +38,10 @@ What `core` has, a folder for each part of the app:
   `project-refs.ts` has the branches and worktrees of one, and removes them. A removal carries what the person saw, so the host refuses it if that changed.
 - `settings/`: `settings.ts` is what a host's settings hold and the one way to change them, `roles.ts` who does each part of Fleet's work and what is missing.
 - `usage/`: what was used and what is left, with its filter and the prices of the models.
+- `machine/`: what `carrier web` does on its machine ([`src/machine`](../src/machine/AGENTS.md)): `sharing.ts` lets other devices use it, `checks.ts` says what it lacks for a session to start.
 - `fleet/`: Fleet, which is polled since it does not say what changes, its epics, the output of an execution, and its start.
 
-`src/connection/web/client.test.ts` runs all of it against the real sessions service with a fake agent.
+`src/connection/web/client-*.test.ts` run all of it against the real sessions service with a fake agent (`client.fixture.ts`).
 
 ## Rules
 

@@ -1,29 +1,18 @@
 import { createRoot } from 'react-dom/client';
-import { openWebSocket, startFleet, takeAccess } from './connection/browser.ts';
-import { catalogStore } from './core/host/catalog.ts';
-import { conversations } from './core/chat/conversations.ts';
+import { askMachine, openHost, openWebSocket, takeAccess } from './connection/browser.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
-import { hostConnection } from './core/host/host.ts';
-import { newSessionStore } from './core/new-session/new-session.ts';
-import { sessionsStore } from './core/sessions/sessions.ts';
+import { hostsStore } from './core/host/hosts.ts';
 import { App } from './features/App.tsx';
 
 await takeAccess().catch(() => {}); // with no access the connection says so
-const host = hostConnection(openWebSocket);
-const sessions = sessionsStore(host);
-const catalog = catalogStore(host);
-const newSession = newSessionStore(host, catalog);
-const all = conversations(host, localStorage);
-const fleet = fleetConnection(openWebSocket, startFleet);
-sessions.start();
-catalog.start();
-newSession.start();
-addEventListener('pagehide', () => {
-  // what is written outlives the tab
-  void newSession.saveDraft().catch(() => {});
-  void all.saveDrafts();
+const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
+const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}));
+addEventListener('pagehide', () => void hosts.saveDrafts()); // what is written outlives the tab
+document.addEventListener('visibilitychange', () => {
+  const looking = document.visibilityState === 'visible';
+  fleet.setLooking(looking);
+  if (looking) void hosts.refresh();
 });
-document.addEventListener('visibilitychange', () => fleet.setLooking(document.visibilityState === 'visible'));
-host.start();
+void hosts.start();
 fleet.start();
-createRoot(document.getElementById('root')!).render(<App host={host} sessions={sessions} catalog={catalog} newSession={newSession} all={all} fleet={fleet} />);
+createRoot(document.getElementById('root')!).render(<App hosts={hosts} fleet={fleet} ask={askMachine} />);

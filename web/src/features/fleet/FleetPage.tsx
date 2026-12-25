@@ -15,7 +15,7 @@ export function FleetPage({ fleet }: { fleet: Fleet }) {
       <h1>Fleet</h1>
       <p role="status">{starting ? 'Starting…' : running ? 'Running' : 'Not running'}</p>
       {status === 'noService' && <button disabled={starting} onClick={() => void fleet.startFleet()}>Start Fleet</button>}
-      {[problem, refused?.message].map((words) => words && <p role="alert" key={words}>{words}</p>)}
+      {[problem?.message, refused?.message].map((words) => words && <p role="alert" key={words}>{words}</p>)}
       {running && value && (
         <>
           <button onClick={() => void fleet.ask('checkNow', {}).then(fleet.readAll)}>Check now</button>

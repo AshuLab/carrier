@@ -1,6 +1,10 @@
 // The only file that reaches into Carrier's own source, and for types alone: nothing of Node ends up in the page, and a change of the protocol stops this from compiling.
 export type { EngineReplies, EventsReply as ExecutionEvents, ExecEvent } from '../../../src/control/replies.ts';
 export type { EngineRequest } from '../../../src/control/server.ts';
+export type { MachineReplies, MachineReply } from '../../../src/machine/answer.ts';
+export type { HostRecord } from '../../../src/machine/hosts.ts';
+export type { MachineRequest } from '../../../src/machine/requests.ts';
+export type { Sharing } from '../../../src/machine/sharing.ts';
 export type { TextParams } from '../../../src/orchestration/text-params.ts';
 export type { Hello, Reply } from '../../../src/protocol/messages.ts';
 export type { ChangeNotice } from '../../../src/sessions/changes.ts';

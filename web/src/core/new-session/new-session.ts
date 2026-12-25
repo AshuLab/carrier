@@ -68,6 +68,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
 
     saveDraft: draft.save,
     leave: draft.leave,
+    discard: draft.discard,
     openDraft: draft.open,
     restore: draft.restore,
 

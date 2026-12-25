@@ -40,15 +40,18 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 `carrier web` is its own process on 127.0.0.1, not a part of `carrier server`, which goes on refusing browsers and may not listen on loopback at all.
 A browser cannot open a Unix socket, so this is the bridge; the page is [`web/`](../../web/AGENTS.md) at the top of the repository.
 
-- `server.ts`: the page's files, the exchange of a code for the token and the upgrades. Its requests are at the top of the file.
+- `server.ts`: who gets in, the exchange of a code for the token, the page's requests and the upgrades. Its requests are at the top of the file.
+- `page.ts`: the page's files, an allowlist read once.
+- `remote.ts`: a page's connection to another machine: this process opens the one to that `carrier server`, with the token of the hosts file, and joins the two.
 - `access.ts`: the secrets of one run, in memory: the token, the one-use codes and the key.
-- `server.ts` also starts Fleet when the page asks (`POST /fleet`, with the token, from its own origin): the command hands it `startFleet`, and two clicks are one start.
+- `POST /machine` hands the body to the `machine` port ([`src/machine`](../machine/AGENTS.md)); nothing here knows what it says.
 - `state.ts`: `<folder>/web/web.json` (mode 0600), the port and the key of the one that runs, with which a second `carrier web` asks for a code and opens another tab.
 
 Rules:
 
 - Everything but the page's files needs the token, and what gives access checks `Host` and `Origin`: any page open in the browser can reach 127.0.0.1.
 - The token is never `server.token` (that one opens the machine to others) and never a cookie (cookies of 127.0.0.1 are shared by every port).
+- The page names another host by its id, never by its address, and never gets its token.
 - It listens on 127.0.0.1 only. Opening it to a network is another decision, with its own access.
 
 ## access

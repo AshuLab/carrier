@@ -28,6 +28,8 @@ export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server'
 
 /** The port and the key of a running `carrier web`, readable by the user only, which a second one reads to open a tab of it; and its log. */
 export const webStatePathOf = (folder = carrierHome()) => join(folder, 'web', 'web.json');
+/** The other machines `carrier web` uses, with their tokens: readable by the user only. */
+export const webHostsPathOf = (folder = carrierHome()) => join(folder, 'web', 'hosts.json');
 export const webLogPathOf = (folder = carrierHome()) => join(folder, 'web', 'logs', 'web.log');
 
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */

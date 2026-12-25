@@ -37,10 +37,10 @@ The page can ask any of them, with the types Carrier gives each reply.
 | **Dictation in the message box** | The app: microphone, three recognizers for Apple systems (SpeechAnalyzer, FluidAudio, WhisperKit), models | Speech recognition outside the app, on macOS and Linux, with its models. The browser has the microphone (127.0.0.1 counts as a secure page) |
 | **Dictation history, statistics, audio and cleanup** | The app, in files of `<folder>/app/state`, and HTTP to LM Studio or Ollama | One owner of those files that both clients ask, and the cleanup asked through it: the page's policy lets it talk to `carrier web` only |
 | **Starting the sessions service** | The app runs `carrier sessions-host` | Nothing: `carrier web` does it (run and seen working) |
-| **Starting Fleet** | The app runs `carrier start` | Nothing: `POST /fleet` of `carrier web` does it (run and seen working) |
-| **Sharing this machine** (`carrier server`: on, off, at login, devices, new token) | The app runs the commands | Requests for them, answered by `carrier web` and never by a service, which another machine can reach. Starting at login is not the page's: it is the server's own (`carrier server install`, which refuses on Linux today) and Electron's |
-| **Onboarding checks** (programs and versions, `gh` login) | The app looks by itself (`ProgramProbe`, `BrewRunner`) | A request; `src/doctor` has the detector |
-| **Remote hosts** | The app connects to each one with a token from the Keychain | `carrier web` connecting to them for the page, with the list and the tokens kept on its side, never in the page |
+| **Starting Fleet** | The app runs `carrier start` | Nothing: `carrier web` does it (`startFleet` of `src/machine`, run and seen working) |
+| **Sharing this machine** (`carrier server`: on, off, at login, devices, new token) | The app runs the commands | Nothing: `src/machine` answers it with the same commands. Starting at login is not the page's: it is said and not changed, and Electron does it as the app. Only read on a real machine, never turned on from the page yet |
+| **Onboarding checks** (programs and versions, `gh` login) | The app looks by itself (`ProgramProbe`, `BrewRunner`) | Nothing: `programs` of `src/machine`, and the agents from the sessions service |
+| **Remote hosts** | The app connects to each one with a token from the Keychain | Nothing: `carrier web` connects to them for the page, with the list and the tokens in `web/hosts.json` (tested against a real `carrier server` on the same machine, not on another one) |
 | **Keep awake** | The app (IOKit) | Electron holds the machine; the page does not offer it |
 | **The page in every install** | | The Bun executable (Homebrew, the app, the server tarball) does not carry the page yet; the npm package does |
 

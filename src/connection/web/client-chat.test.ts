@@ -1,0 +1,102 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from 'vitest';
+import { conversations } from '../../../web/src/core/chat/conversations.ts';
+import { sessionFiles } from '../../../web/src/core/chat/files.ts';
+import { conversationStore, activityOf } from '../../../web/src/core/chat/conversation.ts';
+import { sessionsStore } from '../../../web/src/core/sessions/sessions.ts';
+import { conversation, eventually } from './client.fixture.ts';
+
+test('a message, its answer as it is written, an approval, a stop and a cut connection, as the person sees them', async () => {
+  const { host, sessionId, agent, cut } = await conversation();
+  const list = sessionsStore(host);
+  const chat = conversationStore(host, sessionId);
+  list.start();
+  chat.start();
+  const rowState = () => list.state().sessions.find((session) => session.id === sessionId)?.state;
+  let begun = 0;
+  const texts = () => chat.state().events.slice(begun).map((event) => `${event.kind}${'text' in event ? `:${event.text}` : ''}`);
+  await eventually(() => expect([chat.state().loaded, rowState()]).toEqual([true, 'idle']));
+  begun = chat.state().events.length;
+
+  await chat.send('hello');
+  expect(agent().sent).toEqual(['begin', 'hello']);
+  await eventually(() => expect([activityOf(chat.state().session), rowState()]).toEqual(['working', 'working']));
+  agent().emit({ kind: 'delta', text: 'Hi ' });
+  await eventually(() => expect(chat.state().streaming).toBe('Hi '));
+  agent().emit({ kind: 'delta', text: 'there' });
+  await eventually(() => expect(chat.state().streaming).toBe('Hi there'));
+
+  agent().emit({ kind: 'approval', approvalId: 'x', tool: 'Bash', arg: 'ls', choices: [{ id: 'yes', label: 'Allow', allow: true }] });
+  await eventually(() => expect([activityOf(chat.state().session), rowState(), chat.state().approvals.map((approval) => approval.approvalId)]).toEqual(['waiting', 'waiting_approval', ['x']]));
+  await chat.answer('x', 'yes');
+  expect(agent().answers).toEqual([{ approvalId: 'x', choiceId: 'yes' }]);
+  await eventually(() => expect(chat.state().approvals).toEqual([]));
+
+  // what happens while the connection is cut is there when it is back, once
+  cut();
+  await eventually(() => expect(host.state().status).toBe('lost'));
+  agent().emit({ kind: 'assistant', text: 'Hi there' });
+  await eventually(() => expect(texts()).toEqual(['user:hello', 'approval', 'approval_answered', 'assistant:Hi there']));
+  expect(chat.state().streaming).toBe('');
+
+  await expect(chat.send('and now?')).rejects.toMatchObject({ code: expect.stringMatching(/^session\./) }); // a turn is open
+  await chat.interrupt();
+  expect(agent().interrupts).toBe(1);
+  await eventually(() => expect([activityOf(chat.state().session), rowState(), texts().at(-1)]).toEqual(['idle', 'idle', 'turn_end']));
+});
+
+test('a long transcript opens at its end and is read backwards to its first event with none missing or repeated', async () => {
+  const { host, sessionId, agent } = await conversation();
+  const chat = conversationStore(host, sessionId);
+  const heavy = 'x'.repeat(4000);
+  for (let n = 0; n < 450; n++) agent().emit({ kind: 'assistant', text: `${n} ${heavy}` });
+  chat.start();
+  await eventually(() => expect(chat.state().loaded).toBe(true));
+  while (chat.state().hasOlder) await chat.loadOlder();
+  const numbers = chat.state().events.flatMap((event) => (event.kind === 'assistant' ? [Number(event.text.split(' ')[0])] : []));
+  expect(numbers).toEqual(Array.from({ length: 450 }, (_, n) => n));
+});
+
+test('the message box: a steer, a message that waits for the turn with its session off the screen, a draft another client finds, and the files', async () => {
+  const { host, sessionId, agent, work } = await conversation();
+  const kept = new Map<string, string>();
+  const memory = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value), removeItem: (key: string) => void kept.delete(key) };
+  const all = conversations(host, memory);
+  const { box, conversation: chat } = all.show(sessionId);
+  await eventually(() => expect([chat.state().loaded, activityOf(chat.state().session)]).toEqual([true, 'idle']));
+
+  box.setText('hello');
+  await box.submit();
+  expect(agent().sent.at(-1)).toBe('hello');
+  expect([box.state().sending, activityOf(chat.state().session)]).toEqual([undefined, 'working']);
+  box.setText('look here too');
+  await box.submit();
+  expect(agent().steered).toEqual(['look here too']);
+  box.setText('and this');
+  await box.submit('queue');
+  expect(box.state()).toMatchObject({ text: '', queued: 'and this', problem: undefined });
+  all.hide(sessionId);
+  agent().emit({ kind: 'turn_end', outcome: 'ok' });
+  await eventually(() => expect(agent().sent.at(-1)).toBe('and this'));
+  agent().emit({ kind: 'turn_end', outcome: 'ok' });
+
+  const mine = all.show(sessionId);
+  await eventually(() => expect(mine.conversation.state().loaded).toBe(true));
+  mine.box.setText('half a thought');
+  all.hide(sessionId);
+  const list = sessionsStore(host);
+  list.start();
+  await eventually(() => expect(list.state().sessions.find(({ id }) => id === sessionId)?.draft?.text).toBe('half a thought'));
+  const other = conversations(host, memory).show(sessionId);
+  await eventually(() => expect(other.box.state().text).toBe('half a thought'));
+
+  writeFileSync(join(work, 'a.txt'), 'one');
+  const files = sessionFiles(host, sessionId);
+  const [folder, file] = [files.folder(''), files.file('a.txt')];
+  folder.start();
+  file.start();
+  await eventually(() => expect([folder.state().value?.entries.map(({ name }) => name), file.state().value]).toMatchObject([['a.txt'], { state: 'text', text: 'one' }]));
+  writeFileSync(join(work, 'a.txt'), 'two');
+  await eventually(() => expect(file.state().value).toMatchObject({ text: 'two' }));
+});

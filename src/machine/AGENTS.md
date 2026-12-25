@@ -1,0 +1,19 @@
+# src/machine
+
+What a front-end asks of the machine it runs on, and that is of no session and no epic ([ADR 0114](../../docs/adr/server/0114-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md)).
+`carrier web` answers it for its page over `POST /machine`; no service does, since another machine can reach a service.
+The Mac app does the same by itself, in Swift.
+
+- `requests.ts`: every request, each an object with `cmd`, checked with a strict schema.
+- `answer.ts`: the reply of each one (`MachineReplies`) and the ports that do the work. A refusal has a code and its parameters, like a service's.
+- `sharing.ts`: what is said of `carrier server` on this machine, and its names for SSH.
+- `programs.ts`: `git` and `gh`.
+- `hosts.ts`: the other machines, in `web/hosts.json` (mode 0600). `host-address.ts` has the rules of an address and `host-check.ts` asks a server who it is.
+- `refused.ts`: something the person can put right.
+
+Rules:
+
+- Nothing here starts a program of Carrier: it imports no command line. `src/terminal/cli/commands/web-machine.ts` gives it the ports, with the commands a person would type.
+- The token of another host never leaves: a record says `hasToken`. The token of this machine's server is answered only to `sharingToken`, when the person asks to see it.
+- A token stays with the address it was given for.
+- For a new request: its schema, its reply in `MachineReplies` (the handlers stop compiling without one), a port when it needs one, and a test in `machine.test.ts`.

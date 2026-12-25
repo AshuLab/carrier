@@ -83,6 +83,12 @@ export function draftKeeper({ host, catalog, state, set, subscribe }: Draft & { 
     save: saveDraft,
     leave,
     blank,
+    /** Throws away what is written, and the copy on the host. */
+    discard: async () => {
+      const { draftId } = state();
+      blank();
+      if (draftId !== undefined) await host.ask('deleteNewDraft', { draftId });
+    },
     /** Goes on with a draft kept on the host; what was being written is kept there too. */
     open: async (draft: NewSessionDraft) => {
       if (draft.id === state().draftId || state().sending) return;

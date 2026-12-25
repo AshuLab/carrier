@@ -1,12 +1,12 @@
-import { readdirSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
-import { extname, join, sep } from 'node:path';
 import type { Duplex } from 'node:stream';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { WebSocketServer } from 'ws';
-import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReach, type ServiceSockets, type ServiceStarts } from '../join.ts';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReach, type ServiceName, type ServiceSockets, type ServiceStarts } from '../join.ts';
 import type { WebAccess } from './access.ts';
+import { readPage } from './page.ts';
+import { joinRemote, openRemote, type RemoteHost } from './remote.ts';
 
 const log = createScopedLogger('web');
 
@@ -15,32 +15,17 @@ const log = createScopedLogger('web');
 //   GET  /...                    the page's files, with no token: they are the same for everyone and hold nothing of the person's
 //   POST /access {"code"}        from the page: changes a one-use code for the token
 //   POST /code                   from another `carrier web`, with `Authorization: Bearer <key>`: a new code
-//   POST /fleet                   from the page, with `Authorization: Bearer <token>`: starts Fleet, which goes on when this ends
+//   POST /machine {"cmd",...}     from the page, with `Authorization: Bearer <token>`: what it asks of this machine (`src/machine`), answered like a service answers
 //   GET  /engine or /sessions    from the page: upgrades to a WebSocket joined to that service
+//   GET  /hosts/<id>/sessions    from the page: the same, joined to that service of another machine
 //
 // Any page open in the browser can reach 127.0.0.1, so every request must name this address in `Host` (a name that was made to resolve here does not), and what gives access must come from this page's own `Origin`.
 // A browser cannot put a header on a WebSocket, so the token rides as a subprotocol, `token.<token>`, beside `carrier`, the one that is answered.
 
 const HOST = '127.0.0.1';
-const MAX_BODY_BYTES = 1024;
+const MAX_BODY_BYTES = 16 * 1024;
 /** How a WebSocket that cannot be joined closes: a page cannot read the status of a refused upgrade, so it is accepted and closed with one of these. */
-export const closeCodes = { badToken: 4401, noService: 4503 } as const;
-
-const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
-
-/** The page's files by the path that asks for each: an allowlist read once, so no request ever builds a path. */
-function readPage(folder: string): Map<string, { body: Buffer; type: string }> {
-  const files = new Map<string, { body: Buffer; type: string }>();
-  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
-    const type = types[extname(entry.name)];
-    if (!entry.isFile() || type === undefined) continue;
-    const path = join(entry.parentPath, entry.name);
-    files.set(path.slice(folder.length).split(sep).join('/'), { body: readFileSync(path), type });
-  }
-  const index = files.get('/index.html');
-  if (index === undefined) throw new Error(`${folder} has no index.html`);
-  return files.set('/', index);
-}
+export const closeCodes = { badToken: 4401, unknownHost: 4404, needsToken: 4411, blocked: 4412, unreachable: 4502, noService: 4503 } as const;
 
 async function readBody(request: IncomingMessage): Promise<string | null> {
   const chunks: Buffer[] = [];
@@ -62,16 +47,32 @@ const codeOf = (body: string | null): string | null => {
   }
 };
 
-/** Starts Fleet, or says in words for the person why it cannot. */
-export type StartFleet = () => Promise<{ problem?: string }>;
+/** The service a path names, and the host it is of when it is another machine's. */
+function placeOf(path: string): { service: ServiceName; hostId?: string } | null {
+  const [, hostId, rest] = /^\/hosts\/([0-9a-f-]{36})(\/.*)$/.exec(path) ?? [];
+  const service = serviceOf(rest ?? path);
+  return service === null ? null : { service, ...(hostId !== undefined && { hostId }) };
+}
 
-export async function startWebServer({ port, folder, access, sockets, starts, startFleet }: { port: number; folder: string; access: WebAccess; sockets: ServiceSockets; starts?: ServiceStarts; startFleet: StartFleet }) {
+type WebServer = {
+  port: number;
+  folder: string;
+  access: WebAccess;
+  sockets: ServiceSockets;
+  starts?: ServiceStarts;
+  /** Answers what the page asks of this machine. */
+  machine: (body: string) => Promise<unknown>;
+  /** The other machine a host id names. */
+  hosts: (hostId: string) => RemoteHost | undefined;
+};
+
+export async function startWebServer({ port, folder, access, sockets, starts, machine, hosts }: WebServer) {
   const page = readPage(folder);
   const reach = serviceReach(sockets, starts);
   const upstreams = new Set<Socket>();
+  const remotes = new Set<WebSocket>();
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false, handleProtocols: (offered) => (offered.has('carrier') ? 'carrier' : false) });
 
-  let startingFleet: ReturnType<StartFleet> | undefined; // a second click waits for the first
   let host = ''; // `127.0.0.1:<port>`, known once it listens
   const isHere = (request: IncomingMessage) => request.headers.host === host;
   const isOwnPage = (request: IncomingMessage) => isHere(request) && request.headers.origin === `http://${host}`;
@@ -102,11 +103,11 @@ export async function startWebServer({ port, folder, access, sockets, starts, st
       return token === null ? finish(401) : finish(200, JSON.stringify({ token }));
     }
     const bearer = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1] ?? '';
-    if (request.method === 'POST' && path === '/fleet') {
+    if (request.method === 'POST' && path === '/machine') {
       if (!isOwnPage(request)) return finish(403);
       if (!access.isToken(bearer)) return finish(401);
-      startingFleet ??= startFleet().finally(() => (startingFleet = undefined));
-      return finish(200, JSON.stringify(await startingFleet));
+      const body = await readBody(request);
+      return body === null ? finish(413) : finish(200, JSON.stringify(await machine(body)));
     }
     if (request.method === 'POST' && path === '/code') {
       if (request.headers.origin !== undefined) return finish(403); // a command asks, never a page
@@ -130,15 +131,29 @@ export async function startWebServer({ port, folder, access, sockets, starts, st
       log.warn('a WebSocket that is not from this page was refused');
       return refuse('403 Forbidden');
     }
-    const service = serviceOf(new URL(request.url ?? '/', `http://${host}`).pathname);
-    if (service === null) return refuse('404 Not Found');
+    const place = placeOf(new URL(request.url ?? '/', `http://${host}`).pathname);
+    if (place === null) return refuse('404 Not Found');
+    const accept = (joined: (client: WebSocket) => void) => wss.handleUpgrade(request, socket, head, joined);
+    const close = (why: keyof typeof closeCodes) => accept((client) => client.close(closeCodes[why], why));
     const shown = (request.headers['sec-websocket-protocol'] ?? '').split(',').map((name) => name.trim()).find((name) => name.startsWith('token.'));
-    if (shown === undefined || !access.isToken(shown.slice('token.'.length))) return wss.handleUpgrade(request, socket, head, (client) => client.close(closeCodes.badToken, 'token refused'));
-    const upstream = await reach(service);
-    if (upstream === null) return wss.handleUpgrade(request, socket, head, (client) => client.close(closeCodes.noService, 'service not running'));
+    if (shown === undefined || !access.isToken(shown.slice('token.'.length))) return close('badToken');
+
+    if (place.hostId !== undefined) {
+      const remote = hosts(place.hostId);
+      if (remote === undefined) return close('unknownHost');
+      const upstream = await openRemote(remote, place.service);
+      if (typeof upstream === 'string') return close(upstream);
+      if (socket.destroyed) return upstream.terminate();
+      return accept((client) => {
+        remotes.add(upstream);
+        joinRemote(client, upstream, { ended: () => void remotes.delete(upstream) });
+      });
+    }
+    const upstream = await reach(place.service);
+    if (upstream === null) return close('noService');
     upstream.on('error', () => {}); // until the join takes over
     if (socket.destroyed) return void upstream.destroy();
-    wss.handleUpgrade(request, socket, head, (client) => {
+    accept((client) => {
       upstreams.add(upstream);
       joinService(client, upstream, { ended: () => void upstreams.delete(upstream) });
     });
@@ -167,6 +182,7 @@ export async function startWebServer({ port, folder, access, sockets, starts, st
       server.closeAllConnections();
       for (const client of wss.clients) client.terminate();
       for (const upstream of upstreams) upstream.destroy();
+      for (const remote of remotes) remote.terminate();
     },
   };
 }

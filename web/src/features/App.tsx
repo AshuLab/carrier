@@ -1,12 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
-import type { Catalog } from '../core/host/catalog.ts';
-import type { Conversations } from '../core/chat/conversations.ts';
+import type { AskMachine } from '../connection/machine.ts';
 import type { Fleet } from '../core/fleet/fleet.ts';
-import type { HostConnection, HostStatus } from '../core/host/host.ts';
-import type { NewSessionStore } from '../core/new-session/new-session.ts';
-import type { SessionsStore } from '../core/sessions/sessions.ts';
+import type { HostStatus } from '../core/host/host.ts';
+import { LOCAL, type Host, type Hosts } from '../core/host/hosts.ts';
 import { ConversationPage } from './chat/ConversationPage.tsx';
 import { FleetPage } from './fleet/FleetPage.tsx';
+import { HostsPage } from './machine/HostsPage.tsx';
+import { MachinePage } from './machine/MachinePage.tsx';
 import { NewSessionPage } from './new-session/NewSessionPage.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
 
@@ -14,20 +14,41 @@ const words: Record<HostStatus, string> = {
   connecting: 'Connecting…',
   connected: 'Connected',
   denied: 'This page has no access. Run `carrier web` again to open it.',
+  unknownHost: 'This host is not in the list any more.',
+  needsToken: 'This host did not accept its token.',
+  blocked: 'This host blocked this machine.',
+  unreachable: 'This host does not answer. Trying again…',
   noService: 'The sessions service is not running. Trying again…',
   lost: 'Carrier does not answer. Is `carrier web` running? Trying again…',
   otherVersion: 'This page is from another version of Carrier. Reload it.',
 };
 
-type Open = { sessionId: string; message?: string; typedSince?: string };
+type Props = { hosts: Hosts; fleet: Fleet; ask: AskMachine };
 
-type Props = { host: HostConnection; sessions: SessionsStore; catalog: Catalog; newSession: NewSessionStore; all: Conversations; fleet: Fleet };
-
-export function App({ host, sessions, catalog, newSession, all, fleet }: Props) {
-  const { status } = useSyncExternalStore(host.subscribe, host.state);
-  const [open, setOpen] = useState<Open>();
+export function App({ hosts, fleet, ask }: Props) {
+  const { hosts: all } = useSyncExternalStore(hosts.subscribe, hosts.state);
+  const [chosen, choose] = useState(LOCAL);
+  const local = all[0]!;
+  const host = all.find(({ id }) => id === chosen) ?? local;
   return (
     <main>
+      <HostsPage hosts={hosts} chosen={host.id} choose={choose} />
+      <HostPage key={host.id} host={host} />
+      <FleetPage fleet={fleet} />
+      <MachinePage ask={ask} host={local.connection} />
+    </main>
+  );
+}
+
+type Open = { sessionId: string; message?: string; typedSince?: string };
+
+/** The sessions of one host, and the one that is open or being written. */
+function HostPage({ host }: { host: Host }) {
+  const { connection, sessions, catalog, newSession, conversations } = host;
+  const { status } = useSyncExternalStore(connection.subscribe, connection.state);
+  const [open, setOpen] = useState<Open>();
+  return (
+    <>
       <p role="status">{words[status]}</p>
       <SessionsPage
         store={sessions}
@@ -37,13 +58,13 @@ export function App({ host, sessions, catalog, newSession, all, fleet }: Props) 
           setOpen(undefined);
           return newSession.openDraft(draft);
         }}
-        deleteDraft={(draftId) => host.ask('deleteNewDraft', { draftId })}
+        deleteDraft={(draftId) => connection.ask('deleteNewDraft', { draftId })}
       />
       {open ? (
         <ConversationPage
           key={open.sessionId}
-          host={host}
-          all={all}
+          host={connection}
+          all={conversations}
           sessions={sessions}
           catalog={catalog}
           open={(sessionId) => setOpen({ sessionId })}
@@ -54,9 +75,8 @@ export function App({ host, sessions, catalog, newSession, all, fleet }: Props) 
           }}
         />
       ) : (
-        <NewSessionPage host={host} catalog={catalog} store={newSession} sent={setOpen} />
+        <NewSessionPage host={connection} catalog={catalog} store={newSession} sent={setOpen} />
       )}
-      <FleetPage fleet={fleet} />
-    </main>
+    </>
   );
 }

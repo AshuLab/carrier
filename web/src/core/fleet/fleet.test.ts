@@ -7,13 +7,14 @@ afterEach(() => void vi.useRealTimers());
 
 test('Fleet is off until it is started, then read at each turn, slower when nobody looks', async () => {
   const { open, opened } = fakeService();
-  const startIt = vi.fn(async (): Promise<{ problem?: string }> => ({ problem: 'no config' }));
+  const problem = new Error('no config');
+  const startIt = vi.fn(() => Promise.reject(problem));
   const fleet = fleetConnection(open, startIt);
   fleet.start();
   opened[0]!.end('noService');
   expect(fleet.state().status).toBe('noService');
   await fleet.startFleet();
-  expect(fleet.starting.state()).toEqual({ starting: false, problem: 'no config' });
+  expect(fleet.starting.state()).toEqual({ starting: false, problem });
 
   await vi.advanceTimersByTimeAsync(LOOKING_MS);
   const service = opened[1]!;

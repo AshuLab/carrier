@@ -1,9 +1,12 @@
+import type { AskMachine } from './machine.ts';
+import type { MachineReply } from './protocol.ts';
+import { Disconnected, Refused } from './service.ts';
 import type { Ended, OpenTransport } from './transport.ts';
 
 // How a page reaches `carrier web`: the one place that knows of codes, the token and WebSockets.
 
 const tokenKey = 'carrier.token';
-const reasons: Record<number, Ended> = { 4401: 'denied', 4503: 'noService' }; // `closeCodes` of src/connection/web/server.ts
+const reasons: Record<number, Ended> = { 4401: 'denied', 4404: 'unknownHost', 4411: 'needsToken', 4412: 'blocked', 4502: 'unreachable', 4503: 'noService' }; // `closeCodes` of src/connection/web/server.ts
 
 /** Changes the code of the link that opened this page for the token, and takes the code out of the address. The token is kept for this address alone, port included, as a cookie would not be. */
 export async function takeAccess(): Promise<void> {
@@ -14,16 +17,27 @@ export async function takeAccess(): Promise<void> {
   if (reply.ok) localStorage.setItem(tokenKey, ((await reply.json()) as { token: string }).token);
 }
 
-/** Asks `carrier web` to start Fleet; answers why it could not, in words. */
-export async function startFleet(): Promise<{ problem?: string }> {
-  const reply = await fetch('/fleet', { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem(tokenKey) ?? ''}` } });
-  if (reply.ok === false) throw new Error(`carrier web answered ${reply.status}`);
-  return (await reply.json()) as { problem?: string };
-}
+/** Asks `carrier web` something of the machine it runs on. */
+export const askMachine: AskMachine = async (cmd, fields) => {
+  let reply: Response;
+  try {
+    reply = await fetch('/machine', { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem(tokenKey) ?? ''}` }, body: JSON.stringify({ ...fields, cmd }) });
+  } catch {
+    throw new Disconnected('carrier web does not answer');
+  }
+  if (reply.ok === false) throw new Disconnected(`carrier web answered ${reply.status}`);
+  const answer = (await reply.json()) as MachineReply;
+  if (answer.ok === false) throw new Refused(answer.error, answer.code, answer.params);
+  return answer.data as never;
+};
 
-export const openWebSocket: OpenTransport = (service, on) => {
-  const socket = new WebSocket(`ws://${location.host}/${service}`, ['carrier', `token.${localStorage.getItem(tokenKey) ?? ''}`]);
+const openAt = (place: string): OpenTransport => (service, on) => {
+  const socket = new WebSocket(`ws://${location.host}${place}/${service}`, ['carrier', `token.${localStorage.getItem(tokenKey) ?? ''}`]);
   socket.onmessage = (event) => on.message(event.data as string);
   socket.onclose = (event) => on.ended(reasons[event.code] ?? 'lost');
   return { send: (message) => socket.send(message), close: () => socket.close() };
 };
+/** This machine's services. */
+export const openWebSocket = openAt('');
+/** The services of another machine, which `carrier web` reaches. */
+export const openHost = (hostId: string) => openAt(`/hosts/${hostId}`);

@@ -148,13 +148,41 @@ func aNoiseDoesNotTakeTheWord() async throws {
     }
 }
 
+/// The ears are kept from call to call: what the person was saying when they hung up is not heard in the next one.
+@Test(.enabled(if: samplesFolder != nil))
+func aNewCallDoesNotHearTheLastOne() async throws {
+    let (ears, voice) = (try await CallListener(), try await CallVoice(.init(model: .kokoro, language: "es")))
+    var audio: [Float] = []
+    for try await samples in try await voice.say("Decile a la sesión del release que borre la rama.", voice: "") { audio += samples }
+    let cut = Array(try AudioConverter().resample(audio, from: CallAudio.voiceRate).prefix(32_000))
+    func said(_ events: [CallListener.Event]) -> Bool { events.contains { if case .said = $0 { true } else { false } } }
+    let silence = [Float](repeating: 0, count: 32_000)
+    _ = try await ears.hear(cut)
+    #expect(said(try await ears.hear(silence)), "without the reset it is heard")
+    _ = try await ears.hear(cut)
+    await ears.reset()
+    #expect(said(try await ears.hear(silence)) == false)
+}
+
+/// Let go, nothing keeps the recognizer in memory, and the next use loads it again.
+@Test(.enabled(if: samplesFolder != nil))
+@MainActor func theModelsAreLetGo() async throws {
+    let models = CallModels()
+    weak var ears = try await models.ears()
+    #expect(ears != nil)
+    models.release()
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(ears == nil)
+    _ = try await models.ears()
+}
+
 private let scratchHome = ProcessInfo.processInfo.environment["CARRIER_HOME"]?.hasPrefix("/tmp/carrier.") == true
 
 /// The second time with the other voice model. A whole call to the sessions service of a throwaway Carrier folder: the operator is opened (or found), greets, and the greeting is said. It uses a little of the account's quota.
 @Test(.serialized, .enabled(if: samplesFolder != nil && scratchHome), arguments: ["first", "again"])
 @MainActor func aCallIsAnsweredWithAGreeting(_ time: String) async throws {
     let hosts = HostConnections.shared
-    if time == "first" { hosts.start() } else { UserDefaults.standard.set("kokoro", forKey: Preference.callVoiceModel.name) }
+    if time == "first" { hosts.start() } else { UserDefaults.standard.set("qwen", forKey: Preference.callVoiceModel.name) }
     defer { UserDefaults.standard.removeObject(forKey: Preference.callVoiceModel.name) }
     let catalog = ReferenceCatalog.of(hosts.thisMac.id)
     let start = Date()

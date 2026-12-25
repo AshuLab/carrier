@@ -165,7 +165,7 @@ public enum Preference {
     public static let callProvider = PreferenceKey<String>("call.provider", default: "")
     public static let callModel = PreferenceKey<String>("call.model", default: "")
     public static let callLanguage = PreferenceKey<String>("call.language", default: "")
-    public static let callVoiceModel = PreferenceKey<String>("call.voiceModel", default: "qwen")
+    public static let callVoiceModel = PreferenceKey<String>("call.voiceModel", default: "kokoro")
     public static let callVoice = PreferenceKey<String>("call.voice", default: "serena")
     public static let callShortcutCall = PreferenceKey<String>("call.shortcut.call", default: "6:8:C")
     public static let callShortcutMute = PreferenceKey<String>("call.shortcut.mute", default: "6:46:M")
@@ -452,7 +452,7 @@ public enum Preference {
         "call.provider": "",
         "call.model": "",
         "call.language": "",
-        "call.voiceModel": "qwen",
+        "call.voiceModel": "kokoro",
         "call.voice": "serena",
         "call.shortcut.call": "6:8:C",
         "call.shortcut.mute": "6:46:M",

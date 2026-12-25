@@ -143,6 +143,8 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         }
     }
 
-    /// The pages the sidebar lists. shortcut: Calls is a prototype and only the development build lists it; take the filter out when it ships.
-    public static func pages(in group: Group) -> [SettingsPage] { allCases.filter { $0.group == group && ($0 != .calls || isDevBuild) } }
+    /// The pages a person can find, in the sidebar, the search and the palette. shortcut: Calls is a prototype and only the development build lists it; take the filter out when it ships.
+    public static let listed = listed(devBuild: isDevBuild)
+    static func listed(devBuild: Bool) -> [SettingsPage] { allCases.filter { $0 != .calls || devBuild } }
+    public static func pages(in group: Group) -> [SettingsPage] { listed.filter { $0.group == group } }
 }

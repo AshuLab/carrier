@@ -8,7 +8,8 @@ let callModelsFolder = FileManager.default.urls(for: .cachesDirectory, in: .user
 
 /// The models that can make the voice of a call, all of them on this Mac.
 enum CallVoiceModel: String, CaseIterable, Sendable {
-    case qwen, kokoro
+    // the first one is the default: it loads and answers much faster
+    case kokoro, qwen
 
     struct Voice: Identifiable, Equatable, Sendable {
         let id: String
@@ -68,8 +69,9 @@ struct CallVoice: @unchecked Sendable {
     /// The samples of a sentence made before it starts to sound: Qwen is made about as fast as it is said (0.8 to 1.1 times on an M2 Max), and without them it breaks up.
     var headStart: Int { choice.model == .qwen ? Int(0.6 * CallAudio.voiceRate) : 0 }
 
+    /// `speaker` and `speaks` are the voice and the language it will be used in: its first sentence, made here, gets both ready (Qwen only: a voice of Kokoro may still have to be downloaded).
     /// `downloaded` is told how much of the model is on disk, from 0 to 1, and 1 when it starts to load.
-    init(_ choice: Choice, downloaded: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
+    init(_ choice: Choice, speaker: String = "", speaks: String = "es", downloaded: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
         self.choice = choice
         let spanish = choice.language == "es"
         switch choice.model {
@@ -89,7 +91,7 @@ struct CallVoice: @unchecked Sendable {
             engine = .kokoro(manager)
         }
         // the first sentence is much slower than the rest
-        for try await _ in try await say(spanish ? "Hola." : "Hello.", voice: "") {}
+        for try await _ in try await say(speaks == "es" ? "Hola." : "Hello.", voice: choice.model == .qwen ? speaker : "", language: speaks) {}
     }
 
     /// `language` is only for Qwen, which takes it with each sentence.

@@ -21,7 +21,7 @@ struct CallsTabView: View {
     var body: some View {
         SettingsPageBody(reset: { AppPreferences().reset(.calls) }) {
             SettingsGroup(id: "brain", title: Copy.callsGroupBrain(), footer: Copy.callsBrainFooter()) {
-                SettingsTabRow(id: "provider", title: Copy.callsProvider(), detail: Copy.callsProviderDetail(), first: true) {
+                SettingsTabRow(id: "provider", title: Copy.callsProvider(), detail: Copy.callsProviderDetail(), first: true, problem: CallController.agents.isEmpty ? Copy.callsNoProviderYet() : nil) {
                     ChoicePopUp(
                         label: Copy.callsProvider(), options: CallController.agents.map { (value: $0.name, title: $0.name) },
                         selection: Binding(get: { agent }, set: { (provider, model) = ($0, "") }))

@@ -13,10 +13,16 @@ final class CallAudio: @unchecked Sendable {
     private var waiting = 0
     private var startedPlaying: Date?
     private var ends = Date.distantPast
-    private var bands = (heard: VoiceBands(sampleRate: 48_000), said: VoiceBands(sampleRate: voiceRate))
+    // two and not a pair: each is written from its own thread
+    private var heardBands = VoiceBands(sampleRate: 48_000)
+    private var saidBands = VoiceBands(sampleRate: voiceRate)
     private var tracks = (heard: VoiceTrack(), said: VoiceTrack())
     private(set) var continuation: AsyncStream<[Float]>.Continuation?
     private var deviceWatch: NSObjectProtocol?
+
+    /// Whether what the microphone hears is given to the call. It is drawn all the same, so the person sees that they are heard while the call is not answered yet.
+    var gives: Bool { get { lock.withLock { giving } } set { lock.withLock { giving = newValue } } }
+    private var giving = false
 
     /// How long the voice has been sounding without a break; nil in silence.
     var playingFor: TimeInterval? { lock.withLock { waiting > 0 ? startedPlaying.map { Date().timeIntervalSince($0) } : nil } }
@@ -55,14 +61,14 @@ final class CallAudio: @unchecked Sendable {
             guard let channel = buffer.floatChannelData?[0] else { return }
             let heard = CarrierCore.AudioBuffer(samples: Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength))), sampleRate: format.sampleRate)
             // drawn from now on for as long as the block lasts: one block late, and even
-            self?.lock.withLock { if let new = self?.bands.heard.add(heard.samples) { self?.tracks.heard.add(new, from: Date()) } }
-            guard let converted = converter.convert(heard), let samples = converted.floatChannelData?[0] else { return }
+            self?.lock.withLock { if let new = self?.heardBands.add(heard.samples) { self?.tracks.heard.add(new, from: Date()) } }
+            guard self?.gives == true, let converted = converter.convert(heard), let samples = converted.floatChannelData?[0] else { return }
             continuation.yield(Array(UnsafeBufferPointer(start: samples, count: Int(converted.frameLength))))
         }
         engine.prepare()
         do { try engine.start() } catch {
             input.removeTap(onBus: 0)
-                continuation.finish()
+            continuation.finish()
             throw DictationFailure(.microphoneCouldNotStart(error.localizedDescription))
         }
         player.play()
@@ -90,11 +96,13 @@ final class CallAudio: @unchecked Sendable {
         guard samples.isEmpty == false, engine.isRunning, let buffer = AVAudioPCMBuffer(pcmFormat: voiceFormat, frameCapacity: AVAudioFrameCount(samples.count)) else { return }
         samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
         buffer.frameLength = AVAudioFrameCount(samples.count)
+        // out of the lock, which the microphone waits for: it is a whole sentence
+        let new = saidBands.add(samples)
         lock.withLock {
             if waiting == 0 { startedPlaying = Date() }
             waiting += 1
             let starts = max(ends, Date())
-            tracks.said.add(bands.said.add(samples), from: starts.addingTimeInterval(engine.outputNode.presentationLatency))
+            tracks.said.add(new, from: starts.addingTimeInterval(engine.outputNode.presentationLatency))
             ends = starts.addingTimeInterval(Double(samples.count) / Self.voiceRate)
         }
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in

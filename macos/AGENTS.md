@@ -29,6 +29,7 @@ While it shows, `WindowController` leaves the selection, the sidebar and the win
 ## Tests
 
 The gated recognizer tests (`{Apple,FluidAudio,WhisperKit}RecognizerTests`) run only with `CARRIER_IT_DICTATION` naming a folder laid out as the app keeps its models ([layout](../docs/macos/dictation.md#speech-models)).
+The tests of calls with the real models run only with `CARRIER_IT_CALL` naming a folder for the pictures and recordings they make, and the ones that call also need `CARRIER_HOME` in `/tmp/carrier.*` with its sessions service running.
 The live shell test (`CarrierTerminalStoreTests`) spawns a real shell in a `CarrierTerminal` session offscreen, only with `CARRIER_IT_TERMINAL=1`.
 A test finds the fixtures (`apple/Tests/Fixtures`, shared with the engine's tests), its package's `Sources` (and `apple/Sources`) and the repository root with `testPaths()` (`TestPaths.swift` of each test target), never by climbing from `#filePath`, so a file can move to any depth.
 A test that scans the sources reads every subfolder and fails when it scans fewer files than a minimum (`swiftFiles(under:minimum:)`), and finds a source file by its name, not its path.
@@ -84,6 +85,12 @@ Finder and pasteboard are untested.
 Each thing only macOS can do is a protocol of `CarrierCore/Platform/` implemented in `Carrier/Platform/`, and `scripts/check-structure.sh` fails when a file outside `Carrier/Platform/` imports a framework only macOS has or calls a symbol with one of their prefixes (the lists are in the script).
 `KeepAwakeAssertion` (`SystemKeepAwakeAssertion`, IOKit), `GlobalShortcut` (`SystemGlobalShortcut`, Carbon), `Clipboard` (`SystemClipboard`), `Updater` (`AppUpdater`, Sparkle), `NotificationCentre` and `NotificationPermissionReader` (`SystemNotificationCentre`): the models over them take the protocol (`KeepAwakeControllerTests` and `GlobalDictationControllerTests` use a fake; the real assertion has `SystemKeepAwakeAssertionTests`).
 Controllers are built where used; views take the protocol from `SettingsWindow` and `PanelView`.
+
+## Calls
+
+A prototype, listed only by a development build (`SettingsPage.listed`, `isDevBuild`).
+`CallController` holds the call and `CallController+Connect` opens the operator's session; `CallModels` loads the ears (`CallListener`) and the voice (`CallVoices`) and lets them go after five minutes with no use; `CallAudio` is the microphone and the speaker; the rules of a turn are in `CarrierCore/Call/`.
+Nothing is downloaded without a click: the pointer over Call only loads what is on disk.
 
 ## Embedded terminal
 

@@ -101,7 +101,7 @@
   "call.provider": { "type": "string", "default": "", "page": "calls" },
   "call.model": { "type": "string", "default": "", "page": "calls" },
   "call.language": { "type": "string", "default": "", "page": "calls" },
-  "call.voiceModel": { "type": "string", "default": "qwen", "page": "calls" },
+  "call.voiceModel": { "type": "string", "default": "kokoro", "page": "calls" },
   "call.voice": { "type": "string", "default": "serena", "page": "calls" },
   "call.shortcut.call": { "type": "string", "default": "6:8:C", "page": "calls" },
   "call.shortcut.mute": { "type": "string", "default": "6:46:M", "page": "calls" },

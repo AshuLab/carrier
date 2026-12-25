@@ -8,7 +8,7 @@ struct CallBar: View {
 
     /// The first call after choosing a voice waits for its download: said with how much is left.
     private var waiting: String? {
-        guard call.active, call.phase == .preparing, case .downloading(let part) = CallModels.shared.state(CallModels.chosen, call.language) else { return nil }
+        guard call.active, call.phase == .preparing, let part = CallModels.shared.downloading(call.language) else { return nil }
         return Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")
     }
 
@@ -17,7 +17,7 @@ struct CallBar: View {
             active: call.active, phase: call.phase, answeredAt: call.answeredAt, muted: call.muted, waiting: waiting, sound: { call.sound(at: $0) },
             start: { call.toggle() }, mute: { call.toggleMute() }, hangUp: { call.hangUp() },
             // the models take a while to load the first time
-            warm: { Task { try? await call.prepare() } })
+            warm: { Task { await CallModels.shared.warm(call.language) } })
     }
 }
 
@@ -94,12 +94,13 @@ struct CallFace: View {
         .animation(.smooth(duration: 0.25), value: muted)
         .animation(.smooth(duration: 0.25), value: stopped)
         .animation(.smooth(duration: 0.25), value: answeredAt)
+        .onChange(of: stopped) { if stopped { AccessibilityNotification.Announcement(phase.title()).post() } }
     }
 
     @ViewBuilder private var middle: some View {
         if stopped {
             Text(phase.title()).scaledFont(11).foregroundStyle(.secondary).lineLimit(4).fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s10).padding(.trailing, Tokens.Space.s8)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s10).padding(.trailing, Tokens.Space.s8).help(phase.title())
         } else {
             Group {
                 // what the drawing says by moving is said in a word
@@ -114,6 +115,7 @@ struct CallFace: View {
             }
             .padding(.horizontal, Tokens.Space.s8)
             .help(phase.title()).accessibilityElement(children: .ignore).accessibilityLabel(phase.title())
+            .accessibilityValue(answeredAt.map { Text($0, style: .timer) } ?? Text(waiting ?? ""))
         }
     }
 

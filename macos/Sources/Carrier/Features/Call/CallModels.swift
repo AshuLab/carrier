@@ -2,7 +2,10 @@ import CarrierCore
 import Foundation
 import Observation
 
-/// The models of a call: each loaded once, and how far each voice is from being ready.
+/// What went wrong in a call, for the app's log: never what was said.
+func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: call: \(what)\n".utf8)) }
+
+/// The models of a call: each loaded once, let go after some minutes with no use, and how far each is from being ready.
 @MainActor @Observable final class CallModels {
     enum State: Equatable {
         case absent, downloading(Double), activating(Loading), ready, onDisk, failed(String)
@@ -28,13 +31,74 @@ import Observation
 
     func state(_ model: CallVoiceModel, _ language: String) -> State {
         let choice = Self.choice(model, language)
-        return states[choice] ?? (FileManager.default.fileExists(atPath: Self.mark(choice).path) ? .onDisk : .absent)
+        return states[choice] ?? (Self.exists(Self.mark(choice)) ? .onDisk : .absent)
+    }
+
+    /// How much of the ears is downloaded, while they are.
+    private(set) var earsPart: Double?
+    @ObservationIgnored private var loading = 0
+    @ObservationIgnored private var idle: Task<Void, Never>?
+
+    /// How much of what a call still lacks is downloaded, by the one that has the most left; nil when nothing is being downloaded.
+    func downloading(_ language: String) -> Double? {
+        let voice: Double? = if case .downloading(let part) = state(Self.chosen, language) { part } else { nil }
+        return [voice, earsPart].compactMap(\.self).min()
+    }
+
+    /// Whether a call can start with nothing to download.
+    func onDisk(_ language: String) -> Bool { Self.exists(Self.earsMark) && Self.exists(Self.mark(Self.choice(Self.chosen, language))) }
+
+    /// Loads what a call needs before it is asked for, never downloading it.
+    func warm(_ language: String) async {
+        guard onDisk(language) else { return }
+        async let ears = try? ears()
+        async let mouth = try? mouth(language)
+        _ = await (ears, mouth)
+    }
+
+    /// Downloads and loads the chosen voice, and the ears when they are not on this Mac yet, so the first call does not wait for them.
+    func fetch(_ language: String) async {
+        async let ears = Self.exists(Self.earsMark) ? nil : try? ears()
+        async let mouth = try? mouth(language)
+        _ = await (ears, mouth)
+    }
+
+    /// The models take hundreds of megabytes: they are let go five minutes after the last use.
+    func used() {
+        idle?.cancel()
+        idle = Task {
+            repeat {
+                try? await Task.sleep(for: .seconds(300))
+                if Task.isCancelled { return }
+            } while loading > 0 || CallController.shared.active || CallSample.shared.voice != nil
+            release()
+        }
+    }
+
+    func release() {
+        (listener, voice) = (nil, nil)
+        states = states.filter { if case .ready = $0.value { false } else { true } }
     }
 
     func ears() async throws -> CallListener {
-        let load = listener ?? Task { try await CallListener() }
+        used()
+        loading += 1
+        defer { loading -= 1 }
+        if let listener { return try await listener.value }
+        if Self.exists(Self.earsMark) == false { earsPart = 0 }
+        let load = Task {
+            try await CallListener { part in
+                Task { @MainActor in if let before = self.earsPart, part > before { self.earsPart = (part * 100).rounded(.down) / 100 } }
+            }
+        }
         listener = load
-        do { return try await load.value } catch {
+        defer { earsPart = nil }
+        do {
+            let loaded = try await load.value
+            try Data().write(to: Self.earsMark)
+            return loaded
+        } catch {
+            callLog("the recognizer could not be loaded: \(error)")
             listener = nil
             throw error
         }
@@ -42,14 +106,18 @@ import Observation
 
     /// The voice that Settings says: another model, or another language for Kokoro, takes its place.
     func mouth(_ language: String) async throws -> CallVoice {
+        used()
+        loading += 1
+        defer { loading -= 1 }
         let choice = Self.choice(Self.chosen, language)
         if let voice, voice.choice == choice { return try await voice.load.value }
         // the one it takes the place of is only on the disk again; one still downloading goes on
         if let voice { switch states[voice.choice] { case .ready, .activating: states[voice.choice] = nil; default: break } }
-        let known = FileManager.default.fileExists(atPath: Self.mark(choice).path)
+        let known = Self.exists(Self.mark(choice))
+        let speaker = AppPreferences().value(Preference.callVoice)
         states[choice] = known ? .activating(Self.loading(choice)) : .downloading(0)
         let load = Task {
-            try await CallVoice(choice) { part in
+            try await CallVoice(choice, speaker: speaker, speaks: language) { part in
                 Task { @MainActor in self.progress(choice, part, known) }
             }
         }
@@ -62,6 +130,7 @@ import Observation
             states[choice] = voice?.choice == choice ? .ready : nil
             return loaded
         } catch {
+            callLog("the voice \(choice.model.rawValue) could not be loaded: \(error)")
             states[choice] = voice?.choice == choice ? .failed(error.localizedDescription) : nil
             if voice?.choice == choice { voice = nil }
             throw error
@@ -78,13 +147,16 @@ import Observation
         if whole > before { states[choice] = .downloading(whole) }
     }
 
-    static var chosen: CallVoiceModel { CallVoiceModel(rawValue: AppPreferences().value(Preference.callVoiceModel)) ?? .qwen }
+    static var chosen: CallVoiceModel { CallVoiceModel(rawValue: AppPreferences().value(Preference.callVoiceModel)) ?? .kokoro }
     private static func choice(_ model: CallVoiceModel, _ language: String) -> CallVoice.Choice { .init(model: model, language: model == .qwen ? "" : language) }
 
     private static func loading(_ choice: CallVoice.Choice) -> Loading {
         let last = (try? String(contentsOf: mark(choice), encoding: .utf8)).flatMap(Double.init) ?? 0
         return Loading(began: Date(), takes: last > 0 ? last : choice.model == .qwen ? 8 : 4)
     }
+
+    private static let earsMark = callModelsFolder.appending(path: "ready-ears")
+    private static func exists(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path) }
 
     /// Written when a model has loaded, with the seconds it took, so one half downloaded is not taken for a whole one.
     private static func mark(_ choice: CallVoice.Choice) -> URL { callModelsFolder.appending(path: "ready-\(choice.model.rawValue)\(choice.language)") }

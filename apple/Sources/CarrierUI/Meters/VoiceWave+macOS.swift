@@ -54,7 +54,7 @@ private struct VoiceWaveBars: NSViewRepresentable {
 final class VoiceWaveView: LoopHostView {
     static let (step, thick): (CGFloat, CGFloat) = (5, 3)
     static let (tick, idle) = (1 / 20.0, 1 / 8.0)
-    private static let frames = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+    private static let frames = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30)
 
     var sound: (Date) -> VoiceSound = { _ in VoiceSound() }
     var accent = NSColor.controlAccentColor { didSet { if accent != oldValue { resolveColors() } } }

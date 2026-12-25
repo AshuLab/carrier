@@ -44,7 +44,7 @@ public func callLanguage(saved: String, preferred: [String] = Locale.preferredLa
     return preferred.first.map { String($0.prefix(2)) }.flatMap { callLanguages.contains($0) ? $0 : nil } ?? "en"
 }
 
-private func plainWords(_ heard: String) -> [String] {
+func plainWords(_ heard: String) -> [String] {
     heard.lowercased().folding(options: .diacriticInsensitive, locale: nil).split { $0.isLetter == false }.map(String.init)
 }
 

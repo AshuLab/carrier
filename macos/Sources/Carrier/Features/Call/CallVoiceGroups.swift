@@ -11,8 +11,9 @@ struct CallVoiceModelGroup: View {
     var body: some View {
         SettingsGroup(id: "voice-model", title: Copy.callsVoiceModel(), footer: Copy.callsVoiceFooter()) {
             ForEach(CallVoiceModel.allCases, id: \.self) { model in
-                let state = models.state(model, language)
                 let chosen = model.rawValue == saved
+                // the chosen one is not ready until the ears are here too
+                let state = chosen ? models.downloading(language).map { .downloading($0) } ?? models.state(model, language) : models.state(model, language)
                 SettingsTabRow(
                     title: model.name, detail: Copy.callsVoiceModelDetail(model: model == .kokoro ? .kokoro : .other, count: "\(model.voices(language).count)"), first: model == CallVoiceModel.allCases.first, problem: failure(state), wrapsDetail: true,
                     leading: AnyView(
@@ -54,7 +55,7 @@ struct CallVoiceModelGroup: View {
     private func choose(_ model: CallVoiceModel) {
         saved = model.rawValue
         // the row says how it ends
-        Task { _ = try? await models.mouth(language) }
+        Task { await models.fetch(language) }
     }
 }
 
@@ -68,7 +69,7 @@ struct CallVoicesGroup: View {
 
     var body: some View {
         // the page draws again when the model changes
-        let model = CallVoiceModel(rawValue: saved) ?? .qwen
+        let model = CallVoiceModel(rawValue: saved) ?? .kokoro
         let chosen = model.voice(voice, language: language)
         SettingsGroup(id: "call-voice", title: Copy.callsVoice(), card: false) {
             SegmentedChoice(
@@ -110,15 +111,26 @@ struct CallVoiceTile: View {
     var body: some View {
         let mine = sample.voice == voice.id
         let sounding = mine && sample.sounding
-        HStack(spacing: Tokens.Space.s10) {
-            ZStack {
-                if mine, sounding == false { ProgressView().controlSize(.small) } else {
-                    IconButton(
-                        icon: mine ? .stopFilled : .playFilled, name: mine ? Copy.callsListenStop() : Copy.callsListen(name: voice.name), enabled: CallController.shared.active == false,
-                        why: Copy.callsListenInCall(), filled: true, action: listen)
+        Button(action: choose) { card(mine: mine, sounding: sounding) }
+            .buttonStyle(.plain).accessibilityLabel(voice.name + ", " + kind).accessibilityAddTraits(chosen ? .isSelected : [])
+            // over the card and not in it: a button inside another takes no keys
+            .overlay(alignment: .leading) {
+                ZStack {
+                    if mine, sounding == false { ProgressView().controlSize(.small) } else {
+                        IconButton(
+                            icon: mine ? .stopFilled : .playFilled, name: mine ? Copy.callsListenStop() : Copy.callsListen(name: voice.name), enabled: CallController.shared.active == false,
+                            why: Copy.callsListenInCall(), filled: true, action: listen)
+                    }
                 }
+                .frame(width: 28, height: 28).padding(.leading, Tokens.Space.s10)
             }
-            .frame(width: 28, height: 28)
+            .onHover { hovered = $0 }
+            .animation(.smooth(duration: 0.2), value: sounding).animation(.smooth(duration: 0.2), value: chosen)
+    }
+
+    private func card(mine: Bool, sounding: Bool) -> some View {
+        HStack(spacing: Tokens.Space.s10) {
+            Color.clear.frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                 Text(voice.name).scaledFont(13, weight: .medium)
                 ZStack(alignment: .leading) {
@@ -134,8 +146,6 @@ struct CallVoiceTile: View {
         .padding(Tokens.Space.s10)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(chosen ? theme.accent.opacity(0.14) : Color.primary.opacity(hovered ? 0.09 : 0.05)))
         .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(chosen ? theme.accent.opacity(0.7) : .clear, lineWidth: 1))
-        .contentShape(Rectangle()).onTapGesture(perform: choose).onHover { hovered = $0 }
-        .animation(.smooth(duration: 0.2), value: sounding).animation(.smooth(duration: 0.2), value: chosen)
-        .accessibilityElement(children: .contain).accessibilityLabel(voice.name).accessibilityAddTraits(chosen ? .isSelected : []).accessibilityAction(named: Copy.callsVoice(), choose)
+        .contentShape(Rectangle())
     }
 }

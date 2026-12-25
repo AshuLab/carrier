@@ -5038,7 +5038,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cortar"
+            "value": "Colgar"
           }
         }
       }
@@ -5230,6 +5230,57 @@
         }
       }
     },
+    "callsNoProviderYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No provider on this Mac can take a call: add one in Providers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún proveedor de este Mac puede atender llamadas: agrega uno en Proveedores."
+          }
+        }
+      }
+    },
+    "callsNotTaken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the message was not taken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no se recibió el mensaje"
+          }
+        }
+      }
+    },
+    "callsOperator": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operator"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operador"
+          }
+        }
+      }
+    },
     "callsPreparing": {
       "extractionState": "manual",
       "localizations": {
@@ -5281,6 +5332,40 @@
         }
       }
     },
+    "callsSayAllowMe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I need your permission to go on. It is in my session, in the sidebar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesito tu permiso para seguir. Está en mi sesión, en la barra lateral."
+          }
+        }
+      }
+    },
+    "callsSayFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider failed. %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proveedor falló. %1$@"
+          }
+        }
+      }
+    },
     "callsSayFinished %@": {
       "extractionState": "manual",
       "localizations": {
@@ -5310,7 +5395,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dale, miro."
+            "value": "Voy a mirar."
           }
         }
       }
@@ -5565,7 +5650,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Funcionan en cualquier app. Silenciar y Cortar usan sus teclas solo durante una llamada, así que Llamar y Cortar pueden compartirlas."
+            "value": "Funcionan en cualquier app. Silenciar y Colgar usan sus teclas solo durante una llamada, así que Llamar y Colgar pueden compartirlas."
           }
         }
       }
@@ -5780,13 +5865,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The voice and what you say are processed on this Mac. The text of what you say goes to the provider."
+            "value": "The voice and what you say are processed on this Mac. The text of what you say goes to the provider. Listening takes another 600 MB, downloaded once."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La voz y lo que dices se procesan en este Mac. El texto de lo que dices va al proveedor."
+            "value": "La voz y lo que dices se procesan en este Mac. El texto de lo que dices va al proveedor. Para escuchar hacen falta otros 600 MB, que se descargan una vez."
           }
         }
       }

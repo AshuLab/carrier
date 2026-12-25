@@ -47,7 +47,7 @@ public struct PaletteProject: Equatable, Sendable {
 /// Go to a page of Settings, and to a project's page of Settings > Projects; ⌘↵ on a project goes to the first message of a new session there, unless the project is
 /// hidden from the new session picker. The pages are the entries of the Settings index that are pages (the same titles).
 let settingsSource = PaletteSource(order: 50) { input in
-    let pages = SettingsPage.allCases.map { page in
+    let pages = SettingsPage.listed.map { page in
         PaletteRow(id: "settings.\(page.rawValue)", icon: page.icon, title: page.title(bundle: input.bundle, locale: input.locale), run: { $0.showSettings(page, nil) })
     }
     let projects = input.projects.map { project in

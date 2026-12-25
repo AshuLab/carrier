@@ -1134,6 +1134,26 @@ public enum Copy {
         String(localized: "callsNoProvider", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func callsNoProviderYet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoProviderYet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNotTaken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNotTaken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsOperator(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsOperator", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsSayFailed(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsSayFailed \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsSayAllowMe(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsSayAllowMe", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func callsGroupBrain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsGroupBrain", bundle: bundle ?? carrierResources, locale: locale)
     }

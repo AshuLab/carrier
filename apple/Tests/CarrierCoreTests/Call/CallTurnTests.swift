@@ -1,4 +1,4 @@
-import CarrierCore
+@testable import CarrierCore
 import Foundation
 import Testing
 
@@ -59,4 +59,14 @@ import Testing
     #expect(continuesCall(try last(quiet: 5, age: 60), agent: "codex", now: now) == false)
     #expect(continuesCall(try last(quiet: 31, age: 60), agent: "claude", now: now) == false)
     #expect(continuesCall(try last(quiet: 5, age: 241), agent: "claude", now: now) == false)
+}
+
+@Test func aFailedTurnIsToldOnce() {
+    let (asked, error, end) = (ChatEvent(id: 1, at: 0, kind: "user", text: "a"), ChatEvent(id: 2, at: 0, kind: "error", text: "no quota"), ChatEvent(id: 3, at: 0, kind: "turn_end", outcome: "error"))
+    #expect(callFailure([asked, error, end], after: 1) == "no quota")
+    // its end is read later than the error
+    #expect(callFailure([asked, error, end], after: 2) == nil)
+    #expect(callFailure([asked, end], after: 1) == "")
+    #expect(callFailure([asked, error, end], after: 3) == nil)
+    #expect(callFailure([asked, ChatEvent(id: 3, at: 0, kind: "turn_end", outcome: "ok")], after: 1) == nil)
 }

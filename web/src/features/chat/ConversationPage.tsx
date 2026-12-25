@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PlanRequest } from '../../connection/protocol.ts';
-import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt, type SendAction } from '../../core/composing.ts';
-import { activityOf } from '../../core/conversation.ts';
-import type { Catalog } from '../../core/catalog.ts';
-import type { Conversations, OpenConversation } from '../../core/conversations.ts';
-import { contextUse, feedRows, preparations, type FeedRow } from '../../core/feed.ts';
-import type { HostConnection } from '../../core/host.ts';
-import type { SessionsStore } from '../../core/sessions.ts';
+import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt, type SendAction } from '../../core/message/composing.ts';
+import { activityOf } from '../../core/chat/conversation.ts';
+import type { Catalog } from '../../core/host/catalog.ts';
+import type { Conversations, OpenConversation } from '../../core/chat/conversations.ts';
+import { contextUse } from '../../core/chat/feed/around.ts';
+import { feedRows } from '../../core/chat/feed/feed.ts';
+import { preparations } from '../../core/chat/feed/preparations.ts';
+import type { FeedRow } from '../../core/chat/feed/rows.ts';
+import type { HostConnection } from '../../core/host/host.ts';
+import type { SessionsStore } from '../../core/sessions/sessions.ts';
 import { FilesPanel } from './FilesPanel.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.

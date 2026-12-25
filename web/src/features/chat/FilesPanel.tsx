@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { sessionFiles } from '../../core/files.ts';
-import type { HostConnection } from '../../core/host.ts';
+import { sessionFiles } from '../../core/chat/files.ts';
+import type { HostConnection } from '../../core/host/host.ts';
 import { useResource } from '../useResource.ts';
 
 // With no design yet: the folder, the changes, and a file with its diff.

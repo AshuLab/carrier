@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import type { NewSessionDraft, SessionsStore } from '../../core/sessions.ts';
+import type { NewSessionDraft, SessionsStore } from '../../core/sessions/sessions.ts';
 
 type Props = { store: SessionsStore; open(sessionId: string): void; write(): void; openDraft(draft: NewSessionDraft): Promise<void>; deleteDraft(draftId: string): Promise<unknown> };
 

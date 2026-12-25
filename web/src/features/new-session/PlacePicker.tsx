@@ -1,8 +1,8 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import type { Catalog } from '../../core/catalog.ts';
-import type { HostConnection } from '../../core/host.ts';
-import type { NewSessionStore } from '../../core/new-session.ts';
-import { foldersStore, otherRepositories, projectNameProblem, repositoriesStore } from '../../core/places.ts';
+import type { Catalog } from '../../core/host/catalog.ts';
+import type { HostConnection } from '../../core/host/host.ts';
+import type { NewSessionStore } from '../../core/new-session/new-session.ts';
+import { foldersStore, otherRepositories, projectNameProblem, repositoriesStore } from '../../core/new-session/places.ts';
 
 const nameProblems = { invalid: 'That name cannot be used.', taken: 'There is a folder with that name.' };
 

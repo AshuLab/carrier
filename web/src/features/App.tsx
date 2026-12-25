@@ -1,10 +1,10 @@
 import { useState, useSyncExternalStore } from 'react';
-import type { Catalog } from '../core/catalog.ts';
-import type { Conversations } from '../core/conversations.ts';
-import type { Fleet } from '../core/fleet.ts';
-import type { HostConnection, HostStatus } from '../core/host.ts';
-import type { NewSessionStore } from '../core/new-session.ts';
-import type { SessionsStore } from '../core/sessions.ts';
+import type { Catalog } from '../core/host/catalog.ts';
+import type { Conversations } from '../core/chat/conversations.ts';
+import type { Fleet } from '../core/fleet/fleet.ts';
+import type { HostConnection, HostStatus } from '../core/host/host.ts';
+import type { NewSessionStore } from '../core/new-session/new-session.ts';
+import type { SessionsStore } from '../core/sessions/sessions.ts';
 import { ConversationPage } from './chat/ConversationPage.tsx';
 import { FleetPage } from './fleet/FleetPage.tsx';
 import { NewSessionPage } from './new-session/NewSessionPage.tsx';

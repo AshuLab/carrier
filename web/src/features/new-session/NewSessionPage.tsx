@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { Catalog } from '../../core/catalog.ts';
-import type { HostConnection } from '../../core/host.ts';
-import { canSend, startOf, type NewSessionStore } from '../../core/new-session.ts';
-import { offersWorktree, startWarning } from '../../core/workspace.ts';
+import type { Catalog } from '../../core/host/catalog.ts';
+import type { HostConnection } from '../../core/host/host.ts';
+import { type NewSessionStore } from '../../core/new-session/new-session.ts';
+import { canSend, startOf } from '../../core/new-session/state.ts';
+import { offersWorktree, startWarning } from '../../core/projects/workspace.ts';
 import { PlacePicker } from './PlacePicker.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.

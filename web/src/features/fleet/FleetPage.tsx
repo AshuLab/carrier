@@ -1,5 +1,5 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { epicReadings, type Fleet } from '../../core/fleet.ts';
+import { epicReadings, type Fleet } from '../../core/fleet/fleet.ts';
 import { useResource } from '../useResource.ts';
 
 // With no design yet: whether Fleet runs, its epics, and one of them.

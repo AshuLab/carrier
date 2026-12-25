@@ -85,6 +85,8 @@ The provider records it as a message of the user, which is what it accepts; Carr
 That turn is a turn like any other: it may create sessions, write to them, stop them and start provider runs.
 The four created sessions and four provider runs that may work at a time, and the single wake of each created session, are what bound a chain.
 
+A voice call is not woken by the sessions it creates: it is told of every session's turn ([0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md)).
+
 A provider run that ends, well or not, wakes its parent the same way and under the same rules, once, and `provider_run_wait` takes the place of `session_wait` ([0101](../adr/sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md)).
 
 When there was no wake, because the creator was archived when the session ended or the wake failed, the answer row offers "Read it in this chat": a message of the person that starts a turn with the answer.

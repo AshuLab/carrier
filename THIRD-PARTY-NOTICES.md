@@ -150,7 +150,7 @@ terms; Carrier always points the SDK at the user's own `claude` binary and does 
 
 The Carrier app (`macos/Package.swift`, the `Carrier` target only) links the Swift package
 [FluidAudio](https://github.com/FluidInference/FluidAudio), pinned to 0.18.3, to run the Parakeet and Nemotron speech
-models on Core ML for dictation. Copyright the FluidInference authors, under the Apache License 2.0 (its `LICENSE` names
+models on Core ML for dictation and, in calls, the voice activity detector and the Kokoro voices. Copyright the FluidInference authors, under the Apache License 2.0 (its `LICENSE` names
 no individual holder). Carrier does not modify it. The speech models are not part of the app: a person downloads them
 from inside it.
 
@@ -162,8 +162,8 @@ FluidAudio is linked statically with works of its own that come with their own t
   crates; its notice is `NemoTextProcessing-LICENSE.md`.
 - `fastcluster` (`FastClusterWrapper`), by Daniel Muellner and Google Inc., under the BSD licence, which asks that a binary
   distribution reproduce its copyright notice, conditions and disclaimer: `fastcluster-LICENSE.md`.
-- The rest of that folder (VBx, the text frontends of the Kokoro and LuxTTS voices) is not used by dictation and comes with
-  the library.
+- The text frontend of the Kokoro voices is used by calls; the rest of that folder (VBx, the LuxTTS voices) is not used and
+  comes with the library.
 
 The texts of FluidAudio and of what it carries ship inside the app, in `Contents/Resources/Licenses/FluidAudio`.
 
@@ -176,9 +176,9 @@ Its text ships inside the app, in `Contents/Resources/Licenses/MermaidKit`.
 
 ## WhisperKit
 
-The Carrier app (`macos/Package.swift`, the `Carrier` target only) links `WhisperKit`, a library of the Swift package
+The Carrier app (`macos/Package.swift`, the `Carrier` target only) links `WhisperKit` and `TTSKit`, libraries of the Swift package
 [argmax-oss-swift](https://github.com/argmaxinc/argmax-oss-swift), pinned to 1.1.1, to run the Whisper speech models on
-Core ML for dictation. Copyright (c) 2024 argmax, inc., under the MIT licence. Carrier does not modify it. The speech
+Core ML for dictation and the Qwen3-TTS voices in calls. Copyright (c) 2024 argmax, inc., under the MIT licence. Carrier does not modify it. The speech
 models are not part of the app: a person downloads them from inside it. Its `LICENSE` and `NOTICES` ship inside the app, in
 `Contents/Resources/Licenses/argmax-oss-swift`.
 
@@ -244,6 +244,19 @@ entries are NVIDIA's Parakeet TDT v3, with its Core ML conversion by FluidInfere
 of it by Moondream (<https://huggingface.co/moondream/parakeet-ultra>) that FluidInference converted. Parakeet Unified
 0.6B is listed under NVIDIA's licence, which governs NVIDIA's weights, although FluidInference's converted card says
 CC BY 4.0.
+
+## Voice models
+
+Calls, which only a development build of the app has, download these from Hugging Face into `~/Library/Caches/dev.ashulab.carrier.dev/call-models`, together with Parakeet Ultra (above).
+None is part of the app or is redistributed by Carrier.
+
+| Model | Licence | Card |
+| --- | --- | --- |
+| Silero VAD | MIT | [FluidInference/silero-vad-coreml](https://huggingface.co/FluidInference/silero-vad-coreml) |
+| Kokoro 82M | Apache License 2.0 | [FluidInference/kokoro-82m-coreml](https://huggingface.co/FluidInference/kokoro-82m-coreml) |
+| Qwen3-TTS 0.6B | Apache License 2.0 (the model's; the converted card names none) | [argmaxinc/ttskit-coreml](https://huggingface.co/argmaxinc/ttskit-coreml) |
+
+The models are the work of Silero, hexgrad and the Qwen team, converted to Core ML by FluidInference (Silero VAD and Kokoro) and Argmax (Qwen3-TTS).
 
 ## LiteLLM model prices
 

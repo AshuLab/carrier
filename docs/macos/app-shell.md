@@ -39,7 +39,7 @@ While the sidebar is hidden the pill is not shown; with Reduce Motion the glow, 
 The window's content is `WindowRootView` (`Carrier/App/`): the sidebar and the page (`PanelView`), or, while `OnboardingPresenter.isShowing`, the [first-run flow](onboarding.md) alone, which takes the whole window (a 0.35 s fade between the two, none with Reduce Motion).
 They are never both in the view tree: while the flow shows, the window's key monitor and the menu commands that select something do nothing ([onboarding](onboarding.md#how-it-takes-the-window)), and the panel is made again when the flow ends.
 
-The window's sidebar is a stack in a fixed order: Sessions, Terminal, Carrier, then Settings and Usage at the foot, with no line above them.
+The window's sidebar is a stack in a fixed order: Sessions, Terminal, Carrier, then Settings and Usage at the foot, with no line above them (a development build has Call between the two, [calls](calls.md)).
 One section is open at a time and takes all the room that is left, scrolling its own list; the sections above it are folded to their row at the top and the ones under it to their row at the foot (`SidebarView.Slot`).
 With none open, Sessions and Terminal are at the top and Carrier alone at the foot.
 Archive closes the panel of Sessions, under its list, and is there only while Sessions or Archive is open.

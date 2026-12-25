@@ -77,6 +77,7 @@ A copy never sent is swept from `pending/` after a day.
 
 The app's `state/` has its terminals, dictation history and `drafts/` (the files of the messages saved as drafts), `logs/` its `dictation.log`, and `cache/` the speech models it downloads and the shell setup of its terminals.
 `cache/` is kept out of Time Machine and can be deleted: the shell setup is rewritten at the next start, and the speech models are downloaded again from Settings.
+The models of calls, in development builds only, are apart, in macOS's own caches ([calls](macos/calls.md#the-models)).
 
 `orchestrator.log` and `sessions-host.log` rotate at 10 MB: the full one becomes `.1`, the one before `.2`, and so on, keeping 10 files in all.
 

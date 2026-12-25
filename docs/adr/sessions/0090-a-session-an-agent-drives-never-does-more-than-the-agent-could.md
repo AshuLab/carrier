@@ -1,6 +1,6 @@
 # 0090 - A session an agent drives never does more than the agent could
 
-- Status: proposed; amended by [0099](0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md), which wakes the creator once with a turn that may act, and by [0100](0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md), which raises the level a created session starts at
+- Status: proposed; amended by [0099](0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md), which wakes the creator once with a turn that may act, and by [0100](0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md), which raises the level a created session starts at, and by [0114](0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md), for what a voice call sends
 - Date: 2026-12-11
 
 ## Context
@@ -13,8 +13,6 @@ A user session is not a child, so without a rule a session that only reads could
 
 A session created through the sessions MCP has the permission level of the session that created it.
 A message sent through the sessions MCP runs the turn it starts at the lower of the sender's level and the receiver's, and the receiver has its own back when the person next writes to it.
-A message from a voice call goes into the turn that already runs there, without stopping it, when that turn has no more permission than the call; the turn stays whose it was.
-What a voice call writes is given to the receiver as the person's request in the words of the call's agent, because a call can only write in a turn the person started by speaking; any other session's message says that the person did not type it.
 Only a turn that a message of the person started may create a session, send a message or stop one.
 A session that ends its task leaves a notice in its creator's transcript and starts no turn there.
 

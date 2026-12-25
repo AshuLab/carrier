@@ -25,6 +25,8 @@ Its title names the agent, so the card has no account mark.
 ## Behaviour
 
 - It floats in the dock: it is never in the flow, so it moves neither the box nor a message in view.
+  The read-only notice on the iPhone is the exception: it takes the place of the box.
+- At an accessibility text size the way out goes under the words.
 - It comes and goes with what it says, so it has no ×.
 - The exception is what nothing else takes away: a failed dictation stays until another dictation starts, and a refused folder until a file is accepted or the host changes, so both have a ×.
 - While the list of `/` or `@` is open over the box, the list wins the place; with no dock, the notices of the box are not drawn until it closes.

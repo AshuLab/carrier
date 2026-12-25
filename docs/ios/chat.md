@@ -54,6 +54,7 @@ The box is [`PhoneMessageBox`](../components/phone-message-box.md), on [`compose
 Typing `/` or `@` opens [`SuggestionList`](../components/suggestion-list.md) over the box, in a session and in a new one.
 The field is one view in both layouts (a custom `Layout`), so the keyboard stays up when the box changes.
 The agent button shows only the provider's mark in a round button, and opens `AgentSheet` with `ConversationModel.agentTabs` and `agentChip` (`NewSessionChips.swift`); the choice applies to the next message.
+With no models to list the sheet draws a `medium` `EmptyStateView`: loading, session asleep, the host's refusal with Try again (a picked agent), or an agent that listed none.
 VoiceOver says the whole agent ("Agent: Claude, Opus 5.5, High").
 Send is grey when empty and blue with text; while a turn or agent work runs and nothing is written it is Stop, an outlined circle with a small square, and with text written it is the blue arrow again ([`SendButton`](../components/send-button.md)).
 The `+` (`MessageBox/AttachMenu.swift`, `AttachButton`) is a native `Menu`: Take photo (the system camera, left out where there is none, as in the Simulator), Photo library, Screenshots and Files.

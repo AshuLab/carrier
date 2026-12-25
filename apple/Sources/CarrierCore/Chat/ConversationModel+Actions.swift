@@ -123,16 +123,19 @@ extension ConversationModel {
         optionRefusal = nil
         pendingRefresh?.cancel()
         pendingRefresh = nil
+        pendingOfferRefusal = nil
+        pendingOfferLoading = pendingAgent != nil
         guard let target = pendingAgent else { return pendingOffer = [] }
         // what the app kept of the agent shows at once; the host is asked meanwhile, since the accounts may offer other models by now
         pendingOffer = offers.offer(target, host: key.host)?.options ?? []
         pendingRefresh = Task {
             do {
                 let fresh = try await offers.refresh(target, host: key.host, client: owner())
-                if pendingAgent == target { pendingOffer = fresh.options }
+                if pendingAgent == target { (pendingOffer, pendingOfferLoading) = (fresh.options, false) }
             } catch is CancellationError {
             } catch {
                 log("session \(sessionId): could not list what \(target) offers: \(Self.refusal(error).text)")
+                if pendingAgent == target { (pendingOfferRefusal, pendingOfferLoading) = (Self.refusal(error).text, false) }
             }
         }
     }

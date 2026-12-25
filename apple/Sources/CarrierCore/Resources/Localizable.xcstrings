@@ -6208,13 +6208,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider lists these once the session is awake. Send a message to wake it up."
+            "value": "Send a message to wake it up and see its models and options."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El proveedor los lista cuando la sesión esté despierta. Envía un mensaje para despertarla."
+            "value": "Envía un mensaje para despertarla y ver sus modelos y opciones."
+          }
+        }
+      }
+    },
+    "chatComposerAsleepTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session asleep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión dormida"
           }
         }
       }
@@ -6253,6 +6270,23 @@
         }
       }
     },
+    "chatComposerFailedTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load %1$@'s models"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron cargar los modelos de %1$@"
+          }
+        }
+      }
+    },
     "chatComposerHelp": {
       "extractionState": "manual",
       "localizations": {
@@ -6266,6 +6300,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proveedor, modelo, razonamiento y acceso"
+          }
+        }
+      }
+    },
+    "chatComposerLoadingTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading models"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando modelos"
           }
         }
       }
@@ -6300,6 +6351,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún modelo coincide"
+          }
+        }
+      }
+    },
+    "chatComposerNoModelsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No models to show yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay modelos"
           }
         }
       }
@@ -6361,13 +6429,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ lists these once it has taken over, with your message."
+            "value": "%1$@ listed none. Send your message and they show once it takes over."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ los lista cuando haya tomado el relevo, con tu mensaje."
+            "value": "%1$@ no listó ninguno. Envía tu mensaje y aparecerán cuando tome el relevo."
           }
         }
       }

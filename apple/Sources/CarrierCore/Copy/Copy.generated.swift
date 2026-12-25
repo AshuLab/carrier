@@ -4016,6 +4016,22 @@ public enum Copy {
         String(localized: "chatComposerReading", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatComposerNoModelsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerNoModelsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerAsleepTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerAsleepTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerLoadingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerFailedTitle(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerFailedTitle \(agent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatQueued", bundle: bundle ?? carrierResources, locale: locale)
     }

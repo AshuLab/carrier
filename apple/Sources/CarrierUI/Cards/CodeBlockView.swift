@@ -58,6 +58,8 @@ public struct CodeBlockView: View {
     var seeAll: (() -> Void)?
     /// What the code draws, or why it could not; nil for plain code.
     var diagram: Diagram?
+    /// Whether a diagram shows its code, for a caller that keeps it: the phone's feed drops its views as it scrolls. Nil keeps it here.
+    var keepsCode: Binding<Bool>?
 
     public init(
         name: String,
@@ -74,7 +76,8 @@ public struct CodeBlockView: View {
         more: Int = 0,
         copyAll: (() -> String)? = nil,
         seeAll: (() -> Void)? = nil,
-        diagram: Diagram? = nil
+        diagram: Diagram? = nil,
+        keepsCode: Binding<Bool>? = nil
     ) {
         self.name = name
         self.file = file
@@ -91,19 +94,21 @@ public struct CodeBlockView: View {
         self.copyAll = copyAll
         self.seeAll = seeAll
         self.diagram = diagram
+        self.keepsCode = keepsCode
     }
 
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
     @State private var expanded = false
-    @State private var showsCode = false
+    @State private var ownShowsCode = false
     @State private var width: CGFloat = 0
 
     /// A taller drawing shrinks to this; the large view is where it is read.
-    private static let drawingHeight: CGFloat = 360
+    public static let drawingHeight: CGFloat = 360
     /// The air over the first line and under the last one, plain code and diff alike.
     private static let codePadding: CGFloat = Tokens.Space.s14
 
+    private var showsCode: Binding<Bool> { keepsCode ?? $ownShowsCode }
     /// Long lines wrap or scroll sideways as the monospace settings say.
     private var wrapped: Bool { monospace.wrapLongLines }
     private var lines: [String] { code.components(separatedBy: "\n") }
@@ -117,7 +122,7 @@ public struct CodeBlockView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             header
-            if case let .image(image, expand) = diagram, showsCode == false {
+            if case let .image(image, expand) = diagram, showsCode.wrappedValue == false {
                 picture(image, expand: expand)
             } else {
                 // a horizontal scroll offers its content no width to wrap at, so a block that wraps has none: the text takes the width of the card
@@ -147,15 +152,28 @@ public struct CodeBlockView: View {
             }
             Spacer(minLength: 0)
             if case let .image(_, expand) = diagram {
-                SegmentedChoice(options: [(false, Copy.pieceDrawingShow(), nil), (true, Copy.pieceDrawingCode(), nil)], selection: $showsCode, fills: true)
+                #if os(iOS) // iOS only: a finger needs 44 pt, and the choice takes the drag that scrolls the feed
+                fingerButton(showsCode.wrappedValue ? .eye : .code, name: showsCode.wrappedValue ? Copy.pieceDrawingShow() : Copy.pieceDrawingCode()) { showsCode.wrappedValue.toggle() }
+                fingerButton(.arrowsMaximize, name: Copy.pieceDrawingExpand(), action: expand)
+                #else
+                SegmentedChoice(options: [(false, Copy.pieceDrawingShow(), nil), (true, Copy.pieceDrawingCode(), nil)], selection: showsCode, fills: true)
                     .fixedSize()
                 IconButton(icon: .arrowsMaximize, name: Copy.pieceDrawingExpand(), action: expand)
+                #endif
             }
             CodeCopyButton(text: { copyAll?() ?? copyText }, visible: hovering)
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
         .background(Color.primary.opacity(0.045))
     }
+
+    #if os(iOS)
+    private func fingerButton(_ icon: AppIcon, name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Glyph(icon, size: 14).frame(width: 44, height: 44).contentShape(Rectangle()) }
+            .buttonStyle(.carrier(.bare))
+            .accessibilityLabel(name)
+    }
+    #endif
 
     /// The drawing at its own size, or smaller to fit; a click shows it large.
     private func picture(_ image: PlatformImage, expand: @escaping () -> Void) -> some View {
@@ -319,40 +337,6 @@ public struct CodeBlockView: View {
             out.append(piece)
         }
         return out
-    }
-}
-
-extension CodeBlockView.Role {
-    public init(_ kind: CodeTokenKind) {
-        switch kind {
-        case .plain: self = .plain
-        case .prompt: self = .prompt
-        case .keyword: self = .keyword
-        case .string: self = .string
-        case .number: self = .number
-        case .comment: self = .comment
-        case .function: self = .function
-        case .type: self = .type
-        }
-    }
-
-    /// Its colour wherever code is drawn; nil for the text's own.
-    var color: Color? { CodeColors.color(self) }
-}
-
-/// The colours of the pieces of code: a palette for each look, readable on the block's tint.
-private enum CodeColors {
-    static func color(_ role: CodeBlockView.Role) -> Color? {
-        switch role {
-        case .plain: nil
-        case .prompt: .secondary.opacity(0.7)
-        case .keyword: Color(Tokens.Syntax.keyword)
-        case .string: Color(Tokens.Syntax.string)
-        case .number: Color(Tokens.Syntax.number)
-        case .comment: Color(Tokens.Syntax.comment)
-        case .function: Color(Tokens.Syntax.function)
-        case .type: Color(Tokens.Syntax.type)
-        }
     }
 }
 

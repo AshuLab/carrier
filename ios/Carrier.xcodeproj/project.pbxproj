@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* CarrierUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000007 /* CarrierUI */; };
 		A10000000000000000000002 /* CarrierCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000008 /* CarrierCore */; };
+		A1000000000000000000002B /* MermaidRender in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000002C /* MermaidRender */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,6 +39,7 @@
 			files = (
 				A10000000000000000000001 /* CarrierUI in Frameworks */,
 				A10000000000000000000002 /* CarrierCore in Frameworks */,
+				A1000000000000000000002B /* MermaidRender in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -91,6 +93,7 @@
 			packageProductDependencies = (
 				A10000000000000000000007 /* CarrierUI */,
 				A10000000000000000000008 /* CarrierCore */,
+				A1000000000000000000002C /* MermaidRender */,
 			);
 			productName = Carrier;
 			productReference = A10000000000000000000003 /* Carrier.app */;
@@ -149,6 +152,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A10000000000000000000006 /* XCLocalSwiftPackageReference "../apple" */,
+				A1000000000000000000002D /* XCRemoteSwiftPackageReference "MermaidKit" */,
 			);
 			productRefGroup = A1000000000000000000000B /* Products */;
 			projectDirPath = "";
@@ -348,6 +352,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A1000000000000000000002D /* XCRemoteSwiftPackageReference "MermaidKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/2389-research/MermaidKit";
+			requirement = {
+				kind = exactVersion;
+				version = 2.12.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A10000000000000000000007 /* CarrierUI */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -358,6 +373,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000006 /* XCLocalSwiftPackageReference "../apple" */;
 			productName = CarrierCore;
+		};
+		A1000000000000000000002C /* MermaidRender */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000002D /* XCRemoteSwiftPackageReference "MermaidKit" */;
+			productName = MermaidRender;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

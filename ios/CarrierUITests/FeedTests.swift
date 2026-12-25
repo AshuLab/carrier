@@ -409,4 +409,47 @@ import XCTest
         tapNearItsBottomEdge(go)
         XCTAssertTrue(message("Done. This is the answer of the fixture.").waitForExistence(timeout: 15), "the turn went on")
     }
+
+    /// A diagram is drawn, shows its code and comes back, and opens over the whole screen, where a pinch zooms it; one that cannot be drawn is its code.
+    func testADiagramIsDrawnAndOpensLarge() {
+        open("Diagrams", ["--fixture-feed-up", "900"])
+        let code = app.buttons["Code"].firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 10), "the diagram is drawn")
+        XCTAssertTrue(app.staticTexts["Couldn't draw it"].exists, "the one that is no diagram says so")
+        XCTAssertGreaterThanOrEqual(code.frame.height, 44)
+        code.tap()
+        let drawing = app.buttons["Diagram"].firstMatch
+        XCTAssertTrue(drawing.waitForExistence(timeout: 5), "the code shows")
+        drawing.tap()
+        app.buttons["Expand the diagram"].firstMatch.tap()
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "it opens large")
+        keep("large")
+        app.windows.firstMatch.pinch(withScale: 3, velocity: 2)
+        keep("zoomed")
+        close.tap()
+        XCTAssertTrue(code.waitForExistence(timeout: 5), "the chat is back")
+    }
+
+    /// The cells are reused: a diagram left on its code is still on it after the row went off the screen and came back.
+    func testADiagramKeepsItsCodeAfterItsRowWentAway() {
+        open("Long conversation")
+        let code = app.buttons["Code"].firstMatch
+        scrollUp(until: code, swipes: 25)
+        XCTAssertTrue(code.isHittable, "a diagram is on screen")
+        code.tap()
+        let drawing = app.buttons["Diagram"].firstMatch
+        XCTAssertTrue(drawing.waitForExistence(timeout: 5), "it shows its code")
+        for _ in 0..<5 { feed.swipeUp() }
+        XCTAssertFalse(drawing.exists, "the row went away")
+        scrollUp(until: drawing, swipes: 12)
+        XCTAssertTrue(drawing.exists, "it is still on its code")
+    }
+
+    private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }

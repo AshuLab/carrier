@@ -1,0 +1,15 @@
+{
+  "originHash" : "ea5c5b8a469d0146db70ee8f2b0ceb81b538ddd4bd28b3918a3e8088658ac84c",
+  "pins" : [
+    {
+      "identity" : "mermaidkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/2389-research/MermaidKit",
+      "state" : {
+        "revision" : "84c302bc93ff61e16ee903ffadfc6a9b9ceee415",
+        "version" : "2.12.1"
+      }
+    }
+  ],
+  "version" : 3
+}

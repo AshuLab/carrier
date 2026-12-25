@@ -21,5 +21,6 @@ extension View {
             .environment(\.openBackground, { path.wrappedValue.append($0) })
             .environment(\.openSubagent, { path.wrappedValue.append($0) })
             .environment(\.popScreens, { path.wrappedValue.removeLast(min($0, path.wrappedValue.count)) })
+            .modifier(DrawsDiagrams())
     }
 }

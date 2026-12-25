@@ -35,12 +35,16 @@ public struct SelectMenu: View {
             Text(items[index])
         }
     }
-    private var choices: some View {
-        ForEach(items.indices, id: \.self) { index in
-            if groups.contains(index) { Divider() }
-            item(index).tag(index)
+    /// Groups are sections and not a `Divider` before an item: the face would draw the line in place of that item's words when it is the chosen one.
+    @ViewBuilder private var choices: some View {
+        if groups.isEmpty { rows(items.indices) } else {
+            let starts = groups.union([0]).filter(items.indices.contains).sorted()
+            ForEach(starts.indices, id: \.self) { group in
+                Section { rows(starts[group]..<(group + 1 < starts.count ? starts[group + 1] : items.count)) }
+            }
         }
     }
+    private func rows(_ range: Range<Int>) -> some View { ForEach(range, id: \.self) { item($0).tag($0) } }
     @Environment(\.settingsForm) private var form
 
     public var body: some View {

@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- On the iPhone, the read-only notice of a provider run and of a subagent is one row, as on the Mac, instead of a tall card.
 - The label that queues an epic is `solve:ready` instead of `solve:epic:ready`, as Solve 0.35.0 writes it.
   Update Solve to 0.35.0 together with this version, run its setup again in each repo, and put `solve:ready` on the open issues that have the old label: they are not queued otherwise.
 - On the iPhone, the agent sheet with no models to list now says why with an icon and a title: still loading, session asleep, or the host could not list them, with Try again.

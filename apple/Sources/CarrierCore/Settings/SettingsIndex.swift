@@ -208,6 +208,10 @@ struct IndexBuilder {
                 + screen(.statistics, "this-week", "dictationGroupWeek", [("this-week", "dictationGroupWeek", "settingsIndexDictationThisWeekDetail")])
                 + screen(.statistics, "records", "dictationGroupRecords", [("records", "dictationGroupRecords", "settingsIndexDictationRecordsDetail")])
                 + screen(.statistics, "statistics-settings", "dictationGroupStatsSettings", [("typing-speed", "dictationTypingSpeed", "settingsIndexDictationTypingSpeedDetail"), ("reset-statistics", "dictationResetStats", "settingsIndexDictationResetStatisticsDetail")])
+        case .audio:
+            return page(.audio, "audio-devices", "audioGroupDevices", [
+                ("audio-shared", "audioShared", "audioSharedDetail"), ("audio-input", "dictationItemMicrophone", "audioInputDetail"), ("audio-output", "audioOutput", "audioOutputDetail"),
+            ])
         case .calls:
             return page(.calls, "brain", "callsGroupBrain", [("provider", "callsProvider", "callsProviderDetail"), ("model", "callsModel", "callsModelDetail"), ("language", "callsLanguage", "callsLanguageDetail")])
                 + page(.calls, "voice-model", "callsVoiceModel", [("voice-model", "callsVoiceModel", "settingsIndexCallsVoiceModelDetail")])

@@ -4,6 +4,7 @@ import SwiftUI
 
 /// The Calls page: who answers a call, and the language and the voice it is held in. The sidebar only starts and ends it.
 struct CallsTabView: View {
+    var go: (SettingsPlace) -> Void = { _ in }
     private let call = CallController.shared
     private let catalog = ReferenceCatalog.of(HostConnections.shared.thisMac.id)
     @AppStorage(Preference.callProvider) private var provider
@@ -40,6 +41,7 @@ struct CallsTabView: View {
             }
             CallVoiceModelGroup(language: call.language)
             CallVoicesGroup(language: call.language)
+            SettingsGroup(title: "") { NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), first: true, action: { go(SettingsPlace(.audio)) }) { EmptyView() } }
             SettingsGroup(id: "call-shortcuts", title: Copy.callsGroupShortcuts(), footer: Copy.callsShortcutsFooter()) {
                 ShortcutRecorderRow(
                     id: "shortcut-call", shortcutText: callKeys, title: Copy.callsCall(), detail: Copy.callsShortcutCallDetail(), name: Copy.callsShortcutName(action: Copy.callsCall()), emptyText: Copy.awakeShortcutNone(),

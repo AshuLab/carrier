@@ -3,9 +3,9 @@ import Testing
 @testable import CarrierCore
 
 @Test func onlyADevelopmentBuildFindsTheCallsPage() {
-    #expect(SettingsPage.listed(devBuild: false) == SettingsPage.allCases.filter { $0 != .calls } && SettingsPage.listed(devBuild: true) == SettingsPage.allCases)
+    #expect(SettingsPage.listed(devBuild: false) == SettingsPage.allCases.filter { [.calls, .audio].contains($0) == false } && SettingsPage.listed(devBuild: true) == SettingsPage.allCases)
     // the tests run as a release does
-    #expect(settingsIndex.contains { $0.page == .calls } == false)
+    #expect(settingsIndex.contains { $0.page == .calls || $0.page == .audio } == false)
 }
 
 @Test func theWorkAndFleetGroupsHoldWhatTheServerOfThisMacConfigures() {
@@ -30,11 +30,11 @@ import Testing
     #expect(SettingsPage.Group.allCases.drop { $0.isServerSide }.allSatisfy { $0.isServerSide == false })
     let serverSide = SettingsPage.allCases.filter { $0.group.isServerSide }
     #expect(serverSide == [.server, .servers, .providers, .sessions, .projects, .watching, .roles, .identities, .behavior])
-    #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
+    #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
 }
 
 @Test func thePagesOfSettingsThatAreSettingsFormsAreTheOnesMadeOfSimpleRows() {
-    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .general, .appearance, .notifications, .keybindings, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
+    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
 }
 
 @Test func theLastSettingsPageIsSavedByItsIdentifierAndAnEarlierBuildsTitleStillOpensIt() {

@@ -30,6 +30,11 @@ private let folder = ProcessInfo.processInfo.environment["CARRIER_IT_CALL"]
     .padding(16).frame(width: 376).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme)
     try draw(view, "card", scheme)
     try draw(CallsTabView().frame(width: 640, height: 980).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme), "settings", scheme)
+    try draw(AudioTabView().frame(width: 640, height: 420).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme), "audio", scheme)
+    UserDefaults.standard.set(false, forKey: Preference.audioShared.name)
+    UserDefaults.standard.set("gone\nAirPods Pro", forKey: Preference.audioCallInput.name)
+    defer { for key in [Preference.audioShared.name, Preference.audioCallInput.name] { UserDefaults.standard.removeObject(forKey: key) } }
+    try draw(AudioTabView().frame(width: 640, height: 560).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme), "audio-apart", scheme)
 }
 
 @MainActor private func draw(_ view: some View, _ name: String, _ scheme: ColorScheme) throws {

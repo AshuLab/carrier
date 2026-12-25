@@ -162,6 +162,13 @@ public enum Preference {
     public static let dictationSoundVolume = PreferenceKey<Int>("dictation.sound.volume", default: 60)
     public static let dictationAccessibilityExplained = PreferenceKey<Bool>("dictation.accessibilityExplained", default: false)
     public static let keybindings = PreferenceKey<[String: String]>("keybindings", default: [:])
+    public static let audioShared = PreferenceKey<Bool>("audio.shared", default: true)
+    public static let audioInput = PreferenceKey<String>("audio.input", default: "")
+    public static let audioOutput = PreferenceKey<String>("audio.output", default: "")
+    public static let audioDictationInput = OptionalPreferenceKey<String>("audio.dictation.input")
+    public static let audioDictationOutput = OptionalPreferenceKey<String>("audio.dictation.output")
+    public static let audioCallInput = OptionalPreferenceKey<String>("audio.call.input")
+    public static let audioCallOutput = OptionalPreferenceKey<String>("audio.call.output")
     public static let callProvider = PreferenceKey<String>("call.provider", default: "")
     public static let callModel = PreferenceKey<String>("call.model", default: "")
     public static let callLanguage = PreferenceKey<String>("call.language", default: "")
@@ -449,6 +456,9 @@ public enum Preference {
         "dictation.sound.end": "Pop",
         "dictation.sound.volume": 60,
         "dictation.accessibilityExplained": false,
+        "audio.shared": true,
+        "audio.input": "",
+        "audio.output": "",
         "call.provider": "",
         "call.model": "",
         "call.language": "",
@@ -609,6 +619,7 @@ public enum Preference {
         .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
         .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyChatFailed.name, notifyTerminal.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
         .keybindings: [keybindings.name],
+        .audio: [audioShared.name, audioInput.name, audioOutput.name, audioDictationInput.name, audioDictationOutput.name, audioCallInput.name, audioCallOutput.name],
         .dictation: [dictationEnabled.name, dictationCleanupEnabled.name, dictationCleanupServer.name, dictationCleanupModel.name, dictationCleanupPrompt.name, dictationModel.name, dictationLanguage.name, dictationModelKeepReady.name, dictationModelReleaseAfter.name, dictationGlobal.name, dictationHistoryKeepText.name, dictationHistoryKeepAudio.name, dictationHistoryDeleteAudioAfter.name, dictationStatisticsWpm.name, dictationShortcut.name, dictationActivation.name, dictationWidgetStyle.name, dictationWidgetPosition.name, dictationWidgetTheme.name, dictationWidgetPreview.name, dictationWidgetSpot.name, dictationSoundStartOn.name, dictationSoundStart.name, dictationSoundEndOn.name, dictationSoundEnd.name, dictationSoundVolume.name],
         .calls: [callProvider.name, callModel.name, callLanguage.name, callVoiceModel.name, callVoice.name, callShortcutCall.name, callShortcutMute.name, callShortcutHangUp.name],
         .keepAwake: [awakeScreen.name, awakeMinutes.name, awakeAgents.name, awakeGrace.name, awakeBattery.name, awakeNotify.name, awakeShortcut.name],

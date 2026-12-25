@@ -78,6 +78,10 @@ import Observation
         work?.cancel()
         half?.wait.cancel()
         (half, held, sounding) = (nil, nil, [])
+        if active {
+            CallAudio.tellHeadphones(muted: false)
+            CallAudio.onHeadphonesMute(nil)
+        }
         audio?.stop()
         (work, audio, active, muted, queue, news, told) = (nil, nil, false, false, [], [], 0)
         (listener, voice) = (nil, nil)
@@ -89,7 +93,13 @@ import Observation
     }
 
     func toggleMute() {
-        muted.toggle()
+        mute(muted == false)
+        CallAudio.tellHeadphones(muted: muted)
+    }
+
+    private func mute(_ on: Bool) {
+        guard active, on != muted else { return }
+        muted = on
         hearing = false
         resume()
         Task { await listener?.reset() }
@@ -113,6 +123,7 @@ import Observation
             // held before it starts: hanging up meanwhile stops it as soon as it has
             self.audio = audio
             let heard = try await audio.start()
+            CallAudio.onHeadphonesMute { [weak self] on in Task { @MainActor in self?.mute(on) } }
             try await models.value
             try Task.checkCancellation()
             show(.calling)

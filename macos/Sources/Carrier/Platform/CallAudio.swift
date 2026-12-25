@@ -18,7 +18,11 @@ final class CallAudio: @unchecked Sendable {
     private var saidBands = VoiceBands(sampleRate: voiceRate)
     private var tracks = (heard: VoiceTrack(), said: VoiceTrack())
     private(set) var continuation: AsyncStream<[Float]>.Continuation?
-    private var deviceWatch: NSObjectProtocol?
+    private var watches: [NSObjectProtocol] = []
+    private var converter: CaptureConverter?
+    /// The microphone and the speaker in use, touched on `setup` only.
+    private var route: [UInt32] = []
+    private var closed = false
 
     /// Whether what the microphone hears is given to the call. It is drawn all the same, so the person sees that they are heard while the call is not answered yet.
     var gives: Bool { get { lock.withLock { giving } } set { lock.withLock { giving = newValue } } }
@@ -40,7 +44,7 @@ final class CallAudio: @unchecked Sendable {
     /// Turning the microphone on with voice processing takes the system up to two seconds, and off a quarter of one: here, one after the other, so the app goes on drawing.
     private static let setup = DispatchQueue(label: "carrier.call.audio", qos: .userInitiated)
 
-    /// What the microphone hears, mono at 16 kHz, until `stop` or until the system changes the audio device.
+    /// What the microphone hears, mono at 16 kHz, until `stop`. It goes on when the device changes, and ends if none can be opened.
     func start() async throws -> AsyncStream<[Float]> {
         try await withCheckedThrowingContinuation { done in Self.setup.async { done.resume(with: Result { try self.open() }) } }
     }
@@ -51,12 +55,40 @@ final class CallAudio: @unchecked Sendable {
         input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: voiceFormat)
-        // voice processing refuses to start when the microphone and the speaker run at different rates (a 16 kHz webcam, 48 kHz speakers) unless both sides are asked for the same one
-        let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
-        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: format)
+        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: Self.engineFormat)
         let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Self.heardRate, channels: 1, interleaved: false)!
-        guard input.outputFormat(forBus: 0).channelCount > 0, let converter = CaptureConverter(from: format.sampleRate, to: target) else { throw DictationFailure(.noAudioInput) }
+        converter = CaptureConverter(from: Self.engineFormat.sampleRate, to: target)
         let (stream, continuation) = AsyncStream<[Float]>.makeStream()
+        self.continuation = continuation
+        do { try connect() } catch {
+            continuation.finish()
+            throw (error as? DictationFailure) ?? DictationFailure(.microphoneCouldNotStart(error.localizedDescription))
+        }
+        AudioHardware.watch()
+        // the engine stops by itself when its device goes; the others tell of a better one, and of what the person picks meanwhile
+        watches = [(Notification.Name.AVAudioEngineConfigurationChange, engine as Any?), (AudioHardware.changed, nil), (UserDefaults.didChangeNotification, nil)].map { name, object in
+            NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] _ in Self.setup.async { self?.follow() } }
+        }
+        return stream
+    }
+
+    /// Voice processing refuses to start when the microphone and the speaker run at different rates (a 16 kHz webcam, 48 kHz speakers) unless both sides are asked for the same one.
+    private static let engineFormat = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+
+    private static func wantedRoute() -> [UInt32] {
+        let (devices, preferences) = (AudioHardware.read(), AppPreferences())
+        return [AudioSide.input, .output].map { (devices.picked($0, preferences.audioChoice($0, for: .call)) ?? devices.system($0))?.id ?? 0 }
+    }
+
+    /// Opens the engine on the devices of now.
+    private func connect() throws {
+        let wanted = Self.wantedRoute()
+        guard wanted.contains(0) == false, let converter, let continuation else { throw DictationFailure(.noAudioInput) }
+        let input = engine.inputNode
+        try AudioHardware.use(wanted[0], on: input.audioUnit, element: 1)
+        try AudioHardware.use(wanted[1], on: engine.outputNode.audioUnit)
+        let format = Self.engineFormat
+        input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
             guard let channel = buffer.floatChannelData?[0] else { return }
             let heard = CarrierCore.AudioBuffer(samples: Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength))), sampleRate: format.sampleRate)
@@ -66,18 +98,36 @@ final class CallAudio: @unchecked Sendable {
             continuation.yield(Array(UnsafeBufferPointer(start: samples, count: Int(converted.frameLength))))
         }
         engine.prepare()
-        do { try engine.start() } catch {
-            input.removeTap(onBus: 0)
-            continuation.finish()
-            throw DictationFailure(.microphoneCouldNotStart(error.localizedDescription))
-        }
+        try engine.start()
         player.play()
-        self.continuation = continuation
-        deviceWatch = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            // shortcut: a changed device ends the call; restart the engine on the new one if this leaves the prototype
-            if self?.engine.isRunning == false { self?.continuation?.finish() }
+        route = wanted
+    }
+
+    /// Goes on with the call on another device, with a second of silence. What was being said is cut there.
+    private func follow(tries: Int = 6) {
+        guard closed == false, engine.isRunning == false || Self.wantedRoute() != route else { return }
+        lock.withLock {
+            ends = .distantPast
+            tracks.said.clear()
         }
-        return stream
+        player.stop()
+        engine.stop()
+        do { try connect() } catch {
+            // one that has just gone or come takes the system a moment
+            guard tries > 1 else { continuation?.finish(); return }
+            Self.setup.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.follow(tries: tries - 1) }
+        }
+    }
+
+    /// Tells when the headphones' own gesture (some AirPods and Beats) mutes the microphone or turns it on; nil stops it. macOS gives it to one per app.
+    static func onHeadphonesMute(_ changed: (@Sendable (Bool) -> Void)?) {
+        do {
+            try AVAudioApplication.shared.setInputMuteStateChangeHandler(changed.map { changed in { @Sendable muted in changed(muted); return true } })
+        } catch { callLog("the headphones' mute is not followed: \(error)") }
+    }
+    /// Keeps the headphones in step with the call's own mute.
+    static func tellHeadphones(muted: Bool) {
+        do { try AVAudioApplication.shared.setInputMuted(muted) } catch { callLog("the headphones were not told of the mute: \(error)") }
     }
 
     /// Only the speaker, for the samples of the Calls page: the microphone stays off.
@@ -86,6 +136,7 @@ final class CallAudio: @unchecked Sendable {
     }
 
     private func openSpeaker() throws {
+        if let picked = AudioHardware.picked(.output, for: .call) { try AudioHardware.use(picked.id, on: engine.outputNode.audioUnit) }
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: voiceFormat)
         try engine.start()
@@ -125,7 +176,8 @@ final class CallAudio: @unchecked Sendable {
     func stop() { Self.setup.async { self.close() } }
 
     private func close() {
-        if let deviceWatch { NotificationCenter.default.removeObserver(deviceWatch) }
+        closed = true
+        watches.forEach(NotificationCenter.default.removeObserver)
         // naming the input of an engine that only plays would open the microphone
         if continuation != nil { engine.inputNode.removeTap(onBus: 0) }
         player.stop()

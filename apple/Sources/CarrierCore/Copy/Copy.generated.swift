@@ -1154,6 +1154,74 @@ public enum Copy {
         String(localized: "callsSayAllowMe", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func audioGroupDevices(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioGroupDevices", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioShared(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioShared", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioSharedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioSharedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioInputDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioInputDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioOutputDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioOutputDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioOutputDictationDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioOutputDictationDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioOutputCallsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioOutputCallsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioAutomatic(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioAutomatic \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioMissing(name: String, used: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioMissing \(name) \(used)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioMissingAll(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioMissingAll \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioTest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioTest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioTestStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioTestStop", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioTestDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioTestDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioTestBusy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioTestBusy", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioPlay(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioPlay", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func audioFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "audioFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func callsGroupBrain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsGroupBrain", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14994,6 +15062,14 @@ public enum Copy {
 
     public static func settingsPageKeepAwakeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsPageKeepAwakeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsPageAudio(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsPageAudio", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsPageAudioDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsPageAudioDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsPageCalls(bundle: Bundle? = nil, locale: Locale = .current) -> String {

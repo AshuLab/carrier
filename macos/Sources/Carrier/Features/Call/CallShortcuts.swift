@@ -53,6 +53,6 @@ import CarrierCore
         case .call, .hangUp: call.toggle()
         case .mute: call.toggleMute()
         }
-        DictationSoundPlayer.play(SoundToPlay(name: action == .hangUp || call.muted ? "Pop" : "Tink", volume: 0.5))
+        DictationSoundPlayer.play(SoundToPlay(name: action == .hangUp || call.muted ? "Pop" : "Tink", volume: 0.5), for: .call)
     }
 }

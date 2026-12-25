@@ -6,7 +6,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     case server, servers
     case providers, sessions, projects
     case watching, roles, identities, behavior
-    case general, appearance, notifications, keybindings, dictation, calls, keepAwake = "keep-awake"
+    case general, appearance, notifications, keybindings, audio, dictation, calls, keepAwake = "keep-awake"
     case chat, sidebar, terminal
     case permissions, about
 
@@ -26,6 +26,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .notifications: Copy.settingsPageNotifications(bundle: bundle, locale: locale)
         case .keybindings: Copy.settingsPageKeybindings(bundle: bundle, locale: locale)
         case .dictation: Copy.settingsPageDictation(bundle: bundle, locale: locale)
+        case .audio: Copy.settingsPageAudio(bundle: bundle, locale: locale)
         case .calls: Copy.settingsPageCalls(bundle: bundle, locale: locale)
         case .keepAwake: Copy.settingsPageKeepAwake(bundle: bundle, locale: locale)
         case .chat: Copy.settingsPageChat(bundle: bundle, locale: locale)
@@ -74,7 +75,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .servers: .hosts
         case .providers, .sessions, .projects: .work
         case .watching, .roles, .identities, .behavior: .fleet
-        case .general, .appearance, .notifications, .keybindings, .dictation, .calls, .keepAwake: .app
+        case .general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake: .app
         case .chat, .sidebar, .terminal: .workspace
         case .permissions, .about: .system
         }
@@ -84,7 +85,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     /// would not hold.
     public var usesForm: Bool {
         switch self {
-        case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .general, .appearance, .notifications, .keybindings, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
+        case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
         case .projects: false
         }
     }
@@ -101,6 +102,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .chat: .messages
         case .dictation: .microphone
         case .keybindings: .keyboard
+        case .audio: .waveform
         case .calls: .call
         case .keepAwake: .cup
         case .about: .info
@@ -126,6 +128,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .notifications: Copy.settingsPageNotificationsDetail(bundle: bundle, locale: locale)
         case .keybindings: Copy.settingsPageKeybindingsDetail(bundle: bundle, locale: locale)
         case .dictation: Copy.settingsPageDictationDetail(bundle: bundle, locale: locale)
+        case .audio: Copy.settingsPageAudioDetail(bundle: bundle, locale: locale)
         case .calls: Copy.settingsPageCallsDetail(bundle: bundle, locale: locale)
         case .keepAwake: Copy.settingsPageKeepAwakeDetail(bundle: bundle, locale: locale)
         case .chat: Copy.settingsPageChatDetail(bundle: bundle, locale: locale)
@@ -143,8 +146,8 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         }
     }
 
-    /// The pages a person can find, in the sidebar, the search and the palette. shortcut: Calls is a prototype and only the development build lists it; take the filter out when it ships.
+    /// The pages a person can find, in the sidebar, the search and the palette. shortcut: Calls is a prototype and only the development build lists it, with Audio, which it shares with Dictation; take the filter out when it ships.
     public static let listed = listed(devBuild: isDevBuild)
-    static func listed(devBuild: Bool) -> [SettingsPage] { allCases.filter { $0 != .calls || devBuild } }
+    static func listed(devBuild: Bool) -> [SettingsPage] { allCases.filter { [.calls, .audio].contains($0) == false || devBuild } }
     public static func pages(in group: Group) -> [SettingsPage] { listed.filter { $0.group == group } }
 }

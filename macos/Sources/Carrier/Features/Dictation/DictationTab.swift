@@ -67,6 +67,7 @@ struct DictationTabView: View {
         }
         SettingsGroup(id: "set-up", title: Copy.dictationGroupSetUp()) {
             ForEach([DictationScreen.recognition, .global, .cleanup, .sounds], id: \.self) { opens($0) }
+            if SettingsPage.listed.contains(.audio) { NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), action: { go(SettingsPlace(.audio)) }) { EmptyView() } }
         }
         SettingsGroup(id: "your-dictations", title: Copy.dictationGroupYours()) {
             opens(.history)

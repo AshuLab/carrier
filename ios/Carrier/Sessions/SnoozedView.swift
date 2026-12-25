@@ -37,11 +37,11 @@ struct SnoozedView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                                .openRow(openKey == row.key)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button { list.snooze(row.key, until: nil) } label: { Label(Copy.sessionUnsnooze(), systemImage: "bell") }.tint(.purple)
-                                }
-                                .contextMenu { SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row } }
+                            .openRow(openKey == row.key)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button { list.snooze(row.key, until: nil) } label: { Label(Copy.sessionUnsnooze(), systemImage: "bell") }.tint(.purple)
+                            }
+                            .contextMenu { SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row } }
                         }
                     } header: {
                         Text(group.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)

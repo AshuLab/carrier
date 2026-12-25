@@ -20,7 +20,9 @@ struct RootShell: View {
     @State private var sidebarCovers = false
     /// The session shown last beside the sidebar: it stays marked while a page of it covers its chat.
     @State private var shown: SessionKey?
-    @State private var conversations = OpenConversations()
+    /// The new session shown last beside the sidebar.
+    @State private var shownDraft: NewChatRoute?
+    @State private var conversations = ChatHandover()
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
     @State private var addingServer = false
@@ -70,14 +72,18 @@ struct RootShell: View {
     private var wide: Bool { width == .regular && height == .regular }
     private var openKey: SessionKey? { list.viewing ?? (tab == .sessions && sessionsPath.isEmpty == false ? shown : nil) }
 
+    private var openDraft: NewChat? { sessionsPath.isEmpty ? nil : shownDraft?.place.chat }
+    /// The sessions that wait for the person besides the one open, for a chat with the sidebar out of sight.
+    private var waitingBeside: Int { max(0, list.waiting - (openKey.flatMap { list.row(for: $0) }?.status == .needsYou ? 1 : 0)) }
+
     var body: some View {
         Group {
             if wide { split } else { tabs }
         }
         .environment(\.wideLayout, wide)
-        .environment(\.openConversations, conversations)
+        .environment(\.chatHandover, conversations)
         .onChange(of: list.viewing) { if let now = list.viewing { shown = now } }
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
+        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }))
         .sheet(item: $picking) { picking in
             NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
         }
@@ -94,7 +100,7 @@ struct RootShell: View {
     /// A wide screen (iPad, an open iPhone Duo): the sessions stay at the left, as the Mac's sidebar, and the rest opens beside them. The tab and the stacks are the narrow screen's own, so folding the phone or narrowing the window keeps the place.
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SessionsScreen(servers: servers, list: list, path: $sidebarPath, openKey: openKey, openBeside: { show($0) })
+            SessionsScreen(servers: servers, list: list, path: $sidebarPath, openKey: openKey, openDraft: openDraft, openBeside: { show($0) })
                 .safeAreaBar(edge: .bottom, spacing: 0) {
                     SidebarFoot(tab: $tab, serverProblem: serverProblem, icon: icon, actionIcon: actionIcon(adding: tab == .servers), act: act)
                 }
@@ -118,6 +124,7 @@ struct RootShell: View {
             .environment(\.sidebarSaysNotices, sidebarCovers == false && columns != .detailOnly)
         }
         .navigationSplitViewStyle(.balanced)
+        .environment(\.waitingBeside, sidebarCovers || columns == .detailOnly ? WaitingBeside(count: waitingBeside) { columns = .all } : nil)
         .onGeometryChange(for: Bool.self) { $0.size.width < 750 } action: { covers in
             sidebarCovers = covers
             // with nothing open the list is what the person came for
@@ -131,6 +138,7 @@ struct RootShell: View {
         still {
             tab = .sessions
             shown = nil
+            shownDraft = route as? NewChatRoute
             sessionsPath = NavigationPath([route])
         }
         if sidebarCovers { columns = .detailOnly }
@@ -156,6 +164,21 @@ struct RootShell: View {
 
     private func newSession(only: String?, opening: PickerRoute.Start? = nil) {
         picking = Picking(picker: NewSessionPicker(connections: servers.connections, only: only, sharing: picker), opening: opening)
+    }
+
+    private func startSession(_ start: NewChatStart) {
+        if wide, case .draft(let row) = start, openDraft?.holds(row) == true {
+            tab = .sessions
+            if sidebarCovers { columns = .detailOnly }
+        } else {
+            push(NewChatRoute(chat: newChat(start)))
+        }
+    }
+
+    private func forgetDraft(_ row: NewSessionDraftRow) {
+        let open = openDraft?.holds(row) == true
+        picker.forget(row, open: openDraft)
+        if open { still { sessionsPath = NavigationPath() } }
     }
 
     private func newChat(_ start: NewChatStart) -> NewChat {

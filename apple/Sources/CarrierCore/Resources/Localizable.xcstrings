@@ -49225,7 +49225,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing answered at that address. Check that Tailscale is on in this device and that the host is running, then try again."
+            "value": "Nothing answered at that address. Check that Tailscale is running on this device and that the host is running, then try again."
           }
         },
         "es": {
@@ -49259,7 +49259,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is Tailscale on? Check that it is turned on in this device and that the hosts are running."
+            "value": "Is Tailscale on? Check that it is running on this device, and that the hosts are running."
           }
         },
         "es": {
@@ -52063,6 +52063,67 @@
           "stringUnit": {
             "state": "translated",
             "value": "Es más antiguo de lo que esta app puede usar. Actualiza Carrier en el servidor y añádelo de nuevo."
+          }
+        }
+      }
+    },
+    "phoneWaitingBeside %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other session needs you"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other sessions need you"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Otra sesión te necesita"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Otras %arg sesiones te necesitan"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

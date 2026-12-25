@@ -64,7 +64,7 @@ import XCTest
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND selected == true", title)).firstMatch.waitForExistence(timeout: 3)
     }
 
-    /// Folds the phone and opens it again. An iPad stays wide when it turns, so there it only turns.
+    /// Folds the phone and opens it again. An iPad stays wide when it turns, so there it only turns: what the two layouts hand to each other is proven on a Duo.
     private func changeScreen(_ between: () -> Void = {}) {
         if let hinge = XCUIDevice.shared.hinge {
             hinge.angle = 0
@@ -154,8 +154,7 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Folder"].firstMatch.waitForExistence(timeout: 5))
     }
 
-    func testTheConversationItsWordsAndItsPlaceStayWhenTheScreenChanges() throws {
-        try launch()
+    private func openLong() {
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the search is in the sidebar")
         search.tap()
@@ -163,16 +162,86 @@ import XCTest
         attach("10-search")
         row("Long conversation").tap()
         XCTAssertTrue(title("Long conversation").waitForExistence(timeout: 10))
-        box.tap()
-        box.typeText("half written")
-        // a message that says its turn, so it can be found again
+    }
+
+    /// Scrolls up to a message that says its turn, so it can be found again.
+    private func readUp() throws -> XCUIElement {
         let turns = feed.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '(turn '"))
         var read: XCUIElement?
         for _ in 0..<8 where read == nil {
             feed.swipeDown()
             read = turns.allElementsBoundByIndex.first { $0.frame.minY > 130 && $0.frame.minY < 420 }
         }
-        let message = try XCTUnwrap(read, "a message with its turn is on screen")
+        Thread.sleep(forTimeInterval: 1)
+        return try XCTUnwrap(read, "a message with its turn is on screen")
+    }
+
+    func testAnotherPageGivesTheConversationBackAsItWas() throws {
+        try launch()
+        openLong()
+        let message = try readUp()
+        let label = message.label
+        let top = message.frame.minY
+        for stay in [0.5, 4] {
+            showList()
+            app.buttons["Settings"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: stay)
+            showList()
+            app.buttons["Settings"].firstMatch.tap()
+            XCTAssertTrue(feed.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.5)
+            let same = feed.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+            XCTAssertTrue(same.exists, "the message being read, after \(stay) s")
+            if same.exists { XCTAssertEqual(same.frame.minY, top, accuracy: 60) }
+        }
+        attach("14-back")
+    }
+
+    func testAChatSaysThatOthersWaitWhileTheListIsOutOfSight() throws {
+        try launch()
+        row("Memory benchmark").tap()
+        XCTAssertTrue(title("Memory benchmark").waitForExistence(timeout: 20))
+        if app.buttons["Projects"].firstMatch.waitForExistence(timeout: 2) {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch.tap()
+        }
+        let waiting = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'need you'")).firstMatch
+        XCTAssertTrue(waiting.waitForExistence(timeout: 5))
+        attach("15-waiting")
+        waiting.tap()
+        XCTAssertTrue(app.buttons["Projects"].firstMatch.waitForExistence(timeout: 5), "the list is back")
+    }
+
+    func testADraftDiscardedWhileItIsOpenDoesNotComeBack() throws {
+        try launch()
+        newSession(in: "api-core")
+        box.tap()
+        box.typeText("never mind this")
+        showList()
+        app.buttons["Settings"].firstMatch.tap()
+        showList()
+        let draft = app.buttons.matching(NSPredicate(format: "label CONTAINS 'never mind this'")).firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 8))
+        app.buttons["Settings"].firstMatch.tap()
+        showList()
+        attach("16-draft-open")
+        XCTAssertTrue(draft.isSelected, "the open draft is marked")
+        draft.press(forDuration: 1.2)
+        app.buttons["Delete draft"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["No session open"].waitForExistence(timeout: 5) || covers)
+        app.buttons["Projects"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 3)
+        showList()
+        XCTAssertFalse(draft.exists, "leaving it saved nothing")
+        attach("17-discarded")
+    }
+
+    func testTheConversationItsWordsAndItsPlaceStayWhenTheScreenChanges() throws {
+        try launch()
+        openLong()
+        box.tap()
+        box.typeText("half written")
+        let message = try readUp()
         let label = message.label
         let top = message.frame.minY
         let same = feed.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
@@ -190,7 +259,7 @@ import XCTest
         attach("13-after")
         XCTAssertTrue((box.value as? String ?? "").contains("half written"))
         XCTAssertTrue(same.exists, "the message being read: \(label)")
-        if same.exists { XCTAssertEqual(same.frame.minY, top, accuracy: 120) }
+        if same.exists { XCTAssertEqual(same.frame.minY, top, accuracy: 60) }
         showList()
         XCTAssertTrue(isMarked("Long conversation"), "still marked")
     }
@@ -200,6 +269,8 @@ import XCTest
         app.launchArguments = ["--fixture"]
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        try XCTSkipIf(app.frame.width < 930, "needs the width of a Pro Max")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch.exists)
     }
 }

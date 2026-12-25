@@ -70,6 +70,17 @@ struct FeedReading {
         if placed { collection.contentOffset.y -= now.top - before.top }
     }
 
+    private var place: FeedPlace?
+    private var wide = false
+    private var resumes: FeedReading?
+    /// The row the person reads, nil at the end.
+    private var readingRow: FeedReading? { placed && following == false ? holding?.row ?? read : nil }
+    /// The row at the top of what the person saw at the last layout, before the size changed: UIKit moves the offset before it says the size changes.
+    private var read: FeedReading?
+    /// The row that stays under the person's eye while the feed changes size, which takes several widths in a row (a fold, a turn). It is let go when the person scrolls.
+    private var held: (row: FeedReading, until: CFTimeInterval)?
+    private var holding: (row: FeedReading, until: CFTimeInterval)? { held.flatMap { CACurrentMediaTime() < $0.until ? $0 : nil } }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         onScreen = false
@@ -83,15 +94,6 @@ struct FeedReading {
         place?.controller = self
         place?.wide = wide
     }
-    private var place: FeedPlace?
-    private var wide = false
-    private var resumes: FeedReading?
-    /// The row the person reads, nil at the end.
-    private var readingRow: FeedReading? { placed && following == false ? held?.row ?? read : nil }
-    /// The row at the top of what the person saw at the last layout before the size changed: UIKit moves the offset before it says the size changes.
-    private var read: FeedReading?
-    /// The row that stays under the person's eye while the feed changes size, which takes several widths in a row (a fold, a turn). It is let go when the person scrolls.
-    private var held: (row: FeedReading, until: CFTimeInterval)?
 
     private func hold(_ row: FeedReading?) {
         guard let row else { return }
@@ -99,15 +101,15 @@ struct FeedReading {
     }
 
     private func keepHeld() {
-        guard let held, following == false, CACurrentMediaTime() < held.until, let top = layout.offset(of: held.row.id), let height = layout.rowHeight(of: held.row.id) else { return }
+        guard let held = holding, following == false, let top = layout.offset(of: held.row.id), let height = layout.rowHeight(of: held.row.id) else { return }
         let target = top - held.row.distance(at: height) - collection.adjustedContentInset.top
         if abs(collection.contentOffset.y - target) > 0.5 { collection.contentOffset.y = target }
     }
 
-    /// Starts where the feed of the other layout was: that one may still be on screen. In the same layout the session was opened again, and it opens at its end.
+    /// Starts where the feed it replaces was, which may still be on screen: the other layout's, or on a wide screen the one that gave its place to Projects, Remote Hosts or Settings. On a narrow screen a session opened again opens at its end.
     /// The system can make a feed it never shows, so the place is this one's only once it appears.
     func takes(_ place: FeedPlace, wide: Bool) {
-        if let was = place.wide, was != wide { resumes = place.controller?.readingRow ?? place.left }
+        if let was = place.wide, wide || was { resumes = place.controller.map(\.readingRow) ?? place.left }
         self.place = place
         self.wide = wide
     }
@@ -186,7 +188,7 @@ struct FeedReading {
         collection.afterLayout = { [unowned self] in
             stickIfFollowing()
             keepHeld()
-            if placed, held == nil { read = anchorRow().map { FeedReading(id: $0.id, distance: $0.distance, height: layout.rowHeight(of: $0.id) ?? 0) } }
+            if placed { read = anchorRow().map { FeedReading(id: $0.id, distance: $0.distance, height: layout.rowHeight(of: $0.id) ?? 0) } }
             // the end can move away with no scroll: a fold opened in the last answer
             if placed { reportEnd() }
         }

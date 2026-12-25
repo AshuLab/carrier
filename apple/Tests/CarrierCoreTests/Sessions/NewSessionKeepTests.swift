@@ -199,6 +199,22 @@ private func file(_ name: String) throws -> URL {
     #expect(host.saves.count == 1)
 }
 
+@MainActor @Test func aDraftDiscardedWhileItsScreenIsOpenIsNotSavedAsItLeaves() async throws {
+    let host = KeepHost()
+    let model = await draft(host)
+    model.text = "Never mind"
+    let picker = NewSessionPicker(connections: connections())
+    let chat = NewChat(picker: picker, draft: model, pause: .milliseconds(1))
+    await chat.save()
+    let row = NewSessionDraftRow(host: "studio", record: NewSessionDraftRecord(id: try #require(model.savedDraftId), text: "Never mind", plan: NewSessionDraftPlanRecord(workspaceKind: .none)))
+    #expect(chat.holds(row))
+    let before = host.saves.count
+    picker.forget(row, open: chat)
+    #expect(chat.holds(row) == false && model.text == "")
+    await chat.leave().value
+    #expect(host.saves.dropFirst(before).allSatisfy { $0.text == "" })
+}
+
 @MainActor @Test func resumingADraftStillBeingSavedCarriesOnWithItsFileStillGoingUp() async throws {
     let host = KeepHost()
     let model = await draft(host)

@@ -19561,6 +19561,10 @@ public enum Copy {
         String(localized: "phoneIconAccessibility \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneWaitingBeside(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWaitingBeside \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneAddServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAddServer", bundle: bundle ?? carrierResources, locale: locale)
     }

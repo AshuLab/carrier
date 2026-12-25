@@ -31,14 +31,14 @@ struct ArchiveView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                                .openRow(openKey == row.key)
-                                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                                    Button { list.restore(row) } label: { Label(Copy.sessionRestore(), systemImage: "arrow.uturn.backward") }.tint(.accentColor)
-                                }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(role: .destructive) { list.delete(row) } label: { Label(Copy.sessionDelete(), systemImage: "trash") }
-                                }
-                                .contextMenu { SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row } }
+                            .openRow(openKey == row.key)
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button { list.restore(row) } label: { Label(Copy.sessionRestore(), systemImage: "arrow.uturn.backward") }.tint(.accentColor)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) { list.delete(row) } label: { Label(Copy.sessionDelete(), systemImage: "trash") }
+                            }
+                            .contextMenu { SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row } }
                         }
                     } header: {
                         Text(group.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)

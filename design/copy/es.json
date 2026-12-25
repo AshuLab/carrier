@@ -5074,6 +5074,7 @@
   "phoneNameLabel": "Nombre e icono",
   "phoneNamePlaceholder": "Nombre (opcional)",
   "phoneIconAccessibility": "Icono: {name}",
+  "phoneWaitingBeside": "{count, plural, one {Otra sesión te necesita} other {Otras # sesiones te necesitan}}",
   "phoneAddServer": "Añadir servidor remoto",
   "phoneChecking": "Comprobando…",
   "phoneTokenTitle": "Este servidor pide un token",

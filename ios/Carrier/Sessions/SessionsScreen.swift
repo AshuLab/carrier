@@ -19,9 +19,12 @@ struct SessionsScreen: View {
     private let openBeside: ((SessionKey) -> Void)?
     /// The session open beside the list.
     private let openKey: SessionKey?
+    /// The new session open beside the list.
+    private let openDraft: NewChat?
     private var sidebar: Bool { openBeside != nil }
 
-    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>, openKey: SessionKey? = nil, openBeside: ((SessionKey) -> Void)? = nil) {
+    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>, openKey: SessionKey? = nil, openDraft: NewChat? = nil, openBeside: ((SessionKey) -> Void)? = nil) {
+        self.openDraft = openDraft
         self.openKey = openKey
         self.openBeside = openBeside
         self.servers = servers
@@ -209,6 +212,7 @@ struct SessionsScreen: View {
                         .accessibilityLabel([Copy.sessionDraftBadge(), draft.title(), draft.workspaceLabel()].filter { $0.isEmpty == false }.joined(separator: ", "))
                     }
                     .buttonStyle(.plain)
+                    .sidebarRow(sidebar, open: openDraft?.holds(draft) == true)
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) { discard(draft) } label: {
                             Label(Copy.chatDraftDelete(), systemImage: "trash")
@@ -248,6 +252,11 @@ struct SessionsScreen: View {
         if list.discardNewDraft(draft) { shell.forgetDraft(draft) }
     }
 
+    private func discard(_ row: SessionRow) {
+        list.discardSessionDraft(row)
+        shell.forgetSessionDraft(row.key)
+    }
+
     private func header(_ title: String, count: Int) -> some View {
         HStack {
             Text(title)
@@ -270,25 +279,25 @@ struct SessionsScreen: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-                .sidebarRow(sidebar, open: openKey == row.key)
-                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    Button { list.pin(row.key, row.pinned == false) } label: {
-                        Label(row.pinned ? Copy.sessionUnpin() : Copy.sessionPin(), systemImage: row.pinned ? "pin.slash" : "pin")
+            .sidebarRow(sidebar, open: openKey == row.key)
+            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                Button { list.pin(row.key, row.pinned == false) } label: {
+                    Label(row.pinned ? Copy.sessionUnpin() : Copy.sessionPin(), systemImage: row.pinned ? "pin.slash" : "pin")
+                }
+                .tint(.gray)
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                if row.draft?.isEmpty == false {
+                    Button(role: .destructive) { discard(row) } label: {
+                        Label(Copy.sessionDraftDiscard(), systemImage: "trash")
                     }
-                    .tint(.gray)
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    if row.draft?.isEmpty == false {
-                        Button(role: .destructive) { list.discardSessionDraft(row) } label: {
-                            Label(Copy.sessionDraftDiscard(), systemImage: "trash")
-                        }
-                    }
-                    Button { list.archive(row) } label: { Label(Copy.sessionArchive(), systemImage: "archivebox") }.tint(.accentColor)
-                    Button { snoozing = row } label: { Label(Copy.sessionSnooze(), systemImage: "clock") }.tint(.purple)
-                }
-                .contextMenu {
-                    SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row }
-                }
+                Button { list.archive(row) } label: { Label(Copy.sessionArchive(), systemImage: "archivebox") }.tint(.accentColor)
+                Button { snoozing = row } label: { Label(Copy.sessionSnooze(), systemImage: "clock") }.tint(.purple)
+            }
+            .contextMenu {
+                SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row }
+            }
         }
     }
 

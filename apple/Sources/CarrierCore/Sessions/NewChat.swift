@@ -252,6 +252,9 @@ public enum NewChatStart {
         }
     }
 
+    /// Whether this unsent chat is the saved draft `row`.
+    public func holds(_ row: NewSessionDraftRow) -> Bool { sent == nil && draft?.savedDraftId == row.record.id && draft?.savedDraftHost == row.host }
+
     /// Ends the saving: the draft is on another screen now, or was discarded.
     func stopSaving() {
         calledOff += 1

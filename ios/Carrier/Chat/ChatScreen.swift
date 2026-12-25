@@ -33,7 +33,8 @@ struct ChatScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(\.shell) private var shell
-    @Environment(\.openConversations) private var openConversations
+    @Environment(\.chatHandover) private var chatHandover
+    @Environment(\.wideLayout) private var wide
     @Environment(\.openStep) private var openStep
     @Environment(\.openBackground) private var openBackground
     @Environment(\.openSubagent) private var openSubagent
@@ -61,8 +62,8 @@ struct ChatScreen: View {
     private var conversation: ConversationModel? { open?.model }
 
     private var open: OpenConversation? {
-        guard let key, let openConversations else { return nil }
-        return held.of(key, in: openConversations) {
+        guard let key, let chatHandover else { return nil }
+        return held.of(key, in: chatHandover) {
             let made = Self.makeModel(key: key, servers: servers)
             if chat?.sent == key { chat?.seed(made) }
             return made
@@ -214,8 +215,11 @@ struct ChatScreen: View {
         if let open {
             open.model.flushDraft()
             // the screen of the other layout may be showing it already
-            if open.screen == nil || open.screen === held { list.leave(open.model.key) }
-            openConversations?.linger(open)
+            if open.screen == nil || open.screen === held {
+                list.leave(open.model.key)
+                open.screen = nil
+            }
+            chatHandover?.leave(open, wide: wide)
         } else {
             chat?.leave()
         }

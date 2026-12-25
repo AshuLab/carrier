@@ -40,13 +40,17 @@ The app's lock covers it all (`list.covered` follows `lock.locked`).
 An iPad and an open iPhone Duo run the same app, with the sessions in a sidebar and everything else beside them (`RootShell.split`, a `NavigationSplitView`).
 It is used when both size classes are regular: a folded Duo, a narrow iPad window and a large iPhone on its side keep the tabs.
 Both layouts share the tab, the stacks and the models, so folding, turning or resizing keeps the place.
-`OpenConversations` (`Chat/HeldConversation.swift`) hands a chat rebuilt by that change the conversation it had, with its message box, its uploads and the row being read (`FeedPlace`), for 2 seconds after its screen left.
+`ChatHandover` (`Chat/HeldConversation.swift`) hands a chat rebuilt by that change the conversation it had, with its message box, its uploads and the row being read (`FeedPlace`), for 2 seconds after its screen left.
+On a wide screen it keeps the conversation left last until another takes its place, so a visit to Projects, Remote Hosts or Settings gives it back as it was.
 A sheet that is open while the layout changes closes or starts over.
 
-- The sidebar is `SessionsScreen` with `openBeside`: rows with no card, the open session marked (`openKey`), Snoozed and Archive pushed inside it, and the search always shown under the title.
+- The sidebar is `SessionsScreen` with `openBeside`: rows with no card, the open session or draft marked (`openKey`, `openDraft`), Snoozed and Archive pushed inside it, and the search always shown under the title.
 - Its foot (`SidebarFoot`) opens Projects, Remote Hosts and Settings beside the list, and a second tap goes back to the conversation.
   The round button is New session, or Add Remote Host while Remote Hosts is open, as in the tabs.
 - Under 750 pt of width the sidebar comes over the conversation and leaves when something is chosen.
+- While the sidebar is out of sight, a chat's bar says how many other sessions need the person (`WaitingBeside`), and a tap on it opens the sidebar.
+  Its value is set on the split view: set inside the detail column, it does not reach a pushed chat.
+- A draft discarded in the sidebar while its chat is open goes for good: the chat forgets it before it leaves (`NewSessionPicker.forget`, `ChatHandover.discardDraft`).
 - The sidebar says the connection notices while it shows beside the rest (`sidebarSaysNotices`), so they are not said twice.
 - The feed and the message box keep to a centered column (`FeedLayout.column(of:)`).
 

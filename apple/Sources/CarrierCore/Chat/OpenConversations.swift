@@ -22,7 +22,7 @@ import Foundation
 
 extension ConversationModel {
     /// The session is opened again: what it holds shows at once, and what the host said of it may be old until the next round.
-    func reopened() {
+    public func reopened() {
         answered = false
         switchTargetsAsked = false
         offersAsked = false

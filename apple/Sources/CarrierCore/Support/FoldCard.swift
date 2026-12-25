@@ -38,11 +38,10 @@ public enum FoldFinish {
     /// A tick that a run leaves stays this long after the glow is gone, then gives its place back.
     public static let tickHold: TimeInterval = 0.7
 
-    /// `status` is what the caller says the card is once the run is over. A status of its own stays. With none, a run that was live leaves a tick that gives
-    /// its place back (`fades`), a red mark if it failed, and a card that never ran leaves nothing.
+    /// What a run leaves in the lead, for when the caller gives no `status`. A run that was live leaves a tick that gives its place back (`fades`), or a red
+    /// mark if it failed. A status of the caller's leaves nothing: the card draws it while the caller says it, and keeping it would outlive it.
     public static func lead(wasLive: Bool, status: FoldStatus, erred: Bool) -> (shown: FoldStatus, fades: Bool) {
-        if status != .none { return (status, false) }
-        guard wasLive else { return (.none, false) }
+        guard status == .none, wasLive else { return (.none, false) }
         return erred ? (.failed, false) : (.done, true)
     }
 }

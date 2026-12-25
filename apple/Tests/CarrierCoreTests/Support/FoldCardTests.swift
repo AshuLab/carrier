@@ -18,8 +18,9 @@ import Testing
     #expect(ended.shown == .failed && ended.fades == false)
 }
 
-@Test func aCardThatNeverRanLeavesNothingAndAStatusOfItsOwnStays() {
+@Test func aCardThatNeverRanLeavesNothingAndNeitherDoesAStatusOfTheCallers() {
     #expect(FoldFinish.lead(wasLive: false, status: .none, erred: false).shown == .none)
-    #expect(FoldFinish.lead(wasLive: true, status: .stopped, erred: false).shown == .stopped)
-    #expect(FoldFinish.lead(wasLive: false, status: .done, erred: false) == (.done, false))
+    #expect(FoldFinish.lead(wasLive: true, status: .stopped, erred: false).shown == .none)
+    // the preparation's card appears with a spinner and then has no status: the spinner must not stay
+    #expect(FoldFinish.lead(wasLive: false, status: .running, erred: false) == (.none, false))
 }

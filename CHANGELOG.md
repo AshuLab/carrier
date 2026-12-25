@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - On the iPhone, the sessions in the Archive no longer look disabled.
+- "Prepared the session" no longer keeps spinning once the agent has answered, on the Mac and the iPhone.
 - On the iPhone, the theme's color now reaches behind the keyboard: its rounded corners no longer show black.
 - An epic resumed from review or fix goes on from that stage when Carrier is cut before it started, instead of from ship.
 - With SF Symbols as the icon set, subagents no longer wear the chip of provider runs, on the Mac and the iPhone.

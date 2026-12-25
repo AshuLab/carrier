@@ -30,6 +30,8 @@ export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server'
 export const webStatePathOf = (folder = carrierHome()) => join(folder, 'web', 'web.json');
 /** The other machines `carrier web` uses, with their tokens: readable by the user only. */
 export const webHostsPathOf = (folder = carrierHome()) => join(folder, 'web', 'hosts.json');
+/** What was dictated in the page, with its text, and the counters of it, which hold none: this client's own, apart from the Mac app's. */
+export const webDictationPathsOf = (folder = carrierHome()) => ({ history: join(folder, 'web', 'dictations.jsonl'), statistics: join(folder, 'web', 'dictation-statistics.json') });
 export const webLogPathOf = (folder = carrierHome()) => join(folder, 'web', 'logs', 'web.log');
 
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */

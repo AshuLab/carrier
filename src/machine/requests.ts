@@ -15,6 +15,28 @@ const icon = z.enum(hostIcons);
 const hostId = z.uuid();
 const device = z.string().min(1).max(300);
 
+/** How a dictation ended: its text stayed in the box, it was cancelled or it failed. */
+export const dictationOutcomes = ['pasted', 'cancelled', 'failed'] as const;
+/** The servers of language models that clean a dictation, both on this machine. */
+export const cleanupServers = ['lmStudio', 'ollama'] as const;
+const server = z.enum(cleanupServers);
+const model = z.string().min(1).max(300);
+const words = z.string().max(100_000);
+const seconds = z.number().min(0).max(86_400);
+export const dictation = z.strictObject({
+  started: z.iso.datetime(),
+  /** As it was heard, and after the cleanup when there was one. */
+  text: words,
+  cleaned: words.optional(),
+  model,
+  /** What was dictated, and what the recognizer and the cleanup took. */
+  audio: seconds,
+  transcription: seconds,
+  cleanupModel: model.optional(),
+  cleanupSeconds: seconds.optional(),
+  outcome: z.enum(dictationOutcomes),
+});
+
 export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('startFleet') }),
   z.strictObject({ cmd: z.literal('programs') }),
@@ -31,5 +53,12 @@ export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('addHost'), address, name: name.optional(), token: token.optional(), icon: icon.optional() }),
   z.strictObject({ cmd: z.literal('editHost'), hostId, address: address.optional(), name: name.optional(), token: token.optional(), icon: icon.optional() }),
   z.strictObject({ cmd: z.literal('removeHost'), hostId }),
+  // what was dictated; `keep` is whether its text is, and it is counted either way
+  z.strictObject({ cmd: z.literal('dictations') }),
+  z.strictObject({ cmd: z.literal('recordDictation'), dictation, keep: z.boolean() }),
+  z.strictObject({ cmd: z.literal('deleteDictation'), dictationId: z.uuid() }),
+  z.strictObject({ cmd: z.literal('resetDictationStatistics') }),
+  z.strictObject({ cmd: z.literal('cleanupModels'), server }),
+  z.strictObject({ cmd: z.literal('cleanUp'), server, model, prompt: z.string().trim().min(1).max(20_000), text: words }),
 ]);
 export type MachineRequest = z.infer<typeof machineRequest>;

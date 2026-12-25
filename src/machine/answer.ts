@@ -1,5 +1,7 @@
 import { createScopedLogger } from '@ashulab/universal-logger';
 import type { TextParams } from '../orchestration/text-params.ts';
+import type { Cleanup } from './cleanup.ts';
+import type { DictationsFile } from './dictations.ts';
 import type { HostRecord, HostsFile } from './hosts.ts';
 import type { lookAtPrograms } from './programs.ts';
 import { MachineRefused } from './refused.ts';
@@ -26,6 +28,12 @@ export type MachineReplies = {
   addHost: HostRecord;
   editHost: HostRecord;
   removeHost: Done;
+  dictations: ReturnType<DictationsFile['read']>;
+  recordDictation: Done;
+  deleteDictation: Done;
+  resetDictationStatistics: Done;
+  cleanupModels: { models: string[] };
+  cleanUp: { text: string };
 };
 type Handlers = { [Command in keyof MachineReplies]: (request: Extract<MachineRequest, { cmd: Command }>) => MachineReplies[Command] | Promise<MachineReplies[Command]> };
 
@@ -35,10 +43,12 @@ export type MachinePorts = {
   programs(): Promise<MachineReplies['programs']>;
   sharing: { status(): Promise<Sharing>; start(): Promise<void>; stop(): Promise<void>; token(): Promise<MachineReplies['sharingToken']>; renewToken(): void; block(device: string): void; allow(device: string): void };
   hosts: HostsFile;
+  dictations: DictationsFile;
+  cleanup: Cleanup;
 };
 
 /** Answers a front-end's requests. What starts or stops something runs once for two clicks. */
-export function machineAnswers({ startFleet, programs, sharing, hosts }: MachinePorts) {
+export function machineAnswers({ startFleet, programs, sharing, hosts, dictations, cleanup }: MachinePorts) {
   const running = new Map<string, Promise<void>>();
   const once = (name: string, act: () => Promise<void>) => {
     const now = running.get(name) ?? act().finally(() => running.delete(name));
@@ -59,6 +69,12 @@ export function machineAnswers({ startFleet, programs, sharing, hosts }: Machine
     addHost: hosts.add,
     editHost: hosts.edit,
     removeHost: (request) => (hosts.remove(request), {}),
+    dictations: dictations.read,
+    recordDictation: (request) => (dictations.record(request), {}),
+    deleteDictation: ({ dictationId }) => (dictations.remove(dictationId), {}),
+    resetDictationStatistics: () => (dictations.resetStatistics(), {}),
+    cleanupModels: async ({ server }) => ({ models: await cleanup.models(server) }),
+    cleanUp: async (request) => ({ text: await cleanup.run(request) }),
   };
   return async (body: string): Promise<MachineReply> => {
     let asked: unknown;

@@ -149,7 +149,7 @@ test('only this page with its token asks something of the machine', async () => 
   expect((await machine({ ...bearer, Origin: 'http://evil.test' })).status).toBe(403);
   expect((await machine(own())).status).toBe(401);
   expect((await machine({ ...own(), Authorization: `Bearer ${access.key}` })).status).toBe(401);
-  expect((await machine({ ...own(), ...bearer }, 'x'.repeat(20_000))).status).toBe(413);
+  expect((await machine({ ...own(), ...bearer }, 'x'.repeat(1024 * 1024 + 1))).status).toBe(413);
   expect(asked).toEqual([]);
   expect(await machine({ ...own(), ...bearer })).toMatchObject({ status: 200, body: '{"ok":true,"data":{}}' });
   expect(asked).toEqual(['{"cmd":"programs"}']);

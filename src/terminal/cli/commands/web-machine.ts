@@ -1,11 +1,13 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { engineConfigPathOf, enginePlacesOf, serverStatePathOf, serverTokenPathOf, webHostsPathOf } from '../../../config/places.ts';
+import { engineConfigPathOf, enginePlacesOf, serverStatePathOf, serverTokenPathOf, webDictationPathsOf, webHostsPathOf } from '../../../config/places.ts';
 import { defaultPort } from '../../../connection/access/address.ts';
 import { serverToken } from '../../../connection/access/identity.ts';
 import { runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
 import { machineAnswers } from '../../../machine/answer.ts';
+import { localCleanup } from '../../../machine/cleanup.ts';
+import { dictationsFile } from '../../../machine/dictations.ts';
 import { checkHost } from '../../../machine/host-check.ts';
 import { hostsFile } from '../../../machine/hosts.ts';
 import { lookAtPrograms, realProgramsHost } from '../../../machine/programs.ts';
@@ -59,6 +61,8 @@ export function webMachine(folder: string) {
       startFleet: () => startFleet(folder),
       programs: () => lookAtPrograms(realProgramsHost),
       hosts,
+      dictations: dictationsFile(webDictationPathsOf(folder)),
+      cleanup: localCleanup(),
       sharing: {
         status,
         start: async () => {

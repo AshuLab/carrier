@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `carrier web` opens Carrier in the browser of this machine: sessions, their chat, projects, settings, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
+  Its pages have no design yet, and it has no terminals and no speech engine for dictation.
 - On the iPhone, an arrow over the message box takes you to the last message whenever you are reading further up, as on the Mac.
 - Put `carrier:triage` on a small issue and Carrier takes it to a pull request with nobody watching: it runs Solve's `triage`, refines the issue when it has to (`sharpen`, `to-spec` and `to-tickets` in one run), and ships it.
   What follows is read from the labels the skill leaves on the issue; when a decision is a person's it stops with the kind `triage_human`: reply on the issue, then put the label back or resume it.

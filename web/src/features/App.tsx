@@ -1,11 +1,13 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { AskMachine } from '../connection/machine.ts';
+import type { Dictation } from '../core/dictation/dictation.ts';
 import type { Fleet } from '../core/fleet/fleet.ts';
 import type { HostStatus } from '../core/host/host.ts';
 import { LOCAL, type Host, type Hosts } from '../core/host/hosts.ts';
 import type { Platform } from '../core/preferences/platform.ts';
 import type { PreferencesStore } from '../core/preferences/preferences.ts';
 import { ConversationPage } from './chat/ConversationPage.tsx';
+import { DictationPage } from './dictation/DictationPage.tsx';
 import { FleetPage } from './fleet/FleetPage.tsx';
 import { HostsPage } from './machine/HostsPage.tsx';
 import { MachinePage } from './machine/MachinePage.tsx';
@@ -26,9 +28,9 @@ const words: Record<HostStatus, string> = {
   otherVersion: 'This page is from another version of Carrier. Reload it.',
 };
 
-type Props = { hosts: Hosts; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform };
+type Props = { hosts: Hosts; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation };
 
-export function App({ hosts, fleet, ask, preferences, platform }: Props) {
+export function App({ hosts, fleet, ask, preferences, platform, dictation }: Props) {
   const { hosts: all } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const [chosen, choose] = useState(LOCAL);
   const local = all[0]!;
@@ -39,6 +41,7 @@ export function App({ hosts, fleet, ask, preferences, platform }: Props) {
       <HostPage key={host.id} host={host} />
       <FleetPage fleet={fleet} />
       <PreferencesPage store={preferences} platform={platform} />
+      <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />
     </main>
   );

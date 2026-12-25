@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { hostName, hostUrl } from './host-address.ts';
 import type { checkHost } from './host-check.ts';
+import { writePrivate } from './private-file.ts';
 import { MachineRefused } from './refused.ts';
 import { hostIcons, type MachineRequest } from './requests.ts';
 
@@ -38,16 +38,7 @@ export function hostsFile(path: string, check: typeof checkHost) {
       throw new MachineRefused(`${path} cannot be read. Correct it, or delete it to start again`, 'host.fileInvalid', { path }); // never written over: it holds tokens; and not why, which could quote one
     }
   };
-  const write = (hosts: Kept[]) => {
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    const temporary = `${path}.${process.pid}.tmp`;
-    try {
-      writeFileSync(temporary, `${JSON.stringify({ hosts }, null, 2)}\n`, { mode: 0o600 });
-      renameSync(temporary, path);
-    } finally {
-      rmSync(temporary, { force: true });
-    }
-  };
+  const write = (hosts: Kept[]) => writePrivate(path, `${JSON.stringify({ hosts }, null, 2)}\n`);
   const known = (id: string) => {
     const host = read().find((one) => one.id === id);
     if (host === undefined) throw new MachineRefused('That host is not in the list any more', 'host.unknown');

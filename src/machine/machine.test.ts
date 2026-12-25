@@ -47,7 +47,7 @@ test('a token stays with the address it was given for, and a file that cannot be
 test('two clicks are one start, a refusal keeps its code, and nothing else is a request', async () => {
   let end!: () => void;
   const startFleet = vi.fn(() => new Promise<void>((_, reject) => (end = () => reject(new MachineRefused('no config', 'x', { path: 'p' })))));
-  const answer = machineAnswers({ startFleet, sharing: {}, hosts: {} } as unknown as MachinePorts);
+  const answer = machineAnswers({ startFleet, sharing: {}, hosts: {}, dictations: {}, cleanup: {} } as unknown as MachinePorts);
   const clicks = [answer('{"cmd":"startFleet"}'), answer('{"cmd":"startFleet"}')];
   end();
   expect(await Promise.all(clicks)).toEqual(Array(2).fill({ ok: false, error: 'no config', code: 'x', params: { path: 'p' } }));

@@ -24,15 +24,17 @@ const log = createScopedLogger('web');
 
 const HOST = '127.0.0.1';
 const MAX_BODY_BYTES = 16 * 1024;
+/** What the page asks with its token can hold a long dictation. */
+const MAX_MACHINE_BYTES = 1024 * 1024;
 /** How a WebSocket that cannot be joined closes: a page cannot read the status of a refused upgrade, so it is accepted and closed with one of these. */
 export const closeCodes = { badToken: 4401, unknownHost: 4404, needsToken: 4411, blocked: 4412, unreachable: 4502, noService: 4503 } as const;
 
-async function readBody(request: IncomingMessage): Promise<string | null> {
+async function readBody(request: IncomingMessage, most = MAX_BODY_BYTES): Promise<string | null> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) return null;
+    if (size > most) return null;
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString('utf8');
@@ -106,7 +108,7 @@ export async function startWebServer({ port, folder, access, sockets, starts, ma
     if (request.method === 'POST' && path === '/machine') {
       if (!isOwnPage(request)) return finish(403);
       if (!access.isToken(bearer)) return finish(401);
-      const body = await readBody(request);
+      const body = await readBody(request, MAX_MACHINE_BYTES);
       return body === null ? finish(413) : finish(200, JSON.stringify(await machine(body)));
     }
     if (request.method === 'POST' && path === '/code') {

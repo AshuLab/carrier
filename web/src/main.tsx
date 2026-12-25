@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
-import { openWebSocket, takeAccess } from './connection/browser.ts';
+import { openWebSocket, startFleet, takeAccess } from './connection/browser.ts';
 import { catalogStore } from './core/catalog.ts';
+import { conversations } from './core/conversations.ts';
+import { fleetConnection } from './core/fleet.ts';
 import { hostConnection } from './core/host.ts';
 import { newSessionStore } from './core/new-session.ts';
 import { sessionsStore } from './core/sessions.ts';
@@ -11,9 +13,17 @@ const host = hostConnection(openWebSocket);
 const sessions = sessionsStore(host);
 const catalog = catalogStore(host);
 const newSession = newSessionStore(host, catalog);
+const all = conversations(host, localStorage);
+const fleet = fleetConnection(openWebSocket, startFleet);
 sessions.start();
 catalog.start();
 newSession.start();
-addEventListener('pagehide', () => void newSession.saveDraft().catch(() => {})); // what is written outlives the tab
+addEventListener('pagehide', () => {
+  // what is written outlives the tab
+  void newSession.saveDraft().catch(() => {});
+  void all.saveDrafts();
+});
+document.addEventListener('visibilitychange', () => fleet.setLooking(document.visibilityState === 'visible'));
 host.start();
-createRoot(document.getElementById('root')!).render(<App host={host} sessions={sessions} catalog={catalog} newSession={newSession} />);
+fleet.start();
+createRoot(document.getElementById('root')!).render(<App host={host} sessions={sessions} catalog={catalog} newSession={newSession} all={all} fleet={fleet} />);

@@ -39,5 +39,5 @@ export function fakeService() {
 
 /** Lets every promise that can go on do so. */
 export const settled = async () => {
-  for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+  for (let turn = 0; turn < 50; turn++) await Promise.resolve();
 };

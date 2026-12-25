@@ -1,4 +1,4 @@
-import type { EventsReply, TranscriptEvent } from '../connection/protocol.ts';
+import type { EventsReply, Reference, TranscriptEvent } from '../connection/protocol.ts';
 import { Refused } from '../connection/service.ts';
 import type { HostConnection } from './host.ts';
 import { oneAtATime, store } from './store.ts';
@@ -37,6 +37,17 @@ export function activityOf(session: Facts | undefined): 'idle' | 'preparing' | '
   if (session.state === 'preparing') return 'preparing';
   if (session.state === 'waiting_approval') return 'waiting';
   return session.turn ? 'working' : 'background';
+}
+
+/** The subagents that began and did not end, by the id that stops each. */
+export function runningTasks(events: TranscriptEvent[]): string[] {
+  const running = new Set<string>();
+  for (const event of events) {
+    if (event.kind !== 'task') continue;
+    if (event.state === 'started') running.add(event.taskId);
+    else if (event.state !== 'progress') running.delete(event.taskId);
+  }
+  return [...running];
 }
 
 /**
@@ -111,10 +122,12 @@ export function conversationStore(host: HostConnection, sessionId: string) {
     subscribe,
     start: () => {
       if (unfollow !== undefined || state().gone) return;
-      unfollow = () => {}; // `read` runs inside `followSession` and asks whether this is followed
-      unfollow = host.followSession(sessionId, read);
+      unfollow = () => {}; // `read` runs inside `follow` and asks whether this is followed
+      unfollow = host.follow(`session:${sessionId}`, read);
     },
     stop,
+    /** Reads what changed; it ends when a read that began after this call does. */
+    refresh: read,
 
     /** Reads the events before the oldest one held. */
     loadOlder: async () => {
@@ -137,11 +150,22 @@ export function conversationStore(host: HostConnection, sessionId: string) {
     },
 
     // What the person does. Each one rejects with `Refused` when the host says no and `Disconnected` when it did not answer; what it changes comes back as a read.
-    /** Sends a message, waking the agent first when it sleeps. `steer` puts it into the turn that is open instead of being refused for it. */
-    send: async (text: string, { steer }: { steer?: boolean } = {}) => {
-      if (state().session?.live === false) await host.ask('resume', { sessionId });
-      await host.ask('send', { sessionId, text, ...(steer && { steer }) });
+    /** Sends a message, waking the agent when it sleeps. `steer` puts it into the turn that is open instead of being refused for it; with `command`, the text is what follows its name. */
+    send: async (text: string, { steer, command, references = [] }: { steer?: boolean; command?: string; references?: Reference[] } = {}) => {
+      const message = { sessionId, text, ...(command !== undefined && { command }), ...(references.length > 0 && { references }), ...(steer && { steer }) };
+      try {
+        await host.ask('send', message);
+      } catch (error) {
+        if (error instanceof Refused === false || error.code !== 'session.closed') throw error;
+        await host.ask('resume', { sessionId });
+        await host.ask('send', message);
+      }
     },
+    resume: () => host.ask('resume', { sessionId }),
+    /** Gives the session to another agent, which gets what was said until now. */
+    switchAgent: (agent: string) => host.ask('switchAgent', { sessionId, agent }),
+    /** A new session with the conversation up to the end of a turn, one whose event says `forkable`. */
+    fork: (eventId: number) => host.ask('fork', { sessionId, eventId }),
     /** Answers an approval with one of its choices; `answers` goes with the ones that are questions. */
     answer: (approvalId: string, choiceId: string, answers?: Record<string, string>) => host.ask('answer', { sessionId, approvalId, choiceId, ...(answers && { answers }) }),
     /** Stops the turn; with `keepBackground`, never what runs in the background. */
@@ -151,6 +175,11 @@ export function conversationStore(host: HostConnection, sessionId: string) {
     /** Stops the preparation. The session is deleted and its plan comes back, to put in the draft; no plan means that the session stays. */
     cancelPreparation: async () => (await host.ask('cancelPreparation', { sessionId })).plan,
     stopTask: (taskId: string) => host.ask('stopTask', { sessionId, taskId }),
+    /** Stops the turn and every subagent. */
+    stopAll: async () => {
+      await host.ask('interrupt', { sessionId });
+      await Promise.allSettled(runningTasks(state().events).map((taskId) => host.ask('stopTask', { sessionId, taskId }))); // one that ended meanwhile is refused
+    },
     setOption: async (option: string, value: string) => {
       const { options } = await host.ask('setOption', { sessionId, option, value });
       set({ options });

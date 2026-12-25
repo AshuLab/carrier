@@ -1,4 +1,5 @@
 // The only file that reaches into Carrier's own source, and for types alone: nothing of Node ends up in the page, and a change of the protocol stops this from compiling.
+export type { EngineReplies, EventsReply as ExecutionEvents, ExecEvent } from '../../../src/control/replies.ts';
 export type { EngineRequest } from '../../../src/control/server.ts';
 export type { TextParams } from '../../../src/orchestration/text-params.ts';
 export type { Hello, Reply } from '../../../src/protocol/messages.ts';
@@ -6,6 +7,7 @@ export type { ChangeNotice } from '../../../src/sessions/changes.ts';
 export type { EventsReply, SessionsReplies, TranscriptEvent } from '../../../src/sessions/replies.ts';
 export type { SessionsRequest } from '../../../src/sessions/server.ts';
 export type { WorkspaceInfo } from '../../../src/sessions/workspace.ts';
+export type { Reference } from '../../../src/sessions/references.ts';
 export type { ChatCommand, ChatOption } from '../../../src/sessions/runner.ts';
 export type { DraftReference, NewSessionDraftPlan } from '../../../src/sessions/schema.ts';
 export type { ListedProject } from '../../../src/sessions/browse.ts';

@@ -1,9 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { Catalog } from '../core/catalog.ts';
+import type { Conversations } from '../core/conversations.ts';
+import type { Fleet } from '../core/fleet.ts';
 import type { HostConnection, HostStatus } from '../core/host.ts';
 import type { NewSessionStore } from '../core/new-session.ts';
 import type { SessionsStore } from '../core/sessions.ts';
 import { ConversationPage } from './chat/ConversationPage.tsx';
+import { FleetPage } from './fleet/FleetPage.tsx';
 import { NewSessionPage } from './new-session/NewSessionPage.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
 
@@ -18,7 +21,9 @@ const words: Record<HostStatus, string> = {
 
 type Open = { sessionId: string; message?: string; typedSince?: string };
 
-export function App({ host, sessions, catalog, newSession }: { host: HostConnection; sessions: SessionsStore; catalog: Catalog; newSession: NewSessionStore }) {
+type Props = { host: HostConnection; sessions: SessionsStore; catalog: Catalog; newSession: NewSessionStore; all: Conversations; fleet: Fleet };
+
+export function App({ host, sessions, catalog, newSession, all, fleet }: Props) {
   const { status } = useSyncExternalStore(host.subscribe, host.state);
   const [open, setOpen] = useState<Open>();
   return (
@@ -38,6 +43,10 @@ export function App({ host, sessions, catalog, newSession }: { host: HostConnect
         <ConversationPage
           key={open.sessionId}
           host={host}
+          all={all}
+          sessions={sessions}
+          catalog={catalog}
+          open={(sessionId) => setOpen({ sessionId })}
           {...open}
           cancelled={(plan) => {
             setOpen(undefined);
@@ -47,6 +56,7 @@ export function App({ host, sessions, catalog, newSession }: { host: HostConnect
       ) : (
         <NewSessionPage host={host} catalog={catalog} store={newSession} sent={setOpen} />
       )}
+      <FleetPage fleet={fleet} />
     </main>
   );
 }

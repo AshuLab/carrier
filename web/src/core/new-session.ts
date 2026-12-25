@@ -1,9 +1,10 @@
-import type { ChatCommand, ChatOption, DraftReference, NewSessionDraftPlan, PlanRequest, WorkspaceInfo } from '../connection/protocol.ts';
+import type { ChatCommand, ChatOption, NewSessionDraftPlan, PlanRequest, Reference, WorkspaceInfo } from '../connection/protocol.ts';
 import { Disconnected, Refused } from '../connection/service.ts';
 import { choose, chooseAll, shownOptions, type Chosen } from './agent-options.ts';
 import { attachments, messageWith, splitMessage, uploading, type AttachedFile } from './attachments.ts';
 import type { Catalog, CatalogState } from './catalog.ts';
-import { draftOf, draftReference, referencesIn } from './drafts.ts';
+import { quoted, referencesIn } from './composing.ts';
+import { draftOf, draftReference, referenceOf } from './drafts.ts';
 import type { HostConnection } from './host.ts';
 import type { NewSessionDraft } from './sessions.ts';
 import { store } from './store.ts';
@@ -46,7 +47,10 @@ export type NewSessionState = {
   optionsProblem?: Error;
   text: string;
   files: AttachedFile[];
-  references: DraftReference[];
+  /** The sessions and agents picked with `@`; only the ones the text still names are sent. */
+  references: Reference[];
+  /** What the message answers to, sent over it. */
+  quote?: string;
   /** The draft kept on the host that this one is. */
   draftId?: string;
   sending: boolean;
@@ -58,7 +62,7 @@ const nowhere = {
   place: undefined, info: undefined, placeProblem: undefined, branchesPartial: false, picked: undefined, side: undefined, worktree: false, name: '', nameState: 'free', nameReason: undefined,
   fetching: false, unreachable: false, fetchProblem: undefined,
 } satisfies Partial<NewSessionState>;
-const unwritten = { text: '', files: [], references: [], draftId: undefined, problem: undefined } satisfies Partial<NewSessionState>;
+const unwritten = { text: '', files: [], references: [], quote: undefined, draftId: undefined, problem: undefined } satisfies Partial<NewSessionState>;
 
 const found = ({ offers }: CatalogState, agent: string | undefined) => offers?.agents.some((one) => one.name === agent && one.found) === true;
 const toClone = ({ place }: NewSessionState) => place?.kind === 'repo' && place.toClone;
@@ -289,9 +293,9 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
     };
   };
   const content = () => {
-    const { text, files: attached, references } = state();
+    const { text, quote, files: attached, references } = state();
     const ready = attached.flatMap(({ name, size, copy }) => (copy === undefined ? [] : [{ id: copy.id, name, path: copy.path, size }]));
-    return { text, files: ready, references, plan: draftPlan() };
+    return { text: quoted(quote, text), files: ready, references: references.map(draftReference), plan: draftPlan() };
   };
   /** Keeps what is written on the host, for any client to go on with; a draft left empty is deleted. */
   const saveDraft = async () => {
@@ -379,6 +383,9 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
     options: () => shownOptions(state().offered.options, state().chosen),
 
     setText: (text: string) => set({ text }),
+    setQuote: (quote: string | undefined) => set({ quote }),
+    /** Keeps what the words `reference.token` of the text name. */
+    pick: (reference: Reference) => set({ references: [...state().references.filter(({ token }) => token !== reference.token), reference] }),
     files,
 
     saveDraft,
@@ -388,7 +395,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
       if (draft.id === state().draftId || state().sending) return;
       await leave();
       saved = '';
-      set({ text: draft.text, references: draft.references, draftId: draft.id, files: draft.files.map(({ id, name, size, path }) => ({ id, name, size, sent: size, copy: { id, path } })) });
+      set({ text: draft.text, references: draft.references.flatMap(referenceOf), draftId: draft.id, files: draft.files.map(({ id, name, size, path }) => ({ id, name, size, sent: size, copy: { id, path } })) });
       await fill(draft.plan);
     },
     /** Puts back the plan of a session that was cancelled before its agent answered, over what is written now. */
@@ -398,7 +405,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
       set({
         text: text === '' ? message.text : `${message.text}\n${text}`,
         files: [...message.files, ...attached],
-        references: [...(plan.references ?? []).map(draftReference), ...references],
+        references: [...(plan.references ?? []), ...references],
         problem: undefined,
       });
       await fill(draftOf(plan));
@@ -414,12 +421,12 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
       const typed = state().text;
       try {
         await Promise.all([files.settle(), optionsRead]); // what the agent starts with is known once it says what it offers
-        const { place, info, picked, name, chosen, files: attached, references, agent } = state();
+        const { place, info, picked, name, chosen, files: attached, references, quote, agent } = state();
         const failed = attached.find((file) => file.problem !== undefined);
         if (failed !== undefined) throw failed.problem;
         if (place === undefined || attached.some(uploading)) return undefined;
         const start = startOf(state(), catalog.state());
-        const message = messageWith(typed.trim(), attached);
+        const message = messageWith(quoted(quote, typed.trim()), attached);
         const branch = start?.branch ?? branchChange(info, picked);
         const named = referencesIn(message, references);
         const { session } = await host.ask('open', {

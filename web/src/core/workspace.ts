@@ -42,7 +42,7 @@ export function startWarning(info: WorkspaceInfo, start: StartPoint): { kind: 'b
 export const branchChange = (info: WorkspaceInfo | undefined, picked: string | undefined): string | undefined =>
   info !== undefined && info.git && info.bare === false && picked !== info.branch ? picked : undefined;
 
-const expand = (path: string, home: string) => (path === '~' || path.startsWith('~/') ? home + path.slice(1) : path).replace(/(?<=.)\/+$/, '');
+export const expand = (path: string, home: string) => (path === '~' || path.startsWith('~/') ? home + path.slice(1) : path).replace(/(?<=.)\/+$/, '');
 export const projectAt = (projects: ListedProject[], folder: string, home: string) => projects.find((project) => expand(project.path, home) === expand(folder, home));
 
 const nameOf = (folder: string) => folder.split('/').findLast((part) => part !== '') ?? folder;

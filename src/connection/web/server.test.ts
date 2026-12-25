@@ -16,6 +16,7 @@ let service: Server | undefined;
 let sockets: Socket[];
 let clients: WebSocket[];
 let now: number;
+let fleet: { asked: number; answer: Promise<{ problem?: string }> };
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'web-'));
@@ -28,7 +29,9 @@ beforeEach(async () => {
   writeFileSync(join(dir, 'page', 'assets', 'a.js'), '1');
   writeFileSync(join(dir, 'secret.html'), 'secret');
   access = webAccess(() => now);
-  web = await startWebServer({ port: 0, folder: join(dir, 'page'), access, sockets: { engine: join(dir, 'e.sock'), sessions: join(dir, 's.sock') } });
+  fleet = { asked: 0, answer: Promise.resolve({}) };
+  const startFleet = () => (fleet.asked++, fleet.answer);
+  web = await startWebServer({ port: 0, folder: join(dir, 'page'), access, sockets: { engine: join(dir, 'e.sock'), sessions: join(dir, 's.sock') }, startFleet });
 });
 afterEach(() => {
   for (const client of clients) client.terminate();
@@ -137,4 +140,23 @@ test('another `carrier web` gets a code with the key in the file, a page does no
   expect(await askRunning(file)).toBeUndefined();
   removeWebState(file, access.key);
   expect(readWebState(file)).toBeUndefined();
+});
+
+test('only this page with its token starts Fleet, once for two clicks, and hears why it could not', async () => {
+  const token = access.redeem(access.newCode())!;
+  const start = (headers: Record<string, string>) => ask('POST', '/fleet', { headers });
+  const bearer = { Authorization: `Bearer ${token}` };
+  expect((await start(bearer)).status).toBe(403); // no origin
+  expect((await start({ ...bearer, Origin: 'http://evil.test' })).status).toBe(403);
+  expect((await start(own())).status).toBe(401);
+  expect((await start({ ...own(), Authorization: `Bearer ${access.key}` })).status).toBe(401);
+  expect(fleet.asked).toBe(0);
+
+  let end!: (answer: { problem?: string }) => void;
+  fleet.answer = new Promise((resolve) => (end = resolve));
+  const clicks = [start({ ...own(), ...bearer }), start({ ...own(), ...bearer })];
+  await expect.poll(() => fleet.asked).toBe(1);
+  setTimeout(() => end({ problem: 'no config' }), 50);
+  expect((await Promise.all(clicks)).map(({ status, body }) => [status, body])).toEqual(Array(2).fill([200, '{"problem":"no config"}']));
+  expect(fleet.asked).toBe(1);
 });

@@ -13,7 +13,7 @@ export function NewSessionPage({ host, catalog, store, sent }: Props) {
   const state = useSyncExternalStore(store.subscribe, store.state);
   const has = useSyncExternalStore(catalog.subscribe, catalog.state);
   const [problem, setProblem] = useState('');
-  useEffect(() => catalog.refresh(), [catalog]); // the settings may have changed since
+  useEffect(() => void catalog.refresh(), [catalog]); // the settings may have changed since
 
   const { place, info } = state;
   const start = startOf(state, has);

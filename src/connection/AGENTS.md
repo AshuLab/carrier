@@ -42,6 +42,7 @@ A browser cannot open a Unix socket, so this is the bridge; the page is [`web/`]
 
 - `server.ts`: the page's files, the exchange of a code for the token and the upgrades. Its requests are at the top of the file.
 - `access.ts`: the secrets of one run, in memory: the token, the one-use codes and the key.
+- `server.ts` also starts Fleet when the page asks (`POST /fleet`, with the token, from its own origin): the command hands it `startFleet`, and two clicks are one start.
 - `state.ts`: `<folder>/web/web.json` (mode 0600), the port and the key of the one that runs, with which a second `carrier web` asks for a code and opens another tab.
 
 Rules:

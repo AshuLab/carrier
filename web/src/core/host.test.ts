@@ -11,13 +11,13 @@ test('says everything that is followed at once, and tells each follower to read 
   const host = hostConnection(open, 100);
   const reads = { list: 0, a: 0, b: 0 };
   host.follow('sessions', () => void reads.list++);
-  const leave = host.followSession('a', () => void reads.a++);
+  const leave = host.follow('session:a', () => void reads.a++);
   host.start();
   opened[0]!.hello();
   expect(opened[0]!.take('subscribe')).toMatchObject({ sessions: true, sessionIds: ['a'] });
   expect(reads).toEqual({ list: 1, a: 1, b: 0 });
 
-  host.followSession('b', () => void reads.b++);
+  host.follow('session:b', () => void reads.b++);
   expect(opened[0]!.take('subscribe')).toMatchObject({ sessions: true, sessionIds: ['a', 'b'] });
   opened[0]!.say({ event: 'changed', topic: 'session', sessionId: 'a', cursor: 3 });
   opened[0]!.say({ event: 'changed', topic: 'sessions', rev: 2 });

@@ -1,5 +1,6 @@
+import type { AvailableRepo } from '../integrations/available-repos.ts';
 import type { ReviewThread } from '../orchestration/github.ts';
-import type { EpicOptions, PanelAgent, PanelReviewers, UnansweredObservations } from '../status/types.ts';
+import type { ControlSnapshot, EpicOptions, PanelAgent, PanelReviewers, UnansweredObservations } from '../status/types.ts';
 import type { executionStates } from '../storage/executions.ts';
 import type { AgentFailure } from '../execution/agent-runner.ts';
 
@@ -207,3 +208,15 @@ export type FileDiffReply = {
   /** Set, with no rows, when there is nothing to draw. */
   note: 'binary' | 'too-big' | 'no-changes' | null;
 };
+
+/** What the engine answers to each request, for a client in TypeScript; the ones that only do something answer nothing. */
+export type EngineReplies = {
+  snapshot: ControlSnapshot;
+  tail: string[];
+  sessions: SessionsReply;
+  events: EventsReply;
+  epic: EpicReply;
+  files: FilesReply;
+  fileDiff: FileDiffReply;
+  availableRepos: { repos: AvailableRepo[]; hasMore: boolean };
+} & Record<'pause' | 'resume' | 'checkNow' | 'stop' | 'reload' | 'resumeEpic' | 'recoverEpic' | 'dismissEpic', undefined>;

@@ -15,6 +15,7 @@ const log = createScopedLogger('web');
 //   GET  /...                    the page's files, with no token: they are the same for everyone and hold nothing of the person's
 //   POST /access {"code"}        from the page: changes a one-use code for the token
 //   POST /code                   from another `carrier web`, with `Authorization: Bearer <key>`: a new code
+//   POST /fleet                   from the page, with `Authorization: Bearer <token>`: starts Fleet, which goes on when this ends
 //   GET  /engine or /sessions    from the page: upgrades to a WebSocket joined to that service
 //
 // Any page open in the browser can reach 127.0.0.1, so every request must name this address in `Host` (a name that was made to resolve here does not), and what gives access must come from this page's own `Origin`.
@@ -61,12 +62,16 @@ const codeOf = (body: string | null): string | null => {
   }
 };
 
-export async function startWebServer({ port, folder, access, sockets, starts }: { port: number; folder: string; access: WebAccess; sockets: ServiceSockets; starts?: ServiceStarts }) {
+/** Starts Fleet, or says in words for the person why it cannot. */
+export type StartFleet = () => Promise<{ problem?: string }>;
+
+export async function startWebServer({ port, folder, access, sockets, starts, startFleet }: { port: number; folder: string; access: WebAccess; sockets: ServiceSockets; starts?: ServiceStarts; startFleet: StartFleet }) {
   const page = readPage(folder);
   const reach = serviceReach(sockets, starts);
   const upstreams = new Set<Socket>();
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false, handleProtocols: (offered) => (offered.has('carrier') ? 'carrier' : false) });
 
+  let startingFleet: ReturnType<StartFleet> | undefined; // a second click waits for the first
   let host = ''; // `127.0.0.1:<port>`, known once it listens
   const isHere = (request: IncomingMessage) => request.headers.host === host;
   const isOwnPage = (request: IncomingMessage) => isHere(request) && request.headers.origin === `http://${host}`;
@@ -96,10 +101,16 @@ export async function startWebServer({ port, folder, access, sockets, starts }: 
       const token = code === null ? null : access.redeem(code);
       return token === null ? finish(401) : finish(200, JSON.stringify({ token }));
     }
+    const bearer = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1] ?? '';
+    if (request.method === 'POST' && path === '/fleet') {
+      if (!isOwnPage(request)) return finish(403);
+      if (!access.isToken(bearer)) return finish(401);
+      startingFleet ??= startFleet().finally(() => (startingFleet = undefined));
+      return finish(200, JSON.stringify(await startingFleet));
+    }
     if (request.method === 'POST' && path === '/code') {
       if (request.headers.origin !== undefined) return finish(403); // a command asks, never a page
-      const shown = request.headers.authorization ?? '';
-      if (!shown.startsWith('Bearer ') || !access.isKey(shown.slice('Bearer '.length))) return finish(401);
+      if (!access.isKey(bearer)) return finish(401);
       return finish(200, JSON.stringify({ code: access.newCode() }));
     }
     finish(404);

@@ -15,20 +15,21 @@ export function store<State extends object>(first: State) {
   };
 }
 
-/** Runs `read` one at a time: asked again while it runs, it runs once more at the end, so the last change is always read. */
-export function oneAtATime(read: () => Promise<void>): () => void {
-  let running = false;
-  let again = false;
+/** Runs `read` one at a time: asked again while it runs, it runs once more at the end, so the last change is always read. What it answers ends with a read that began after the call. */
+export function oneAtATime(read: () => Promise<void>): () => Promise<void> {
+  let running: Promise<void> | undefined;
+  let next: Promise<void> | undefined;
+  const begin = () => {
+    running = read().finally(() => (running = undefined));
+    return running;
+  };
   return () => {
-    again = true;
-    if (running) return;
-    running = true;
-    void (async () => {
-      while (again) {
-        again = false;
-        await read();
-      }
-      running = false;
-    })();
+    if (next !== undefined) return next;
+    if (running === undefined) return begin();
+    next = running.then(() => {
+      next = undefined;
+      return begin();
+    });
+    return next;
   };
 }

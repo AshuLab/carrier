@@ -14,6 +14,13 @@ export async function takeAccess(): Promise<void> {
   if (reply.ok) localStorage.setItem(tokenKey, ((await reply.json()) as { token: string }).token);
 }
 
+/** Asks `carrier web` to start Fleet; answers why it could not, in words. */
+export async function startFleet(): Promise<{ problem?: string }> {
+  const reply = await fetch('/fleet', { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem(tokenKey) ?? ''}` } });
+  if (reply.ok === false) throw new Error(`carrier web answered ${reply.status}`);
+  return (await reply.json()) as { problem?: string };
+}
+
 export const openWebSocket: OpenTransport = (service, on) => {
   const socket = new WebSocket(`ws://${location.host}/${service}`, ['carrier', `token.${localStorage.getItem(tokenKey) ?? ''}`]);
   socket.onmessage = (event) => on.message(event.data as string);

@@ -6208,13 +6208,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send a message to wake it up and see its models and options."
+            "value": "Send a message to wake the session up and see its models and options."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envía un mensaje para despertarla y ver sus modelos y opciones."
+            "value": "Envía un mensaje para despertar la sesión y ver sus modelos y opciones."
           }
         }
       }
@@ -6368,6 +6368,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay modelos"
+          }
+        }
+      }
+    },
+    "chatComposerNoneListed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ listed no models."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no listó ningún modelo."
           }
         }
       }

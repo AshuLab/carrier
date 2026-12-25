@@ -238,7 +238,7 @@ struct NewSessionView: View {
                 host: model.hostId,
                 providers: model.agents.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) }, agent: model.agent ?? "",
                 options: model.shownOptions,
-                emptyNote: model.loadingOptions ? Copy.newSessionReadingOptions() : Copy.newSessionEmptyOptions(),
+                emptyNote: model.loadingOptions ? Copy.newSessionReadingOptions() : model.optionsRefusal ?? Copy.newSessionEmptyOptions(),
                 chooseAgent: { name in
                     model.agent = name
                     Task { await model.loadOptions() }

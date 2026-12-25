@@ -4016,6 +4016,10 @@ public enum Copy {
         String(localized: "chatComposerReading", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatComposerNoneListed(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerNoneListed \(agent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatComposerNoModelsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatComposerNoModelsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

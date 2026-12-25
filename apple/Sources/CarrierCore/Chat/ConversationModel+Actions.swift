@@ -113,6 +113,9 @@ extension ConversationModel {
     /// says the rest in words (waiting for an approval, preparing, a child).
     public var canSwitchNow: Bool { switchTargets.isEmpty == false && busy == false && switching == false && archived == false }
 
+    /// The session's agent is running and at rest, so an empty list is all it has and not one still on its way.
+    public var listsNothing: Bool { answered && live && busy == false }
+
     /// Picks the agent the session changes to with the next message, or the session's own again: nothing is asked of the host here (what was chosen for the
     /// old agent is let go). The host keeps the transcript and folder, and the new agent goes on from a selection of the messages and can read the rest.
     public func chooseAgent(_ name: String) {

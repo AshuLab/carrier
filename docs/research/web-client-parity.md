@@ -48,11 +48,11 @@ The page can ask any of them, with the types Carrier gives each reply.
 
 | What | In the browser | In Electron |
 |---|---|---|
-| Preferences of look, chat and keys | Kept by the page; the schema and defaults are in `design/preferences.json` | The same |
+| Preferences of look, chat and keys | Kept by the page (`web/src/core/preferences`); the schema and defaults are in `design/preferences.json` | The same |
 | Copy and colours | Generated from `design/`; the output for the web is to be written | The same |
 | Cache of the conversations, messages saved as drafts, recents | The browser's storage | The same |
 | Attaching a folder by its path | No: a page is not told where a file or a folder is, only its content. A file is copied to the host, as on the Mac; a folder has to be chosen from the host's own listing (`listDirectory`) | As the app |
-| Notifications | With a tab open and permission given | The system's |
+| Notifications | With a tab open and permission given (`web/src/core/notifications`); the count goes in the tab's title | The system's |
 | Shortcuts in the window | Yes, except the ones the browser keeps | All |
 | Dock, menu bar, badge, updating itself, Touch ID lock | No | To be built with Electron |
 | Global dictation (paste in any app) and global shortcuts | Not possible | Possible in part; Linux under Wayland restricts both |

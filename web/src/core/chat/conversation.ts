@@ -32,7 +32,7 @@ export type ConversationState = {
 const empty = { loaded: false, events: [], hasOlder: false, readingOlder: false, streaming: '' } satisfies Partial<ConversationState>;
 
 /** What the session is doing. `background` is work that goes on with no turn open: a message starts a turn at once. */
-export function activityOf(session: Facts | undefined): 'idle' | 'preparing' | 'working' | 'waiting' | 'background' {
+export function activityOf(session: Pick<Facts, 'state' | 'turn'> | undefined): 'idle' | 'preparing' | 'working' | 'waiting' | 'background' {
   if (session === undefined || session.state === 'idle') return 'idle';
   if (session.state === 'preparing') return 'preparing';
   if (session.state === 'waiting_approval') return 'waiting';

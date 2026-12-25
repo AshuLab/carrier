@@ -3,7 +3,10 @@ import { z } from 'zod';
 // What a front-end that is not a Mac app asks of the machine it runs on, and that is of no session and no epic: `carrier web` answers it for its page.
 // No service answers any of this, since another machine can reach a service.
 
-export const hostIcons = ['carrier', 'desktop', 'server', 'home', 'cloud', 'chip', 'drive', 'terminal'] as const;
+// `HostIcon` of the apps, in its order: a word is stored and never renamed
+export const hostIcons = [
+  'carrier', 'desktop', 'keyboard', 'server', 'stack', 'chip', 'drive', 'terminal', 'home', 'cloud', 'world', 'code', 'book', 'tool', 'package', 'cube', 'bolt', 'star', 'flag', 'sparkles', 'brain', 'robot', 'shield', 'branch',
+] as const;
 
 const address = z.string().max(300);
 const name = z.string().max(300);

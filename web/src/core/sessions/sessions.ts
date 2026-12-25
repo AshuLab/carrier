@@ -1,10 +1,12 @@
-import type { SessionsReplies, SessionSummary } from '../../connection/protocol.ts';
+import type { SessionsReplies } from '../../connection/protocol.ts';
 import { Refused } from '../../connection/service.ts';
 import type { HostConnection } from '../host/host.ts';
 import { oneAtATime, store } from '../base/store.ts';
 
+/** A session as the list has it. */
+export type ListedSession = SessionsReplies['list']['sessions'][number];
 /** `refused` is why the last read was not answered with the list; what was read before stays. */
-export type SessionsState = { loaded: boolean; sessions: SessionSummary[]; drafts: NewSessionDraft[]; refused?: Refused };
+export type SessionsState = { loaded: boolean; sessions: ListedSession[]; drafts: NewSessionDraft[]; refused?: Refused };
 /** A new session that was written and not sent, kept on the host. */
 export type NewSessionDraft = SessionsReplies['list']['newDrafts'][number];
 

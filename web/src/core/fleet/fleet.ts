@@ -8,6 +8,8 @@ import { oneAtATime, store } from '../base/store.ts';
 /** How often Fleet is read while the page is looked at, and while it is not: it does not say when something changes. */
 export const LOOKING_MS = 2000;
 export const AWAY_MS = 5000;
+/** How long after the person stopped it a stop is theirs. */
+const STOP_MS = 30_000;
 
 /** Fleet on this machine. Its status is `noService` while it does not run; `start` starts it, and it goes on when the page closes. */
 export function fleetConnection(open: OpenTransport, startIt: () => Promise<unknown>) {
@@ -18,6 +20,7 @@ export function fleetConnection(open: OpenTransport, startIt: () => Promise<unkn
   };
   const link = serviceLink('engine', open, { retryMs: LOOKING_MS, ready: readAll });
   let every: ReturnType<typeof setInterval> | undefined;
+  let stoppedAt = -Infinity;
   const pace = (ms: number) => {
     clearInterval(every);
     every = setInterval(readAll, ms);
@@ -54,6 +57,13 @@ export function fleetConnection(open: OpenTransport, startIt: () => Promise<unkn
     },
     /** The start the person asks for, apart from the connection, which finds Fleet by itself once it answers. */
     starting: { state: begun.state, subscribe: begun.subscribe },
+    /** Stops it, for every client of this machine. */
+    stopFleet: () => {
+      stoppedAt = Date.now();
+      return link.ask('stop', {});
+    },
+    /** Whether the person just asked for it to stop, so that it did is no news. */
+    stopAsked: () => Date.now() - stoppedAt < STOP_MS,
     startFleet: async () => {
       if (begun.state().starting) return;
       begun.set({ starting: true, problem: undefined });

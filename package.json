@@ -18,6 +18,7 @@
   },
   "files": [
     "dist",
+    "web/dist",
     "README.md",
     "LICENSE"
   ],
@@ -26,9 +27,10 @@
   },
   "scripts": {
     "build:aot": "rm -rf dist-aot && scripts/build-engine-aot.sh --out dist-aot",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp -r src/storage/migrations dist/storage/migrations && cp -r src/sessions/migrations dist/sessions/migrations && chmod +x dist/terminal/cli/main.js",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp -r src/storage/migrations dist/storage/migrations && cp -r src/sessions/migrations dist/sessions/migrations && chmod +x dist/terminal/cli/main.js && pnpm build:web",
+    "build:web": "pnpm --filter ./web build",
     "prepublishOnly": "pnpm typecheck && pnpm test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter ./web typecheck",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests",
     "db:generate": "drizzle-kit generate && drizzle-kit generate --config drizzle.sessions.config.ts",

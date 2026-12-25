@@ -275,6 +275,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('stop') }),
 ]);
 type Request = z.infer<typeof sessionsRequest>;
+export type SessionsRequest = Request;
 type Args<C extends Request['cmd']> = Omit<Extract<Request, { cmd: C }>, 'id' | 'cmd'>;
 type OpenPlan = Extract<Request, { cmd: 'open'; plan: unknown }>;
 

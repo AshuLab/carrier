@@ -44,7 +44,8 @@ The same steps serve the engine's `control.sock` and the sessions service's `ses
    the reply type in `apple/Sources/CarrierCore/Chat/Replies.swift` (chat replies live in `SessionsHostModels.swift`, `SessionsHostReplies.swift`, `UsageModels.swift` and the like);
    both hard-coded lists in `apple/Sources/CarrierCore/Fixtures/FixtureServer.swift` (`sessionsHello` and the engine's `names`) plus its handlers (`FixtureServer+Chat.swift`, `FixtureServer+ChatRequests.swift`), and `apple/Tests/CarrierCoreTests/Fixtures/FixtureServerTests.swift`;
    tests in `apple/Tests/CarrierCoreTests/` (`ControlRequestsTests`, `SessionsHostTests`, `RepliesTests`, `ControlClientTests`).
-8. Docs: the capability list above, the request's line in [configuration](../../docs/configuration.md#who-writes-each-file) and [cli](../../docs/cli.md#carrier-config) when it is a `config` request, the `--fixture` paragraph of `macos/README.md` when the fixture server answers it, the feature's spec and `CHANGELOG.md`.
+8. Web: the name in `web/src/connection/requests.ts`, `pending` until the page uses it (`pnpm typecheck` fails without it).
+9. Docs: the capability list above, the request's line in [configuration](../../docs/configuration.md#who-writes-each-file) and [cli](../../docs/cli.md#carrier-config) when it is a `config` request, the `--fixture` paragraph of `macos/README.md` when the fixture server answers it, the feature's spec and `CHANGELOG.md`.
 
 Rules:
 

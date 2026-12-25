@@ -1,0 +1,16 @@
+// The only file that reaches into Carrier's own source, and for types alone: nothing of Node ends up in the page, and a change of the protocol stops this from compiling.
+export type { EngineRequest } from '../../../src/control/server.ts';
+export type { TextParams } from '../../../src/orchestration/text-params.ts';
+export type { Hello, Reply } from '../../../src/protocol/messages.ts';
+export type { ChangeNotice } from '../../../src/sessions/changes.ts';
+export type { EventsReply, SessionsReplies, TranscriptEvent } from '../../../src/sessions/replies.ts';
+export type { SessionsRequest } from '../../../src/sessions/server.ts';
+export type { WorkspaceInfo } from '../../../src/sessions/workspace.ts';
+export type { ChatCommand, ChatOption } from '../../../src/sessions/runner.ts';
+export type { DraftReference, NewSessionDraftPlan } from '../../../src/sessions/schema.ts';
+export type { ListedProject } from '../../../src/sessions/browse.ts';
+export type { PlanRequest } from '../../../src/sessions/plan.ts';
+export type { SessionSummary } from '../../../src/sessions/sessions.ts';
+
+/** The protocol this page speaks; `satisfies` fails to compile when Carrier's number moves. */
+export const protocolVersion = 3 satisfies typeof import('../../../src/protocol/messages.ts').protocolVersion;

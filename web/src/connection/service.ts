@@ -1,0 +1,72 @@
+import { protocolVersion, type ChangeNotice, type Hello, type Reply, type SessionsReplies, type SessionsRequest, type TextParams } from './protocol.ts';
+import type { SessionsCommand } from './requests.ts';
+import type { Ended, OpenTransport } from './transport.ts';
+
+/** The service said no: `code` and `params` say why, for the page's own words; the message is the service's, in English. */
+export class Refused extends Error {
+  readonly code: string | undefined;
+  readonly params: TextParams;
+  constructor(message: string, code: string | undefined, params: TextParams = {}) {
+    super(message);
+    this.code = code;
+    this.params = params;
+  }
+}
+/** There was no answer: the connection is not there, or ended first. Whether the service did what was asked is not known. */
+export class Disconnected extends Error {}
+
+type Fields<Request> = Request extends unknown ? Omit<Request, 'id' | 'cmd'> : never;
+/** Makes one request of the service: its fields and its reply have the types Carrier gives them. */
+export type Ask = <Command extends SessionsCommand>(cmd: Command, fields: Fields<Extract<SessionsRequest, { cmd: Command }>>) => Promise<SessionsReplies[Command]>;
+
+/** One open connection to the sessions service: it checks the hello and gives each reply to the request that waits for it. */
+export type Service = { ask: Ask; close(): void };
+
+export function connectService(open: OpenTransport, on: { ready(): void; changed(notice: ChangeNotice): void; ended(why: Ended | 'otherVersion'): void }): Service {
+  const waiting = new Map<number, { resolve(data: never): void; reject(error: Error): void }>();
+  let last = 0;
+  let over = false;
+
+  const stop = () => {
+    over = true;
+    for (const { reject } of waiting.values()) reject(new Disconnected('the connection ended'));
+    waiting.clear();
+  };
+  const end = (why: Ended | 'otherVersion') => {
+    if (over) return;
+    stop();
+    on.ended(why);
+  };
+
+  const transport = open('sessions', {
+    message: (text) => {
+      if (over) return;
+      const message = JSON.parse(text) as Hello | ChangeNotice | Reply;
+      if ('event' in message) {
+        if (message.event === 'changed') return on.changed(message);
+        if (message.protocol === protocolVersion) return on.ready();
+        end('otherVersion');
+        return transport.close();
+      }
+      const request = waiting.get(message.id ?? 0);
+      waiting.delete(message.id ?? 0);
+      if (message.ok) request?.resolve(message.data as never);
+      else request?.reject(new Refused(message.error, message.code, message.params));
+    },
+    ended: end,
+  });
+
+  return {
+    ask: (cmd, fields) =>
+      new Promise((resolve, reject) => {
+        if (over) return reject(new Disconnected('the connection ended'));
+        const id = ++last;
+        waiting.set(id, { resolve, reject });
+        transport.send(JSON.stringify({ ...fields, id, cmd }));
+      }),
+    close: () => {
+      stop();
+      transport.close();
+    },
+  };
+}

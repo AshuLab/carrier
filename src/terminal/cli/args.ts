@@ -6,7 +6,7 @@ import { localKinds } from '../../harnesses/local.ts';
 import { harnessNames } from '../../harnesses/names.ts';
 import { roleSlots, roleFlagSuffixes, extraFlagSuffixes, skillFlagSuffixes, type RoleSlot } from '../wizard/roles.ts';
 
-export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'sessions-host', 'server', 'usage', 'config'] as const;
+export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'sessions-host', 'server', 'web', 'usage', 'config'] as const;
 export type CommandName = (typeof commandNames)[number];
 
 export const usage = () => `Usage: carrier --config <path>          run the orchestrator
@@ -36,6 +36,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier server allow <device>       let a blocked device connect again
        carrier server new-token            make a new token: whoever used the old one is out, and your own Tailscale devices stay
        carrier server status [--json] [--with-token]   whether it runs and where, the token file, what Tailscale says of this machine and the server code (a QR a phone scans); --with-token puts the token in the code
+       carrier web [--port <number>]     open Carrier in the browser of this machine and keep it running until Ctrl+C (127.0.0.1 only, default port 47780); run again, it opens another tab
        carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the sessions service if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
        carrier --version                 print the installed version
@@ -84,6 +85,7 @@ const options = {
   ...extraOptions,
   config: { type: 'string' },
   listen: { type: 'string' },
+  port: { type: 'string' },
   follow: { type: 'boolean', short: 'f' },
   lines: { type: 'string', short: 'n' },
   repo: { type: 'string', multiple: true },

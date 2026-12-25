@@ -1,0 +1,75 @@
+# What a web client needs to do everything the macOS app does
+
+Read on 2026-12-25 from the sources, the docs of each area (`docs/macos/`) and the requests of both services, for a client in the browser (`carrier web`) that Electron wraps later.
+It is about the base, not the interface: for each thing the app does, who does it today and what a web client lacks to do it.
+It was read, not run, except where it says so.
+
+## The three kinds
+
+- **Ready**: a service does it and a client only asks. The web client has to write its side, nothing in Carrier changes.
+- **Base missing**: the macOS app does it by itself, in Swift, so no other client can. Something has to be built outside the app first.
+- **Of the client**: each client has its own, by nature.
+
+## Ready
+
+The sessions service answers 106 requests and the engine 16, and the bridge of `carrier web` passes any of them through.
+`web/src/connection/requests.ts` lists every one and says which the web client uses; the path to the engine is there and nothing has used it yet.
+
+| Area | Requests |
+|---|---|
+| Sessions: list, state, archive, rename, pin, snooze, seen, titles | `list`, `subscribe`, `archive`, `delete`, `rename`, `pin`, `snooze`, `seen`, `regenerateTitle` |
+| Conversation and streaming | `subscribe { sessionIds }`, `events` |
+| Acting on the agent | `send`, `answer`, `interrupt`, `stopTask`, `setOption`, `switchAgent`, `fork`, `resume` |
+| New session, its preparation and the drafts of the message boxes | `open`, `retryPreparation`, `cancelPreparation`, `setDraft`, `saveNewDraft` |
+| Attachments | `beginAttachment`, `putAttachmentChunk`, `finishAttachment` |
+| Files and diffs of a session | `sessionRoot`, `sessionFolder`, `sessionFile`, `sessionSearch`, `sessionChanges`, `sessionDiff` |
+| Projects, clones, branches, worktrees, icons, actions | `listProjects` and the project requests, `listDirectory` for the folder chooser |
+| Accounts, models, usage and quotas | `providers`, `offers`, the account requests, `usage` |
+| Settings of the server: sessions, roles, identities, behavior, watching, skills, creating `engine.json` | the config requests; the service is the one that writes the files |
+| Fleet: epics, events, files, resume, recover, pause, stop | the engine's socket. It sends no change notices, so a client polls, as the app does |
+
+## Base missing
+
+| What | Who does it today | What has to exist |
+|---|---|---|
+| **Terminals**: standalone, tabs and splits, the drawers of a session and of an epic, Continue in Terminal | The app runs each shell in its own process (`macos/terminal`) | A terminal service that owns the shells: open, write, resize, read again after a reconnection, close. [The glossary](../glossary/server.md) already names a terminal host as a later service |
+| **Signing in to and updating an agent** (Providers) | The app opens a terminal with the command (`ProviderTerminal.swift`) | The terminal service, with the command built by Carrier from its closed list |
+| **Dictation in the message box** | The app: microphone, three recognizers for Apple systems (SpeechAnalyzer, FluidAudio, WhisperKit), models | Speech recognition outside the app, on macOS and Linux, with its models. The browser has the microphone (127.0.0.1 counts as a secure page) |
+| **Dictation history, statistics, audio and cleanup** | The app, in files of `<folder>/app/state`, and HTTP to LM Studio or Ollama | One owner of those files that both clients ask, and the cleanup asked through it: the page's policy lets it talk to `carrier web` only |
+| **Starting the sessions service** | The app runs `carrier sessions-host` | Nothing: `carrier web` does it (run and seen working) |
+| **Starting Fleet** | The app runs `carrier start` | A request that starts it |
+| **Sharing this machine** (`carrier server`: on, off, at login, devices, new token) | The app runs the commands | Requests for them, answered by `carrier web` and never by a service, which another machine can reach. Starting at login is not the page's: it is the server's own (`carrier server install`, which refuses on Linux today) and Electron's |
+| **Onboarding checks** (programs and versions, `gh` login) | The app looks by itself (`ProgramProbe`, `BrewRunner`) | A request; `src/doctor` has the detector |
+| **Remote hosts** | The app connects to each one with a token from the Keychain | `carrier web` connecting to them for the page, with the list and the tokens kept on its side, never in the page |
+| **Keep awake** | The app (IOKit) | Electron holds the machine; the page does not offer it |
+| **The page in every install** | | The Bun executable (Homebrew, the app, the server tarball) does not carry the page yet; the npm package does |
+
+## Of the client
+
+| What | In the browser | In Electron |
+|---|---|---|
+| Preferences of look, chat and keys | Kept by the page; the schema and defaults are in `design/preferences.json` | The same |
+| Copy and colours | Generated from `design/`; the output for the web is to be written | The same |
+| Cache of the conversations, messages saved as drafts, recents | The browser's storage | The same |
+| Attaching a folder by its path | No: a page is not told where a file or a folder is, only its content. A file is copied to the host, as on the Mac; a folder has to be chosen from the host's own listing (`listDirectory`) | As the app |
+| Notifications | With a tab open and permission given | The system's |
+| Shortcuts in the window | Yes, except the ones the browser keeps | All |
+| Dock, menu bar, badge, updating itself, Touch ID lock | No | To be built with Electron |
+| Global dictation (paste in any app) and global shortcuts | Not possible | Possible in part; Linux under Wayland restricts both |
+| Opening a file in the Finder or an editor | Through a request, on the same machine | Yes |
+
+One interface serves both: what only Electron can do is written in the same code, its Settings pages included, and is not visible in the browser.
+For that, the client asks its platform what it can do (`keepAwake`, `startAtLogin`, `globalDictation` and so on) and never asks whether it is Electron.
+
+## Older systems
+
+The app needs macOS 26.
+[Bun](https://bun.com/docs/installation.md), which the engine's executable is made with, asks for macOS 13, and [Electron](https://electronjs.org/docs/latest/breaking-changes) plans to ask for the same from version 44, so macOS 13 is the likely floor.
+Neither was tried on an old Mac.
+
+## What the base is made of
+
+1. A typed client of both services, with the types of the requests and replies from Carrier's source.
+2. A terminal service, beside the engine and the sessions service, so a remote host's terminals come with it.
+3. A place for what belongs to the machine and not to sessions or epics: start Fleet, share, checks, keep awake, remote hosts.
+4. A speech service, or a part of 3, for dictation.

@@ -1,0 +1,160 @@
+import type { EventsReply, TranscriptEvent } from '../connection/protocol.ts';
+import { Refused } from '../connection/service.ts';
+import type { HostConnection } from './host.ts';
+import { oneAtATime, store } from './store.ts';
+
+/** How many events one read asks for; the service can answer fewer when they are heavy. */
+const PAGE = 200;
+
+type Facts = NonNullable<EventsReply['session']>;
+
+export type ConversationState = {
+  /** Whether the host has answered once: before that it is loading, not empty. */
+  loaded: boolean;
+  /** The session is not there any more: it is not read again, and what was read stays. */
+  gone: boolean;
+  /** One unbroken stretch of the transcript that ends at the newest event, oldest first. */
+  events: TranscriptEvent[];
+  hasOlder: boolean;
+  readingOlder: boolean;
+  /** The message being written; empty when none is. When it ends it becomes an event. */
+  streaming: string;
+  /** What the host says of the session: its title, its state, whether its agent runs. */
+  session?: Facts;
+  progress: EventsReply['progress'];
+  /** The approvals and questions that wait for the person. */
+  approvals: EventsReply['approvals'];
+  options: NonNullable<EventsReply['options']>;
+  commands: NonNullable<EventsReply['commands']>;
+  /** Why the last read was refused. */
+  refused?: Refused;
+};
+const empty = { loaded: false, events: [], hasOlder: false, readingOlder: false, streaming: '' } satisfies Partial<ConversationState>;
+
+/** What the session is doing. `background` is work that goes on with no turn open: a message starts a turn at once. */
+export function activityOf(session: Facts | undefined): 'idle' | 'preparing' | 'working' | 'waiting' | 'background' {
+  if (session === undefined || session.state === 'idle') return 'idle';
+  if (session.state === 'preparing') return 'preparing';
+  if (session.state === 'waiting_approval') return 'waiting';
+  return session.turn ? 'working' : 'background';
+}
+
+/**
+ * One session's conversation. The host announces a change and this reads what it lacks: the events after the last one it holds, and the letters added to the message being written.
+ * It opens at the end of the transcript; `loadOlder` reads backwards.
+ */
+export function conversationStore(host: HostConnection, sessionId: string) {
+  const { state, set, subscribe } = store<ConversationState>({ ...empty, gone: false, progress: null, approvals: [], options: [], commands: [] });
+  let unfollow: (() => void) | undefined;
+  // what the next read says it holds already, so the host leaves it out
+  let held: { dbId?: string; lists?: string; summary?: string; streamId: number } = { streamId: 0 };
+  /** Changes when what was held is dropped: a read of older events that began before is then of no use. */
+  let epoch = 0;
+
+  const forget = () => {
+    epoch++;
+    held = { streamId: 0 };
+    set(empty);
+  };
+  const stop = () => {
+    unfollow?.();
+    unfollow = undefined;
+  };
+
+  /** One request and what it changes; true when there may be more events after it. */
+  const readPage = async (): Promise<boolean> => {
+    const { events, streaming, loaded } = state();
+    const after = events.at(-1)?.id ?? 0;
+    const reply = await host.ask('events', {
+      sessionId, limit: PAGE, reasoning: true, lists: held.lists, summary: held.summary, streamed: { id: held.streamId, length: streaming.length },
+      ...(loaded ? { after } : { before: 'end' as const }),
+    });
+    // another database, or one restored from a copy that has less than what is held: none of it can be trusted to follow
+    if (loaded && (reply.dbId !== held.dbId || reply.cursor < after)) {
+      forget();
+      return true;
+    }
+    held = { dbId: reply.dbId, lists: reply.listsRev, summary: reply.summaryRev, streamId: reply.streaming.id };
+    set({
+      loaded: true,
+      refused: undefined,
+      streaming: streaming.slice(0, reply.streaming.from) + reply.streaming.text,
+      progress: reply.progress,
+      approvals: reply.approvals,
+      ...(reply.events.length > 0 && { events: [...events, ...reply.events] }),
+      ...(loaded === false && { hasOlder: reply.more }),
+      ...(reply.session !== undefined && { session: reply.session }),
+      ...(reply.options !== undefined && { options: reply.options }),
+      ...(reply.commands !== undefined && { commands: reply.commands }),
+    });
+    return loaded && reply.events.length > 0; // a page can be cut before `limit`, so only an empty one says that there is no more
+  };
+
+  const failed = (error: unknown) => {
+    if (error instanceof Refused === false) return; // without a connection the host says it, and reads again when it is back
+    if (error.code === 'session.unknown') {
+      stop();
+      set({ gone: true });
+    } else set({ refused: error });
+  };
+
+  const read = oneAtATime(async () => {
+    try {
+      while (unfollow !== undefined && (await readPage()));
+    } catch (error) {
+      failed(error);
+    }
+  });
+
+  return {
+    state,
+    subscribe,
+    start: () => {
+      if (unfollow !== undefined || state().gone) return;
+      unfollow = () => {}; // `read` runs inside `followSession` and asks whether this is followed
+      unfollow = host.followSession(sessionId, read);
+    },
+    stop,
+
+    /** Reads the events before the oldest one held. */
+    loadOlder: async () => {
+      const { hasOlder, readingOlder, events } = state();
+      const first = events[0];
+      if (hasOlder === false || readingOlder || first === undefined) return;
+      const began = epoch;
+      set({ readingOlder: true });
+      try {
+        const reply = await host.ask('events', { sessionId, before: first.id, limit: PAGE, reasoning: true, lists: held.lists, summary: held.summary });
+        if (began !== epoch) return;
+        // another database: these do not go before what is held, and the next read finds out
+        if (reply.dbId === held.dbId) set({ events: [...reply.events, ...state().events], hasOlder: reply.more });
+        else read();
+      } catch (error) {
+        if (began === epoch) failed(error);
+      } finally {
+        if (began === epoch) set({ readingOlder: false });
+      }
+    },
+
+    // What the person does. Each one rejects with `Refused` when the host says no and `Disconnected` when it did not answer; what it changes comes back as a read.
+    /** Sends a message, waking the agent first when it sleeps. `steer` puts it into the turn that is open instead of being refused for it. */
+    send: async (text: string, { steer }: { steer?: boolean } = {}) => {
+      if (state().session?.live === false) await host.ask('resume', { sessionId });
+      await host.ask('send', { sessionId, text, ...(steer && { steer }) });
+    },
+    /** Answers an approval with one of its choices; `answers` goes with the ones that are questions. */
+    answer: (approvalId: string, choiceId: string, answers?: Record<string, string>) => host.ask('answer', { sessionId, approvalId, choiceId, ...(answers && { answers }) }),
+    /** Stops the turn; with `keepBackground`, never what runs in the background. */
+    interrupt: ({ keepBackground }: { keepBackground?: boolean } = {}) => host.ask('interrupt', { sessionId, ...(keepBackground && { keepBackground }) }),
+    /** Goes on with a preparation that failed, from the step that did not finish. */
+    retryPreparation: () => host.ask('retryPreparation', { sessionId }),
+    /** Stops the preparation. The session is deleted and its plan comes back, to put in the draft; no plan means that the session stays. */
+    cancelPreparation: async () => (await host.ask('cancelPreparation', { sessionId })).plan,
+    stopTask: (taskId: string) => host.ask('stopTask', { sessionId, taskId }),
+    setOption: async (option: string, value: string) => {
+      const { options } = await host.ask('setOption', { sessionId, option, value });
+      set({ options });
+    },
+  };
+}
+export type ConversationStore = ReturnType<typeof conversationStore>;

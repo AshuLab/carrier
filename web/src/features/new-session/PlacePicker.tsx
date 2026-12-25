@@ -1,0 +1,71 @@
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import type { Catalog } from '../../core/catalog.ts';
+import type { HostConnection } from '../../core/host.ts';
+import type { NewSessionStore } from '../../core/new-session.ts';
+import { foldersStore, otherRepositories, projectNameProblem, repositoriesStore } from '../../core/places.ts';
+
+const nameProblems = { invalid: 'That name cannot be used.', taken: 'There is a folder with that name.' };
+
+/** Where to work: a project, one of the host's folders, a repository of GitHub, a new project or none. */
+export function PlacePicker({ host, catalog, store }: { host: HostConnection; catalog: Catalog; store: NewSessionStore }) {
+  const { projects, projectsRefused, offers, info } = useSyncExternalStore(catalog.subscribe, catalog.state);
+  const repositories = useMemo(() => repositoriesStore(host), [host]);
+  const folders = useMemo(() => foldersStore(host), [host]);
+  const github = useSyncExternalStore(repositories.subscribe, repositories.state);
+  const { listing, problem } = useSyncExternalStore(folders.subscribe, folders.state);
+  const [name, setName] = useState('');
+  const [nameProblem, setNameProblem] = useState('');
+
+  const makeProject = async () => {
+    const why = await projectNameProblem(host, info!.projectsFolder, name);
+    setNameProblem(why ? nameProblems[why] : '');
+    if (why === undefined) await store.chooseNewProject(name);
+  };
+
+  return (
+    <fieldset>
+      <legend>Where to work</legend>
+      {offers?.scratch && <button onClick={store.chooseScratch}>Scratch</button>}
+      {projectsRefused && <p role="alert">{projectsRefused.message}</p>}
+      <ul>
+        {projects.filter((project) => project.hidden !== true).map((project) => (
+          <li key={project.path}>
+            <button disabled={project.status === 'notFound'} onClick={() => void store.chooseFolder(project.path)}>{project.name ?? project.path}</button> {project.repo ?? 'local'}
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary>Open a folder</summary>
+        <button onClick={() => void folders.open(listing?.path ?? '~')}>{listing ? 'Read again' : 'Home'}</button>
+        {problem && <p role="alert">{problem.message}</p>}
+        {listing && (
+          <>
+            <p>{listing.path} <button onClick={() => void store.chooseFolder(listing.path)}>Work here</button></p>
+            {listing.parent && <button onClick={() => void folders.open(listing.parent!)}>Up</button>}
+            <ul>
+              {listing.entries.filter((entry) => entry.hidden === false).map((entry) => (
+                <li key={entry.path}><button onClick={() => void folders.open(entry.path)}>{entry.name}</button> {entry.git && 'git'}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </details>
+      <details>
+        <summary>Clone from GitHub</summary>
+        <ul>
+          {otherRepositories(github.repos, projects).map((repo) => (
+            <li key={repo.name}><button onClick={() => void store.chooseRepo(repo.name)}>{repo.name}</button></li>
+          ))}
+        </ul>
+        {github.problem && <p role="alert">{github.problem.message}</p>}
+        {github.hasMore && <button disabled={github.loading} onClick={() => void repositories.loadMore()}>{github.page === 0 ? 'List' : 'More'}</button>}
+      </details>
+      <details>
+        <summary>New project</summary>
+        <input aria-label="Project name" value={name} onChange={(event) => setName(event.target.value)} />
+        <button disabled={info === undefined || name === ''} onClick={() => void makeProject().catch((error: Error) => setNameProblem(error.message))}>Use</button>
+        {nameProblem && <p role="alert">{nameProblem}</p>}
+      </details>
+    </fieldset>
+  );
+}

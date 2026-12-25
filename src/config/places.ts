@@ -26,6 +26,10 @@ export const serverDevicesPathOf = (folder = carrierHome()) => join(folder, 'ser
 export const serverBlockedPathOf = (folder = carrierHome()) => join(folder, 'server', 'blocked.json');
 export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server', 'logs', 'server.log');
 
+/** The port and the key of a running `carrier web`, readable by the user only, which a second one reads to open a tab of it; and its log. */
+export const webStatePathOf = (folder = carrierHome()) => join(folder, 'web', 'web.json');
+export const webLogPathOf = (folder = carrierHome()) => join(folder, 'web', 'logs', 'web.log');
+
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */
 export const providersPathOf = (folder = carrierHome()) => join(folder, 'providers.json');
 

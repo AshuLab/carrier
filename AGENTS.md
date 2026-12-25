@@ -46,6 +46,7 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `orchestration` (the engine, behind the `GitHub` port), `execution` (the `AgentRunner`/`Workspaces` ports), `harnesses` (the runners), `integrations`, `storage`, `logging`: as their names say.
 - `apple`: the Swift package the apps share, `CarrierCore` and `CarrierUI`, and the contract fixtures ([detail](apple/AGENTS.md)).
 - `macos`: the native app, a client of the socket ([detail](macos/AGENTS.md)).
+- `web`: the page `carrier web` serves, a client like the apps ([detail](web/AGENTS.md)).
 - `ios`: the iPhone app, an Xcode project on `apple/` ([detail](ios/AGENTS.md)).
 - `macos/terminal`: Carrier's own terminal, a Swift package with its own build and tests ([detail](macos/terminal/AGENTS.md)).
 

@@ -91,6 +91,11 @@ else if (cli.flags.help) {
           await (await import('./commands/server.ts')).serverCommand(folder, cli.flags); // runs until stopped
         }
         break;
+      case 'web':
+        if (cli.flags.config !== undefined) throw new CliError(2, 'carrier web takes no --config: it runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)');
+        process.title = 'carrier-web'; // what `ps` and Activity Monitor show instead of `node`
+        exit = await (await import('./commands/web.ts')).webCommand(folder, cli.flags); // runs until stopped, unless one is running
+        break;
       case 'usage':
         if (cli.flags.config !== undefined) throw new CliError(2, 'carrier usage takes no --config: it asks the sessions service, which runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)');
         exit = await (await import('./commands/usage.ts')).usageCommand(cli.flags);

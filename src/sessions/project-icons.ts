@@ -10,7 +10,7 @@ const log = createScopedLogger('sessions');
 // The images of the projects' icons (`icon.image` of `projects.json`): the sessions service owns the files, in `<folder>/sessions/project-icons/`, and picks every name itself.
 
 /**
- * The most an image may hold once decoded. The remote connection caps one request frame at 1 MiB (`connection/remote/gateway.ts`, the sessions socket's own line limit) and the request carries the image as base64
+ * The most an image may hold once decoded. The remote connection caps one request frame at 1 MiB (`connection/join.ts`, the sessions socket's own line limit) and the request carries the image as base64
  * (4 bytes for 3) beside a path of up to 4096 characters; 32 KiB is far under it and keeps an icon small.
  */
 export const MAX_ICON_BYTES = 32 * 1024;

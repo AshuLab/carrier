@@ -107,6 +107,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 
 ### macOS app: window and sidebar
 
+- [web-client-parity](research/web-client-parity.md): what a web client needs to do everything the macOS app does (2026-12-25).
 - [macos-app](specs/macos-app.md): the first macOS app, a menu bar item and a window over the control socket. Implemented (v0.1.0), superseded in part by macos-app-redesign.
 - [macos-app-redesign](specs/macos-app-redesign.md): the redesigned window and the data behind it. Implemented (v0.1.0), superseded in part by sidebar-home-sessions-carrier.
 - [sidebar-rows-title-first](specs/sidebar-rows-title-first.md): a sidebar row names its epic by title. Implemented (v0.1.0).

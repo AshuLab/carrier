@@ -148,6 +148,7 @@ struct ChatScreen: View {
     private func foot(_ model: ConversationModel?) -> some View {
         ChatFooter(model: model, chat: chat, awaited: awaited, list: list, connection: connection, choosingAgent: $choosingAgent,
             autofocus: (chat != nil && key == nil) || (servers.fixtureMode && servers.script.chatFocus), backToList: { dismiss() })
+            .chatColumn()
             // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
             .background(alignment: .bottom) {
                 LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)

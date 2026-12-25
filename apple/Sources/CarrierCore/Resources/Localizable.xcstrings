@@ -52067,6 +52067,40 @@
         }
       }
     },
+    "phoneWideEmptyLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick one from the list, or start a new one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una de la lista o empieza una nueva."
+          }
+        }
+      }
+    },
+    "phoneWideEmptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No session open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna sesión abierta"
+          }
+        }
+      }
+    },
     "pieceBrandDevelopment": {
       "extractionState": "manual",
       "localizations": {

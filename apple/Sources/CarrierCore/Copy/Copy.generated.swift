@@ -19777,6 +19777,14 @@ public enum Copy {
         String(localized: "phoneSessionsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneWideEmptyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWideEmptyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneWideEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWideEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneServersLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneServersLabel", bundle: bundle ?? carrierResources, locale: locale)
     }

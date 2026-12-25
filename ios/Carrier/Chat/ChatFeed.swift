@@ -104,7 +104,7 @@ struct ChatFeed: View {
                     .accessibilityHint(fresh > 0 ? Copy.phoneChatNewHint() : "")
                 }
                 if model.loaded || model.firstMessage != nil {
-                    dock.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
+                    dock.chatColumn().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
                 }
             }
         }

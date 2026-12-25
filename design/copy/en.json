@@ -5128,6 +5128,8 @@
   "phoneConnectedAgents": "{count, plural, one {agent} other {agents}}",
   "phoneOpenSessions": "Open my sessions",
   "phoneSessionsTitle": "Sessions",
+  "phoneWideEmptyTitle": "No session open",
+  "phoneWideEmptyLine": "Pick one from the list, or start a new one.",
   "phoneServersLabel": "Remote Hosts",
   "phoneHostsNeedAttention": "Needs attention",
   "phoneHostNow": "Now",

@@ -15,6 +15,8 @@ final class FeedLayout: UICollectionViewLayout {
     var touched: (id: String, at: CFTimeInterval)?
     /// Told when the touched row changes height, so the feed lets go of the end it follows.
     var touchedResized: (() -> Void)?
+    /// The widest a row is: on a wide screen (iPad, an open iPhone Duo) the column is centred and lines stay readable.
+    static let widest: CGFloat = 760
     var gap: CGFloat
     let top: CGFloat
     let bottom: CGFloat
@@ -24,6 +26,7 @@ final class FeedLayout: UICollectionViewLayout {
     private var rowHeights: [CGFloat] = []
     private var total: CGFloat = 0
     private var width: CGFloat = 0
+    private var column: CGFloat { min(width, Self.widest) }
     private var cached: [String: UICollectionViewLayoutAttributes] = [:]
     /// The row the next pass of layout keeps where it is: its top stays `distance` under the top of what the person sees. Rows go in above it, and the offset is moved in the pass itself, before any cell is made for it:
     /// made after, the cells of the rows that came in would be drawn at the old offset and thrown away.
@@ -64,7 +67,7 @@ final class FeedLayout: UICollectionViewLayout {
         rowHeights.reserveCapacity(ids.count)
         var y = top
         for id in ids {
-            let height = heights[id] ?? estimate(id, width)
+            let height = heights[id] ?? estimate(id, column)
             tops.append(y)
             rowHeights.append(height)
             y += height + gap
@@ -84,7 +87,7 @@ final class FeedLayout: UICollectionViewLayout {
         let id = ids[index]
         if let made = cached[id] { return made }
         let made = UICollectionViewLayoutAttributes(forCellWith: IndexPath(item: index, section: 0))
-        made.frame = CGRect(x: 0, y: tops[index], width: width, height: rowHeights[index])
+        made.frame = CGRect(x: ((width - column) / 2).rounded(), y: tops[index], width: column, height: rowHeights[index])
         cached[id] = made
         return made
     }

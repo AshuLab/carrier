@@ -392,7 +392,7 @@ struct FeedMeasure: Equatable {
             guard path.item < order.count, case .row(.agent(_, let text, false))? = items[order[path.item]]?.content else { return nil }
             return text
         }
-        if texts.isEmpty == false { PhoneMarkdownView.prefetch(texts, width: collectionView.bounds.width - 2 * Tokens.Space.s16, dark: collectionView.traitCollection.userInterfaceStyle == .dark) }
+        if texts.isEmpty == false { PhoneMarkdownView.prefetch(texts, width: min(collectionView.bounds.width, FeedLayout.widest) - 2 * Tokens.Space.s16, dark: collectionView.traitCollection.userInterfaceStyle == .dark) }
     }
 
     /// Fixture mode's `--fixture-feed-up <points>`: the feed is left that far above its end, as a person reading above it is.

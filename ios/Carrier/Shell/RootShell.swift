@@ -13,6 +13,12 @@ struct RootShell: View {
     @State private var projectsPath = NavigationPath()
     @State private var serversPath = NavigationPath()
     @State private var settingsPath = NavigationPath()
+    /// Snoozed and Archive in the sidebar of a wide screen.
+    @State private var sidebarPath = NavigationPath()
+    @State private var columns = NavigationSplitViewVisibility.all
+    /// The screen has no room for both, so the sidebar comes over the conversation (an open iPhone Duo held upright).
+    @State private var sidebarCovers = false
+    @Environment(\.horizontalSizeClass) private var width
     @State private var addingServer = false
     @State private var picking: Picking?
     /// The projects of every server, which the Projects tab lists and New session opens with: read from launch, so the sheet does not fill in while it rises.
@@ -56,7 +62,73 @@ struct RootShell: View {
         })
     }
 
+    private var wide: Bool { width == .regular }
+
     var body: some View {
+        Group {
+            if wide { split } else { tabs }
+        }
+        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
+        .sheet(item: $picking) { picking in
+            NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
+        }
+        .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
+        .task {
+            // a deleted session's transcript goes at once, without waiting for its server's next list
+            list.actions.didDeleteSession = { [keeper = servers.cacheKeeper] key in Task { await keeper?.deleted(key) } }
+            list.start(following: .shared)
+        }
+        .task(id: picker.answering) { await picker.refresh() }
+        .task { await playFixture() }
+    }
+
+    /// A wide screen (iPad, an open iPhone Duo): the sessions stay at the left, as the Mac's sidebar, and the rest opens beside them. The tab and the stacks are the narrow screen's own, so folding the phone or narrowing the window keeps the place.
+    private var split: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            SessionsScreen(servers: servers, list: list, path: $sidebarPath, openBeside: { show($0) })
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    SidebarFoot(tab: $tab, serverProblem: serverProblem, icon: icon, newSession: { newSession(only: nil) })
+                }
+                .navigationSplitViewColumnWidth(min: 300, ideal: 350, max: 420)
+        } detail: {
+            Group { switch tab {
+            case .sessions, .action:
+                NavigationStack(path: $sessionsPath) {
+                    EmptyStateView(icon: .messages, title: Copy.phoneWideEmptyTitle(), line: Copy.phoneWideEmptyLine(), action: (Copy.phoneNewSessionTitle(), { newSession(only: nil) }), actionStyle: .glass)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .themedWindowBackground()
+                        .chatDestinations(servers: servers, list: list, besideList: sessionsPath.count <= 1)
+                        // a folder open when the screen was narrow is still under its chat
+                        .folderDestinations(servers: servers, list: list, open: { sessionsPath.append($0) })
+                }
+                .opensChats($sessionsPath)
+            case .projects: ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath)
+            case .servers: ServersView(servers: servers, list: list, picker: picker, path: $serversPath, adding: $addingServer)
+            case .settings: SettingsScreen(servers: servers, list: list, path: $settingsPath)
+            } }
+            .environment(\.sidebarSaysNotices, sidebarCovers == false && columns != .detailOnly)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onGeometryChange(for: Bool.self) { $0.size.width < 750 } action: { covers in
+            sidebarCovers = covers
+            // with nothing open the list is what the person came for
+            columns = covers == false || (tab == .sessions && sessionsPath.isEmpty) ? .all : .detailOnly
+        }
+        .onChange(of: tab) { if sidebarCovers { columns = .detailOnly } }
+    }
+
+    /// Opens a session beside the sidebar, in the place of what was there.
+    private func show(_ route: some Hashable) {
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            tab = .sessions
+            sessionsPath = NavigationPath([route])
+        }
+        if sidebarCovers { columns = .detailOnly }
+    }
+
+    private var tabs: some View {
         TabView(selection: selection) {
             Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath) } label: { icon(.sessions) }
                 .badge(list.waiting)
@@ -72,18 +144,6 @@ struct RootShell: View {
                 .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)
         }
         .background(ActionTabGate(act: act))
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
-        .sheet(item: $picking) { picking in
-            NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
-        }
-        .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
-        .task {
-            // a deleted session's transcript goes at once, without waiting for its server's next list
-            list.actions.didDeleteSession = { [keeper = servers.cacheKeeper] key in Task { await keeper?.deleted(key) } }
-            list.start(following: .shared)
-        }
-        .task(id: picker.answering) { await picker.refresh() }
-        .task { await playFixture() }
     }
 
     private func newSession(only: String?, opening: PickerRoute.Start? = nil) {
@@ -104,6 +164,7 @@ struct RootShell: View {
 
     /// Pushes on the stack of the tab on screen (the round button is never the selected one).
     private func push(_ route: some Hashable) {
+        if wide { return show(route) }
         switch tab {
         case .sessions, .action: sessionsPath.append(route)
         case .projects: projectsPath.append(route)

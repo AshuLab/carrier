@@ -7,6 +7,8 @@ import SwiftUI
 struct ArchiveView: View {
     let list: SessionsList
     let showsHosts: Bool
+    /// The session open beside the list, on a wide screen.
+    var openKey: SessionKey?
     /// Opens a session's chat on the Sessions stack, as the main list does.
     let open: (SessionKey) -> Void
     @State private var query = ""
@@ -29,6 +31,7 @@ struct ArchiveView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                                .openRow(openKey == row.key)
                                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                     Button { list.restore(row) } label: { Label(Copy.sessionRestore(), systemImage: "arrow.uturn.backward") }.tint(.accentColor)
                                 }

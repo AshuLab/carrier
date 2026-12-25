@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What the app shows once a server is added: the four tabs (Sessions, Projects, Remote Hosts, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Remote Hosts tab is Add Remote Host.
+/// What the app shows once a server is added. On a wide screen (iPad, an open iPhone Duo) the sessions are a sidebar and the rest opens beside them (`split`); anywhere else it is `tabs`: the four tabs (Sessions, Projects, Remote Hosts, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Remote Hosts tab is Add Remote Host.
 /// The shell owns what more than one tab needs: the one `SessionsList` (the Sessions tab shows it, the bar counts what needs the person from it and Projects counts a project's sessions from it), the New session sheet,
 /// each tab's stack (a new session's chat is pushed on the one the person is in) and the Add Remote Host cover. The screens inside the tabs reach it through `ShellActions`.
 struct RootShell: View {
@@ -18,7 +18,11 @@ struct RootShell: View {
     @State private var columns = NavigationSplitViewVisibility.all
     /// The screen has no room for both, so the sidebar comes over the conversation (an open iPhone Duo held upright).
     @State private var sidebarCovers = false
+    /// The session shown last beside the sidebar: it stays marked while a page of it covers its chat.
+    @State private var shown: SessionKey?
+    @State private var conversations = OpenConversations()
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
     @State private var addingServer = false
     @State private var picking: Picking?
     /// The projects of every server, which the Projects tab lists and New session opens with: read from launch, so the sheet does not fill in while it rises.
@@ -62,12 +66,17 @@ struct RootShell: View {
         })
     }
 
-    private var wide: Bool { width == .regular }
+    /// A large iPhone on its side is wide but not tall, and keeps its tabs.
+    private var wide: Bool { width == .regular && height == .regular }
+    private var openKey: SessionKey? { list.viewing ?? (tab == .sessions && sessionsPath.isEmpty == false ? shown : nil) }
 
     var body: some View {
         Group {
             if wide { split } else { tabs }
         }
+        .environment(\.wideLayout, wide)
+        .environment(\.openConversations, conversations)
+        .onChange(of: list.viewing) { if let now = list.viewing { shown = now } }
         .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
         .sheet(item: $picking) { picking in
             NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
@@ -85,9 +94,9 @@ struct RootShell: View {
     /// A wide screen (iPad, an open iPhone Duo): the sessions stay at the left, as the Mac's sidebar, and the rest opens beside them. The tab and the stacks are the narrow screen's own, so folding the phone or narrowing the window keeps the place.
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SessionsScreen(servers: servers, list: list, path: $sidebarPath, openBeside: { show($0) })
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    SidebarFoot(tab: $tab, serverProblem: serverProblem, icon: icon, newSession: { newSession(only: nil) })
+            SessionsScreen(servers: servers, list: list, path: $sidebarPath, openKey: openKey, openBeside: { show($0) })
+                .safeAreaBar(edge: .bottom, spacing: 0) {
+                    SidebarFoot(tab: $tab, serverProblem: serverProblem, icon: icon, actionIcon: actionIcon(adding: tab == .servers), act: act)
                 }
                 .navigationSplitViewColumnWidth(min: 300, ideal: 350, max: 420)
         } detail: {
@@ -119,10 +128,9 @@ struct RootShell: View {
 
     /// Opens a session beside the sidebar, in the place of what was there.
     private func show(_ route: some Hashable) {
-        var still = Transaction()
-        still.disablesAnimations = true
-        withTransaction(still) {
+        still {
             tab = .sessions
+            shown = nil
             sessionsPath = NavigationPath([route])
         }
         if sidebarCovers { columns = .detailOnly }
@@ -154,11 +162,15 @@ struct RootShell: View {
         NewChat(picker: NewSessionPicker(connections: servers.connections, sharing: picker), start: start)
     }
 
+    private func still(_ change: () -> Void) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction, change)
+    }
+
     /// The sheet leaves and the new session's chat is there under it, already pushed.
     private func pick(_ choice: NewChatChoice, on picker: NewSessionPicker) {
-        var still = Transaction()
-        still.disablesAnimations = true
-        withTransaction(still) { push(NewChatRoute(chat: NewChat(picker: picker, start: .chosen(choice)))) }
+        still { push(NewChatRoute(chat: NewChat(picker: picker, start: .chosen(choice)))) }
         picking = nil
     }
 
@@ -224,5 +236,6 @@ struct RootShell: View {
     private func openServers(_ id: String?) {
         if let id { serversPath = NavigationPath([id]) }
         tab = .servers
+        if wide, sidebarCovers { columns = .detailOnly }
     }
 }

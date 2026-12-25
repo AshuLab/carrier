@@ -17,8 +17,12 @@ struct SessionsScreen: View {
     @Binding var path: NavigationPath
     /// Set when the list is the sidebar of a wide screen: a session opens beside it and not over it.
     private let openBeside: ((SessionKey) -> Void)?
+    /// The session open beside the list.
+    private let openKey: SessionKey?
+    private var sidebar: Bool { openBeside != nil }
 
-    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>, openBeside: ((SessionKey) -> Void)? = nil) {
+    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>, openKey: SessionKey? = nil, openBeside: ((SessionKey) -> Void)? = nil) {
+        self.openKey = openKey
         self.openBeside = openBeside
         self.servers = servers
         self.list = list
@@ -42,7 +46,7 @@ struct SessionsScreen: View {
         guard let runTitle = servers.script.run, let connection = servers.connections.connection(for: row.host) else { return }
         for _ in 0..<100 where Task.isCancelled == false {
             if let run = HandedOverLists(of: row.id, in: connection.sessions?.active ?? []).runs.items.first(where: { $0.title == runTitle }) {
-                path.append(SessionKey(host: row.host, id: run.id))
+                open(SessionKey(host: row.host, id: run.id))
                 return
             }
             try? await Task.sleep(for: .milliseconds(100))
@@ -65,19 +69,18 @@ struct SessionsScreen: View {
         TickingTimeline(every: 60) { context in
             content(now: context.date)
         }
-        .connectionCapsule(servers, hidden: cold)
+        .modifier(SessionsNotice(servers: servers, sidebar: sidebar, hidden: cold))
         .offlineToast(list.missed)
-        .screenTitle(Copy.phoneSessionsTitle(), size: openBeside == nil ? 34 : 24)
+        .screenTitle(Copy.phoneSessionsTitle(), size: sidebar ? 24 : 34)
         .safeAreaInset(edge: .top, spacing: 0) { subtitle }
-        .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
-        .searchMinimized()
+        .modifier(SessionsSearch(query: $list.query, sidebar: sidebar))
         .searchSuggestions { recent }
         .onSubmit(of: .search) { list.keepSearch() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { SessionsFilterMenu(list: list) }
         }
         .chatDestinations(servers: servers, list: list)
-        .folderDestinations(servers: servers, list: list, open: open)
+        .folderDestinations(servers: servers, list: list, openKey: openKey, open: open)
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
         .overlay(alignment: .bottom) {
@@ -127,7 +130,7 @@ struct SessionsScreen: View {
             }
             if searching == false, list.place != .reading { Section { footer } }
         }
-        .sessionsListStyle(sidebar: openBeside != nil)
+        .sessionsListStyle(sidebar: sidebar)
         .listSectionSpacing(Tokens.Space.s12)
         // the rows of Snoozed and Archive are 40 pt, under the list's 44 pt minimum
         .environment(\.defaultMinListRowHeight, 40)
@@ -267,7 +270,7 @@ struct SessionsScreen: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-                .sidebarRow(openBeside != nil, open: list.viewing == row.key)
+                .sidebarRow(sidebar, open: openKey == row.key)
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     Button { list.pin(row.key, row.pinned == false) } label: {
                         Label(row.pinned ? Copy.sessionUnpin() : Copy.sessionPin(), systemImage: row.pinned ? "pin.slash" : "pin")
@@ -315,18 +318,23 @@ struct SessionsScreen: View {
 
 extension View {
     /// Snoozed and Archive over the list.
-    func folderDestinations(servers: PhoneServers, list: SessionsList, open: @escaping (SessionKey) -> Void) -> some View {
+    func folderDestinations(servers: PhoneServers, list: SessionsList, openKey: SessionKey? = nil, open: @escaping (SessionKey) -> Void) -> some View {
         navigationDestination(for: SessionsScreen.Folder.self) { folder in
             Group {
                 switch folder {
-                case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, open: open)
-                case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, open: open)
+                case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, openKey: openKey, open: open)
+                case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, openKey: openKey, open: open)
                 }
             }
             .connectionCapsule(servers)
             .offlineToast(list.missed)
             .toolbarVisibility(.hidden, for: .tabBar)
         }
+    }
+
+    /// The mark of the open session in a list with cards.
+    @ViewBuilder func openRow(_ open: Bool) -> some View {
+        if open { listRowBackground(Color.openRow).accessibilityAddTraits(.isSelected) } else { self }
     }
 
     @ViewBuilder fileprivate func sessionsListStyle(sidebar: Bool) -> some View {
@@ -338,7 +346,7 @@ extension View {
         if sidebar {
             listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: Tokens.Space.s4, leading: Tokens.Space.s12, bottom: Tokens.Space.s4, trailing: Tokens.Space.s12))
-                .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(open ? Color.accentColor.opacity(0.16) : .clear))
+                .listRowBackground(RoundedRectangle(cornerRadius: Tokens.Radius.roomy).fill(open ? Color.openRow : .clear))
                 .accessibilityAddTraits(open ? .isSelected : [])
         } else {
             self
@@ -356,6 +364,35 @@ extension View {
             ForEach(snoozeOffers(now: Date()), id: \.option) { offer in
                 Button("\(offer.option.title())  \(snoozeMenuTime(offer.date, now: Date()))") { list.snooze(held.key, until: offer.date) }
             }
+        }
+    }
+}
+
+private extension Color {
+    static var openRow: Color { .accentColor.opacity(0.16) }
+}
+
+/// The capsule over the list; in the sidebar it has room of its own, or it covers the first group's title.
+private struct SessionsNotice: ViewModifier {
+    let servers: PhoneServers
+    let sidebar: Bool
+    let hidden: Bool
+
+    func body(content: Content) -> some View {
+        if sidebar { content.connectionCapsuleAbove(servers, hidden: hidden) } else { content.connectionCapsule(servers, hidden: hidden) }
+    }
+}
+
+/// In the sidebar the search stays in its column: from the toolbar an open iPhone Duo puts it over the message box.
+private struct SessionsSearch: ViewModifier {
+    @Binding var query: String
+    let sidebar: Bool
+
+    func body(content: Content) -> some View {
+        if sidebar {
+            content.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Copy.sessionsSearch())
+        } else {
+            content.searchable(text: $query, placement: .toolbar, prompt: Copy.sessionsSearch()).searchMinimized()
         }
     }
 }

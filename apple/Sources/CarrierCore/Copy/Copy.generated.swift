@@ -20661,16 +20661,16 @@ public enum Copy {
         String(localized: "phoneTabServersProblem", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneLockRequire(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneLockRequire", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneLockRequire(method: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockRequire \(method)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneLockAfter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneLockAfter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneLockAfterNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneLockAfterNote", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneLockAfterNote(method: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockAfterNote \(method)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneLockNoPasscode(bundle: Bundle? = nil, locale: Locale = .current) -> String {

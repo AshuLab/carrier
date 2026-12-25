@@ -165,6 +165,10 @@ private func file(_ name: String) throws -> URL {
     let conversation = ConversationModel(hosts: { _ in host }, key: key, log: { _ in })
     chat.seed(conversation)
     #expect(chat.firstMessage == "Fix it" && conversation.draft == "and then test it")
+    // a screen rebuilt later (the phone folded) does not bring back words already sent or erased
+    let rebuilt = ConversationModel(hosts: { _ in host }, key: key, log: { _ in })
+    chat.seed(rebuilt)
+    #expect(rebuilt.draft == "")
 }
 
 @MainActor @Test func aServerThatDropsWhileTheDraftIsReadSendsNothingUntilALaterReadGetsThrough() async throws {

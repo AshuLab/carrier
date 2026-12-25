@@ -8,7 +8,7 @@ Nothing is built. This page and the prototype are the raw material for `solve:sh
 A client of a Carrier server reached over Tailscale: onboarding, connecting to servers, the sessions of every server, a new session, and the chat.
 No Settings beyond a Servers view, no terminal, no engine, no epics: everything comes from the server.
 A server is not always a Mac: it can be a headless Linux box, so the app names each server by the name and icon the person gives it, never "Mac".
-iOS 27, iPhone only; iPad comes later.
+iOS 27, iPhone only; the iPad came later ([On a wide screen](../../ios/servers.md#on-a-wide-screen)).
 
 ## Decisions
 

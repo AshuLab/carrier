@@ -35,6 +35,23 @@ A page pushed over a tab's root (a chat, Snoozed, Archive, a project, a host's p
 The shell owns the one `SessionsList` and starts it, the New session sheet and each tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Remote Hosts tab and, with an id, to that host's page; `newSession(only)` and `startSession(start)` are [New session](new-session.md)'s).
 The app's lock covers it all (`list.covered` follows `lock.locked`).
 
+### On a wide screen
+
+An iPad and an open iPhone Duo run the same app, with the sessions in a sidebar and everything else beside them (`RootShell.split`, a `NavigationSplitView`).
+It is used when both size classes are regular: a folded Duo, a narrow iPad window and a large iPhone on its side keep the tabs.
+Both layouts share the tab, the stacks and the models, so folding, turning or resizing keeps the place.
+`OpenConversations` (`Chat/HeldConversation.swift`) hands a chat rebuilt by that change the conversation it had, with its message box, its uploads and the row being read (`FeedPlace`), for 2 seconds after its screen left.
+A sheet that is open while the layout changes closes or starts over.
+
+- The sidebar is `SessionsScreen` with `openBeside`: rows with no card, the open session marked (`openKey`), Snoozed and Archive pushed inside it, and the search always shown under the title.
+- Its foot (`SidebarFoot`) opens Projects, Remote Hosts and Settings beside the list, and a second tap goes back to the conversation.
+  The round button is New session, or Add Remote Host while Remote Hosts is open, as in the tabs.
+- Under 750 pt of width the sidebar comes over the conversation and leaves when something is chosen.
+- The sidebar says the connection notices while it shows beside the rest (`sidebarSaysNotices`), so they are not said twice.
+- The feed and the message box keep to a centered column (`FeedLayout.column(of:)`).
+
+The app has one window on an iPad (`UIApplicationSupportsMultipleScenes` is false in `Info.plist`): the lock's cover and the scene's phase are kept for one.
+
 Projects (`Shell/ProjectsScreen`) is the Sessions tab's look: the title "Projects" large and heavy on the same row as the search and filter glass pill (`ProjectsTitle`: an inline bar with the title as its leading item), and no line under it except while a filter or a search is on (what the filter keeps, "With sessions · Mac Studio only", or how many projects the search found).
 It lists the projects of every server that answers, from `NewSessionPicker`, as one rounded group for each server with a hairline between its projects and a header in the Sessions groups' style: the server's icon and name at the left and how many projects it shows at the right (a server that does not answer is dimmed and says "Not answering" there).
 A row is the 38 pt tile, the name (15 pt medium), the repository or folder (12 pt, grey) and, at the end, "n sessions" (nothing for none; `projectCounts`, from the shared `SessionsList` rows by server and base folder, `sessionsOfProject`) and a chevron.
@@ -142,6 +159,6 @@ It has none of the Mac's update switches, because the app updates through TestFl
 `AppLock` listens to `UIScene`'s own notifications, not `scenePhase`: they arrive synchronously on leaving, so the cover is up before the app switcher's picture.
 The cover is a window of its own (`LockWindow`, above alerts, opaque, modal for VoiceOver), because a sheet such as New session is not under a SwiftUI overlay; it shows only the mark while the app is away and the title, a line and Unlock while locked, and the root draws nothing while locked.
 The prompt is `LAContext.evaluatePolicy(.deviceOwnerAuthentication)`: Face ID with the passcode as fallback, asked once on return and by the button, never while one is open.
-An iPhone with no passcode cannot ask, so it never locks and the group says so: nobody is shut out.
+A device with no passcode cannot ask, so it never locks and the group says so: nobody is shut out.
 In fixture mode the app never locks unless `--fixture-lock` is given (so the other screens' screenshots stay open); `--fixture-lock-hold` also keeps the prompt from opening on its own, to photograph the Locked screen.
 In the Simulator, `xcrun simctl spawn <udid> notifyutil -s com.apple.BiometricKit.enrollmentChanged 1` then `-p` on the same name enrolls Face ID, and `notifyutil -p com.apple.BiometricKit_Sim.pearl.match` (or `.nomatch`) answers the prompt.

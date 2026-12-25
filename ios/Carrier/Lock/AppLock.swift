@@ -47,6 +47,14 @@ import os
     /// The iPhone has no This Mac, so any choice is a server the person added; read each time, a first server added or the last removed counts at once.
     private static func keepsServer() -> Bool { ServerRegistry.shared.choices.isEmpty == false }
 
+    /// How this device knows its person; the names are Apple's, the same in every language.
+    static let method: String = {
+        let context = LAContext()
+        // the kind is only there once it was asked, whatever the answer
+        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        return context.biometryType == .touchID ? "Touch ID" : "Face ID"
+    }()
+
     private static func deviceCanAsk() -> Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
 
     /// Called by the view that finds the app's scene, once; from then on the scene's changes drive the lock.

@@ -227,6 +227,7 @@ public enum NewChatStart {
         if let typedSince {
             conversation.picked = typedSince.references
             conversation.draft = typedSince.text
+            self.typedSince = nil
         }
     }
 

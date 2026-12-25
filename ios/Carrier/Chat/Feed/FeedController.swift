@@ -11,6 +11,22 @@ struct FeedMeasure: Equatable {
     var mono = MonospaceSettings()
 }
 
+/// The row at the top of what the person sees and how far under that top it starts, with its height then: a row read in part keeps the same part read when a new width makes it taller or shorter.
+struct FeedReading {
+    let id: String
+    let distance: CGFloat
+    let height: CGFloat
+
+    func distance(at now: CGFloat) -> CGFloat { distance < 0 && height > 0 ? distance * now / height : distance }
+}
+
+/// Where a session's feed is, for the feed that takes its place when the layout changes.
+@MainActor final class FeedPlace {
+    fileprivate(set) weak var controller: FeedController?
+    fileprivate(set) var left: FeedReading?
+    fileprivate(set) var wide: Bool?
+}
+
 /// The feed's list: one column of rows in a collection view with `FeedLayout`, each row a SwiftUI view in its cell. It is UIKit because the rest is the person's: the row they are reading stays where it is when older ones go in on top or a row
 /// above them is measured, the end is in view when it opens and follows what is written while they are at it, and none of that takes a pass of layout the person can see.
 @MainActor final class FeedController: UIViewController, UICollectionViewDataSource, UICollectionViewDataSourcePrefetching, UICollectionViewDelegate {
@@ -57,13 +73,45 @@ struct FeedMeasure: Equatable {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         onScreen = false
+        if place?.controller === self { place?.left = readingRow }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         onScreen = true
         apply(insets)
+        place?.controller = self
+        place?.wide = wide
     }
+    private var place: FeedPlace?
+    private var wide = false
+    private var resumes: FeedReading?
+    /// The row the person reads, nil at the end.
+    private var readingRow: FeedReading? { placed && following == false ? held?.row ?? read : nil }
+    /// The row at the top of what the person saw at the last layout before the size changed: UIKit moves the offset before it says the size changes.
+    private var read: FeedReading?
+    /// The row that stays under the person's eye while the feed changes size, which takes several widths in a row (a fold, a turn). It is let go when the person scrolls.
+    private var held: (row: FeedReading, until: CFTimeInterval)?
+
+    private func hold(_ row: FeedReading?) {
+        guard let row else { return }
+        held = (row, CACurrentMediaTime() + 1)
+    }
+
+    private func keepHeld() {
+        guard let held, following == false, CACurrentMediaTime() < held.until, let top = layout.offset(of: held.row.id), let height = layout.rowHeight(of: held.row.id) else { return }
+        let target = top - held.row.distance(at: height) - collection.adjustedContentInset.top
+        if abs(collection.contentOffset.y - target) > 0.5 { collection.contentOffset.y = target }
+    }
+
+    /// Starts where the feed of the other layout was: that one may still be on screen. In the same layout the session was opened again, and it opens at its end.
+    /// The system can make a feed it never shows, so the place is this one's only once it appears.
+    func takes(_ place: FeedPlace, wide: Bool) {
+        if let was = place.wide, was != wide { resumes = place.controller?.readingRow ?? place.left }
+        self.place = place
+        self.wide = wide
+    }
+
     private var order: [String] = []
     private var items: [String: FeedItem] = [:]
     private var latest: [FeedItem] = []
@@ -137,6 +185,8 @@ struct FeedMeasure: Equatable {
         collection.selfSizingInvalidation = .enabledIncludingConstraints
         collection.afterLayout = { [unowned self] in
             stickIfFollowing()
+            keepHeld()
+            if placed, held == nil { read = anchorRow().map { FeedReading(id: $0.id, distance: $0.distance, height: layout.rowHeight(of: $0.id) ?? 0) } }
             // the end can move away with no scroll: a fold opened in the last answer
             if placed { reportEnd() }
         }
@@ -144,7 +194,8 @@ struct FeedMeasure: Equatable {
         let watcher = FeedTouchWatcher()
         watcher.began = { [unowned self] point in touched(at: point) }
         collection.addGestureRecognizer(watcher)
-        layout.touchedResized = { [unowned self] in following = false }
+        layout.touchedResized = { [unowned self] in (following, held) = (false, nil) }
+        layout.widthChanged = { [unowned self] in hold(readingRow) }
         view = collection
     }
 
@@ -194,11 +245,14 @@ struct FeedMeasure: Equatable {
             layout.set(ids: ids)
             UIView.performWithoutAnimation {
                 collection.reloadData()
-                following = true
+                let resumes = resumes.flatMap { ids.contains($0.id) ? $0 : nil }
+                following = resumes == nil
                 // the rows at the end are measured as they are drawn and the end moves while they are: it is gone to again until it holds
+                hold(resumes)
                 for _ in 0..<3 {
                     collection.layoutIfNeeded()
                     stickIfFollowing()
+                    keepHeld()
                 }
             }
             signposts.endInterval("feed place", began, "\(ids.count) rows")
@@ -277,18 +331,6 @@ struct FeedMeasure: Equatable {
         return (order[first.item], top - visibleTop)
     }
 
-    /// The phone turns: the layout keeps the row the person reads while the width changes, and once the turn is done (the bars have their new height) the row is put back where it was under their eye.
-    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        super.viewWillTransition(to: size, with: coordinator)
-        guard placed, following == false, let anchor = anchorRow() else { return }
-        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-            guard let self else { return }
-            layout.keeping = anchor
-            layout.invalidateLayout()
-            collection.layoutIfNeeded()
-        }
-    }
-
     // MARK: following the end
 
     var endOffset: CGFloat { max(-collection.adjustedContentInset.top, collection.contentSize.height + collection.adjustedContentInset.bottom - collection.bounds.height) }
@@ -310,6 +352,7 @@ struct FeedMeasure: Equatable {
 
     /// The arrow: the end, eased.
     func scrollToEnd(animated: Bool) {
+        held = nil
         following = true
         let eased = animated && UIAccessibility.isReduceMotionEnabled == false
         if eased { animationBegins(byPerson: false) }
@@ -319,6 +362,7 @@ struct FeedMeasure: Equatable {
     }
 
     private func animationBegins(byPerson: Bool) {
+        held = nil
         animatingUntil = CACurrentMediaTime() + 1.5
         assisted = byPerson
         goingToTop = false
@@ -355,6 +399,7 @@ struct FeedMeasure: Equatable {
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        held = nil
         goingToTop = false
         animationEnds()
     }
@@ -392,7 +437,7 @@ struct FeedMeasure: Equatable {
             guard path.item < order.count, case .row(.agent(_, let text, false))? = items[order[path.item]]?.content else { return nil }
             return text
         }
-        if texts.isEmpty == false { PhoneMarkdownView.prefetch(texts, width: min(collectionView.bounds.width, FeedLayout.widest) - 2 * Tokens.Space.s16, dark: collectionView.traitCollection.userInterfaceStyle == .dark) }
+        if texts.isEmpty == false { PhoneMarkdownView.prefetch(texts, width: FeedLayout.column(of: collectionView) - 2 * Tokens.Space.s16, dark: collectionView.traitCollection.userInterfaceStyle == .dark) }
     }
 
     /// Fixture mode's `--fixture-feed-up <points>`: the feed is left that far above its end, as a person reading above it is.

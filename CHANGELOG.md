@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The iPhone app now runs on the iPad and on an open iPhone Duo, with all your sessions in a sidebar and the conversation beside them.
+  Folding the phone or turning the iPad keeps the conversation, what you were writing and the place you were reading.
 - On the iPhone, an arrow over the message box takes you to the last message whenever you are reading further up, as on the Mac.
 - Put `carrier:triage` on a small issue and Carrier takes it to a pull request with nobody watching: it runs Solve's `triage`, refines the issue when it has to (`sharpen`, `to-spec` and `to-tickets` in one run), and ships it.
   What follows is read from the labels the skill leaves on the issue; when a decision is a person's it stops with the kind `triage_human`: reply on the issue, then put the label back or resume it.

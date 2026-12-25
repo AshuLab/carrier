@@ -47614,13 +47614,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On this iPhone"
+            "value": "On this device"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En este iPhone"
+            "value": "En este dispositivo"
           }
         }
       }
@@ -48274,19 +48274,19 @@
         }
       }
     },
-    "phoneLockAfterNote": {
+    "phoneLockAfterNote %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With the app closed or in the background longer than that, it asks for Face ID on return."
+            "value": "With the app closed or in the background longer than that, it asks for %1$@ on return."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con la app cerrada o en segundo plano más tiempo que ese, pide Face ID al volver."
+            "value": "Con la app cerrada o en segundo plano más tiempo que ese, pide %1$@ al volver."
           }
         }
       }
@@ -48382,13 +48382,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your remote hosts let you in without a token from this iPhone."
+            "value": "Your remote hosts let you in without a token from this device."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus servidores te dejan entrar sin token desde este iPhone."
+            "value": "Tus servidores te dejan entrar sin token desde este dispositivo."
           }
         }
       }
@@ -48399,13 +48399,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone has no passcode, so Carrier cannot lock. Set one in Settings to use this."
+            "value": "This device has no passcode, so Carrier cannot lock. Set one in Settings to use this."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone no tiene código, así que Carrier no puede bloquearse. Configura uno en Ajustes para usarlo."
+            "value": "Este dispositivo no tiene código, así que Carrier no puede bloquearse. Configura uno en Ajustes para usarlo."
           }
         }
       }
@@ -48444,19 +48444,19 @@
         }
       }
     },
-    "phoneLockRequire": {
+    "phoneLockRequire %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Require Face ID"
+            "value": "Require %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pedir Face ID"
+            "value": "Pedir %1$@"
           }
         }
       }
@@ -48569,13 +48569,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From this iPhone"
+            "value": "From this device"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desde este iPhone"
+            "value": "Desde este dispositivo"
           }
         }
       }
@@ -49140,13 +49140,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing answered at that address. Check that Tailscale is on in this iPhone and that the host is running, then try again."
+            "value": "Nothing answered at that address. Check that Tailscale is on in this device and that the host is running, then try again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nadie respondió en esa dirección. Comprueba que Tailscale está activado en este iPhone y que el servidor está en marcha, e inténtalo de nuevo."
+            "value": "Nadie respondió en esa dirección. Comprueba que Tailscale está activado en este dispositivo y que el servidor está en marcha, e inténtalo de nuevo."
           }
         }
       }
@@ -49174,13 +49174,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is Tailscale on? Check that it is turned on in this iPhone and that the hosts are running."
+            "value": "Is Tailscale on? Check that it is turned on in this device and that the hosts are running."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Tailscale está activado? Revisa que lo esté en este iPhone y que los servidores estén corriendo."
+            "value": "¿Tailscale está activado? Revisa que lo esté en este dispositivo y que los servidores estén corriendo."
           }
         }
       }
@@ -49388,13 +49388,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ blocked this iPhone"
+            "value": "%1$@ blocked this device"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ bloqueó este iPhone"
+            "value": "%1$@ bloqueó este dispositivo"
           }
         }
       }
@@ -49422,13 +49422,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not on this iPhone yet"
+            "value": "Not on this device yet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no está en este iPhone"
+            "value": "Aún no está en este dispositivo"
           }
         }
       }
@@ -50027,13 +50027,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone cannot scan codes here. Type the address instead."
+            "value": "This device cannot scan codes here. Type the address instead."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone no puede escanear códigos aquí. Escribe la dirección."
+            "value": "Este dispositivo no puede escanear códigos aquí. Escribe la dirección."
           }
         }
       }
@@ -50401,13 +50401,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The host and its token are removed from this iPhone. The host itself does not change."
+            "value": "The host and its token are removed from this device. The host itself does not change."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor y su token se quitan de este iPhone. El servidor en sí no cambia."
+            "value": "El servidor y su token se quitan de este dispositivo. El servidor en sí no cambia."
           }
         }
       }
@@ -50639,13 +50639,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In points. Your iPhone’s text size scales it too"
+            "value": "In points. Your device’s text size scales it too"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En puntos. El tamaño de texto del iPhone también lo escala"
+            "value": "En puntos. El tamaño de texto del dispositivo también lo escala"
           }
         }
       }
@@ -50656,13 +50656,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Monospaced fonts on this iPhone"
+            "value": "Monospaced fonts on this device"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuentes monoespaciadas de este iPhone"
+            "value": "Fuentes monoespaciadas de este dispositivo"
           }
         }
       }
@@ -50792,13 +50792,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "System follows your iPhone"
+            "value": "System follows your device"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sistema sigue a tu iPhone"
+            "value": "Sistema sigue a tu dispositivo"
           }
         }
       }
@@ -51546,13 +51546,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It does not recognize this iPhone as yours on Tailscale. The token is on the host, in carrier server status."
+            "value": "It does not recognize this device as yours on Tailscale. The token is on the host, in carrier server status."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No reconoce este iPhone como tuyo en Tailscale. El token está en el servidor, en carrier server status."
+            "value": "No reconoce este dispositivo como tuyo en Tailscale. El token está en el servidor, en carrier server status."
           }
         }
       }
@@ -51580,13 +51580,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This host does not recognize your iPhone on Tailscale."
+            "value": "This host does not recognize your device on Tailscale."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este host no reconoce tu iPhone en Tailscale."
+            "value": "Este host no reconoce tu dispositivo en Tailscale."
           }
         }
       }
@@ -84036,13 +84036,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copies of your chats and session lists, kept on this iPhone to open fast and read offline. Over the limit, the chats used longest ago go first."
+            "value": "Copies of your chats and session lists, kept on this device to open fast and read offline. Over the limit, the chats used longest ago go first."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copias de tus chats y listas de sesiones, guardadas en este iPhone para abrir rápido y leer sin conexión. Al pasar el límite, primero salen los chats que hace más que no usas."
+            "value": "Copias de tus chats y listas de sesiones, guardadas en este dispositivo para abrir rápido y leer sin conexión. Al pasar el límite, primero salen los chats que hace más que no usas."
           }
         }
       }

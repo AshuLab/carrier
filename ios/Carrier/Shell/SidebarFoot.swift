@@ -2,22 +2,13 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-extension EnvironmentValues {
-    /// The sidebar beside this screen already says which hosts need the person.
-    @Entry var sidebarSaysNotices = false
-}
-
-extension View {
-    /// The dock and the message box as wide as the feed's column, centred on a wide screen.
-    func chatColumn() -> some View { frame(maxWidth: FeedLayout.widest).frame(maxWidth: .infinity) }
-}
-
-/// The foot of the sidebar on a wide screen: Projects, Remote Hosts and Settings, which open beside the sessions (a second tap goes back to the conversation), and New session apart.
+/// The foot of the sidebar on a wide screen: Projects, Remote Hosts and Settings, which open beside the sessions (a second tap goes back to the conversation), and the round button apart: New session, or Add Remote Host with the hosts open, as in the tab bar.
 struct SidebarFoot: View {
     @Binding var tab: PhoneTab
     let serverProblem: Bool
     let icon: (PhoneTab) -> Image
-    let newSession: () -> Void
+    let actionIcon: Image
+    let act: () -> Void
 
     var body: some View {
         HStack(spacing: Tokens.Space.s8) {
@@ -29,20 +20,17 @@ struct SidebarFoot: View {
             .padding(Tokens.Space.s4)
             .glassSurface(.regular.interactive(), flat: Color.themeRaised, in: Capsule())
             Spacer(minLength: 0)
-            Button(action: newSession) { icon(.action).frame(width: 52, height: 52).contentShape(Circle()) }
+            Button(action: act) { actionIcon.frame(width: 52, height: 52).contentShape(Circle()) }
                 .buttonStyle(.plain)
                 .glassSurface(.regular.interactive(), flat: Color.themeRaised, in: Circle())
-                .accessibilityLabel(PhoneTab.action.label)
+                .hoverEffect()
+                .named(actionName, actionIcon)
                 .keyboardShortcut("n")
         }
         .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s8)
-        // the rows fade out under the foot, as the feed does under the message box
-        .background {
-            Rectangle().fill(.regularMaterial)
-                .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .init(x: 0.5, y: 0.4)))
-                .padding(.top, -Tokens.Space.s16).ignoresSafeArea(.container, edges: .bottom).allowsHitTesting(false)
-        }
     }
+
+    private var actionName: String { tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label }
 
     private func place(_ place: PhoneTab) -> some View {
         let open = tab == place
@@ -57,8 +45,16 @@ struct SidebarFoot: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(place.label)
+        .hoverEffect()
+        .named(place.label, icon(place))
         .accessibilityValue(place == .servers && serverProblem ? Copy.phoneHostsNeedAttention() : "")
         .accessibilityAddTraits(open ? .isSelected : [])
+    }
+}
+
+private extension View {
+    /// A button with no words: its name for VoiceOver, and large under a long press when the text is.
+    func named(_ name: String, _ icon: Image) -> some View {
+        accessibilityLabel(name).accessibilityShowsLargeContentViewer { Label { Text(name) } icon: { icon } }
     }
 }

@@ -6,6 +6,8 @@ import SwiftUI
 struct SnoozedView: View {
     let list: SessionsList
     let showsHosts: Bool
+    /// The session open beside the list, on a wide screen.
+    var openKey: SessionKey?
     /// Opens a session's chat on the Sessions stack, as the main list does.
     let open: (SessionKey) -> Void
     @State private var query = ""
@@ -35,6 +37,7 @@ struct SnoozedView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                                .openRow(openKey == row.key)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button { list.snooze(row.key, until: nil) } label: { Label(Copy.sessionUnsnooze(), systemImage: "bell") }.tint(.purple)
                                 }

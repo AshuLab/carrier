@@ -241,8 +241,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carrier;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Carrier uses the camera to read your server's code and to take photos you attach to a message.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Carrier uses Face ID so nobody else gets into your servers from this iPhone.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Carrier uses Face ID so nobody else gets into your servers from this device.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -265,8 +264,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carrier;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Carrier uses the camera to read your server's code and to take photos you attach to a message.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Carrier uses Face ID so nobody else gets into your servers from this iPhone.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Carrier uses Face ID so nobody else gets into your servers from this device.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

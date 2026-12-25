@@ -2,6 +2,11 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
+extension EnvironmentValues {
+    /// The sidebar beside this screen already says which hosts need the person.
+    @Entry var sidebarSaysNotices = false
+}
+
 extension View {
     /// The one status capsule of a screen, at its top: about the servers shown in Sessions, or about `only` (a chat, a new session, a server's own page).
     /// `otherwise` is what it says while the servers have nothing to say; `hidden` while the screen already says it.

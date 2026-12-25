@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 /// One column of rows, each as tall as it was measured. A row that is not measured yet has an estimate, and the first measure replaces it: when the row is above what the person sees, the offset moves by the difference in the same pass,
@@ -17,6 +18,8 @@ final class FeedLayout: UICollectionViewLayout {
     var touchedResized: (() -> Void)?
     /// The widest a row is: on a wide screen (iPad, an open iPhone Duo) the column is centred and lines stay readable.
     static let widest: CGFloat = 760
+    /// A phone on its side keeps its whole width.
+    static func column(of view: UIView) -> CGFloat { view.traitCollection.verticalSizeClass == .compact ? view.bounds.width : min(view.bounds.width, widest) }
     var gap: CGFloat
     let top: CGFloat
     let bottom: CGFloat
@@ -25,12 +28,15 @@ final class FeedLayout: UICollectionViewLayout {
     private var tops: [CGFloat] = []
     private var rowHeights: [CGFloat] = []
     private var total: CGFloat = 0
-    private var width: CGFloat = 0
-    private var column: CGFloat { min(width, Self.widest) }
+    private(set) var width: CGFloat = 0
+    private var column: CGFloat { collectionView.map(Self.column) ?? width }
     private var cached: [String: UICollectionViewLayoutAttributes] = [:]
     /// The row the next pass of layout keeps where it is: its top stays `distance` under the top of what the person sees. Rows go in above it, and the offset is moved in the pass itself, before any cell is made for it:
     /// made after, the cells of the rows that came in would be drawn at the old offset and thrown away.
     var keeping: (id: String, distance: CGFloat)?
+
+    /// Every row is asked again for a new width: the controller puts the row the person reads back where it was, for UIKit has moved the offset by then.
+    var widthChanged: (() -> Void)?
 
     init(gap: CGFloat, top: CGFloat, bottom: CGFloat) {
         (self.gap, self.top, self.bottom) = (gap, top, bottom)
@@ -56,11 +62,22 @@ final class FeedLayout: UICollectionViewLayout {
         return tops[index]
     }
 
+    /// Its height as laid out, a measure or a guess.
+    func rowHeight(of id: String) -> CGFloat? {
+        guard let index = ids.firstIndex(of: id), index < rowHeights.count else { return nil }
+        return rowHeights[index]
+    }
+
     func height(of id: String) -> CGFloat? { heights[id] }
 
     override func prepare() {
         super.prepare()
-        width = collectionView?.bounds.width ?? 0
+        let now = collectionView?.bounds.width ?? 0
+        if now != width {
+            width = now
+            heights = [:]
+            widthChanged?()
+        }
         tops = []
         rowHeights = []
         tops.reserveCapacity(ids.count)
@@ -115,13 +132,8 @@ final class FeedLayout: UICollectionViewLayout {
     }
 
     override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
-        // a new width asks every row again (the phone turned), and the row the person reads stays under their eye; a scroll asks nothing
-        if newBounds.width != width {
-            if keeping == nil { keeping = anchor }
-            heights = [:]
-            return true
-        }
-        return false
+        // a scroll asks nothing
+        newBounds.width != width
     }
 
     override func shouldInvalidateLayout(forPreferredLayoutAttributes preferred: UICollectionViewLayoutAttributes, withOriginalAttributes original: UICollectionViewLayoutAttributes) -> Bool {
@@ -147,18 +159,6 @@ final class FeedLayout: UICollectionViewLayout {
         return context
     }
 
-    /// The first row that is on screen and how far under the top of what the person sees it starts, as the layout stands.
-    private var anchor: (id: String, distance: CGFloat)? {
-        guard let view = collectionView, ids.isEmpty == false, tops.count == ids.count else { return nil }
-        let visibleTop = view.contentOffset.y + view.adjustedContentInset.top
-        var low = 0, high = ids.count - 1
-        while low < high {
-            let middle = (low + high) / 2
-            if tops[middle] + rowHeights[middle] <= visibleTop { low = middle + 1 } else { high = middle }
-        }
-        return (ids[low], tops[low] - visibleTop)
-    }
-
     /// Every height is asked again: the text got another size.
     func resetHeights() {
         heights = [:]
@@ -170,4 +170,15 @@ final class FeedLayout: UICollectionViewLayout {
 
     /// Takes the height a row has now as the guess to replace: a row whose content changed is measured again.
     func forget(_ id: String) { heights[id] = nil }
+}
+
+extension View {
+    /// The dock and the message box as wide as the feed's column.
+    func chatColumn() -> some View { modifier(ChatColumn()) }
+}
+
+private struct ChatColumn: ViewModifier {
+    @Environment(\.verticalSizeClass) private var height
+
+    func body(content: Content) -> some View { content.frame(maxWidth: height == .compact ? nil : FeedLayout.widest).frame(maxWidth: .infinity) }
 }

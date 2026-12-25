@@ -13,7 +13,7 @@ const completion = z.object({ choices: z.array(z.object({ message: z.object({ co
 
 /** The model servers of this machine, by the API that both speak: the prompt as the system's message and the text as the person's. */
 export function localCleanup(at: Record<CleanupServer, string> = bases) {
-  const refused = (code: string, server: CleanupServer, message: string, params = {}) => new MachineRefused(message, `cleanup.${code}`, { server, ...params });
+  const failure = (code: string, server: CleanupServer, message: string, params = {}) => new MachineRefused(message, `cleanup.${code}`, { server, ...params });
   const ask = async <Reply>(server: CleanupServer, path: string, reply: z.ZodType<Reply>, wait: number, body?: object): Promise<Reply> => {
     let answered: Response;
     let text: string;
@@ -21,15 +21,15 @@ export function localCleanup(at: Record<CleanupServer, string> = bases) {
       answered = await fetch(`${at[server]}${path}`, { redirect: 'error', signal: AbortSignal.timeout(wait), ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
       text = await answered.text();
     } catch (error) {
-      if ((error as Error).name === 'TimeoutError') throw refused('timeout', server, 'The model did not answer in time');
-      throw refused('serverDown', server, 'The model server is not running');
+      if ((error as Error).name === 'TimeoutError') throw failure('timeout', server, 'The model did not answer in time');
+      throw failure('serverDown', server, 'The model server is not running');
     }
-    if (answered.status === 404 && body) throw refused('noModel', server, 'The model server does not have that model');
-    if (answered.ok === false) throw refused('status', server, `The model server answered ${answered.status}`, { status: answered.status });
+    if (answered.status === 404 && body) throw failure('noModel', server, 'The model server does not have that model');
+    if (answered.ok === false) throw failure('status', server, `The model server answered ${answered.status}`, { status: answered.status });
     try {
       return reply.parse(JSON.parse(text));
     } catch {
-      throw refused('badReply', server, 'The model server answered something else'); // never what: it can quote what was dictated
+      throw failure('badReply', server, 'The model server answered something else'); // never what: it can quote what was dictated
     }
   };
   return {
@@ -38,7 +38,7 @@ export function localCleanup(at: Record<CleanupServer, string> = bases) {
       const messages = [{ role: 'system', content: prompt }, { role: 'user', content: text }];
       const { choices } = await ask(server, '/v1/chat/completions', completion, ANSWER_MS, { model, messages, stream: false });
       const cleaned = choices[0]!.message.content.trim();
-      if (cleaned === '') throw refused('empty', server, 'The model answered nothing');
+      if (cleaned === '') throw failure('empty', server, 'The model answered nothing');
       return cleaned;
     },
   };

@@ -37,7 +37,7 @@ struct GlobalDictationGroup: View {
                     id: "shortcut", shortcutText: shortcutText, title: Copy.dictationShortcutTitle(), detail: Copy.dictationShortcutDetail(),
                     name: Copy.dictationShortcutName(),
                     current: { AppPreferences().dictationShortcut }, save: { AppPreferences().dictationShortcut = $0 ?? .standard },
-                    taken: { $0 == AppPreferences().awakeShortcut ? Copy.dictationShortcutTakenByAwake() : nil })
+                    taken: { $0 == AppPreferences().awakeShortcut ? Copy.dictationShortcutTakenByAwake() : AppPreferences().callsUse($0) ? Copy.callsShortcutTakenByCalls() : nil })
                 SettingsTabRow(id: "activation", title: Copy.dictationActivationTitle(), detail: Copy.dictationActivationDetail()) {
                     SegmentedChoice(
                         options: [(DictationActivation.toggle, Copy.dictationActivationToggle(), nil), (.hold, Copy.dictationActivationHold(), nil)], selection: $activation
@@ -297,9 +297,10 @@ struct ShortcutRecorderRow: View {
         Self.listening(false)
     }
 
-    /// Both global shortcuts are let go while a row listens, so the keys of either can be recorded in either row.
+    /// Every global shortcut is let go while a row listens, so the keys of any can be recorded in any row.
     private static func listening(_ on: Bool) {
         GlobalDictationController.shared.recording = on
         KeepAwakeController.shared.recordingShortcut = on
+        CallShortcuts.shared.recording = on
     }
 }

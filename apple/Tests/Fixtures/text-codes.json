@@ -926,6 +926,11 @@
       "problem": "example"
     }
   },
+  "session.notice.needsYou": {
+    "params": {
+      "title": "example"
+    }
+  },
   "session.notice.projectNotAdded": {
     "params": {
       "folder": "example",
@@ -960,6 +965,16 @@
     }
   },
   "session.notice.stoppedBy": {
+    "params": {
+      "title": "example"
+    }
+  },
+  "session.notice.turnFailed": {
+    "params": {
+      "title": "example"
+    }
+  },
+  "session.notice.turnFinished": {
     "params": {
       "title": "example"
     }

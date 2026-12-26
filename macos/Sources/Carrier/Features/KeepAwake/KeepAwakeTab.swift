@@ -28,7 +28,7 @@ struct KeepAwakeTabView: View {
                     id: "shortcut", shortcutText: shortcutText ?? "", title: Copy.awakeRowShortcut(), detail: Copy.awakeRowShortcutDetail(), name: Copy.awakeShortcutName(),
                     emptyText: Copy.awakeShortcutNone(), problem: controller.shortcutProblem,
                     current: { AppPreferences().awakeShortcut }, save: { AppPreferences().awakeShortcut = $0 },
-                    taken: { $0 == AppPreferences().dictationShortcut ? Copy.awakeShortcutDictation() : nil })
+                    taken: { $0 == AppPreferences().dictationShortcut ? Copy.awakeShortcutDictation() : AppPreferences().callsUse($0) ? Copy.callsShortcutTakenByCalls() : nil })
             }
             SettingsGroup(id: "with-agents", title: Copy.awakeGroupAgents()) {
                 SettingsTabRow(id: "keep-awake-while-agents-work", title: Copy.awakeRowAgents(), detail: Copy.awakeRowAgentsDetail(), first: true) {

@@ -1,6 +1,6 @@
 # src/machine
 
-What a front-end asks of the machine it runs on, and that is of no session and no epic ([ADR 0114](../../docs/adr/server/0114-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md)).
+What a front-end asks of the machine it runs on, and that is of no session and no epic ([ADR 0115](../../docs/adr/server/0115-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md)).
 `carrier web` answers it for its page over `POST /machine`; no service does, since another machine can reach a service.
 The Mac app does the same by itself, in Swift.
 

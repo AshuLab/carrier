@@ -185,6 +185,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('pin'), sessionId, pinned: z.boolean() }),
   z.strictObject({ id, cmd: z.literal('snooze'), sessionId, until: z.number().int().min(0).nullable() }),
   z.strictObject({ id, cmd: z.literal('seen'), sessionId, at: z.number().int().min(0) }),
+  z.strictObject({ id, cmd: z.literal('tellCall'), sessionId, about: z.array(sessionId).min(1).max(4) }),
   z.strictObject({ id, cmd: z.literal('setDraft'), sessionId, draft: sessionDraftInput.nullable() }),
   z.strictObject({ id, cmd: z.literal('saveNewDraft'), draftId: draftId.optional(), text: z.string().max(100_000), files: z.array(draftAttachment).max(50).optional(), references: z.array(draftReference).max(50).optional(), plan: newSessionDraftPlan, updatedAt: z.number().int().min(0).optional() }),
   z.strictObject({ id, cmd: z.literal('deleteNewDraft'), draftId }),
@@ -315,6 +316,8 @@ export type ChatControls = {
   snooze(args: Args<'snooze'>): unknown;
   /** Marks the session seen at a time (ms); refused in words for one that is not there. */
   seen(args: Args<'seen'>): unknown;
+  /** Has the agent of a voice call tell the person how the turns of other sessions ended, or what those wait for; `told` is false when there was nothing left to tell. */
+  tellCall(args: Args<'tellCall'>): Promise<unknown>;
   /** Sets or clears the unsent composer draft of an existing session (ADR 0110). */
   setDraft(args: Args<'setDraft'>): unknown;
   /** Creates or updates an unsent New session draft on this host (ADR 0110). */
@@ -485,6 +488,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.pin({ sessionId: request.sessionId, pinned: request.pinned });
     case 'snooze':
       return controls.snooze({ sessionId: request.sessionId, until: request.until });
+    case 'tellCall':
+      return controls.tellCall({ sessionId: request.sessionId, about: request.about });
     case 'seen':
       return controls.seen({ sessionId: request.sessionId, at: request.at });
     case 'setDraft':

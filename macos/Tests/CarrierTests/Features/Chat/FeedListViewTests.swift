@@ -241,7 +241,10 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
         defer { rig.window.close() }
         func arrive() {
             let until = Date().addingTimeInterval(2)
-            while rig.list.glide != nil, Date() < until { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+            while let glide = rig.list.glide, Date() < until {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+                glide.step()
+            }
         }
         rig.list.go(to: .top("r100"))
         arrive()

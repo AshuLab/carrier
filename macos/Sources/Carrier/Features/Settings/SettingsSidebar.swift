@@ -174,6 +174,7 @@ extension SettingsPage {
         case .appearance, .about: .blue
         case .notifications: .red
         case .dictation: .pink
+        case .calls: .green
         case .keepAwake: Color.yellow.mix(with: .orange, by: 0.3)
         case .chat, .servers: .teal
         case .server: .accentColor
@@ -181,7 +182,7 @@ extension SettingsPage {
         case .projects: Color.mint.mix(with: .green, by: 0.25)
         case .sidebar: .cyan
         case .terminal: Color(Tokens.Tile.terminal)
-        case .roles: .orange
+        case .roles, .audio: .orange
         case .identities: .indigo
         case .watching: .green
         case .behavior: Color.brown.mix(with: .orange, by: 0.35)

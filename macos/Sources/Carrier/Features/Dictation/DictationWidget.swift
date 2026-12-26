@@ -135,7 +135,7 @@ import SwiftUI
     }
 
     /// The display of the window in front, which macOS lists with no permission; the one with the pointer when that cannot be told.
-    private static func activeScreen() -> NSScreen? {
+    static func activeScreen() -> NSScreen? {
         // Quartz puts its origin at the top left of the first display, AppKit at the bottom left
         let top = NSScreen.screens.first?.frame.maxY ?? 0
         let displays = NSScreen.screens.map { CGRect(x: $0.frame.minX, y: top - $0.frame.maxY, width: $0.frame.width, height: $0.frame.height) }
@@ -150,7 +150,8 @@ import SwiftUI
     }
 }
 
-private final class WidgetPanel: NSPanel {
+/// The panel of the dictation widget and of the call's control.
+final class WidgetPanel: NSPanel {
     init(contentRect: NSRect) {
         super.init(contentRect: contentRect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         level = .floating
@@ -183,7 +184,13 @@ private final class WidgetPanel: NSPanel {
     /// The events go where they would (a button, the scroll) and a drag that starts on the box also moves the panel, from three points on so a click does not nudge it.
     override func sendEvent(_ event: NSEvent) {
         let start = frame.origin
-        super.sendEvent(event)
+        // a drag that began on a button does not press it: the button is told that the pointer went up somewhere else
+        if event.type == .leftMouseUp, dragging, let away = NSEvent.mouseEvent(
+            with: .leftMouseUp, location: NSPoint(x: -10_000, y: -10_000), modifierFlags: [], timestamp: event.timestamp, windowNumber: windowNumber, context: nil, eventNumber: event.eventNumber, clickCount: 1, pressure: 0) {
+            super.sendEvent(away)
+        } else {
+            super.sendEvent(event)
+        }
         switch event.type {
         case .leftMouseDown:
             grab = (NSEvent.mouseLocation, start)

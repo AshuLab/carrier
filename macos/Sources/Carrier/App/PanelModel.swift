@@ -163,7 +163,7 @@ import SwiftUI
         // before a host answered a list there is nothing to show
         guard hostRows.isEmpty == false else { return }
         // This Mac's rows first, then the registry's order
-        let listed = labels.flatMap { hostRows[$0.id] ?? [] }
+        let listed = labels.flatMap { hostRows[$0.id] ?? [] }.filter { $0.call == false }
         var rows = MainActor.assumeIsolated { retitled(listed, projects: { ProjectsHostsModel.shared.rows(ofHost: $0) }) }
         var viewing: SessionKey?
         if case .session(let key) = shell.selection { viewing = key }

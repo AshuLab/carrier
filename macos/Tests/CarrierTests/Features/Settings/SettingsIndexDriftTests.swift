@@ -68,7 +68,7 @@ import Testing
     }
 
     @Test func everyRowTheViewsDrawIsAnEntryOfTheIndexByItsIdentifier() throws {
-        let missing = Self.drawnWithNoEntry(try Self.drawnIdentifiers(), entries: settingsIndex)
+        let missing = Self.drawnWithNoEntry(try Self.drawnIdentifiers(), entries: buildSettingsIndex())
         #expect(missing.isEmpty, "drawn by a page but not in settingsIndex (add it in CarrierCore/Settings/SettingsIndex.swift or SettingsIndex+Terminal.swift): \(missing)")
     }
 
@@ -80,7 +80,7 @@ import Testing
     }
 
     @Test func everyEntryOfTheIndexIsDrawnWithItsIdentifier() throws {
-        let missing = Self.entriesNoViewDraws(try Self.drawnIdentifiers(), entries: settingsIndex)
+        let missing = Self.entriesNoViewDraws(try Self.drawnIdentifiers(), entries: buildSettingsIndex())
         #expect(missing.isEmpty, "in settingsIndex but not drawn any more: \(missing)")
     }
 

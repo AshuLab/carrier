@@ -34,6 +34,7 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
         )
         row.unprepared = session.preparation != nil
         row.draft = session.draft
+        row.call = session.call
         return row
     }
 }

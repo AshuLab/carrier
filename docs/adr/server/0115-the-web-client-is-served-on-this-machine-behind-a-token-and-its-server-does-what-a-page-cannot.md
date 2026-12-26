@@ -1,4 +1,4 @@
-# 0114 - The web client is served on this machine behind a token, and its server does what a page cannot
+# 0115 - The web client is served on this machine behind a token, and its server does what a page cannot
 
 - Status: accepted
 - Date: 2026-12-25

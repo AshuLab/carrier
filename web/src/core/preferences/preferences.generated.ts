@@ -101,6 +101,25 @@ export interface Preferences {
   "dictation.sound.volume": number;
   "dictation.accessibilityExplained": boolean;
   "keybindings": Record<string, string>;
+  "audio.shared": boolean;
+  "audio.input": string;
+  "audio.output": string;
+  "audio.dictation.input"?: string;
+  "audio.dictation.output"?: string;
+  "audio.call.input"?: string;
+  "audio.call.output"?: string;
+  "call.provider": string;
+  "call.model": string;
+  "call.language": string;
+  "call.voiceModel": string;
+  "call.voice": string;
+  "call.widget.shown": boolean;
+  "call.widget.text": boolean;
+  "call.widget.position": "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
+  "call.widget.spot"?: string;
+  "call.shortcut.call": string;
+  "call.shortcut.mute": string;
+  "call.shortcut.hangUp": string;
   "awake.screen": boolean;
   "awake.minutes": number;
   "awake.agents": boolean;
@@ -382,6 +401,20 @@ export const preferenceDefaults = {
   "dictation.sound.volume": 60,
   "dictation.accessibilityExplained": false,
   "keybindings": {},
+  "audio.shared": true,
+  "audio.input": "",
+  "audio.output": "",
+  "call.provider": "",
+  "call.model": "",
+  "call.language": "",
+  "call.voiceModel": "kokoro",
+  "call.voice": "serena",
+  "call.widget.shown": true,
+  "call.widget.text": true,
+  "call.widget.position": "bottomRight",
+  "call.shortcut.call": "",
+  "call.shortcut.mute": "6:46:M",
+  "call.shortcut.hangUp": "6:4:H",
   "awake.screen": false,
   "awake.minutes": 60,
   "awake.agents": false,
@@ -631,6 +664,25 @@ export const preferenceShapes = {
   "dictation.sound.volume": "number",
   "dictation.accessibilityExplained": "boolean",
   "keybindings": "object",
+  "audio.shared": "boolean",
+  "audio.input": "string",
+  "audio.output": "string",
+  "audio.dictation.input": "string",
+  "audio.dictation.output": "string",
+  "audio.call.input": "string",
+  "audio.call.output": "string",
+  "call.provider": "string",
+  "call.model": "string",
+  "call.language": "string",
+  "call.voiceModel": "string",
+  "call.voice": "string",
+  "call.widget.shown": "boolean",
+  "call.widget.text": "boolean",
+  "call.widget.position": ["topLeft","topRight","bottomLeft","bottomRight"],
+  "call.widget.spot": "string",
+  "call.shortcut.call": "string",
+  "call.shortcut.mute": "string",
+  "call.shortcut.hangUp": "string",
   "awake.screen": "boolean",
   "awake.minutes": "number",
   "awake.agents": "boolean",
@@ -921,6 +973,25 @@ export const preferencePages = {
   "dictation.sound.volume": 'dictation',
   "dictation.accessibilityExplained": 'none',
   "keybindings": 'keybindings',
+  "audio.shared": 'audio',
+  "audio.input": 'audio',
+  "audio.output": 'audio',
+  "audio.dictation.input": 'audio',
+  "audio.dictation.output": 'audio',
+  "audio.call.input": 'audio',
+  "audio.call.output": 'audio',
+  "call.provider": 'calls',
+  "call.model": 'calls',
+  "call.language": 'calls',
+  "call.voiceModel": 'calls',
+  "call.voice": 'calls',
+  "call.widget.shown": 'calls',
+  "call.widget.text": 'calls',
+  "call.widget.position": 'calls',
+  "call.widget.spot": 'calls',
+  "call.shortcut.call": 'calls',
+  "call.shortcut.mute": 'calls',
+  "call.shortcut.hangUp": 'calls',
   "awake.screen": 'keepAwake',
   "awake.minutes": 'keepAwake',
   "awake.agents": 'keepAwake',

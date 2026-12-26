@@ -1,6 +1,6 @@
 # 0090 - A session an agent drives never does more than the agent could
 
-- Status: proposed; amended by [0099](0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md), which wakes the creator once with a turn that may act, and by [0100](0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md), which raises the level a created session starts at
+- Status: proposed; amended by [0099](0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md), which wakes the creator once with a turn that may act, and by [0100](0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md), which raises the level a created session starts at, and by [0114](0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md), for what a voice call sends
 - Date: 2026-12-11
 
 ## Context

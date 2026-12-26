@@ -75,7 +75,7 @@ struct ConversationView: View {
         _made = State(initialValue: MadeOnce { Self.makeModel(key: key) })
     }
 
-    private static func makeModel(key: SessionKey) -> ConversationModel {
+    static func makeModel(key: SessionKey) -> ConversationModel {
         let model = OpenConversations.shared.model(for: key) {
             // the events count the models made: one while the conversation stays open
             Signposts.render.emitEvent("ConversationModel init")

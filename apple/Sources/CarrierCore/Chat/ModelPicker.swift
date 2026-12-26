@@ -66,6 +66,19 @@ public func modelOptions(_ offer: AgentOffer?, bundle: Bundle? = nil, locale: Lo
     }
 }
 
+/// The models by family ("Opus", "GPT-Luna": the name without its version), in the order the provider first names each, the newest of a family first.
+public func modelFamilies(_ models: [ModelOption]) -> [[ModelOption]] {
+    let version = #/[0-9]+(?:\.[0-9]+)*/#
+    func family(_ model: ModelOption) -> String { model.label.replacing(version, with: "").split { $0 == " " || $0 == "-" }.joined(separator: " ").lowercased() }
+    func newer(_ one: ModelOption, _ other: ModelOption) -> Bool {
+        let (a, b) = (one.label.firstMatch(of: version).map { String($0.output) } ?? "", other.label.firstMatch(of: version).map { String($0.output) } ?? "")
+        return a.compare(b, options: .numeric) == .orderedDescending
+    }
+    var names: [String] = []
+    for name in models.map(family) where names.contains(name) == false { names.append(name) }
+    return names.map { name in models.filter { family($0) == name }.sorted(by: newer) }
+}
+
 /// An Antigravity model family: the host lists each family once per level of reasoning (`gemini-4-argon-low`, `-medium`, `-high`), and the level is
 /// part of the model's id. The picker lists the family and lets the reasoning row choose the level, so what is written is still the full id.
 public struct AgyFamily: Equatable, Identifiable {

@@ -34,6 +34,7 @@ public struct IconState: Equatable {
     public var style: IconStyle
     public var animates: Bool    // whether the segment may bounce
     public var awake = false     // the Mac is being kept awake (Keep awake), drawn as a small cup before the rest
+    public var call: CallIcon?   // the voice call under way, drawn before the rest
 
     public init(
         connected: Bool = false, working: Int = 0, done: Int = 0, total: Int = 0, attention: Int = 0, sessionsWaiting: Int = 0,
@@ -53,7 +54,7 @@ public struct IconState: Equatable {
     /// there is no count to show, so the icon never disappears from the menu bar.
     public var parts: IconParts {
         let count = style != .barOnly && connected && working > 0
-        return IconParts(count: count, bar: style != .countOnly || !count, dot: attention > 0 || sessionsWaiting > 0, cup: awake)
+        return IconParts(count: count, bar: style != .countOnly || !count, dot: attention > 0 || sessionsWaiting > 0 || call?.asks == true, cup: awake)
     }
 
     public init(_ state: ConnectionState, style: IconStyle = .countAndBar, animates: Bool = true) {

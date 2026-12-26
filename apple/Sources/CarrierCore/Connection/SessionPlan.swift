@@ -23,6 +23,8 @@ public struct SessionPlan: Equatable {
     public let text: String
     /// What the first message names beside its words; set only for a host that lists `references`.
     public var references: [MessageReference] = []
+    /// The session of a voice call: the host tells its agent that what it writes is read aloud.
+    public var call = false
 
     /// The folder of a plan for a folder; nil for a repository, a new project or scratch.
     public var folder: String? {
@@ -54,6 +56,7 @@ public struct SessionPlan: Equatable {
         var fields = [
             "\"workspace\":\(place)", "\"agent\":\(jsonString(agent))", "\"text\":\(jsonString(text))",
         ]
+        if call { fields.append("\"call\":true") }
         if references.isEmpty == false { fields.append("\"references\":\(referencesJSON(references))") }
         if options.isEmpty == false { fields.append("\"options\":{" + options.sorted { $0.key < $1.key }.map { "\(jsonString($0.key)):\(jsonString($0.value))" }.joined(separator: ",") + "}") }
         // a worktree is cut from the branch, so the one field serves both

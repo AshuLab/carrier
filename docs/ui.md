@@ -621,6 +621,12 @@ Takes: `used` (0 to 1).
 States: normal; high (orange from 90 %).
 Use for: the number of a quota, beside its bar. Not for: any other percent.
 
+### ProgressLine
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/ProgressLine.swift` · Web: `<ProgressLine>`
+Takes: the part done (0 to 1) and the words after the bar.
+States: some done; done.
+Use for: a model that downloads or loads, in its row (the speech models of Dictation, the voice models of Calls). Not for: a quota (that is `QuotaBar`) or steps (that is `SegmentedProgress`).
+
 ### SegmentedProgress
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SegmentedProgress.swift` · Web: `<SegmentedProgress>`
 Takes: `done`, `total`, `tint`.
@@ -652,6 +658,14 @@ States: running (the window can be seen, someone looks, Reduce Motion is off); s
 Use for: the base of the AppKit views of a motion that loops (`GlowEdgeView`, `SweepView`, `SparkView`): the rule of the rings plus `Viewing`, the layers that take no clicks, and the loops that the self-test counts.
 The rings (`RingHostView`, `WorkingRingHostView`) are public and keep their own rule, which has no `Viewing`.
 Not for: a motion that SwiftUI must compute each frame (that is `MovingTimeline`).
+
+### VoiceWave
+Kind: Meters · File: `apple/Sources/CarrierUI/Meters/VoiceWave+macOS.swift` · Web: none
+Takes: `sound` (the bands of the voice at a moment, `VoiceSound`), `waits`, `dimmed`, and what goes in the middle (the time of a call), or nothing.
+States: a voice (an agent's in the accent, the person's in the text's color); silence (dots); waiting (the bars breathe); dimmed (the microphone is off).
+Use for: a voice as it sounds, a call or a sample.
+It is a `LoopHostView`: the app sends heights twenty times a second only while something sounds, the render server makes the frames, and nothing runs while the window cannot be seen.
+Not for: a voice over time (a recording has its own drawing).
 
 ### WindowVisibility
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WindowVisibility.swift` · Web: none
@@ -726,15 +740,21 @@ Takes: `title`, `icon`, `selected`, `keepActions`, `action`, `actions`, `hoverAc
 States: normal; selected; with actions (always there) and hover actions (kept while `keepActions`); hover (live).
 Use for: a sidebar section: an icon, a title and its actions. Not for: a session row.
 
+### RadioButton
+Kind: Selects · File: `apple/Sources/CarrierUI/Selects/RadioButton.swift` · Web: `<Radio>`
+Takes: `name` (what choosing it does, for VoiceOver), `on`, `action`.
+States: chosen; not chosen; disabled (the row dims it).
+Use for: the start of a row that is the one in use of a few, each with a state or an action of its own at the end (the speech models of Dictation, the voice models and the voices of Calls). Inside a card that is itself the button it takes no clicks and is hidden from VoiceOver. Not for: a choice among a few words (that is `SelectMenu`) or a list with nothing else in its rows (that is `ChosenMark`).
+
 ### SelectMenu
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
-Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `capsule` (a height, nil by default: outside a form the face is a glass capsule of that height, for a select beside a large field), `selection` (an index).
+Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `capsule` (a height, nil by default: outside a form the face is a glass capsule of that height, for a select beside a large field), `groups` (the indexes where a group starts, none by default: a line over each, for a long list with families), `selection` (an index).
 States: normal; with icons (in the menu and on the face); with an action; disabled; open (the system's menu, live).
 Use for: a choice among a few words, the app's one select. Not for: a few choices at once (that is `SegmentedChoice`).
 
 ### ChoicePopUp
 Kind: Selects · File: `apple/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
-Takes: `label`, `options` (value and title), `icons`, `action` and `capsule` (as `SelectMenu`), `selection` (the value).
+Takes: `label`, `options` (value and title), `icons`, `action`, `capsule` and `groups` (as `SelectMenu`), `selection` (the value).
 States: normal; with icons; disabled.
 Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: an index.
 

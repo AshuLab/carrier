@@ -51,7 +51,11 @@ What `core` has, a folder for each part of the app:
   `dictation.ts` puts it together with the cleanup and what is kept, `history.ts` finds in it and `statistics.ts` has its figures.
   There is no `Listen` yet: the microphone, the speech engine and the audio that is kept come together, once the engine is chosen.
 - `notifications/`: what the person is told, the rules of [the Mac app's](../docs/macos/notifications.md). `sessions-source.ts` and `fleet-source.ts` compare what they see with what they saw, `hub.ts` decides what is said, counted and said again, and `notifications.ts` puts them together.
-- `fleet/`: Fleet, which is polled since it does not say what changes, its epics, the output of an execution, and its start.
+- `fleet/`: Fleet. `fleet.ts` is its connection, which is polled since it does not say what changes, and its start; `standing.ts` is where it stands and whether it can start.
+  What the Mac checks of the `carrier` program before a start has no place here: the page is served by it.
+- `fleet/setup/`: the first setup, the rules of [the Mac app's](../docs/macos/fleet.md): `facts.ts` is what the machine has, `draft.ts` the choices and what they start as, and `setup.ts` the steps and what the host answered.
+- `fleet/epics/`: the epics, the rules of [the Mac app's](../docs/macos/epics.md). `rows.ts` is where each one is, `groups.ts` how they are ordered and found, `actions.ts` what is done to them and `readings.ts` what is read of the one on screen.
+  Of that one, `pipeline.ts` has its steps and figures, `slices.ts` its slices, `rounds.ts` its reviews, `findings.ts` what a review found, `sessions.ts` its executions, `output.ts` what an agent did and `files.ts` what it changed.
 
 ## Rules
 

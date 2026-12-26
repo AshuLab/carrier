@@ -1,9 +1,7 @@
-import type { ExecEvent } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
 import type { OpenTransport } from '../../connection/transport.ts';
 import { serviceLink } from '../base/link.ts';
 import { resource } from '../base/resource.ts';
-import { oneAtATime, store } from '../base/store.ts';
+import { store } from '../base/store.ts';
 
 /** How often Fleet is read while the page is looked at, and while it is not: it does not say when something changes. */
 export const LOOKING_MS = 2000;
@@ -78,47 +76,3 @@ export function fleetConnection(open: OpenTransport, startIt: () => Promise<unkn
   };
 }
 export type Fleet = ReturnType<typeof fleetConnection>;
-
-type Epic = { repo: string; issue: number };
-/** What is read of one epic while it is on screen: its stages and rounds, its agents' sessions and the files they changed. */
-export const epicReadings = (fleet: Fleet, epic: Epic) => ({
-  detail: resource(fleet.follow, () => fleet.ask('epic', epic)),
-  sessions: resource(fleet.follow, () => fleet.ask('sessions', epic)),
-  files: resource(fleet.follow, () => fleet.ask('files', epic)),
-});
-
-export type OutputState = { events: ExecEvent[]; running: boolean; /** Fleet reads no events of this agent: `tail` answers its last lines. */ structured: boolean; loaded: boolean; refused?: Refused };
-
-/** What the agent of one execution does, as it does it. It stops being read when the execution ended. */
-export function executionOutput(fleet: Fleet, executionId: string) {
-  const { state, set, subscribe } = store<OutputState>({ events: [], running: true, structured: true, loaded: false });
-  let next = 0;
-  let unfollow: (() => void) | undefined;
-  const stop = () => {
-    unfollow?.();
-    unfollow = undefined;
-  };
-  const read = oneAtATime(async () => {
-    try {
-      for (let more = true; more && unfollow !== undefined; ) {
-        const reply = await fleet.ask('events', { executionId, after: next, limit: 200 });
-        next = reply.next;
-        more = reply.events.length > 0;
-        set({ events: more ? [...state().events, ...reply.events] : state().events, running: reply.running, structured: reply.structured, loaded: true, refused: undefined });
-      }
-      if (state().running === false) stop();
-    } catch (error) {
-      if (error instanceof Refused) set({ refused: error });
-    }
-  });
-  return {
-    state,
-    subscribe,
-    start: () => {
-      if (unfollow !== undefined) return;
-      unfollow = () => {}; // `read` runs inside `follow` and asks whether this is followed
-      unfollow = fleet.follow(read);
-    },
-    stop,
-  };
-}

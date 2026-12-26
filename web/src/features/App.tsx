@@ -48,7 +48,7 @@ export function App({ hosts, all, aside, fleet, ask, preferences, platform, dict
       <SessionsPage all={all} hosts={hosts} preferences={preferences} where={where} />
       <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} />
       <UsagePage key={`usage ${host.id}`} usage={host.usage} />
-      <FleetPage fleet={fleet} />
+      <FleetPage fleet={fleet} host={local} where={where} />
       <PreferencesPage store={preferences} platform={platform} permission={permission} />
       <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />

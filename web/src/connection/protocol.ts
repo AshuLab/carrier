@@ -6,7 +6,7 @@ export type { HostRecord } from '../../../src/machine/hosts.ts';
 export type { MachineRequest } from '../../../src/machine/requests.ts';
 export type { Sharing } from '../../../src/machine/sharing.ts';
 export type { TextParams } from '../../../src/orchestration/text-params.ts';
-export type { Hello, Reply } from '../../../src/protocol/messages.ts';
+export type { EngineHello, Hello, Reply } from '../../../src/protocol/messages.ts';
 export type { ChangeNotice } from '../../../src/sessions/changes.ts';
 export type { EventsReply, SessionsReplies, TranscriptEvent } from '../../../src/sessions/replies.ts';
 export type { SessionsRequest } from '../../../src/sessions/server.ts';

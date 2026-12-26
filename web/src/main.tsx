@@ -6,6 +6,7 @@ import { allSessions } from './core/app/all-sessions.ts';
 import { LOCAL, hostsStore } from './core/app/hosts.ts';
 import { navigation } from './core/app/navigation.ts';
 import { ASIDE_KEY, asideMessages } from './core/message/aside.ts';
+import type { Notice } from './core/notifications/notices.ts';
 import { notifications } from './core/notifications/notifications.ts';
 import { browserPlatform } from './core/preferences/capabilities.ts';
 import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preferences.ts';
@@ -25,9 +26,13 @@ const where = navigation(hosts, localStorage);
 const aside = asideMessages(localStorage, browserFiles());
 const all = allSessions(hosts, 'This machine');
 const { inFront, badge } = sharedTabs(() => notices.start());
+const openerOf = (notice: Notice) => {
+  if ('session' in notice) return () => where.open(notice.session.hostId, { sessionId: notice.session.sessionId });
+  return 'epic' in notice ? () => where.openEpic(notice.epic) : undefined;
+};
 const notices = notifications({
   hosts, fleet, preferences, inFront, badge,
-  show: (notice, how) => showNotice(noticeWords(notice), { ...how, ...('session' in notice && { open: () => where.open(notice.session.hostId, { sessionId: notice.session.sessionId }) }) }),
+  show: (notice, how) => showNotice(noticeWords(notice), { ...how, open: openerOf(notice) }),
 });
 addEventListener('storage', ({ key }) => {
   if (key === PREFERENCES_KEY) preferences.refresh();

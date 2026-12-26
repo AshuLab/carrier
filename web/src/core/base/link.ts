@@ -4,6 +4,8 @@ import type { Ended, OpenTransport } from '../../connection/transport.ts';
 import { store } from './store.ts';
 
 export type HostStatus = 'connecting' | 'connected' | Ended | 'otherVersion';
+/** `answers` names the requests Fleet's program takes: it can be older than this page. The sessions service names none and takes all of its own. */
+export type LinkState = { status: HostStatus; answers: string[] };
 
 /** How often a host that does not let this machine in is tried again: the person may be putting it right there. */
 const REFUSED_MS = 30_000;
@@ -11,7 +13,7 @@ const waits = { lost: 'soon', noService: 'soon', unreachable: 'soon', needsToken
 
 /** The one connection to a service, shared by everything on screen. It connects again by itself, unless trying again cannot help. */
 export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTransport, { retryMs, ready, changed }: { retryMs: number; ready(): void; changed?(notice: ChangeNotice): void }) {
-  const { state, set, subscribe } = store<{ status: HostStatus }>({ status: 'connecting' });
+  const { state, set, subscribe } = store<LinkState>({ status: 'connecting', answers: [] });
   let service: Service<Name> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
@@ -19,8 +21,8 @@ export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTran
   const connect = () => {
     set({ status: 'connecting' });
     service = connectService(name, open, {
-      ready: () => {
-        set({ status: 'connected' });
+      ready: (hello) => {
+        set({ status: 'connected', answers: 'capabilities' in hello ? hello.capabilities : [] });
         ready();
       },
       changed,

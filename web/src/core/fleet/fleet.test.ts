@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeService, settled } from '../base/fake.ts';
-import { AWAY_MS, executionOutput, fleetConnection, LOOKING_MS } from './fleet.ts';
+import { executionOutput } from './epics/readings.ts';
+import { AWAY_MS, fleetConnection, LOOKING_MS } from './fleet.ts';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());

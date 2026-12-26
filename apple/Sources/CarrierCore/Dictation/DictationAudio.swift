@@ -19,6 +19,7 @@ public let dictationAudioLimits = [DictationAudioLimit(days: 7), DictationAudioL
 
 public struct DictationAudioLimit: Equatable, Sendable {
     public let days: Int
+    public init(days: Int) { self.days = days }
 
     /// "7 days", or "Never" for 0.
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.dictationAudioLimit(days: days, bundle: bundle, locale: locale) }

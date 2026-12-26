@@ -135,5 +135,5 @@ _Avoid_: prompt (what is told to an agent), request, permission (one of the thre
 **Call** - A conversation by voice with Carrier on the Mac: the person talks and the operator answers aloud ([0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md)).
 _Avoid_: voice mode, dictation (that writes what is said where the person types), tool call (what an agent does).
 
-**Operator** - The session that answers a call: a scratch session marked as a call, that tells how the other sessions are going and passes on to them what the person says. It is in no list: its conversation has a window of its own.
+**Operator** - The session that answers a call: one of its own for each call, marked as a call and in a folder under `sessions/calls` ([0115](../adr/sessions/0115-each-call-is-a-session-of-its-own-with-its-own-folder-and-age.md)), that tells how the other sessions are going and passes on to them what the person says. It is in no list: its conversation has a window of its own.
 _Avoid_: assistant, orchestrator (that is Carrier's), voice (that is what it speaks with).

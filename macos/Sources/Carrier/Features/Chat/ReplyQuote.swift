@@ -83,7 +83,7 @@ struct SelectionReplyPill: View {
 
     var body: some View {
         ReplyPillView(
-            reply: { actions.reply(words); done() },
+            reply: actions.canReply ? { actions.reply(words); done() } : nil,
             copy: {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(words, forType: .string)
@@ -94,14 +94,16 @@ struct SelectionReplyPill: View {
         }
     }
 
-    /// A session of its own with these words, and each agent that can take them in this one.
+    /// A session of its own with these words, and each agent that can take them in this one when it takes messages.
     private func menu() -> [[NativeMenuItem]] {
         let words = words
         let agents = actions.agentsToAsk().map { agent in
             NativeMenuItem(title: agent.name, image: .symbol("cpu"), action: { actions.reply(words, asking: agent); done() })
         }
+        let apart = NativeMenuItem(title: Copy.chatReplyNewSession(), image: .symbol("plus.bubble"), action: { actions.newSession(quoting: words); done() })
+        guard actions.canReply else { return [[apart]] }
         return [[
-            NativeMenuItem(title: Copy.chatReplyNewSession(), image: .symbol("plus.bubble"), action: { actions.newSession(quoting: words); done() }),
+            apart,
             NativeMenuItem(
                 title: Copy.chatReplyAskAgent(), image: .symbol("cpu"), children: agents,
                 disabledReason: agents.isEmpty ? Copy.chatReplyNoAgent() : nil),

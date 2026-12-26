@@ -5,7 +5,7 @@ import { ChatRefused } from './runner.ts';
 
 // A session never works in the engine's folder (ADR 0034); the projects folder also stays out of the sessions service's own state, logs, worktrees, scratch folders (ADR 0105), pending and sessions.
 const engineFolders = (home: string) => [enginePlacesOf(home).dir];
-const sessionsOwnFolders = (home: string) => [...engineFolders(home), sessionsPlacesOf(home).state, sessionsPlacesOf(home).logs, sessionsPlacesOf(home).worktrees, sessionsPlacesOf(home).scratch, sessionsPlacesOf(home).pending, sessionsPlacesOf(home).data];
+const sessionsOwnFolders = (home: string) => [...engineFolders(home), sessionsPlacesOf(home).state, sessionsPlacesOf(home).logs, sessionsPlacesOf(home).worktrees, sessionsPlacesOf(home).scratch, sessionsPlacesOf(home).calls, sessionsPlacesOf(home).pending, sessionsPlacesOf(home).data];
 
 // The real path of a path that may not exist yet: its nearest existing ancestor, resolved, plus the rest.
 export const realOfNearest = (path: string): string => {
@@ -32,10 +32,10 @@ export function checkFolder(folder: string, home: string): string {
   return real;
 }
 
-/** `checkFolder` for a folder a new session is asked to work in: never `sessions/scratch` or what is under it, since a scratch folder is its session's alone (ADR 0105). */
+/** `checkFolder` for a folder a new session is asked to work in: never `sessions/scratch`, `sessions/calls` or what is under them, since a folder there is its session's alone (ADR 0105, 0115). */
 export function checkNewSessionFolder(folder: string, home: string): string {
   const real = checkFolder(folder, home);
-  const inside = insideCarrier(real, home, (carrier) => [sessionsPlacesOf(carrier).scratch]);
+  const inside = insideCarrier(real, home, (carrier) => [sessionsPlacesOf(carrier).scratch, sessionsPlacesOf(carrier).calls]);
   if (inside !== undefined) throw new ChatRefused('folder.insideCarrier', `That folder is inside Carrier's own ${inside} folder; a chat never works there`, { folder: inside });
   return real;
 }

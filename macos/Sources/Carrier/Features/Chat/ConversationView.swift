@@ -43,6 +43,10 @@ struct ConversationView: View {
     private let cancelled: (SessionPlan) -> Void
     /// Told the key of the session a fork of this one made (on the same host).
     private let forked: (SessionKey) -> Void
+    /// A voice call: it is spoken, so its box shows only when Settings, Calls says so, and never in a past one.
+    private let isCall: Bool
+    @AppStorage(Preference.callMessageBox) private var callHasBox
+    private var hidesBox: Bool { isCall && (model.archived || callHasBox == false) }
     /// Opens a new session of this one's project with the words quoted in it (Reply's ⋯).
     private let newSession: (SessionKey, String) -> Void
     /// The last shortcut that asked something of the conversation (focus the box, the latest message, fold the tools, copy the answer).
@@ -59,7 +63,7 @@ struct ConversationView: View {
 
     init(
         key: SessionKey, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
-        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), run: Binding<OpenRun?> = .constant(nil), forked: @escaping (SessionKey) -> Void = { _ in }, newSession: @escaping (SessionKey, String) -> Void = { _, _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
+        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), run: Binding<OpenRun?> = .constant(nil), isCall: Bool = false, forked: @escaping (SessionKey) -> Void = { _ in }, newSession: @escaping (SessionKey, String) -> Void = { _, _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
     ) {
         self.draft = draft
         self.request = request
@@ -70,6 +74,7 @@ struct ConversationView: View {
         _run = run
         self.cancelled = cancelled
         self.forked = forked
+        self.isCall = isCall
         self.newSession = newSession
         // a `State` takes its first value at every pass over the parent's body and keeps the first: what is made here is made again and thrown away, so only the holder is
         _made = State(initialValue: MadeOnce { Self.makeModel(key: key) })
@@ -109,7 +114,7 @@ struct ConversationView: View {
                     .background(Color.themeWindow)
                 }
             }
-            .environment(\.feedActions, FeedActions(model: model, opens: { forked(SessionKey(host: model.key.host, id: $0)) }, opensNew: { newSession(model.key, $0) }))
+            .environment(\.feedActions, FeedActions(model: model, hasBox: hidesBox == false, opens: { forked(SessionKey(host: model.key.host, id: $0)) }, opensNew: { newSession(model.key, $0) }))
             .environment(\.workingFolder, model.folder)
             .environment(\.workingHost, model.key.host)
             .onChange(of: subagents, initial: true) { before, stack in
@@ -188,13 +193,17 @@ struct ConversationView: View {
         .onChange(of: request) { if let request { perform(request.action) } }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
         .overlay(alignment: .bottom) {
-            ConversationDock(model: model, attachNotice: $attachNotice)
+            ConversationDock(model: model, attachNotice: $attachNotice, hasBox: hidesBox == false)
                 .environment(\.conversationHeight, paneHeight)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockRoom = $0 }
                 .padding(.trailing, scrollerRoom)
         }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            Group { if model.archived && model.parentId == nil { archivedBox } else { box } }
+            Group {
+                if hidesBox {
+                    // no room taken either; what it asks for is in the dock
+                } else if model.archived && model.parentId == nil { archivedBox } else { box }
+            }
                 .padding(.trailing, scrollerRoom)
         }
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }

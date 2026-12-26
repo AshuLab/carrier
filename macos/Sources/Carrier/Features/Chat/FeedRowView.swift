@@ -89,7 +89,7 @@ struct FeedRowView: View, Equatable {
                         CodeBlockView(language: language, code: code).frame(maxWidth: 560)
                     }
                 }
-                MessageRowFooter(state: state, text: text, answer: false, summary: nil, time: time, pinned: false, forkAt: nil, canReply: actions.model != nil || actions.isSample, agent: agent, host: host)
+                MessageRowFooter(state: state, text: text, answer: false, summary: nil, time: time, pinned: false, forkAt: nil, canReply: actions.canReply, agent: agent, host: host)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.leading, Tokens.Space.bubbleMargin)
@@ -101,7 +101,7 @@ struct FeedRowView: View, Equatable {
         case .agent(_, let text, false):
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 MarkdownView(text: text, ended: true)
-                MessageRowFooter(state: state, text: text, answer: true, summary: summary, time: time, pinned: pinned, forkAt: forkAt, canReply: actions.model != nil || actions.isSample, agent: agent, host: host)
+                MessageRowFooter(state: state, text: text, answer: true, summary: summary, time: time, pinned: pinned, forkAt: forkAt, canReply: actions.canReply, agent: agent, host: host)
             }
             .onHover { state.hovering = $0 }
             .onDisappear { state.hovering = false }

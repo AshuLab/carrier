@@ -110,12 +110,14 @@ export interface Preferences {
   "call.provider": string;
   "call.model": string;
   "call.language": string;
+  "call.listeningModel": string;
   "call.voiceModel": string;
   "call.voice": string;
   "call.widget.shown": boolean;
   "call.widget.text": boolean;
   "call.widget.position": "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
   "call.widget.spot"?: string;
+  "call.messageBox": boolean;
   "call.shortcut.call": string;
   "call.shortcut.mute": string;
   "call.shortcut.hangUp": string;
@@ -405,11 +407,13 @@ export const preferenceDefaults = {
   "call.provider": "",
   "call.model": "",
   "call.language": "",
+  "call.listeningModel": "fluidaudio.parakeet-ultra",
   "call.voiceModel": "kokoro",
   "call.voice": "serena",
   "call.widget.shown": true,
   "call.widget.text": true,
   "call.widget.position": "bottomRight",
+  "call.messageBox": false,
   "call.shortcut.call": "",
   "call.shortcut.mute": "6:46:M",
   "call.shortcut.hangUp": "6:4:H",
@@ -671,12 +675,14 @@ export const preferenceShapes = {
   "call.provider": "string",
   "call.model": "string",
   "call.language": "string",
+  "call.listeningModel": "string",
   "call.voiceModel": "string",
   "call.voice": "string",
   "call.widget.shown": "boolean",
   "call.widget.text": "boolean",
   "call.widget.position": ["topLeft","topRight","bottomLeft","bottomRight"],
   "call.widget.spot": "string",
+  "call.messageBox": "boolean",
   "call.shortcut.call": "string",
   "call.shortcut.mute": "string",
   "call.shortcut.hangUp": "string",
@@ -979,12 +985,14 @@ export const preferencePages = {
   "call.provider": 'calls',
   "call.model": 'calls',
   "call.language": 'calls',
+  "call.listeningModel": 'calls',
   "call.voiceModel": 'calls',
   "call.voice": 'calls',
   "call.widget.shown": 'calls',
   "call.widget.text": 'calls',
   "call.widget.position": 'calls',
   "call.widget.spot": 'calls',
+  "call.messageBox": 'calls',
   "call.shortcut.call": 'calls',
   "call.shortcut.mute": 'calls',
   "call.shortcut.hangUp": 'calls',

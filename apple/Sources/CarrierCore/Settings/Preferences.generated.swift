@@ -171,12 +171,14 @@ public enum Preference {
     public static let callProvider = PreferenceKey<String>("call.provider", default: "")
     public static let callModel = PreferenceKey<String>("call.model", default: "")
     public static let callLanguage = PreferenceKey<String>("call.language", default: "")
+    public static let callListeningModel = PreferenceKey<String>("call.listeningModel", default: "fluidaudio.parakeet-ultra")
     public static let callVoiceModel = PreferenceKey<String>("call.voiceModel", default: "kokoro")
     public static let callVoice = PreferenceKey<String>("call.voice", default: "serena")
     public static let callWidgetShown = PreferenceKey<Bool>("call.widget.shown", default: true)
     public static let callWidgetText = PreferenceKey<Bool>("call.widget.text", default: true)
     public static let callWidgetPosition = PreferenceKey<CallWidgetPosition>("call.widget.position", default: CallWidgetPosition(rawValue: "bottomRight")!)
     public static let callWidgetSpot = OptionalPreferenceKey<String>("call.widget.spot")
+    public static let callMessageBox = PreferenceKey<Bool>("call.messageBox", default: false)
     public static let callShortcutCall = PreferenceKey<String>("call.shortcut.call", default: "")
     public static let callShortcutMute = PreferenceKey<String>("call.shortcut.mute", default: "6:46:M")
     public static let callShortcutHangUp = PreferenceKey<String>("call.shortcut.hangUp", default: "6:4:H")
@@ -464,11 +466,13 @@ public enum Preference {
         "call.provider": "",
         "call.model": "",
         "call.language": "",
+        "call.listeningModel": "fluidaudio.parakeet-ultra",
         "call.voiceModel": "kokoro",
         "call.voice": "serena",
         "call.widget.shown": true,
         "call.widget.text": true,
         "call.widget.position": "bottomRight",
+        "call.messageBox": false,
         "call.shortcut.call": "",
         "call.shortcut.mute": "6:46:M",
         "call.shortcut.hangUp": "6:4:H",
@@ -626,7 +630,7 @@ public enum Preference {
         .keybindings: [keybindings.name],
         .audio: [audioShared.name, audioInput.name, audioOutput.name, audioDictationInput.name, audioDictationOutput.name, audioCallInput.name, audioCallOutput.name],
         .dictation: [dictationEnabled.name, dictationCleanupEnabled.name, dictationCleanupServer.name, dictationCleanupModel.name, dictationCleanupPrompt.name, dictationModel.name, dictationLanguage.name, dictationModelKeepReady.name, dictationModelReleaseAfter.name, dictationGlobal.name, dictationHistoryKeepText.name, dictationHistoryKeepAudio.name, dictationHistoryDeleteAudioAfter.name, dictationStatisticsWpm.name, dictationShortcut.name, dictationActivation.name, dictationWidgetStyle.name, dictationWidgetPosition.name, dictationWidgetTheme.name, dictationWidgetPreview.name, dictationWidgetSpot.name, dictationSoundStartOn.name, dictationSoundStart.name, dictationSoundEndOn.name, dictationSoundEnd.name, dictationSoundVolume.name],
-        .calls: [callProvider.name, callModel.name, callLanguage.name, callVoiceModel.name, callVoice.name, callWidgetShown.name, callWidgetText.name, callWidgetPosition.name, callWidgetSpot.name, callShortcutCall.name, callShortcutMute.name, callShortcutHangUp.name],
+        .calls: [callProvider.name, callModel.name, callLanguage.name, callListeningModel.name, callVoiceModel.name, callVoice.name, callWidgetShown.name, callWidgetText.name, callWidgetPosition.name, callWidgetSpot.name, callMessageBox.name, callShortcutCall.name, callShortcutMute.name, callShortcutHangUp.name],
         .keepAwake: [awakeScreen.name, awakeMinutes.name, awakeAgents.name, awakeGrace.name, awakeBattery.name, awakeNotify.name, awakeShortcut.name],
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatFooterShows.name, chatFooterNumbers.name, chatFooterDuration.name, chatFooterTime.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name, chatConfirmDelete.name],
         .sidebar: [terminalListSize.name, sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarHostStyle.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],

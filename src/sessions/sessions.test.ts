@@ -2266,6 +2266,32 @@ describe('a scratch session', () => {
     expect(s.claude.opened[1]!.instructions).toBe(s.claude.opened[0]!.instructions);
   });
 
+  test('of a voice call has a folder under sessions/calls, keeps how long it lasted and goes by its own age, not by the scratch one', async () => {
+    const s = setup();
+    const callsDir = join(dir, 'home', 'sessions', 'calls');
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ call: true }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+    expect(session).toMatchObject({ folder: join(callsDir, session.id), scratch: false, call: true, callSeconds: null });
+    s.claude.conversations[0]!.emit({ kind: 'turn_end', outcome: 'ok' });
+    s.sessions.endCall({ sessionId: session.id, seconds: 192 });
+    await s.sessions.archive({ sessionId: session.id, archived: true });
+    expect(s.sessions.list({ archived: true }).sessions[0]).toMatchObject({ id: session.id, callSeconds: 192 });
+    const { session: other } = await s.sessions.openPlan({ plan: scratchPlan() });
+    expect(() => s.sessions.endCall({ sessionId: other.id, seconds: 1 })).toThrow(expect.objectContaining({ code: 'session.unknown' }));
+    expect(other).not.toHaveProperty('callSeconds');
+
+    const ages = { archiveAfterDays: 1, deleteAfterDays: 2, scratchArchiveAfterDays: 1, scratchDeleteAfterDays: 2 };
+    mkdirSync(join(callsDir, 'left-by-a-crash'));
+    s.clock.time += 10 * DAY;
+    await s.sessions.applyClock({ ...ages, callDeleteAfterDays: 'never' });
+    expect(readdirSync(callsDir)).toEqual([session.id]);
+    await s.sessions.applyClock({ ...ages, callDeleteAfterDays: 11 });
+    expect(readdirSync(callsDir)).toEqual([session.id]);
+    await s.sessions.applyClock({ ...ages, callDeleteAfterDays: 10 });
+    expect(readdirSync(callsDir)).toEqual([]);
+    expect(s.sessions.list({ archived: true }).sessions.map((found) => found.id)).not.toContain(session.id);
+  });
+
   test('of a voice call is told only the last words of another session\'s turn, in a turn that is not the person\'s', async () => {
     const s = setup();
     const { session: call } = await s.sessions.openPlan({ plan: scratchPlan({ call: true }) });
@@ -3881,6 +3907,18 @@ test('the delegation is offered in every mode on the scale, on a harness that is
   const unknown = await offered('codex', {}, null);
   expect(unknown.why).toMatch(/version of this Codex app-server is not known/);
   expect(s.children()).toEqual([]);
+});
+
+test('a Codex session is offered the delegation while it opens, which is when Codex lists the tools', async () => {
+  const s = delegation();
+  const refusals: (string | undefined)[] = [];
+  const list = s.codex.setup;
+  s.codex.setup = (conversation) => {
+    list(conversation);
+    refusals.push(s.sessions.mcpView.delegationRefusal(s.registry.lookup(s.codex.opened.at(-1)!.mcp!.token)!.sessionId));
+  };
+  await s.sessions.openPlan({ plan: { ...scratchPlan({ call: true }), agent: 'cx' } });
+  await vi.waitFor(() => expect(refusals).toEqual([undefined]));
 });
 
 // The actions of a project run as `action` steps of a preparation (docs/specs/projects.md, Actions; ADR 0039).

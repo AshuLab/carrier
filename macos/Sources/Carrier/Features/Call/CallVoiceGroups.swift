@@ -2,72 +2,93 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The models of a call, with how far each one is from being ready: the one that hears, and the ones that can speak, where choosing one downloads it and loads it.
+/// The models of a call, in the table of dictation's: the ones that can speak, and the ones that can hear, which are dictation's own files.
 struct CallModelGroups: View {
     let language: String
     @AppStorage(Preference.callVoiceModel) private var saved
-    @State private var deleting: (part: CallModelPart, name: String, size: String)?
+    // the chosen one is read through `CallModels.ear`; this makes the table redraw when it changes, Reset included
+    @AppStorage(Preference.callListeningModel) private var savedEar
+    @State private var deleting: Deleting?
     @State private var problem: String?
     private let models = CallModels.shared
-    private static let ears = "Parakeet Ultra"
+    private let dictation = DictationController.shared
 
-    var body: some View {
-        SettingsGroup(id: "voice-model", title: Copy.callsVoiceModel(), footer: Copy.callsVoiceFooter()) {
-            ForEach(CallVoiceModel.allCases, id: \.self) { model in
-                let state = models.state(model, language)
-                SettingsTabRow(
-                    title: model.name, detail: Copy.callsVoiceModelDetail(model: model == .kokoro ? .kokoro : .other, count: "\(model.voices(language).count)"), first: model == CallVoiceModel.allCases.first, problem: failure(state), wrapsDetail: true,
-                    leading: AnyView(RadioButton(name: Copy.dictationUseModel(model: model.name), on: model.rawValue == saved) { choose(model) })
-                ) { status(state, .voice(model), model.name) { choose(model) } }
-                .contentShape(Rectangle()).onTapGesture { choose(model) }
+    private enum Deleting {
+        case voice(CallVoiceModel), ear(SpeechModel)
+        var name: String { switch self { case .voice(let model): model.name; case .ear(let model): model.name } }
+        var message: String {
+            switch self {
+            case .voice(let model): Copy.callsDeleteModelMessage(size: model.bytes().formatted(.byteCount(style: .file)))
+            case .ear(let model): Copy.callsDeleteSharedMessage(size: formatModelSize(model.bytes ?? 0))
             }
         }
-        SettingsGroup(id: "listening-model", title: Copy.callsListeningModel()) {
-            SettingsTabRow(title: Self.ears, detail: Copy.callsListeningModelDetail(), first: true, problem: failure(models.earsState), wrapsDetail: true) {
-                status(models.earsState, .ears, Self.ears) { Task { _ = try? await models.ears() } }
-            }
+    }
+
+    var body: some View {
+        SettingsGroup(id: "voice-model", title: Copy.callsVoiceModel(), footer: Copy.callsVoiceModelFooter()) {
+            SpeechModelsTable(
+                rows: CallVoiceModel.allCases.map { callVoiceRow($0, state: models.state($0, language), chosen: $0.rawValue == saved, deletes: models.canDelete($0) && models.busy == false, language: language) },
+                titles: (Copy.callsColumnVoices(), Copy.callsColumnBest()), choose: { voice($0, choose) }, download: { voice($0, get) }, delete: { voice($0) { deleting = .voice($0) } })
         }
         .problem(problem)
         .alert(Copy.dictationDeleteModelTitle(model: deleting?.name ?? ""), isPresented: Binding(get: { deleting != nil }, set: { if $0 == false { deleting = nil } }), presenting: deleting) { one in
             Button(Copy.dictationCancel(), role: .cancel) {}
-            Button(Copy.dictationDelete(), role: .destructive) { delete(one.part) }
-        } message: { Text(Copy.callsDeleteModelMessage(size: $0.size)) }
-    }
-
-    private func failure(_ state: CallModels.State) -> String? {
-        if case .failed(let reason) = state { Copy.callsVoiceModelFailed(reason: reason) } else { nil }
-    }
-
-    private func status(_ state: CallModels.State, _ part: CallModelPart, _ name: String, get: @escaping () -> Void) -> some View {
-        HStack(spacing: Tokens.Space.s8) {
-            switch state {
-            case .absent: Button(Copy.dictationDownload(), action: get).buttonStyle(CarrierButtonStyle())
-            case .downloading(let part):
-                ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).frame(width: 210)
-            case .activating(let loading):
-                TickingTimeline(every: 0.2) { ProgressLine(loading.part(at: $0.date), Copy.callsVoiceActivating()).frame(width: 210) }
-            case .ready: Badge(Copy.callsVoiceReady(), tone: .success, dot: true)
-            case .onDisk: Badge(Copy.callsVoiceOnDisk())
-            case .failed: Button(Copy.dictationRetry(), action: get).buttonStyle(CarrierButtonStyle())
-            }
-            if models.canDelete(part) {
-                IconButton(icon: .trash, name: Copy.dictationDeleteModel(model: name), enabled: models.busy == false, why: Copy.callsDeleteBusy()) {
-                    deleting = (part, name, part.bytes().formatted(.byteCount(style: .file)))
-                }
-            }
+            Button(Copy.dictationDelete(), role: .destructive) { delete(one) }
+        } message: { Text($0.message) }
+        SettingsGroup(id: "listening-model", title: Copy.callsListeningModel(), footer: Copy.callsListeningModelFooter()) {
+            SpeechModelsTable(
+                rows: callEarRows(state: dictation.store.state(of:), chosen: CallModels.ear.id, dictations: dictation.chosenModel?.id, busy: models.busy, failure: models.earFailure),
+                titles: (Copy.dictationColumnLanguages(), Copy.callsColumnBest()), choose: { savedEar = $0 }, download: { id in if models.earFailure(id) == nil { dictation.store.download(id) } else { Task { _ = try? await models.ears() } } }, cancel: dictation.store.cancel,
+                delete: { id in deleting = hearingModels.first { $0.id == id }.map { .ear($0) } })
         }
-        .fixedSize()
     }
 
-    private func delete(_ part: CallModelPart) {
-        problem = nil
-        do { try models.delete(part) } catch { problem = error.localizedDescription }
-    }
+    private func voice(_ id: String, _ run: (CallVoiceModel) -> Void) { CallVoiceModel(rawValue: id).map(run) }
 
     private func choose(_ model: CallVoiceModel) {
         saved = model.rawValue
-        // the row says how it ends
-        Task { await models.fetch(language) }
+        get(model)
+    }
+
+    /// The row says how it ends.
+    private func get(_ model: CallVoiceModel) { Task { _ = try? await models.mouth(language, of: model) } }
+
+    private func delete(_ one: Deleting) {
+        problem = nil
+        switch one {
+        case .voice(let model): do { try models.delete(model) } catch { problem = error.localizedDescription }
+        case .ear(let model): models.delete(model)
+        }
+    }
+}
+
+/// A voice model as a row of the table.
+@MainActor func callVoiceRow(_ model: CallVoiceModel, state: CallModels.State, chosen: Bool, deletes: Bool, language: String) -> SpeechModelRow {
+    let (size, voices) = (formatModelSize(model.download), Copy.callsVoiceCount(count: model.voices(language).count))
+    let best = Copy.callsBestFor(what: model == .kokoro ? .speed : .natural)
+    let (action, status): (SpeechModelRow.Action, String) = switch state {
+    case .absent: (.download, Copy.dictationStatusNotDownloaded())
+    case .downloading(let part): (.downloading(percent: Int(part * 100)), Copy.dictationStatusDownloading(percent: Int(part * 10) * 10))
+    case .activating: (.activating, Copy.callsVoiceActivating())
+    case .failed(let cause): (.failed(cause: cause), Copy.dictationStatusFailed(cause: cause))
+    case .ready, .onDisk: (deletes ? .delete : .none, chosen ? Copy.dictationStatusInUse() : Copy.dictationStatusDownloaded())
+    }
+    let there = switch state { case .ready, .onDisk, .activating: true; default: false }
+    return SpeechModelRow(
+        id: model.rawValue, name: model.name, recognizer: model.maker, licence: "Apache-2.0", card: model.card, size: size, languages: voices, detectsLanguage: false, text: best, live: model == .kokoro,
+        radio: there ? chosen : nil, action: action,
+        label: Copy.dictationRowLabel(model: model.name, recognizer: model.maker, size: size, languages: voices, text: best, status: status))
+}
+
+/// The models that hear, as dictation's table has them, with what each is good at in a call. The one in use can go too, unless it is dictation's: the next call downloads it.
+@MainActor func callEarRows(state: (SpeechModel) -> ModelState, chosen: String, dictations: String?, busy: Bool, failure: (String) -> String? = { _ in nil }) -> [SpeechModelRow] {
+    speechModelRows(models: hearingModels, filter: nil, state: state, inUse: chosen).map { row in
+        var row = row
+        let first = row.id == hearingModels[0].id
+        (row.text, row.live) = (Copy.callsBestFor(what: first ? .noise : .other), first)
+        if row.radio != nil { row.action = busy || row.id == dictations ? .none : .delete }
+        if row.id == chosen, let cause = failure(row.id) { row.action = .failed(cause: cause) }
+        return row
     }
 }
 

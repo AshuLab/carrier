@@ -1581,7 +1581,7 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(draft.inScratch == false && draft.folder == "/w/api")
 }
 
-@MainActor @Test func askingInANewSessionFromAScratchSessionStartsScratchNotItsFolderAndFromAProjectSessionItsFolder() async {
+@MainActor @Test func askingInANewSessionFromAScratchSessionOrACallStartsScratchNotItsFolderAndFromAProjectSessionItsFolder() async {
     let (rig, draft) = await scratchDraft(offering: [thisMac])
     rig.chats[thisMac]?.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branches: [])
     let when = Date(timeIntervalSince1970: 0)
@@ -1595,6 +1595,12 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     draft.opened(from: .sessions)
     await draft.load()
     #expect(draft.inScratch == false && draft.folder == "/w/api")
+    var call = SessionRow(id: "c", title: "t", workspace: "c", agent: "claude", state: .idle, updatedAt: when, folder: "/home/sessions/calls/c")
+    call.call = true
+    #expect(draft.start(askingAbout: call))
+    draft.opened(from: .sessions)
+    await draft.load()
+    #expect(draft.inScratch && draft.folder == nil)
     // a host that does not offer scratch any more is no way in
     rig.scratch = []
     #expect(draft.start(askingAbout: scratch) == false)

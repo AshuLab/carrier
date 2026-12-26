@@ -1902,13 +1902,6 @@ export function callsNoProvider(locale: string): string {
   }
 }
 
-export function callsNoProviderYet(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No provider on this Mac can take a call: add one in Providers.";
-    case 'es': return "Ningún proveedor de este Mac puede atender llamadas: agrega uno en Proveedores.";
-  }
-}
-
 export function callsNotTaken(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "the message was not taken";
@@ -1993,13 +1986,6 @@ export function callsSeeLast(locale: string): string {
   }
 }
 
-export function callsLast(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Last call";
-    case 'es': return "Última llamada";
-  }
-}
-
 export function callsNow(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Call in progress";
@@ -2007,24 +1993,129 @@ export function callsNow(locale: string): string {
   }
 }
 
-export function callsLastDetail(locale: string): string {
+export function callsMessageBox(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "What was said, in a window of its own";
-    case 'es': return "Lo que se habló, en su propia ventana";
+    case 'en': return "Show the message box";
+    case 'es': return "Mostrar la caja de mensajes";
   }
 }
 
-export function callsLastNone(locale: string): string {
+export function callsMessageBoxDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "There is none yet";
-    case 'es': return "Todavía no hay ninguna";
+    case 'en': return "Type to Carrier during a call, or in the last one, for what is hard to say aloud";
+    case 'es': return "Escríbele a Carrier durante una llamada, o en la última, lo que es difícil de decir en voz alta";
   }
 }
 
-export function callsSee(locale: string): string {
+export function callsHistory(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "See";
-    case 'es': return "Ver";
+    case 'en': return "History";
+    case 'es': return "Historial";
+  }
+}
+
+export function callsHistoryDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "What was said in each call, and for how long it is kept";
+    case 'es': return "Lo que se habló en cada llamada y cuánto tiempo se guarda";
+  }
+}
+
+export function callsCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " call", "other": formatNumber(locale, args.count) + " calls" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " llamada", "other": formatNumber(locale, args.count) + " llamadas" });
+  }
+}
+
+export function callsNoneYet(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No calls yet";
+    case 'es': return "Todavía no hay llamadas";
+  }
+}
+
+export function callsNoneYetLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Press Call at the foot of the sidebar to make one.";
+    case 'es': return "Pulsa Llamar al pie de la barra lateral para hacer una.";
+  }
+}
+
+export function callsDeleteAfter(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Delete calls after";
+    case 'es': return "Borrar las llamadas después de";
+  }
+}
+
+export function callsDeleteAfterDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Counted from the last time each one was used";
+    case 'es': return "Desde la última vez que se usó cada una";
+  }
+}
+
+export function callsSearch(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Search your calls";
+    case 'es': return "Buscar en tus llamadas";
+  }
+}
+
+export function callsNoMatchLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Try another word.";
+    case 'es': return "Prueba con otra palabra.";
+  }
+}
+
+export function callsNothingSaid(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Nothing was said";
+    case 'es': return "No se dijo nada";
+  }
+}
+
+export function callsSeeHint(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Opens its conversation";
+    case 'es': return "Abre su conversación";
+  }
+}
+
+export function callsDeleteOne(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Delete the call";
+    case 'es': return "Borrar la llamada";
+  }
+}
+
+export function callsDeleteTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Delete this call?";
+    case 'es': return "¿Borrar esta llamada?";
+  }
+}
+
+export function callsDeleteMessage(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Its conversation is deleted for good. What it asked of other sessions stays.";
+    case 'es': return "Su conversación se borra para siempre. Lo que pidió a otras sesiones se queda.";
+  }
+}
+
+export function callsOlder(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Previous call";
+    case 'es': return "Llamada anterior";
+  }
+}
+
+export function callsNewer(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Next call";
+    case 'es': return "Llamada siguiente";
   }
 }
 
@@ -2350,13 +2441,6 @@ export function callsVoiceModel(locale: string): string {
   }
 }
 
-export function callsVoiceModelDetail(locale: string, args: { model: 'kokoro' | 'other'; count: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return ({ "kokoro": "Faster and lighter on this Mac · " + args.count + " voices · 90 MB", "other": "More natural and expressive · " + args.count + " voices · 1 GB" })[args.model];
-    case 'es': return ({ "kokoro": "Más rápido y liviano para este Mac · " + args.count + " voces · 90 MB", "other": "Más natural y expresivo · " + args.count + " voces · 1 GB" })[args.model];
-  }
-}
-
 export function callsVoiceKind(locale: string, args: { kind: 'female' | 'other' }): string {
   switch (languageOf(locale)) {
     case 'en': return ({ "female": "Female", "other": "Male" })[args.kind];
@@ -2413,31 +2497,101 @@ export function callsVoiceActivating(locale: string): string {
   }
 }
 
-export function callsVoiceReady(locale: string): string {
+export function callsVoiceAndModels(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Ready";
-    case 'es': return "Listo";
+    case 'en': return "Voice and models";
+    case 'es': return "Voz y modelos";
   }
 }
 
-export function callsVoiceOnDisk(locale: string): string {
+export function callsVoiceAndModelsDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Downloaded";
-    case 'es': return "Descargado";
+    case 'en': return "How it sounds, and the models that speak and listen";
+    case 'es': return "Cómo suena, y los modelos que hablan y escuchan";
   }
 }
 
-export function callsVoiceModelFailed(locale: string, args: { reason: string }): string {
+export function callsColumnVoices(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "It could not be loaded: " + args.reason;
-    case 'es': return "No se pudo cargar: " + args.reason;
+    case 'en': return "Voices";
+    case 'es': return "Voces";
   }
 }
 
-export function callsVoiceFooter(locale: string): string {
+export function callsColumnBest(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The voice and what you say are processed on this Mac. The text of what you say goes to the provider.";
-    case 'es': return "La voz y lo que dices se procesan en este Mac. El texto de lo que dices va al proveedor.";
+    case 'en': return "Best for";
+    case 'es': return "Ideal para";
+  }
+}
+
+export function callsBestFor(locale: string, args: { what: 'speed' | 'natural' | 'noise' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "speed": "Speed", "natural": "Naturalness", "noise": "Noisy places", "other": "Less space" })[args.what];
+    case 'es': return ({ "speed": "Rapidez", "natural": "Naturalidad", "noise": "Con ruido", "other": "Menos espacio" })[args.what];
+  }
+}
+
+export function callsVoiceCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " voice", "other": formatNumber(locale, args.count) + " voices" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " voz", "other": formatNumber(locale, args.count) + " voces" });
+  }
+}
+
+export function callsVoiceModelFooter(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider.";
+    case 'es': return "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor.";
+  }
+}
+
+export function callsListeningModelFooter(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Dictation and calls share these files. The one dictation uses cannot be deleted here.";
+    case 'es': return "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí.";
+  }
+}
+
+export function callsDeleteSharedMessage(locale: string, args: { size: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It frees " + args.size + " on this Mac, and dictation loses it too. You can download it again.";
+    case 'es': return "Libera " + args.size + " en este Mac, y el dictado también lo pierde. Puedes volver a descargarlo.";
+  }
+}
+
+export function callsUsesModelToo(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Calls use it too: the next one downloads it again.";
+    case 'es': return "Las llamadas también lo usan: la próxima lo vuelve a descargar.";
+  }
+}
+
+export function callsModelsFailed(locale: string, args: { cause: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "A model of the call failed: " + args.cause;
+    case 'es': return "Falló un modelo de la llamada: " + args.cause;
+  }
+}
+
+export function callsModelsMissing(locale: string, args: { size: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Calls listen and speak with models on this Mac. " + args.size + " left to download, only once.";
+    case 'es': return "Las llamadas escuchan y hablan con modelos en este Mac. Faltan " + args.size + " por descargar, una sola vez.";
+  }
+}
+
+export function callsDownloadCancelled(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "the download was cancelled";
+    case 'es': return "se canceló la descarga";
+  }
+}
+
+export function callsNoProviderNotice(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No provider on this Mac can answer calls. They need a Claude or Codex account.";
+    case 'es': return "Ningún proveedor de este Mac puede atender llamadas. Hace falta una cuenta de Claude o Codex.";
   }
 }
 
@@ -2445,13 +2599,6 @@ export function callsListeningModel(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Listening model";
     case 'es': return "Modelo de escucha";
-  }
-}
-
-export function callsListeningModelDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Understands what you say, whatever the voice · 600 MB";
-    case 'es': return "Entiende lo que dices, con cualquier voz · 600 MB";
   }
 }
 
@@ -2564,6 +2711,13 @@ export function settingsIndexCallsVoiceDetail(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "How Carrier sounds in a call";
     case 'es': return "Cómo suena Carrier en una llamada";
+  }
+}
+
+export function settingsIndexCallsListeningModelDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Which model understands what you say";
+    case 'es': return "Qué modelo entiende lo que dices";
   }
 }
 
@@ -25454,6 +25608,13 @@ export function settingsGroupWorkspace(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Workspace";
     case 'es': return "Espacio de trabajo";
+  }
+}
+
+export function settingsGroupVoice(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Voice";
+    case 'es': return "Voz";
   }
 }
 

@@ -137,9 +137,9 @@ test('a bad newSession in the file is not written back when another key is edite
 });
 
 test('getSessionsSettings says the settings with the defaults in, and refuses a file that does not match as the host would not start on it', () => {
-  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: builtIn, instructions: '' } });
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 30, scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, callDeleteAfterDays: 30, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: builtIn, instructions: '' } });
   write(JSON.stringify({ deleteAfterDays: 'never', newSession: { agent: 'work', workIn: 'nope' } }));
-  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 'never', scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: { ...builtIn, agent: 'work' }, instructions: '' } });
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 'never', scratchArchiveAfterDays: 3, scratchDeleteAfterDays: 7, callDeleteAfterDays: 30, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: { ...builtIn, agent: 'work' }, instructions: '' } });
   write('{ nope');
   expect(() => getSessionsSettings(folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: { path: '(file)', problem: 'invalid' } }));
   write(JSON.stringify({ worktreeStart: 'origin' }));

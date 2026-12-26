@@ -137,7 +137,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         let callKey = CallWindowController.shared.isKey
         let settingsKey = key != nil && key === SettingsWindowController.shared.window
         var hasBox = false
-        if case .session(let key) = shell.selection { hasBox = AllSessions.shared.row(for: key).map { $0.archived == false } ?? false }
+        if case .session(let key) = shell.selection { hasBox = AllSessions.shared.row(for: key)?.hasMessageBox(inCalls: AppPreferences().value(Preference.callMessageBox)) ?? false }
         return CarrierCore.dictationFront(
             carrierIsFront: NSApp.isActive && key != nil && (key === window || key?.sheetParent === window || settingsKey || callKey),
             settingsShown: settingsKey, selection: shell.selection, sessionHasBox: hasBox)
@@ -188,7 +188,9 @@ final class WindowController: NSObject, NSWindowDelegate {
     }
 
     /// Opens the window on the session when it can be shown; for one whose host is gone it opens the window as it was (`sessionToSelect`).
+    /// A call opens in the window of its own.
     func open(session key: SessionKey) {
+        if MainActor.assumeIsolated({ AllSessions.shared.row(for: key)?.call == true }) { return MainActor.assumeIsolated { CallWindowController.shared.show(key) } }
         open(epic: nil)
         // what the connections hold now, not the window's copy: a click that opens the app may come before the window has read them
         let (hosts, rows) = MainActor.assumeIsolated { (AllSessions.shared.labels, AllSessions.shared.active + AllSessions.shared.archived) }

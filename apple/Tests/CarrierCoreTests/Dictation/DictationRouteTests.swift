@@ -21,6 +21,15 @@ import Testing
     #expect(front(.newSession, carrier: false) == .otherApp)
 }
 
+@Test func aCallHasABoxToDictateIntoOnlyWhenItIsTurnedOnAndAnArchivedSessionNever() {
+    var row = SessionRow(id: "s", title: "t", workspace: "w", agent: "claude", state: .idle, updatedAt: .now)
+    #expect(row.hasMessageBox(inCalls: false))
+    row.call = true
+    #expect(row.hasMessageBox(inCalls: false) == false && row.hasMessageBox(inCalls: true))
+    row.archived = true
+    #expect(row.hasMessageBox(inCalls: true) == false)
+}
+
 @Test func theBoxIsRoutedForASessionAndItsDraftAndTheWidgetEverywhereElse() {
     #expect(dictationRoute(for: .session) == .messageBox)
     #expect(dictationRoute(for: .draft) == .messageBox)

@@ -25,6 +25,8 @@ public let defaultDeleteAfterDays = 30
 /// The same two for a scratch session (`scratchArchiveAfterDays`, `scratchDeleteAfterDays`; ADR 0105).
 public let defaultScratchArchiveAfterDays = 3
 public let defaultScratchDeleteAfterDays = 7
+/// How long a voice call is kept (`callDeleteAfterDays`; ADR 0115).
+public let defaultCallDeleteAfterDays = 30
 
 extension SessionAges {
     /// A scratch session's ages when `sessions.json` says none.

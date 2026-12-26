@@ -46,6 +46,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var sessionsWorktrees: String { sessions + "/worktrees" }
     /// The folders of scratch sessions, one a session (`<uuid>`): never a project.
     public var sessionsScratch: String { sessions + "/scratch" }
+    /// The folders of voice calls, one a call (`<uuid>`): never a project.
+    public var sessionsCalls: String { sessions + "/calls" }
     /// The images of the projects' icons, which the sessions service keeps (`setProjectIconImage`).
     public var sessionsIcons: String { sessions + "/project-icons" }
     /// The app's copies of the files a person attaches, until the message goes: `<id>/<name>`. The host then moves each one into

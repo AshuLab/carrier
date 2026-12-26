@@ -4,6 +4,8 @@ import SwiftUI
 
 /// The Calls page: who answers a call, and the language and the voice it is held in. The sidebar only starts and ends it.
 struct CallsTabView: View {
+    /// Where the page is: nothing for the first screen, or the history.
+    var place = SettingsPlace(.calls)
     var go: (SettingsPlace) -> Void = { _ in }
     private let call = CallController.shared
     private let catalog = ReferenceCatalog.of(HostConnections.shared.thisMac.id)
@@ -15,14 +17,64 @@ struct CallsTabView: View {
     @AppStorage(Preference.callShortcutMute) private var muteKeys
     @AppStorage(Preference.callShortcutHangUp) private var hangUpKeys
     @AppStorage(Preference.callVoiceModel) private var voiceModel
+    @AppStorage(Preference.callMessageBox) private var messageBox
+    @AppStorage(Preference.callVoice) private var voice
+    @AppStorage(Preference.callListeningModel) private var listeningModel
 
     private var agent: String { CallController.agents.first { $0.name == provider }?.name ?? CallController.agents.first?.name ?? "" }
     private var families: [[ModelOption]] { modelFamilies(modelOptions(catalog.offers[agent])) }
 
+    /// What the Voice and models row says is inside.
+    private var voices: String {
+        let speaks = CallVoiceModel(rawValue: voiceModel) ?? .kokoro
+        return [speaks.voice(voice, language: call.language).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
+    }
+
     var body: some View {
+        switch place.path.first {
+        case "history":
+            SettingsPageBody { CallHistoryGroup() }.id("history")
+                .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsHistory(), subtitle: callsSummary(call.log.count)))
+        case "voice":
+            SettingsPageBody {
+                CallVoicesGroup(language: call.language)
+                CallModelGroups(language: call.language)
+            }
+            .id("voice")
+            .onDisappear { CallSample.shared.stop() }
+            .onChange(of: voiceModel) { CallSample.shared.stop() }
+            .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsVoiceAndModels(), subtitle: voices))
+        default: first
+        }
+    }
+
+    /// What a call still needs; nothing when it can be made.
+    @ViewBuilder private var needs: some View {
+        let models = CallModels.shared
+        if CallController.agents.isEmpty {
+            SettingsGroup(title: "", card: false) {
+                AlertView(.warning, line: Copy.callsNoProviderNotice(), action: (Copy.fleetSetupOpenProviders(), { go(SettingsPlace(.providers)) }))
+            }
+        } else if let part = models.downloading(call.language) {
+            SettingsGroup(title: "") { ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).padding(.vertical, Tokens.Space.s14) }
+        } else if let cause = models.failure(call.language) {
+            SettingsGroup(title: "", card: false) {
+                AlertView(.error, line: Copy.callsModelsFailed(cause: cause), action: (Copy.dictationRetry(), { Task { await models.fetch(call.language) } }))
+            }
+        } else if models.missingMegabytes(call.language) > 0 {
+            SettingsGroup(title: "", card: false) {
+                AlertView(
+                    .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(Int64(models.missingMegabytes(call.language)) * 1_000_000)),
+                    action: (Copy.dictationDownload(), { Task { await models.fetch(call.language) } }))
+            }
+        }
+    }
+
+    private var first: some View {
         SettingsPageBody(reset: { AppPreferences().reset(.calls) }) {
+            needs
             SettingsGroup(id: "brain", title: Copy.callsGroupBrain(), footer: Copy.callsBrainFooter()) {
-                SettingsTabRow(id: "provider", title: Copy.callsProvider(), detail: Copy.callsProviderDetail(), first: true, problem: CallController.agents.isEmpty ? Copy.callsNoProviderYet() : nil) {
+                SettingsTabRow(id: "provider", title: Copy.callsProvider(), detail: Copy.callsProviderDetail(), first: true) {
                     ChoicePopUp(
                         label: Copy.callsProvider(), options: CallController.agents.map { (value: $0.name, title: $0.name) },
                         selection: Binding(get: { agent }, set: { (provider, model) = ($0, "") }))
@@ -39,15 +91,13 @@ struct CallsTabView: View {
                         selection: $language)
                 }
             }
-            CallWidgetGroup()
-            SettingsGroup(id: "last-call", title: "") {
-                SettingsTabRow(id: "last-call", title: Copy.callsLast(), detail: call.lastCall == nil ? Copy.callsLastNone() : Copy.callsLastDetail(), first: true) {
-                    Button(Copy.callsSee()) { call.showConversation() }.buttonStyle(CarrierButtonStyle()).disabled(call.lastCall == nil)
+            SettingsGroup(id: "call-voices", title: Copy.callsVoice()) {
+                NavigationRow(id: "voice-and-models", title: Copy.callsVoiceAndModels(), detail: Copy.callsVoiceAndModelsDetail(), first: true, action: { go(SettingsPlace(.calls, path: ["voice"])) }) {
+                    Text(voices).scaledFont(12).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing)
                 }
+                NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), action: { go(SettingsPlace(.audio)) }) { EmptyView() }
             }
-            CallModelGroups(language: call.language)
-            CallVoicesGroup(language: call.language)
-            SettingsGroup(title: "") { NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), first: true, action: { go(SettingsPlace(.audio)) }) { EmptyView() } }
+            CallWidgetGroup()
             SettingsGroup(id: "call-shortcuts", title: Copy.callsGroupShortcuts(), footer: Copy.callsShortcutsFooter()) {
                 ShortcutRecorderRow(
                     id: "shortcut-call", shortcutText: callKeys, title: Copy.callsCall(), detail: Copy.callsShortcutCallDetail(), name: Copy.callsShortcutName(action: Copy.callsCall()), emptyText: Copy.awakeShortcutNone(),
@@ -59,10 +109,16 @@ struct CallsTabView: View {
                     id: "shortcut-hang-up", shortcutText: hangUpKeys, title: Copy.callsHangUp(), detail: Copy.callsShortcutHangUpDetail(), name: Copy.callsShortcutName(action: Copy.callsHangUp()), emptyText: Copy.awakeShortcutNone(),
                     problem: CallShortcuts.shared.problems[.hangUp], current: { AppPreferences().callShortcut(.hangUp) }, save: { AppPreferences().setCallShortcut(.hangUp, $0) }, taken: { taken($0, .hangUp) })
             }
+            SettingsGroup(id: "your-calls", title: "") {
+                SettingsTabRow(id: "call-message-box", title: Copy.callsMessageBox(), detail: Copy.callsMessageBoxDetail(), first: true) {
+                    Toggle(Copy.callsMessageBox(), isOn: $messageBox).labelsHidden().toggleStyle(.switch)
+                }
+                NavigationRow(id: "call-history", title: Copy.callsHistory(), detail: Copy.callsHistoryDetail(), action: { go(SettingsPlace(.calls, path: ["history"])) }) {
+                    Text(callsSummary(call.log.count)).scaledFont(12).foregroundStyle(.secondary)
+                }
+            }
         }
-        .onDisappear { CallSample.shared.stop() }
-        .onChange(of: voiceModel) { CallSample.shared.stop() }
-        .onChange(of: language) { CallSample.shared.stop() }
+        .id("first")
         .task(id: agent) { if agent.isEmpty == false { await catalog.loadOffer(agent) } }
     }
 

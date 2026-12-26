@@ -51,6 +51,6 @@ struct CallRequestView: View {
 
 /// What a right click on the call offers, at rest and during one.
 @MainActor func callMenu(_ call: CallController) -> [[NativeMenuItem]] {
-    let conversation = NativeMenuItem(title: call.active ? Copy.callsSeeConversation() : Copy.callsSeeLast(), image: .symbol(AppIcon.messages.systemSymbolName), action: { call.showConversation() }, disabledReason: call.lastCall == nil ? Copy.callsLastNone() : nil)
+    let conversation = NativeMenuItem(title: call.active ? Copy.callsSeeConversation() : Copy.callsSeeLast(), image: .symbol(AppIcon.messages.systemSymbolName), action: { call.showConversation() }, disabledReason: call.lastCall == nil ? Copy.callsNoneYet() : nil)
     return [[conversation], [NativeMenuItem(title: Copy.callsSettings(), image: .symbol(AppIcon.settings.systemSymbolName), action: { WindowController.shared.showSettings(.calls) })]]
 }

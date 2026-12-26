@@ -3,27 +3,13 @@ import FluidAudio
 import Foundation
 import TTSKit
 
-/// The models of a call: a cache of the app, so a throwaway Carrier folder does not download them again.
+/// The voices of a call and what finds when a person talks: a cache of the app, so a throwaway Carrier folder does not download them again.
 let callModelsFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "dev.ashulab.carrier/call-models")
 
-/// What a call downloads, each deleted by itself: the names are the ones the libraries give their folders.
-enum CallModelPart: Equatable {
-    case ears, voice(CallVoiceModel)
-
+/// What a voice model has on disk, each deleted by itself: the names are the ones the libraries give their folders.
+extension CallVoiceModel {
     /// Kokoro is one for all its languages: they share most of its files.
-    private var folders: [String] {
-        switch self {
-        case .ears: ["parakeet-ultra", "vad"]
-        case .voice(.kokoro): ["kokoro", "kokoro-82m-coreml"]
-        case .voice(.qwen): ["models"]
-        }
-    }
-    private var mark: String {
-        switch self {
-        case .ears: "ready-ears"
-        case .voice(let model): "ready-\(model.rawValue)"
-        }
-    }
+    private var folders: [String] { self == .kokoro ? ["kokoro", "kokoro-82m-coreml"] : ["models"] }
 
     /// Whether anything of it is on disk, a download left halfway too.
     func exists(in root: URL = callModelsFolder) -> Bool { folders.contains { FileManager.default.fileExists(atPath: root.appending(path: $0).path) } }
@@ -36,12 +22,30 @@ enum CallModelPart: Equatable {
 
     /// The marks go first: one half deleted is not taken for a whole one.
     func delete(in root: URL = callModelsFolder) throws {
-        let marks = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasPrefix(mark) }
+        let marks = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasPrefix("ready-\(rawValue)") }
         for name in marks + folders {
             let file = root.appending(path: name)
             if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
         }
     }
+}
+
+/// Up to 0.42.0 a call kept a Parakeet Ultra of its own: it becomes dictation's, or goes when dictation has one.
+func shareOldEars(from old: URL = callModelsFolder, to root: URL = dictationModelsRoot()) throws {
+    let files = FileManager.default
+    let (mark, model) = (old.appending(path: "ready-ears"), old.appending(path: "parakeet-ultra"))
+    guard files.fileExists(atPath: model.path) else { return }
+    let ultra = hearingModels[0]
+    let folder = ModelStore.folder(in: root, for: ultra)
+    if files.fileExists(atPath: mark.path), files.fileExists(atPath: folder.path) == false, let engine = FluidAudioRecognizer.engine(of: ultra) {
+        let place = FluidAudioRecognizer.files(engine, in: folder)
+        try files.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try files.moveItem(at: model, to: place)
+        try Data().write(to: folder.appending(path: ModelStore.marker))
+    } else {
+        try files.removeItem(at: model)
+    }
+    try? files.removeItem(at: mark)
 }
 
 /// The models that can make the voice of a call, all of them on this Mac.
@@ -62,6 +66,12 @@ enum CallVoiceModel: String, CaseIterable, Sendable {
         case .kokoro: "Kokoro"
         }
     }
+
+    /// About what it downloads.
+    var download: Int64 { self == .kokoro ? 90_000_000 : 1_000_000_000 }
+    /// Who converted it for the Mac.
+    var maker: String { self == .kokoro ? "FluidAudio" : "Argmax" }
+    var card: URL { URL(string: "https://huggingface.co/" + (self == .kokoro ? "FluidInference/kokoro-82m-coreml" : "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"))! }
 
     /// The voices to choose from in a language; the first is the one used when none of these is chosen.
     func voices(_ language: String) -> [Voice] {

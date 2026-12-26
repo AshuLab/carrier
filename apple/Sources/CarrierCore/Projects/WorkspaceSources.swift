@@ -76,7 +76,7 @@ private func realOfNearest(_ path: String) -> String {
 /// Carrier's own folders under `carrierFolder`; `real` resolves the symlinks of this Mac's disk first (the check of a folder that is on it), else the paths are only tidied.
 private func ownCarrierFolders(carrierFolder: String, real: Bool = true) -> [(name: String, path: String)] {
     let places = CarrierPlaces(folder: real ? realOfNearest(carrierFolder) : (carrierFolder as NSString).standardizingPath)
-    return [places.engine, places.sessionsState, places.sessionsLogs, places.sessionsWorktrees, places.sessionsScratch, places.sessionsPending, places.sessionsData].map { own in
+    return [places.engine, places.sessionsState, places.sessionsLogs, places.sessionsWorktrees, places.sessionsScratch, places.sessionsCalls, places.sessionsPending, places.sessionsData].map { own in
         (name: String(own.dropFirst(places.folder.count + 1)), path: own)
     }
 }

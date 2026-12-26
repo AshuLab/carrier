@@ -23,7 +23,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     static let shared = CallModels()
-    @ObservationIgnored private var listener: Task<CallListener, Error>?
+    @ObservationIgnored private var listener: (model: String, load: Task<CallListener, Error>)?
     @ObservationIgnored private var voice: (choice: CallVoice.Choice, load: Task<CallVoice, Error>)?
     /// Only of the ones being got ready, ready or failed; the rest is read from the disk.
     @ObservationIgnored private var loadBegan: [CallVoice.Choice: Date] = [:]
@@ -35,35 +35,43 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         return states[choice] ?? (Self.exists(Self.mark(choice)) ? .onDisk : .absent)
     }
 
-    /// How much of the ears is downloaded, while they are.
-    private(set) var earsPart: Double?
-    @ObservationIgnored private var earsFailure: String?
     private var loading = 0
     /// Moves when a model is deleted: the rest is read from the disk, which nothing observes.
     private var deleted = 0
 
-    var earsState: State {
-        _ = (deleted, loading)
-        if let earsPart { return .downloading(earsPart) }
-        return Self.exists(Self.earsMark) ? .onDisk : earsFailure.map { .failed($0) } ?? .absent
-    }
+    /// The one that hears is dictation's, with the state and the files it has there.
+    private var store: ModelStore { DictationController.shared.store }
+    static var ear: SpeechModel { hearingModels.first { $0.id == AppPreferences().value(Preference.callListeningModel) } ?? hearingModels[0] }
+    private var hears: Bool { store.state(of: Self.ear) == .downloaded }
 
     /// Nothing is deleted under a call, or while a model is being downloaded or loaded.
     var busy: Bool { loading > 0 || CallController.shared.active }
-    func canDelete(_ part: CallModelPart) -> Bool {
+    func canDelete(_ model: CallVoiceModel) -> Bool {
         _ = deleted
-        return part.exists()
+        return model.exists()
     }
 
-    /// Frees what a model takes; the call that needs it again downloads it.
-    func delete(_ part: CallModelPart) throws {
+    /// Frees what a voice takes; the call that needs it again downloads it.
+    func delete(_ model: CallVoiceModel) throws {
         guard busy == false else { return }
         CallSample.shared.stop()
         release()
         states = [:]
-        earsFailure = nil
         defer { deleted += 1 }
-        try part.delete()
+        try model.delete()
+    }
+
+    /// The same for one that hears, which dictation loses too; the one dictation uses stays.
+    func delete(_ model: SpeechModel) {
+        guard busy == false else { return }
+        release()
+        if store.delete(model.id) { forget(model.id) }
+    }
+
+    /// Dictation deleted its files: the next call downloads it instead of hearing with the copy in memory.
+    func forget(_ id: String) {
+        if listener?.model == id { listener = nil }
+        if unloaded?.model == id { unloaded = nil }
     }
 
     @ObservationIgnored private var idle: Task<Void, Never>?
@@ -71,16 +79,37 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     /// How much of what a call still lacks is downloaded, by the one that has the most left; nil when nothing is being downloaded.
     func downloading(_ language: String) -> Double? {
         let voice: Double? = if case .downloading(let part) = state(Self.chosen, language) { part } else { nil }
-        return [voice, earsPart].compactMap(\.self).min()
+        let ears: Double? = if case .downloading(let part) = store.state(of: Self.ear) { part } else { nil }
+        return [voice, ears].compactMap(\.self).min()
     }
 
     /// Whether a call can start with nothing to download.
-    func onDisk(_ language: String) -> Bool { Self.exists(Self.earsMark) && Self.exists(Self.mark(Self.choice(Self.chosen, language))) }
+    func onDisk(_ language: String) -> Bool { hears && Self.exists(Self.mark(Self.choice(Self.chosen, language))) }
 
-    /// About how much a call would download now.
+    /// About how much a call would start to download now: not what is on its way, whoever asked for it.
     func missingMegabytes(_ language: String) -> Int {
-        (Self.exists(Self.earsMark) ? 0 : 600) + (Self.exists(Self.mark(Self.choice(Self.chosen, language))) ? 0 : Self.chosen == .kokoro ? 90 : 1000)
+        let voice = switch state(Self.chosen, language) {
+        case .absent: true
+        case .failed: Self.exists(Self.mark(Self.choice(Self.chosen, language))) == false
+        case .downloading, .activating, .ready, .onDisk: false
+        }
+        let ears = switch store.state(of: Self.ear) {
+        case .notDownloaded, .failed: true
+        case .downloading, .downloaded: false
+        }
+        return (ears ? Int((Self.ear.bytes ?? 0) / 1_000_000) : 0) + (voice ? Int(Self.chosen.download / 1_000_000) : 0)
     }
+
+    /// Why the last download or load of what a call uses failed.
+    func failure(_ language: String) -> String? {
+        if case .failed(let cause) = state(Self.chosen, language) { return cause }
+        if case .failed(let cause) = store.state(of: Self.ear) { return cause }
+        return earFailure(Self.ear.id)
+    }
+
+    /// Why one that hears could not be loaded, when it is downloaded: dictation's table says only how its download went.
+    func earFailure(_ id: String) -> String? { unloaded?.model == id ? unloaded?.cause : nil }
+    private var unloaded: (model: String, cause: String)?
 
     /// Loads what a call needs before it is asked for, never downloading it.
     func warm(_ language: String) async {
@@ -90,9 +119,9 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         _ = await (ears, mouth)
     }
 
-    /// Downloads and loads the chosen voice, and the ears when they are not on this Mac yet, so the first call does not wait for them.
+    /// Downloads and loads the chosen voice and the ears, so the first call does not wait for them.
     func fetch(_ language: String) async {
-        async let ears = Self.exists(Self.earsMark) ? nil : try? ears()
+        async let ears = try? ears()
         async let mouth = try? mouth(language)
         _ = await (ears, mouth)
     }
@@ -118,32 +147,38 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         used()
         loading += 1
         defer { loading -= 1 }
-        if let listener { return try await listener.value }
-        if Self.exists(Self.earsMark) == false { (earsPart, earsFailure) = (0, nil) }
+        let model = Self.ear
+        if let listener, listener.model == model.id { return try await listener.load.value }
         let load = Task {
-            try await CallListener { part in
-                Task { @MainActor in if let before = self.earsPart, part > before { self.earsPart = (part * 100).rounded(.down) / 100 } }
+            if store.state(of: model) != .downloaded {
+                store.download(model.id)
+                await store.finished(model.id)
+                switch store.state(of: model) {
+                case .downloaded: break
+                case .failed(let cause): throw DictationFailure(cause)
+                default: throw DictationFailure(Copy.callsDownloadCancelled())
+                }
             }
+            return try await CallListener(model)
         }
-        listener = load
-        defer { earsPart = nil }
-        do {
-            let loaded = try await load.value
-            try Data().write(to: Self.earsMark)
-            return loaded
-        } catch {
-            callLog("the recognizer could not be loaded: \(error)")
-            (listener, earsFailure) = (nil, error.localizedDescription)
+        listener = (model.id, load)
+        unloaded = nil
+        do { return try await load.value } catch {
+            callLog("the recognizer could not be loaded: \((error as? DictationFailure)?.cause ?? "\(error)")")
+            if listener?.model == model.id {
+                listener = nil
+                if store.state(of: model) == .downloaded { unloaded = (model.id, (error as? DictationFailure)?.cause ?? error.localizedDescription) }
+            }
             throw error
         }
     }
 
-    /// The voice that Settings says: another model, or another language for Kokoro, takes its place.
-    func mouth(_ language: String) async throws -> CallVoice {
+    /// The voice that Settings says: another model, or another language for Kokoro, takes its place. `model` gets another one ready, as its Download does.
+    func mouth(_ language: String, of model: CallVoiceModel? = nil) async throws -> CallVoice {
         used()
         loading += 1
         defer { loading -= 1 }
-        let choice = Self.choice(Self.chosen, language)
+        let choice = Self.choice(model ?? Self.chosen, language)
         if let voice, voice.choice == choice { return try await voice.load.value }
         // the one it takes the place of is only on the disk again; one still downloading goes on
         if let voice { switch states[voice.choice] { case .ready, .activating: states[voice.choice] = nil; default: break } }
@@ -189,7 +224,6 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         return Loading(began: Date(), takes: last > 0 ? last : choice.model == .qwen ? 8 : 4)
     }
 
-    private static let earsMark = callModelsFolder.appending(path: "ready-ears")
     private static func exists(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path) }
 
     /// Written when a model has loaded, with the seconds it took, so one half downloaded is not taken for a whole one.

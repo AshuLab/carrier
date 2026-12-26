@@ -1,6 +1,6 @@
 # 0114 - A voice call is a session that speaks, and the voice stays on the Mac
 
-- Status: accepted; amends [0090](0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) and [0099](0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md)
+- Status: accepted; amends [0090](0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) and [0099](0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md); amended by [0115](0115-each-call-is-a-session-of-its-own-with-its-own-folder-and-age.md)
 - Date: 2026-12-25
 
 ## Context

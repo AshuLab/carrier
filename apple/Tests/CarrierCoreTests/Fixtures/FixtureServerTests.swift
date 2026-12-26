@@ -329,7 +329,10 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     let file = CarrierPlaces(folder: server.home).sessionsConfig
     // nothing set: the defaults are in, and the Sessions page and a draft start from them
     let first = try await host.sessionsSettings()
-    #expect(first.defaults == SessionsDefaults() && first.ages == SessionAges() && first.idleClose == .tenMinutes && first.scratchAges == .scratchDefaults)
+    #expect(first.defaults == SessionsDefaults() && first.ages == SessionAges() && first.idleClose == .tenMinutes && first.scratchAges == .scratchDefaults && first.callAge == .days(30))
+    _ = try await host.editSessionsSettings(.callAge(.never))
+    #expect(try await host.sessionsSettings().callAge == .never)
+    _ = try await host.editSessionsSettings(.callAge(.days(30)))
     // the scratch pair is its own: saved and read back, refused with the host's words when delete is not greater, and the other pair does not judge it
     _ = try await host.editSessionsSettings(.scratchAges(SessionAges(archive: .days(20), delete: .days(25))))
     #expect(try await host.sessionsSettings().scratchAges == SessionAges(archive: .days(20), delete: .days(25)))

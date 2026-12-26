@@ -63,6 +63,8 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     public let scratch: Bool
     /// The session of a voice call.
     public let call: Bool
+    /// How long that call lasted; nil for any other session, and for a call whose app has not said.
+    public let callSeconds: Int?
 
     /// `title` is the source's as it is now, nil once the source is deleted.
     public struct ForkedFrom: Decodable, Equatable, Sendable {
@@ -92,7 +94,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, pinned, snoozedUntil, seenAt, draft, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom, scratch, call }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, pinned, snoozedUntil, seenAt, draft, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom, scratch, call, callSeconds }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -137,6 +139,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         forkedFrom = try values.decodeIfPresent(ForkedFrom.self, forKey: .forkedFrom)
         scratch = try values.decodeIfPresent(Bool.self, forKey: .scratch) ?? false
         call = try values.decodeIfPresent(Bool.self, forKey: .call) ?? false
+        callSeconds = try values.decodeIfPresent(Int.self, forKey: .callSeconds)
         let placed = try values.decodeIfPresent(Kind.self, forKey: .workspace)
         guard let placed, placed.kind == "worktree" else { workspace = nil; return }
         guard let base = placed.base else { throw DecodingError.keyNotFound(CodingKeys.workspace, .init(codingPath: decoder.codingPath, debugDescription: "a worktree without its base folder")) }

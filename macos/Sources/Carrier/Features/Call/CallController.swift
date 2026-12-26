@@ -12,6 +12,10 @@ import Observation
     private(set) var muted = false
     /// When it was answered, for the card to count from; nil until the first word of the greeting.
     private(set) var answeredAt: Date?
+    /// When it stopped by itself, which is before the person hangs up.
+    @ObservationIgnored private(set) var stoppedAt: Date?
+    /// What the person has said, for the log to name the call by.
+    @ObservationIgnored private(set) var saidSoFar: [String] = []
     /// What the operator waits for the person to allow or answer.
     private(set) var request: ApprovalCard?
     /// The sentence that sounds, and the sessions it tells about when it is their news.
@@ -54,13 +58,6 @@ import Observation
     /// The titles of the sessions whose news it is telling.
     @ObservationIgnored private var telling: String?
 
-    /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
-    static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
-
-    var language: String { callLanguage(saved: AppPreferences().value(Preference.callLanguage)) }
-    /// Carrier's own phrases in the language of the call, which may not be the app's.
-    private var words: (bundle: Bundle, locale: Locale) { (Copy.bundle(language), Locale(identifier: language)) }
-
     /// Calls Carrier with what the Calls page of Settings says; pressed again, hangs up.
     func toggle() {
         if active { return hangUp() }
@@ -69,15 +66,9 @@ import Observation
         active = true
         steady = SteadyPhase(.preparing)
         phase = .preparing
-        (conversation, widgetHidden) = (nil, false)
+        (conversation, widgetHidden, stoppedAt, saidSoFar) = (nil, false, nil, [])
         showIcon()
         work = Task { await call() }
-    }
-
-    /// What sounds at a moment, for the drawing: the call's voice or the person's.
-    func sound(at moment: Date) -> VoiceSound {
-        if let said = audio?.said(at: moment), phase == .speaking || said != VoiceTrack.silence { return VoiceSound(bands: said, agent: true) }
-        return VoiceSound(bands: muted ? VoiceTrack.silence : audio?.heard(at: moment) ?? VoiceTrack.silence)
     }
 
     /// Loads the ears and the voice, which takes some ten seconds after a while with no call: the pointer over the button asks for it before the person presses it (`CallModels.warm`).
@@ -92,6 +83,7 @@ import Observation
         half?.wait.cancel()
         (half, held, sounding) = (nil, nil, [])
         if active {
+            keep()
             CallAudio.tellHeadphones(muted: false)
             CallAudio.onHeadphonesMute(nil)
         }
@@ -106,6 +98,9 @@ import Observation
         showIcon()
         settle()
     }
+
+    /// Lets go of a call the person deleted.
+    func forget(_ key: SessionKey) { if active == false, conversation?.key == key { conversation = nil } }
 
     func toggleMute() {
         mute(muted == false)
@@ -145,13 +140,13 @@ import Observation
             await listener?.listen(in: language)
             // the ears are the same from call to call
             await listener?.reset()
-            let (model, seen) = try await line.value
+            let model = try await line.value
             try Task.checkCancellation()
             audio.gives = true
             conversation = model
             async let ears: Void = listen(to: heard, model)
             async let mouth: Void = speak()
-            async let eyes: Void = follow(model, after: seen)
+            async let eyes: Void = follow(model)
             async let face: Void = watch(model)
             _ = await (ears, mouth, eyes, face)
         } catch is CancellationError {
@@ -164,6 +159,7 @@ import Observation
 
     /// The card keeps the reason until the person hangs up.
     private func fail(_ reason: String) {
+        stoppedAt = Date()
         show(.stopped(reason))
         showIcon()
         audio?.stop()
@@ -260,6 +256,7 @@ import Observation
             return
         }
         (askedAt, acknowledged, telling) = (Date(), false, nil)
+        saidSoFar.append(said)
         let reach = reachable(from: model.key)
         var message = said
         if let cut { message = "(I talked over you. I did not hear from \"\(cut.text)\" on.)\n\n" + message }
@@ -310,8 +307,8 @@ import Observation
     // MARK: - Eyes
 
     /// Reads the answer as it is written, and tells what happens in the other sessions when nobody is talking.
-    private func follow(_ model: ConversationModel, after start: Int) async {
-        var (seen, spoken) = (start, SpokenText())
+    private func follow(_ model: ConversationModel) async {
+        var (seen, spoken) = (0, SpokenText())
         var states = Dictionary(uniqueKeysWithValues: others(model.key).map { ($0.id, $0.state) })
         var asked = false
         while Task.isCancelled == false {

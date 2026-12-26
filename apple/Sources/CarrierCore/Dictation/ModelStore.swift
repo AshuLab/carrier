@@ -44,7 +44,7 @@ public enum ModelState: Equatable, Sendable {
 /// `complete`, which is written last: a folder without it is a partial download, removed when the store starts, when a download is cancelled
 /// and when it fails. Nothing outside `models` can be downloaded. Apple's has no download: the system manages it, so it is always downloaded.
 @MainActor @Observable public final class ModelStore {
-    static let marker = "complete"
+    public static let marker = "complete"
 
     public let root: URL
     /// The size of the files under `root`.
@@ -141,6 +141,9 @@ public enum ModelState: Equatable, Sendable {
         refresh()
         return true
     }
+
+    /// Waits for the download of a model, when one runs.
+    public func finished(_ id: String) async { await tasks[id]?.value }
 
     /// Waits for the downloads that run.
     func settled() async {

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { app, dialog, session } from 'electron';
+import { version } from '../../package.json';
 import { carrierHome, desktopPathsOf } from '../../src/config/places.ts';
 import { openBridge } from './bridge/bridge.ts';
 import { keepCarrier } from './carrier/keep.ts';
@@ -17,6 +18,7 @@ import { mainWindow, type MainWindow } from './window/main-window.ts';
 const paths = desktopPathsOf(carrierHome());
 const hidden = process.env.CARRIER_DESKTOP_HIDDEN === '1';
 app.setName(app.isPackaged ? 'Carrier' : 'Carrier Dev Electron');
+app.setAboutPanelOptions({ applicationName: app.name, applicationVersion: version, version: '' });
 app.setPath('userData', paths.browser); // before the lock, which is by this folder: one app for each Carrier folder
 app.enableSandbox();
 

@@ -1,13 +1,16 @@
+import type { TrayFace } from '../core/tray/icon.ts';
+import type { TrayLine } from '../core/tray/item.ts';
+
 // What the page can ask of the desktop app around it, and nothing else. `desktop/` implements it and checks every message; this file has only types.
 
-export type DesktopItem = 'line' | { heading: string } | { label: string; detail?: string; checked?: boolean; items?: DesktopItem[]; /** What is told back when it is picked. */ id?: string; role?: 'open' | 'quit' };
+export type DesktopItem = 'line' | { heading: string } | (Omit<TrayLine, 'items' | 'run' | 'key'> & { items?: DesktopItem[]; /** What is told back when it is picked. */ id?: string });
 export type SettingsPane = 'notifications' | 'fullDiskAccess' | 'screenRecording';
 
 export type DesktopCommand =
   | { do: 'show' }
   | { do: 'badge'; count: number }
   | { do: 'hold'; system: boolean; screen: boolean }
-  | { do: 'tray'; title: string; tip: string; items: DesktopItem[] }
+  | { do: 'tray'; face: TrayFace; items: DesktopItem[] }
   | { do: 'openAtLogin'; on: boolean }
   | { do: 'openSettings'; pane: SettingsPane };
 

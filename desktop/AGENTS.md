@@ -16,11 +16,11 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
 - `src/window/`: `main-window.ts` is the window and how its page comes back, `guard.ts` what the page may do and `links.ts` where an address opens.
 - `src/bridge/`: what the page can ask of the app.
   The types are the page's (`web/src/platform/desktop-bridge.ts`), `messages.ts` checks each message, `preload.ts` is all the page sees of Electron and `bridge.ts` hears only the page of the window.
-- `src/system/`: what is done with it: the tray (`tray.ts`, and `tray-host.ts` for whether there is one), holding the machine awake, opening at login and what macOS lets the app do.
+- `src/system/`: what is done with it: the tray (`tray.ts`; `symbols.ts` has the drawing and colour of each line, `tray-icon.ts` the pictures of the Mac's icon, `bitmap.ts` how they are coloured, and `tray-host.ts` whether there is a tray), holding the machine awake, opening at login and what macOS lets the app do.
   `system.ts` puts them together.
 - `assets/`: the icon of the app, `icon.png` and `icon-dev.png` for one run from a clone (`src/icon.ts` picks it for the window, `start.ts` for the Mac's Dock): to change it, replace the file.
   They come from the Mac app's (`macos/Resources/Compiled`).
-  Besides, the icon of the tray, drawn from `carrier-mark.svg`; the `Template` one is black, and macOS colours it.
+  Besides, the icon of the tray, drawn from `carrier-mark.svg`: `tray.png`, and for the Mac its body and the two stripes of its trail apart (`tray-*.png`, two pixels to the point), which blink while epics run.
 - `src/menu.ts`: the menu, with the system's keys only.
 - `src/attempts.ts`: how many times something is tried again before the person is asked.
 - `test/`: the real app over a throwaway Carrier folder.

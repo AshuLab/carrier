@@ -4,7 +4,11 @@ import type { Snapshot } from '../fleet/epics/rows.ts';
 import { preferencesStore } from '../preferences/preferences.ts';
 import { sessionRows } from '../sessions/rows.ts';
 import type { ListedSession } from '../sessions/sessions.ts';
-import { trayMenu, waiting, type TrayActions, type TrayFacts, type TrayItem } from './menu.ts';
+import type { TrayActions, TrayFacts } from './facts.ts';
+import { trayFace } from './icon.ts';
+import type { TrayItem, TrayLine } from './item.ts';
+import { trayMenu } from './menu.ts';
+import { waiting } from './sessions.ts';
 
 const now = new Date(2026, 11, 23, 12).getTime();
 const session = (id: string, over: object = {}) => ({ id, title: id, folder: '/w/app', workspace: { kind: 'folder' }, state: 'idle', live: true, turn: null, background: [], archived: false, pinned: false, scratch: false, seenAt: now, snoozedUntil: null, lastActiveAt: now, children: [], preparation: null, ...over }) as unknown as ListedSession;
@@ -12,37 +16,70 @@ const rowsOf = (...sessions: ListedSession[]) => sessionRows()([{ id: 'local', n
 const asks = { state: 'waiting_approval', turn: { startedAt: now }, lastActiveAt: now - 5000 };
 const snapshot = JSON.parse(readFileSync(new URL('../../../../apple/Tests/Fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
 
-const facts = (over: Partial<TrayFacts> = {}): TrayFacts => ({ rows: [], muted: [], fleetStopped: false, awake: { decision: {}, now }, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }).state(), locale: 'en', ...over });
-const doing = () => ({ openSession: vi.fn(), openEpic: vi.fn(), newSession: vi.fn(), awakeFor: vi.fn(), toggleAwake: vi.fn(), setPaused: vi.fn(), checkNow: vi.fn(), startOrStop: vi.fn() }) satisfies TrayActions;
-type Line = Extract<TrayItem, { label: string }>;
-const lines = (items: TrayItem[]) => items.filter((item): item is Line => typeof item === 'object' && 'label' in item);
+const facts = (over: Partial<TrayFacts> = {}): TrayFacts => ({ rows: [], hosts: [{ id: 'local', name: 'Here', answers: true }], muted: [], offersScratch: false, fleet: { is: 'connecting', standing: { is: 'unknown' } }, awake: { decision: {}, now }, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }).state(), locale: 'en', ...over });
+const doing = () => ({ openSession: vi.fn(), openEpic: vi.fn(), newSession: vi.fn(), newScratch: vi.fn(), openSettings: vi.fn(), awakeFor: vi.fn(), toggleAwake: vi.fn(), setPaused: vi.fn(), checkNow: vi.fn(), startOrStop: vi.fn() }) satisfies TrayActions;
+const running: TrayFacts['fleet'] = { is: 'running', standing: { is: 'running' }, snapshot };
+const lines = (items: TrayItem[]) => items.filter((item): item is TrayLine => typeof item === 'object' && 'label' in item);
 
 test('the sessions that wait for the person go first, and the ones past the fourth go under', () => {
   const rows = rowsOf(...['a', 'b', 'c', 'd'].map((id, at) => session(id, { lastActiveAt: now - at })), session('asks', asks), session('gone', { archived: true }));
   const actions = doing();
   const items = lines(trayMenu(facts({ rows }), actions));
-  expect(items.slice(0, 4).map(({ label }) => label)).toEqual(['● asks', 'a', 'b', 'c']);
+  expect(items.slice(0, 4).map(({ label, icon, beside }) => [label, icon, beside])).toEqual([['asks', 'needsYou', 'app'], ['a', 'quiet', 'app'], ['b', 'quiet', 'app'], ['c', 'quiet', 'app']]);
   expect(items[4]!.items).toMatchObject([{ label: 'd' }]);
   items[0]!.run!();
   expect(actions.openSession).toHaveBeenCalledWith('local', 'asks');
   expect([waiting({ rows, muted: [] }), waiting({ rows, muted: ['local'] })]).toEqual([1, 0]);
 });
 
-test('Fleet can be started when it is stopped and stopped when it runs, and its epics show only if the person wants them', () => {
-  const actions = doing();
-  const epics = (over: Partial<TrayFacts>) => lines(trayMenu(facts(over), actions)).filter(({ key }) => key?.includes('#'));
-  const labels = (over: Partial<TrayFacts>) => lines(trayMenu(facts(over), actions)).map(({ label }) => label);
-  expect(labels({}).filter((label) => label.includes('Fleet'))).toEqual([]);
-  expect(labels({ fleetStopped: true })).toContain('Start Fleet');
-  expect(labels({ snapshot })).toContain('Stop Fleet');
-  const shown = epics({ snapshot });
-  expect(shown.length).toBeGreaterThan(0);
-  expect(shown[0]!.label.startsWith('● ')).toBe(true);
-  expect(epics({ snapshot, preferences: { ...facts().preferences, 'menu.showEpics': false } })).toEqual([]);
-  shown[0]!.run!();
-  expect(shown[0]!.key).toBe(`${actions.openEpic.mock.lastCall![0].repo}#${actions.openEpic.mock.lastCall![0].issue}`);
+test('a session of another host says which, and a scratch one can begin only where there are', () => {
+  const rows = sessionRows()([{ id: 'far', name: 'Far', answers: true, sessions: [session('a')], projects: [], home: '/me' }], now);
+  const hosts = [...facts().hosts, { id: 'far', name: 'Far', answers: true }];
+  const labels = (over: Partial<TrayFacts>) => lines(trayMenu(facts(over), doing())).map(({ label }) => label);
+  expect(lines(trayMenu(facts({ rows, hosts }), doing()))[0]!.beside).toBe('app · Far');
+  expect([labels({}), labels({ offersScratch: true })].map((all) => all.includes('New scratch session'))).toEqual([false, true]);
 });
 
-test('opening the window and leaving are done by the app, which the page may not be there to answer', () => {
-  expect(lines(trayMenu(facts(), doing())).slice(-2).map(({ role, run }) => [role, run])).toEqual([['open', undefined], ['quit', undefined]]);
+test('Fleet says how it is, and starts only with what it needs', () => {
+  const actions = doing();
+  const items = (fleet: TrayFacts['fleet']) => lines(trayMenu(facts({ fleet }), actions));
+  const start = (standing: TrayFacts['fleet']['standing']) => items({ is: 'stopped', standing }).find(({ label }) => label.startsWith('Start Fleet'))!;
+  expect(items({ is: 'connecting', standing: { is: 'unknown' } }).filter(({ label }) => label.includes('Fleet'))).toEqual([]);
+  expect(items({ is: 'stopped', standing: { is: 'ready' } })).toContainEqual({ label: 'Fleet is stopped', icon: 'fleetStopped' });
+  start({ is: 'ready' }).run!();
+  expect(actions.startOrStop).toHaveBeenCalledOnce();
+  expect([start({ is: 'notSet' }), start({ is: 'missing', what: ['identity', 'repos'] })]).toEqual([
+    { label: 'Start Fleet (not set up)', icon: 'start' },
+    { label: 'Start Fleet (missing: GitHub identity, repositories)', icon: 'start' },
+  ]);
+  expect(items({ is: 'starting', standing: { is: 'ready' } }).some(({ label, run }) => label === 'Starting Fleet…' && run === undefined)).toBe(true);
+  const [paused, going] = [true, false].map((paused) => items({ ...running, snapshot: { ...snapshot, paused, problem: null, epics: [] } }));
+  expect(paused!.find(({ label }) => label === 'Intake paused')!.icon).toBe('needsYou');
+  expect(going!.find(({ label }) => label === 'Fleet running')!.icon).toBe('fleetRunning');
+});
+
+test('its epics go by how much they need the person, and only if the person wants them', () => {
+  const actions = doing();
+  const epics = (over: Partial<TrayFacts>) => lines(trayMenu(facts({ fleet: running, ...over }), actions)).filter(({ key }) => key?.includes('#'));
+  const shown = epics({});
+  expect(shown[0]!.icon).toBe('epicNeedsYou');
+  expect(epics({ preferences: { ...facts().preferences, 'menu.showEpics': false } })).toEqual([]);
+  shown[0]!.run!();
+  expect(shown[0]!.key).toBe(`${actions.openEpic.mock.lastCall![0].repo}#${actions.openEpic.mock.lastCall![0].issue}`);
+  const one = snapshot.epics.find(({ status }) => status === 'running')!;
+  const wordsAt = (over: object) => epics({ fleet: { ...running, snapshot: { ...snapshot, epics: [{ ...one, slices: { done: 3, total: 5 }, maxReviews: 4, ...over }] } } })[0]!;
+  expect([wordsAt({ stage: 'ship', round: null }), wordsAt({ stage: 'fix', round: 2 }), wordsAt({ stage: null, round: null })].map(({ detail, beside }) => [detail, beside])).toEqual([['ship', '3/5'], ['fix · round 2/4', '2/4'], ['starting', '3/5']]);
+});
+
+test('the icon shows the epics that run, what waits and the cup, and says it in words', () => {
+  expect(trayFace(facts())).toEqual({ count: 0, dot: false, moves: false, awake: false, tip: '' });
+  const count = snapshot.epics.filter(({ status }) => status === 'running').length;
+  const awake = { decision: { reason: { by: 'hand' as const } }, now };
+  expect(trayFace(facts({ fleet: running, awake }))).toMatchObject({ count, dot: true, moves: true, awake: true, tip: `${count} epic${count === 1 ? '' : 's'} running, something needs you, keeping the Mac awake` });
+  expect(trayFace(facts({ fleet: running, preferences: { ...facts().preferences, 'menu.animate': false } })).moves).toBe(false);
+  expect([trayFace(facts({ rows: rowsOf(session('asks', asks)) })).dot, trayFace(facts({ rows: rowsOf(session('asks', asks)), muted: ['local'] })).dot]).toEqual([true, false]);
+});
+
+test('what the app does by itself has no answer from the page, which may not be there', () => {
+  expect(lines(trayMenu(facts(), doing())).slice(-4).map(({ role, run }) => [role, run !== undefined])).toEqual([['open', false], [undefined, true], ['about', false], ['quit', false]]);
 });

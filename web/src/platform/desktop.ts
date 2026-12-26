@@ -1,11 +1,13 @@
 import type { Power } from '../core/keep-awake/rules.ts';
 import type { PermissionName, Permissions } from '../core/onboarding/onboarding.ts';
-import type { TrayItem } from '../core/tray/menu.ts';
+import type { TrayFace } from '../core/tray/icon.ts';
+import type { TrayItem } from '../core/tray/item.ts';
 import type { DesktopBridge, DesktopItem } from './desktop-bridge.ts';
 import { askToNotify } from './notifications.ts';
 
-const MOST_LABEL = 100;
-const MOST_DETAIL = 70;
+/** Of a title the person or an agent wrote. */
+const MOST_LABEL = 40;
+const MOST_WORDS = 70;
 /** A menu is as wide as its longest line. */
 const cut = (text: string, most: number) => {
   const line = text.split(/\s+/).join(' ').trim();
@@ -19,21 +21,22 @@ export function desktopTray({ send, onPick }: DesktopBridge) {
   const toSend = (items: TrayItem[]): DesktopItem[] =>
     items.map((item) => {
       if (item === 'line') return item;
-      if ('heading' in item) return { heading: cut(item.heading, MOST_LABEL) };
-      const { label, detail, checked, role, items: under, run, key = label } = item;
+      if ('heading' in item) return { heading: cut(item.heading, MOST_WORDS) };
+      const { label, beside, detail, checked, items: under, run, key = label, ...rest } = item;
       if (run) runs.set(key, run);
       return {
-        label: cut(label, MOST_LABEL),
-        ...(detail && { detail: cut(detail, MOST_DETAIL) }),
+        ...rest,
+        label: cut(label, item.key ? MOST_LABEL : MOST_WORDS),
+        ...(beside && { beside: cut(beside, MOST_WORDS) }),
+        ...(detail && { detail: cut(detail, MOST_WORDS) }),
         ...(checked && { checked }),
-        ...(role && { role }),
         ...(under && { items: toSend(under) }),
         ...(run && { id: key }),
       };
     });
   onPick((id) => runs.get(id)?.());
-  return ({ title, tip, items }: { title: string; tip: string; items: TrayItem[] }) => {
-    const command = { do: 'tray', title, tip, items: toSend(items) } as const;
+  return (face: TrayFace, items: TrayItem[]) => {
+    const command = { do: 'tray', face, items: toSend(items) } as const;
     const text = JSON.stringify(command);
     if (text === drawn) return;
     drawn = text;

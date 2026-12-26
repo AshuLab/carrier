@@ -12,7 +12,6 @@ type Outside = { show: () => void; pick: (id: string) => void; /** With nobody l
 /** What the page's requests do to the system. */
 export async function systemParts({ show, pick, hidden }: Outside) {
   const mac = process.platform === 'darwin';
-  const icon = join(app.getAppPath(), 'assets', mac ? 'trayTemplate.png' : 'tray.png');
   const canDraw = hidden === false && (await hasTray());
   const file = autostart(process.env.APPIMAGE ?? process.execPath);
   const hold = holdAwake();
@@ -21,10 +20,10 @@ export async function systemParts({ show, pick, hidden }: Outside) {
     show,
     badge: ({ count }) => void app.setBadgeCount(count),
     hold,
-    tray: (menu) => {
+    tray: ({ face, items }) => {
       if (canDraw === false) return;
-      draw ??= trayItem(icon, { open: show, pick });
-      draw(menu);
+      draw ??= trayItem(join(app.getAppPath(), 'assets'), { open: show, pick });
+      draw(face, items);
     },
     openAtLogin: ({ on }) => (mac ? app.setLoginItemSettings({ openAtLogin: on }) : file.set(on)),
     openSettings: ({ pane }) => mac && openPane(pane),

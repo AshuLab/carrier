@@ -92,7 +92,7 @@ function Panel({ hosts, all, aside, fleet, epics, ask, preferences, platform, di
       <div id="usage" tabIndex={-1}><UsagePage key={`usage ${host.id}`} usage={host.usage} /></div>
       <div id="carrier" tabIndex={-1}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></div>
       <div id="settings" tabIndex={-1}><PreferencesPage store={preferences} platform={platform} permission={permission} openAtLogin={desktop?.openAtLogin} showWelcome={firstRun.show} /></div>
-      {desktop && <KeepAwakePage awake={desktop.awake} preferences={preferences} locale={navigator.language} />}
+      {desktop && <div id="keepAwake" tabIndex={-1}><KeepAwakePage awake={desktop.awake} preferences={preferences} locale={navigator.language} /></div>}
       <CallPanel calls={calls} locale={navigator.language} open={(sessionId) => where.open(LOCAL, { sessionId })} />
       <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />

@@ -56,7 +56,7 @@ What `core` has, a folder for each part of the app:
   `capabilities.ts` is what the place it runs in can do and the Settings pages that shows. A page that only Electron can use is written like the others and names what it needs.
 - `onboarding/`: the first run, the rules of [the Mac app's](../docs/macos/onboarding.md): its steps, what the system lets the client do and that it was seen.
 - `keep-awake/`: the rules of [the Mac app's](../docs/macos/keep-awake.md), for Electron only. `rules.ts` decides, `keep-awake.ts` keeps what was asked for by hand and the time left, and `work.ts` says whether something works on this machine.
-- `tray/`: `menu.ts` is the menu of the tray, or of the Mac's menu bar, as items with what each does.
+- `tray/`: `menu.ts` is the menu of the tray, or of the Mac's menu bar, as items with what each does, with its groups in `sessions.ts` and `fleet.ts`; `icon.ts` is what the icon shows, and `facts.ts` what both are drawn from.
 - `dictation/`: the rules of [the Mac app's](../docs/macos/dictation.md). `session.ts` is one dictation, from the press to its text in the box, over a `Listen`, which hears and gives text; `tentative-text.ts` is how that text is written among what the person writes.
   `dictation.ts` puts it together with the cleanup and what is kept, `history.ts` finds in it and `statistics.ts` has its figures.
   There is no `Listen` yet: the microphone, the speech engine and the audio that is kept come together, once the engine is chosen.

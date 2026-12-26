@@ -16,6 +16,11 @@ extension AppTheme {
     }
 }
 
+extension NSColor {
+    /// The dark pill of a call in the menu bar, the same in a light and a dark one.
+    public static let callPill = NSColor(white: 0.11, alpha: 1)
+}
+
 extension Color {
     /// A semantic color of `design/tokens.json`: its light or its dark version, whichever the appearance in force is.
     public init(_ pair: SchemePair<UInt32>) {

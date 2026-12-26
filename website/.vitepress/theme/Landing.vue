@@ -1,13 +1,26 @@
 <script setup lang="ts">
 import { useData, withBase } from 'vitepress'
-import HomeDemo from './HomeDemo.vue'
 import FleetRun from './FleetRun.vue'
 import HomeShot from './HomeShot.vue'
 import HomeTour from './HomeTour.vue'
-import SessionCards from './SessionCards.vue'
-import TerminalShow from './TerminalShow.vue'
 
 const { theme } = useData()
+
+const sessions = [
+  { title: 'A worktree for each one', text: 'Several agents work on one repo and never touch each other’s files, or yours.', link: '/mac/sessions/start/where-a-session-works' },
+  { title: 'Steer it while it works', text: 'Your message goes into the running turn, without stopping it.', link: '/mac/conversation/steer/steer-a-turn' },
+  { title: 'Fork a conversation', text: 'Go back to a good moment and try another way. The first one stays.', link: '/mac/sessions/branch-out/fork' },
+  { title: 'Change agent midway', text: 'Another agent, account or model goes on in the same conversation.', link: '/mac/sessions/branch-out/switch-agent' },
+  { title: 'Hand over a task', text: 'Mention another agent, and its answer comes back to the one that asked.', link: '/mac/sessions/branch-out/hand-off' },
+  { title: 'Snooze what can wait', text: 'Put a session off and it comes back by itself, when you said.', link: '/mac/sessions/organize/pin-snooze-archive' },
+]
+
+const terminal = [
+  { title: 'Every command is a block', text: 'Copy its output, run it again, see how long it took or that it failed.' },
+  { title: 'Split it, or keep tabs', text: 'The server beside the tests. Drag a pane to move it, zoom into one.' },
+  { title: 'Under the conversation, too', text: 'Open a drawer in the folder where that agent works.' },
+  { title: 'Set up once', text: 'Save a group of terminals with its commands, and open it in one go.' },
+]
 
 const more = [
   { title: 'Projects', text: 'Clone, create and clean up repos, worktrees and branches.', link: '/mac/projects/' },
@@ -54,7 +67,7 @@ const faq = [
         <FleetRun />
       </div>
       <div class="inner">
-        <img class="fleet-shot" :src="withBase('/home-mac-fleet.webp')" alt="Carrier for Mac, Fleet: what waits for you, the epics that run with their agents, and the ones that come next" width="1360" height="820" loading="lazy" />
+        <img class="fleet-shot" :src="withBase('/home-mac-fleet.webp')" alt="Carrier for Mac, Fleet: what waits for you, the epics that run with their agents, and the ones that come next" width="1240" height="780" loading="lazy" />
       </div>
       <div class="inner fleet-cards">
         <a v-for="item in fleet" :key="item.title" :href="withBase(item.link)"><h3>{{ item.title }}</h3><p>{{ item.text }}</p></a>
@@ -62,21 +75,30 @@ const faq = [
     </section>
 
     <section class="inner">
-      <h2>Want to be there? Take the wheel.</h2>
-      <p class="lead">Run many sessions at once, each in its own place, and step into any of them from the Mac or the phone.</p>
-      <HomeDemo class="try" />
-      <SessionCards />
+      <div class="intro">
+        <h2>Want to be there? <span>Take the wheel.</span></h2>
+        <p class="lead">Talk to Claude Code, Codex or Antigravity in one window. Read what changed beside the conversation, and answer the moment one needs you.</p>
+      </div>
+      <img class="shot" :src="withBase('/home-mac-files.webp')" alt="Carrier for Mac: the list of sessions, a conversation that asks to run a command, and the changes of a file beside it" width="1440" height="800" loading="lazy" />
+      <div class="points three">
+        <a v-for="item in sessions" :key="item.title" :href="withBase(item.link)"><h3>{{ item.title }}</h3><p>{{ item.text }}</p></a>
+      </div>
     </section>
 
-    <section class="inner">
-      <h2>A real terminal, right where the agents are</h2>
-      <p class="lead">Keep your terminals in the sidebar, next to your sessions, or open one in a drawer under the conversation.</p>
-      <TerminalShow />
+    <section class="inner beside">
+      <div>
+        <h2>A real terminal, <span>right where the agents are.</span></h2>
+        <ul class="points">
+          <li v-for="item in terminal" :key="item.title"><h3>{{ item.title }}</h3><p>{{ item.text }}</p></li>
+        </ul>
+        <a class="button" :href="withBase('/mac/terminal/')">Explore the terminal</a>
+      </div>
+      <img class="shot" :src="withBase('/home-terminal-panes.webp')" alt="Two panes of Carrier’s terminal: tests that pass, each command in its own block, beside a server that runs" width="750" height="520" loading="lazy" />
     </section>
 
     <section class="inner devices">
-      <h2>Leave the desk. Keep the conversation.</h2>
-      <p class="lead">The same sessions on your iPhone, iPad and iPhone Duo, connected to your own machines over Tailscale.</p>
+      <h2>Leave the desk. <span>Keep the conversation.</span></h2>
+      <p class="lead">A native app for iPhone and iPad, connected to your own machines over Tailscale.</p>
       <HomeShot />
       <a class="button" :href="withBase('/iphone/')">Carrier for iPhone and iPad</a>
     </section>
@@ -84,26 +106,20 @@ const faq = [
     <section class="inner">
       <h2>Everything around the agent, too</h2>
       <div class="cards">
-        <a class="tile wide" :href="withBase('/mac/calls/')">
+        <a class="tile usage" :href="withBase('/mac/usage/')">
+          <div><h3>Know what is left</h3>
+          <p>The limits of each account, live, before one runs out in the middle of a task.</p></div>
+          <img :src="withBase('/home-usage-limits.webp')" alt="The limits of Claude, Codex and Antigravity in Carrier, for five hours and for the week" width="1061" height="223" loading="lazy" />
+        </a>
+        <a class="tile" :href="withBase('/mac/calls/')">
           <div class="wave" aria-hidden="true"><i v-for="n in 28" :key="n" :style="{ '--n': n, height: `${18 + ((n * 37) % 70)}%` }" /></div>
           <h3>Call your agents</h3>
           <p>Ask out loud how your sessions are going, hear when one ends, and answer it. Your voice is understood on your Mac.</p>
         </a>
-        <a class="tile narrow" :href="withBase('/server/')">
-          <ul class="hosts" aria-hidden="true"><li>This Mac</li><li>Mac Studio</li><li>Linux box</li></ul>
+        <a class="tile" :href="withBase('/server/')">
+          <ul class="hosts" aria-hidden="true"><li>MacBook Pro<em>6 sessions</em></li><li>Mac Studio<em>2 sessions</em></li><li>Linux box<em>2 sessions</em></li></ul>
           <h3>Every machine in one list</h3>
           <p>Add another Mac or a Linux box and see all their sessions together.</p>
-        </a>
-        <a class="tile narrow" :href="withBase('/mac/files/')">
-          <pre class="diff" aria-hidden="true"><del>- redirect('/home')</del>
-<ins>+ redirect(returnTo)</ins></pre>
-          <h3>See what changed</h3>
-          <p>Files and diffs of each session, without opening an editor.</p>
-        </a>
-        <a class="tile wide" :href="withBase('/mac/usage/')">
-          <div class="bars" aria-hidden="true"><i style="--w: 72%" /><i style="--w: 38%" /><i style="--w: 55%" /></div>
-          <h3>Know what is left</h3>
-          <p>Live quotas and history for each account, before one runs out in the middle of a task.</p>
         </a>
       </div>
       <ul class="list">
@@ -147,13 +163,13 @@ const faq = [
 </template>
 
 <style>
-/* Not scoped: SessionCards and TerminalShow use these too. */
 .landing {
   padding-top: 48px;
 
   .inner { max-width: 1152px; margin-inline: auto; padding: 0 24px; }
   section { margin-top: 128px; }
-  h2 { max-width: 18ch; font-size: clamp(32px, 5vw, 56px); font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+  h2 { max-width: 20ch; font-size: clamp(32px, 5vw, 56px); font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+  h2 span { display: block; color: var(--vp-c-text-3); }
   h3 { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
   .lead { max-width: 58ch; margin-top: 20px; color: var(--vp-c-text-2); font-size: 18px; line-height: 1.6; text-wrap: pretty; }
   .button { display: inline-block; padding: 11px 22px; border-radius: 999px; background: var(--vp-c-default-soft); font-size: 15px; font-weight: 600; transition: background-color 0.2s; }
@@ -176,9 +192,16 @@ const faq = [
 
   .devices { text-align: center; }
   .devices h2, .devices .lead, .install h2 { margin-inline: auto; }
-  .devices .row { margin: 56px 0 48px; }
 
-  .try { margin: 48px 0; padding: 0; }
+  .shot { width: 100%; height: auto; border-radius: clamp(8px, 1.4vw, 18px); box-shadow: 0 30px 70px -20px rgb(20 8 50 / 0.6), 0 0 0 1px #3a3a3f; }
+  .intro { display: grid; gap: 0 64px; margin-bottom: 48px; }
+  .points { display: grid; gap: 28px 40px; }
+  .points h3 { font-size: 17px; }
+  .points p { margin-top: 4px; color: var(--vp-c-text-2); font-size: 15px; line-height: 1.55; }
+  .points a:hover h3 { color: var(--vp-c-brand-1); }
+  .points.three { margin-top: 48px; }
+  .beside { display: grid; gap: 48px; align-items: center; }
+  .beside .points { margin: 32px 0; }
 
   .cards { display: grid; gap: 16px; margin-top: 48px; }
   .tile { display: flex; flex-direction: column; justify-content: flex-end; min-height: 280px; padding: 28px; border-radius: 24px; background: var(--vp-c-bg-soft); transition: background-color 0.2s; }
@@ -186,18 +209,16 @@ const faq = [
   .tile p { max-width: 48ch; margin-top: 6px; color: var(--vp-c-text-2); font-size: 15px; line-height: 1.55; }
   .tile > :first-child { margin-bottom: auto; }
   .tile h3 { padding-top: 24px; }
+  .usage { gap: 28px; min-height: 0; }
+  .usage h3 { padding-top: 0; }
+  .usage img { width: 100%; height: auto; border-radius: 14px; }
   .wave { display: flex; align-items: center; gap: 5px; height: 110px; }
   .wave i { flex: 1; max-width: 8px; border-radius: 9px; background: var(--vp-c-brand-3); }
   .tile:hover .wave i { animation: talk 0.9s ease-in-out calc(var(--n) * -0.11s) infinite alternate; }
   .hosts { display: grid; gap: 8px; }
   .hosts li { padding: 8px 14px; border-radius: 10px; background: var(--vp-c-bg); font-size: 14px; font-weight: 500; }
+  .hosts em { float: right; color: var(--vp-c-text-2); font-style: normal; font-weight: 400; }
   .hosts li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: #35b558; }
-  .diff { padding: 16px; border-radius: 12px; background: var(--vp-c-bg); font-family: var(--vp-font-family-mono); font-size: 14px; line-height: 1.9; overflow-x: auto; }
-  .diff del, .diff ins { text-decoration: none; }
-  .diff del { color: var(--vp-c-danger-1); }
-  .diff ins { color: var(--vp-c-success-1); }
-  .bars { display: grid; gap: 14px; padding-top: 8px; }
-  .bars i { height: 14px; border-radius: 9px; background: linear-gradient(90deg, var(--vp-c-brand-3) var(--w), var(--vp-c-default-soft) var(--w)); }
 
   .list { display: grid; margin-top: 40px; }
   .list a { display: grid; gap: 2px 24px; padding: 18px 4px; border-top: 1px solid var(--vp-c-divider); }
@@ -225,20 +246,28 @@ const faq = [
   .small a { color: var(--vp-c-brand-1); text-decoration: underline; }
 
   @media (min-width: 720px) {
-    .cards { grid-template-columns: repeat(30, 1fr); column-gap: 0; margin-inline: -8px; }
-    .tile { grid-column: span 10; margin-inline: 8px; }
-    .half { grid-column: span 15; }
-    .wide { grid-column: span 18; }
-    .narrow { grid-column: span 12; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .usage { grid-column: span 2; }
+    .points.three { grid-template-columns: 1fr 1fr; }
     .fleet-cards { grid-template-columns: 1fr 1fr; }
     .different { grid-template-columns: 1fr 1fr; }
     .list a { grid-template-columns: 260px 1fr; }
   }
   @media (min-width: 1000px) {
     .inner { padding: 0 64px; }
+    .intro { grid-template-columns: 1fr 1fr; align-items: end; }
+    .points.three { grid-template-columns: repeat(3, 1fr); }
+    .beside { grid-template-columns: 2fr 3fr; gap: 64px; }
     .fleet-top { grid-template-columns: 1fr 1fr; gap: 72px; }
     .fleet-cards { grid-template-columns: repeat(3, 1fr); }
     .faq { grid-template-columns: 1fr 2fr; }
+  }
+  /* a whole window is unreadable on a phone: show a part of it, larger */
+  @media (max-width: 719px) {
+    .shot, .fleet-shot { aspect-ratio: 1 / 1.1; object-fit: cover; object-position: right top; }
+    .beside .shot { aspect-ratio: 1; object-position: left bottom; }
+    .fleet-shot { object-position: 62% top; }
+    .usage img { height: 150px; object-fit: cover; object-position: left; }
   }
   @media (max-width: 719px) { .brew { padding: 14px; font-size: 12px; } section { margin-top: 88px; } .fleet { padding: 72px 0; } }
   @media (prefers-reduced-motion: reduce) { .tile:hover .wave i { animation: none; } }

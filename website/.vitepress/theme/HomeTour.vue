@@ -3,10 +3,10 @@ import { withBase } from 'vitepress'
 import { ref } from 'vue'
 
 const views = [
-  { id: 'epic', width: 1360, title: 'Fleet', text: 'One agent writes the change, another reviews it, and you see every round.', link: '/fleet/start/what-is-fleet' },
-  { id: 'session', width: 1360, title: 'Sessions', text: 'Talk to any agent, with the ones that need you first in the sidebar.', link: '/mac/sessions/' },
-  { id: 'terminal', width: 1360, title: 'Terminal', text: 'Each command is a block, with the server running in the split beside it.', link: '/mac/terminal/' },
-  { id: 'usage', width: 1480, title: 'Usage', text: 'What is left on each account, and where the tokens went.', link: '/mac/usage/' },
+  { id: 'epic', width: 1360, height: 820, title: 'Fleet', text: 'One agent writes the change, another reviews it, and you see every round.', link: '/fleet/start/what-is-fleet' },
+  { id: 'session', width: 1240, height: 800, title: 'Sessions', text: 'Talk to any agent, with the ones that need you first in the sidebar.', link: '/mac/sessions/' },
+  { id: 'terminal', width: 1100, height: 640, title: 'Terminal', text: 'Each command is a block, with the server running in the split beside it.', link: '/mac/terminal/' },
+  { id: 'usage', width: 1480, height: 880, title: 'Usage', text: 'What is left on each account, and where the tokens went.', link: '/mac/usage/' },
 ]
 const view = ref(views[0])
 </script>
@@ -18,7 +18,7 @@ const view = ref(views[0])
     </div>
     <!-- all in the page, so changing tab does not wait for a download -->
     <div class="stage">
-      <img v-for="item in views" v-show="view.id === item.id" :key="item.id" :src="withBase(`/home-mac-${item.id}.webp`)" :alt="`Carrier for Mac, ${item.title}: ${item.text}`" :width="item.width" height="820" />
+      <img v-for="item in views" v-show="view.id === item.id" :key="item.id" :src="withBase(`/home-mac-${item.id}.webp`)" :alt="`Carrier for Mac, ${item.title}: ${item.text}`" :width="item.width" :height="item.height" />
     </div>
     <p>{{ view.text }} <a :href="withBase(view.link)">More on {{ view.title }}</a></p>
   </div>

@@ -88,7 +88,8 @@ By default it is a toggle: the shortcut starts the dictation, the next press end
 In Hold the dictation listens while the keys are down and the release ends it and pastes, as the second press does (a hot key gives the key release, `GlobalHotKey`'s `released`); the widget says "Release ⌥⇧ Space to finish".
 A release right after the press pastes nothing and closes with no trace, and a release while the model is getting ready ends the capture and pastes what it captured once the model is ready ([the microphone starts at the press](#the-microphone-starts-at-the-press)); Esc while the keys are held cancels, and the release after it does nothing.
 The mode is read when the dictation starts.
-With Carrier in front on a session, the release ends the message box's dictation too, whether it is listening, loading the model or waiting for the microphone prompt.
+With Carrier in front on a session or on the draft of a new one, the shortcut dictates in its message box and opens no widget; where there is no box (an archived session, a call unless [its box is shown](calls.md#what-the-person-sees), any other view) the widget opens (`dictationRoute`, `SessionRow.hasMessageBox`).
+In Hold, the release ends the message box's dictation too, whether it is listening, loading the model or waiting for the microphone prompt.
 Esc, which Carrier holds only while the widget is open, cancels in any state: nothing is pasted and the clipboard is as it was.
 A dictation with no words pastes nothing and closes with no trace.
 A failure to start (a blocked microphone, no speech model, the capture) or to recognize shows its cause in red in the widget, with no clock and the words "Esc to dismiss", and it stays until Esc or the shortcut, and a line with the cause only is appended to `dictation.log`.

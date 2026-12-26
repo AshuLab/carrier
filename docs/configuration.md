@@ -634,9 +634,11 @@ The sessions service applies the ages in one pass when it starts and again every
   The rest of this section holds for both, with one difference: the delete takes the session's folder, `<folder>/sessions/scratch/<id>`, with every file in it, unsaved work included (there is nothing to spare and nothing is asked).
   The same happens when you delete a scratch session yourself or cancel its preparation.
   The pass also removes a folder in `<folder>/sessions/scratch` that no session points at (one whose delete failed or was cut short), and logs one it cannot remove.
-- **Calls have one age.** A voice call is deleted after `callDeleteAfterDays` (30 by default) with its folder, `<folder>/sessions/calls/<id>`, and the pass removes the folders there that no call points at.
   A scratch session is never forked, and no other session is started in its folder, because the folder goes with the session.
   The Archive page's note ("Deletes in N days") follows the keys of the session's own kind.
+- **Calls have one age.** A voice call is deleted after `callDeleteAfterDays` (30 by default) with its folder, `<folder>/sessions/calls/<id>`, and the pass removes the folders there that no call points at.
+  It needs no archiving first, so an `archiveAfterDays` of `"never"` does not keep it.
+  The calls of 0.42.0 or before are in `<folder>/sessions/scratch/<id>` and follow this age too, whatever the scratch keys say.
 - **Counted from the last activity.** Each age counts from the session's last message or event, not from when it was archived.
   Restoring a session from the archive counts as activity, so it is not archived again at once.
 - **`"never"`.** `archiveAfterDays: "never"` archives nothing, and with it nothing is deleted by the clock, whatever `deleteAfterDays` says.

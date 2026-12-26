@@ -34,4 +34,4 @@ It would keep the words twice, and deleting one would leave the other.
 ## Consequences
 
 A call made right after another starts a new agent, and the operator reads the last one only when it needs it.
-The calls made before this keep their scratch folder and take the new age; the folder goes with the call.
+The calls made before this keep their scratch folder and take the new age, even where the scratch sessions are set to never be deleted; the folder goes with the call.

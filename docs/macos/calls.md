@@ -35,6 +35,7 @@ The operator can write to your sessions only in answer to something you said, an
   It has no message box: a call is spoken.
   Show the message box (Settings › Calls, off at first) puts one in the call under way and in the last one; the ones before are only read.
   A permission or a question shows in the conversation with the box or without it.
+  With no box there is no Reply: words selected in it can be copied, or asked about in a new session, which opens on Scratch; and the dictation shortcut opens its widget.
 - **The history** (Settings › Calls › History) has every call this Mac keeps, by day, each named by the first thing the person said.
   The search looks at that, at the last answer and at the provider, not at the whole conversation.
   A call opens in its window, and its trash deletes it after asking; the one under way cannot be deleted.
@@ -45,14 +46,14 @@ The operator can write to your sessions only in answer to something you said, an
   A noise, "ajá" or "ok" lets it go on.
   "Stop" said alone stops what the operator is doing.
 - **Headphones with a mute gesture** (some AirPods and Beats) mute the call.
-- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the floating control with its words, its corner and a preview, and the shortcuts.
+- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the floating control with its words, its corner and a preview, the shortcuts and the message box.
+  Automatic takes the provider's fast model (Haiku or Luna).
+  Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
   What a call still needs is said at the top, with a button: a provider, or models to download.
   Two things have a screen of their own: History, and Voice and models.
 - **Voice and models** has the voices (each with a sample), and the models that speak and the ones that hear, in the table of the Dictation page (`SpeechModelsTable`).
   Download gets a model without choosing it; its radio chooses it.
-  Automatic takes the provider's fast model (Haiku or Luna).
-  Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
-- **Settings › Audio** has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
+- **Settings › Audio**, after Dictation and Calls in the Voice group of the sidebar, has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
   Automatic uses the system's, and so does a picked device that is not connected.
   A call goes on when its device changes, after about a second of silence.
 
@@ -67,8 +68,10 @@ It is a session marked as a call (`call: true` in its [plan](../specs/sessions-s
 It has the instructions of any session, with how to speak in place of how to write (`CALL` in `src/sessions/instructions.ts`).
 It reaches the 20 sessions used last, and the previous call.
 Each call opens a session of its own, in `<folder>/sessions/calls/<id>`, and archives the others.
-The clock deletes them after `callDeleteAfterDays` ([configuration](../configuration.md#the-session-clock)).
+A session it starts with no project named is a scratch session.
+The clock deletes them, archived or not, after `callDeleteAfterDays` ([configuration](../configuration.md#the-session-clock)).
 When the person hangs up, the app tells the host how long it lasted (`endCall`) and names the session by the first sentence they said (`callName`).
+The calls of 0.42.0 or before were scratch sessions: they stay in their folder, are in the history with no length, and follow the same age.
 A call whose app was closed halfway shows no length.
 With no call and its window closed nobody would see it ask for permission, so a turn that asks then is stopped (`settle`).
 
@@ -111,20 +114,21 @@ That is a small sample of made voices, so it says which is safer with noise and 
 
 Calling downloads what is missing after asking (`mayDownload`); the pointer over Call only loads what is on disk.
 The trash of a model deletes its files after asking, and says how much it frees; not during a call or while a model loads.
-The one in use can be deleted: the next call that needs it downloads it again.
+The one in use can be deleted: the next call that needs it asks to download it again.
 A model that hears goes from dictation too, and the one dictation uses can only be deleted after dictation uses another.
+Deleted in Settings › Dictation, it also leaves the memory of the call (`CallModels.forget`).
 The models leave memory five minutes after the last use.
 The voices are in `~/Library/Caches/dev.ashulab.carrier/call-models`, for a development build too, outside the Carrier folder, so a throwaway folder does not download them again; it does download the one that hears.
 The Parakeet Ultra that 0.42.0 kept there is moved to dictation's folder when the app starts (`shareOldEars`), but not when `CARRIER_HOME` is set: a throwaway folder never takes the installed app's model.
 
 ## Where it lives in the code
 
-- `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the floating control (`CallWidget`), what it asks for (`CallRequestView`), the window (`CallWindow`), the history (`CallHistoryGroup`), the shortcuts and the Calls page.
+- `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the floating control (`CallWidget`), what it asks for (`CallRequestView`), the window (`CallWindow`), the history (`CallHistoryGroup`), the shortcuts, the Calls page (`CallsTab`) and its Voice and models screen (`CallVoiceGroups`).
 - `SessionRow.call` marks the operator: `AllSessions`, `PanelModel`, `SessionsList` and `sessionChoices` leave it out.
 - `Carrier/Features/Audio/`: the Audio page.
 - `Carrier/Platform/`: `CallAudio` (microphone and speaker, with Apple's echo cancellation), `CallListener`, `CallVoices` and `AudioHardware`.
-- `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, the log (`CallLog`), which device is used.
-- `src/sessions/`: `tellCall` and `steerFromCall` (`sessions.ts`) and `CALL` (`instructions.ts`).
+- `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, the past calls (`CallLog`), which device is used.
+- `src/sessions/`: `tellCall`, `steerFromCall`, `endCall` and the age (`agesOf`) in `sessions.ts`, `callDeleteAfterDays` in `config.ts` and `CALL` in `instructions.ts`.
 
 The tests are in the folders of the same name, and in `sessions.test.ts` for the host.
 Those with the real models and devices run only with `CARRIER_IT_CALL`, a folder for the images and recordings they make.
@@ -135,5 +139,6 @@ A failure goes to the app's standard error (`callLog`), never what was said.
 
 - Not tried yet: an Intel Mac, a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
   With echo or noise, use headphones.
+- A voice or a noise in the background can be taken for the person, and the operator answers it: it does not tell one voice from another.
 - It speaks Spanish and English only, and there is no call on the iPhone.
 - Half a second of silence ends the person's turn, so a long pause to think cuts it.

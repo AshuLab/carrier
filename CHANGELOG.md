@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Settings › Calls keeps the simple choices in one page, says at the top what a call still needs, and moves the voices and the models to Voice and models.
   The models are shown and chosen as in Dictation, and a lighter one that hears (Parakeet TDT v3) can be chosen.
+- The sidebar of Settings has a Voice group with Dictation, Calls and Audio, and Keep awake is in System.
 - Dictation and calls share the models that hear, so Parakeet Ultra is no longer downloaded and kept twice.
 - Each call has a conversation of its own, kept in `sessions/calls` apart from the scratch sessions.
   Before, one made soon after another went on in the same conversation, and all of them were deleted after 7 days.

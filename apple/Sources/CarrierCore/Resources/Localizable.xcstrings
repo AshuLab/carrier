@@ -81362,6 +81362,23 @@
         }
       }
     },
+    "settingsGroupVoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz"
+          }
+        }
+      }
+    },
     "settingsGroupWork": {
       "extractionState": "manual",
       "localizations": {

@@ -15264,6 +15264,10 @@ public enum Copy {
         String(localized: "settingsGroupWorkspace", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsGroupVoice(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupVoice", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func settingsGroupSystem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsGroupSystem", bundle: bundle ?? carrierResources, locale: locale)
     }

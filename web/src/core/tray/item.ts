@@ -4,6 +4,8 @@ export type TrayIcon =
   | 'new' | 'scratch' | 'cup' | 'cupFull' | 'lengths' | 'settings'
   | 'fleetRunning' | 'fleetStopped' | 'start' | 'pause' | 'check' | 'stop'
   | 'epicNeedsYou' | 'epicRunning' | 'epicWaiting' | 'epicReady'
+  | 'call' | 'hangUp' | 'mic' | 'micOff' | 'conversation' | 'allow' | 'reject'
+  | 'copy' | 'history' | 'transcript' | 'list'
   | 'window' | 'about' | 'quit';
 
 export type TrayKeys = 'CommandOrControl+O' | 'CommandOrControl+,' | 'CommandOrControl+Q';

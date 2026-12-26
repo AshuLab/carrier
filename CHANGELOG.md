@@ -9,7 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
-  Its pages have no design yet, the ones of Projects and most of Settings are still to be drawn, and it has no terminals and no speech engine for dictation and calls.
+  Its pages have no design yet, the ones of Projects and most of Settings are still to be drawn, and it has no terminals.
+- Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
+  They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
 
 ## [0.43.0] - 2026-12-26
 

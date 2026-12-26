@@ -1,12 +1,14 @@
 import * as copy from '../copy/copy.generated.ts';
 import { awakeLengths, holds } from '../keep-awake/rules.ts';
 import { lengthWords, statusWords, toggleWords } from '../keep-awake/words.ts';
+import { callItems } from './calls.ts';
+import { dictationItems } from './dictation.ts';
 import type { TrayActions, TrayFacts } from './facts.ts';
 import { fleetItems } from './fleet.ts';
 import type { TrayItem, TrayLine } from './item.ts';
 import { sessionItems } from './sessions.ts';
 
-// The menu of the tray, or of the Mac's menu bar: the groups of the Mac app's (docs/macos/app-shell.md), but for the ones that have nothing here yet: calls, terminals and dictation.
+// The menu of the tray, or of the Mac's menu bar: the groups of the Mac app's (docs/macos/app-shell.md), but for terminals, which have nothing here yet.
 
 function sleepItem({ awake: { decision, byHand, now }, preferences, locale }: TrayFacts, { toggleAwake, awakeFor, openSettings }: TrayActions): TrayLine {
   const lengths = awakeLengths.map((minutes): TrayItem => ({ label: lengthWords(minutes, locale), checked: byHand?.minutes === minutes, run: () => awakeFor(minutes) }));
@@ -28,8 +30,10 @@ function sleepItem({ awake: { decision, byHand, now }, preferences, locale }: Tr
 export function trayMenu(facts: TrayFacts, actions: TrayActions): TrayItem[] {
   const { locale } = facts;
   return [
+    ...callItems(facts, actions),
     ...sessionItems(facts, actions),
     'line',
+    ...dictationItems(facts, actions),
     sleepItem(facts, actions),
     'line',
     ...fleetItems(facts, actions),

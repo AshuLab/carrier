@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import { askMachine, openHost, openWebSocket, takeAccess } from './connection/browser.ts';
+import { audioClient } from './core/audio/client.ts';
 import { dictation } from './core/dictation/dictation.ts';
+import { speechRecognizer } from './core/dictation/listen.ts';
+import { speechEngine } from './core/call/audio-engine.ts';
 import { callStore } from './core/call/call.ts';
 import { checksStore } from './core/machine/checks.ts';
 import { onboarding } from './core/onboarding/onboarding.ts';
@@ -21,14 +24,20 @@ import { noticeWords } from './features/notice-words.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { desktopPermissions } from './platform/desktop.ts';
 import { keepPage } from './platform/local-file.ts';
+import { openMicrophone } from './platform/microphone.ts';
+import { openSpeaker } from './platform/speaker.ts';
 import { askToNotify, browserPermissions, mayNotify, sharedTabs, showNotice } from './platform/notifications.ts';
 
 await takeAccess().catch(() => {}); // with no access the connection says so
 const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
 const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}));
 const preferences = preferencesStore(localStorage);
-const dictated = dictation({ ask: askMachine, preferences }); // no recognizer yet: the speech engine is to be chosen
 const bridge = window.carrierDesktop;
+// this machine's alone: what a person says is heard where their `carrier web` is
+const audio = audioClient(openWebSocket);
+const recognizer = speechRecognizer({ client: audio, microphone: openMicrophone, preferences, locale: navigator.language });
+const dictated = dictation({ ask: askMachine, preferences, recognizer, copy: (text) => bridge?.send({ do: 'copy', text }) });
+recognizer.start();
 const platform = bridge ? desktopPlatform(bridge.mac, bridge.installed) : browserPlatform(navigator.platform.startsWith('Mac'));
 const where = navigation(hosts, localStorage, sessionStorage);
 const aside = asideMessages(localStorage, browserFiles());
@@ -72,7 +81,7 @@ const firstRun = onboarding({ preferences, checks, permissions: bridge ? desktop
 addEventListener('focus', firstRun.look);
 void hosts.start();
 const isShown = (sessionId: string) => where.state().hostId === LOCAL && where.state().session?.sessionId === sessionId;
-const calls = callStore({ host: hosts.find(LOCAL)!, preferences, locale: navigator.language, isShown }); // no engine yet: it is to be chosen
+const calls = callStore({ host: hosts.find(LOCAL)!, preferences, locale: navigator.language, isShown, engine: speechEngine({ client: audio, microphone: openMicrophone, speaker: openSpeaker, preferences, locale: navigator.language }) });
 all.start();
 const isLimited = epicLimitWatch();
 fleet.snapshot.subscribe(() => {
@@ -83,7 +92,7 @@ fleet.start();
 const epics = epicActions(fleet);
 epics.start();
 firstRun.start();
-const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where });
+const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
 createRoot(document.getElementById('root')!).render(
   <App
     hosts={hosts}

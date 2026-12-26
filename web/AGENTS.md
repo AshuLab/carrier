@@ -12,11 +12,12 @@ A dependency only points down.
 
 - `test/`: all of it against the real sessions service with a fake agent (`carrier.fixture.ts`), but for Fleet, whose service is played by hand in the tests of `core`.
 - `src/features/<area>/`: the screens, in React. They read a store of `core` and draw it. `shell/` is the page around them, with its keys, the palette and the quick open.
-- `src/platform/`: what the browser gives and Electron gives another way (notifications, files that outlive the page, what is dropped and pasted). `main.tsx` puts it together with `core`, and `desktop.ts` does it for what only the desktop app has.
+- `src/platform/`: what the browser gives and Electron gives another way (notifications, files that outlive the page, what is dropped and pasted), and the microphone and the speaker. `main.tsx` puts it together with `core`, and `desktop.ts` does it for what only the desktop app has.
   `desktop-bridge.ts` has the types of what the page can ask of [the desktop app](../desktop/AGENTS.md), and `desktop.ts` asks it.
 - `src/core/`: state and rules, with no React and no browser API, so its tests need neither. They use the fixtures the Swift tests use (`apple/Tests/Fixtures`).
 - `src/connection/`: `transport.ts` is what carries messages, `browser.ts` the one for a page (the code, the token, the WebSocket), `service.ts` the hello, the requests and the replies over any of them. Another way in, Electron say, is another transport.
-  `ask` takes any request of either service, with the fields and the reply Carrier gives it; `machine.ts` is the same for what is asked of the machine and not of a service.
+  The audio core is a service too, at `/audio` of this machine.
+  `ask` takes any request of a service, with the fields and the reply Carrier gives it; `machine.ts` is the same for what is asked of the machine and not of a service.
 
 What `core` has, a folder for each part of the app:
 
@@ -59,13 +60,15 @@ What `core` has, a folder for each part of the app:
   `capabilities.ts` is what the place it runs in can do and the Settings pages that shows. A page that only Electron can use is written like the others and names what it needs.
 - `onboarding/`: the first run, the rules of [the Mac app's](../docs/macos/onboarding.md): its steps, what the system lets the client do and that it was seen.
 - `keep-awake/`: the rules of [the Mac app's](../docs/macos/keep-awake.md), for Electron only. `rules.ts` decides, `keep-awake.ts` keeps what was asked for by hand and the time left, and `work.ts` says whether something works on this machine.
-- `tray/`: `menu.ts` is the menu of the tray, or of the Mac's menu bar, as items with what each does, with its groups in `sessions.ts` and `fleet.ts`; `icon.ts` is what the icon shows, and `facts.ts` what both are drawn from.
+- `tray/`: `menu.ts` is the menu of the tray, or of the Mac's menu bar, as items with what each does, with its groups in `calls.ts`, `sessions.ts`, `dictation.ts` and `fleet.ts`; `icon.ts` is what the icon shows, and `facts.ts` what both are drawn from.
 - `dictation/`: the rules of [the Mac app's](../docs/macos/dictation.md). `session.ts` is one dictation, from the press to its text in the box, over a `Listen`, which hears and gives text; `tentative-text.ts` is how that text is written among what the person writes.
   `dictation.ts` puts it together with the cleanup and what is kept, `history.ts` finds in it and `statistics.ts` has its figures.
-  There is no `Listen` yet: the microphone, the speech engine and the audio that is kept come together, once the engine is chosen.
-- `audio/`: `choices.ts` is the microphone and the speaker the person picked, shared or one for dictation and one for calls.
+  `listen.ts` is its `Listen` over the audio core, and when its model is kept in memory.
+  No audio of a dictation is kept yet.
+- `audio/`: what reaches [the audio core](../src/audio/AGENTS.md).
+  `client.ts` is its connection, which lasts only while something holds it, `models.ts` its models for Settings and which one each use takes, `lease.ts` how long they stay loaded, `devices.ts` what it needs of the microphone and the speaker, `resample.ts` and `pcm.ts` the sound, and `choices.ts` the devices the person picked, shared or one for dictation and one for calls.
 - `call/`: the voice call, the rules of [the Mac app's](../docs/macos/calls.md). `call.ts` begins and ends one, `live.ts` is one while it lasts, `voice.ts` what it says and what was cut, `operator.ts` the session it is held with, `log.ts` the history of calls, `words.ts` how what was heard is read and `spoken-text.ts` how an answer is cut into sentences.
-  `engine.ts` is what it needs of the machine, ears and a voice. There is none yet: it comes with the speech engine of dictation.
+  `engine.ts` is what it needs of the machine, ears and a voice, and `audio-engine.ts` gives them over the audio core.
   The session of a call is in `calls` of `sessions.ts` and in no other list.
 - `copy/`: the words of `design/copy`, in English and Spanish, as functions (generated by `pnpm design`). The pages with no design still have words of their own.
 - `notifications/`: what the person is told, the rules of [the Mac app's](../docs/macos/notifications.md). `sessions-source.ts` and `fleet-source.ts` compare what they see with what they saw, `hub.ts` decides what is said, counted and said again, and `notifications.ts` puts them together.

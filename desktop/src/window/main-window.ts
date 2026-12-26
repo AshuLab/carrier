@@ -35,7 +35,7 @@ export function mainWindow({ url, preload, hidden, ready, staysOpen, quitting, p
     title: 'Carrier',
     icon: iconPath(), // Linux's; a Mac takes it from the bundle
     autoHideMenuBar: true,
-    webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: app.isPackaged === false },
+    webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required', devTools: app.isPackaged === false },
   });
   const { webContents } = window;
   const show = () => {

@@ -1,12 +1,14 @@
 import { shell, type Session, type WebContents } from 'electron';
 import { placeOf } from './links.ts';
 
-/** What the page may ask of the machine. The microphone comes with the speech engine. */
-const allowed = new Set(['notifications', 'clipboard-sanitized-write']);
+/** What the page may ask of the machine. */
+const allowed = new Set(['notifications', 'clipboard-sanitized-write', 'speaker-selection']);
+/** The microphone, never the camera. */
+const mayUse = (permission: string, media: readonly (string | undefined)[]) => allowed.has(permission) || (permission === 'media' && media.length > 0 && media.every((kind) => kind === 'audio'));
 
 export function guardSession(session: Session, page: string): void {
-  session.setPermissionRequestHandler((_contents, permission, answer, { requestingUrl }) => answer(allowed.has(permission) && placeOf(requestingUrl, page) === 'page'));
-  session.setPermissionCheckHandler((_contents, permission, origin) => allowed.has(permission) && placeOf(origin, page) === 'page');
+  session.setPermissionRequestHandler((_contents, permission, answer, details) => answer(mayUse(permission, 'mediaTypes' in details ? (details.mediaTypes ?? []) : []) && placeOf(details.requestingUrl, page) === 'page'));
+  session.setPermissionCheckHandler((_contents, permission, origin, { mediaType }) => mayUse(permission, [mediaType]) && placeOf(origin, page) === 'page');
 }
 
 /** The window shows the page and nothing else, ever: whoever runs a script in it can drive the machine. */

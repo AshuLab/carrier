@@ -2,6 +2,7 @@ import { audioChoice } from '../audio/choices.ts';
 import { store } from '../base/store.ts';
 import type { ConversationStore } from '../chat/conversation.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
+import * as copy from '../copy/copy.generated.ts';
 import { activityOf } from '../sessions/activity.ts';
 import type { CallAudio, CallEngine, Heard } from './engine.ts';
 import { callName } from './log.ts';
@@ -17,6 +18,14 @@ export type CallState = Omit<LiveState, 'phase'> & {
   phase: 'off' | 'preparing' | 'stopped' | LiveState['phase'];
   problem?: Error;
 };
+/** What a call says it is doing. */
+export function phaseWords({ phase, problem }: Pick<CallState, 'phase' | 'problem'>, locale: string): string {
+  if (phase === 'off') return '';
+  if (phase === 'stopped') return copy.callsStopped(locale, { reason: problem instanceof NoAgent ? copy.callsNoProvider(locale) : (problem?.message ?? '') });
+  // the mark moves with the voice: the word does not change each time the person takes a breath
+  const words = { preparing: copy.callsPreparing, calling: copy.callsCalling, listening: copy.callsListening, hearing: copy.callsListening, thinking: copy.callsThinking, speaking: copy.callsSpeaking, muted: copy.callsMuted };
+  return words[phase](locale);
+}
 const off = { phase: 'off', muted: false, answeredAt: undefined, request: undefined, caption: undefined, problem: undefined } satisfies CallState;
 
 type Parts = {

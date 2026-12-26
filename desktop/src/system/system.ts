@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app } from 'electron';
+import { app, clipboard } from 'electron';
 import type { Answers, Commands } from '../bridge/bridge.ts';
 import { globalKeys } from './global-keys.ts';
 import { holdAwake } from './hold.ts';
@@ -20,6 +20,7 @@ export async function systemParts({ show, pick, hidden }: Outside) {
   let draw: ReturnType<typeof trayItem> | undefined;
   const commands: Commands = {
     show,
+    copy: ({ text }) => clipboard.writeText(text),
     badge: ({ count }) => void app.setBadgeCount(count),
     hold,
     tray: ({ face, items }) => {

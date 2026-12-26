@@ -19,7 +19,7 @@ function box(text = '', caret = text.length, owner = 'box') {
 function engines() {
   const all: { on: Parameters<Listen>[0]; stop: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> }[] = [];
   const listen: Listen = (on) => {
-    const one = { on, stop: vi.fn(), cancel: vi.fn() };
+    const one = { on, stop: vi.fn(), cancel: vi.fn(), model: () => 'voz' };
     all.push(one);
     return one;
   };
@@ -148,7 +148,7 @@ test('what is dictated is recorded as the person chose, and cleaned with their m
   expect(dictation({ ask, preferences }).missing()).toBe('noRecognizer');
 
   const { all, listen } = engines();
-  const one = dictation({ ask, preferences, recognizer: { model: 'voz', listen } });
+  const one = dictation({ ask, preferences, recognizer: { listen, noModel: () => false, subscribe: () => () => {}, start: () => {} } });
   expect(one.missing()).toBeUndefined();
   one.chooseServer('ollama');
   preferences.set('dictation.cleanup.enabled', true);

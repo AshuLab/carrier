@@ -1,4 +1,4 @@
-import { protocolVersion, type ChangeNotice, type EngineHello, type EngineReplies, type EngineRequest, type Hello, type Reply, type SessionsReplies, type SessionsRequest, type TextParams } from './protocol.ts';
+import { protocolVersion, type AudioNotice, type AudioReplies, type AudioRequest, type ChangeNotice, type EngineHello, type EngineReplies, type EngineRequest, type Hello, type Reply, type SessionsReplies, type SessionsRequest, type TextParams } from './protocol.ts';
 import type { Ended, OpenTransport } from './transport.ts';
 
 /** The service said no: `code` and `params` say why, for the page's own words; the message is the service's, in English. */
@@ -15,7 +15,11 @@ export class Refused extends Error {
 export class Disconnected extends Error {}
 
 /** What each service is asked and what it answers. */
-type Services = { sessions: { request: SessionsRequest; replies: SessionsReplies }; engine: { request: EngineRequest; replies: EngineReplies } };
+type Services = {
+  sessions: { request: SessionsRequest; replies: SessionsReplies };
+  engine: { request: EngineRequest; replies: EngineReplies };
+  audio: { request: AudioRequest; replies: AudioReplies };
+};
 export type ServiceName = keyof Services;
 type Fields<Request, Command> = Request extends { cmd: string } ? (Command extends Request['cmd'] ? Omit<Request, 'id' | 'cmd'> : never) : never;
 /** Makes one request of a service: its fields and its reply have the types Carrier gives them. */
@@ -31,7 +35,7 @@ export type Service<Name extends ServiceName> = { ask: AskOf<Name>; close(): voi
 export function connectService<Name extends ServiceName>(
   name: Name,
   open: OpenTransport,
-  on: { ready(hello: Hello | EngineHello): void; changed?(notice: ChangeNotice): void; ended(why: Ended | 'otherVersion'): void },
+  on: { ready(hello: Hello | EngineHello): void; changed?(notice: ChangeNotice): void; /** What the audio core says by itself. */ notice?(notice: AudioNotice): void; ended(why: Ended | 'otherVersion'): void },
 ): Service<Name> {
   const waiting = new Map<number, { resolve(data: never): void; reject(error: Error): void }>();
   let last = 0;
@@ -51,9 +55,10 @@ export function connectService<Name extends ServiceName>(
   const transport = open(name, {
     message: (text) => {
       if (over) return;
-      const message = JSON.parse(text) as Hello | EngineHello | ChangeNotice | Reply;
+      const message = JSON.parse(text) as Hello | EngineHello | ChangeNotice | AudioNotice | Reply;
       if ('event' in message) {
         if (message.event === 'changed') return on.changed?.(message);
+        if (message.event !== 'hello') return on.notice?.(message);
         if (message.protocol === protocolVersion) return on.ready(message);
         end('otherVersion');
         return transport.close();

@@ -29,7 +29,8 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     await app.page.evaluate(`void (location.href = 'data:text/html,hello')`);
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(await app.page.evaluate('location.href')).toBe(before);
-    expect(await app.page.evaluate(`navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'given', (error) => error.name)`)).toBe('NotAllowedError');
+    const asks = (media: string) => app.page.evaluate(`navigator.mediaDevices.getUserMedia({ ${media}: true }).then((stream) => (stream.getTracks().forEach((track) => track.stop()), 'given'), (error) => error.name)`);
+    expect([await asks('audio'), await asks('video')]).toEqual(['given', 'NotAllowedError']);
   });
 
   test('the page has four functions of the app, which does only what is on its list', async () => {

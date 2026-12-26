@@ -16,8 +16,8 @@ const rowsOf = (...sessions: ListedSession[]) => sessionRows()([{ id: 'local', n
 const asks = { state: 'waiting_approval', turn: { startedAt: now }, lastActiveAt: now - 5000 };
 const snapshot = JSON.parse(readFileSync(new URL('../../../../apple/Tests/Fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
 
-const facts = (over: Partial<TrayFacts> = {}): TrayFacts => ({ rows: [], hosts: [{ id: 'local', name: 'Here', answers: true }], muted: [], offersScratch: false, fleet: { is: 'connecting', standing: { is: 'unknown' } }, awake: { decision: {}, now }, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }).state(), locale: 'en', ...over });
-const doing = () => ({ openSession: vi.fn(), openEpic: vi.fn(), newSession: vi.fn(), newScratch: vi.fn(), openSettings: vi.fn(), awakeFor: vi.fn(), toggleAwake: vi.fn(), setPaused: vi.fn(), checkNow: vi.fn(), startOrStop: vi.fn() }) satisfies TrayActions;
+const facts = (over: Partial<TrayFacts> = {}): TrayFacts => ({ rows: [], hosts: [{ id: 'local', name: 'Here', answers: true }], muted: [], offersScratch: false, fleet: { is: 'connecting', standing: { is: 'unknown' } }, awake: { decision: {}, now }, mac: true, now, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }).state(), locale: 'en', ...over });
+const doing = () => ({ openSession: vi.fn(), openEpic: vi.fn(), newSession: vi.fn(), newScratch: vi.fn(), openSettings: vi.fn(), awakeFor: vi.fn(), toggleAwake: vi.fn(), setPaused: vi.fn(), checkNow: vi.fn(), startOrStop: vi.fn(), toggleCall: vi.fn(), toggleMute: vi.fn(), answerCall: vi.fn(), showCall: vi.fn(), dictate: vi.fn(), copyText: vi.fn() }) satisfies TrayActions;
 const running: TrayFacts['fleet'] = { is: 'running', standing: { is: 'running' }, snapshot };
 const lines = (items: TrayItem[]) => items.filter((item): item is TrayLine => typeof item === 'object' && 'label' in item);
 
@@ -82,4 +82,25 @@ test('the icon shows the epics that run, what waits and the cup, and says it in 
 
 test('what the app does by itself has no answer from the page, which may not be there', () => {
   expect(lines(trayMenu(facts(), doing())).slice(-4).map(({ role, run }) => [role, run !== undefined])).toEqual([['open', false], [undefined, true], ['about', false], ['quit', false]]);
+});
+
+test('a call is in the menu with what can be done with it, and its keys', () => {
+  const actions = doing();
+  const items = (call: TrayFacts['call']) => trayMenu(facts({ call }), actions);
+  expect(items({ phase: 'off', muted: false, hasLast: false }).slice(0, 3)).toMatchObject([{ heading: 'Calls' }, { label: 'Call Carrier' }, { label: 'Call settings…' }]);
+  const asking = lines(items({ phase: 'listening', muted: true, hasLast: true, request: { approvalId: 'x', tool: 'Bash', arg: 'ls', choices: [] } }));
+  expect(asking.slice(0, 7).map(({ label, beside }) => [label, beside])).toEqual([['Bash', 'ls'], ['Allow', undefined], ['Reject', undefined], ['See the conversation', undefined], ['Unmute', '⌥⇧ M'], ['Hang up', '⌥⇧ H'], ['Call settings…', undefined]]);
+  asking[1]!.run!();
+  expect(actions.answerCall).toHaveBeenCalledWith(true);
+});
+
+test('dictation offers the last texts to copy, the newest first, and dictates only when it can', () => {
+  const actions = doing();
+  const entry = (id: string, at: number, outcome: string, cleaned?: string) => ({ id, started: new Date(now - at).toISOString(), text: id, cleaned, model: 'm', audio: 1, transcription: 0, outcome }) as never;
+  const items = lines(trayMenu(facts({ dictation: { canDictate: false, entries: [entry('old', 120_000, 'pasted'), entry('lost', 0, 'failed'), entry('new', 60_000, 'pasted', 'New.')] } }), actions));
+  const [dictate, last, all] = ['Dictate now', 'Copy last transcript', 'Last transcripts'].map((label) => items.find((item) => item.label === label)!);
+  expect([dictate!.run, dictate!.beside]).toEqual([undefined, '⌥⇧ Space']);
+  last!.run!();
+  expect(actions.copyText).toHaveBeenCalledWith('New.');
+  expect(lines(all!.items!).map(({ label }) => label)).toEqual(['New.', 'old', 'Open history…']);
 });

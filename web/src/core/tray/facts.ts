@@ -1,3 +1,5 @@
+import type { CallState } from '../call/call.ts';
+import type { DictationEntry } from '../dictation/history.ts';
 import type { ListHost } from '../sessions/lists.ts';
 import type { EpicKey, Snapshot } from '../fleet/epics/rows.ts';
 import type { Standing } from '../fleet/standing.ts';
@@ -22,6 +24,12 @@ export type TrayFacts = {
     snapshot?: Snapshot;
   };
   awake: AwakeState;
+  /** Absent where there are no calls. */
+  call?: Pick<CallState, 'phase' | 'muted' | 'request' | 'problem'> & { /** There is one before to look at. */ hasLast: boolean };
+  /** Absent where there is no dictation. */
+  dictation?: { entries: DictationEntry[]; canDictate: boolean };
+  mac: boolean;
+  now: number;
   preferences: Preferences;
   locale: string;
 };
@@ -36,5 +44,12 @@ export type TrayActions = {
   setPaused: (paused: boolean) => void;
   checkNow: () => void;
   startOrStop: () => void;
-  openSettings: (page?: 'keepAwake') => void;
+  openSettings: (page?: 'keepAwake' | 'calls' | 'dictation') => void;
+  /** Calls, or hangs up. */
+  toggleCall: () => void;
+  toggleMute: () => void;
+  answerCall: (allow: boolean) => void;
+  showCall: () => void;
+  dictate: () => void;
+  copyText: (text: string) => void;
 };

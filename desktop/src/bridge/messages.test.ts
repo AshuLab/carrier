@@ -8,7 +8,7 @@ const face = { count: 1, dot: true, moves: true, awake: false, tip: '1 epic runn
 test('the page can ask only for what is on the list', () => {
   expect(isTaken({ do: 'hold', system: true, screen: false })).toBe(true);
   expect(isTaken({ do: 'tray', face, items: ['line', { heading: 'Sessions' }, { label: 'Settings…', icon: 'settings', beside: 'app', keys: 'CommandOrControl+,', id: 'settings' }, { label: 'More', items: [{ label: 'One', id: 'local/1' }] }, { label: 'Quit', role: 'quit' }] })).toBe(true);
-  expect([{}, { keepAwake: 'mod+alt+k' }, { keepAwake: 'ctrl+shift+arrowup' }].map((keys) => isTaken({ do: 'globalKeys', keys }))).toEqual([true, true, true]);
+  expect([{}, { keepAwake: 'mod+alt+k' }, { keepAwake: 'ctrl+shift+arrowup' }, { dictate: 'alt+shift+space', mute: 'alt+shift+m' }].map((keys) => isTaken({ do: 'globalKeys', keys }))).toEqual([true, true, true, true]);
   for (const wrong of [
     ...['k', 'shift+k', 'mod', 'mod+escape', 'mod+k+j'].map((keepAwake) => ({ do: 'globalKeys', keys: { keepAwake } })), { do: 'globalKeys', keys: { other: 'mod+k' } },
     undefined, 'show', { do: 'run', command: 'ls' }, { do: 'hold', system: 'yes', screen: false }, { do: 'show', url: 'file:///' }, { do: 'openSettings', pane: 'file:///' },

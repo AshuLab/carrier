@@ -1,4 +1,7 @@
 // The only file that reaches into Carrier's own source, and for types alone: nothing of Node ends up in the page, and a change of the protocol stops this from compiling.
+export type { AudioNotice, AudioReplies, Heard } from '../../../src/audio/replies.ts';
+export type { AudioRequest } from '../../../src/audio/requests.ts';
+export type { ModelStatus } from '../../../src/audio/models/model.ts';
 export type { EngineReplies, EventsReply as ExecutionEvents, ExecEvent } from '../../../src/control/replies.ts';
 export type { EngineRequest } from '../../../src/control/server.ts';
 export type { MachineReplies, MachineReply } from '../../../src/machine/answer.ts';

@@ -7,10 +7,12 @@ export type DesktopItem = 'line' | { heading: string } | (Omit<TrayLine, 'items'
 export type SettingsPane = 'notifications' | 'fullDiskAccess' | 'screenRecording';
 
 /** What a combination of keys does in any app. */
-export type GlobalKey = 'keepAwake';
+export type GlobalKey = 'keepAwake' | 'call' | 'mute' | 'hangUp' | 'dictate';
 
 export type DesktopCommand =
   | { do: 'show' }
+  /** Puts a text in the clipboard, which a page that is not in front cannot. */
+  | { do: 'copy'; text: string }
   | { do: 'badge'; count: number }
   | { do: 'hold'; system: boolean; screen: boolean }
   | { do: 'tray'; face: TrayFace; items: DesktopItem[] }

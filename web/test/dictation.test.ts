@@ -8,14 +8,14 @@ test('a dictation in the page is cleaned and kept by carrier web, and deleted wi
   let kept: string | null = null;
   const preferences = preferencesStore({ getItem: () => kept, setItem: (_, value) => void (kept = value) });
   let text = '';
-  const one = dictation({ ask, preferences, recognizer: { model: 'voz', listen: (on) => {
+  const one = dictation({ ask, preferences, recognizer: { noModel: () => false, subscribe: () => () => {}, start: () => {}, listen: (on) => {
     queueMicrotask(() => {
       on.heard(1);
       on.ready();
       on.text({ final: 'hola mundo' });
       on.ended();
     });
-    return { stop: () => {}, cancel: () => {} };
+    return { stop: () => {}, cancel: () => {}, model: () => 'voz' };
   } } });
   one.chooseServer('lmStudio');
   expect(await one.cleanupModels()).toEqual(['small']);

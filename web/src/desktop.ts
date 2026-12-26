@@ -1,29 +1,32 @@
 import type { AllSessions } from './core/app/all-sessions.ts';
 import { appCommands } from './core/app/commands.ts';
+import type { Calls } from './core/call/call.ts';
 import { chosenHosts } from './core/app/host-choices.ts';
 import { LOCAL, type Hosts } from './core/app/hosts.ts';
 import type { Navigation } from './core/app/navigation.ts';
 import * as copy from './core/copy/copy.generated.ts';
+import type { Dictation } from './core/dictation/dictation.ts';
 import type { EpicActions } from './core/fleet/epics/actions.ts';
 import type { Fleet } from './core/fleet/fleet.ts';
 import { startOnOpen } from './core/fleet/start-on-open.ts';
 import { fleetStanding } from './core/fleet/standing.ts';
 import { keepAwake } from './core/keep-awake/keep-awake.ts';
 import { watchWork } from './core/keep-awake/work.ts';
+import { globalComboOf } from './core/preferences/global-keys.ts';
 import type { PreferencesStore } from './core/preferences/preferences.ts';
 import { settingsStore } from './core/settings/settings.ts';
 import type { TrayActions, TrayFacts } from './core/tray/facts.ts';
 import { trayFace } from './core/tray/icon.ts';
 import { trayMenu } from './core/tray/menu.ts';
 import { desktopKeys, desktopTray, watchPower } from './platform/desktop.ts';
-import type { DesktopBridge } from './platform/desktop-bridge.ts';
+import type { DesktopBridge, GlobalKey } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
 
 const DRAW_WAIT_MS = 200;
-type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation };
+type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation; calls: Calls; dictation: Dictation };
 
 /** What the client does only in the desktop app: it holds the machine awake and is in the tray. */
-export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, preferences, where }: App) {
+export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, preferences, where, calls, dictation }: App) {
   const locale = navigator.language;
   const awake = keepAwake({ preferences, locale, hold: (what) => bridge.send({ do: 'hold', ...what }), notify: (words) => showNotice(words, { sound: false }) });
   const local = hosts.find(LOCAL)!;
@@ -38,6 +41,15 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
     go();
   };
   const { startOrStop, newScratch } = appCommands({ hosts, all, fleet, epics, where, preferences }, () => confirm(copy.alertStopTitle(locale)), () => {});
+  const isInCall = () => calls.state().phase !== 'off';
+  const mayDownload = (megabytes: number) => {
+    bridge.send({ do: 'show' });
+    return confirm(`${copy.callsDownloadTitle(locale)}\n\n${copy.callsDownloadMessage(locale, { size: `${megabytes} MB` })}`);
+  };
+  const toggleCall = () => (isInCall() ? calls.hangUp() : void calls.start(mayDownload));
+  const toggleMute = () => void (isInCall() && calls.setMuted(calls.state().muted === false));
+  const canDictate = () => preferences.state()['dictation.global'] && dictation.missing() === undefined;
+  dictation.kept.start();
   const actions: TrayActions = {
     openSession: (hostId, sessionId) => inWindow(() => where.open(hostId, { sessionId })),
     openEpic: (epic) => inWindow(() => where.openEpic(epic)),
@@ -49,6 +61,15 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
     checkNow: () => void epics.checkNow(),
     startOrStop: () => inWindow(startOrStop!), // where it asks, and says why it could not
     openSettings: (page) => inWindow(() => document.getElementById(page ?? 'settings')?.focus()),
+    toggleCall,
+    toggleMute,
+    answerCall: (allow) => void calls.answer(allow).catch(() => {}), // what it asks for stays in the menu
+    showCall: () => {
+      const sessionId = calls.sessionId();
+      if (sessionId !== undefined) inWindow(() => where.open(LOCAL, { sessionId }));
+    },
+    dictate: dictation.toggleAnywhere,
+    copyText: (text) => bridge.send({ do: 'copy', text }),
   };
   const fleetNow = (): TrayFacts['fleet'] => {
     const [link, { starting }] = [fleet.state(), fleet.starting.state()];
@@ -61,12 +82,23 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
   const lookAtFleet = () => opening({ ...fleetNow(), isRead: settings.setup.state().value !== undefined });
   for (const one of [fleet, fleet.snapshot, settings.fleet, settings.setup]) one.subscribe(lookAtFleet);
 
-  const keys = desktopKeys(bridge, { keepAwake: awake.toggle });
+  const keys = desktopKeys(bridge, { keepAwake: awake.toggle, call: toggleCall, mute: toggleMute, hangUp: toggleCall, dictate: dictation.toggleAnywhere });
   const giveKeys = () => {
-    const { 'awake.shortcut': keepAwake } = preferences.state();
-    void keys.give(keepAwake ? { keepAwake } : {});
+    const chosen = preferences.state();
+    // each is taken from the other apps only while it does something
+    const live: Partial<Record<GlobalKey, string | undefined>> = {
+      keepAwake: chosen['awake.shortcut'],
+      ...(isInCall() ? { mute: chosen['call.shortcut.mute'], hangUp: chosen['call.shortcut.hangUp'] } : { call: chosen['call.shortcut.call'] }),
+      ...(canDictate() && { dictate: chosen['dictation.shortcut'] }),
+    };
+    void keys.give(Object.fromEntries(Object.entries(live).flatMap(([name, stored]) => {
+      const combo = globalComboOf(stored ?? '');
+      return combo === undefined ? [] : [[name, combo]];
+    })));
   };
   preferences.subscribe(giveKeys);
+  calls.subscribe(giveKeys);
+  dictation.subscribeMissing(giveKeys);
   giveKeys();
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -78,13 +110,28 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
       const { rows, hosts: every } = all.state();
       const chosen = preferences.state();
       const offersScratch = hosts.find(where.state().hostId)?.catalog.state().offers?.scratch === true;
-      const facts: TrayFacts = { rows, hosts: every, muted: chosenHosts(chosen['notify.mutedHosts']), offersScratch, fleet: fleetNow(), awake: awake.state(), preferences: chosen, locale };
+      const { phase, muted, request, problem } = calls.state();
+      const facts: TrayFacts = {
+        rows,
+        hosts: every,
+        muted: chosenHosts(chosen['notify.mutedHosts']),
+        offersScratch,
+        fleet: fleetNow(),
+        awake: awake.state(),
+        preferences: chosen,
+        locale,
+        mac: bridge.mac,
+        now: Date.now(),
+        ...(calls.isAvailable && { call: { phase, muted, request, problem, hasLast: calls.sessionId() !== undefined } }),
+        ...(dictation.session && { dictation: { entries: dictation.kept.state().value?.entries ?? [], canDictate: canDictate() } }),
+      };
       const face = trayFace(facts);
       draw({ ...face, moves: face.moves && still.matches === false }, trayMenu(facts, actions));
     }, DRAW_WAIT_MS);
   };
   still.addEventListener('change', drawSoon);
-  for (const one of [all, where, fleet, fleet.starting, fleet.snapshot, settings.fleet, settings.setup, awake, preferences]) one.subscribe(drawSoon);
+  for (const one of [all, where, fleet, fleet.starting, fleet.snapshot, settings.fleet, settings.setup, awake, preferences, calls, dictation.kept]) one.subscribe(drawSoon);
+  dictation.subscribeMissing(drawSoon);
   drawSoon();
   return { awake, keys, openAtLogin: { read: () => bridge.ask('openAtLogin'), set: (on: boolean) => bridge.send({ do: 'openAtLogin', on }) } };
 }

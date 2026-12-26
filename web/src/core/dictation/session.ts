@@ -11,11 +11,11 @@ export type Listen = (on: {
   /** There is no more text, after `stop`. */
   ended: () => void;
   failed: (cause: Error) => void;
-}) => { stop: () => void; cancel: () => void };
+}) => { stop: () => void; cancel: () => void; /** The one that hears, empty until it is known. */ model: () => string };
 
 /** The box a dictation writes in. `tentative` is what may still change. */
 export type DictationField = { owner: string; text: () => string; caret: () => number; put: (text: string, caret: number, tentative?: Range) => void };
-export type Dictated = { started: Date; text: string; cleaned?: string; audio: number; transcription: number; cleanupSeconds?: number; ending: 'stopped' | 'cancelled' | 'failed' };
+export type Dictated = { owner: string; model: string; started: Date; text: string; cleaned?: string; audio: number; transcription: number; cleanupSeconds?: number; ending: 'stopped' | 'cancelled' | 'failed' };
 
 /** Why the dictation could not go on, besides what its parts say. */
 export class DictationTimeout extends Error {
@@ -78,6 +78,8 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
     const now = Date.now();
     set({ ...idle, failure: failure && { owner: one.field.owner, cause: failure } });
     onEnd({
+      owner: one.field.owner,
+      model: one.engine?.model() ?? '',
       started: new Date(one.started),
       text: one.finals.map((text) => text.trim()).filter(Boolean).join(' '),
       audio: one.audio,

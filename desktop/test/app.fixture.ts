@@ -44,11 +44,11 @@ async function openPage(debugPort: number) {
   return { send, evaluate, until: (expression: string, most?: number) => until(() => evaluate(expression), expression, most) };
 }
 
-/** The real app, hidden and muted, over a throwaway Carrier folder. */
+/** The real app, hidden, muted and with a microphone that is not the machine's, over a throwaway Carrier folder. */
 export function desktopApp(home: string) {
   const running = new Set<ChildProcess>();
   const launch = () => {
-    const child = spawn(electron, [folder, '--remote-debugging-port=0', '--mute-audio'], { env: { ...process.env, CARRIER_HOME: home, CARRIER_DESKTOP_HIDDEN: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
+    const child = spawn(electron, [folder, '--remote-debugging-port=0', '--mute-audio', '--use-fake-device-for-media-stream'], { env: { ...process.env, CARRIER_HOME: home, CARRIER_DESKTOP_HIDDEN: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
     running.add(child);
     const ended = once(child, 'exit').then(() => void running.delete(child));
     return { pid: child.pid!, ended, kill: (signal: NodeJS.Signals) => void child.kill(signal) };

@@ -12,6 +12,7 @@ struct ChatScreen: View {
     let list: SessionsList
     /// The session this screen was opened on; nil for one that started as a new session.
     private let opened: SessionKey?
+    private var route: NewChatRoute.Place?
     /// The new session: set by the way in, and again by a cancelled preparation.
     @State private var chat: NewChat?
     @State private var held = HeldConversation()
@@ -32,6 +33,8 @@ struct ChatScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(\.shell) private var shell
+    @Environment(\.chatHandover) private var chatHandover
+    @Environment(\.wideLayout) private var wide
     @Environment(\.openStep) private var openStep
     @Environment(\.openBackground) private var openBackground
     @Environment(\.openSubagent) private var openSubagent
@@ -42,9 +45,10 @@ struct ChatScreen: View {
         self.list = list
     }
 
-    init(new chat: NewChat, servers: PhoneServers, list: SessionsList) {
+    init(new route: NewChatRoute, servers: PhoneServers, list: SessionsList) {
         opened = nil
-        _chat = State(initialValue: chat)
+        self.route = route.place
+        _chat = State(initialValue: route.place.chat)
         self.servers = servers
         self.list = list
     }
@@ -55,9 +59,11 @@ struct ChatScreen: View {
         return opened
     }
 
-    private var conversation: ConversationModel? {
-        guard let key else { return nil }
-        return held.of(key) {
+    private var conversation: ConversationModel? { open?.model }
+
+    private var open: OpenConversation? {
+        guard let key, let chatHandover else { return nil }
+        return held.of(key, in: chatHandover) {
             let made = Self.makeModel(key: key, servers: servers)
             if chat?.sent == key { chat?.seed(made) }
             return made
@@ -127,9 +133,9 @@ struct ChatScreen: View {
     }
 
     @ViewBuilder private func content(_ model: ConversationModel?) -> some View {
-        if let model {
+        if let model, let open {
             let dock = ChatDock(model: model, list: list, awaited: awaited, offers: connection?.offers, offline: offline)
-            ChatFeed(model: model, dock: dock, connection: connection, host: model.key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: { cancelPreparation(model) })
+            ChatFeed(model: model, opened: open.opened, place: open.place, dock: dock, connection: connection, host: model.key.host, script: servers.fixtureMode ? servers.script : nil, retry: { Task { await model.retryPreparation() } }, cancel: { cancelPreparation(model) })
                 // a new session's: from just over the box, not from under the keyboard
                 .moving(.offset(y: max(0, paneHeight - Tokens.Space.s40 * 2)).combined(with: .opacity))
         } else if let chat, let draft = chat.draft {
@@ -148,6 +154,7 @@ struct ChatScreen: View {
     private func foot(_ model: ConversationModel?) -> some View {
         ChatFooter(model: model, chat: chat, awaited: awaited, list: list, connection: connection, choosingAgent: $choosingAgent,
             autofocus: (chat != nil && key == nil) || (servers.fixtureMode && servers.script.chatFocus), backToList: { dismiss() })
+            .chatColumn()
             // the rows that pass under the foot fade out into the window, so the box and the notices stay readable (the bar has its own soft edge)
             .background(alignment: .bottom) {
                 LinearGradient(colors: [Color.themeWindow.opacity(0), Color.themeWindow.opacity(0.92)], startPoint: .top, endPoint: .bottom)
@@ -194,6 +201,7 @@ struct ChatScreen: View {
         guard let model = conversation else { return }
         if servers.fixtureMode { FeedMeter.opening = CACurrentMediaTime() }
         list.open(model.key)
+        open?.screen = held
         if servers.fixtureMode, servers.script.chatAgentSheet { choosingAgent = true }
         if servers.fixtureMode, servers.script.chatAttach { model.files = fixtureAttachments(failed: servers.script.chatAttachFailed) }
         if servers.fixtureMode, let draft = servers.script.chatDraft { model.draft = draft.replacingOccurrences(of: "\\n", with: "\n") }
@@ -204,9 +212,14 @@ struct ChatScreen: View {
     }
 
     private func leave() {
-        if let model = conversation {
-            model.flushDraft()
-            list.leave(model.key)
+        if let open {
+            open.model.flushDraft()
+            // the screen of the other layout may be showing it already
+            if open.screen == nil || open.screen === held {
+                list.leave(open.model.key)
+                open.screen = nil
+            }
+            chatHandover?.leave(open, wide: wide)
         } else {
             chat?.leave()
         }
@@ -286,6 +299,7 @@ struct ChatScreen: View {
                 listed = false
                 let back = shell.newChat(.plan(host: model.key.host, plan))
                 chat = back
+                if let back { route?.chat = back }
                 // here too: the screen may be gone by now, and the message is nowhere else until this saves it
                 await back?.prepare()
             } else if fork, model.preparationRefusal == nil {

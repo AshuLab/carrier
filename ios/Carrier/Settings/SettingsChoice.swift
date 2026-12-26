@@ -125,7 +125,7 @@ struct SettingsChoiceScreen: View {
             let page = generalPage()
             picker($clockHours, [(ClockHours.system, page.system, ""), (.h12, page.hours12, ""), (.h24, page.hours24, "")], footer: page.clock.detail)
         case .lockDelay:
-            picker($lockDelay, LockDelay.allCases.map { ($0, $0.title(), "") }, footer: Copy.phoneLockAfterNote())
+            picker($lockDelay, LockDelay.allCases.map { ($0, $0.title(), "") }, footer: Copy.phoneLockAfterNote(method: AppLock.method))
         case .cacheLimit:
             picker(
                 Binding(get: { CacheLimit.chosen(cacheLimit) }, set: { cacheLimit = $0 }),

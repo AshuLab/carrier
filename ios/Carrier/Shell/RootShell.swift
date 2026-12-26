@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What the app shows once a server is added: the four tabs (Sessions, Projects, Remote Hosts, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Remote Hosts tab is Add Remote Host.
+/// What the app shows once a server is added. On a wide screen (iPad, an open iPhone Duo) the sessions are a sidebar and the rest opens beside them (`split`); anywhere else it is `tabs`: the four tabs (Sessions, Projects, Remote Hosts, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Remote Hosts tab is Add Remote Host.
 /// The shell owns what more than one tab needs: the one `SessionsList` (the Sessions tab shows it, the bar counts what needs the person from it and Projects counts a project's sessions from it), the New session sheet,
 /// each tab's stack (a new session's chat is pushed on the one the person is in) and the Add Remote Host cover. The screens inside the tabs reach it through `ShellActions`.
 struct RootShell: View {
@@ -13,6 +13,18 @@ struct RootShell: View {
     @State private var projectsPath = NavigationPath()
     @State private var serversPath = NavigationPath()
     @State private var settingsPath = NavigationPath()
+    /// Snoozed and Archive in the sidebar of a wide screen.
+    @State private var sidebarPath = NavigationPath()
+    @State private var columns = NavigationSplitViewVisibility.all
+    /// The screen has no room for both, so the sidebar comes over the conversation (an open iPhone Duo held upright).
+    @State private var sidebarCovers = false
+    /// The session shown last beside the sidebar: it stays marked while a page of it covers its chat.
+    @State private var shown: SessionKey?
+    /// The new session shown last beside the sidebar.
+    @State private var shownDraft: NewChatRoute?
+    @State private var conversations = ChatHandover()
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
     @State private var addingServer = false
     @State private var picking: Picking?
     /// The projects of every server, which the Projects tab lists and New session opens with: read from launch, so the sheet does not fill in while it rises.
@@ -56,7 +68,83 @@ struct RootShell: View {
         })
     }
 
+    /// A large iPhone on its side is wide but not tall, and keeps its tabs.
+    private var wide: Bool { width == .regular && height == .regular }
+    private var openKey: SessionKey? { list.viewing ?? (tab == .sessions && sessionsPath.isEmpty == false ? shown : nil) }
+
+    private var openDraft: NewChat? { sessionsPath.isEmpty ? nil : shownDraft?.place.chat }
+    /// The sessions that wait for the person besides the one open, for a chat with the sidebar out of sight.
+    private var waitingBeside: Int { max(0, list.waiting - (openKey.flatMap { list.row(for: $0) }?.status == .needsYou ? 1 : 0)) }
+
     var body: some View {
+        Group {
+            if wide { split } else { tabs }
+        }
+        .environment(\.wideLayout, wide)
+        .environment(\.chatHandover, conversations)
+        .onChange(of: list.viewing) { if let now = list.viewing { shown = now } }
+        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }))
+        .sheet(item: $picking) { picking in
+            NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
+        }
+        .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
+        .task {
+            // a deleted session's transcript goes at once, without waiting for its server's next list
+            list.actions.didDeleteSession = { [keeper = servers.cacheKeeper] key in Task { await keeper?.deleted(key) } }
+            list.start(following: .shared)
+        }
+        .task(id: picker.answering) { await picker.refresh() }
+        .task { await playFixture() }
+    }
+
+    /// A wide screen (iPad, an open iPhone Duo): the sessions stay at the left, as the Mac's sidebar, and the rest opens beside them. The tab and the stacks are the narrow screen's own, so folding the phone or narrowing the window keeps the place.
+    private var split: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            SessionsScreen(servers: servers, list: list, path: $sidebarPath, openKey: openKey, openDraft: openDraft, openBeside: { show($0) })
+                .safeAreaBar(edge: .bottom, spacing: 0) {
+                    SidebarFoot(tab: $tab, serverProblem: serverProblem, icon: icon, actionIcon: actionIcon(adding: tab == .servers), act: act)
+                }
+                .navigationSplitViewColumnWidth(min: 300, ideal: 350, max: 420)
+        } detail: {
+            Group { switch tab {
+            case .sessions, .action:
+                NavigationStack(path: $sessionsPath) {
+                    EmptyStateView(icon: .messages, title: Copy.phoneWideEmptyTitle(), line: Copy.phoneWideEmptyLine(), action: (Copy.phoneNewSessionTitle(), { newSession(only: nil) }), actionStyle: .glass)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .themedWindowBackground()
+                        .chatDestinations(servers: servers, list: list, besideList: sessionsPath.count <= 1)
+                        // a folder open when the screen was narrow is still under its chat
+                        .folderDestinations(servers: servers, list: list, open: { sessionsPath.append($0) })
+                }
+                .opensChats($sessionsPath)
+            case .projects: ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath)
+            case .servers: ServersView(servers: servers, list: list, picker: picker, path: $serversPath, adding: $addingServer)
+            case .settings: SettingsScreen(servers: servers, list: list, path: $settingsPath)
+            } }
+            .environment(\.sidebarSaysNotices, sidebarCovers == false && columns != .detailOnly)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .environment(\.waitingBeside, sidebarCovers || columns == .detailOnly ? WaitingBeside(count: waitingBeside) { columns = .all } : nil)
+        .onGeometryChange(for: Bool.self) { $0.size.width < 750 } action: { covers in
+            sidebarCovers = covers
+            // with nothing open the list is what the person came for
+            columns = covers == false || (tab == .sessions && sessionsPath.isEmpty) ? .all : .detailOnly
+        }
+        .onChange(of: tab) { if sidebarCovers { columns = .detailOnly } }
+    }
+
+    /// Opens a session beside the sidebar, in the place of what was there.
+    private func show(_ route: some Hashable) {
+        still {
+            tab = .sessions
+            shown = nil
+            shownDraft = route as? NewChatRoute
+            sessionsPath = NavigationPath([route])
+        }
+        if sidebarCovers { columns = .detailOnly }
+    }
+
+    private var tabs: some View {
         TabView(selection: selection) {
             Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath) } label: { icon(.sessions) }
                 .badge(list.waiting)
@@ -72,38 +160,46 @@ struct RootShell: View {
                 .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)
         }
         .background(ActionTabGate(act: act))
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: { push(NewChatRoute(chat: newChat($0))) }, newChat: { newChat($0) }, forgetDraft: { picker.forget($0) }))
-        .sheet(item: $picking) { picking in
-            NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
-        }
-        .onChange(of: lock.locked, initial: true) { list.covered = lock.locked }
-        .task {
-            // a deleted session's transcript goes at once, without waiting for its server's next list
-            list.actions.didDeleteSession = { [keeper = servers.cacheKeeper] key in Task { await keeper?.deleted(key) } }
-            list.start(following: .shared)
-        }
-        .task(id: picker.answering) { await picker.refresh() }
-        .task { await playFixture() }
     }
 
     private func newSession(only: String?, opening: PickerRoute.Start? = nil) {
         picking = Picking(picker: NewSessionPicker(connections: servers.connections, only: only, sharing: picker), opening: opening)
     }
 
+    private func startSession(_ start: NewChatStart) {
+        if wide, case .draft(let row) = start, openDraft?.holds(row) == true {
+            tab = .sessions
+            if sidebarCovers { columns = .detailOnly }
+        } else {
+            push(NewChatRoute(chat: newChat(start)))
+        }
+    }
+
+    private func forgetDraft(_ row: NewSessionDraftRow) {
+        let open = openDraft?.holds(row) == true
+        picker.forget(row, open: openDraft)
+        if open { still { sessionsPath = NavigationPath() } }
+    }
+
     private func newChat(_ start: NewChatStart) -> NewChat {
         NewChat(picker: NewSessionPicker(connections: servers.connections, sharing: picker), start: start)
     }
 
+    private func still(_ change: () -> Void) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction, change)
+    }
+
     /// The sheet leaves and the new session's chat is there under it, already pushed.
     private func pick(_ choice: NewChatChoice, on picker: NewSessionPicker) {
-        var still = Transaction()
-        still.disablesAnimations = true
-        withTransaction(still) { push(NewChatRoute(chat: NewChat(picker: picker, start: .chosen(choice)))) }
+        still { push(NewChatRoute(chat: NewChat(picker: picker, start: .chosen(choice)))) }
         picking = nil
     }
 
     /// Pushes on the stack of the tab on screen (the round button is never the selected one).
     private func push(_ route: some Hashable) {
+        if wide { return show(route) }
         switch tab {
         case .sessions, .action: sessionsPath.append(route)
         case .projects: projectsPath.append(route)
@@ -163,5 +259,6 @@ struct RootShell: View {
     private func openServers(_ id: String?) {
         if let id { serversPath = NavigationPath([id]) }
         tab = .servers
+        if wide, sidebarCovers { columns = .detailOnly }
     }
 }

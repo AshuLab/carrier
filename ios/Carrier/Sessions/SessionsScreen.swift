@@ -15,8 +15,18 @@ struct SessionsScreen: View {
     @Environment(\.openURL) private var openURL
     /// What the stack shows over the list: the folders and the chat of a session.
     @Binding var path: NavigationPath
+    /// Set when the list is the sidebar of a wide screen: a session opens beside it and not over it.
+    private let openBeside: ((SessionKey) -> Void)?
+    /// The session open beside the list.
+    private let openKey: SessionKey?
+    /// The new session open beside the list.
+    private let openDraft: NewChat?
+    private var sidebar: Bool { openBeside != nil }
 
-    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>) {
+    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>, openKey: SessionKey? = nil, openDraft: NewChat? = nil, openBeside: ((SessionKey) -> Void)? = nil) {
+        self.openDraft = openDraft
+        self.openKey = openKey
+        self.openBeside = openBeside
         self.servers = servers
         self.list = list
         _path = path
@@ -24,18 +34,22 @@ struct SessionsScreen: View {
 
     enum Folder: Hashable { case snoozed, archive }
 
+    private func open(_ key: SessionKey) {
+        if let openBeside { openBeside(key) } else { path.append(key) }
+    }
+
     /// Fixture mode's `--fixture-session <title>`: opens that session's chat once the list has it.
     private func openFixtureSession() async {
         guard servers.fixtureMode, let title = servers.script.session else { return }
         switch servers.script.folder { case "snoozed": path.append(Folder.snoozed); case "archive": path.append(Folder.archive); default: break }
         for _ in 0..<100 where list.rows.contains(where: { $0.title == title }) == false && Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
         guard let row = list.rows.first(where: { $0.title == title }) else { return }
-        path.append(row.key)
+        open(row.key)
         // `--fixture-run <title>` goes on into that provider run of the session, as the tap on it above the message box does
         guard let runTitle = servers.script.run, let connection = servers.connections.connection(for: row.host) else { return }
         for _ in 0..<100 where Task.isCancelled == false {
             if let run = HandedOverLists(of: row.id, in: connection.sessions?.active ?? []).runs.items.first(where: { $0.title == runTitle }) {
-                path.append(SessionKey(host: row.host, id: run.id))
+                open(SessionKey(host: row.host, id: run.id))
                 return
             }
             try? await Task.sleep(for: .milliseconds(100))
@@ -58,29 +72,18 @@ struct SessionsScreen: View {
         TickingTimeline(every: 60) { context in
             content(now: context.date)
         }
-        .connectionCapsule(servers, hidden: cold)
+        .modifier(SessionsNotice(servers: servers, sidebar: sidebar, hidden: cold))
         .offlineToast(list.missed)
-        .screenTitle(Copy.phoneSessionsTitle())
+        .screenTitle(Copy.phoneSessionsTitle(), size: sidebar ? 24 : 34)
         .safeAreaInset(edge: .top, spacing: 0) { subtitle }
-        .searchable(text: $list.query, placement: .toolbar, prompt: Copy.sessionsSearch())
-        .searchMinimized()
+        .modifier(SessionsSearch(query: $list.query, sidebar: sidebar))
         .searchSuggestions { recent }
         .onSubmit(of: .search) { list.keepSearch() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { SessionsFilterMenu(list: list) }
         }
         .chatDestinations(servers: servers, list: list)
-        .navigationDestination(for: Folder.self) { folder in
-            Group {
-                switch folder {
-                case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
-                case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, open: { path.append($0) })
-                }
-            }
-            .connectionCapsule(servers)
-            .offlineToast(list.missed)
-            .toolbarVisibility(.hidden, for: .tabBar)
-        }
+        .folderDestinations(servers: servers, list: list, openKey: openKey, open: open)
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
         .overlay(alignment: .bottom) {
@@ -130,7 +133,7 @@ struct SessionsScreen: View {
             }
             if searching == false, list.place != .reading { Section { footer } }
         }
-        .listStyle(.insetGrouped)
+        .sessionsListStyle(sidebar: sidebar)
         .listSectionSpacing(Tokens.Space.s12)
         // the rows of Snoozed and Archive are 40 pt, under the list's 44 pt minimum
         .environment(\.defaultMinListRowHeight, 40)
@@ -209,6 +212,7 @@ struct SessionsScreen: View {
                         .accessibilityLabel([Copy.sessionDraftBadge(), draft.title(), draft.workspaceLabel()].filter { $0.isEmpty == false }.joined(separator: ", "))
                     }
                     .buttonStyle(.plain)
+                    .sidebarRow(sidebar, open: openDraft?.holds(draft) == true)
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) { discard(draft) } label: {
                             Label(Copy.chatDraftDelete(), systemImage: "trash")
@@ -248,6 +252,11 @@ struct SessionsScreen: View {
         if list.discardNewDraft(draft) { shell.forgetDraft(draft) }
     }
 
+    private func discard(_ row: SessionRow) {
+        list.discardSessionDraft(row)
+        shell.forgetSessionDraft(row.key)
+    }
+
     private func header(_ title: String, count: Int) -> some View {
         HStack {
             Text(title)
@@ -264,30 +273,31 @@ struct SessionsScreen: View {
         ForEach(rows, id: \.key) { row in
             Button {
                 if searching { list.keepSearch() }
-                path.append(row.key)
+                open(row.key)
             } label: {
                 SessionRowView(row: row, host: list.hosts.severalHosts ? list.hosts.first { $0.id == row.host } : nil, now: now, note: note?(row), tag: tag && row.archived)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    Button { list.pin(row.key, row.pinned == false) } label: {
-                        Label(row.pinned ? Copy.sessionUnpin() : Copy.sessionPin(), systemImage: row.pinned ? "pin.slash" : "pin")
+            .sidebarRow(sidebar, open: openKey == row.key)
+            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                Button { list.pin(row.key, row.pinned == false) } label: {
+                    Label(row.pinned ? Copy.sessionUnpin() : Copy.sessionPin(), systemImage: row.pinned ? "pin.slash" : "pin")
+                }
+                .tint(.gray)
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                if row.draft?.isEmpty == false {
+                    Button(role: .destructive) { discard(row) } label: {
+                        Label(Copy.sessionDraftDiscard(), systemImage: "trash")
                     }
-                    .tint(.gray)
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    if row.draft?.isEmpty == false {
-                        Button(role: .destructive) { list.discardSessionDraft(row) } label: {
-                            Label(Copy.sessionDraftDiscard(), systemImage: "trash")
-                        }
-                    }
-                    Button { list.archive(row) } label: { Label(Copy.sessionArchive(), systemImage: "archivebox") }.tint(.accentColor)
-                    Button { snoozing = row } label: { Label(Copy.sessionSnooze(), systemImage: "clock") }.tint(.purple)
-                }
-                .contextMenu {
-                    SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row }
-                }
+                Button { list.archive(row) } label: { Label(Copy.sessionArchive(), systemImage: "archivebox") }.tint(.accentColor)
+                Button { snoozing = row } label: { Label(Copy.sessionSnooze(), systemImage: "clock") }.tint(.purple)
+            }
+            .contextMenu {
+                SessionMenuView(row: row, list: list) { newTitle = row.titled ? row.title : ""; renaming = row }
+            }
         }
     }
 
@@ -316,6 +326,42 @@ struct SessionsScreen: View {
 }
 
 extension View {
+    /// Snoozed and Archive over the list.
+    func folderDestinations(servers: PhoneServers, list: SessionsList, openKey: SessionKey? = nil, open: @escaping (SessionKey) -> Void) -> some View {
+        navigationDestination(for: SessionsScreen.Folder.self) { folder in
+            Group {
+                switch folder {
+                case .snoozed: SnoozedView(list: list, showsHosts: list.hosts.severalHosts, openKey: openKey, open: open)
+                case .archive: ArchiveView(list: list, showsHosts: list.hosts.severalHosts, openKey: openKey, open: open)
+                }
+            }
+            .connectionCapsule(servers)
+            .offlineToast(list.missed)
+            .toolbarVisibility(.hidden, for: .tabBar)
+        }
+    }
+
+    /// The mark of the open session in a list with cards.
+    @ViewBuilder func openRow(_ open: Bool) -> some View {
+        if open { listRowBackground(Color.openRow).accessibilityAddTraits(.isSelected) } else { self }
+    }
+
+    @ViewBuilder fileprivate func sessionsListStyle(sidebar: Bool) -> some View {
+        if sidebar { listStyle(.sidebar) } else { listStyle(.insetGrouped) }
+    }
+
+    /// A row of the sidebar has no card, as the Mac's: only the session open beside the list has a fill.
+    @ViewBuilder fileprivate func sidebarRow(_ sidebar: Bool, open: Bool) -> some View {
+        if sidebar {
+            listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: Tokens.Space.s4, leading: Tokens.Space.s12, bottom: Tokens.Space.s4, trailing: Tokens.Space.s12))
+                .listRowBackground(RoundedRectangle(cornerRadius: Tokens.Radius.roomy).fill(open ? Color.openRow : .clear))
+                .accessibilityAddTraits(open ? .isSelected : [])
+        } else {
+            self
+        }
+    }
+
     /// What the person is told or asked about their sessions, as alerts: a refusal in words, a question before an archive or a delete, and the title a rename takes.
     func sessionAlerts(list: SessionsList, renaming: Binding<SessionRow?>, title: Binding<String>) -> some View {
         modifier(SessionAlerts(list: list, renaming: renaming, title: title))
@@ -327,6 +373,35 @@ extension View {
             ForEach(snoozeOffers(now: Date()), id: \.option) { offer in
                 Button("\(offer.option.title())  \(snoozeMenuTime(offer.date, now: Date()))") { list.snooze(held.key, until: offer.date) }
             }
+        }
+    }
+}
+
+private extension Color {
+    static var openRow: Color { .accentColor.opacity(0.16) }
+}
+
+/// The capsule over the list; in the sidebar it has room of its own, or it covers the first group's title.
+private struct SessionsNotice: ViewModifier {
+    let servers: PhoneServers
+    let sidebar: Bool
+    let hidden: Bool
+
+    func body(content: Content) -> some View {
+        if sidebar { content.connectionCapsuleAbove(servers, hidden: hidden) } else { content.connectionCapsule(servers, hidden: hidden) }
+    }
+}
+
+/// In the sidebar the search stays in its column: from the toolbar an open iPhone Duo puts it over the message box.
+private struct SessionsSearch: ViewModifier {
+    @Binding var query: String
+    let sidebar: Bool
+
+    func body(content: Content) -> some View {
+        if sidebar {
+            content.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Copy.sessionsSearch())
+        } else {
+            content.searchable(text: $query, placement: .toolbar, prompt: Copy.sessionsSearch()).searchMinimized()
         }
     }
 }

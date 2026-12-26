@@ -12,12 +12,12 @@ struct SecurityGroup: View {
     /// Whether a search of Settings keeps the group: nothing typed, or a word of what it says.
     static func matches(_ query: String) -> Bool {
         let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return words.isEmpty || [Copy.phoneSecurityTitle(), Copy.phoneLockRequire(), Copy.phoneLockAfter()].contains { $0.localizedStandardContains(words) }
+        return words.isEmpty || [Copy.phoneSecurityTitle(), Copy.phoneLockRequire(method: AppLock.method), Copy.phoneLockAfter()].contains { $0.localizedStandardContains(words) }
     }
 
     var body: some View {
         Section {
-            Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, .green, Copy.phoneLockRequire()) }
+            Toggle(isOn: Binding(get: { required }, set: turn)) { row(.shieldCheck, .green, Copy.phoneLockRequire(method: AppLock.method)) }
             NavigationLink(value: SettingsChoice.lockDelay) {
                 LabeledContent { Text(delay.title()) } label: { row(.timer, .indigo, Copy.phoneLockAfter()) }
             }
@@ -26,7 +26,7 @@ struct SecurityGroup: View {
             Text(Copy.phoneSecurityTitle())
         } footer: {
             if lock.canAsk {
-                Text(Copy.phoneLockAfterNote())
+                Text(Copy.phoneLockAfterNote(method: AppLock.method))
             } else {
                 Text(Copy.phoneLockNoPasscode()).foregroundStyle(.orange)
             }

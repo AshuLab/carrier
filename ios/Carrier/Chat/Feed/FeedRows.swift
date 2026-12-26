@@ -166,10 +166,21 @@ private struct AgentMessage: View {
     let agent: String
     let host: String
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.drawsDiagram) private var drawsDiagram
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.pieceTheme) private var theme
+
+    /// What opens each diagram of the message that could be drawn.
+    private var diagrams: [() -> Void] {
+        messageDiagrams(in: text).compactMap { source in
+            if case .image(_, let expand)? = drawsDiagram?(source, scheme == .dark, theme.accent) { expand } else { nil }
+        }
+    }
 
     var body: some View {
-        // one element cannot open the links in its words: each is an action of it
+        // one element cannot open the links in its words, nor its diagrams: each is an action of it
         let links = voiceOver ? messageLinks(in: text) : []
+        let diagrams = voiceOver ? diagrams : []
         let who = ProviderIdentityStore.shared.shortName(of: agent, host: host)
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             PhoneMarkdownView(text: text, key: id)
@@ -184,6 +195,9 @@ private struct AgentMessage: View {
         .accessibilityActions {
             ForEach(links, id: \.url) { link in
                 Button(Copy.phoneChatOpenLink(title: link.title)) { UIApplication.shared.open(link.url) }
+            }
+            ForEach(diagrams.indices, id: \.self) { index in
+                Button(diagrams.count == 1 ? Copy.pieceDrawingExpand() : "\(Copy.pieceDrawingExpand()) \(index + 1)") { diagrams[index]() }
             }
         }
     }

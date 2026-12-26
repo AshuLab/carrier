@@ -176,3 +176,9 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
         #expect(subagent(launched, working: false)?.inside.calls.map(\.status) == [.ok, .stopped])
     }
 }
+
+@Test func messageDiagramsAreTheClosedMermaidFencesInOrderAlsoInsideDetailsAndQuotes() {
+    let text = "```mermaid\nA\n```\n\n```swift\nlet a = 1\n```\n\n> ```mermaid\n> B\n> ```\n\n<details>\n<summary>More</summary>\n\n```mermaid\nC\n```\n\n</details>"
+    #expect(messageDiagrams(in: text) == ["A", "B", "C"])
+    #expect(messageDiagrams(in: "no diagrams").isEmpty)
+}

@@ -4,9 +4,16 @@ import SwiftUI
 
 /// A new session's screen on a stack: the chat of its draft, and of the session once it is sent (`ChatScreen(new:)`).
 struct NewChatRoute: Hashable {
-    let chat: NewChat
-    static func == (lhs: NewChatRoute, rhs: NewChatRoute) -> Bool { lhs.chat === rhs.chat }
-    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(chat)) }
+    /// The chat the route shows: a cancelled preparation puts another in it, which a screen made again has to find.
+    @MainActor final class Place {
+        var chat: NewChat
+        init(_ chat: NewChat) { self.chat = chat }
+    }
+
+    let place: Place
+    @MainActor init(chat: NewChat) { place = Place(chat) }
+    static func == (lhs: NewChatRoute, rhs: NewChatRoute) -> Bool { lhs.place === rhs.place }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(place)) }
 }
 
 /// A screen pushed in the picker's sheet.

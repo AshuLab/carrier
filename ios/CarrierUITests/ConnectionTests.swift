@@ -64,7 +64,7 @@ import XCTest
         button("Run the integration tests").tap()
         XCTAssertTrue(app.buttons["Copy message"].firstMatch.waitForExistence(timeout: 10), "what was read is still there")
         XCTAssertTrue(button("Offline").waitForExistence(timeout: 60))
-        XCTAssertFalse(app.staticTexts["Not on this iPhone yet"].exists)
+        XCTAssertFalse(app.staticTexts["Not on this device yet"].exists)
         attach("chat-offline-cached")
     }
 

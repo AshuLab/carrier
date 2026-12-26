@@ -217,3 +217,17 @@ public func messageLinks(in markdown: String) -> [MessageLink] {
     walk(MarkdownMemory.shared.blocks(of: markdown, ended: true))
     return found
 }
+
+/// The Mermaid sources of a message in the order they are written: what VoiceOver offers to open, for the same reason as the links.
+public func messageDiagrams(in markdown: String) -> [String] {
+    func sources(_ blocks: [MarkdownBlock]) -> [String] {
+        blocks.flatMap { block in
+            switch block {
+            case .mermaid(let source, _): [source]
+            case .quote(let inside), .alert(_, let inside), .details(_, let inside): sources(inside)
+            default: [String]()
+            }
+        }
+    }
+    return sources(MarkdownMemory.shared.blocks(of: markdown, ended: true))
+}

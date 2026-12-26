@@ -72,7 +72,7 @@ public struct SessionQuestion: Identifiable {
     @ObservationIgnored private var workOrder = WorkingOrder()
     @ObservationIgnored private let seen: SeenMarks
     /// The session open on screen (`open`): read as it moves, so it is seen once its turn ended and never reads unread meanwhile.
-    @ObservationIgnored private var viewing: SessionKey?
+    public private(set) var viewing: SessionKey?
     /// The lock covers the app: the session that stays open under it is not being read, so nothing of it is marked as seen until it opens.
     @ObservationIgnored public var covered = false {
         didSet { if oldValue, covered == false { refresh() } }

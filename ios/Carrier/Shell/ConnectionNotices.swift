@@ -2,6 +2,11 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
+extension EnvironmentValues {
+    /// The sidebar beside this screen already says which hosts need the person.
+    @Entry var sidebarSaysNotices = false
+}
+
 extension View {
     /// The one status capsule of a screen, at its top: about the servers shown in Sessions, or about `only` (a chat, a new session, a server's own page).
     /// `otherwise` is what it says while the servers have nothing to say; `hidden` while the screen already says it.
@@ -40,6 +45,7 @@ private struct ConnectionCapsule: View {
     /// On screen: a capsule under another screen says nothing to VoiceOver.
     @State private var visible = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sidebarSaysNotices) private var sidebarSays
 
     var body: some View {
         // the words change by the second while a server has just dropped and by the minute after; nothing ticks while all is well
@@ -47,7 +53,7 @@ private struct ConnectionCapsule: View {
         let quiet = troubles.allSatisfy { $0.downSince == nil && $0.needsPerson == false }
         let fresh = troubles.contains { ($0.downSince?.timeIntervalSinceNow ?? -.infinity) > -60 }
         TimelineView(.periodic(from: .now, by: quiet ? 3600 : fresh ? 1 : 60)) { context in
-            let notice = servers.notice(only: only, now: context.date)
+            let notice = sidebarSays && only == nil ? nil : servers.notice(only: only, now: context.date)
             let text = notice?.words(now: context.date) ?? otherwise
             ZStack {
                 if let text {

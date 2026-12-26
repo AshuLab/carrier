@@ -16,6 +16,8 @@ BIN="$(swift build --build-system swiftbuild --show-bin-path)"
 } || exit $?
 swift test --build-system swiftbuild &
 PID=$!
+# some tests move with the display's frames: it is woken, and kept awake while the tests run
+caffeinate -u -d -w "$PID" &
 for ((i = 0; i < LIMIT; i++)); do
   kill -0 "$PID" 2>/dev/null || { wait "$PID"; exit $?; }
   sleep 1

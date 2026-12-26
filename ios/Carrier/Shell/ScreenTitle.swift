@@ -4,13 +4,13 @@ import SwiftUI
 extension View {
     /// The title of a tab's root page: "Sessions", "Projects" in large heavy type at the left of an inline bar, on the one row of what the page puts at the right in its own toolbar.
     /// It never collapses; the system title is kept (hidden) for the back button of the pages pushed over this one, and ours reads as the page's header.
-    func screenTitle(_ title: String) -> some View {
+    func screenTitle(_ title: String, size: CGFloat = 34) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Text(title).scaledFont(34, weight: .heavy).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
+                    Text(title).scaledFont(size, weight: .heavy).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }

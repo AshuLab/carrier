@@ -78,7 +78,7 @@ import XCTest
         launch()
         tap("Get started")
         tap("Scan code")
-        XCTAssertTrue(text("This iPhone cannot scan codes here").waitForExistence(timeout: 10))
+        XCTAssertTrue(text("This device cannot scan codes here").waitForExistence(timeout: 10))
         attach("7-address")
         tap("Back")
         XCTAssertTrue(button("Scan code").waitForExistence(timeout: 5))

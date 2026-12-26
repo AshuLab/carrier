@@ -13,6 +13,7 @@ Answers the second open question of [the dictation spec](../specs/dictation-in-t
 | model | real-time factor, one pass over 10 s | side |
 |---|---|---|
 | Parakeet TDT v3 (FluidAudio) | 0.015 | by chunks |
+| Parakeet Ultra (FluidAudio), measured on 2026-12-26 with one Spanish clip of 9 s; on four clips in Spanish and English 5.0% of the words shown were rewritten far back (5.6% for TDT v3 on the same clips) | 0.015 | by chunks |
 | Whisper tiny (WhisperKit) | 0.024 to 0.032 | by chunks |
 | Whisper small | 0.062 to 0.083 | at the end |
 | Whisper large v3 turbo (632 MB quantized) | 0.088 to 0.107 | at the end |

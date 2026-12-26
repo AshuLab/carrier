@@ -45,6 +45,7 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('recoverEpic'), repo, issue }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
 ]);
+export type EngineRequest = z.infer<typeof request>;
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
 export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'recoverEpic' | 'dismissEpic' | 'reload';

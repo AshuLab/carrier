@@ -26,6 +26,16 @@ export const serverDevicesPathOf = (folder = carrierHome()) => join(folder, 'ser
 export const serverBlockedPathOf = (folder = carrierHome()) => join(folder, 'server', 'blocked.json');
 export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server', 'logs', 'server.log');
 
+/** The port and the key of a running `carrier web`, readable by the user only, which a second one reads to open a tab of it; and its log. */
+export const webStatePathOf = (folder = carrierHome()) => join(folder, 'web', 'web.json');
+/** The other machines `carrier web` uses, with their tokens: readable by the user only. */
+export const webHostsPathOf = (folder = carrierHome()) => join(folder, 'web', 'hosts.json');
+/** What was dictated in the page, with its text, and the counters of it, which hold none: this client's own, apart from the Mac app's. */
+export const webDictationPathsOf = (folder = carrierHome()) => ({ history: join(folder, 'web', 'dictations.jsonl'), statistics: join(folder, 'web', 'dictation-statistics.json') });
+export const webLogPathOf = (folder = carrierHome()) => join(folder, 'web', 'logs', 'web.log');
+/** What the desktop app keeps: its own files (the browser inside it, with the page's preferences), the port of its page and the log of the `carrier web` it runs. */
+export const desktopPathsOf = (folder = carrierHome()) => ({ browser: join(folder, 'desktop', 'browser'), port: join(folder, 'desktop', 'port'), log: join(folder, 'desktop', 'logs', 'web.log') });
+
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */
 export const providersPathOf = (folder = carrierHome()) => join(folder, 'providers.json');
 

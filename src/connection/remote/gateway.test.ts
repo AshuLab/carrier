@@ -7,7 +7,8 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
 import { isBlockedDevice } from '../access/devices.ts';
 import type { RemoteDevice } from '../access/tailscale.ts';
-import { startGateway, type ServiceSockets } from './gateway.ts';
+import type { ServiceSockets } from '../join.ts';
+import { startGateway } from './gateway.ts';
 
 let dir: string;
 let closers: (() => void)[];

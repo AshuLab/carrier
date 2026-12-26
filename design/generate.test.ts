@@ -579,10 +579,12 @@ describe('the tokens', () => {
     expect(() => compileTokens({ ...base, accent: { Blue: '#0a84ff' } })).toThrow(TokenError);
   });
 
-  it('are in the output table with the Swift written and the TypeScript and CSS written nowhere', () => {
+  it('are in the output table with the Swift written and their TypeScript and CSS written nowhere', () => {
     expect(outputs.map((output) => output.path)).toEqual([
       'apple/Sources/CarrierCore/Theme/Tokens.generated.swift',
       'apple/Sources/CarrierCore/Settings/Preferences.generated.swift',
+      'web/src/core/preferences/preferences.generated.ts',
+      'web/src/core/copy/copy.generated.ts',
       'apple/Sources/CarrierCore/Copy/Copy.generated.swift',
       'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift',
       'apple/Sources/CarrierCore/Resources/Localizable.xcstrings',
@@ -689,6 +691,16 @@ describe('the preferences', () => {
         "sessions.seen": {},
       } as const;
 
+      /** What a saved value has to be: its \`typeof\`, or one of these words. */
+      export const preferenceShapes = {
+        "menu.animate": "boolean",
+        "appearance.density": ["compact","comfortable"],
+        "terminal.font.size": "number",
+        "sidebar.width": "number",
+        "dictation.sound.start": ["Tink","Pop"],
+        "sessions.seen": "object",
+      } as const;
+
       /** The Settings page whose Reset clears each preference; 'none' when no page does. */
       export const preferencePages = {
         "menu.animate": 'general',
@@ -727,8 +739,8 @@ describe('the preferences', () => {
     });
   }
 
-  it('are in the output table with the Swift written and the TypeScript written nowhere', () => {
-    expect(outputs.map((output) => output.path)).toContain('apple/Sources/CarrierCore/Settings/Preferences.generated.swift');
+  it('are in the output table with the Swift and the TypeScript written', () => {
+    expect(outputs.map((output) => output.path)).toEqual(expect.arrayContaining(['apple/Sources/CarrierCore/Settings/Preferences.generated.swift', 'web/src/core/preferences/preferences.generated.ts']));
   });
 });
 

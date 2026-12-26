@@ -1,3 +1,6 @@
+packages:
+  - web
+  - desktop
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:

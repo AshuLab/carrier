@@ -12,9 +12,10 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `config.ts`: that file's schema, its defaults and the paths of the folder.
 - `host.ts`: its lifecycle (lock, `sessions.db`, socket).
 - `attachments.ts`: the files of a message (`claimAttachments`, `releaseAttachments`, `sweepPending`); `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection ([spec](../../docs/specs/sessions-service.md#attachments)).
-  A chunk must stay under the 1 MiB frame of `src/connection/remote/gateway.ts`.
+  A chunk must stay under the 1 MiB frame of `src/connection/join.ts`.
   A new refusal needs its code in `design/copy` (`text.attachment.*`, en and es) and `UPDATE_FIXTURES=1 pnpm vitest run src/sessions/text-codes.test.ts`.
 - `server.ts`: the socket (`sessions.sock`, a strict request union and a hello like the engine's).
+- `replies.ts`: the types of the replies for a client in TypeScript (`web/`), taken from the code that answers.
 - `offers.ts`: what the host offers and its revision ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), [spec](../../docs/specs/sessions-service.md#offers)); `changes.ts` says it changed (`subscribe { offers }`).
 - `projects-rev.ts`: the revision of the projects list ([ADR 0081](../../docs/adr/server/0081-a-host-says-when-its-projects-change.md), [spec](../../docs/specs/sessions-service.md#projects-notices)); `changes.ts` says it changed (`subscribe { projects }`).
   A new writer of `projects.json` in the service calls `changes.projectsChanged()` after it writes, or no client hears it.

@@ -1,0 +1,34 @@
+import { networkInterfaces, hostname, userInfo } from 'node:os';
+import type { BlockedDevice, SeenDevice } from '../connection/access/devices.ts';
+import type { TailscaleInfo } from '../connection/access/tailscale.ts';
+
+/** Letting other devices use this machine (`carrier server`): whether it is on and where, who uses it and how one gets in. The token is never here. */
+export type Sharing = {
+  running: boolean;
+  listen: { host: string; port: number } | null;
+  pid: number | null;
+  startedAt: number | null;
+  serverId: string | null;
+  version: string | null;
+  /** The login job: it is the server's own, so a page only says it. */
+  startup: { installed: boolean; loaded: boolean; stale: boolean };
+  supervised: boolean;
+  tokenFile: string;
+  idFile: string;
+  tailscale: TailscaleInfo;
+  /** The address a phone reaches and the link of its code, with no token; null when no phone reaches it. */
+  code: { address: string; link: string } | null;
+  devices: SeenDevice[];
+  /** Null when the file cannot be read. */
+  blocked: BlockedDevice[] | null;
+  /** How another device reaches this machine with SSH, for the tunnel: the best name first. */
+  ssh: { user: string; hosts: string[] };
+};
+
+/** The names of this machine for SSH: its own on the network, its address there and its name in Tailscale. */
+export function sshWays(tailscale: TailscaleInfo, { name = hostname(), interfaces = networkInterfaces(), user = userInfo().username } = {}): Sharing['ssh'] {
+  const local = name === '' || name.includes('.') ? name : `${name}.local`;
+  const lan = Object.values(interfaces).flatMap((list) => list ?? []).find(({ family, internal, address }) => family === 'IPv4' && internal === false && /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(address))?.address;
+  const tailnet = tailscale.installed && tailscale.state === 'Running' ? tailscale.dnsName : null;
+  return { user, hosts: [...new Set([local, lan, tailnet].filter((host): host is string => typeof host === 'string' && host !== ''))] };
+}

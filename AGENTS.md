@@ -29,7 +29,7 @@ A Carrier is usually working on this machine while you change this one: the inst
 
 ## Layout
 
-Everything a terminal user sees lives under `src/terminal`, so a future web UI is a sibling folder and not a rename.
+Everything a terminal user sees lives under `src/terminal`; the web page is `web/`, at the top.
 What any front-end would need stays outside it.
 Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md#repository-structure)); a folder with an `AGENTS.md` keeps its detail there.
 
@@ -38,7 +38,8 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `control`: the engine's control socket, for the macOS app and the CLI ([detail](src/control/AGENTS.md), with the checklist for a new request).
 - `config`: the engine's `engine.json`, the accounts' `providers.json`, the projects' `projects.json` and every path of the Carrier folder (`places.ts`) ([detail](src/config/AGENTS.md), with the checklist for a new field).
 - `protocol`: what a service says to a front-end, whatever carries it ([detail](src/protocol/AGENTS.md)).
-- `connection`: how a front-end reaches a server, on the server's side: the Unix listener and the WebSocket of `carrier server` ([detail](src/connection/AGENTS.md)).
+- `connection`: how a front-end reaches a server, on the server's side: the Unix listener and the WebSockets of `carrier server` and `carrier web` ([detail](src/connection/AGENTS.md)).
+- `machine`: what a front-end asks of the machine it runs on and no service answers: start Fleet, share it, its programs, the other hosts ([detail](src/machine/AGENTS.md)).
 - `sessions`: the sessions service, its own process with its own socket and database ([detail](src/sessions/AGENTS.md)).
 - `usage`: the quotas and the history of what was used, inside the sessions service ([detail](src/usage/AGENTS.md)).
 - `doctor`: the checks, their remedies and the one detector of harnesses and accounts ([detail](src/doctor/AGENTS.md)).
@@ -46,6 +47,8 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `orchestration` (the engine, behind the `GitHub` port), `execution` (the `AgentRunner`/`Workspaces` ports), `harnesses` (the runners), `integrations`, `storage`, `logging`: as their names say.
 - `apple`: the Swift package the apps share, `CarrierCore` and `CarrierUI`, and the contract fixtures ([detail](apple/AGENTS.md)).
 - `macos`: the native app, a client of the socket ([detail](macos/AGENTS.md)).
+- `web`: the page `carrier web` serves, a client like the apps ([detail](web/AGENTS.md)).
+- `desktop`: the Electron app around that page ([detail](desktop/AGENTS.md)).
 - `ios`: the iPhone app, an Xcode project on `apple/` ([detail](ios/AGENTS.md)).
 - `macos/terminal`: Carrier's own terminal, a Swift package with its own build and tests ([detail](macos/terminal/AGENTS.md)).
 

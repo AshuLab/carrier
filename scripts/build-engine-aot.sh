@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the engine as one executable with Bun AOT (ADR 0106): the program, its dependencies, the migrations and this machine's native modules, and no Node.
+# Builds the engine as one executable with Bun AOT (ADR 0106): the program, its dependencies, the migrations, the page of `carrier web` and this machine's native modules, and no Node.
 # Usage: scripts/build-engine-aot.sh --out <dir>
 # <dir> must not exist or must be empty. It ends up holding carrier (the executable), sqlite.node (SQLite's addon, loaded from beside it), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.
@@ -43,10 +43,12 @@ done_ok=false
 cleanup() { [ "$done_ok" = true ] || find "$OUT" -mindepth 1 -delete 2>/dev/null || true; }
 trap cleanup EXIT
 
-# package.json is what `carrier --version` reads; the two migrations folders keep their relative paths inside the executable, which is where each database finds its own.
+# the page is built here, so that no executable is made with an old one or with none
+pnpm build:web >&2
+# package.json is what `carrier --version` reads; the two migrations folders keep their relative paths inside the executable, which is where each database finds its own; so does web/dist, which `carrier web` serves.
 # --no-script: a "compile" script in package.json would replace this command.
 "${BUN[@]}" compile --no-script --aot-allow-code-from-disk src/terminal/cli/main.ts \
-  --asset package.json --asset src/storage/migrations --asset src/sessions/migrations \
+  --asset package.json --asset src/storage/migrations --asset src/sessions/migrations --asset web/dist \
   --outfile "$OUT/carrier" >&2
 [ -x "$OUT/carrier" ] || { echo "error: bun compile left no executable in $OUT" >&2; exit 1; }
 # better-sqlite3's addon for the platform this Bun builds for, beside the executable, which loads it from there (src/storage/native.ts, ADR 0108):

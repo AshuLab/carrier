@@ -42,7 +42,7 @@ export const realEngineSetupHost: EngineSetupHost = {
 };
 
 /** The requests that read `engine.json` (`getEngineConfig`) and the Agent Forge registry (`listForgeAgents`), and the ones that write `engine.json` (ADR 0067: the watched repos, Behavior, the roles and the extra reviewers), each answering the part it saved and what the engine did with the file. The sessions service answers them on its socket and `carrier config` runs them when no host does. */
-export const engineRequests = (folder = carrierHome(), host: EngineSetupHost = realEngineSetupHost, written: () => void = () => {}): Pick<ChatControls, 'getEngineConfig' | 'getEngineSetup' | 'createEngineConfig' | 'listForgeAgents' | 'listWatchedRepos' | 'setWatchedRepos' | 'watchProject' | 'unwatchProject' | 'editBehavior' | 'editRole' | 'editRepoRole' | 'editPersona' | 'editFailover' | 'setLeadReviewer' | 'setOrchestratorProfile' | 'addExtraReviewer' | 'removeExtraReviewer' | 'setRepoExtraReviewers'> => {
+export const engineRequests = (folder = carrierHome(), host: EngineSetupHost = realEngineSetupHost, written: () => void = () => {}) => {
   const file = engineConfigPathOf(folder);
   // `written` is called once the file is written and before the engine is asked to read it: the sessions service tells the connections that subscribed to the engine config (ADR 0097) there
   const announced = <T extends object>(saved: T): T => {
@@ -78,5 +78,5 @@ export const engineRequests = (folder = carrierHome(), host: EngineSetupHost = r
     addExtraReviewer: ({ draft }) => withEngineOutcome(announced(addExtraReviewer(draft, file, folder)), folder),
     removeExtraReviewer: ({ key }) => withEngineOutcome(announced(removeExtraReviewer(key, file, folder)), folder),
     setRepoExtraReviewers: ({ repo, reviewers }) => withEngineOutcome(announced(setRepoExtraReviewers(repo, reviewers, file, folder)), folder),
-  };
+  } satisfies Pick<ChatControls, 'getEngineConfig' | 'getEngineSetup' | 'createEngineConfig' | 'listForgeAgents' | 'listWatchedRepos' | 'setWatchedRepos' | 'watchProject' | 'unwatchProject' | 'editBehavior' | 'editRole' | 'editRepoRole' | 'editPersona' | 'editFailover' | 'setLeadReviewer' | 'setOrchestratorProfile' | 'addExtraReviewer' | 'removeExtraReviewer' | 'setRepoExtraReviewers'>;
 };

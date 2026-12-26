@@ -6,6 +6,8 @@ It imports the protocol and no service.
 
 - `local/`: the local connection, for a front-end on the server's machine.
 - `remote/`: the remote connection, for a front-end on another machine, `carrier server`.
+- `web/`: the web connection, for a browser on the server's machine, `carrier web`.
+- `join.ts`: a WebSocket joined to a service's Unix socket, which `remote/` and `web/` share: the allowlist of services, starting one that is not running, the heartbeat, the backpressure and the frame limit.
 - `access/`: who may use the remote connection and which addresses it listens on.
 
 ## local
@@ -23,15 +25,35 @@ A client on the same machine never comes through here, it opens the Unix socket 
 It is a router: it starts nothing of its own accord, and when a client asks for the sessions service and it is not running it asks `carrier sessions-host` to start (the `start` option of `startGateway`, one start at a time), never the engine; keeps no state but its token and its id, and the sockets' protocols pass through untouched (one JSON message per text frame on this side, one line on the other).
 The requests, the status codes and the frame rules are at the top of `gateway.ts` and for people in [the CLI page](../../docs/cli.md#server-remote-connection).
 
-- `gateway.ts`: the HTTP server (`GET /info`), the upgrade to a WebSocket, and the join of a WebSocket to a socket with its heartbeat and backpressure. `serviceNames` is what a client can ask for (an allowlist: the name picks a socket path, never builds one).
+- `gateway.ts`: the HTTP server (`GET /info`), the upgrade to a WebSocket and who may have one.
 
 - Authentication comes before everything else, so a wrong token is a 401 whatever the path says, and an unknown path tells nothing to a client without the token. The token is not the only way in: the `device` option says which device a connection is, and the owner's own Tailscale device gets in without it (`deviceLookup` in `access/tailscale.ts`: a tailnet address, untagged, same user as this machine's Tailscale, asked of `tailscale whois`, kept 30 s). A loopback or tunnelled client, or one from this machine's own address, never passes it: it takes the token.
   The command line hangs now and then, so a check gets a short try and a longer one; still unanswered, it is never kept, it lets nobody in without the token, and the caller gets a 503 and not a 401.
   It runs with `TAILSCALE_BE_CLI=1`, or the binary inside the Mac app tries to open the app and exits 0 with no answer.
 - A request with an `Origin` is a browser and is refused: a page must never be able to drive this machine.
-- A new service is a name in `serviceNames` and a socket path in `ServiceSockets`; nothing else in the gateway knows what a service says.
+- A new service is a name in `serviceNames` and a socket path in `ServiceSockets`, both of `join.ts`; nothing else here knows what a service says.
 - The gateway does not read a connection's requests, so authorization per request is not its job: a token is full control of the machine.
 - Another way to reach the server (SSH, say) is a new way of getting a connection to this one or to the Unix socket, not a change to what flows after it: a new folder beside `remote/`.
+
+## web
+
+`carrier web` is its own process on 127.0.0.1, not a part of `carrier server`, which goes on refusing browsers and may not listen on loopback at all.
+A browser cannot open a Unix socket, so this is the bridge; the page is [`web/`](../../web/AGENTS.md) at the top of the repository.
+
+- `server.ts`: who gets in, the exchange of a code for the token, the page's requests and the upgrades. Its requests are at the top of the file.
+- `page.ts`: the page's files, an allowlist read once.
+- `remote.ts`: a page's connection to another machine: this process opens the one to that `carrier server`, with the token of the hosts file, and joins the two.
+- `access.ts`: the secrets of one run, in memory: the token, the one-use codes and the key.
+- `POST /machine` hands the body to the `machine` port ([`src/machine`](../machine/AGENTS.md)); nothing here knows what it says.
+- `attached.ts`: `carrier web --attached`, the one the desktop app runs ([ADR 0116](../../docs/adr/server/0116-the-desktop-app-shows-the-web-page-over-a-carrier-web-of-its-own.md)): the app gives the token, and its going is the end. It writes no `web.json`.
+- `state.ts`: `<folder>/web/web.json` (mode 0600), the port and the key of the one that runs, with which a second `carrier web` asks for a code and opens another tab.
+
+Rules:
+
+- Everything but the page's files needs the token, and what gives access checks `Host` and `Origin`: any page open in the browser can reach 127.0.0.1.
+- The token is never `server.token` (that one opens the machine to others) and never a cookie (cookies of 127.0.0.1 are shared by every port).
+- The page names another host by its id, never by its address, and never gets its token.
+- It listens on 127.0.0.1 only. Opening it to a network is another decision, with its own access.
 
 ## access
 

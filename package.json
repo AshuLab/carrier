@@ -18,6 +18,7 @@
   },
   "files": [
     "dist",
+    "web/dist",
     "README.md",
     "LICENSE"
   ],
@@ -26,9 +27,11 @@
   },
   "scripts": {
     "build:aot": "rm -rf dist-aot && scripts/build-engine-aot.sh --out dist-aot",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp -r src/storage/migrations dist/storage/migrations && cp -r src/sessions/migrations dist/sessions/migrations && chmod +x dist/terminal/cli/main.js",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp -r src/storage/migrations dist/storage/migrations && cp -r src/sessions/migrations dist/sessions/migrations && chmod +x dist/terminal/cli/main.js && pnpm build:web",
+    "build:web": "pnpm --filter ./web build",
     "prepublishOnly": "pnpm typecheck && pnpm test",
-    "typecheck": "tsc --noEmit",
+    "desktop": "pnpm build:web && pnpm --filter ./desktop build && pnpm --filter ./desktop start",
+    "typecheck": "tsc --noEmit && pnpm --filter ./web --filter ./desktop typecheck",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests",
     "db:generate": "drizzle-kit generate && drizzle-kit generate --config drizzle.sessions.config.ts",
@@ -45,15 +48,15 @@
     "better-sqlite3": "^13.0.3",
     "drizzle-orm": "^0.45.4",
     "uqr": "^0.1.3",
-    "ws": "^8.23.1",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.4"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

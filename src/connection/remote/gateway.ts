@@ -1,13 +1,14 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { connect, type Socket } from 'node:net';
+import type { Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { protocolVersion } from '../../protocol/messages.ts';
 import type { ListenAddress } from '../access/address.ts';
 import type { RemoteDevice } from '../access/tailscale.ts';
+import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReach, type ServiceName, type ServiceSockets } from '../join.ts';
 
 const log = createScopedLogger('gateway');
 
@@ -22,37 +23,7 @@ const log = createScopedLogger('gateway');
 // a browser (a request with an Origin) is refused with a 403, since a page must never be able to drive this machine; a device the person blocked is a 403 too, even with the token, with `X-Carrier-Refusal: blocked`;
 // a service with no socket is a 503, and so is a caller with no valid token whose device Tailscale did not answer about, with `X-Carrier-Refusal: unanswered`: it passes, so the client tries again instead of blaming its token. The token and the blocked devices are read again while it runs (`recheck`), so a change ends the connections that no longer have a way in.
 
-const MAX_CONNECTIONS = 64;
-// the most a request line may weigh on the longest of the services' sockets (MAX_LINE_BYTES of the sessions service in src/sessions/server.ts, 1 MiB): a `send` of 64,000 characters is 192,000 bytes of
-// UTF-8 and more once JSON-escaped, so a smaller frame cap would close the connection (1009) before the service could refuse it with its own code. The engine's socket is stricter (16 KiB) and answers for itself.
-const MAX_MESSAGE_BYTES = 1024 * 1024;
-const HEARTBEAT_MS = 30_000;
-const BUFFER_HIGH = 1024 * 1024;
-const BUFFER_LOW = 256 * 1024;
-
-export const serviceNames = ['engine', 'sessions'] as const;
-export type ServiceName = (typeof serviceNames)[number];
-/** Each service's Unix socket. */
-export type ServiceSockets = Record<ServiceName, string>;
-
 const digest = (value: string) => createHash('sha256').update(value).digest();
-
-const serviceOf = (path: string): ServiceName | null => {
-  const name = path.slice(1);
-  return (serviceNames as readonly string[]).includes(name) ? (name as ServiceName) : null;
-};
-
-/** Joins to the service's socket; null when nothing answers there (the service is not running). */
-function reach(path: string): Promise<Socket | null> {
-  return new Promise((resolve) => {
-    const upstream = connect(path);
-    upstream.once('connect', () => resolve(upstream));
-    upstream.once('error', () => {
-      upstream.destroy();
-      resolve(null);
-    });
-  });
-}
 
 /** Goes with the 403 of a blocked device and the 503 of a check Tailscale did not answer, so a client tells them from another 403 (a browser's, a proxy's in the middle) or 503 (a service that is not running). */
 const refusalHeaders = (status: 401 | 403 | 503): Record<string, string> => (status === 401 ? {} : { 'X-Carrier-Refusal': status === 403 ? 'blocked' : 'unanswered' });
@@ -68,9 +39,9 @@ const refuseUpgrade = (socket: Duplex, status: string, headers: Record<string, s
   socket.end(`HTTP/1.1 ${status}\r\n${Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('')}Connection: close\r\nContent-Length: 0\r\n\r\n`);
 };
 
-export async function startGateway({ address, token, serverId, version, sockets, start, device, blocked = () => false, connected, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: () => string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; device?: (remoteAddress: string | undefined) => Promise<RemoteDevice | undefined>; blocked?: (device: RemoteDevice) => boolean; connected?: (device: RemoteDevice | undefined) => () => void; heartbeatMs?: number }): Promise<{ port: number; recheck: () => void; close: () => void }> {
+export async function startGateway({ address, token, serverId, version, sockets, start, device, blocked = () => false, connected, heartbeatMs }: { address: ListenAddress; token: () => string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; device?: (remoteAddress: string | undefined) => Promise<RemoteDevice | undefined>; blocked?: (device: RemoteDevice) => boolean; connected?: (device: RemoteDevice | undefined) => () => void; heartbeatMs?: number }): Promise<{ port: number; recheck: () => void; close: () => void }> {
   const upstreams = new Set<Socket>();
-  const starting: Partial<Record<ServiceName, Promise<void>>> = {};
+  const reach = serviceReach(sockets, start);
 
   /** Who asks: the device behind the connection, when there is a way to tell, and the token it showed. */
   type Caller = { device: RemoteDevice | undefined; shown: Buffer | undefined };
@@ -93,53 +64,14 @@ export async function startGateway({ address, token, serverId, version, sockets,
   const join = (client: WebSocket, upstream: Socket, caller: Caller) => {
     upstreams.add(upstream);
     const left = connected?.(caller.device);
-    let alive = true;
-    client.on('pong', () => void (alive = true));
-    // a client that stops answering is gone: ending it ends the service's connection, which is how a half-open one never lingers
-    const beat = setInterval(() => {
-      if (alive === false) return client.terminate();
-      alive = false;
-      client.ping();
-    }, heartbeatMs);
-    const end = () => {
-      clearInterval(beat);
-      upstreams.delete(upstream);
-      if (joined.delete(client)) left?.();
-      upstream.destroy();
-    };
+    const end = joinService(client, upstream, {
+      heartbeatMs,
+      ended: () => {
+        upstreams.delete(upstream);
+        if (joined.delete(client)) left?.();
+      },
+    });
     joined.set(client, { caller, end });
-    client.once('close', end);
-    client.on('error', (error) => log.debug('gateway client error', error));
-    upstream.on('error', (error) => log.debug('gateway upstream error', error));
-    upstream.once('close', () => {
-      clearInterval(beat);
-      upstreams.delete(upstream);
-      client.close(1001, 'service closed');
-    });
-
-    // the service's lines go out one per text frame
-    upstream.setEncoding('utf8');
-    let pending = '';
-    const sent = () => {
-      if (client.bufferedAmount < BUFFER_LOW) upstream.resume();
-    };
-    upstream.on('data', (chunk: string) => {
-      pending += chunk;
-      for (let at = pending.indexOf('\n'); at >= 0; at = pending.indexOf('\n')) {
-        client.send(pending.slice(0, at), sent);
-        pending = pending.slice(at + 1);
-      }
-      if (client.bufferedAmount > BUFFER_HIGH) upstream.pause(); // a slow client does not make the host's replies pile up here
-    });
-
-    // the client's frames come in one per line
-    client.on('message', (data, isBinary) => {
-      alive = true; // a pong can wait behind what the client is sending
-      if (isBinary) return client.close(1003, 'text frames only');
-      const text = data.toString('utf8');
-      if (text.includes('\n')) return client.close(1008, 'one message per frame');
-      upstream.write(`${text}\n`);
-    });
   };
 
   const server = createServer((request: IncomingMessage, response: ServerResponse) => void (async () => {
@@ -175,15 +107,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
       if (refused !== null) return refuse(refused);
       const service = serviceOf(new URL(request.url ?? '/', 'http://x').pathname);
       if (service === null) return refuseUpgrade(socket, '404 Not Found');
-      let upstream = await reach(sockets[service]);
-      // a service that is not running is started when a client asks for it (one start at a time), so a server with nobody at the other end does not answer 503 for good
-      if (upstream === null && start?.[service] !== undefined) {
-        starting[service] ??= start[service]!()
-          .catch((error) => log.warn(`could not start the ${service} service`, error))
-          .finally(() => delete starting[service]);
-        await starting[service];
-        upstream = await reach(sockets[service]);
-      }
+      const upstream = await reach(service);
       if (upstream === null) return refuseUpgrade(socket, '503 Service Unavailable');
       upstream.on('error', () => {}); // until the join takes over
       if (socket.destroyed) return void upstream.destroy();

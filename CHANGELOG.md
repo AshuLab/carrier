@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-26
+
+The calls you made to Carrier are kept in a history you can search and go through, each with a conversation of its own.
+Settings has a Voice group with Dictation, Calls and Audio, and the page of Calls is simpler.
+The icon in the Mac's menu bar is now Carrier's logo, and it shows when epics run and when a call needs you.
+
 ### Added
 
 - Settings › Calls › History lists every call of this Mac by day, with a search, and chooses after how long a call is deleted (30 days at first, or never).

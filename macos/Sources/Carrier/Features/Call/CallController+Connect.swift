@@ -3,6 +3,13 @@ import Foundation
 
 /// The session of a call: opened, or found again, and told who it can reach.
 extension CallController {
+    /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
+    static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
+
+    var language: String { callLanguage(saved: AppPreferences().value(Preference.callLanguage)) }
+    /// Carrier's own phrases in the language of the call, which may not be the app's.
+    var words: (bundle: Bundle, locale: Locale) { (Copy.bundle(language), Locale(identifier: language)) }
+
     /// The first call downloads its models: asked for before, with what a call does with what is said.
     func mayDownload() -> Bool {
         let models = CallModels.shared

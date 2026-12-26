@@ -16,7 +16,7 @@ It is separate from `docs/`: that folder is how we develop (ADRs, specs, researc
 - Commands and configuration keys live only in `server/reference/`; other pages link there, they do not copy.
 - A page not written yet starts with `> Draft. This page answers: ...`. `grep -rl "> Draft" . --exclude-dir=node_modules` lists what is left; remove the line when the page is written.
 - Keep a page short and plain, with no internal names (ADR numbers, slice or epic ids of our own work).
-- The Home is a landing page: its headline is in `index.md`, its sections and their words in `.vitepress/theme/Landing.vue`, its device pictures in `HomeShot.vue`. Say only what a release already does. The build does not check the links of those components.
+- The Home is a landing page: its headline is in `index.md`, its sections and their words in `.vitepress/theme/Landing.vue`, its device pictures in `HomeShot.vue`, and the demo under the headline in `HomeDemo.vue`, with its made-up sessions in `demo.ts`. Say only what a release already does. The build does not check the links of those components.
 - Pictures go in `public/` and are linked as `/name.png`. Copy them; do not link into `docs/`.
 - English only, like the rest of the repo.
 - A change a person can see in the app updates its page here in the same change. The facts come from `README.md`, `docs/macos/` and the code: check them, do not invent.

@@ -1,262 +1,158 @@
 <script setup lang="ts">
 import { useData, withBase } from 'vitepress'
+import FleetRun from './FleetRun.vue'
+import HomeShot from './HomeShot.vue'
 
 const { theme } = useData()
 
-const agents = ['Claude Code', 'Codex', 'Antigravity', 'LM Studio', 'Ollama']
-
-// The three big stories, each with its picture.
-const stories = [
-  {
-    eyebrow: 'Sessions',
-    title: 'Ten agents at work. One list that says who needs you.',
-    text: 'Every session works in your folder or in a worktree of its own, so they do not step on each other. The ones waiting for you rise to the top.',
-    points: ['Answer a permission or a plan in one tap', 'Fork a conversation, or switch agent in the middle of it', 'Hand a task to another agent and keep going'],
-    link: '/mac/sessions/',
-    linkText: 'How sessions work',
-    image: '/home-approve.png',
-    alt: 'Carrier on an iPhone asking to allow a command, with Yes and No buttons',
-    width: 600,
-    height: 1304,
-    kind: 'phone',
-  },
-  {
-    eyebrow: 'Fleet',
-    title: 'Label an epic. Come back to a reviewed pull request.',
-    text: 'Fleet takes the GitHub epics you mark as ready. One agent builds, another with a different identity reviews, and the first one fixes what it asks.',
-    points: ['Runs unattended and resumes after a restart', 'Ends ready for you to test, or tells you why it needs you', 'Never merges: the last word is yours'],
-    link: '/fleet/start/what-is-fleet',
-    linkText: 'Meet Fleet',
-    image: '/app-overview.png',
-    alt: 'A finished epic in Fleet: its stages, the output of each review round and the merged slices',
-    width: 1556,
-    height: 992,
-    kind: 'window',
-  },
-  {
-    eyebrow: 'iPhone, iPad and iPhone Duo',
-    title: 'Leave the desk. Keep the conversation.',
-    text: 'The same sessions in your pocket, over Tailscale. On an iPad or an open iPhone Duo the list stays beside the chat, and folding keeps your place.',
-    points: ['Follow the work live', 'Start a session and pick where it runs', 'Lock the app with Face ID'],
-    link: '/iphone/',
-    linkText: 'Carrier for iPhone and iPad',
-    image: '/home-ipad.png',
-    alt: 'Carrier on an iPad with the list of sessions beside a conversation',
-    width: 1200,
-    height: 1600,
-    kind: 'tablet',
-  },
-]
-
 const more = [
-  { title: 'Calls', text: 'Ask out loud how your sessions are going, hear when one ends, and answer it.', link: '/mac/calls/', wide: true },
-  { title: 'Every machine', text: 'Add another Mac or a Linux box and see all their sessions together.', link: '/server/', wide: true },
+  { title: 'Fork and switch', text: 'Branch a conversation, or change agent in the middle of it.', link: '/mac/sessions/branch-out/fork' },
   { title: 'Terminal', text: 'Tabs, splits and a drawer under every session.', link: '/mac/terminal/' },
-  { title: 'Files and diffs', text: 'What each session changed, without opening an editor.', link: '/mac/files/' },
   { title: 'Projects', text: 'Clone, create and clean up repos, worktrees and branches.', link: '/mac/projects/' },
-  { title: 'Usage', text: 'Live quotas and history for each account.', link: '/mac/usage/' },
   { title: 'Dictation', text: 'Speak instead of typing, in Carrier or in any app.', link: '/mac/dictation/in-carrier' },
-  { title: 'Your accounts', text: 'Several accounts per tool, and local models.', link: '/server/agents/connect-your-agents' },
-]
-
-const yours = [
-  { title: 'Runs on your machines', text: 'Agents, repos and history live on computers you own. What a model reads goes to the provider you chose.' },
-  { title: 'Your own CLIs', text: 'Carrier drives claude, codex and agy with the accounts you already pay for.' },
-  { title: 'Voice stays on the Mac', text: 'Calls and dictation turn speech into text on your Mac. No audio is sent to a provider.' },
-  { title: 'Open source', text: 'MIT licensed. Read it, change it, run it.' },
+  { title: 'Accounts and local models', text: 'Several accounts per tool, plus LM Studio and Ollama.', link: '/server/agents/connect-your-agents' },
 ]
 </script>
 
 <template>
   <div class="landing">
-    <ul class="agents" aria-label="Works with">
-      <li v-for="agent in agents" :key="agent">{{ agent }}</li>
-    </ul>
-
-    <section v-for="(story, index) in stories" :key="story.title" class="story" :class="[story.kind + '-story', { flip: index % 2 }]">
-      <div class="words">
-        <p class="eyebrow">{{ story.eyebrow }}</p>
-        <h2>{{ story.title }}</h2>
-        <p class="lead">{{ story.text }}</p>
-        <ul class="points">
-          <li v-for="point in story.points" :key="point">{{ point }}</li>
-        </ul>
-        <a class="more-link" :href="withBase(story.link)">{{ story.linkText }} →</a>
+    <section class="fleet">
+      <div class="inner">
+        <div>
+          <h2>Label an epic. Come back to a reviewed pull request.</h2>
+          <p class="lead">Fleet gives the work to one agent and the review to another, with its own GitHub identity. They go back and forth until it is ready for you to test, or until they need you.</p>
+          <a class="button light" :href="withBase('/fleet/start/what-is-fleet')">See how Fleet works</a>
+        </div>
+        <FleetRun />
       </div>
-      <img :class="story.kind" :src="withBase(story.image)" :alt="story.alt" :width="story.width" :height="story.height" loading="lazy" />
     </section>
 
-    <section>
-      <h2 class="center">Everything around the agent, too</h2>
-      <div class="grid">
-        <a v-for="card in more" :key="card.title" class="card" :class="{ wide: card.wide }" :href="withBase(card.link)">
-          <h3>{{ card.title }}</h3>
-          <p>{{ card.text }}</p>
+    <section class="inner devices">
+      <h2>Leave the desk. Keep the conversation.</h2>
+      <p class="lead">The same sessions on your iPhone, iPad and iPhone Duo, connected to your own machines over Tailscale.</p>
+      <HomeShot />
+      <a class="button" :href="withBase('/iphone/')">Carrier for iPhone and iPad</a>
+    </section>
+
+    <section class="inner">
+      <h2>Everything around the agent, too</h2>
+      <div class="bento">
+        <a class="tile calls" :href="withBase('/mac/calls/')">
+          <div class="wave" aria-hidden="true"><i v-for="n in 28" :key="n" :style="{ '--n': n, height: `${18 + ((n * 37) % 70)}%` }" /></div>
+          <h3>Call your agents</h3>
+          <p>Ask out loud how your sessions are going, hear when one ends, and answer it. Your voice is understood on your Mac.</p>
+        </a>
+        <a class="tile" :href="withBase('/server/')">
+          <ul class="hosts" aria-hidden="true"><li>This Mac</li><li>Mac Studio</li><li>Linux box</li></ul>
+          <h3>Every machine in one list</h3>
+          <p>Add another Mac or a Linux box and see all their sessions together.</p>
+        </a>
+        <a class="tile" :href="withBase('/mac/files/')">
+          <pre class="diff" aria-hidden="true"><del>- redirect('/home')</del>
+<ins>+ redirect(returnTo)</ins></pre>
+          <h3>See what changed</h3>
+          <p>Files and diffs of each session, without opening an editor.</p>
+        </a>
+        <a class="tile usage" :href="withBase('/mac/usage/')">
+          <div class="bars" aria-hidden="true"><i style="--w: 72%" /><i style="--w: 38%" /><i style="--w: 55%" /></div>
+          <h3>Know what is left</h3>
+          <p>Live quotas and history for each account, before one runs out in the middle of a task.</p>
         </a>
       </div>
+      <ul class="list">
+        <li v-for="item in more" :key="item.title">
+          <a :href="withBase(item.link)"><strong>{{ item.title }}</strong><span>{{ item.text }}</span></a>
+        </li>
+      </ul>
     </section>
 
-    <section>
-      <h2 class="center">Your machines, your accounts</h2>
-      <div class="yours">
-        <div v-for="item in yours" :key="item.title">
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.text }}</p>
-        </div>
-      </div>
+    <section class="inner own">
+      <h2>Your machines. Your accounts. Open source.</h2>
+      <p class="lead">Carrier drives the <code>claude</code>, <code>codex</code> and <code>agy</code> you already use. Your repos and history live on computers you own, and what a model reads goes only to the provider you chose. The code is MIT.</p>
     </section>
 
-    <section class="install">
+    <section class="inner install">
       <h2>Put your agents to work</h2>
-      <code>brew install --cask ashulab/tap/carrier</code>
+      <code class="brew">brew install --cask ashulab/tap/carrier</code>
       <p class="buttons">
         <a class="button brand" href="https://github.com/AshuLab/carrier/releases/latest">Download {{ theme.appVersion }} for Mac</a>
         <a class="button" :href="withBase('/mac/get-started/install')">Installation guide</a>
       </p>
       <p class="small">
-        macOS 26 or later, and at least one of <code>claude</code>, <code>codex</code> or <code>agy</code> installed and logged in.
-        Carrier is early (0.x): agents run with your permissions and no isolation, so read
-        <a :href="withBase('/server/reference/security')">Security</a> first.
+        Needs macOS 26 or later and at least one agent installed and logged in.
+        Carrier is early (0.x): agents run with your permissions and no isolation, so read <a :href="withBase('/server/reference/security')">Security</a> first.
       </p>
     </section>
   </div>
 </template>
 
 <style scoped>
-.landing {
-  max-width: 1152px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-@media (min-width: 960px) {
-  .landing { padding: 0 64px; }
-}
-section { margin-top: 112px; }
-h2 {
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-@media (min-width: 960px) {
-  h2 { font-size: 40px; }
-}
-h3 { font-size: 16px; font-weight: 600; }
-.center { text-align: center; margin-bottom: 40px; }
-.agents {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 40px;
-}
-.agents li {
-  padding: 4px 14px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  color: var(--vp-c-text-2);
-  font-size: 14px;
-}
-.story {
-  display: grid;
-  gap: 40px;
-  align-items: center;
-  justify-items: center;
-}
-@media (min-width: 820px) {
-  .story { grid-template-columns: 1fr 1fr; gap: 64px; }
-  .story.flip .words { order: 2; }
-  .story.window-story { grid-template-columns: 1.6fr 1fr; gap: 40px; }
-}
-.eyebrow {
-  margin-bottom: 8px;
-  color: var(--vp-c-brand-1);
-  font-size: 14px;
-  font-weight: 600;
-}
-.lead { margin-top: 16px; color: var(--vp-c-text-2); font-size: 18px; line-height: 1.6; }
-.points { margin: 24px 0; }
-.points li { position: relative; padding: 4px 0 4px 26px; }
-.points li::before {
-  content: '✓';
-  position: absolute;
-  left: 0;
-  color: var(--vp-c-brand-1);
-  font-weight: 700;
-}
-.more-link { color: var(--vp-c-brand-1); font-weight: 600; }
-.story img { height: auto; }
-.window { width: 100%; }
-.phone,
-.tablet {
-  border: 6px solid #101012;
-  outline: 1px solid #3a3a3f;
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
-}
-.phone { width: min(280px, 80%); border-radius: 38px; }
-.tablet { width: min(420px, 100%); border-radius: 24px; }
-.grid {
-  display: grid;
-  gap: 16px;
-}
-@media (min-width: 640px) {
-  .grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 960px) {
-  .grid { grid-template-columns: repeat(6, 1fr); }
-  .card { grid-column: span 2; }
-  .card.wide { grid-column: span 3; }
-}
-.card {
-  padding: 24px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 16px;
-  background: var(--vp-c-bg-soft);
-  transition: border-color 0.2s;
-}
-.card:hover,
-.card:focus-visible { border-color: var(--vp-c-brand-1); }
-.card p,
-.yours p { margin-top: 8px; color: var(--vp-c-text-2); font-size: 14px; line-height: 1.6; }
-.yours {
-  display: grid;
-  gap: 32px;
-}
-@media (min-width: 640px) {
-  .yours { grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 960px) {
-  .yours { grid-template-columns: repeat(4, 1fr); }
-}
-.yours > div { border-top: 2px solid var(--vp-c-brand-3); padding-top: 16px; }
-.install {
-  margin-bottom: 64px;
-  padding: 56px 24px;
-  border-radius: 24px;
-  background: var(--vp-c-brand-soft);
-  text-align: center;
-}
-.install > code {
-  display: inline-block;
-  max-width: 100%;
-  margin-top: 24px;
-  padding: 12px 18px;
-  border-radius: 10px;
-  background: var(--vp-c-bg);
-  font-size: 14px;
-  overflow-x: auto;
-  white-space: nowrap;
-}
+.landing { padding-top: 96px; }
+.inner { max-width: 1152px; margin-inline: auto; padding: 0 24px; }
+section + section { margin-top: 128px; }
+h2 { max-width: 18ch; font-size: clamp(32px, 5vw, 56px); font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+h3 { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+.lead { max-width: 58ch; margin-top: 20px; color: var(--vp-c-text-2); font-size: 18px; line-height: 1.6; text-wrap: pretty; }
+.button { display: inline-block; padding: 11px 22px; border-radius: 999px; background: var(--vp-c-default-soft); font-size: 15px; font-weight: 600; transition: background-color 0.2s; }
+.button:hover { background: var(--vp-c-default-3); }
+.button.brand { background: var(--vp-button-brand-bg); color: #fff; }
+.button.brand:hover { background: var(--vp-c-brand-2); }
+.button.light { margin-top: 32px; background: #fff; color: #24104f; }
+.button.light:hover { background: #e6dcff; }
+a:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
+
+.fleet { padding: 96px 0; background: #37187a; color: #fff; }
+.fleet .inner { display: grid; gap: 48px; align-items: center; }
+.fleet .lead { color: #ddd0ff; }
+.fleet a:focus-visible { outline-color: #fff; }
+
+.devices { text-align: center; }
+.devices h2, .devices .lead, .own h2, .own .lead, .install h2 { margin-inline: auto; }
+.devices .row { margin: 56px 0 48px; }
+
+.bento { display: grid; gap: 16px; margin-top: 48px; }
+.tile { display: flex; flex-direction: column; justify-content: flex-end; min-height: 280px; padding: 28px; border-radius: 24px; background: var(--vp-c-bg-soft); transition: background-color 0.2s; }
+.tile:hover { background: var(--vp-c-brand-soft); }
+.tile p { max-width: 48ch; margin-top: 6px; color: var(--vp-c-text-2); font-size: 15px; line-height: 1.55; }
+.tile > :first-child { margin-bottom: auto; }
+.wave { display: flex; align-items: center; gap: 5px; height: 110px; }
+.wave i { flex: 1; max-width: 8px; border-radius: 9px; background: var(--vp-c-brand-3); }
+.tile:hover .wave i { animation: talk 0.9s ease-in-out calc(var(--n) * -0.11s) infinite alternate; }
+@keyframes talk { to { transform: scaleY(0.35); } }
+.hosts { display: grid; gap: 8px; }
+.hosts li { padding: 8px 14px; border-radius: 10px; background: var(--vp-c-bg); font-size: 14px; font-weight: 500; }
+.hosts li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: #35b558; }
+.diff { padding: 16px; border-radius: 12px; background: var(--vp-c-bg); font-family: var(--vp-font-family-mono); font-size: 14px; line-height: 1.9; overflow-x: auto; }
+.diff del, .diff ins { text-decoration: none; }
+.diff del { color: var(--vp-c-danger-1); }
+.diff ins { color: var(--vp-c-success-1); }
+.bars { display: grid; gap: 14px; padding-top: 8px; }
+.bars i { height: 14px; border-radius: 9px; background: linear-gradient(90deg, var(--vp-c-brand-3) var(--w), var(--vp-c-default-soft) var(--w)); }
+
+.list { display: grid; margin-top: 40px; }
+.list a { display: grid; gap: 2px 24px; padding: 18px 4px; border-top: 1px solid var(--vp-c-divider); }
+.list a:hover strong { color: var(--vp-c-brand-1); }
+.list span { color: var(--vp-c-text-2); }
+
+.own, .install { text-align: center; }
+.own h2 { max-width: 22ch; }
+.own code { font-family: var(--vp-font-family-mono); font-size: 0.88em; }
+.install { padding-bottom: 112px; }
+.brew { display: inline-block; max-width: 100%; margin-top: 32px; padding: 14px 22px; border-radius: 12px; background: var(--vp-c-bg-soft); font-family: var(--vp-font-family-mono); font-size: 15px; overflow-x: auto; white-space: nowrap; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
-.button {
-  padding: 10px 22px;
-  border-radius: 999px;
-  background: var(--vp-c-default-soft);
-  font-size: 14px;
-  font-weight: 600;
-}
-.button.brand { background: var(--vp-button-brand-bg); color: var(--vp-button-brand-text); }
-.small { max-width: 560px; margin: 24px auto 0; color: var(--vp-c-text-2); font-size: 13px; line-height: 1.6; }
+.small { max-width: 60ch; margin: 28px auto 0; color: var(--vp-c-text-2); font-size: 14px; line-height: 1.6; }
 .small a { color: var(--vp-c-brand-1); text-decoration: underline; }
+
+@media (min-width: 720px) {
+  .bento { grid-template-columns: repeat(5, 1fr); }
+  .tile { grid-column: span 2; }
+  .calls, .usage { grid-column: span 3; }
+  .list a { grid-template-columns: 260px 1fr; }
+}
+@media (min-width: 1000px) {
+  .inner { padding: 0 64px; }
+  .fleet .inner { grid-template-columns: 1fr 1fr; gap: 72px; }
+}
+@media (max-width: 719px) { .brew { padding: 14px; font-size: 12px; } section + section { margin-top: 88px; } .fleet { padding: 72px 0; } }
+@media (prefers-reduced-motion: reduce) { .tile:hover .wave i { animation: none; } }
 </style>

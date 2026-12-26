@@ -107,7 +107,8 @@ struct CallFace: View {
                     .onHover { hovered = $0; if $0 { warm() } }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: Self.height).fixedSize(horizontal: false, vertical: true)
+        // a width of its own to go down to: the pieces are as wide as the room was, and would hold it there
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: Self.height).fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { full = $0 }
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.42, bounce: 0.12), value: active)
         .animation(.smooth(duration: 0.25), value: muted)

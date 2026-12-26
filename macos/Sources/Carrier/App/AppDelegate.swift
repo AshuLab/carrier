@@ -100,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DictationController.shared.refreshMicrophone()
             if takesKeys {
                 GlobalDictationController.shared.start()
+                do { try shareOldEars() } catch { callLog("the old recognizer could not be moved: \(error)") }
                 DictationController.shared.startAudioSweep()
             }
             Signposts.launch.endInterval("dictation", dictation)

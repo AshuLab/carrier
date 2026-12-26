@@ -216,9 +216,10 @@ struct IndexBuilder {
             return page(.calls, "brain", "callsGroupBrain", [("provider", "callsProvider", "callsProviderDetail"), ("model", "callsModel", "callsModelDetail"), ("language", "callsLanguage", "callsLanguageDetail")])
                 + page(.calls, "call-widget", "callsGroupWidget", [("widget-shown", "callsWidgetShown", "callsWidgetShownDetail"), ("widget-text", "callsWidgetText", "callsWidgetTextDetail"), ("widget-position", "callsWidgetPlace", "callsWidgetPlaceDetail")])
                 + page(.calls, "call-history", "callsHistory", [("call-history", "callsHistory", "callsHistoryDetail"), ("delete-calls-after", "callsDeleteAfter", "callsDeleteAfterDetail")], path: ["history"])
-                + page(.calls, "voice-model", "callsVoiceModel", [("voice-model", "callsVoiceModel", "settingsIndexCallsVoiceModelDetail")])
-                + page(.calls, "listening-model", "callsListeningModel", [("listening-model", "callsListeningModel", "callsListeningModelDetail")])
-                + page(.calls, "call-voice", "callsVoice", [("call-voice", "callsVoice", "settingsIndexCallsVoiceDetail")])
+                + page(.calls, "voice-model", "callsVoiceModel", [("voice-model", "callsVoiceModel", "settingsIndexCallsVoiceModelDetail")], path: ["voice"])
+                + page(.calls, "listening-model", "callsListeningModel", [("listening-model", "callsListeningModel", "settingsIndexCallsListeningModelDetail")], path: ["voice"])
+                + page(.calls, "call-voice", "callsVoice", [("call-voice", "callsVoice", "settingsIndexCallsVoiceDetail")], path: ["voice"])
+                + page(.calls, "call-voices", "callsVoice", [("voice-and-models", "callsVoiceAndModels", "callsVoiceAndModelsDetail")])
                 + page(.calls, "call-shortcuts", "callsGroupShortcuts", [
                     ("shortcut-call", "callsCall", "callsShortcutCallDetail"), ("shortcut-mute", "callsShortcutMute", "callsShortcutMuteDetail"), ("shortcut-hang-up", "callsHangUp", "callsShortcutHangUpDetail"),
                 ])

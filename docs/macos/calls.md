@@ -43,8 +43,11 @@ The operator can write to your sessions only in answer to something you said, an
   A noise, "ajá" or "ok" lets it go on.
   "Stop" said alone stops what the operator is doing.
 - **Headphones with a mute gesture** (some AirPods and Beats) mute the call.
-- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the voice model, the voice (each with a sample), the listening model and the shortcuts.
-  It also turns the floating control and its words on and off, and says which corner it opens in.
+- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the floating control with its words, its corner and a preview, and the shortcuts.
+  What a call still needs is said at the top, with a button: a provider, or models to download.
+  Two things have a screen of their own: History, and Voice and models.
+- **Voice and models** has the voices (each with a sample), and the models that speak and the ones that hear, in the table of the Dictation page (`SpeechModelsTable`).
+  Download gets a model without choosing it; its radio chooses it.
   Automatic takes the provider's fast model (Haiku or Luna).
   Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
 - **Settings › Audio** has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
@@ -92,16 +95,25 @@ The receiver is told that the person asked for it aloud, in the operator's words
 
 | Part | Model | Download |
 | --- | --- | --- |
-| Hears when the person talks | Silero VAD | with Parakeet |
-| Writes what they said | Parakeet Ultra | about 600 MB |
+| Hears when the person talks | Silero VAD | about 1 MB, with the first call |
+| Writes what they said, by default | Parakeet Ultra | 632 MB |
+| Writes what they said, in less space | Parakeet TDT v3 | 483 MB |
 | Speaks, by default | Kokoro: 3 voices in Spanish, 4 in English | about 90 MB |
 | Speaks, more natural | Qwen3-TTS 0.6B: 9 voices | about 1 GB |
 
-Picking a voice model downloads it, and calling downloads what is missing after asking (`mayDownload`); the pointer over Call only loads what is on disk.
-The trash of a model, the listening one too, deletes its files after asking, and says how much it frees; not during a call or while a model loads.
+The models that hear are dictation's, with the same files (`<Carrier folder>/app/cache/models`, `ModelStore`), so one is never downloaded twice.
+Only these two are offered (`hearingModels`): the others know only English, or were not tried in a call.
+On 31 sentences read by the system's voices, clean and with noise, both wrote each in about 55 ms.
+They got the same words wrong in English (4%); in Spanish with noise Ultra got 19% wrong and TDT v3 23%.
+That is a small sample of made voices, so it says which is safer with noise and not how well either hears a person.
+
+Calling downloads what is missing after asking (`mayDownload`); the pointer over Call only loads what is on disk.
+The trash of a model deletes its files after asking, and says how much it frees; not during a call or while a model loads.
 The one in use can be deleted: the next call that needs it downloads it again.
+A model that hears goes from dictation too, and the one dictation uses can only be deleted after dictation uses another.
 The models leave memory five minutes after the last use.
-On disk they are in `~/Library/Caches/dev.ashulab.carrier/call-models`, for a development build too, outside the Carrier folder, so a throwaway folder does not download them again.
+The voices are in `~/Library/Caches/dev.ashulab.carrier/call-models`, for a development build too, outside the Carrier folder, so a throwaway folder does not download them again; it does download the one that hears.
+The Parakeet Ultra that 0.42.0 kept there is moved to dictation's folder when the app starts (`shareOldEars`).
 
 ## Where it lives in the code
 

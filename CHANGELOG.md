@@ -13,12 +13,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Settings › Calls keeps the simple choices in one page, says at the top what a call still needs, and moves the voices and the models to Voice and models.
+  The models are shown and chosen as in Dictation, and a lighter one that hears (Parakeet TDT v3) can be chosen.
+- Dictation and calls share the models that hear, so Parakeet Ultra is no longer downloaded and kept twice.
 - Each call has a conversation of its own, kept in `sessions/calls` apart from the scratch sessions.
   Before, one made soon after another went on in the same conversation, and all of them were deleted after 7 days.
 - The conversation of a call no longer has the terminal and the files.
 
 ### Fixed
 
+- The floating control of a call, and its preview in Settings, get narrower when its words go away: the microphone and the handset stayed outside it.
 - A Codex session can create, list, write to and stop sessions again, a voice call on Codex included: it was not offered those tools.
 
 ## [0.42.0] - 2026-12-26

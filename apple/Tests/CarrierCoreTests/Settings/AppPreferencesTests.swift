@@ -534,6 +534,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.callProvider, "call.provider", "", .calls),
     row(Preference.callModel, "call.model", "", .calls),
     row(Preference.callLanguage, "call.language", "", .calls),
+    row(Preference.callListeningModel, "call.listeningModel", "fluidaudio.parakeet-ultra", .calls),
     row(Preference.callVoiceModel, "call.voiceModel", "kokoro", .calls),
     row(Preference.callVoice, "call.voice", "serena", .calls),
     row(Preference.callShortcutCall, "call.shortcut.call", "", .calls),

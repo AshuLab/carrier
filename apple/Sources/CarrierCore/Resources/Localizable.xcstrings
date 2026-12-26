@@ -5281,6 +5281,74 @@
         }
       }
     },
+    "callsBestFor.natural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naturalness"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naturalidad"
+          }
+        }
+      }
+    },
+    "callsBestFor.noise": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noisy places"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con ruido"
+          }
+        }
+      }
+    },
+    "callsBestFor.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less space"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos espacio"
+          }
+        }
+      }
+    },
+    "callsBestFor.speed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapidez"
+          }
+        }
+      }
+    },
     "callsBrainFooter": {
       "extractionState": "manual",
       "localizations": {
@@ -5328,6 +5396,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamando…"
+          }
+        }
+      }
+    },
+    "callsColumnBest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best for"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideal para"
+          }
+        }
+      }
+    },
+    "callsColumnVoices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voces"
           }
         }
       }
@@ -5495,6 +5597,23 @@
         }
       }
     },
+    "callsDeleteSharedMessage %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It frees %1$@ on this Mac, and dictation loses it too. You can download it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libera %1$@ en este Mac, y el dictado también lo pierde. Puedes volver a descargarlo."
+          }
+        }
+      }
+    },
     "callsDeleteTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -5525,6 +5644,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "cambió el dispositivo de audio. Llama otra vez."
+          }
+        }
+      }
+    },
+    "callsDownloadCancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the download was cancelled"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "se canceló la descarga"
           }
         }
       }
@@ -5801,19 +5937,19 @@
         }
       }
     },
-    "callsListeningModelDetail": {
+    "callsListeningModelFooter": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Understands what you say, whatever the voice · 600 MB"
+            "value": "Dictation and calls share these files. The one dictation uses cannot be deleted here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entiende lo que dices, con cualquier voz · 600 MB"
+            "value": "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí."
           }
         }
       }
@@ -5903,6 +6039,23 @@
         }
       }
     },
+    "callsModelsMissing %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls listen and speak with models on this Mac. %1$@ left to download, only once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las llamadas escuchan y hablan con modelos en este Mac. Faltan %1$@ por descargar, una sola vez."
+          }
+        }
+      }
+    },
     "callsMute": {
       "extractionState": "manual",
       "localizations": {
@@ -5988,19 +6141,19 @@
         }
       }
     },
-    "callsNoProviderYet": {
+    "callsNoProviderNotice": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No provider on this Mac can take a call: add one in Providers."
+            "value": "No provider on this Mac can answer calls. They need a Claude or Codex account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún proveedor de este Mac puede atender llamadas: agrega uno en Proveedores."
+            "value": "Ningún proveedor de este Mac puede atender llamadas. Hace falta una cuenta de Claude o Codex."
           }
         }
       }
@@ -6702,6 +6855,23 @@
         }
       }
     },
+    "callsUsesModelToo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls use it too: the next one downloads it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las llamadas también lo usan: la próxima lo vuelve a descargar."
+          }
+        }
+      }
+    },
     "callsVoice": {
       "extractionState": "manual",
       "localizations": {
@@ -6732,6 +6902,101 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activando…"
+          }
+        }
+      }
+    },
+    "callsVoiceAndModels": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice and models"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz y modelos"
+          }
+        }
+      }
+    },
+    "callsVoiceAndModelsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it sounds, and the models that speak and listen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo suena, y los modelos que hablan y escuchan"
+          }
+        }
+      }
+    },
+    "callsVoiceCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voice"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voices"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voz"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voces"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6821,23 +7086,6 @@
         }
       }
     },
-    "callsVoiceFooter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The voice and what you say are processed on this Mac. The text of what you say goes to the provider."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La voz y lo que dices se procesan en este Mac. El texto de lo que dices va al proveedor."
-          }
-        }
-      }
-    },
     "callsVoiceKind.female": {
       "extractionState": "manual",
       "localizations": {
@@ -6889,87 +7137,19 @@
         }
       }
     },
-    "callsVoiceModelDetail.kokoro %@": {
+    "callsVoiceModelFooter": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faster and lighter on this Mac · %1$@ voices · 90 MB"
+            "value": "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más rápido y liviano para este Mac · %1$@ voces · 90 MB"
-          }
-        }
-      }
-    },
-    "callsVoiceModelDetail.other %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More natural and expressive · %1$@ voices · 1 GB"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más natural y expresivo · %1$@ voces · 1 GB"
-          }
-        }
-      }
-    },
-    "callsVoiceModelFailed %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It could not be loaded: %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo cargar: %1$@"
-          }
-        }
-      }
-    },
-    "callsVoiceOnDisk": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloaded"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descargado"
-          }
-        }
-      }
-    },
-    "callsVoiceReady": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo"
+            "value": "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor."
           }
         }
       }
@@ -81297,6 +81477,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temas, cada uno en claro y oscuro"
+          }
+        }
+      }
+    },
+    "settingsIndexCallsListeningModelDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which model understands what you say"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué modelo entiende lo que dices"
           }
         }
       }

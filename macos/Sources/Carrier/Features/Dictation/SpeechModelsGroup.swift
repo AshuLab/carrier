@@ -32,7 +32,7 @@ struct SpeechModelsGroup: View {
                 deleting = nil
             }
         } message: {
-            Text(Copy.dictationDeleteModelMessage())
+            Text([Copy.dictationDeleteModelMessage(), deleting == CallModels.ear.id ? Copy.callsUsesModelToo() : nil].compactMap(\.self).joined(separator: " "))
         }
     }
 

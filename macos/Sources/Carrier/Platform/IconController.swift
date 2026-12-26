@@ -205,8 +205,8 @@ final class IconController {
             }
             x += pad
             pill.frame = NSRect(x: start, y: (thick - 18) / 2, width: x - start, height: 18)
-            pill.backgroundColor = call.asks ? color(.systemOrange) : NSColor(white: 0.11, alpha: 1).cgColor
-            pill.borderColor = NSColor(white: 1, alpha: call.asks ? 0 : 0.22).cgColor
+            pill.backgroundColor = call.asks ? color(.systemOrange) : NSColor.callPill.cgColor
+            pill.borderColor = NSColor.white.withAlphaComponent(call.asks ? 0 : 0.22).cgColor
         }
         if phoneMoves != state.phoneRings {
             phoneMoves = state.phoneRings

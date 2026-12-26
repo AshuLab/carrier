@@ -25,6 +25,18 @@ extension CallController {
         Task { await conversation.answer(request.approvalId, choice: allow ? request.allowChoice : request.declineChoice) }
     }
 
+    /// Writes in the log how long the call lasted and what it was about.
+    func keep() {
+        guard let answeredAt, let id = conversation?.key.id else { return }
+        let (client, seconds, name) = (HostConnections.shared.thisMac.client, Int((stoppedAt ?? Date()).timeIntervalSince(answeredAt)), callName(saidSoFar))
+        Task {
+            do {
+                try await client.endCall(id, seconds: seconds)
+                if let name { try await client.rename(id, String(name.prefix(200))) }
+            } catch { callLog("how long the call lasted could not be kept: \(error)") }
+        }
+    }
+
     /// With no call and its window closed nobody would see the operator ask for permission: the turn that asks is stopped.
     func settle() {
         guard active == false, let conversation else { return }
@@ -37,6 +49,12 @@ extension CallController {
                 try? await Task.sleep(for: .seconds(1))
             }
         }
+    }
+
+    /// What sounds at a moment, for the drawing: the call's voice or the person's.
+    func sound(at moment: Date) -> VoiceSound {
+        if let said = audio?.said(at: moment), phase == .speaking || said != VoiceTrack.silence { return VoiceSound(bands: said, agent: true) }
+        return VoiceSound(bands: muted ? VoiceTrack.silence : audio?.heard(at: moment) ?? VoiceTrack.silence)
     }
 
     /// A call that stopped on a failure leaves the menu bar: its card is what tells why.

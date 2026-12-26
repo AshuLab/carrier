@@ -13,9 +13,9 @@ import Observation
     /// When it was answered, for the card to count from; nil until the first word of the greeting.
     private(set) var answeredAt: Date?
     /// When it stopped by itself, which is before the person hangs up.
-    @ObservationIgnored private var stoppedAt: Date?
+    @ObservationIgnored private(set) var stoppedAt: Date?
     /// What the person has said, for the log to name the call by.
-    @ObservationIgnored private var saidSoFar: [String] = []
+    @ObservationIgnored private(set) var saidSoFar: [String] = []
     /// What the operator waits for the person to allow or answer.
     private(set) var request: ApprovalCard?
     /// The sentence that sounds, and the sessions it tells about when it is their news.
@@ -58,13 +58,6 @@ import Observation
     /// The titles of the sessions whose news it is telling.
     @ObservationIgnored private var telling: String?
 
-    /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
-    static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
-
-    var language: String { callLanguage(saved: AppPreferences().value(Preference.callLanguage)) }
-    /// Carrier's own phrases in the language of the call, which may not be the app's.
-    private var words: (bundle: Bundle, locale: Locale) { (Copy.bundle(language), Locale(identifier: language)) }
-
     /// Calls Carrier with what the Calls page of Settings says; pressed again, hangs up.
     func toggle() {
         if active { return hangUp() }
@@ -76,12 +69,6 @@ import Observation
         (conversation, widgetHidden, stoppedAt, saidSoFar) = (nil, false, nil, [])
         showIcon()
         work = Task { await call() }
-    }
-
-    /// What sounds at a moment, for the drawing: the call's voice or the person's.
-    func sound(at moment: Date) -> VoiceSound {
-        if let said = audio?.said(at: moment), phase == .speaking || said != VoiceTrack.silence { return VoiceSound(bands: said, agent: true) }
-        return VoiceSound(bands: muted ? VoiceTrack.silence : audio?.heard(at: moment) ?? VoiceTrack.silence)
     }
 
     /// Loads the ears and the voice, which takes some ten seconds after a while with no call: the pointer over the button asks for it before the person presses it (`CallModels.warm`).
@@ -110,18 +97,6 @@ import Observation
         (hearing, making, acknowledged, talkedOver, askedAt) = (false, nil, true, false, nil)
         showIcon()
         settle()
-    }
-
-    /// Writes in the log how long the call lasted and what it was about.
-    private func keep() {
-        guard let answeredAt, let id = conversation?.key.id else { return }
-        let (client, seconds, name) = (HostConnections.shared.thisMac.client, Int((stoppedAt ?? Date()).timeIntervalSince(answeredAt)), callName(saidSoFar))
-        Task {
-            do {
-                try await client.endCall(id, seconds: seconds)
-                if let name { try await client.rename(id, String(name.prefix(200))) }
-            } catch { callLog("how long the call lasted could not be kept: \(error)") }
-        }
     }
 
     /// Lets go of a call the person deleted.

@@ -5,7 +5,7 @@ import { oneAtATime, store } from '../base/store.ts';
 
 /** A session as the list has it. */
 export type ListedSession = SessionsReplies['list']['sessions'][number];
-/** `sessions` are the ones in use and `archived` the others. `calls` are the ones in use that a voice call is held with: they are in no list, count, notice or picker. `refused` is why the last read was not answered with the lists; what was read before stays. */
+/** `sessions` are the ones in use and `archived` the others. `calls` are the voice calls, archived or not: they are in no list, count, notice or picker. `refused` is why the last read was not answered with the lists; what was read before stays. */
 export type SessionsState = { loaded: boolean; sessions: ListedSession[]; archived: ListedSession[]; calls: ListedSession[]; drafts: NewSessionDraft[]; refused?: Refused };
 /** A new session that was written and not sent, kept on the host. */
 export type NewSessionDraft = SessionsReplies['list']['newDrafts'][number];
@@ -22,7 +22,7 @@ export function sessionsStore(host: HostConnection) {
   const shown = () => {
     const marked = (session: ListedSession) => marks.filter(({ sessionId }) => sessionId === session.id).reduce((all, { mark }) => ({ ...all, ...mark }), session);
     const listed = (all: ListedSession[]) => all.filter(({ call }) => call !== true).map(marked);
-    return { sessions: listed(said.sessions), archived: listed(said.archived), calls: said.sessions.filter(({ call }) => call) };
+    return { sessions: listed(said.sessions), archived: listed(said.archived), calls: [...said.sessions, ...said.archived].filter(({ call }) => call).map(marked) };
   };
   const read = oneAtATime(async () => {
     const before = marks.filter(({ kept }) => kept); // the lists that are read now have these

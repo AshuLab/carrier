@@ -4,6 +4,7 @@ import type { ConversationStore } from '../chat/conversation.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
 import { activityOf } from '../sessions/activity.ts';
 import type { CallAudio, CallEngine, Heard } from './engine.ts';
+import { callName } from './log.ts';
 import { liveCall, type LiveState } from './live.ts';
 import { callAgents, dial, lastCall, type CallHost } from './operator.ts';
 import { callLanguage } from './words.ts';
@@ -56,9 +57,17 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
     };
     look();
   };
+  /** Writes in the history how long the call lasted and what it was about. */
+  const keep = async (sessionId: string, answeredAt: number, said: string[]) => {
+    const name = callName(said);
+    await host.connection.ask('endCall', { sessionId, seconds: Math.floor((Date.now() - answeredAt) / 1000) });
+    if (name !== undefined) await host.connection.ask('rename', { sessionId, title: name.slice(0, 200) });
+  };
   const end = (last: Partial<CallState> = {}) => {
     const { live, audio, sessionId, conversation } = call ?? {};
+    const { answeredAt } = state();
     call = undefined;
+    if (live && sessionId !== undefined && answeredAt !== undefined) void keep(sessionId, answeredAt, live.said()).catch(() => {}); // the history shows no length
     if (live) live.end();
     else audio?.close();
     set({ ...off, ...last });

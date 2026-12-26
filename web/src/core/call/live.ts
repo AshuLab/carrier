@@ -31,11 +31,15 @@ const LEAK_MS = 500;
 /** The sessions whose news are told at once. */
 const NEWS = 4;
 
-type Parts = { host: CallHost; sessionId: string; conversation: ConversationStore; /** The last event before the call. */ seen: number; audio: CallAudio; language: CallLanguage; set(state: Partial<LiveState>): void; state(): LiveState; /** The call cannot go on. */ failed(cause: Error): void };
+type Parts = { host: CallHost; sessionId: string; conversation: ConversationStore; audio: CallAudio; language: CallLanguage; set(state: Partial<LiveState>): void; state(): LiveState; /** The call cannot go on. */ failed(cause: Error): void };
 
 /** One call while it lasts: what the person says goes to its agent, what the agent writes is said, and the other sessions' news are told when nobody is talking. */
-export function liveCall({ host, sessionId, conversation, seen, audio, language, state, set, failed }: Parts) {
+export function liveCall({ host, sessionId, conversation, audio, language, state, set, failed }: Parts) {
   let isOver = false;
+  /** The last event that was read. */
+  let seen = 0;
+  /** What the person said, to name the call by. */
+  const saidSoFar: string[] = [];
   let isHearing = false;
   let cuts = cuttingIn();
   /** A sentence the person left in the middle, sent by itself when the rest does not come. */
@@ -67,6 +71,7 @@ export function liveCall({ host, sessionId, conversation, seen, audio, language,
       return;
     }
     [askedAt, isAcknowledged, telling] = [Date.now(), false, undefined];
+    saidSoFar.push(said);
     try {
       await tell(conversation, cut === undefined ? said : `(I talked over you. I did not hear from "${cut.text}" on.)\n\n${said}`, reachable(host.sessions.state()));
     } catch (error) {
@@ -207,6 +212,7 @@ export function liveCall({ host, sessionId, conversation, seen, audio, language,
   queueMicrotask(() => void (isOver || listen())); // the greeting can be there already
   return {
     heard,
+    said: () => saidSoFar,
     mute: (muted: boolean) => {
       audio.mute(muted);
       set({ muted });

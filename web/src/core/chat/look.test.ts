@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { preferencesStore, type Preferences } from '../preferences/preferences.ts';
 import type { FeedRow } from './feed/rows.ts';
-import { callStartsOpen, footerParts, returnSends, runStartsOpen, shownRows } from './look.ts';
+import { callStartsOpen, footerParts, hasMessageBox, returnSends, runStartsOpen, shownRows } from './look.ts';
 
 const chosen = (over: Partial<Preferences> = {}): Preferences => ({ ...preferencesStore({ getItem: () => null, setItem: () => {} }).state(), ...over });
 
@@ -26,4 +26,9 @@ test('a failed call opens by itself unless the person does not want it, and the 
   expect(runStartsOpen({ calls: [{ status: 'failed' }] as never }, chosen())).toBe(true);
   const seen = (shows: Preferences['chat.footerShows']) => [{ pointed: false, last: false }, { pointed: false, last: true }, { pointed: true, last: false }].map((at) => footerParts(at, chosen({ 'chat.footerShows': shows })) !== undefined);
   expect([seen('hover'), seen('last'), seen('always')]).toEqual([[false, false, true], [false, true, true], [true, true, true]]);
+});
+
+test('a past session is only read, and a call has a box only when the person wants it', () => {
+  const boxes = (inCalls: boolean) => [{ archived: false }, { archived: false, call: true as const }, { archived: true, call: true as const }].map((session) => hasMessageBox(session, chosen({ 'call.messageBox': inCalls })));
+  expect([boxes(false), boxes(true)]).toEqual([[true, false, false], [true, true, false]]);
 });

@@ -1,6 +1,7 @@
 // How what is typed finds a name, the same as the Mac's (`apple/Sources/CarrierCore/Palette/PaletteMatch.swift`).
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+import { fold } from '../base/fold.ts';
+
 const LEAST_LETTERS = 3;
 
 /** How well a word is in a text: 3 at its start, 2 at the start of a word, 1 inside one, 0 for its letters in order and close; undefined when it is not. */

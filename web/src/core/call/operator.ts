@@ -16,15 +16,11 @@ export type CallHost = { connection: HostConnection; sessions: SessionsStore; ca
 type Reached = Extract<Reference, { kind: 'session' }>;
 /** The most sessions the host takes in a message. */
 const MOST = 20;
-const MINUTE = 60_000;
 
 /** Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions. */
 export const callAgents = ({ offers }: ReturnType<Catalog['state']>) => (offers?.agents ?? []).filter(({ found, harness }) => found && harness !== 'agy');
-/** The session of the last call. */
-export const lastCall = ({ calls }: ReturnType<SessionsStore['state']>) => calls.toSorted((a, b) => b.lastActiveAt - a.lastActiveAt)[0];
-/** A call goes on in the last one's session: the same agent, hung up a short while ago, and not so old that all it holds makes each answer slower and dearer. */
-export const continuesCall = (last: Pick<ListedSession, 'agent' | 'lastActiveAt' | 'createdAt'>, agent: string, now: number) =>
-  last.agent === agent && now - last.lastActiveAt < 30 * MINUTE && now - last.createdAt < 240 * MINUTE;
+/** The session of the last call: the ones before are archived. */
+export const lastCall = ({ calls }: ReturnType<SessionsStore['state']>) => calls.filter(({ archived }) => archived === false).toSorted((a, b) => b.lastActiveAt - a.lastActiveAt)[0];
 
 /** The sessions the call lets its agent read and write to: the person gives them by calling. */
 export const reachable = ({ sessions }: ReturnType<SessionsStore['state']>): Reached[] =>
@@ -69,41 +65,22 @@ export async function tell(conversation: ConversationStore, text: string, refere
   }
 }
 
-function opening(reach: Reached[], language: CallLanguage, { again, before }: { again?: boolean; before?: ListedSession }): string {
+function opening(reach: Reached[], language: CallLanguage, before?: ListedSession): string {
   return [
-    `(Carrier: ${again ? 'the person calls again, a while after hanging up' : 'a call starts'}. Speak ${language === 'es' ? 'Spanish' : 'English'}. ${reach.length === 0 ? 'There are no other sessions.' : 'Their sessions, the most recent first; session_list says how each one is:'}`,
+    `(Carrier: a call starts. Speak ${language === 'es' ? 'Spanish' : 'English'}. ${reach.length === 0 ? 'There are no other sessions.' : 'Their sessions, the most recent first; session_list says how each one is:'}`,
     ...reach.map(({ token, sessionId }) => `- "${token.slice(1)}" (id ${sessionId})`),
     ...(before ? [`The call before this one is the session with id ${before.id}: read it only if they speak of something from it.`] : []),
     ')\n\nGreet me in one short sentence, without using tools.',
   ].join('\n');
 }
 
-/** Opens the session of a call, or goes on in the last one's, and tells it that a call begins: its answer is the greeting. `seen` is the last event before that. */
+/** Opens the session of a call, one for each (ADR 0115), and tells it that a call begins: its answer is the greeting. */
 export async function dial({ connection, sessions }: CallHost, { agent, harness, model: wanted, language }: { agent: string; harness: string; model: string; language: CallLanguage }) {
   const { options } = await connection.ask('agentOptions', { agent });
   const models = options.find(({ id }) => id === 'model')?.values.map(({ id }) => id) ?? [];
   const model = models.find((id) => id === wanted) ?? models.find((id) => /haiku|luna/.test(id)); // the saved one can be of another agent
   const last = lastCall(sessions.state());
   const reach = reachable(sessions.state());
-  const open = async (sessionId: string) => {
-    const conversation = conversationStore(connection, sessionId);
-    conversation.start();
-    await until(conversation, ({ loaded, gone }) => loaded || gone);
-    return conversation;
-  };
-  if (last !== undefined && continuesCall(last, agent, Date.now())) {
-    const conversation = await open(last.id);
-    try {
-      const seen = conversation.state().events.at(-1)?.id ?? 0;
-      if (last.live === false) await conversation.resume();
-      if (model !== undefined) await conversation.setOption('model', model);
-      await tell(conversation, opening(reach, language, { again: true }), reach);
-      return { sessionId: last.id, conversation, seen };
-    } catch (error) {
-      conversation.stop();
-      throw error;
-    }
-  }
   const access: Record<string, string> = harness === 'codex' ? { sandbox: 'workspace-write', approvalPolicy: 'on-request' } : { permissionMode: 'auto' };
   const name = copy.callsOperator(language);
   // the last call has a place among them, for the agent to read when the person speaks of it
@@ -113,13 +90,16 @@ export async function dial({ connection, sessions }: CallHost, { agent, harness,
       workspace: { kind: 'scratch' },
       agent,
       options: chooseAll(options, { ...access, effort: 'low', ...(model !== undefined && { model }) }),
-      text: opening(reach, language, { before: last }),
+      text: opening(reach, language, last),
       references,
       call: true,
     },
   });
-  await connection.ask('rename', { sessionId: session.id, title: name }).catch(() => {}); // only its own page shows the name
-  // one call is kept; the clock of the scratch sessions deletes the archived ones
-  await Promise.allSettled(sessions.state().calls.filter(({ id }) => id !== session.id).map(({ id }) => connection.ask('archive', { sessionId: id, archived: true })));
-  return { sessionId: session.id, conversation: await open(session.id), seen: 0 };
+  await connection.ask('rename', { sessionId: session.id, title: name }).catch(() => {}); // it is named by what the person says when it ends
+  // the ones before are only read from here on; the clock deletes them (`callDeleteAfterDays`)
+  await Promise.allSettled(sessions.state().calls.filter(({ id, archived }) => archived === false && id !== session.id).map(({ id }) => connection.ask('archive', { sessionId: id, archived: true })));
+  const conversation = conversationStore(connection, session.id);
+  conversation.start();
+  await until(conversation, ({ loaded, gone }) => loaded || gone);
+  return { sessionId: session.id, conversation };
 }

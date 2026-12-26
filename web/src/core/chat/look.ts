@@ -1,4 +1,5 @@
 import type { Preferences } from '../preferences/preferences.ts';
+import type { ListedSession } from '../sessions/sessions.ts';
 import type { Call, FeedRow, Row } from './feed/rows.ts';
 
 // What the person chose on the Chat page of Settings, for what a conversation shows; how it is drawn is the page's.
@@ -20,6 +21,9 @@ const opens = (failed: boolean, { 'chat.toolOutput': tools, 'chat.opensFailedCal
 /** Whether it is open before the person touches it. */
 export const callStartsOpen = ({ status }: Pick<Call, 'status'>, chosen: Preferences) => opens(status === 'failed', chosen);
 export const runStartsOpen = ({ calls }: Pick<Row<'tools'>, 'calls'>, chosen: Preferences) => opens(calls.some(({ status }) => status === 'failed'), chosen);
+
+/** Whether the person can write in it: a past session is only read, and a call is spoken unless they want its box. */
+export const hasMessageBox = ({ archived, call }: Pick<ListedSession, 'archived' | 'call'>, chosen: Preferences) => archived === false && (call !== true || chosen['call.messageBox']);
 
 /** What is under an answer: nothing until it is looked at, unless it is the last one or the person wants it always. */
 export function footerParts({ pointed, last }: { pointed: boolean; last: boolean }, chosen: Preferences) {

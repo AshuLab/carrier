@@ -5,12 +5,12 @@ import type { Navigation } from './navigation.ts';
 
 type App = { hosts: Pick<Hosts, 'find'>; where: Pick<Navigation, 'chooseHost'> };
 
-/** Writes a new session where another one works: a scratch one, in its project or, when it has a branch of its own, in a worktree cut from it. */
-export function beginFrom({ hosts, where }: App, { hostId, session: { workspace, scratch }, base }: SessionRow): void {
+/** Writes a new session where another one works: a scratch one for a scratch session or a call, in its project or, when it has a branch of its own, in a worktree cut from it. */
+export function beginFrom({ hosts, where }: App, { hostId, session: { workspace, scratch, call }, base }: SessionRow): void {
   const draft = hosts.find(hostId)?.newSession;
   if (draft === undefined) return;
   where.chooseHost(hostId);
-  if (scratch) return draft.chooseScratch();
+  if (scratch || call) return draft.chooseScratch();
   void draft.chooseFolder(base, workspace.kind === 'worktree' ? workspace.branch : undefined);
 }
 

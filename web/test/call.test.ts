@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { FakeConversation } from '../../src/sessions/fake.ts';
 import { callStore } from '../src/core/call/call.ts';
 import type { CallEngine, Heard } from '../src/core/call/engine.ts';
+import { callLog } from '../src/core/call/log.ts';
 import { conversationStore } from '../src/core/chat/conversation.ts';
 import { preferencesStore } from '../src/core/preferences/preferences.ts';
 import { sessionsStore } from '../src/core/sessions/sessions.ts';
@@ -81,10 +82,14 @@ test('a call: its session is in no list, what is said goes to its agent, and tal
   await eventually(() => expect(voice.said.at(-1)).toBe('Está por terminar.'));
   voice.ears().said('Pará');
   await eventually(() => expect(voice.said.at(-1)).toBe('Listo, paré.'));
+
+  expect(callLog(sessions.state())).toMatchObject([{ seconds: undefined, said: undefined }]);
+  calls.hangUp();
+  await eventually(() => expect(callLog(sessions.state())).toMatchObject([{ seconds: 0, said: 'Esperá, contame de la otra', answered: 'Va bien. Está por terminar.' }]));
 });
 
 test('the news of another session are given to its agent once nobody talks, and a hang up stops a turn that asks', async () => {
-  const { host, sessionId, other, operator, voice, calls } = await calling();
+  const { host, sessions, sessionId, other, operator, voice, calls } = await calling();
   const chat = conversationStore(host, sessionId);
   chat.start();
   ends.push(chat.stop);
@@ -106,10 +111,10 @@ test('the news of another session are given to its agent once nobody talks, and 
   await eventually(() => expect(operator.interrupts).toBe(1));
 
   const last = calls.sessionId();
-  await calls.start(() => true); // a short while later it goes on in the same session
-  await eventually(() => expect(operator.sent).toHaveLength(3));
-  expect(operator.sent[2]).toContain('the person calls again');
-  expect(calls.sessionId()).toBe(last);
+  await calls.start(() => true); // each call has a session of its own, and the one before is archived
+  await eventually(() => expect(calls.sessionId()).not.toBe(last));
+  await eventually(() => expect(sessions.state().calls.map(({ id, archived }) => [id, archived])).toEqual([[calls.sessionId(), false], [last, true]]));
+  expect(sessions.state().archived).toEqual([]);
 });
 
 test('a download that is not wanted starts nothing, and an engine that fails says why until the person hangs up', async () => {

@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The language of calls is now in Settings › Calls › Voice and models, with the languages the chosen voice speaks.
   Automatic follows a Mac set to any of them.
 
+### Fixed
+
+- Settings › Dictation shows a new speech model, language or memory choice as soon as you click it, not only after leaving the page and coming back.
+
 ## [0.43.0] - 2026-12-26
 
 The calls you made to Carrier are kept in a history you can search and go through, each with a conversation of its own.

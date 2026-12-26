@@ -23,7 +23,7 @@ const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}))
 const preferences = preferencesStore(localStorage);
 const dictated = dictation({ ask: askMachine, preferences }); // no recognizer yet: the speech engine is to be chosen
 const platform = browserPlatform(navigator.platform.startsWith('Mac'));
-const where = navigation(hosts, localStorage);
+const where = navigation(hosts, localStorage, sessionStorage);
 const aside = asideMessages(localStorage, browserFiles());
 const all = allSessions(hosts, 'This machine');
 const { inFront, badge } = sharedTabs(() => notices.start());

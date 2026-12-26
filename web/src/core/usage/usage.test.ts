@@ -8,9 +8,13 @@ test('the quotas are of every account whatever the filter is, and the answer of 
   const host = hostConnection(open, 50);
   host.start();
   const service = opened[0]!;
+  const usage = usageStore(host);
+  await usage.readUnlessRecent(); // the connection says that there is none
+  expect(usage.state()).toMatchObject({ loading: false, problem: undefined });
   service.hello();
   await settled();
-  const usage = usageStore(host);
+  void usage.readUnlessRecent();
+  await service.reply(service.take('usage'), { quotas: [] });
 
   void usage.filter({ days: 7 });
   const old = service.take('usage');

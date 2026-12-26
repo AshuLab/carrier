@@ -102,7 +102,8 @@ export function fileExplorer(host: HostConnection, sessionId: string, memory: Me
   };
   const readAll = oneAtATime(async () => {
     let root: ExplorerState['root'];
-    await tell(async () => void (root = await files.askRoot()), (problem) => set({ problem }));
+    const refused = (problem: Refused) => set({ problem: problem.code === 'session.preparationUnfinished' ? undefined : problem }); // its folder is not there yet, which the conversation tells
+    await tell(async () => void (root = await files.askRoot()), refused);
     if (root === undefined) return;
     set({ root, problem: undefined });
     await Promise.all([readChanges(), ...['', ...state().expanded].map(readFolder)]);
@@ -144,6 +145,8 @@ export function fileExplorer(host: HostConnection, sessionId: string, memory: Me
       unfollow?.();
       unfollow = undefined;
     },
+    /** Reads it again while it is followed, as when its folder is ready. */
+    refresh: () => void (unfollow !== undefined && readAll()),
     setOpen: (isOpen: boolean) => {
       set({ isOpen });
       keep();

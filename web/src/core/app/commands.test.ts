@@ -11,7 +11,7 @@ const memory = () => {
 const row = (id: string, sortedAt: number) => ({ hostId: 'local', answers: true, base: '/w', project: 'w', sortedAt, status: 'idle', snoozed: false, session: { id, archived: false, pinned: false, scratch: false, background: [], state: 'idle', lastActiveAt: sortedAt } }) as unknown as SessionRow;
 
 test('back and forward through the places, and the next session in the order of the sidebar', () => {
-  const where = navigation({ state: () => ({ hosts: [] }) }, memory());
+  const where = navigation({ state: () => ({ hosts: [] }) }, memory(), memory());
   const rows = [row('b', 2), row('a', 3), row('c', 1)];
   const all = { state: () => ({ rows, hosts: [{ id: 'local', name: 'x', answers: true }], now: 5 }) };
   const run = appCommands({ hosts: { find: () => undefined }, all, where, preferences: preferencesStore(memory()), fleet: { subscribe: () => () => {} } } as unknown as Parameters<typeof appCommands>[0], () => true, () => {});
@@ -34,8 +34,18 @@ test('back and forward through the places, and the next session in the order of 
   expect(open()).toBe('a');
 });
 
+test('a tab that is loaded again goes on where it was; a new one begins with a new session', () => {
+  const [kept, tab] = [memory(), memory()];
+  const begin = (of: ReturnType<typeof memory>) => navigation({ state: () => ({ hosts: [] }) }, kept, of);
+  begin(tab).started('far', { sessionId: 'a', message: 'hello' });
+  expect(begin(tab).state()).toEqual({ hostId: 'far', session: { sessionId: 'a' } });
+  expect(begin(memory()).state()).toEqual({ hostId: 'far' });
+  tab.setItem('carrier.place', '{"hostId":1}');
+  expect(begin(tab).state()).toEqual({ hostId: 'far' });
+});
+
 test('one that was archived is not gone back to, and on screen a new one takes its place', () => {
-  const where = navigation({ state: () => ({ hosts: [] }) }, memory());
+  const where = navigation({ state: () => ({ hosts: [] }) }, memory(), memory());
   for (const sessionId of ['a', 'b', 'a', 'c']) where.open('local', { sessionId });
   where.forget('local', 'b');
   where.back();

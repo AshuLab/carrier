@@ -7,13 +7,32 @@ import { hostForNewSession, LOCAL, type Hosts } from './hosts.ts';
 export type OpenSession = { sessionId: string; message?: string; typedSince?: string };
 export type Place = { hostId: string; /** None while a new one is written. */ session?: OpenSession; /** The epic that is looked at. */ epic?: EpicKey };
 const LAST_HOST = 'carrier.lastHost';
+const PLACE = 'carrier.place';
 const MOST = 50;
 
 const isSamePlace = (one: Place, other: Place) => one.hostId === other.hostId && one.session?.sessionId === other.session?.sessionId && one.epic?.repo === other.epic?.repo && one.epic?.issue === other.epic?.issue;
 
-/** Where the person is: the host that is looked at and its session. It begins with a new session on the host of the last one. */
-export function navigation(hosts: Pick<Hosts, 'state'>, memory: Pick<Storage, 'getItem' | 'setItem'>) {
-  const { state, set, subscribe } = store<Place>({ hostId: memory.getItem(LAST_HOST) ?? LOCAL });
+type Memory = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** The place a tab was at before it was loaded again. */
+function placeOf(tab: Memory): Place | undefined {
+  try {
+    const { hostId, sessionId, epic } = JSON.parse(tab.getItem(PLACE) ?? '{}');
+    if (typeof hostId !== 'string') return undefined;
+    const isEpic = typeof epic?.repo === 'string' && typeof epic.issue === 'number';
+    return { hostId, ...(typeof sessionId === 'string' && { session: { sessionId } }), ...(isEpic && { epic: { repo: epic.repo, issue: epic.issue } }) };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where the person is: the host that is looked at and its session. A new tab begins with a new session on the host of the last one; `tab` lasts as long as the tab, which goes on where it was when it is loaded again. */
+export function navigation(hosts: Pick<Hosts, 'state'>, memory: Memory, tab: Memory) {
+  const { state, set, subscribe } = store<Place>(placeOf(tab) ?? { hostId: memory.getItem(LAST_HOST) ?? LOCAL });
+  subscribe(() => {
+    const { hostId, session, epic } = state();
+    remember(tab, PLACE, JSON.stringify({ hostId, sessionId: session?.sessionId, epic }));
+  });
   /** The places before this one and, after going back, the ones ahead: the nearest last. */
   let [behind, ahead]: [Place[], Place[]] = [[], []];
   const enter = ({ hostId, session, epic }: Place) => set({ hostId, session, epic });

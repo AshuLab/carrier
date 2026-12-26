@@ -77,15 +77,16 @@ export async function carrier({ realGit = false } = {}) {
   ends.push(web.close);
   const token = access.redeem(access.newCode())!;
 
-  let last!: WebSocket;
+  const sockets: WebSocket[] = [];
   const origin = `http://127.0.0.1:${web.port}`;
   const openAt = (place: string): OpenTransport => (name, on) => {
     const socket = new WebSocket(`ws://127.0.0.1:${web.port}${place}/${name}`, ['carrier', `token.${token}`], { origin });
-    last = socket;
+    sockets.push(socket);
     socket.on('message', (data) => on.message(String(data)));
     socket.on('close', (code) => on.ended(({ 4411: 'needsToken', 4412: 'blocked', 4502: 'unreachable' } as const)[code] ?? 'lost'));
     socket.on('error', () => {});
-    return { send: (text) => socket.send(text), close: () => socket.close() };
+    const send = (text: string) => void (socket.readyState === WebSocket.CONNECTING ? socket.once('open', () => socket.send(text)) : socket.send(text));
+    return { send, close: () => socket.close() };
   };
   const ask: AskMachine = async (cmd, fields) => {
     const reply = await fetch(`${origin}/machine`, { method: 'POST', headers: { Origin: origin, Authorization: `Bearer ${token}` }, body: JSON.stringify({ ...fields, cmd }) });
@@ -102,7 +103,7 @@ export async function carrier({ realGit = false } = {}) {
   catalog.start();
   draft.start();
   await eventually(() => expect([draft.state().agent, draft.state().loadingOptions]).toEqual(['claude', false]));
-  return { host, ask, openAt, sessionsSocket: sessions, claude, git, work, draft, catalog, ready: () => canSend(draft.state(), catalog.state()), agent: () => claude.conversations.at(-1) as FakeConversation, cut: () => last.terminate() };
+  return { host, ask, openAt, sessionsSocket: sessions, claude, git, work, draft, catalog, ready: () => canSend(draft.state(), catalog.state()), agent: () => claude.conversations.at(-1) as FakeConversation, cut: () => sockets.forEach((socket) => socket.terminate()) };
 }
 
 /** A session in a plain folder whose agent answered its first message. */

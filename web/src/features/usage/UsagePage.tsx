@@ -6,9 +6,9 @@ import { isFiltering, type UsageFilter, type UsageStore } from '../../core/usage
 import { useResource } from '../useResource.ts';
 
 const percent = (share: number | undefined) => (share === undefined ? '—' : `${Math.round(share * 100)}%`);
-const left = (meter: { solid: number; refilling: number }) => percent(meter.solid + meter.refilling);
+const used = (meter: { solid: number; refilling: number }) => percent(meter.solid + meter.refilling) + ' used';
 
-/** With no design yet: what is left of each account, and what was used. */
+/** With no design yet: what each account used of its limits, and what was used. */
 export function UsagePage({ usage }: { usage: UsageStore }) {
   const { filter, value, quotas, loading, problem } = useResource(usage);
   const [metric, setMetric] = useState<Metric>('tokens');
@@ -22,13 +22,13 @@ export function UsagePage({ usage }: { usage: UsageStore }) {
         {providerUsage(quotas, Date.now()).map(({ provider, mark, meters, resetsAt, accounts }) => (
           <li key={provider}>
             <button aria-pressed={filter.provider === provider} onClick={() => void usage.toggleProvider(provider)}>{provider}</button> {mark}{' '}
-            {meters.map(({ kind, meter }) => `${kind} ${left(meter)}`).join(', ')}{' '}
+            {meters.map(({ kind, meter }) => `${kind} ${used(meter)}`).join(', ')}{' '}
             {resetsAt && `resets ${new Date(resetsAt).toLocaleString()}`}
             <ul>
               {accounts.map(({ quota, limits }) => (
                 <li key={quota.account}>
                   {quota.displayName ?? quota.account}: {quota.status}{' '}
-                  {limits.flatMap(({ windows }) => windows).map(({ limit, meter }) => `${limit.label} ${left(meter)}`).join(', ')}
+                  {limits.flatMap(({ windows }) => windows).map(({ limit, meter }) => `${limit.label} ${used(meter)}`).join(', ')}
                 </li>
               ))}
             </ul>

@@ -1,4 +1,4 @@
-import type { ChangeNotice } from '../../connection/protocol.ts';
+import type { ChangeNotice, SessionsRequest } from '../../connection/protocol.ts';
 import type { OpenTransport } from '../../connection/transport.ts';
 import { serviceLink } from '../base/link.ts';
 
@@ -6,6 +6,13 @@ export type { HostStatus } from '../base/link.ts';
 
 /** What a host says that it changed: one of its lists, a session's conversation or the files of a session's folder. */
 export type Topic = 'sessions' | 'offers' | 'projects' | 'engineConfig' | `session:${string}` | `files:${string}`;
+
+/** What the service answers at once, among it all that an agent waits for; the rest can take seconds (its accounts, a clone, the folder of a session) and would hold these back. An upload belongs to its connection. */
+const quick: ReadonlySet<string> = new Set<SessionsRequest['cmd']>([
+  'subscribe', 'list', 'events', 'offers', 'hostInfo', 'getSessionsSettings',
+  'answer', 'interrupt', 'stopTask', 'seen', 'pin', 'snooze', 'rename', 'setDraft', 'saveNewDraft', 'deleteNewDraft',
+  'beginAttachment', 'putAttachmentChunk', 'finishAttachment', 'discardAttachment',
+]);
 
 const topicOf = (notice: ChangeNotice): Topic => ('sessionId' in notice ? `${notice.topic}:${notice.sessionId}` : notice.topic);
 
@@ -19,6 +26,7 @@ export function hostConnection(open: OpenTransport, retryMs = 2000) {
 
   const link = serviceLink('sessions', open, {
     retryMs,
+    quick,
     ready: () => {
       announce();
       for (const read of [...followers.values()].flatMap((readers) => [...readers])) read();

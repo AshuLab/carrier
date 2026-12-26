@@ -42,7 +42,11 @@ const openAt = (place: string): OpenTransport => (service, on) => {
   const socket = new WebSocket(`ws://${location.host}${place}/${service}`, ['carrier', `token.${localStorage.getItem(tokenKey) ?? ''}`]);
   socket.onmessage = (event) => on.message(event.data as string);
   socket.onclose = (event) => on.ended(reasons[event.code] ?? 'lost');
-  return { send: (message) => socket.send(message), close: () => socket.close() };
+  const send = (message: string) => {
+    if (socket.readyState === WebSocket.CONNECTING) socket.addEventListener('open', () => socket.send(message), { once: true });
+    else socket.send(message);
+  };
+  return { send, close: () => socket.close() };
 };
 /** This machine's services. */
 export const openWebSocket = openAt('');

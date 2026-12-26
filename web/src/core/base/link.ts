@@ -11,13 +11,35 @@ export type LinkState = { status: HostStatus; answers: string[] };
 const REFUSED_MS = 30_000;
 const waits = { lost: 'soon', noService: 'soon', unreachable: 'soon', needsToken: 'later', blocked: 'later' } as const;
 
-/** The one connection to a service, shared by everything on screen. It connects again by itself, unless trying again cannot help. */
-export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTransport, { retryMs, ready, changed }: { retryMs: number; ready(): void; changed?(notice: ChangeNotice): void }) {
+type Options = {
+  retryMs: number;
+  ready(): void;
+  changed?(notice: ChangeNotice): void;
+  /** The requests that are answered at once. A service answers a connection one request at a time, so any other goes on a connection of its own. Absent, all of them share the one there is. */
+  quick?: ReadonlySet<string>;
+};
+
+/** The connection to a service, shared by everything on screen. It connects again by itself, unless trying again cannot help. */
+export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTransport, { retryMs, ready, changed, quick }: Options) {
   const { state, set, subscribe } = store<LinkState>({ status: 'connecting', answers: [] });
   let service: Service<Name> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
-  const ask: AskOf<Name> = (cmd, fields) => (service !== undefined && state().status === 'connected' ? service.ask(cmd, fields) : Promise.reject(new Disconnected('not connected')));
+  const slow = new Set<Service<Name>>();
+
+  /** Asks on a connection that lasts as long as the answer takes. */
+  const askApart: AskOf<Name> = (cmd, fields) => {
+    const apart = connectService(name, open, { ready: () => {}, ended: () => void slow.delete(apart) });
+    slow.add(apart);
+    return apart.ask(cmd, fields).finally(() => {
+      slow.delete(apart);
+      apart.close();
+    });
+  };
+  const ask: AskOf<Name> = (cmd, fields) => {
+    if (service === undefined || state().status !== 'connected') return Promise.reject(new Disconnected('not connected'));
+    return quick === undefined || quick.has(cmd) ? service.ask(cmd, fields) : askApart(cmd, fields);
+  };
   const connect = () => {
     set({ status: 'connecting' });
     service = connectService(name, open, {
@@ -37,6 +59,8 @@ export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTran
     clearTimeout(retry);
     service?.close();
     service = undefined;
+    for (const one of slow) one.close();
+    slow.clear();
   };
   return {
     state,

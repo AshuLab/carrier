@@ -1,4 +1,5 @@
 import type { SessionsReplies, SessionsRequest } from '../../connection/protocol.ts';
+import { Disconnected } from '../../connection/service.ts';
 import type { HostConnection } from '../host/host.ts';
 import { saver } from '../base/saver.ts';
 import { store } from '../base/store.ts';
@@ -35,7 +36,9 @@ export function usageStore(host: HostConnection) {
       const value = await host.ask('usage', { ...filter, ...(narrowed ? {} : refresh) });
       if (asked === turn) set({ value, quotas: all ?? value.quotas, problem: undefined, loading: false });
     } catch (error) {
-      if (asked === turn) set({ problem: error as Error, loading: false });
+      if (asked !== turn) return;
+      if (error instanceof Disconnected) readAt = 0; // the connection says it, and nothing was read
+      set({ problem: error instanceof Disconnected ? undefined : (error as Error), loading: false });
     }
   };
   const changes = saver(() => void load());

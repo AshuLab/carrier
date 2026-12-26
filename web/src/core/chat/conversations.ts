@@ -46,6 +46,12 @@ export function conversations(host: HostConnection, memory: Memory, limitReached
           if (ended !== endedAt) links.turnEnded();
           endedAt = ended;
         });
+        let isPreparing = false;
+        conversation.subscribe(() => {
+          const was = isPreparing;
+          isPreparing = (conversation.state().session?.preparation ?? null) !== null;
+          if (was && isPreparing === false) files.refresh();
+        });
         const isLimited = limitWatch();
         conversation.subscribe(() => void (isLimited(conversation.state()) && limitReached()));
         conversation.start();

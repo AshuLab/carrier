@@ -27,7 +27,9 @@ What `core` has, a folder for each part of the app:
 - `app/`: what puts the rest together. `hosts.ts` has every host the client uses, this machine first, each with a connection, a sessions list and stores of its own; which one a new session starts on; and which is the same server twice.
   `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden, `person-sidebar.ts` the sidebar as the person left it, and `navigation.ts` where the person is and was.
   `commands.ts` is what a shortcut and the palette run, for the actions that need no screen.
-- `host/`: `host.ts` is the connection to a host's sessions service. A store follows a topic (a list, a session, a session's files) through it and is told when to read; it says the subscriptions.
+- `host/`: `host.ts` is the connection to a host's sessions service.
+  The service answers a connection one request at a time, so only what it answers at once goes on the one that is kept (`quick`); any other request has a connection of its own while it lasts, as in the Mac app.
+  A store follows a topic (a list, a session, a session's files) through it and is told when to read; it says the subscriptions.
   `catalog.ts` is what a host has to start a session with: its agents, its settings, its projects.
 - `sessions/`: a host's sessions. `sessions.ts` has the lists as the host says them, with what the person just did on top until the host says it too; `activity.ts` says what one is doing and what it still has to do, `actions.ts` is what can be done to one, and `owed.ts` what the host is told with nobody asking (what was seen, a snooze that ended early).
   `rows.ts` is what a session is for the person (its status, its project, its place), `groups.ts` and `filter.ts` how rows are ordered and found, and `lists.ts` the four lists made with them: the sidebar, the Sessions page, the Archive and the snoozed.

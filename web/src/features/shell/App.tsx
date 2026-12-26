@@ -84,7 +84,8 @@ export function App({ hosts, all, aside, fleet, epics, ask, preferences, platfor
 function HostPage({ host, where, whileWorking, aside }: { host: Host; where: Navigation; whileWorking: WhileWorking; aside: AsideMessages }) {
   const { connection, sessions, catalog, newSession, conversations } = host;
   const { status } = useSyncExternalStore(connection.subscribe, connection.state);
-  const { session: open } = useSyncExternalStore(where.subscribe, where.state);
+  const { hostId, session } = useSyncExternalStore(where.subscribe, where.state);
+  const open = hostId === host.id ? session : undefined; // its host can be one that is not read yet
   const setOpen = (session: OpenSession) => where.open(host.id, session);
   return (
     <>

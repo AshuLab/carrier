@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Disconnected } from '../../connection/service.ts';
+import type { OpenTransport } from '../../connection/transport.ts';
 import { fakeService } from '../base/fake.ts';
 import { hostConnection } from './host.ts';
 
@@ -59,4 +60,29 @@ test('a request with no connection, or whose connection ends, is rejected as not
   const asked = expect(host.ask('list', {})).rejects.toBeInstanceOf(Disconnected);
   opened[0]!.end('lost');
   await asked;
+});
+
+test('what can take long goes on a connection of its own, which ends with its answer or with the host', async () => {
+  const connections: { sent: string[]; closed: boolean; on: Parameters<OpenTransport>[1] }[] = [];
+  const host = hostConnection((_service, on) => {
+    const one = { sent: [] as string[], closed: false, on };
+    connections.push(one);
+    return { send: (text) => void one.sent.push(JSON.parse(text).cmd), close: () => void (one.closed = true) };
+  });
+  host.start();
+  const [main] = connections;
+  main!.on.message(JSON.stringify({ event: 'hello', protocol: 3 }));
+  const slow = host.ask('providers', {});
+  void host.ask('answer', { sessionId: 's', approvalId: 'a', choiceId: 'allow' }).catch(() => {});
+  expect(connections.map(({ sent }) => sent)).toEqual([['subscribe', 'answer'], ['providers']]);
+  connections[1]!.on.message(JSON.stringify({ id: 1, ok: true, data: { accounts: [] } }));
+  expect([await slow, connections[1]!.closed, main!.closed]).toEqual([{ accounts: [] }, true, false]);
+
+  const cut = host.ask('providers', {});
+  connections[2]!.on.ended('lost');
+  await expect(cut).rejects.toBeInstanceOf(Disconnected);
+  const left = host.ask('providers', {});
+  host.stop();
+  await expect(left).rejects.toBeInstanceOf(Disconnected);
+  expect(connections[3]!.closed).toBe(true);
 });

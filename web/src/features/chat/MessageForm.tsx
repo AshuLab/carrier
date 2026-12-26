@@ -79,7 +79,7 @@ export function MessageForm({ box, conversation, sessionId, catalog, sessions: l
         </label>
       ))}
       <AsideList aside={aside} box={box} empty={written.text.trim() === '' && written.files.length === 0} origin={session?.title ?? 'Untitled'} />
-      {limits?.meters.map(({ kind, meter }) => <span key={kind}>{kind}: {Math.round((meter.solid + meter.refilling) * 100)}% </span>)}
+      {limits?.meters.map(({ kind, meter }) => <span key={kind}>{kind}: {Math.round((meter.solid + meter.refilling) * 100)}% used </span>)}
       <button>{actionWords[action]}</button>
       {activity === 'working' && <button type="button" onClick={() => run(box.escape())}>Stop the turn</button>}
     </form>

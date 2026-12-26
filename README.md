@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="Carrier for Mac: the list of sessions, a conversation that asks to run a command, and the changes of a file beside it" src="website/public/home-mac-files.webp" width="900" />
+  <img alt="Carrier on a Mac, with a conversation and the changes of a file beside it, and on an iPhone in front, asking to allow the same command" src="docs/assets/readme/hero.webp" width="100%" />
 </p>
 
 > **Status:** early (0.x) and built for personal use.
@@ -84,13 +84,15 @@ carrier chat --workspace <folder>
 ## iPhone and iPad
 
 <p align="center">
-  <img alt="Carrier on an iPhone: the sessions of every machine in one list, with the ones that need you" src="website/public/home-iphone-list.webp" width="240" />
-  <img alt="Carrier on an iPhone: a command that an agent wants to run, to allow or answer" src="website/public/home-iphone-approve.webp" width="240" />
-  <img alt="Carrier on an iPhone: the whole answer of an agent, with its code and tables" src="website/public/home-iphone-answer.webp" width="240" />
+  <img alt="Carrier on three iPhones: the sessions of every machine, a command to allow, and an answer with its code" src="docs/assets/readme/phones.webp" width="100%" />
 </p>
 
 The app shows the sessions of all your machines, starts new ones and keeps what it last read for when there is no connection.
 On an iPad or an open iPhone Duo, the list stays beside the conversation.
+
+<p align="center">
+  <img alt="Carrier on an iPad and on an open iPhone Duo: the list of sessions beside a conversation" src="docs/assets/readme/wide.webp" width="100%" />
+</p>
 
 1. On the machine with the agents, turn on Settings › Server › *Allow other devices to connect*, or run `carrier server start --listen tailscale`.
 2. Build the app: it needs iOS or iPadOS 27 and is not in the App Store yet, so open `ios/Carrier.xcodeproj` in Xcode, set your team and a bundle id of your own, and run it on your device.

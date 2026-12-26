@@ -191,6 +191,8 @@ Under the person's own message the line is at the right (`trailing`): Copy and R
 The model is always in the line.
 A count of tokens is written the same everywhere (`tokenCount`: `85`, `234.7K`, `1.8M`).
 The footer of a message has a Reply button beside Copy and Fork, which quotes the start of the whole message (600 characters at most; a selection goes whole, up to 4,000).
+With no message box there is no Reply, in the footer or in the pill (`FeedActions.canReply`): an archived session, a provider run and a call, unless its box is turned on.
+There the pill keeps Copy and, under ⋯, Ask in a new session.
 Reply puts the words as one line inside the message box, above the chips and the text ([`Quote`](../components/quote.md), with a ✕), puts the caret in the box and changes its placeholder to "Write your reply…".
 The line is not kept with the draft.
 
@@ -211,7 +213,7 @@ A message the person typed that starts with `>` lines and has words after them i
 
 **⋯** has two ways to take the words elsewhere:
 
-- **Ask in a new session…** opens the draft of a new session in this one's project with a worktree cut from the session's branch when it works in one (the sidebar's "New session on <branch>"), the words as the line over its box and a tag of this session in its text (`PanelModel.startNewSession(quoting:from:)`), so the agent of the new session can read this one if it needs to ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+- **Ask in a new session…** opens the draft of a new session in this one's project with a worktree cut from the session's branch when it works in one (the sidebar's "New session on <branch>"), or on Scratch from a scratch session or a call, the words as the line over its box and a tag of this session in its text (`PanelModel.startNewSession(quoting:from:)`), so the agent of the new session can read this one if it needs to ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
   Nothing is sent: the person writes the question and picks the agent and model in the draft.
 - **Ask another agent ▸** lists the host's agents that can take a delegation, other than the session's own (`ConversationModel.agentsToAsk`, Antigravity has no permission levels and is not listed).
   It puts the words as the line over the box and the agent's tag first in the text, as if it had been picked from `@`; what is typed after the tag says what to do.

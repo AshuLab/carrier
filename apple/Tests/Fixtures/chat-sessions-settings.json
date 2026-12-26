@@ -10,6 +10,7 @@
         "deleteAfterDays": 60,
         "scratchArchiveAfterDays": 3,
         "scratchDeleteAfterDays": 7,
+        "callDeleteAfterDays": 30,
         "worktreeStart": "remote",
         "idleCloseMinutes": 10,
         "newSession": {

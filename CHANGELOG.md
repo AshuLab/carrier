@@ -6,14 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Calls › History lists every call of this Mac by day, with a search, and chooses after how long a call is deleted (30 days at first, or never).
+- The conversation of a call says its day, its time and how long it lasted, and goes back and forward from call to call.
+
 ### Changed
 
+- Settings › Calls keeps the simple choices in one page, says at the top what a call still needs, and moves the voices and the models to Voice and models.
+  The models are shown and chosen as in Dictation, and a lighter one that hears (Parakeet TDT v3) can be chosen.
+- The sidebar of Settings has a Voice group with Dictation, Calls and Audio, and Keep awake is in System.
+- Dictation and calls share the models that hear, so Parakeet Ultra is no longer downloaded and kept twice.
+- Each call has a conversation of its own, kept in `sessions/calls` apart from the scratch sessions.
+  Before, one made soon after another went on in the same conversation, and all of them were deleted after 7 days.
+  The calls you already have follow the age of Settings › Calls › History too (30 days at first), even when scratch sessions are set to never be deleted.
+- The conversation of a call no longer has the terminal, the files or the message box.
+  Settings › Calls › Show the message box brings it back for the current call and the last one.
 - The icon in the Mac's menu bar is now Carrier's logo.
   Its trail moves while epics run, with their number beside it, and a call shows in a dark pill that turns orange, with a hand, when it asks for permission.
   The logo stays in full while Carrier is stopped, the cup of a Mac kept awake comes last, and the tooltip and VoiceOver say what the icon shows.
 
 ### Fixed
 
+- Reply is not offered in a conversation with no message box: a past call, an archived session or a provider run.
+- The floating control of a call, and its preview in Settings, get narrower when its words go away: the microphone and the handset stayed outside it.
+- A Codex session can create, list, write to and stop sessions again, a voice call on Codex included: it was not offered those tools.
 - A call no longer sends notifications about its own answers and permissions, nor counts in the Dock badge.
 
 ### Removed

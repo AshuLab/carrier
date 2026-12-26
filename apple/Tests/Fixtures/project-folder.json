@@ -10,6 +10,7 @@
       "home/sessions/pending",
       "home/sessions/data",
       "home/sessions/scratch/4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f",
+      "home/sessions/calls/4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f",
       "home/projects/acme/app",
       "home/engine-old",
       "work/ordinary",
@@ -166,6 +167,11 @@
       "name": "a scratch session's folder",
       "path": "home/sessions/scratch/4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f",
       "refusal": "That folder is inside Carrier's own sessions/scratch folder; a project cannot live there"
+    },
+    {
+      "name": "a voice call's folder",
+      "path": "home/sessions/calls/4d2c1f0e-5b7a-4c3d-8e9f-0a1b2c3d4e5f",
+      "refusal": "That folder is inside Carrier's own sessions/calls folder; a project cannot live there"
     },
     {
       "name": "symlink into scratch folders",

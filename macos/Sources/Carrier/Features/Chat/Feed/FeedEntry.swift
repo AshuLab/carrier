@@ -73,7 +73,7 @@ extension ConversationModel {
             let mention = mentions[row.id] ?? (row.id == "outgoing" || row.id == "first-message" ? RowMention(references: sentTags) : nil)
             entries.append(FeedEntry(id: row.id, content: .row(FeedRowContent(
                 row: row, time: times[row.id], summary: closing[row.id], pinned: row.id == pinned, agent: agents[row.id] ?? agent, host: key.host, commands: commands,
-                offersWayOut: row.id == open && refusedText == nil && takesMessages,
+                offersWayOut: row.id == open && refusedText == nil && takesMessages && archived == false,
                 work: WorkState(live: row.id == working.run, waiting: working.waiting, since: working.began), forkAt: forks[row.id], mention: mention
             ))))
             entries += places.filter { $0.place == .after(row.id) }.map(\.entry)

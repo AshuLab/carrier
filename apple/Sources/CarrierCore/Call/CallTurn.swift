@@ -96,9 +96,3 @@ public func isUnfinished(_ heard: String) -> Bool {
         ["y", "o", "pero", "que", "porque", "de", "del", "la", "el", "los", "las", "un", "una", "con", "en", "al", "cuando", "por", "and", "or", "but", "that", "because", "of", "the", "an", "with", "if", "to"].contains($0)
     } ?? false
 }
-
-/// Whether a call goes on in the session of the last one: the same provider, hung up a short while ago, and not so old that all it holds makes each answer slower and dearer.
-public func continuesCall(_ last: SessionRecord, agent: String, now: Date) -> Bool {
-    let (quiet, age) = (now.timeIntervalSince1970 * 1000 - Double(last.lastActiveAt), now.timeIntervalSince1970 * 1000 - Double(last.createdAt))
-    return last.agent == agent && quiet < 30 * 60_000 && age < 4 * 3_600_000
-}

@@ -36,7 +36,7 @@ extension FixtureServer {
         for (key, value) in known { newSession[key] = value }
         return Self.answer(id, ["settings": [
             "archiveAfterDays": age("archiveAfterDays", 15), "deleteAfterDays": age("deleteAfterDays", 30),
-            "scratchArchiveAfterDays": age("scratchArchiveAfterDays", 3), "scratchDeleteAfterDays": age("scratchDeleteAfterDays", 7),
+            "scratchArchiveAfterDays": age("scratchArchiveAfterDays", 3), "scratchDeleteAfterDays": age("scratchDeleteAfterDays", 7), "callDeleteAfterDays": age("callDeleteAfterDays", 30),
             "worktreeStart": ["remote", "local"].contains(file["worktreeStart"] as? String ?? "") ? file["worktreeStart"]! : "remote",
             "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession, "instructions": file["instructions"] as? String ?? "",
         ]])
@@ -65,7 +65,7 @@ extension FixtureServer {
         }
         let (archive, delete) = (age("archiveAfterDays"), age("deleteAfterDays"))
         let (scratchArchive, scratchDelete) = (age("scratchArchiveAfterDays"), age("scratchDeleteAfterDays"))
-        for (key, value) in [("archiveAfterDays", archive), ("deleteAfterDays", delete), ("scratchArchiveAfterDays", scratchArchive), ("scratchDeleteAfterDays", scratchDelete)] where value.valid == false {
+        for (key, value) in [("archiveAfterDays", archive), ("deleteAfterDays", delete), ("scratchArchiveAfterDays", scratchArchive), ("scratchDeleteAfterDays", scratchDelete), ("callDeleteAfterDays", age("callDeleteAfterDays"))] where value.valid == false {
             return refusal(key, "too_small", "Too small: expected number to be >0")
         }
         // an edit of `newSession` is checked field by field, as the host does, though a read only ignores a wrong one

@@ -6,7 +6,7 @@ It is separate from `docs/`: that folder is how we develop (ADRs, specs, researc
 - One page is one `.md` file. A new page also goes in the `sidebar` of `.vitepress/config.mts`.
 - The site has four sections, each a folder with a tab in the top bar and a sidebar of its own. A page goes where the thing runs or where the person does it:
   - `mac/`: the macOS app, one group per area of its window.
-  - `iphone/`: Carrier for iPhone, the app in `ios/`. Its subfolders follow the app's tabs, and its pages use the app's words: "Remote Hosts" and "host", not "server".
+  - `iphone/`: Carrier for iPhone and iPad, the app in `ios/`. Its subfolders follow the app's tabs, and its pages use the app's words: "Remote Hosts" and "host", not "server".
   - `server/`: what runs on the machine that has the agents, whichever app looks at it: running and opening it, devices, agents and accounts, the terminal commands and `reference/`.
   - `fleet/`: the loop that ships epics on a server.
   `what-is-carrier.md` sits above the four.

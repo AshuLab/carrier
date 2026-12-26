@@ -25,10 +25,10 @@ features:
     details: Add another Mac or a Linux box over Tailscale or with a token, and see the sessions of every host in one sidebar.
     link: /server/
     linkText: Server and machines
-  - title: Carrier on your iPhone
-    details: Follow your sessions from the phone, answer a permission or a plan, and start new work, over Tailscale. It is a client of your servers, never a server itself.
+  - title: Carrier on your iPhone and iPad
+    details: Follow your sessions from the phone, answer a permission or a plan, and start new work, over Tailscale. The iPad and an open iPhone Duo come with the next release. It is a client of your servers, never a server itself.
     link: /iphone/
-    linkText: Carrier for iPhone
+    linkText: Carrier for iPhone and iPad
 ---
 
 <script setup>

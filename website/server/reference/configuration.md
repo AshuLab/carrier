@@ -1,6 +1,6 @@
 # Configuration files
 
-> Draft. This page answers: What do engine.json, providers.json, sessions.json and servers.json hold?
+> Draft. This page answers: What do engine.json, providers.json, projects.json and sessions.json hold, and what is the Mac app's own servers.json?
 >
 > Draft. To add (0.37.0): `scratchArchiveAfterDays` and `scratchDeleteAfterDays` in `sessions.json`.
 >

@@ -18,7 +18,7 @@ export default defineConfig({
     appVersion: version,
     nav: [
       { text: 'Mac', link: '/mac/get-started/install', activeMatch: '^/mac/' },
-      { text: 'iPhone', link: '/iphone/', activeMatch: '^/iphone/' },
+      { text: 'iPhone & iPad', link: '/iphone/', activeMatch: '^/iphone/' },
       { text: 'Server', link: '/server/', activeMatch: '^/server/' },
       { text: 'Fleet', link: '/fleet/start/what-is-fleet', activeMatch: '^/fleet/' },
       { text: 'Changelog', link: 'https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md' },
@@ -32,7 +32,7 @@ export default defineConfig({
           items: [
             { text: 'What is Carrier', link: '/what-is-carrier' },
             { text: 'Carrier for Mac', link: '/mac/get-started/install' },
-            { text: 'Carrier for iPhone', link: '/iphone/' },
+            { text: 'Carrier for iPhone and iPad', link: '/iphone/' },
             { text: 'Carrier server', link: '/server/' },
             { text: 'Fleet', link: '/fleet/start/what-is-fleet' },
           ],
@@ -73,6 +73,7 @@ export default defineConfig({
               items: [
                 { text: 'Find your sessions', link: '/mac/sessions/organize/find-your-sessions' },
                 { text: 'Pin, snooze and archive', link: '/mac/sessions/organize/pin-snooze-archive' },
+                { text: 'A session\'s menu', link: '/mac/sessions/organize/session-menu' },
                 { text: 'Sleep, archive and delete by the clock', link: '/mac/sessions/organize/session-clock' },
                 { text: 'Delete a session', link: '/mac/sessions/organize/delete' },
                 { text: 'Status of a session', link: '/mac/sessions/organize/status' },
@@ -146,6 +147,7 @@ export default defineConfig({
           items: [
             { text: 'Browse a session\'s files', link: '/mac/files/' },
             { text: 'Changes and diffs', link: '/mac/files/changes' },
+            { text: 'Preview a file', link: '/mac/files/preview' },
             { text: 'Find a file', link: '/mac/files/find-a-file' },
           ],
         },
@@ -155,6 +157,7 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/mac/terminal/' },
             { text: 'Tabs and splits', link: '/mac/terminal/tabs-and-splits' },
+            { text: 'Blocks and the command line', link: '/mac/terminal/blocks-and-command-line' },
             { text: 'Standalone terminals and groups', link: '/mac/terminal/standalone-and-groups' },
             { text: 'Templates', link: '/mac/terminal/templates' },
             { text: 'Terminal in a session', link: '/mac/terminal/in-a-session' },
@@ -212,7 +215,7 @@ export default defineConfig({
             { text: 'Command palette', link: '/mac/your-mac/command-palette' },
             { text: 'Updates', link: '/mac/your-mac/updates' },
             { text: 'Accessibility', link: '/mac/your-mac/accessibility' },
-            { text: 'Keyboard shortcuts', link: '/mac/keyboard-shortcuts' },
+            { text: 'Keyboard shortcuts', link: '/mac/your-mac/keyboard-shortcuts' },
           ],
         },
         {
@@ -233,7 +236,7 @@ export default defineConfig({
       ],
       '/iphone/': [
         {
-          text: 'Carrier for iPhone',
+          text: 'Carrier for iPhone and iPad',
           items: [
             { text: 'Overview', link: '/iphone/' },
             { text: 'What it does not do', link: '/iphone/limits' },
@@ -246,6 +249,7 @@ export default defineConfig({
             { text: 'Build and install the app', link: '/iphone/start/install' },
             { text: 'Set up on first launch', link: '/iphone/start/first-launch' },
             { text: 'The four tabs', link: '/iphone/start/tour' },
+            { text: 'On an iPad or an iPhone Duo', link: '/iphone/start/wide-screen' },
           ],
         },
         {
@@ -298,6 +302,7 @@ export default defineConfig({
           items: [
             { text: 'Appearance, chat and the list', link: '/iphone/settings/look-and-behavior' },
             { text: 'Lock with Face ID', link: '/iphone/settings/face-id' },
+            { text: 'Accessibility', link: '/iphone/settings/accessibility' },
           ],
         },
       ],
@@ -315,6 +320,7 @@ export default defineConfig({
           items: [
             { text: 'Your Mac\'s server', link: '/server/run-it/this-macs-server' },
             { text: 'Run a headless server', link: '/server/run-it/headless-server' },
+            { text: 'Set up a server without the app', link: '/server/run-it/set-up-with-no-app' },
             { text: 'Keep it running', link: '/server/run-it/keep-it-running' },
           ],
         },
@@ -421,6 +427,7 @@ export default defineConfig({
             { text: 'The terminal panel', link: '/fleet/run-it/terminal-panel' },
             { text: 'Ready for test', link: '/fleet/run-it/ready-for-test' },
             { text: 'When an epic stops', link: '/fleet/run-it/when-an-epic-stops' },
+            { text: 'Cancel and clean up', link: '/fleet/run-it/cancel-and-cleanup' },
             { text: 'Fleet labels', link: '/fleet/run-it/labels' },
           ],
         },

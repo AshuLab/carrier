@@ -326,15 +326,17 @@ final class PillTextView: NSTextView {
     private static let codeAir: CGFloat = 3
 
     /// The colour of text still being guessed: the normal one with a touch of the accent, so it keeps the contrast the secondary colour loses
-    /// over the box's glass; the dotted underline of `drawTentative` says it too, for whoever does not tell the colours apart. Read when drawn,
-    /// so it follows the appearance and the accent.
+    /// over the box's glass. Read when drawn, so it follows the appearance and the accent.
     static let tentativeColor = NSColor(name: nil) { appearance in
         var color = NSColor.labelColor
         appearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.blended(withFraction: 0.4, of: NSColor(AppTheme.shared.accent)) ?? .labelColor }
         return color
     }
 
-    /// Draws the text of `range` (plain offsets) in the provisional colour and a dotted underline, and the rest in the normal colour with none.
+    /// Whether that text has a dotted underline too: only for who asked macOS to differentiate without colour, since it reads as a spelling mark.
+    static var underlinesTentative: Bool { NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor }
+
+    /// Draws the text of `range` (plain offsets) in the provisional colour, and the rest in the normal one.
     func drawTentative(_ range: Range<Int>?) {
         guard let storage = textStorage else { return }
         let whole = NSRange(location: 0, length: storage.length)
@@ -344,7 +346,7 @@ final class PillTextView: NSTextView {
         let from = location(ofPlainOffset: range.lowerBound), to = location(ofPlainOffset: range.upperBound)
         let drawn = NSRange(location: from, length: max(0, to - from))
         storage.addAttribute(.foregroundColor, value: Self.tentativeColor, range: drawn)
-        storage.addAttribute(.underlineStyle, value: NSUnderlineStyle.patternDot.union(.single).rawValue, range: drawn)
+        if Self.underlinesTentative { storage.addAttribute(.underlineStyle, value: NSUnderlineStyle.patternDot.union(.single).rawValue, range: drawn) }
     }
 
     /// The position in the plain text of a position in the text.

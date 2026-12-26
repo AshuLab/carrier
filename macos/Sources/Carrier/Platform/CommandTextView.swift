@@ -14,8 +14,8 @@ struct CommandTextView: NSViewRepresentable {
     @Binding var text: String
     /// Where the caret is, in UTF-16 units of `text`.
     @Binding var cursor: Int
-    /// The range of `text` (plain UTF-16 units) a dictation is still hearing: drawn in a colour with a touch of the accent and with a dotted
-    /// underline, so it does not rest on colour alone.
+    /// The range of `text` (plain UTF-16 units) a dictation is still hearing: drawn in a colour with a touch of the accent
+    /// (`PillTextView.drawTentative`).
     var tentative: Range<Int>?
     /// The text a dictation last wrote: when `text` is it, the change is the dictation's, written in place, and the caret is where the box says
     /// and not at the end.

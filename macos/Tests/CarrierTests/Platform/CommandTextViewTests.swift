@@ -185,7 +185,7 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertTrue(window.firstResponder === view)
     }
 
-    /// A dictation writes where the caret was and not at the end, the partial text has the provisional colour and a dotted underline and
+    /// A dictation writes where the caret was and not at the end, the partial text has the provisional colour and
     /// turns normal when it is final.
     func testADictationWritesInPlaceInTheProvisionalColourAndTurnsNormalWhenFinal() throws {
         let probe = Probe()
@@ -210,16 +210,16 @@ final class CommandTextViewTests: XCTestCase {
             XCTAssertEqual(colour(at: 0), .labelColor)
             XCTAssertEqual(colour(at: 4), secondary ? PillTextView.tentativeColor : .labelColor)
             XCTAssertEqual(colour(at: view.string.utf16.count - 1), .labelColor)
-            // the cue that is not a colour: the partial text only is underlined
+            // the cue that is not a colour, only for who asked macOS for one
             XCTAssertNil(underline(at: 0))
-            XCTAssertEqual(underline(at: 4) != nil, secondary)
+            XCTAssertEqual(underline(at: 4) != nil, secondary && PillTextView.underlinesTentative)
             XCTAssertNil(underline(at: view.string.utf16.count - 1))
         }
         XCTAssertEqual(view.string, "uno hola mundo dos")
         XCTAssertEqual(view.selectedRange().location, 15)
     }
 
-    /// The firm words of a partial are drawn as normal text, with no underline, and only the tentative tail has the provisional colour and the dotted line.
+    /// The firm words of a partial are drawn as normal text, with no underline, and only the tentative tail has the provisional colour.
     func testTheFirmWordsOfAPartialAreNormalTextAndOnlyTheTentativeTailIsDrawnAsPartial() throws {
         let probe = Probe()
         probe.text = "uno dos"
@@ -245,7 +245,7 @@ final class CommandTextViewTests: XCTestCase {
         }
         for index in [9, 11] {
             XCTAssertEqual(colour(at: index), PillTextView.tentativeColor)
-            XCTAssertNotNil(underline(at: index))
+            XCTAssertEqual(underline(at: index) != nil, PillTextView.underlinesTentative)
         }
         XCTAssertEqual(colour(at: 12), .labelColor)
         XCTAssertNil(underline(at: 12))

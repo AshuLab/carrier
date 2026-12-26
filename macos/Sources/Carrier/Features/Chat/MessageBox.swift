@@ -75,7 +75,7 @@ struct MessageBox<Selects: View>: View {
     @State private var previewing: AttachedFile?
     /// Whether files are being dragged over the box.
     @State private var dropping = false
-    /// Where the text a dictation is still hearing is; it is drawn in a colour with a touch of the accent and with a dotted underline.
+    /// Where the text a dictation is still hearing is; it is drawn in a colour with a touch of the accent.
     @State private var tentative: Range<Int>?
     /// The text the dictation last wrote, so the text view knows a change of the text is the dictation's and keeps its caret.
     @State private var dictated: String?

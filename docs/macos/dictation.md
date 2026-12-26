@@ -39,7 +39,8 @@ A model that is not ready 30 s after the press (`DictationSession.answerFloor`) 
 ## Firm and tentative text
 
 A partial event carries two texts, `DictationEvent.partial(firm:tentative:)`: the firm words will not change while the person speaks, and the tentative ones follow them and may.
-The message box and the widget draw the firm words as normal text and only the tentative ones as partial text (the normal colour with a touch of the accent and a dotted underline), so the text no longer reads as a guess from its first word to its last.
+The message box and the widget draw the firm words as normal text and only the tentative ones as partial text (the normal colour with a touch of the accent), so the text no longer reads as a guess from its first word to its last.
+They have a dotted underline as well only while macOS is set to Differentiate without colour (`PillTextView.underlinesTentative`), because it reads as a spelling mark.
 The widget's text still scrolls with the newest words on the last line.
 Each recognizer fills both by its own rule:
 
@@ -49,7 +50,7 @@ Each recognizer fills both by its own rule:
 - The fixture recognizer: each word is firm as the next is given, and the last one is tentative.
 - A model that gives its text at the end has no partial text.
 
-The space that sets the firm words apart from the tentative ones belongs to the firm part, so the dotted line starts at the first tentative word.
+The space that sets the firm words apart from the tentative ones belongs to the firm part, so the colour, and the dotted line when there is one, starts at the first tentative word.
 `TentativeText` keeps one range for the dictation's text, which the next partial replaces whole, and a tentative tail inside it (`tentativeRange`), the only part the field is told to draw as partial.
 An edit by the person during a dictation, a cleanup and a cancel behave as before, over the whole range, and a stop keeps all the text, firm and tentative, as final.
 
@@ -60,7 +61,7 @@ The 30 s the recognizer has to answer is its own clock.
 
 ## Under `--fixture`
 
-Under `--fixture` the app registers the fixture recognizer instead (`CarrierCore/Fixtures/FixtureRecognizer.swift`) and asks macOS for nothing: the microphone in the message box of the new session and of a conversation answers a click with a canned Spanish phrase, word by word as partial text (the words before the last as normal text, the last one in the normal colour with a touch of the accent and a dotted underline) and then final (plain), at the caret.
+Under `--fixture` the app registers the fixture recognizer instead (`CarrierCore/Fixtures/FixtureRecognizer.swift`) and asks macOS for nothing: the microphone in the message box of the new session and of a conversation answers a click with a canned Spanish phrase, word by word as partial text (the words before the last as normal text, the last one in the normal colour with a touch of the accent) and then final (plain), at the caret.
 `--fixture-dictation-at-the-end` gives the phrase only after the click that stops it (the box says "Transcribing…" if it takes more than 250 ms) and `--fixture-dictation-fails` fails to start with a cause shown in a notice over the box; the global shortcut dictates the same canned phrase into the widget.
 
 ## The Dictation page

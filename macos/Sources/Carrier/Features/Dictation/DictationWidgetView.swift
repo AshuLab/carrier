@@ -115,10 +115,10 @@ struct DictationWidgetView: View {
         }
     }
 
-    /// What was heard: the firm words as normal text and the tentative ones in the partial colour with the dotted underline, as the message box draws them.
+    /// What was heard: the firm words as normal text and the tentative ones in the partial colour, as the message box draws them.
     private var heard: Text {
         let (firm, tentative) = dictation.split
-        return Text("\(firm)\(Text(tentative).foregroundStyle(Color(nsColor: PillTextView.tentativeColor)).underline(pattern: .dot))")
+        return Text("\(firm)\(Text(tentative).foregroundStyle(Color(nsColor: PillTextView.tentativeColor)).underline(PillTextView.underlinesTentative, pattern: .dot))")
     }
 
     /// What the widget says while it waits (Getting the model ready…, Transcribing…).

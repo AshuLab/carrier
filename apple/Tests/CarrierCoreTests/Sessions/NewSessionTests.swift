@@ -183,6 +183,18 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.text == "build the thing\na new idea")
 }
 
+@MainActor @Test func aWorktreeStartsFromTheDefaultBranchAndTheBaseFolderKeepsItsOwn() async {
+    let host = FakeChat()
+    host.workspaces["/w/api"] = WorkspaceInfo(
+        folder: "/w/api", branch: "docs/x", defaultBranch: "main",
+        branches: [.init(name: "main", remote: false), .init(name: "docs/x", remote: false), .init(name: "origin/main", remote: true)])
+    let model = await draft(host)
+    await model.choose(folder: "/w/api")
+    #expect(model.startBranch == "docs/x" && model.branchChange == nil && model.draftPlan().branch == "docs/x")
+    await model.useWorktree(true)
+    #expect(model.startPoint?.ref == "origin/main" && model.draftPlan().branch == "main")
+}
+
 @MainActor @Test func aSessionsNewSessionOnItsBranchOpensTheDraftWithAWorktreeCutFromThatBranch() async {
     let host = FakeChat()
     host.workspaces["/w/api"] = WorkspaceInfo(

@@ -46,7 +46,7 @@ extension NewSessionModel {
             newProject: newProject,
             worktree: worktree,
             worktreeName: worktreeName.isEmpty ? nil : worktreeName,
-            branch: picked ?? workspace?.branch,
+            branch: worktree ? startBranch : picked ?? workspace?.branch,
             startFrom: startFrom,
             agent: agent,
             options: options

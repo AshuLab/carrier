@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A new worktree starts from the repository's default branch (`origin/main`) and no longer from whatever branch the project's folder has checked out.
+
 ## [0.43.0] - 2026-12-26
 
 The calls you made to Carrier are kept in a history you can search and go through, each with a conversation of its own.

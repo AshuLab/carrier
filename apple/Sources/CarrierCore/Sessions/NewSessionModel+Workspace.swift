@@ -100,8 +100,8 @@ extension NewSessionModel {
         chosenStart = nil
     }
 
-    /// The branch the worktree starts from, nil when none is known and the person is asked.
-    public var startBranch: String? { picked ?? workspace.flatMap(defaultStartBranch) }
+    /// The branch the session starts on: the pick, else the default one for a worktree and the checked-out one for the base folder; nil when none is known and the person is asked.
+    public var startBranch: String? { picked ?? (worktree ? nil : workspace?.branch) ?? workspace.flatMap(defaultStartBranch) }
 
     public func choose(startBranch branch: String) { picked = branch }
 

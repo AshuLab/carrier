@@ -18,10 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Dictation and calls share the models that hear, so Parakeet Ultra is no longer downloaded and kept twice.
 - Each call has a conversation of its own, kept in `sessions/calls` apart from the scratch sessions.
   Before, one made soon after another went on in the same conversation, and all of them were deleted after 7 days.
-- The conversation of a call no longer has the terminal and the files.
+- The conversation of a call no longer has the terminal, the files or the message box.
+  Settings › Calls › Write in a call brings the box back for the current call and the last one.
 
 ### Fixed
 
+- Reply is not offered in a conversation with no message box: a past call, an archived session or a provider run.
 - The floating control of a call, and its preview in Settings, get narrower when its words go away: the microphone and the handset stayed outside it.
 - A Codex session can create, list, write to and stop sessions again, a voice call on Codex included: it was not offered those tools.
 

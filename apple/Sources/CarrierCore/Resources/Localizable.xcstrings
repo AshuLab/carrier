@@ -6005,6 +6005,40 @@
         }
       }
     },
+    "callsMessageBox": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write in a call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir en una llamada"
+          }
+        }
+      }
+    },
+    "callsMessageBoxDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a message box in the conversation of the current call and the last one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra una caja de mensajes en la conversación de la llamada en curso y de la última"
+          }
+        }
+      }
+    },
     "callsModel": {
       "extractionState": "manual",
       "localizations": {

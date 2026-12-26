@@ -32,7 +32,9 @@ The operator can write to your sessions only in answer to something you said, an
 - **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
   It is the conversation of any session, whole, with no terminal and no files; the operator is in no list, count, notice or picker, on the iPhone either.
   Its title is the day, the time and how long the call lasted, and the arrows beside it go to the call before and the one after.
-  Only the last one can still be written to; the ones before it are only read, with no box to write in.
+  It has no message box: a call is spoken.
+  Write in a call (Settings › Calls, off at first) puts one in the call under way and in the last one; the ones before are only read.
+  A permission or a question shows in the conversation with the box or without it.
 - **The history** (Settings › Calls › History) has every call this Mac keeps, by day, each named by the first thing the person said.
   The search looks at that, at the last answer and at the provider, not at the whole conversation.
   A call opens in its window, and its trash deletes it after asking; the one under way cannot be deleted.

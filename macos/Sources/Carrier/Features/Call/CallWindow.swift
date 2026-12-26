@@ -101,7 +101,7 @@ private struct CallWindowView: View {
     private func page(_ key: SessionKey, row: SessionRow?) -> some View {
         @Bindable var shell = shell
         return ConversationView(
-            key: key, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run,
+            key: key, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run, isCall: true,
             forked: { WindowController.shared.open(session: $0) },
             newSession: { key, words in
                 WindowController.shared.open()

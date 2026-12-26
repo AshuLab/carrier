@@ -5,6 +5,8 @@ import SwiftUI
 struct ConversationDock: View {
     @Bindable var model: ConversationModel
     @Binding var attachNotice: String?
+    /// Without the box there is nothing to wake the session with, and the window's edge is under the dock.
+    var hasBox = true
     var dictation = DictationController.shared
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,7 +35,7 @@ struct ConversationDock: View {
         .animation(.smooth(duration: 0.25), value: model.refusal?.shown())
         .animation(.smooth(duration: 0.25), value: attachNotice)
         .animation(.smooth(duration: 0.25), value: dictation.session.failure(for: model.dictationOwner)?.cause)
-        .padding(.horizontal, Tokens.Space.s40)
+        .padding(.horizontal, Tokens.Space.s40).padding(.bottom, hasBox ? Tokens.Space.none : Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }
 
@@ -41,7 +43,7 @@ struct ConversationDock: View {
         if model.takesMessages {
             if model.folderGone {
                 DockNotice(icon: .trash, title: folderGoneNotice().title, line: folderGoneNotice().detail).transition(appears)
-            } else if model.asleep {
+            } else if model.asleep, hasBox {
                 DockNotice(icon: .sleep, title: closedSessionNotice().title, line: model.wakeOptions.isEmpty ? closedSessionNotice().detail : closedSessionNotice().chosen).transition(appears)
             }
             if let refusal = model.optionRefusal { DockNotice(.warning, title: Copy.chatProblemFailed(), line: refusal).transition(appears) }

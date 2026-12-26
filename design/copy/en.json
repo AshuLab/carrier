@@ -282,6 +282,8 @@
   "callsSeeConversation": "See the conversation",
   "callsSeeLast": "See the last call",
   "callsNow": "Call in progress",
+  "callsMessageBox": "Write in a call",
+  "callsMessageBoxDetail": "Shows a message box in the conversation of the current call and the last one",
   "callsHistory": "History",
   "callsHistoryDetail": "What was said in each call, and for how long it is kept",
   "callsCount": "{count, plural, one {# call} other {# calls}}",

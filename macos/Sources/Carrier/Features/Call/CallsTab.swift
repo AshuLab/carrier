@@ -17,6 +17,7 @@ struct CallsTabView: View {
     @AppStorage(Preference.callShortcutMute) private var muteKeys
     @AppStorage(Preference.callShortcutHangUp) private var hangUpKeys
     @AppStorage(Preference.callVoiceModel) private var voiceModel
+    @AppStorage(Preference.callMessageBox) private var messageBox
     @AppStorage(Preference.callVoice) private var voice
     @AppStorage(Preference.callListeningModel) private var listeningModel
 
@@ -104,8 +105,11 @@ struct CallsTabView: View {
                     id: "shortcut-hang-up", shortcutText: hangUpKeys, title: Copy.callsHangUp(), detail: Copy.callsShortcutHangUpDetail(), name: Copy.callsShortcutName(action: Copy.callsHangUp()), emptyText: Copy.awakeShortcutNone(),
                     problem: CallShortcuts.shared.problems[.hangUp], current: { AppPreferences().callShortcut(.hangUp) }, save: { AppPreferences().setCallShortcut(.hangUp, $0) }, taken: { taken($0, .hangUp) })
             }
-            SettingsGroup(title: "") {
-                NavigationRow(id: "call-history", title: Copy.callsHistory(), detail: Copy.callsHistoryDetail(), first: true, action: { go(SettingsPlace(.calls, path: ["history"])) }) {
+            SettingsGroup(id: "your-calls", title: "") {
+                SettingsTabRow(id: "call-message-box", title: Copy.callsMessageBox(), detail: Copy.callsMessageBoxDetail(), first: true) {
+                    Toggle(Copy.callsMessageBox(), isOn: $messageBox).labelsHidden().toggleStyle(.switch)
+                }
+                NavigationRow(id: "call-history", title: Copy.callsHistory(), detail: Copy.callsHistoryDetail(), action: { go(SettingsPlace(.calls, path: ["history"])) }) {
                     Text(callsSummary(call.log.count)).scaledFont(12).foregroundStyle(.secondary)
                 }
             }

@@ -191,6 +191,8 @@ Under the person's own message the line is at the right (`trailing`): Copy and R
 The model is always in the line.
 A count of tokens is written the same everywhere (`tokenCount`: `85`, `234.7K`, `1.8M`).
 The footer of a message has a Reply button beside Copy and Fork, which quotes the start of the whole message (600 characters at most; a selection goes whole, up to 4,000).
+With no message box there is no Reply, in the footer or in the pill (`FeedActions.canReply`): an archived session, a provider run and a call, unless its box is turned on.
+There the pill keeps Copy and, under ⋯, Ask in a new session.
 Reply puts the words as one line inside the message box, above the chips and the text ([`Quote`](../components/quote.md), with a ✕), puts the caret in the box and changes its placeholder to "Write your reply…".
 The line is not kept with the draft.
 

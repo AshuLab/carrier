@@ -1186,6 +1186,14 @@ public enum Copy {
         String(localized: "callsNow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func callsMessageBox(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsMessageBox", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsMessageBoxDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsMessageBoxDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func callsHistory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsHistory", bundle: bundle ?? carrierResources, locale: locale)
     }

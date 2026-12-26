@@ -17,6 +17,7 @@ export type MachineReplies = {
   startFleet: Done;
   programs: Awaited<ReturnType<typeof lookAtPrograms>>;
   showFile: Done;
+  openFile: { opened: boolean };
   sharing: Sharing;
   startSharing: Sharing;
   stopSharing: Sharing;
@@ -43,6 +44,7 @@ export type MachinePorts = {
   startFleet(): Promise<void>;
   programs(): Promise<MachineReplies['programs']>;
   showFile(path: string): Promise<void>;
+  openFile(path: string): Promise<MachineReplies['openFile']>;
   sharing: { status(): Promise<Sharing>; start(): Promise<void>; stop(): Promise<void>; token(): Promise<MachineReplies['sharingToken']>; renewToken(): void; block(device: string): void; allow(device: string): void };
   hosts: HostsFile;
   dictations: DictationsFile;
@@ -50,7 +52,7 @@ export type MachinePorts = {
 };
 
 /** Answers a front-end's requests. What starts or stops something runs once for two clicks. */
-export function machineAnswers({ startFleet, programs, showFile, sharing, hosts, dictations, cleanup }: MachinePorts) {
+export function machineAnswers({ startFleet, programs, showFile, openFile, sharing, hosts, dictations, cleanup }: MachinePorts) {
   const running = new Map<string, Promise<void>>();
   const once = (name: string, act: () => Promise<void>) => {
     const now = running.get(name) ?? act().finally(() => running.delete(name));
@@ -61,6 +63,7 @@ export function machineAnswers({ startFleet, programs, showFile, sharing, hosts,
     startFleet: () => once('fleet', startFleet).then(() => ({})),
     programs,
     showFile: ({ path }) => showFile(path).then(() => ({})),
+    openFile: ({ path }) => openFile(path),
     sharing: sharing.status,
     startSharing: () => once('start', sharing.start).then(sharing.status),
     stopSharing: () => once('stop', sharing.stop).then(sharing.status),

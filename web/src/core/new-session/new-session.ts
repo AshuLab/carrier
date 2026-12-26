@@ -50,7 +50,8 @@ export function newSessionStore(host: HostConnection, catalog: Catalog, memory: 
       unsubscribe = undefined;
     },
 
-    chooseFolder: (folder: string) => place.chooseFolder(folder),
+    /** With a branch, a worktree cut from it where the folder has it. */
+    chooseFolder: (folder: string, branch?: string) => place.chooseFolder(folder, undefined, branch),
     chooseRepo: (repo: string) => place.chooseRepo(repo),
     chooseNewProject: place.chooseNewProject,
     chooseScratch: place.chooseScratch,

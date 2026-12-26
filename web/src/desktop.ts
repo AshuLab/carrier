@@ -6,6 +6,7 @@ import type { Navigation } from './core/app/navigation.ts';
 import * as copy from './core/copy/copy.generated.ts';
 import type { EpicActions } from './core/fleet/epics/actions.ts';
 import type { Fleet } from './core/fleet/fleet.ts';
+import { startOnOpen } from './core/fleet/start-on-open.ts';
 import { fleetStanding } from './core/fleet/standing.ts';
 import { keepAwake } from './core/keep-awake/keep-awake.ts';
 import { watchWork } from './core/keep-awake/work.ts';
@@ -14,7 +15,7 @@ import { settingsStore } from './core/settings/settings.ts';
 import type { TrayActions, TrayFacts } from './core/tray/facts.ts';
 import { trayFace } from './core/tray/icon.ts';
 import { trayMenu } from './core/tray/menu.ts';
-import { desktopTray, watchPower } from './platform/desktop.ts';
+import { desktopKeys, desktopTray, watchPower } from './platform/desktop.ts';
 import type { DesktopBridge } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
 
@@ -56,6 +57,18 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
     if (link.status === 'noService') return { is: starting ? 'starting' : 'stopped', standing };
     return { is: link.status === 'otherVersion' ? 'otherVersion' : snapshot ? 'running' : 'connecting', standing, snapshot };
   };
+  const opening = startOnOpen({ tab: sessionStorage, wants: () => preferences.state()['engine.startOnOpen'], start: () => void fleet.startFleet() });
+  const lookAtFleet = () => opening({ ...fleetNow(), isRead: settings.setup.state().value !== undefined });
+  for (const one of [fleet, fleet.snapshot, settings.fleet, settings.setup]) one.subscribe(lookAtFleet);
+
+  const keys = desktopKeys(bridge, { keepAwake: awake.toggle });
+  const giveKeys = () => {
+    const { 'awake.shortcut': keepAwake } = preferences.state();
+    void keys.give(keepAwake ? { keepAwake } : {});
+  };
+  preferences.subscribe(giveKeys);
+  giveKeys();
+
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const draw = desktopTray(bridge);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,6 +86,6 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
   still.addEventListener('change', drawSoon);
   for (const one of [all, where, fleet, fleet.starting, fleet.snapshot, settings.fleet, settings.setup, awake, preferences]) one.subscribe(drawSoon);
   drawSoon();
-  return { awake, openAtLogin: { read: () => bridge.ask('openAtLogin'), set: (on: boolean) => bridge.send({ do: 'openAtLogin', on }) } };
+  return { awake, keys, openAtLogin: { read: () => bridge.ask('openAtLogin'), set: (on: boolean) => bridge.send({ do: 'openAtLogin', on }) } };
 }
 export type Desktop = ReturnType<typeof startDesktop>;

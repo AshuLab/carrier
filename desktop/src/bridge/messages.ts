@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { TrayIcon } from '../../../web/src/core/tray/item.ts';
 import type { DesktopCommand, DesktopItem } from '../../../web/src/platform/desktop-bridge.ts';
+import { globalCombo } from '../system/accelerator.ts';
 import { symbols } from '../system/symbols.ts';
 
 // Everything the page can ask of the app, checked here: what is not on the list does not exist.
@@ -28,7 +29,8 @@ export const desktopCommand: z.ZodType<DesktopCommand> = z.discriminatedUnion('d
   z.strictObject({ do: z.literal('badge'), count: z.int().min(0).max(100_000) }),
   z.strictObject({ do: z.literal('hold'), system: z.boolean(), screen: z.boolean() }),
   z.strictObject({ do: z.literal('tray'), face: z.strictObject({ count: z.int().min(0).max(1000), dot: z.boolean(), moves: z.boolean(), awake: z.boolean(), tip: words }), items: z.array(item).max(100) }),
+  z.strictObject({ do: z.literal('globalKeys'), keys: z.strictObject({ keepAwake: z.string().regex(globalCombo).optional() }) }),
   z.strictObject({ do: z.literal('openAtLogin'), on: z.boolean() }),
   z.strictObject({ do: z.literal('openSettings'), pane: z.enum(['notifications', 'fullDiskAccess', 'screenRecording']) }),
 ]);
-export const desktopQuestion = z.enum(['openAtLogin', 'agentPermissions']);
+export const desktopQuestion = z.enum(['openAtLogin', 'refusedKeys', 'agentPermissions']);

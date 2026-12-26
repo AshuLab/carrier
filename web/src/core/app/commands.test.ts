@@ -60,12 +60,16 @@ test('one that was archived is not gone back to, and on screen a new one takes i
 test('Fleet is stopped after asking while it works on epics, and started only when it does not run', () => {
   const [stopFleet, startFleet] = [vi.fn(async () => {}), vi.fn(async () => {})];
   let status = 'connected';
+  const preferences = preferencesStore(memory());
   const fleet = { state: () => ({ status }), snapshot: { state: () => ({ value: { epics: [{ status: 'running' }] } }) }, stopFleet, startFleet };
-  const press = (agrees: boolean) => appCommands({ fleet, where: {} } as unknown as Parameters<typeof appCommands>[0], () => agrees, () => {}).startOrStop!();
+  const press = (agrees: boolean) => appCommands({ fleet, preferences, where: {} } as unknown as Parameters<typeof appCommands>[0], () => agrees, () => {}).startOrStop!();
   press(false);
   expect(stopFleet).not.toHaveBeenCalled();
   press(true);
   expect(stopFleet).toHaveBeenCalledOnce();
+  preferences.set('stop.confirm', false); // the person does not want to be asked
+  press(false);
+  expect(stopFleet).toHaveBeenCalledTimes(2);
   status = 'lost';
   press(true);
   expect(startFleet).not.toHaveBeenCalled();

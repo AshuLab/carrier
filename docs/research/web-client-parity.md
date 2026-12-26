@@ -42,7 +42,7 @@ The page can ask any of them, with the types Carrier gives each reply.
 | **Sharing this machine** (`carrier server`: on, off, at login, devices, new token) | The app runs the commands | Nothing: `src/machine` answers it with the same commands. Starting at login is not the page's: it is said and not changed, and Electron does it as the app. Only read on a real machine, never turned on from the page yet |
 | **Onboarding checks** (programs and versions, `gh` login) | The app looks by itself (`ProgramProbe`, `BrewRunner`) | Nothing: `programs` of `src/machine`, and the agents from the sessions service |
 | **Remote hosts** | The app connects to each one with a token from the Keychain | Nothing: `carrier web` connects to them for the page, with the list and the tokens in `web/hosts.json` (tested against a real `carrier server` on the same machine, not on another one) |
-| **Keep awake** | The app (IOKit) | Nothing: Electron holds the machine and the page has the rules; the browser does not offer it. Its shortcut in any app is missing |
+| **Keep awake** | The app (IOKit) | Nothing: Electron holds the machine and the page has the rules; the browser does not offer it. Its shortcut in any app works; the page that records it comes with the design |
 | **The page in every install** | | Nothing: the npm package and the Bun executable (Homebrew, the app, the server tarball) carry it, and `scripts/check-engine-aot.sh` asks the executable for it |
 
 ## Of the client
@@ -59,10 +59,13 @@ The page can ask any of them, with the types Carrier gives each reply.
 | Shortcuts in the window | Yes, except the ones the browser keeps | All |
 | Menu bar or tray, badge, opening at login | No | Yes; the menu has no calls, terminals or dictation yet |
 | First run | The same steps, with the permission to notify | The same, with the Mac's permissions for the agents; the accent and opening a command in a terminal are missing |
-| Updating itself, Touch ID lock | No | To be built |
-| Global dictation (paste in any app) and global shortcuts | Not possible | Possible in part; Linux under Wayland restricts both |
+| Updating itself | No | To be built (the lock is the iPhone app's, not the Mac's) |
+| Global shortcuts | Not possible | Yes, for keep awake (`globalKeys`); the ones of calls and dictation come with them, and Linux under Wayland can refuse them |
+| Global dictation (paste in any app) | Not possible | Possible in part; Linux under Wayland restricts it |
 | Showing a file in the Finder | Through a request (`showFile`), on the same machine; on Linux, the folder it is in | The same |
-| Opening a file with its app | No | To be decided |
+| Opening a file with its app | Through a request (`openFile`): only a folder or a file that cannot run, by what it is and not by its name; anything else is shown where it is, as on the Mac | The same |
+| The menu of a session, times, and what the Chat page of Settings changes (send key, tools, reasoning, footer) | The rules are written and tested (`sessions/menu.ts`, `preferences/time.ts`, `chat/look.ts` of `web/src/core`); no page uses them yet | The same |
+| Starting Fleet when the app opens | No: a tab is not an app that opens | Yes |
 | Pages of Projects and of most of Settings (accounts, sessions, roles, repositories, behavior) | What they do is written and tested against the real service (`web/src/core/projects`, `web/src/core/settings`); no page draws it yet | The same |
 
 One interface serves both: what only Electron can do is written in the same code, its Settings pages included, and is not visible in the browser.

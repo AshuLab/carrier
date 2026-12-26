@@ -53,7 +53,7 @@ export function appCommands({ hosts, all, fleet, epics, where, preferences }: Ap
       if (fleet.state().status === 'noService') return void fleet.startFleet(); // one that cannot start says why
       if (isRunning() === false) return;
       const works = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
-      if (works === 0 || confirm({ stopsEpics: works })) fleet.stopFleet().catch(() => {}); // the connection says whether it did
+      if (works === 0 || preferences.state()['stop.confirm'] === false || confirm({ stopsEpics: works })) fleet.stopFleet().catch(() => {}); // the connection says whether it did
     },
     pauseOrResume: () => void (isRunning() && epics.setPaused(fleet.snapshot.state().value?.paused !== true)),
     checkNow: () => void (isRunning() && epics.checkNow()),

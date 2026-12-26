@@ -1,8 +1,9 @@
+import { store } from '../core/base/store.ts';
 import type { Power } from '../core/keep-awake/rules.ts';
 import type { PermissionName, Permissions } from '../core/onboarding/onboarding.ts';
 import type { TrayFace } from '../core/tray/icon.ts';
 import type { TrayItem } from '../core/tray/item.ts';
-import type { DesktopBridge, DesktopItem } from './desktop-bridge.ts';
+import type { DesktopBridge, DesktopItem, GlobalKey } from './desktop-bridge.ts';
 import { askToNotify } from './notifications.ts';
 
 /** Of a title the person or an agent wrote. */
@@ -41,6 +42,25 @@ export function desktopTray({ send, onPick }: DesktopBridge) {
     if (text === drawn) return;
     drawn = text;
     send(command);
+  };
+}
+
+/** Gives the app the keys that work in any other one. `refused` are the ones it could not have, which do nothing. */
+export function desktopKeys({ send, ask, onPick }: Pick<DesktopBridge, 'send' | 'ask' | 'onPick'>, runs: Record<GlobalKey, () => void>) {
+  const { state, set, subscribe } = store<{ refused: GlobalKey[] }>({ refused: [] });
+  let given = '{}';
+  onPick((id) => Object.entries(runs).find(([key]) => id === `keys/${key}`)?.[1]());
+  return {
+    state,
+    subscribe,
+    give: async (keys: Partial<Record<GlobalKey, string>>) => {
+      const now = JSON.stringify(keys);
+      if (now === given) return;
+      given = now;
+      send({ do: 'globalKeys', keys });
+      const refused = await ask('refusedKeys');
+      if (now === given) set({ refused });
+    },
   };
 }
 

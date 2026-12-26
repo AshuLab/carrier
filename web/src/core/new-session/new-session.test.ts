@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { catalogStore } from '../host/catalog.ts';
+import { askApart, beginFrom } from '../app/from-session.ts';
+import type { SessionRow } from '../sessions/rows.ts';
 import { fakeService, settled } from '../base/fake.ts';
 import { hostConnection } from '../host/host.ts';
 import { newSessionStore } from './new-session.ts';
@@ -103,6 +105,32 @@ test('a worktree has a free name, and a typed one is asked about when the typing
   await service.reply(service.take('checkName'), { valid: true, free: true });
   draft.chooseBranch('main', 'local');
   expect(await plan()).toMatchObject({ branch: 'main', worktree: { name: 'mine', startFrom: 'local' } });
+});
+
+test('one begun from a session is cut from its branch where the project has it, and one that asks about it names it and quotes it', async () => {
+  const { draft, service, agentAnswers, plan } = await open();
+  await agentAnswers();
+  const chooseHost = vi.fn();
+  const app = { hosts: { find: () => ({ newSession: draft }) }, where: { chooseHost } } as unknown as Parameters<typeof beginFrom>[0];
+  const row = (branch: string | undefined, scratch = false) => ({ hostId: 'far', base: '/w', session: { id: 's1', title: 'The login', scratch, workspace: branch === undefined ? { kind: 'folder' } : { kind: 'worktree', branch } } }) as unknown as SessionRow;
+  const branches = [branch('main'), branch('mine'), branch('origin/main'), branch('origin/pushed')];
+
+  beginFrom(app, row('mine'));
+  expect(chooseHost).toHaveBeenCalledWith('far');
+  await service.reply(service.take('workspace'), repository('/w', { branches }));
+  await service.reply(service.take('suggestName'), { name: 'red-fox' });
+  expect(draft.state()).toMatchObject({ worktree: true, picked: 'mine', side: 'local', name: 'red-fox' });
+  beginFrom(app, row('gone'));
+  await service.reply(service.take('workspace'), repository('/w', { branches }));
+  expect(draft.state()).toMatchObject({ worktree: false, picked: undefined });
+  beginFrom(app, row(undefined, true));
+  expect(draft.state().place).toEqual({ kind: 'scratch' });
+
+  draft.setText('why?');
+  askApart(app, row('pushed'), '> before\n\nBecause of this');
+  await service.reply(service.take('workspace'), repository('/w', { branches }));
+  await service.reply(service.take('suggestName'), { name: 'blue-owl' });
+  expect(await plan()).toMatchObject({ text: '> Because of this\n\n@The login why?', branch: 'pushed', worktree: { name: 'blue-owl', startFrom: 'remote' }, references: [{ kind: 'session', sessionId: 's1' }] });
 });
 
 test('a project brings its own agent, branch and place, and another clone of it is the project', async () => {

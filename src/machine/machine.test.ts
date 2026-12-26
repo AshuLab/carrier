@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -8,6 +8,7 @@ import { hostsFile } from './hosts.ts';
 import { lookAtPrograms } from './programs.ts';
 import { MachineRefused } from './refused.ts';
 import { sshWays } from './sharing.ts';
+import { openFile } from './open-file.ts';
 import { showFile } from './show-file.ts';
 
 let dir: string;
@@ -87,4 +88,25 @@ test('a file is shown where it is and never opened, and only by its whole path',
   for (const path of ['-a Calculator', 'https://example.com', './x', '/a\0b']) expect(await answer(JSON.stringify({ cmd: 'showFile', path })), path).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(show).not.toHaveBeenCalled();
   expect(await answer(JSON.stringify({ cmd: 'showFile', path: file }))).toMatchObject({ ok: true });
+});
+
+test('a file opens in its program only when it cannot run, whatever its name or a link to it says', async () => {
+  const at = realpathSync(dir);
+  const make = (name: string, mode = 0o644) => (writeFileSync(join(at, name), ''), chmodSync(join(at, name), mode), join(at, name));
+  const [notes, script, tool, app] = [make('Notes.MD'), make('run.command'), make('data.json', 0o755), join(at, 'Calculator.app')];
+  mkdirSync(app);
+  mkdirSync(join(at, 'src'));
+  const disguised = join(at, 'readme.txt');
+  symlinkSync(script, disguised);
+  const ran: string[][] = [];
+  const machine = (system: NodeJS.Platform, code = 0) => ({ system, run: async (command: string, args: string[]) => (ran.push([command, ...args]), { code, output: '' }) });
+  const opened = async (path: string) => (await openFile(machine('darwin'), path)).opened;
+  expect([await opened(notes), await opened(join(at, 'src'))]).toEqual([true, true]);
+  expect(ran.splice(0)).toEqual([['/usr/bin/open', notes], ['/usr/bin/open', join(at, 'src')]]);
+  for (const path of [script, tool, app, disguised]) expect(await opened(path), path).toBe(false);
+  expect(ran.splice(0)).toEqual([script, tool, app, disguised].map((path) => ['/usr/bin/open', '-R', path]));
+  expect(await openFile(machine('linux'), notes)).toEqual({ opened: true });
+  expect(ran).toEqual([['xdg-open', notes]]);
+  await expect(openFile(machine('linux', 3), notes)).rejects.toMatchObject({ code: 'file.notOpened' });
+  await expect(openFile(machine('darwin'), join(at, 'gone'))).rejects.toMatchObject({ code: 'file.missing' });
 });

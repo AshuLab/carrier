@@ -12,6 +12,7 @@ import { checkHost } from '../../../machine/host-check.ts';
 import { hostsFile } from '../../../machine/hosts.ts';
 import { lookAtPrograms, realProgramsHost } from '../../../machine/programs.ts';
 import { MachineRefused } from '../../../machine/refused.ts';
+import { openFile } from '../../../machine/open-file.ts';
 import { showFile } from '../../../machine/show-file.ts';
 import { sshWays } from '../../../machine/sharing.ts';
 import { CliError } from '../cli-error.ts';
@@ -62,6 +63,7 @@ export function webMachine(folder: string) {
       startFleet: () => startFleet(folder),
       programs: () => lookAtPrograms(realProgramsHost),
       showFile: (path) => showFile(realProgramsHost, path),
+      openFile: (path) => openFile(realProgramsHost, path),
       hosts,
       dictations: dictationsFile(webDictationPathsOf(folder)),
       cleanup: localCleanup(),

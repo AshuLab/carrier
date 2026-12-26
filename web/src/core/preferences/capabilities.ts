@@ -2,16 +2,16 @@
 export type Platform = {
   /** The machine's main modifier is ⌘ and not Ctrl. */
   mac: boolean;
-  /** Dictation in any app, and shortcuts that work with the client behind. */
+  /** Dictation in any app. */
   globalDictation: boolean;
+  /** Shortcuts that work with the client behind. */
+  globalKeys: boolean;
   /** Holding the machine awake. */
   keepAwake: boolean;
   /** Opening by itself when the person logs in. */
   startAtLogin: boolean;
   /** The menu bar or the tray, and the badge of the app's icon. */
   menuBar: boolean;
-  /** Asking for Touch ID or the password. */
-  lock: boolean;
   /** Every combination of keys: a browser keeps some for itself. */
   allKeys: boolean;
   /** Updating itself. */
@@ -19,10 +19,10 @@ export type Platform = {
 };
 
 /** A browser's tab. */
-export const browserPlatform = (mac: boolean): Platform => ({ mac, globalDictation: false, keepAwake: false, startAtLogin: false, menuBar: false, lock: false, allKeys: false, updates: false });
+export const browserPlatform = (mac: boolean): Platform => ({ mac, globalDictation: false, globalKeys: false, keepAwake: false, startAtLogin: false, menuBar: false, allKeys: false, updates: false });
 
 /** The desktop app. An app run from a clone cannot be what the system opens at login. */
-export const desktopPlatform = (mac: boolean, installed: boolean): Platform => ({ ...browserPlatform(mac), keepAwake: true, startAtLogin: installed, menuBar: true, allKeys: true });
+export const desktopPlatform = (mac: boolean, installed: boolean): Platform => ({ ...browserPlatform(mac), globalKeys: true, keepAwake: true, startAtLogin: installed, menuBar: true, allKeys: true });
 
 export type SettingsPage =
   | 'server' | 'hosts' | 'general' | 'appearance' | 'chat' | 'sidebar' | 'notifications' | 'keybindings' | 'audio' | 'dictation' | 'calls' | 'keepAwake'

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { TrayItem } from '../core/tray/item.ts';
-import { desktopTray } from './desktop.ts';
+import { desktopKeys, desktopTray } from './desktop.ts';
 import type { DesktopBridge } from './desktop-bridge.ts';
 
 test('a click in a menu that was open while it changed does what its line said', () => {
@@ -19,4 +19,20 @@ test('a click in a menu that was open while it changed does what its line said',
   pick('one');
   pick('nobody');
   expect(opened).toEqual(['one']);
+});
+
+test('the keys for any app are given once, run what they are of, and say when another app has them', async () => {
+  let pick: (id: string) => void = () => {};
+  const send = vi.fn<DesktopBridge['send']>();
+  const toggle = vi.fn();
+  const keys = desktopKeys({ send, ask: (async () => ['keepAwake']) as unknown as DesktopBridge['ask'], onPick: (listener) => (pick = listener) }, { keepAwake: toggle });
+  await keys.give({});
+  expect(send).not.toHaveBeenCalled();
+  await keys.give({ keepAwake: 'mod+alt+k' });
+  await keys.give({ keepAwake: 'mod+alt+k' });
+  expect(send.mock.calls).toEqual([[{ do: 'globalKeys', keys: { keepAwake: 'mod+alt+k' } }]]);
+  expect(keys.state().refused).toEqual(['keepAwake']);
+  pick('local/keepAwake');
+  pick('keys/keepAwake');
+  expect(toggle).toHaveBeenCalledOnce();
 });

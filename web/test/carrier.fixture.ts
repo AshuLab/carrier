@@ -73,7 +73,7 @@ export async function carrier({ realGit = false } = {}) {
   const hosts = hostsFile(webHostsPathOf(root), checkHost);
   const sharing = fakeSharing();
   const sessions = sessionsSocketIn(sessionsPlacesOf(root).state);
-  const web = await startWebServer({ port: 0, folder: page, access, sockets: { engine: join(root, 'none.sock'), sessions }, machine: machineAnswers({ hosts, sharing, dictations: dictationsFile(webDictationPathsOf(root)), cleanup: { models: async () => ['small'], run: async ({ text }) => text.toUpperCase() }, startFleet: async () => {}, showFile: async () => {}, programs: async () => ({ system: 'linux', git: { found: true, path: '/usr/bin/git', version: '2.50.1' }, gh: { found: false } }) }), hosts: hosts.reach });
+  const web = await startWebServer({ port: 0, folder: page, access, sockets: { engine: join(root, 'none.sock'), sessions }, machine: machineAnswers({ hosts, sharing, dictations: dictationsFile(webDictationPathsOf(root)), cleanup: { models: async () => ['small'], run: async ({ text }) => text.toUpperCase() }, startFleet: async () => {}, showFile: async () => {}, openFile: async () => ({ opened: false }), programs: async () => ({ system: 'linux', git: { found: true, path: '/usr/bin/git', version: '2.50.1' }, gh: { found: false } }) }), hosts: hosts.reach });
   ends.push(web.close);
   const token = access.redeem(access.newCode())!;
 

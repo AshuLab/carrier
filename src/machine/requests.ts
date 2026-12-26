@@ -8,6 +8,7 @@ export const hostIcons = [
   'carrier', 'desktop', 'keyboard', 'server', 'stack', 'chip', 'drive', 'terminal', 'home', 'cloud', 'world', 'code', 'book', 'tool', 'package', 'cube', 'bolt', 'star', 'flag', 'sparkles', 'brain', 'robot', 'shield', 'branch',
 ] as const;
 
+const path = z.string().max(4096).startsWith('/').refine((path) => path.includes('\0') === false);
 const address = z.string().max(300);
 const name = z.string().max(300);
 const token = z.string().max(500);
@@ -40,8 +41,10 @@ export const dictation = z.strictObject({
 export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('startFleet') }),
   z.strictObject({ cmd: z.literal('programs') }),
-  // in the file manager of this machine, never opened: it can be a program
-  z.strictObject({ cmd: z.literal('showFile'), path: z.string().max(4096).startsWith('/').refine((path) => path.includes('\0') === false) }),
+  // in the file manager of this machine
+  z.strictObject({ cmd: z.literal('showFile'), path }),
+  // in the program this machine has for it, or only shown when it could run
+  z.strictObject({ cmd: z.literal('openFile'), path }),
   // letting other devices use this machine (`carrier server`)
   z.strictObject({ cmd: z.literal('sharing') }),
   z.strictObject({ cmd: z.literal('startSharing') }),

@@ -9,9 +9,11 @@ import type { WorktreeName } from './worktree-name.ts';
 export function placeChoice({ host, catalog, state, set }: Draft, agent: AgentChoice, worktree: WorktreeName) {
   const turn = { place: 0, fetch: 0 }; // changes with the place and the fetch: an answer about the one before is of no use
   let wanted: Wanted | undefined;
+  /** The branch to cut a worktree from, where the place has it. */
+  let cut: string | undefined;
 
-  const goTo = (place: Place | undefined, wants?: Wanted) => {
-    wanted = wants;
+  const goTo = (place: Place | undefined, wants?: Wanted, from?: string) => {
+    [wanted, cut] = [wants, from];
     worktree.drop();
     turn.fetch++;
     set({ ...nowhere, place });
@@ -42,14 +44,21 @@ export function placeChoice({ host, catalog, state, set }: Draft, agent: AgentCh
       if (wants.worktreeName) return worktree.set(wants.worktreeName);
       return worktree.roll();
     }
+    const from = cut;
+    cut = undefined;
     const { own } = agent.usual();
     if (own?.agent !== undefined && found(catalog.state(), own.agent)) agent.choose(own.agent);
+    const side = info.branches.some(({ name, remote }) => name === from && remote === false) ? 'local' : info.branches.some(({ name, remote }) => name === `origin/${from}` && remote) ? 'remote' : undefined;
+    if (from !== undefined && side !== undefined) {
+      set({ picked: from, side });
+      return worktree.use(true);
+    }
     const base = own?.baseBranch;
     if (base !== undefined && info.branches.some((branch) => branch.name === base || branch.name === `origin/${base}`)) set({ picked: base });
     if (own?.workIn === undefined ? catalog.state().settings?.newSession.workIn === 'newWorktree' : own.workIn === 'worktree') await worktree.use(true);
   };
-  const chooseFolder = async (folder: string, wants?: Wanted): Promise<void> => {
-    const asked = goTo({ kind: 'folder', folder }, wants);
+  const chooseFolder = async (folder: string, wants?: Wanted, from?: string): Promise<void> => {
+    const asked = goTo({ kind: 'folder', folder }, wants, from);
     try {
       const info = await host.ask('workspace', { folder });
       if (asked !== turn.place) return;
@@ -57,7 +66,7 @@ export function placeChoice({ host, catalog, state, set }: Draft, agent: AgentCh
       const repo = info.repo && `${info.repo.owner}/${info.repo.name}`;
       if (projectAt(projects, folder, at?.home ?? '') === undefined) {
         const project = projectOfClone(projects, repo);
-        if (project !== undefined) return await chooseFolder(project.path, wants);
+        if (project !== undefined) return await chooseFolder(project.path, wants, from);
         const clash = worktreeClash(projects, info.folder, repo);
         if (clash !== undefined) return set({ placeProblem: new Refused(`The worktrees of ${clash.project} already use the folder ${clash.directory}`, 'worktree.folderShared', clash) });
       }
@@ -104,7 +113,7 @@ export function placeChoice({ host, catalog, state, set }: Draft, agent: AgentCh
   /** Reads again a place that could not be read. */
   const retryPlace = async () => {
     const { place } = state();
-    if (place?.kind === 'folder') await chooseFolder(place.folder, wanted);
+    if (place?.kind === 'folder') await chooseFolder(place.folder, wanted, cut);
     if (place?.kind === 'repo') await chooseRepo(place.repo, wanted);
     if (place?.kind === 'project') await chooseNewProject(place.name);
   };

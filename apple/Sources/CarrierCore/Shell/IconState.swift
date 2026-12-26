@@ -32,8 +32,8 @@ public struct IconState: Equatable {
         )
     }
 
-    /// The orange dot. A call that asks for permission does not light it: its pill turns orange.
-    public var dot: Bool { attention > 0 || sessionsWaiting > 0 }
+    /// The orange dot. A call that asks for permission is one of the sessions that wait, and does not light it while its orange pill is there to say so.
+    public var dot: Bool { attention > 0 || sessionsWaiting > (call?.asks == true ? 1 : 0) }
 
     /// The two stripes of the logo's trail blink one after the other while epics run.
     public var trailMoves: Bool { animates && working > 0 }

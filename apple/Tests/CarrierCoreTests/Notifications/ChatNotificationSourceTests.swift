@@ -52,14 +52,18 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     #expect(reading.waiting[2].notification?.body == "A session it started is waiting for your approval or answer")
 }
 
-@Test func aCallThatWaitsIsNotCountedAmongTheSessionsThatNeedYou() {
+@Test func aCallNotifiesNothingAndOnlyTheDotCountsItWhileItWaits() {
+    func call(_ state: SessionState, failure: SessionStop? = nil) -> SessionRow {
+        var row = session("1", state, failure: failure)
+        row.call = true
+        return row
+    }
+    #expect(events(from: [call(.working)], to: [call(.idle)]).isEmpty)
+    #expect(events(from: [call(.working)], to: [call(.waiting)]).isEmpty)
+    #expect(events(from: [call(.working)], to: [call(.idle, failure: .turn)]).isEmpty)
     let chat = ChatNotificationSource(bundle: english.bundle, locale: english.locale)
-    var call = session("1", .waiting)
-    call.call = true
-    _ = chat.observe([call])
-    #expect(chat.sessionsWaiting == 0)
-    _ = chat.observe([call, session("2", .waiting)])
-    #expect(chat.sessionsWaiting == 1)
+    #expect(chat.observe([call(.waiting), session("2", .waiting)]).waiting.map(\.key) == ["session this-mac/2"])
+    #expect(chat.sessionsWaiting == 2)
 }
 
 // in Spanish

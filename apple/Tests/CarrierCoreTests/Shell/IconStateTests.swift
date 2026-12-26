@@ -45,6 +45,19 @@ private func snapshot(_ epics: [PanelEpic] = [], problem: String? = nil) -> Conn
     #expect(IconState(attention: 1).dot && IconState(sessionsWaiting: 1).dot)
 }
 
+@Test func aCallThatAsksLightsTheDotOnlyWithNoPillToSayIt() {
+    var state = IconState(sessionsWaiting: 1)
+    state.call = CallIcon(asks: true)
+    #expect(state.dot == false)
+    // another session waits besides the call's
+    state.sessionsWaiting = 2
+    #expect(state.dot)
+    // the call failed or was hung up, and its session still waits
+    state.sessionsWaiting = 1
+    state.call = nil
+    #expect(state.dot)
+}
+
 @Test func theHandsetRingsUntilTheCallIsAnsweredOrAsks() {
     func rings(_ call: CallIcon?, animates: Bool = true) -> Bool {
         var state = IconState(animates: animates)

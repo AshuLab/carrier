@@ -6,15 +6,16 @@ Why it was built and what was left out: the [spec](../specs/keep-awake.md).
 
 ## What the person sees
 
-- **The menu** (the status item's, under the Pause and Stop controls): the first item says what a click does, with the state under it.
-  "Keep awake for 1 hour" starts the default length; with a keep awake by hand running it reads "Stop keeping awake".
-  Under it: "Off", "Awake · 1 h 12 min left", "Awake until you turn it off", "Awake while agents work", "Awake · 4 min after agents finished", "Paused: battery at 18 %" or "Off · wakes up when agents work".
-  Once a shortcut is registered, the item shows its keys beside the title, so the shortcut is learned where it is used (`awakeMenuKey`).
-  Keys the system refused are not shown, and neither are keys with a name and no character, such as an arrow or F5.
-- **Keep awake for**, a submenu of lengths (30 min, 1 hour, 2 hours, 5 hours, Until I turn it off) with the one that runs checked, and a way to the page.
-- **Keep awake while agents work**, a checked item: the same switch as the page's.
+- **The menu bar item's menu** has a Sleep row, with the time left or the state at its right while the Mac is held, and a submenu:
+  - The first item says what a click does, with the state under it.
+    "Keep awake for 1 hour" starts the default length; with a keep awake by hand running it reads "Stop keeping awake".
+    Under it: "Off", "Awake · 1 h 12 min left", "Awake until you turn it off", "Awake while agents work", "Awake · 4 min after agents finished", "Paused: battery at 18 %" or "Off · wakes up when agents work".
+    Once a shortcut is registered, the item shows its keys beside the title, so the shortcut is learned where it is used (`awakeMenuKey`).
+    Keys the system refused are not shown, and neither are keys with a name and no character, such as an arrow or F5.
+  - A submenu of lengths (30 min, 1 hour, 2 hours, 5 hours, Until I turn it off), with the one that runs checked.
+  - A way to the page, which is where the switch "While agents work" is.
 - **The icon**: a small cup shows after the rest while the Mac is held, and goes when it is not.
-  The icon's tooltip says "Keeping the Mac awake" and VoiceOver reads "Carrier, keeping the Mac awake" (`IconState.words`, with whatever else the icon draws).
+  Its tooltip says "Keeping the Mac awake" and VoiceOver reads "Carrier, keeping the Mac awake", with whatever else the icon draws before it (`IconState.words`, tested in `IconStateTests`).
 - **The page**: Now (the state in a sentence, and the menu's first item as a button, which starts the default length or stops what runs by hand: a switch would read off while the agents hold the Mac), When you turn it on (Duration, Shortcut), With agents (the switch and Stay awake after they finish: Right away, 5, 15 or 30 min) and While it is awake (Keep the screen on, On battery, and Tell me when it stops by itself), which hold however it got awake.
   Reset puts the page back.
   The button's result is read out by VoiceOver.
@@ -62,4 +63,4 @@ They are the system's own: they go when the app quits or dies, with no child pro
 - `KeepAwakeControllerTests` give the controller a fake `KeepAwakeAssertion` and `GlobalShortcut`, a clock, a battery and a notification of their own; `SystemKeepAwakeAssertionTests` ask the system itself (`IOPMCopyAssertionsByProcess`) what the process holds, so an assertion never let go is seen.
   Their fake shortcut refuses the same keys twice, as the system does.
 - The controller is `KeepAwakeController.shared` (`KeepAwakeController+App.swift`), and `GlobalDictationController.shared` is built the same way.
-- Untested: the status menu (`KeepAwakeMenu.swift`), the page (`KeepAwakeTab.swift`), the cup of `IconController`, and how `AppDelegate` reads the epics and the sessions.
+- Untested: what the items of the status menu do (`KeepAwakeMenu.swift`; `AppShellSpanishTests` checks their words), the page (`KeepAwakeTab.swift`), the cup of `IconController`, and how `AppDelegate` reads the epics and the sessions.

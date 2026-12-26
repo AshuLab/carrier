@@ -39248,13 +39248,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The logo moves while epics run and while a call rings, except in Low Power Mode"
+            "value": "The icon moves while epics run and while a call rings, except in Low Power Mode or with Reduce Motion"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El logo se mueve mientras corren epics y mientras una llamada suena, salvo en modo de bajo consumo"
+            "value": "El icono se mueve mientras corren epics y mientras una llamada suena, salvo en modo de bajo consumo o con Reducir movimiento"
           }
         }
       }
@@ -81790,13 +81790,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The logo moves while epics run and while a call rings"
+            "value": "The icon moves while epics run and while a call rings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El logo se mueve mientras corren epics y mientras una llamada suena"
+            "value": "El icono se mueve mientras corren epics y mientras una llamada suena"
           }
         }
       }

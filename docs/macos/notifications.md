@@ -48,6 +48,9 @@ Three feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`Ap
 | A program in a terminal asks | `terminal` | a program in any pane (a terminal's, a session's or an epic's) writes OSC 9 or OSC 777: a finished build, a tool that waits for you | the pane |
 | Keep awake ended | none | Keep awake stops by itself (battery, timer) | nothing |
 
+The session of a voice call tells none of these and counts in no badge: the call says it aloud and on its own control ([calls](calls.md)).
+The menu bar icon's dot does count it while it waits with no call to show it ([the dot](settings-app.md#the-menu-bar-icons-dot)).
+
 A program's text is cleaned (one line, no control characters, 80 characters of title and 300 of body) and a pane that asks again within a second is told once.
 The bell alone is not told: it is too common. It still rings and flashes as the terminal settings say.
 An archived session, one the list did not have before and any other change of state say nothing.

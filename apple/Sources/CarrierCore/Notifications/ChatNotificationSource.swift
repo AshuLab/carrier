@@ -38,7 +38,7 @@ public final class ChatNotificationSource: NotificationSource {
     private var hostMemory: [String: HostMemory] = [:]
     /// How each host stands now, as the last update said: the names a banner uses.
     private var hostLabels: [HostLabel] = []
-    /// What waits now, for the menu bar icon's dot.
+    /// What waits now, for the menu bar icon's dot: a call's session too, since the dot is what is left to say it once the call is over.
     public private(set) var sessionsWaiting = 0
 
     /// `muted` is the stored ids of the hosts muted (`AppPreferences.mutedHostIds`), read at each use.
@@ -74,11 +74,10 @@ public final class ChatNotificationSource: NotificationSource {
         let mutedNow = mutedHosts(muted(), among: hostLabels)
         // what counts: listed rows of a host that answers and is not muted (the Dock badge's rule, `SessionRow.needsPerson`)
         let attending = answeringRows.filter { $0.listed && $0.stale == false && mutedNow.contains($0.host) == false }
-        // a call that waits says so on the icon by itself (`CallIcon.asks`)
-        sessionsWaiting = attending.filter { $0.needsPerson && $0.call == false }.count
+        sessionsWaiting = attending.filter(\.needsPerson).count
         // a host that does not answer is not known to need nothing: its sessions keep their clock until it says so; those of a host that is gone are forgotten with it, and so are a muted host's
         let silent = hostMemory.filter { $0.value.stale && mutedNow.contains($0.key) == false }.keys.flatMap { ["session \($0)/", "children \($0)/"] }
-        return Reading(events: due, waiting: waiting(in: attending), keeping: silent)
+        return Reading(events: due, waiting: waiting(in: attending.filter { $0.call == false }), keeping: silent)
     }
 
     /// The rows of the hosts that answered at their last read: the ones whose waiting sessions are news now. A host that does not answer counts nothing, as the status menu does.
@@ -89,7 +88,8 @@ public final class ChatNotificationSource: NotificationSource {
         guard let previous else { return [] }
         let before = Dictionary(previous.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         let found = new.compactMap { row -> AppNotification? in
-            guard row.archived == false, let was = before[row.key] else { return nil }
+            // a call says aloud, and on its own control, what it has to say
+            guard row.archived == false, row.call == false, let was = before[row.key] else { return nil }
             if let failure = row.failure {
                 return was.failure == nil ? failed(row, failure) : nil
             }

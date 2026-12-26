@@ -31,6 +31,7 @@ The operator can write to your sessions only in answer to something you said, an
   A question leads to the conversation, where its answers are.
 - **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
   It is the conversation of any session, whole; the operator is in no list, count, notice or picker, on the iPhone either.
+  If it still waits for a permission once the call is over, the menu bar icon's orange dot says so.
   Only the last call can be opened.
 - **Shortcuts** work in any app: Call has none until the person records one, ⌥⇧M mutes and ⌥⇧H hangs up.
   Mute and Hang up take their keys only during a call, so Call and Hang up can share theirs.

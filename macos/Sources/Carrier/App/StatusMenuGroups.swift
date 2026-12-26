@@ -1,7 +1,7 @@
 import AppKit
 import CarrierCore
 
-/// The groups of the status menu under the epics: Sessions, then Terminals and Dictation. Each is a section header and its rows, put before the
+/// The groups of the status menu under the epics: Call (where calls are offered) and Sessions, then Terminals and Dictation. Each is a section header and its rows, put before the
 /// Sleep row (the anchor) and rebuilt each time the menu opens, so a closed menu costs nothing and what it says is never stale. They are fed
 /// what the app already keeps alive (the session list `watchSessions` polls, the terminals' store, the dictation history), never fetched.
 @MainActor final class StatusMenuGroups: NSObject, NSMenuItemValidation {
@@ -23,6 +23,7 @@ import CarrierCore
     var preferences: () -> AppPreferences = { AppPreferences() }
     /// Whether a host has scratch sessions, which the menu's New scratch session needs.
     var offersScratch: () -> Bool = { AppDelegate.offersScratch() }
+    var offersCalls: () -> Bool = { isDevBuild }
 
     /// The latest list of the sessions of every host, from the app's own polls, and how each host stands.
     func react(toSessions rows: [SessionRow], hosts: [HostLabel] = []) {
@@ -33,12 +34,50 @@ import CarrierCore
     func rebuild(_ menu: NSMenu) {
         for item in menu.items where item.tag == Self.tag { menu.removeItem(item) }
         guard let anchor = menu.items.firstIndex(where: { $0.tag == Self.anchorTag }) else { return }
-        let items = sessionItems() + terminalItems() + dictationItems()
+        let items = (offersCalls() ? callItems() : []) + sessionItems() + terminalItems() + dictationItems()
         for (offset, item) in items.enumerated() {
             item.tag = Self.tag
             menu.insertItem(item, at: anchor + offset)
         }
     }
+
+    // MARK: call
+
+    private func callItems() -> [NSMenuItem] {
+        let call = CallController.shared
+        func row(_ title: String, _ icon: AppIcon, _ action: CallAction? = nil, _ run: @escaping () -> Void) -> NSMenuItem {
+            let item = rowItem(title, secondary: action.flatMap { preferences().callShortcut($0)?.text }, symbol: icon.systemSymbolName, action: #selector(runCall(_:)))
+            item.representedObject = CallRun(run: run)
+            return item
+        }
+        var items: [NSMenuItem] = []
+        if call.active {
+            let state = call.request == nil ? call.phase.title(bundle: bundle, locale: locale) : Copy.callsWaitsForYou(bundle: bundle, locale: locale)
+            items.append(.sectionHeader(title: Copy.callsMenuHeader(state: state, bundle: bundle, locale: locale)))
+            if let request = call.request {
+                items.append(rowItem(request.questions.first?.question ?? request.question, secondary: request.arg.map { Self.clipped($0, to: 40) }, symbol: "circle.fill", color: .systemOrange, action: nil))
+                if request.questions.isEmpty {
+                    items.append(row(Copy.callsAllow(bundle: bundle, locale: locale), .check) { call.answer(request, allow: true) })
+                    items.append(row(Copy.callsReject(bundle: bundle, locale: locale), .close) { call.answer(request, allow: false) })
+                }
+            }
+            items.append(row(Copy.callsSeeConversation(bundle: bundle, locale: locale), .messages) { call.showConversation() })
+            items.append(row(call.muted ? Copy.callsMenuUnmute(bundle: bundle, locale: locale) : Copy.callsMenuMute(bundle: bundle, locale: locale), call.muted ? .microphone : .microphoneOff, .mute) { call.toggleMute() })
+            if preferences().value(Preference.callWidgetShown) {
+                items.append(row(call.widgetHidden ? Copy.callsWidgetShow(bundle: bundle, locale: locale) : Copy.callsWidgetHide(bundle: bundle, locale: locale), call.widgetHidden ? .eye : .eyeOff) { call.widgetHidden.toggle() })
+            }
+            items.append(row(Copy.callsHangUp(bundle: bundle, locale: locale), .callFilled, .hangUp) { call.hangUp() })
+        } else {
+            items.append(.sectionHeader(title: Copy.settingsPageCalls(bundle: bundle, locale: locale)))
+            items.append(row(Copy.callsStart(bundle: bundle, locale: locale), .call, .call) { call.toggle() })
+            if call.lastCall != nil { items.append(row(Copy.callsSeeLast(bundle: bundle, locale: locale), .messages) { call.showConversation() }) }
+        }
+        items.append(row(Copy.callsSettings(bundle: bundle, locale: locale), .settings) { WindowController.shared.showSettings(.calls) })
+        items.append(.separator())
+        return items
+    }
+
+    @objc private func runCall(_ item: NSMenuItem) { (item.representedObject as? CallRun)?.run() }
 
     // MARK: sessions
 
@@ -215,4 +254,10 @@ import CarrierCore
         let one = text.replacingOccurrences(of: "\n", with: " ")
         return one.count > count ? String(one.prefix(count - 1)) + "…" : one
     }
+}
+
+/// What a row of the Call group does, carried by its item.
+private final class CallRun {
+    let run: () -> Void
+    init(run: @escaping () -> Void) { self.run = run }
 }

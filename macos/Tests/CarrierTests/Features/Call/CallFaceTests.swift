@@ -37,6 +37,30 @@ private let folder = ProcessInfo.processInfo.environment["CARRIER_IT_CALL"]
     try draw(AudioTabView().frame(width: 640, height: 560).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme), "audio-apart", scheme)
 }
 
+/// The floating control and the sidebar's bar with nothing to say, with words and with a request.
+@Test(.enabled(if: folder != nil))
+@MainActor func theControlIsDrawnWithWhatItAsks() throws {
+    let choices = [ChatChoice(id: "allow", label: "Allow once", allow: true), ChatChoice(id: "deny", label: "Deny", allow: false)]
+    let request = ApprovalCard(approvalId: "a", question: "Stop the session \"Fix the login\"?", tool: "session_stop", arg: "session_stop · Fix the login", choices: choices)
+    let question = ApprovalCard(approvalId: "q", question: "", tool: "AskUserQuestion", choices: choices, questions: [ChatQuestion(question: "Which one should I change?", header: "Files", options: [], multiSelect: false)])
+    let face = CallFace(active: true, phase: .listening, answeredAt: Date() - 84, muted: false, sound: { _ in VoiceSound() }, bare: true)
+    let view = VStack(spacing: 20) {
+        CallWidgetBox(face: face)
+        CallWidgetBox(caption: .init(about: "Fix the login", text: "It compared seconds with milliseconds. It can be fixed in one file or in the three that call it."), face: face)
+        CallWidgetBox(request: request, face: face)
+        CallWidgetBox(request: question, face: face)
+        VStack(spacing: 0) {
+            CallRequestView(card: request, open: {}, answer: { _ in }).padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 6)
+            face
+        }
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.09))).frame(width: 180)
+    }
+    .padding(24).background(LinearGradient(colors: [.indigo, .orange], startPoint: .top, endPoint: .bottom)).environment(\.colorScheme, .dark)
+    // glass is only drawn right in a window that is on screen
+    try snap(view, "control")
+    try snap(CallWidgetGroup().frame(width: 640).padding(12).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark), "control-settings")
+}
+
 @MainActor private func draw(_ view: some View, _ name: String, _ scheme: ColorScheme) throws {
     let host = NSHostingView(rootView: view)
     host.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
@@ -49,6 +73,41 @@ private let folder = ProcessInfo.processInfo.environment["CARRIER_IT_CALL"]
     let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
     host.cacheDisplay(in: host.bounds, to: image)
     try #require(image.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: folder!).appending(path: "\(name)-\(scheme == .dark ? "dark" : "light").png"))
+}
+
+/// The control's panel is never the key window: a click still presses its buttons.
+@Test(.enabled(if: folder != nil))
+@MainActor func aClickPressesTheControlWithoutTakingTheKeyboard() async throws {
+    var hungUp = 0
+    let host = FirstClickHost(rootView: CallFace(active: true, phase: .listening, answeredAt: Date(), muted: false, sound: { _ in VoiceSound() }, hangUp: { hungUp += 1 }).frame(width: 236))
+    let panel = WidgetPanel(contentRect: NSRect(x: 200, y: 200, width: 236, height: 32))
+    panel.ignoresMouseEvents = false
+    panel.contentView = host
+    panel.orderFrontRegardless()
+    defer { panel.close() }
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(host.acceptsFirstMouse(for: nil) && panel.canBecomeKey == false)
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        panel.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: 220, y: 16), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)))
+        try await Task.sleep(for: .milliseconds(100))
+    }
+    #expect(hungUp == 1 && panel.isKeyWindow == false)
+}
+
+/// The view in a window on screen, captured alone.
+@MainActor private func snap(_ view: some View, _ name: String) throws {
+    let host = NSHostingView(rootView: view)
+    host.appearance = NSAppearance(named: .darkAqua)
+    host.frame = CGRect(origin: .zero, size: host.fittingSize)
+    let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = host
+    window.orderFrontRegardless()
+    defer { window.close() }
+    RunLoop.main.run(until: Date() + 1)
+    let capture = try Process.run(URL(fileURLWithPath: "/usr/sbin/screencapture"), arguments: ["-x", "-o", "-l\(window.windowNumber)", "\(folder!)/\(name)-dark.png"])
+    capture.waitUntilExit()
+    #expect(capture.terminationStatus == 0)
 }
 
 /// A sentence said by the voice (`CARRIER_IT_CALL` holds what `theVoiceIsUnderstoodByTheEars` leaves).

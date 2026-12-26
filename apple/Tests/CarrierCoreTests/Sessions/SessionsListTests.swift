@@ -122,6 +122,15 @@ private func titles(_ group: SessionGroup?) -> [String] { group?.rows.map(\.id) 
 
 // MARK: several servers, with the marks they carry
 
+@MainActor @Test func theSessionOfACallIsNotOnThePhone() {
+    let rig = Rig()
+    defer { rig.clean() }
+    var operatorRow = row("op", host: studioId, state: .waiting)
+    operatorRow.call = true
+    rig.answer([studio], [studioId: [row("s1", host: studioId), operatorRow]])
+    #expect(rig.list.allRows.map(\.id) == ["s1"] && rig.list.waiting == 0)
+}
+
 @MainActor @Test func theListIsByHostWithPinnedOnTopSnoozedAndArchivedLeftOut() {
     let rig = Rig()
     defer { rig.clean() }

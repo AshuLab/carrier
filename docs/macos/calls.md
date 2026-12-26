@@ -9,6 +9,14 @@ Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-sess
 - **Call** is at the sidebar's foot, between Settings and Usage.
   In a call it grows to hold mute, the time with the voice moving at its sides, and hang up.
   It says what the call is doing, or why it stopped, until the person hangs up.
+- **The floating control** is the same one over the other apps, on every Space, while the sidebar is not in sight.
+  It shows what the operator says as it says it, never takes the keyboard, and can be dragged.
+- **The menu bar** has a handset with the time during a call, and a Call group in its menu that does all of this with the floating control off.
+- **A permission** the operator needs shows in the control itself, in the sidebar, floating or in the menu, with Reject and Allow.
+  A question leads to the conversation, where its answers are.
+- **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
+  It is the conversation of any session, whole; the operator is in no list, count, notice or picker, on the iPhone either.
+  Only the last call can be opened.
 - **Shortcuts** work in any app: ⌥⇧C calls, ⌥⇧M mutes, ⌥⇧H hangs up.
   Mute and Hang up take their keys only during a call, so Call and Hang up can share theirs.
 - **Talking over the voice** cuts it, and the operator is told from which sentence on it was not heard.
@@ -16,6 +24,7 @@ Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-sess
   "Stop" said alone stops what the operator is doing.
 - **Headphones with a mute gesture** (some AirPods and Beats) mute the call.
 - **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the voice model, the voice (each with a sample), the listening model and the shortcuts.
+  It also turns the floating control and its words on and off, and says which corner it opens in.
   Automatic takes the provider's fast model (Haiku or Luna).
   Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
 - **Settings › Audio** has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
@@ -33,7 +42,8 @@ It is a scratch session marked as a call (`call: true` in its [plan](../specs/se
 It has the instructions of any session, with how to speak in place of how to write (`CALL` in `src/sessions/instructions.ts`).
 It reaches the 20 sessions used last.
 A call goes on in the last operator's session when the provider is the same, that session was used less than 30 minutes ago and it is less than 4 hours old (`continuesCall`).
-Otherwise it opens a new one and archives the others.
+Otherwise it opens a new one and archives the others, which the clock of scratch sessions deletes.
+With no call and its window closed nobody would see it ask for permission, so a turn that asks then is stopped (`settle`).
 
 ### News of other sessions
 
@@ -73,7 +83,8 @@ On disk they are in `~/Library/Caches/dev.ashulab.carrier.dev/call-models`, outs
 
 ## Where it lives in the code
 
-- `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the shortcuts and the Calls page.
+- `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the floating control (`CallWidget`), what it asks for (`CallRequestView`), the window (`CallWindow`), the shortcuts and the Calls page.
+- `SessionRow.call` marks the operator: `AllSessions`, `PanelModel`, `SessionsList` and `sessionChoices` leave it out.
 - `Carrier/Features/Audio/`: the Audio page.
 - `Carrier/Platform/`: `CallAudio` (microphone and speaker, with Apple's echo cancellation), `CallListener`, `CallVoices` and `AudioHardware`.
 - `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, which device is used.
@@ -86,6 +97,5 @@ A failure goes to the app's standard error (`callLog`), never what was said.
 
 ## Before it ships
 
-- Missing: taking the operator's session out of the session lists.
 - Not tried: a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
 - Known limit: half a second of silence ends the person's turn, so a long pause to think cuts it.

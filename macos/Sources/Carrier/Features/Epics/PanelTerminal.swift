@@ -44,18 +44,6 @@ extension PanelView {
         }
     }
 
-    func toggleSessionTerminal(for session: SessionRow) {
-        guard sessionTerminalAvailable(host: session.host) == .available else { return }
-        let owner = TerminalOwner.session(session.key)
-        if model.shell.isTerminalDrawerOpen(for: owner) == false,
-           terminalStore.tabs(for: owner).isEmpty {
-            _ = terminalStore.openTab(for: owner, workingDirectory: session.folder)
-        }
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
-            model.shell.toggleTerminalDrawer(for: owner)
-        }
-    }
-
     /// Launches or focuses a validated epic Continue-in-Terminal session inside the epic's integrated bottom drawer.
     func continueEpicInTerminal(epic: EpicRef, section: SessionSection, resume: ValidResume) {
         let launch = embeddedResumeLaunch(resume)

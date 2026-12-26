@@ -40,7 +40,7 @@ struct NetworkMapView: View {
     static func map(_ status: ServerShareStatus?, colors: [String: HostColor]) -> NetworkMap {
         let hosts = HostConnections.shared.shown.compactMap { connection -> NetworkHost? in
             guard case .remote(let record) = connection.choice else { return nil }
-            let sessions = AllSessions.shared.host(connection.id)?.active.filter(\.listed) ?? []
+            let sessions = AllSessions.shared.host(connection.id)?.active.filter { $0.listed && $0.call == false } ?? []
             return NetworkHost(
                 id: connection.id, name: connection.name, url: record.url, icon: record.icon, color: colors[connection.id] ?? record.color, state: hostState(connection.reach, appVersion: appVersion),
                 working: sessions.count { $0.state == .working }, needsYou: sessions.count { $0.state == .waiting })

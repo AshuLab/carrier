@@ -39,6 +39,12 @@ struct CallsTabView: View {
                         selection: $language)
                 }
             }
+            CallWidgetGroup()
+            SettingsGroup(id: "last-call", title: "") {
+                SettingsTabRow(id: "last-call", title: Copy.callsLast(), detail: call.lastCall == nil ? Copy.callsLastNone() : Copy.callsLastDetail(), first: true) {
+                    Button(Copy.callsSee()) { call.showConversation() }.buttonStyle(CarrierButtonStyle()).disabled(call.lastCall == nil)
+                }
+            }
             CallModelGroups(language: call.language)
             CallVoicesGroup(language: call.language)
             SettingsGroup(title: "") { NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), first: true, action: { go(SettingsPlace(.audio)) }) { EmptyView() } }

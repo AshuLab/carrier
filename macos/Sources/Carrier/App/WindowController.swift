@@ -112,8 +112,14 @@ final class WindowController: NSObject, NSWindowDelegate {
     /// For the Conversation menu: acts only while a conversation is open.
     func conversation(_ action: ConversationAction) {
         if onboardingShows { return }
-        model.shell.perform(.conversation(action))
+        MainActor.assumeIsolated { frontShell }.perform(.conversation(action))
     }
+
+    /// The shell of the window the keyboard is in: a call's own, else the main one.
+    @MainActor private var frontShell: WindowShell { CallWindowController.shared.isKey ? CallWindowController.shared.shell : model.shell }
+
+    /// Whether the call's control at the sidebar's foot can be seen and is of the app in front.
+    @MainActor var callBarInSight: Bool { model.shell.sidebarShown && NSApp.isActive && windowIsShown && onboardingShows == false }
 
     /// What a session's menu does in the window (`SessionContextMenu`).
     func setUnread(_ key: SessionKey, _ unread: Bool) { model.setUnread(key, unread) }
@@ -127,19 +133,20 @@ final class WindowController: NSObject, NSWindowDelegate {
     @MainActor
     var dictationFront: DictationFront {
         let key = NSApp.keyWindow
-        let shell = model.shell
+        let shell = frontShell
+        let callKey = CallWindowController.shared.isKey
         let settingsKey = key != nil && key === SettingsWindowController.shared.window
         var hasBox = false
-        if case .session(let key) = shell.selection { hasBox = model.sessions.rows.first { $0.key == key }.map { $0.archived == false } ?? false }
+        if case .session(let key) = shell.selection { hasBox = AllSessions.shared.row(for: key).map { $0.archived == false } ?? false }
         return CarrierCore.dictationFront(
-            carrierIsFront: NSApp.isActive && key != nil && (key === window || key?.sheetParent === window || settingsKey),
+            carrierIsFront: NSApp.isActive && key != nil && (key === window || key?.sheetParent === window || settingsKey || callKey),
             settingsShown: settingsKey, selection: shell.selection, sessionHasBox: hasBox)
     }
 
     /// The global shortcut in a session: the open conversation focuses its message box and starts its dictation, or stops it.
     func dictateInMessageBox() {
         if onboardingShows { return }
-        model.shell.perform(.conversation(.dictate))
+        MainActor.assumeIsolated { frontShell }.perform(.conversation(.dictate))
     }
 
     /// Main application window when open.
@@ -290,11 +297,12 @@ final class WindowController: NSObject, NSWindowDelegate {
         }
         MainActor.assumeIsolated {
             Viewing.shared.update(
-                appActive: NSApp.isActive, windowShown: shown ?? windowIsShown, asleep: sleepReasons.isEmpty == false,
+                appActive: NSApp.isActive, windowShown: (shown ?? windowIsShown) || CallWindowController.shared.isShown, asleep: sleepReasons.isEmpty == false,
                 lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
             )
             _ = AppUsage.refresher.setAttentive(Viewing.shared.state == .focused)
             IconController.shared?.reloadSettings()
+            CallWidget.shared.update()
         }
     }
 

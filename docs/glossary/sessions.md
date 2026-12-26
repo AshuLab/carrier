@@ -136,5 +136,5 @@ _Avoid_: prompt (what is told to an agent), request, permission (one of the thre
 A prototype, in development builds only.
 _Avoid_: voice mode, dictation (that writes what is said where the person types), tool call (what an agent does).
 
-**Operator** - The session that answers a call: a scratch session marked as a call, that tells how the other sessions are going and passes on to them what the person says.
+**Operator** - The session that answers a call: a scratch session marked as a call, that tells how the other sessions are going and passes on to them what the person says. It is in no list: its conversation has a window of its own.
 _Avoid_: assistant, orchestrator (that is Carrier's), voice (that is what it speaks with).

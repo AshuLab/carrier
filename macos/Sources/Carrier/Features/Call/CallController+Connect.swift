@@ -3,6 +3,17 @@ import Foundation
 
 /// The session of a call: opened, or found again, and told who it can reach.
 extension CallController {
+    /// Opens the session on the model the page says.
+    func dial(_ agent: ChatAgent) async throws -> (ConversationModel, Int) {
+        let catalog = ReferenceCatalog.of(HostConnections.shared.thisMac.id)
+        // the models kept from before are enough: the page asks for them again
+        if catalog.offers[agent.name] == nil { await catalog.loadOffer(agent.name) }
+        // only a model of that provider: the saved one may be of another
+        let models = modelOptions(catalog.offers[agent.name]).map(\.id)
+        let saved = AppPreferences().value(Preference.callModel)
+        return try await connect(agent, models.first { $0 == saved } ?? models.first { $0.contains("haiku") || $0.contains("luna") })
+    }
+
     /// The operator's conversation, told that a call begins, and the last event before that. Its answer is the greeting, so a brain that does not answer is not heard as ready.
     func connect(_ agent: ChatAgent, _ brain: String?) async throws -> (ConversationModel, Int) {
         let mac = HostConnections.shared.thisMac
@@ -38,9 +49,14 @@ extension CallController {
 
     /// The sessions the agent of the call may read and write to: the person gives them by calling. The host takes 20 in a message.
     func reachable(from key: SessionKey) -> [MessageReference] {
-        sessionChoices(ReferenceCatalog.of(key.host).sessions.filter { $0.call == false }, current: key.id, folder: nil, query: "")
+        sessionChoices(ReferenceCatalog.of(key.host).sessions, current: key.id, folder: nil, query: "")
             .sorted { $0.lastActiveAt > $1.lastActiveAt }.prefix(20)
             .map { .session($0.id, token: "@" + String($0.title.replacingOccurrences(of: "\n", with: " ").prefix(250))) }
+    }
+
+    /// The sessions of the person that the call tells about.
+    func others(_ key: SessionKey) -> [SessionRecord] {
+        ReferenceCatalog.of(key.host).sessions.filter { $0.id != key.id && $0.call == false && $0.archived == false && $0.parentSessionId == nil }
     }
 
     /// The first message of a call. How to behave in one is in the instructions the host opens the session with (`src/sessions/instructions.ts`); here goes only what changes from call to call.

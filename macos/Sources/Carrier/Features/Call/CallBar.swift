@@ -13,11 +13,26 @@ struct CallBar: View {
     }
 
     var body: some View {
+        VStack(spacing: Tokens.Space.none) {
+            if let request = call.request {
+                CallRequestView(card: request, answering: call.conversation?.isAnswering(request.approvalId) == true, open: { call.showConversation() }) { call.answer(request, allow: $0) }
+                    .padding(.horizontal, Tokens.Space.s10).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s6).transition(.opacity)
+            }
+            face(bare: call.request != nil)
+        }
+        .background { if call.request != nil { RoundedRectangle(cornerRadius: CallFace.height / 2, style: .continuous).fill(Color.primary.opacity(0.09)) } }
+        .animation(.smooth(duration: 0.25), value: call.request)
+        .nativeContextMenu { callMenu(call) }
+    }
+
+    /// The call's own face, which the floating control shows too.
+    func face(bare: Bool) -> CallFace {
         CallFace(
             active: call.active, phase: call.phase, answeredAt: call.answeredAt, muted: call.muted, waiting: waiting, sound: { call.sound(at: $0) },
             start: { call.toggle() }, mute: { call.toggleMute() }, hangUp: { call.hangUp() },
+            open: { call.showConversation() },
             // the models take a while to load the first time
-            warm: { Task { await CallModels.shared.warm(call.language) } })
+            warm: { Task { await CallModels.shared.warm(call.language) } }, bare: bare)
     }
 }
 
@@ -33,7 +48,11 @@ struct CallFace: View {
     var start: () -> Void = {}
     var mute: () -> Void = {}
     var hangUp: () -> Void = {}
+    /// Opens the conversation: what a press on the time does.
+    var open: () -> Void = {}
     var warm: () -> Void = {}
+    /// On a surface that holds more than the call, which draws the fill.
+    var bare = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
     @State private var hovered = false
@@ -50,7 +69,7 @@ struct CallFace: View {
     /// Each piece has its place and its size from the start: only the capsule grows, the handset travels and the rest fades, so nothing is squeezed or cut on the way.
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Self.height / 2, style: .continuous).fill(Color.primary.opacity(hovered && active == false ? 0.15 : 0.09))
+            RoundedRectangle(cornerRadius: Self.height / 2, style: .continuous).fill(Color.primary.opacity(bare ? 0 : hovered && active == false ? 0.15 : 0.09))
                 .frame(width: active ? full : resting)
             if active {
                 HStack(spacing: Tokens.Space.none) {
@@ -102,7 +121,7 @@ struct CallFace: View {
             Text(phase.title()).scaledFont(11).foregroundStyle(.secondary).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Tokens.Space.s10).padding(.trailing, Tokens.Space.s8).help(phase.title())
         } else {
-            Group {
+            Button(action: open) {
                 // what the drawing says by moving is said in a word
                 if reduceMotion {
                     HStack(spacing: Tokens.Space.s8) {
@@ -110,12 +129,13 @@ struct CallFace: View {
                         if answeredAt != nil { Text(phase.title()).scaledFont(12).foregroundStyle(.secondary).lineLimit(1) }
                     }
                 } else {
-                    VoiceWave(waits: phase == .thinking || phase == .preparing || phase == .calling, dimmed: phase == .muted, sound: sound) { time }.frame(height: 24)
+                    VoiceWave(waits: phase == .thinking || phase == .preparing || phase == .calling, dimmed: phase == .muted, sound: sound) { time }.frame(height: 24).contentShape(Rectangle())
                 }
             }
+            .buttonStyle(.plain).disabled(answeredAt == nil)
             .padding(.horizontal, Tokens.Space.s8)
-            .help(phase.title()).accessibilityElement(children: .ignore).accessibilityLabel(phase.title())
-            .accessibilityValue(answeredAt.map { Text($0, style: .timer) } ?? Text(waiting ?? ""))
+            .help(answeredAt == nil ? phase.title() : "\(phase.title()) · \(Copy.callsSeeConversation())").accessibilityLabel(phase.title())
+            .accessibilityValue(answeredAt.map { Text($0, style: .timer) } ?? Text(waiting ?? "")).accessibilityHint(Copy.callsSeeConversation())
         }
     }
 

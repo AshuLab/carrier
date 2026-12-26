@@ -12,6 +12,16 @@ import Observation
     private(set) var muted = false
     /// When it was answered, for the card to count from; nil until the first word of the greeting.
     private(set) var answeredAt: Date?
+    /// What the operator waits for the person to allow or answer.
+    private(set) var request: ApprovalCard?
+    /// The sentence that sounds, and the sessions it tells about when it is their news.
+    private(set) var caption: Caption?
+    struct Caption: Equatable {
+        var about: String?
+        let text: String
+    }
+    /// The person put the floating control away for this call.
+    var widgetHidden = false
 
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private(set) var audio: CallAudio?
@@ -41,6 +51,8 @@ import Observation
     @ObservationIgnored private var acknowledged = true
     /// The other sessions whose turn ended, or that wait for the person, and that the agent has not told yet.
     @ObservationIgnored private var news: [String] = []
+    /// The titles of the sessions whose news it is telling.
+    @ObservationIgnored private var telling: String?
 
     /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
     static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
@@ -56,6 +68,8 @@ import Observation
         active = true
         steady = SteadyPhase(.preparing)
         phase = .preparing
+        (conversation, widgetHidden) = (nil, false)
+        showIcon()
         work = Task { await call() }
     }
 
@@ -85,9 +99,11 @@ import Observation
         (listener, voice) = (nil, nil)
         CallModels.shared.used()
         calls += 1
-        answeredAt = nil
+        (answeredAt, request, caption, telling) = (nil, nil, nil, nil)
         round += 1
         (hearing, making, acknowledged, talkedOver, askedAt) = (false, nil, true, false, nil)
+        showIcon()
+        settle()
     }
 
     func toggleMute() {
@@ -104,7 +120,7 @@ import Observation
     }
 
     /// Which call this is, for what was being waited for when one ended not to reach the next.
-    @ObservationIgnored private var calls = 0
+    @ObservationIgnored private(set) var calls = 0
 
     private func call() async {
         do {
@@ -150,17 +166,6 @@ import Observation
         show(.stopped(reason))
         audio?.stop()
         work?.cancel()
-    }
-
-    /// Opens the session on the model the page says.
-    private func dial(_ agent: ChatAgent) async throws -> (ConversationModel, Int) {
-        let catalog = ReferenceCatalog.of(HostConnections.shared.thisMac.id)
-        // the models kept from before are enough: the page asks for them again
-        if catalog.offers[agent.name] == nil { await catalog.loadOffer(agent.name) }
-        // only a model of that provider: the saved one may be of another
-        let models = modelOptions(catalog.offers[agent.name]).map(\.id)
-        let saved = AppPreferences().value(Preference.callModel)
-        return try await connect(agent, models.first { $0 == saved } ?? models.first { $0.contains("haiku") || $0.contains("luna") })
     }
 
     @ObservationIgnored private(set) var conversation: ConversationModel?
@@ -252,7 +257,7 @@ import Observation
             queue.append(Line(text: Copy.callsSayStopped(bundle: words.bundle, locale: words.locale)))
             return
         }
-        (askedAt, acknowledged) = (Date(), false)
+        (askedAt, acknowledged, telling) = (Date(), false, nil)
         let reach = reachable(from: model.key)
         var message = said
         if let cut { message = "(I talked over you. I did not hear from \"\(cut.text)\" on.)\n\n" + message }
@@ -310,6 +315,8 @@ import Observation
         while Task.isCancelled == false {
             await model.poll()
             if Task.isCancelled { return }
+            let asks = pendingApprovals(model.rows).first
+            if request != asks { request = asks }
             var sentences: [String] = []
             if let reason = model.failure(after: seen) {
                 (acknowledged, askedAt) = (true, nil)
@@ -356,6 +363,11 @@ import Observation
             else if making != nil || queue.isEmpty == false { show(phase == .speaking ? .speaking : .thinking) }
             else if model.busy || asked || half != nil { show(.thinking) }
             else { show(muted ? .muted : .listening) }
+            // kept between two sentences, so the control does not close and open again
+            let line = sounding.first { $0.until > Date() }?.line ?? (audio?.playingFor == nil ? nil : making)
+            let said = phase == .speaking ? line.map { Caption(about: telling, text: $0.text) } ?? caption : nil
+            if caption != said { caption = said }
+            showIcon()
             try? await Task.sleep(for: .milliseconds(60))
         }
     }
@@ -373,6 +385,7 @@ import Observation
         guard news.isEmpty == false, answeredAt != nil, hearing == false, half == nil, held == nil, model.busy == false, making == nil, queue.isEmpty, audio?.playingFor == nil else { return }
         let (call, about) = (calls, Array(news.prefix(4)))
         news.removeFirst(about.count)
+        telling = others(model.key).filter { about.contains($0.id) }.compactMap(\.title).joined(separator: ", ")
         do { _ = try await HostConnections.shared.thisMac.client.tellCall(model.key.id, about: about) } catch {
             guard call == calls, Task.isCancelled == false else { return }
             callLog("the news could not be given to the agent: \(error)")
@@ -381,9 +394,5 @@ import Observation
                 queue.append(Line(text: session.state == .waitingApproval ? Copy.callsSayNeedsYou(title: title, bundle: words.bundle, locale: words.locale) : Copy.callsSayFinished(title: title, bundle: words.bundle, locale: words.locale)))
             }
         }
-    }
-
-    private func others(_ key: SessionKey) -> [SessionRecord] {
-        ReferenceCatalog.of(key.host).sessions.filter { $0.id != key.id && $0.call == false && $0.archived == false && $0.parentSessionId == nil }
     }
 }

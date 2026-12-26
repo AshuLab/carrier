@@ -21,6 +21,9 @@ A session that a call creates does not wake it as in [0099](0099-the-end-of-a-cr
 A message from a call goes into the running turn of a session that is working, without stopping it, if that turn has no more permission than the call.
 Its receiver is told that the person asked for it aloud, in the words of the call's agent.
 
+The call's session is in no list: its conversation opens in a window of its own, and what it asks for shows in the call's control.
+A request still open when the call ends stops that turn, since nobody would see it.
+
 ## Alternatives considered
 
 A provider's own voice service.

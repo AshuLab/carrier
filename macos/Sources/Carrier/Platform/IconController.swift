@@ -21,7 +21,7 @@ final class IconController {
 
     private let item: NSStatusItem
     let host = PassthroughView()
-    private let text = CATextLayer(), track = CALayer(), fill = CALayer(), segment = CALayer(), badge = CALayer(), cup = CALayer()
+    private let text = CATextLayer(), track = CALayer(), fill = CALayer(), segment = CALayer(), badge = CALayer(), cup = CALayer(), phone = CALayer(), callTime = CATextLayer()
     private var state = IconState()
     private let store = AppPreferences()
     private var defaultsWatch: NSObjectProtocol?
@@ -40,7 +40,7 @@ final class IconController {
         track.addSublayer(fill)
         track.addSublayer(segment)
         segment.cornerRadius = IconState.segmentLength / 2
-        for layer in [text, track, badge, cup] { host.layer?.addSublayer(layer) }
+        for layer in [text, track, badge, cup, phone, callTime] { host.layer?.addSublayer(layer) }
         item.button?.addSubview(host)
         // a layer gets no tint from the system, so its colours are resolved again whenever the button's appearance changes
         appearanceWatch = item.button?.observe(\.effectiveAppearance) { [weak self] _, _ in
@@ -56,10 +56,11 @@ final class IconController {
     }
 
     func show(_ connection: ConnectionState) {
-        let (awake, sessionsWaiting) = (state.awake, state.sessionsWaiting)
+        let (awake, sessionsWaiting, call) = (state.awake, state.sessionsWaiting, state.call)
         state = IconState(connection, style: store.style, animates: animates)
         state.awake = awake
         state.sessionsWaiting = sessionsWaiting
+        state.call = call
         draw()
     }
 
@@ -74,6 +75,13 @@ final class IconController {
     func setAwake(_ awake: Bool) {
         guard state.awake != awake else { return }
         state.awake = awake
+        draw()
+    }
+
+    /// The call under way, nil with none.
+    func setCall(_ call: CallIcon?) {
+        guard state.call != call else { return }
+        state.call = call
         draw()
     }
 
@@ -103,9 +111,9 @@ final class IconController {
 
     private let cupWidth: CGFloat = 13
 
-    /// The cup as an image in `color`: a layer takes no tint from the system, so it is drawn in the resolved color.
-    private func cupImage(_ color: NSColor) -> CGImage? {
-        let symbol = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: nil)?
+    /// A symbol as an image in `color`: a layer takes no tint from the system, so it is drawn in the resolved color.
+    private func image(_ name: String, _ color: NSColor) -> CGImage? {
+        let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold).applying(.init(paletteColors: [color])))
         var rect = NSRect(x: 0, y: 0, width: cupWidth, height: 12)
         return symbol?.cgImage(forProposedRect: &rect, context: nil, hints: nil)
@@ -117,7 +125,9 @@ final class IconController {
         let label: String? = parts.count ? "\(state.working)" : nil
         let labelWidth = label.map { ceil(NSAttributedString(string: $0, attributes: [.font: font]).size().width) } ?? 0
         let cupSpace = parts.cup ? cupWidth + 3 : 0
-        let width = 4 + cupSpace + (label == nil ? 0 : labelWidth + (parts.bar ? 3 : 0)) + (parts.bar ? trackWidth : 0) + 4 + (parts.dot ? 5 : 0)
+        let timeWidth = state.call?.time.map { ceil(NSAttributedString(string: $0, attributes: [.font: font]).size().width) + 4 } ?? 0
+        let callSpace = state.call == nil ? 0 : cupWidth + 3 + timeWidth
+        let width = 4 + cupSpace + callSpace + (label == nil ? 0 : labelWidth + (parts.bar ? 3 : 0)) + (parts.bar ? trackWidth : 0) + 4 + (parts.dot ? 5 : 0)
         var x: CGFloat = 4
 
         CATransaction.begin()
@@ -134,10 +144,24 @@ final class IconController {
 
         cup.isHidden = !parts.cup
         if parts.cup {
-            cup.contents = cupImage(.labelColor.resolved(in: item.button?.effectiveAppearance ?? NSApp.effectiveAppearance))
+            cup.contents = image("cup.and.saucer.fill", .labelColor.resolved(in: item.button?.effectiveAppearance ?? NSApp.effectiveAppearance))
             cup.contentsScale = item.button?.window?.backingScaleFactor ?? 2
             cup.frame = NSRect(x: x, y: (thick - 12) / 2, width: cupWidth, height: 12)
             x += cupSpace
+        }
+
+        (phone.isHidden, callTime.isHidden) = (state.call == nil, state.call?.time == nil)
+        if let call = state.call {
+            phone.contents = image("phone.fill", .labelColor.resolved(in: item.button?.effectiveAppearance ?? NSApp.effectiveAppearance))
+            phone.contentsScale = item.button?.window?.backingScaleFactor ?? 2
+            phone.frame = NSRect(x: x, y: (thick - 12) / 2, width: cupWidth, height: 12)
+            callTime.string = call.time
+            callTime.font = font
+            callTime.fontSize = 12
+            callTime.foregroundColor = color(.labelColor)
+            callTime.contentsScale = item.button?.window?.backingScaleFactor ?? 2
+            callTime.frame = NSRect(x: x + cupWidth + 3, y: (thick - 15) / 2, width: timeWidth, height: 15)
+            x += callSpace
         }
 
         text.isHidden = label == nil

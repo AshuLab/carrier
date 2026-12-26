@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The pointer over the Copy button of a table in a message is the arrow and not the text cursor.
 - A new worktree starts from the repository's default branch (`origin/main`) and no longer from whatever branch the project's folder has checked out.
 
 ## [0.43.0] - 2026-12-26

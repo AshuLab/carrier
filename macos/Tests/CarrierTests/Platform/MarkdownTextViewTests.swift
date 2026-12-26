@@ -1,5 +1,6 @@
 import AppKit
 import CarrierCore
+import SwiftUI
 import Testing
 @testable import Carrier
 
@@ -75,4 +76,30 @@ import Testing
         if end == 19 { grown.setSelectedRange(NSRange(location: 0, length: 3)) }
     }
     #expect(grown.selectedRange() == NSRange(location: 0, length: 3))
+}
+
+/// A button drawn over the text (a table's Copy) has the arrow, and the text around it its beam again.
+@MainActor @Test func theCursorIsTheArrowOverAButtonThatLiesOnTheText() throws {
+    let style = MarkdownStyle(size: 13, lineSpacing: 4, accent: .systemBlue, dark: true)
+    let text = style.paragraphs(markdownBlocks("words that go on under the button and past it to the end"))
+    let host = NSHostingView(rootView: MarkdownText(text: text).frame(width: 300, height: 60, alignment: .top).overlay(alignment: .topTrailing) {
+        Menu { Button("Copy") {} } label: { Text("copy").frame(width: 40, height: 22) }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    })
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
+    window.contentView = host
+    host.layoutSubtreeIfNeeded()
+    func textView(in view: NSView) -> MarkdownTextView? { view as? MarkdownTextView ?? view.subviews.lazy.compactMap(textView).first }
+    let view = try #require(textView(in: host))
+    func move(to x: CGFloat) throws {
+        let point = host.convert(NSPoint(x: x, y: host.isFlipped ? 11 : 49), to: nil)
+        try #require(view.bounds.contains(view.convert(point, from: nil)))
+        view.mouseMoved(with: try #require(NSEvent.mouseEvent(
+            with: .mouseMoved, location: point, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)))
+    }
+    NSCursor.iBeam.set()
+    try move(to: 280)
+    #expect(NSCursor.current == .arrow)
+    try move(to: 40)
+    #expect(NSCursor.current == .iBeam)
 }

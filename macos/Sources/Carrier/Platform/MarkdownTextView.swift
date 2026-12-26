@@ -203,13 +203,32 @@ final class MarkdownTextView: NSTextView {
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: ["carrier": true]))
     }
 
+    /// Whether the arrow is the cursor now, over a button that lies on the text.
+    private var showsArrow = false
+
+    /// A text view sets its beam wherever the pointer is in its frame, also under a button drawn over it (a table's Copy): there the cursor is the arrow. True when it is.
+    private func arrowOverButton(_ event: NSEvent) -> Bool {
+        guard let content = window?.contentView else { return false }
+        let point = content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow
+        let covered = content.hitTest(point).map { $0.isDescendant(of: self) == false } ?? false
+        if covered { NSCursor.arrow.set() } else if showsArrow { NSCursor.iBeam.set() }
+        showsArrow = covered
+        return covered
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        if arrowOverButton(event) == false { super.cursorUpdate(with: event) }
+    }
+
     override func mouseMoved(with event: NSEvent) {
+        guard arrowOverButton(event) == false else { return light(at: nil) }
         super.mouseMoved(with: event)
         light(at: convert(event.locationInWindow, from: nil))
     }
 
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
+        showsArrow = false
         light(at: nil)
     }
 

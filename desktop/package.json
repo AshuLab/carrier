@@ -5,7 +5,7 @@
   "main": "dist/main.js",
   "scripts": {
     "build": "rm -rf dist && vite build && vite build --mode preload",
-    "start": "electron .",
+    "start": "node start.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

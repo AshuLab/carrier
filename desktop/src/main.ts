@@ -7,7 +7,6 @@ import { keepCarrier } from './carrier/keep.ts';
 import { portOf } from './carrier/port.ts';
 import { carrierProgram } from './carrier/program.ts';
 import { runCarrier } from './carrier/run.ts';
-import { iconPath } from './icon.ts';
 import { setMenu } from './menu.ts';
 import { systemParts } from './system/system.ts';
 import { guardSession } from './window/guard.ts';
@@ -17,7 +16,7 @@ import { mainWindow, type MainWindow } from './window/main-window.ts';
 
 const paths = desktopPathsOf(carrierHome());
 const hidden = process.env.CARRIER_DESKTOP_HIDDEN === '1';
-app.setName('Carrier');
+app.setName(app.isPackaged ? 'Carrier' : 'Carrier Dev');
 app.setPath('userData', paths.browser); // before the lock, which is by this folder: one app for each Carrier folder
 app.enableSandbox();
 
@@ -82,7 +81,6 @@ function run(): void {
 
   void app.whenReady().then(() => {
     if (hidden) app.setActivationPolicy?.('accessory');
-    if (app.isPackaged === false) app.dock?.setIcon(iconPath()); // an installed one has the icon of its bundle
     setMenu();
     return open();
   });

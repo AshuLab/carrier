@@ -9,6 +9,7 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
 
 ## Tree
 
+- `start.ts`: opens the app from this clone, on a Mac from a copy of Electron with the name and the icon of Carrier Dev.
 - `src/main.ts`: the only file that puts the rest together, and the life of the app: one copy for each Carrier folder, what quitting waits for, what is asked when something fails.
 - `src/carrier/`: the `carrier web` it runs.
   `run.ts` is one run (`carrier web --attached`), `keep.ts` starts another when it ends by itself, `port.ts` has the port of the page and `program.ts` which Carrier it is.
@@ -17,7 +18,7 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
   The types are the page's (`web/src/platform/desktop-bridge.ts`), `messages.ts` checks each message, `preload.ts` is all the page sees of Electron and `bridge.ts` hears only the page of the window.
 - `src/system/`: what is done with it: the tray (`tray.ts`, and `tray-host.ts` for whether there is one), holding the machine awake, opening at login and what macOS lets the app do.
   `system.ts` puts them together.
-- `assets/`: the icon of the app, `icon.png` and `icon-dev.png` for one run from a clone (`src/icon.ts` picks): to change it, replace the file.
+- `assets/`: the icon of the app, `icon.png` and `icon-dev.png` for one run from a clone (`src/icon.ts` picks it for the window, `start.ts` for the Mac's Dock): to change it, replace the file.
   They come from the Mac app's (`macos/Resources/Compiled`).
   Besides, the icon of the tray, drawn from `carrier-mark.svg`; the `Template` one is black, and macOS colours it.
 - `src/menu.ts`: the menu, with the system's keys only.

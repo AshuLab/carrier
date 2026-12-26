@@ -33,7 +33,7 @@ export function mainWindow({ url, preload, hidden, ready, staysOpen, quitting, p
     minHeight: 400,
     show: false,
     title: 'Carrier',
-    icon: iconPath(), // Linux's; a Mac has it in the Dock
+    icon: iconPath(), // Linux's; a Mac takes it from the bundle
     autoHideMenuBar: true,
     webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: app.isPackaged === false },
   });

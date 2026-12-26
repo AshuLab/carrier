@@ -5,7 +5,7 @@ import type { Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import { chosenSort, personSidebar } from '../../core/app/person-sidebar.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
-import { isFiltering, noFilter } from '../../core/sessions/filter.ts';
+import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
 import type { SessionGroup, SessionSort } from '../../core/sessions/groups.ts';
 import { archivePage, counts, sessionsPage, snoozedPage } from '../../core/sessions/lists.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';
@@ -20,7 +20,8 @@ type Props = { all: AllSessions; hosts: Hosts; preferences: PreferencesStore; wh
 export function SessionsPage({ all, hosts, preferences, where, list, setList }: Props) {
   const { rows, hosts: listed, now } = useSyncExternalStore(all.subscribe, all.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
-  const [filter, setFilter] = useState(noFilter);
+  const [ticked, setFilter] = useState(noFilter);
+  const filter = withHostsOf(ticked, listed);
   const [query, setQuery] = useState('');
   const count = counts(rows);
   const search = { query, now };
@@ -48,15 +49,15 @@ export function SessionsPage({ all, hosts, preferences, where, list, setList }: 
       {list === 'archive' && count.archived > 0 && <ClearArchive hosts={hosts} where={where} rows={rows.filter(({ session }) => session.archived)} />}
       {list === 'sessions' && <SessionsFilter filter={filter} change={setFilter} rows={rows} hosts={listed} />}
       {groups.map((group) => (
-        <Group key={`${group.of} ${group.title}`} group={group} hosts={hosts} where={where} asks={chosen['chat.confirmDelete']} now={now} />
+        <Group key={`${group.of} ${group.title}`} group={group} hosts={hosts} where={where} asks={chosen['chat.confirmDelete']} now={now} filterBy={list === 'sessions' ? (row) => setFilter(withPlaceOf(filter, row)) : undefined} />
       ))}
       {groups.length === 0 && <p>No sessions.</p>}
     </section>
   );
 }
 
-type GroupProps = { group: SessionGroup; hosts: Hosts; where: Navigation; asks: boolean; now: number };
-function Group({ group, hosts, where, asks, now }: GroupProps) {
+type GroupProps = { group: SessionGroup; hosts: Hosts; where: Navigation; asks: boolean; now: number; filterBy?(row: SessionRow): void };
+function Group({ group, hosts, where, asks, now, filterBy }: GroupProps) {
   const { hostId: at, session: open } = useSyncExternalStore(where.subscribe, where.state);
   return (
     <>
@@ -72,6 +73,7 @@ function Group({ group, hosts, where, asks, now }: GroupProps) {
               looking={looking}
               asks={asks}
               now={now}
+              filterBy={filterBy && (() => filterBy(row))}
               open={() => where.open(row.hostId, { sessionId: row.session.id })}
               gone={() => where.forget(row.hostId, row.session.id)}
             />

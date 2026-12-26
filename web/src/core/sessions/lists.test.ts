@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { archiveNote, processesStopped } from './archive.ts';
-import { filtered, noFilter } from './filter.ts';
+import { filterChoices, filtered, noFilter, withHostsOf, withPlaceOf } from './filter.ts';
 import { sortInUse, type SessionGroup } from './groups.ts';
 import { archivePage, counts, sessionsPage, sidebar, snoozedPage } from './lists.ts';
 import { seenToSend } from './owed.ts';
@@ -34,6 +34,18 @@ test('the orders of the list: pinned first, scratch before the projects, whose n
   expect(shape(sessionsPage(rows, hosts, 'age', { query: ' APP ', now }))).toEqual([['results', 'new', 'pin', 'twin', 'later', 'old', 'gone']]);
   expect(filtered(rows, { ...noFilter, scratch: true, projects: ['The API'] }).map((row) => row.session.id)).toEqual(['scratch', 'tree']);
   expect([sortInUse(undefined, 1), sortInUse(undefined, 2), sortInUse('host', 1), sortInUse('age', 2)]).toEqual(['workspace', 'host', 'workspace', 'age']);
+});
+
+test('the filter counts what each choice has, takes the project of a row, and lets go of a host that is gone', () => {
+  const rows = rowsOf(hostOf([session('a', working), session('b'), session('s', { scratch: true, folder: '/s/1' }), session('gone', { archived: true, agent: 'codex' })]), hostOf([session('far')], { id: 'b', name: 'Studio' }));
+  const { statuses, ...rest } = filterChoices(rows, hosts);
+  expect(statuses.map(({ value, count }) => `${value} ${count}`)).toEqual(['needsYou 0', 'unread 0', 'idle 3', 'asleep 0', 'working 1']);
+  expect(rest).toEqual({ agents: [{ value: 'claude', count: 4 }, { value: 'codex', count: 0 }], projects: [{ value: 'app', count: 3 }], scratch: 1, hosts: [{ value: 'local', count: 3 }, { value: 'b', count: 1 }] });
+  expect(filterChoices(rows, hosts.slice(0, 1)).hosts).toEqual([]);
+  const ofBoth = [rows[0]!, rows[0]!, rows[2]!].reduce(withPlaceOf, noFilter);
+  expect(ofBoth).toEqual({ ...noFilter, projects: ['app'], scratch: true });
+  const byHost = { ...noFilter, hosts: ['b', 'removed'] };
+  expect([withHostsOf(byHost, hosts).hosts, withHostsOf(byHost, hosts.slice(1)).hosts]).toEqual([['b'], []]);
 });
 
 test('by host: a folded one says when it needs the person, a search opens it, and what an unanswering host said is no news', () => {

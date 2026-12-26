@@ -6,9 +6,9 @@ import type { SessionRow } from '../../core/sessions/rows.ts';
 import { snoozeOffers } from '../../core/sessions/snooze.ts';
 import { lossWords, stopsWords } from './loss-words.ts';
 
-type Props = { row: SessionRow; actions: SessionActions; looking: boolean; /** Whether deleting asks first. */ asks: boolean; now: number; open(): void; gone(): void };
+type Props = { row: SessionRow; actions: SessionActions; looking: boolean; /** Whether deleting asks first. */ asks: boolean; now: number; open(): void; gone(): void; /** Shows only the ones of its project. */ filterBy?(): void };
 
-export function SessionItem({ row: { session, status, project, snoozed }, actions, looking, asks, now, open, gone }: Props) {
+export function SessionItem({ row: { session, status, project, snoozed }, actions, looking, asks, now, open, gone, filterBy }: Props) {
   const { saving, problems } = useSyncExternalStore(actions.changes.subscribe, actions.changes.state);
   const { id } = session;
   const title = session.title ?? 'Untitled';
@@ -42,6 +42,7 @@ export function SessionItem({ row: { session, status, project, snoozed }, action
             <button disabled={pending !== undefined} onClick={() => void archive()}>Archive</button>
           </>
         )}
+        {filterBy && <button onClick={filterBy}>Filter by “{session.scratch ? 'Scratch' : project}”</button>}
         <button onClick={rename}>Rename</button>
         <button onClick={() => void actions.regenerateTitle(id)}>New title</button>
         <button disabled={pending !== undefined} onClick={() => void remove().catch((error: Error) => alert(error.message))}>Delete</button>

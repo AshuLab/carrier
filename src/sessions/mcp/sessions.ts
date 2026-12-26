@@ -56,7 +56,7 @@ export const sessionSend = defineTool({
   name: 'session_send',
   description:
     'Sends a message to a reachable session, which starts working on it; only when the person asks. It runs with the lower of that session\'s permission and this one\'s. ' +
-    'A session that is working or waits for an approval refuses it: tell the person. Read its answer later with session_read.',
+    'A session that waits for an approval refuses it, and so does one that is working, unless this session is a voice call: then the message goes into the turn that runs, without stopping it. When it is refused, tell the person. Read its answer later with session_read.',
   access: 'actsAsSession',
   delegation: true,
   input: z.strictObject({ sessionId: name, message: z.string().min(1).max(chatCaps.message), requestId }),

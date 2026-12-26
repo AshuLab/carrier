@@ -6,7 +6,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     case server, servers
     case providers, sessions, projects
     case watching, roles, identities, behavior
-    case general, appearance, notifications, keybindings, dictation, keepAwake = "keep-awake"
+    case general, appearance, notifications, keybindings, audio, dictation, calls, keepAwake = "keep-awake"
     case chat, sidebar, terminal
     case permissions, about
 
@@ -26,6 +26,8 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .notifications: Copy.settingsPageNotifications(bundle: bundle, locale: locale)
         case .keybindings: Copy.settingsPageKeybindings(bundle: bundle, locale: locale)
         case .dictation: Copy.settingsPageDictation(bundle: bundle, locale: locale)
+        case .audio: Copy.settingsPageAudio(bundle: bundle, locale: locale)
+        case .calls: Copy.settingsPageCalls(bundle: bundle, locale: locale)
         case .keepAwake: Copy.settingsPageKeepAwake(bundle: bundle, locale: locale)
         case .chat: Copy.settingsPageChat(bundle: bundle, locale: locale)
         case .sessions: Copy.settingsPageSessions(bundle: bundle, locale: locale)
@@ -73,7 +75,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .servers: .hosts
         case .providers, .sessions, .projects: .work
         case .watching, .roles, .identities, .behavior: .fleet
-        case .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake: .app
+        case .general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake: .app
         case .chat, .sidebar, .terminal: .workspace
         case .permissions, .about: .system
         }
@@ -83,7 +85,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     /// would not hold.
     public var usesForm: Bool {
         switch self {
-        case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
+        case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
         case .projects: false
         }
     }
@@ -100,6 +102,8 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .chat: .messages
         case .dictation: .microphone
         case .keybindings: .keyboard
+        case .audio: .waveform
+        case .calls: .call
         case .keepAwake: .cup
         case .about: .info
         case .providers: .brain
@@ -124,6 +128,8 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .notifications: Copy.settingsPageNotificationsDetail(bundle: bundle, locale: locale)
         case .keybindings: Copy.settingsPageKeybindingsDetail(bundle: bundle, locale: locale)
         case .dictation: Copy.settingsPageDictationDetail(bundle: bundle, locale: locale)
+        case .audio: Copy.settingsPageAudioDetail(bundle: bundle, locale: locale)
+        case .calls: Copy.settingsPageCallsDetail(bundle: bundle, locale: locale)
         case .keepAwake: Copy.settingsPageKeepAwakeDetail(bundle: bundle, locale: locale)
         case .chat: Copy.settingsPageChatDetail(bundle: bundle, locale: locale)
         case .sessions: Copy.settingsPageSessionsDetail(bundle: bundle, locale: locale)

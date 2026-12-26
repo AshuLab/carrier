@@ -20,6 +20,7 @@ let package = Package(
             .product(name: "Sparkle", package: "Sparkle"),
             .product(name: "FluidAudio", package: "FluidAudio"),
             .product(name: "WhisperKit", package: "argmax-oss-swift"),
+            .product(name: "TTSKit", package: "argmax-oss-swift"),
             .product(name: "CarrierTerminal", package: "terminal"),
             .product(name: "MermaidRender", package: "MermaidKit"),
         ]),

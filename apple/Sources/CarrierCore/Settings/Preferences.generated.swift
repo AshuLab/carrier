@@ -45,6 +45,7 @@ extension DictationActivation: PreferenceValue {}
 extension DictationWidgetStyle: PreferenceValue {}
 extension DictationWidgetPosition: PreferenceValue {}
 extension DictationWidgetTheme: PreferenceValue {}
+extension CallWidgetPosition: PreferenceValue {}
 extension BatteryRule: PreferenceValue {}
 extension TerminalStyleChoice: PreferenceValue {}
 extension TerminalCursorStyleChoice: PreferenceValue {}
@@ -162,6 +163,25 @@ public enum Preference {
     public static let dictationSoundVolume = PreferenceKey<Int>("dictation.sound.volume", default: 60)
     public static let dictationAccessibilityExplained = PreferenceKey<Bool>("dictation.accessibilityExplained", default: false)
     public static let keybindings = PreferenceKey<[String: String]>("keybindings", default: [:])
+    public static let audioShared = PreferenceKey<Bool>("audio.shared", default: true)
+    public static let audioInput = PreferenceKey<String>("audio.input", default: "")
+    public static let audioOutput = PreferenceKey<String>("audio.output", default: "")
+    public static let audioDictationInput = OptionalPreferenceKey<String>("audio.dictation.input")
+    public static let audioDictationOutput = OptionalPreferenceKey<String>("audio.dictation.output")
+    public static let audioCallInput = OptionalPreferenceKey<String>("audio.call.input")
+    public static let audioCallOutput = OptionalPreferenceKey<String>("audio.call.output")
+    public static let callProvider = PreferenceKey<String>("call.provider", default: "")
+    public static let callModel = PreferenceKey<String>("call.model", default: "")
+    public static let callLanguage = PreferenceKey<String>("call.language", default: "")
+    public static let callVoiceModel = PreferenceKey<String>("call.voiceModel", default: "kokoro")
+    public static let callVoice = PreferenceKey<String>("call.voice", default: "serena")
+    public static let callWidgetShown = PreferenceKey<Bool>("call.widget.shown", default: true)
+    public static let callWidgetText = PreferenceKey<Bool>("call.widget.text", default: true)
+    public static let callWidgetPosition = PreferenceKey<CallWidgetPosition>("call.widget.position", default: CallWidgetPosition(rawValue: "bottomRight")!)
+    public static let callWidgetSpot = OptionalPreferenceKey<String>("call.widget.spot")
+    public static let callShortcutCall = PreferenceKey<String>("call.shortcut.call", default: "")
+    public static let callShortcutMute = PreferenceKey<String>("call.shortcut.mute", default: "6:46:M")
+    public static let callShortcutHangUp = PreferenceKey<String>("call.shortcut.hangUp", default: "6:4:H")
     public static let awakeScreen = PreferenceKey<Bool>("awake.screen", default: false)
     public static let awakeMinutes = PreferenceKey<Int>("awake.minutes", default: 60)
     public static let awakeAgents = PreferenceKey<Bool>("awake.agents", default: false)
@@ -441,6 +461,20 @@ public enum Preference {
         "dictation.sound.end": "Pop",
         "dictation.sound.volume": 60,
         "dictation.accessibilityExplained": false,
+        "audio.shared": true,
+        "audio.input": "",
+        "audio.output": "",
+        "call.provider": "",
+        "call.model": "",
+        "call.language": "",
+        "call.voiceModel": "kokoro",
+        "call.voice": "serena",
+        "call.widget.shown": true,
+        "call.widget.text": true,
+        "call.widget.position": "bottomRight",
+        "call.shortcut.call": "",
+        "call.shortcut.mute": "6:46:M",
+        "call.shortcut.hangUp": "6:4:H",
         "awake.screen": false,
         "awake.minutes": 60,
         "awake.agents": false,
@@ -593,7 +627,9 @@ public enum Preference {
         .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
         .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyChatFailed.name, notifyTerminal.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
         .keybindings: [keybindings.name],
+        .audio: [audioShared.name, audioInput.name, audioOutput.name, audioDictationInput.name, audioDictationOutput.name, audioCallInput.name, audioCallOutput.name],
         .dictation: [dictationEnabled.name, dictationCleanupEnabled.name, dictationCleanupServer.name, dictationCleanupModel.name, dictationCleanupPrompt.name, dictationModel.name, dictationLanguage.name, dictationModelKeepReady.name, dictationModelReleaseAfter.name, dictationGlobal.name, dictationHistoryKeepText.name, dictationHistoryKeepAudio.name, dictationHistoryDeleteAudioAfter.name, dictationStatisticsWpm.name, dictationShortcut.name, dictationActivation.name, dictationWidgetStyle.name, dictationWidgetPosition.name, dictationWidgetTheme.name, dictationWidgetPreview.name, dictationWidgetSpot.name, dictationSoundStartOn.name, dictationSoundStart.name, dictationSoundEndOn.name, dictationSoundEnd.name, dictationSoundVolume.name],
+        .calls: [callProvider.name, callModel.name, callLanguage.name, callVoiceModel.name, callVoice.name, callWidgetShown.name, callWidgetText.name, callWidgetPosition.name, callWidgetSpot.name, callShortcutCall.name, callShortcutMute.name, callShortcutHangUp.name],
         .keepAwake: [awakeScreen.name, awakeMinutes.name, awakeAgents.name, awakeGrace.name, awakeBattery.name, awakeNotify.name, awakeShortcut.name],
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatFooterShows.name, chatFooterNumbers.name, chatFooterDuration.name, chatFooterTime.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name, chatConfirmDelete.name],
         .sidebar: [terminalListSize.name, sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarHostStyle.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],

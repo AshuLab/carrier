@@ -62,15 +62,15 @@ public func scratchResultIsListed(_ entry: SettingsEntry, offered: Bool) -> Bool
 
 /// Every searchable place in the language of `bundle` and `locale`, in the order of the sidebar and of each page, so a search lists its results as
 /// the pages are listed. The identifiers, the anchors and the order are the same in every language.
-public func buildSettingsIndex(bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
+public func buildSettingsIndex(of pages: [SettingsPage] = SettingsPage.allCases, bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
     let index = IndexBuilder(bundle: bundle, locale: locale)
-    return SettingsPage.allCases.flatMap { settingsPage in
+    return pages.flatMap { settingsPage in
         [SettingsEntry(page: settingsPage, title: settingsPage.title(bundle: bundle, locale: locale), detail: settingsPage.detail(bundle: bundle, locale: locale), isPage: true)] + index.rows(of: settingsPage)
     }
 }
 
-/// Every searchable place in the app's language.
-public let settingsIndex: [SettingsEntry] = buildSettingsIndex()
+/// Every searchable place in the app's language, of the pages this build lists.
+public let settingsIndex: [SettingsEntry] = buildSettingsIndex(of: SettingsPage.allCases)
 
 /// What reads the words of an entry: a row says its group, title and detail by copy key, and a row whose words a model of the page gives (a
 /// shortcut, a behavior row, a role, a dictation screen) says them as they are.
@@ -208,6 +208,20 @@ struct IndexBuilder {
                 + screen(.statistics, "this-week", "dictationGroupWeek", [("this-week", "dictationGroupWeek", "settingsIndexDictationThisWeekDetail")])
                 + screen(.statistics, "records", "dictationGroupRecords", [("records", "dictationGroupRecords", "settingsIndexDictationRecordsDetail")])
                 + screen(.statistics, "statistics-settings", "dictationGroupStatsSettings", [("typing-speed", "dictationTypingSpeed", "settingsIndexDictationTypingSpeedDetail"), ("reset-statistics", "dictationResetStats", "settingsIndexDictationResetStatisticsDetail")])
+        case .audio:
+            return page(.audio, "audio-devices", "audioGroupDevices", [
+                ("audio-shared", "audioShared", "audioSharedDetail"), ("audio-input", "dictationItemMicrophone", "audioInputDetail"), ("audio-output", "audioOutput", "audioOutputDetail"),
+            ])
+        case .calls:
+            return page(.calls, "brain", "callsGroupBrain", [("provider", "callsProvider", "callsProviderDetail"), ("model", "callsModel", "callsModelDetail"), ("language", "callsLanguage", "callsLanguageDetail")])
+                + page(.calls, "call-widget", "callsGroupWidget", [("widget-shown", "callsWidgetShown", "callsWidgetShownDetail"), ("widget-text", "callsWidgetText", "callsWidgetTextDetail"), ("widget-position", "callsWidgetPlace", "callsWidgetPlaceDetail")])
+                + page(.calls, "last-call", "callsLast", [("last-call", "callsLast", "callsLastDetail")])
+                + page(.calls, "voice-model", "callsVoiceModel", [("voice-model", "callsVoiceModel", "settingsIndexCallsVoiceModelDetail")])
+                + page(.calls, "listening-model", "callsListeningModel", [("listening-model", "callsListeningModel", "callsListeningModelDetail")])
+                + page(.calls, "call-voice", "callsVoice", [("call-voice", "callsVoice", "settingsIndexCallsVoiceDetail")])
+                + page(.calls, "call-shortcuts", "callsGroupShortcuts", [
+                    ("shortcut-call", "callsCall", "callsShortcutCallDetail"), ("shortcut-mute", "callsShortcutMute", "callsShortcutMuteDetail"), ("shortcut-hang-up", "callsHangUp", "callsShortcutHangUpDetail"),
+                ])
         case .keepAwake:
             return page(.keepAwake, "now", "awakeGroupNow", [("now", "awakeGroupNow", "settingsIndexKeepAwakeNowDetail")])
                 + page(.keepAwake, "by-hand", "awakeGroupByHand", [

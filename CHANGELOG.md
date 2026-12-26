@@ -6,8 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-26
+
+You can call Carrier on the Mac: ask aloud how your sessions are going, hear when one ends or needs you, and answer it, with the listening and the voice running on your Mac.
+The iPhone app now fills the iPad and the open iPhone Duo, and a small issue can go from a label to a pull request with nobody watching.
+Fleet's label is now `solve:ready`: update Solve to 0.35.0 with this version and put the new label on the issues that wait, as told under Changed.
+
 ### Added
 
+- Calls: talk with Carrier on the Mac. Press Call at the foot of the sidebar or in the menu bar, ask how your sessions are going, and tell it what to answer them; it speaks Spanish and English.
+  It tells you aloud when a session ends, fails or needs you, and you can talk over it at any time.
+  Listening and speaking run on your Mac, with models it asks to download before the first call (about 700 MB); the text of what you say goes to the Claude or Codex account you choose, and uses its quota ([Calls](docs/macos/calls.md)).
+- During a call, a floating control stays over the other apps with what Carrier says, and permissions are answered right there. The conversation opens in a window of its own.
+- Settings › Calls chooses who answers, the language, the voice (16 to try) and the shortcuts, and deletes the downloaded models.
+- Settings › Audio chooses the microphone and the speaker of dictation and calls, the same for both or one for each, with a test.
 - The iPhone app now runs on the iPad and on an open iPhone Duo, with all your sessions in a sidebar and the conversation beside them.
   Folding the phone or turning the iPad keeps the conversation, what you were writing and the place you were reading.
   While the sidebar is hidden, the conversation's bar says how many other sessions need you.

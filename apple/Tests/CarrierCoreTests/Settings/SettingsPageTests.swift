@@ -24,11 +24,11 @@ import Testing
     #expect(SettingsPage.Group.allCases.drop { $0.isServerSide }.allSatisfy { $0.isServerSide == false })
     let serverSide = SettingsPage.allCases.filter { $0.group.isServerSide }
     #expect(serverSide == [.server, .servers, .providers, .sessions, .projects, .watching, .roles, .identities, .behavior])
-    #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
+    #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
 }
 
 @Test func thePagesOfSettingsThatAreSettingsFormsAreTheOnesMadeOfSimpleRows() {
-    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
+    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
 }
 
 @Test func theLastSettingsPageIsSavedByItsIdentifierAndAnEarlierBuildsTitleStillOpensIt() {

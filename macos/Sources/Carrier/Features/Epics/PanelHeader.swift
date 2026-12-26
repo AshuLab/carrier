@@ -43,31 +43,7 @@ extension PanelView {
             IconButton(icon: .sidebarRight, name: Copy.epicsToolbarInspectorHelp(), pressed: shell.inspectorShown, size: .large) { withAnimation(.smooth(duration: 0.25)) { shell.toggleInspector() } }
         }
         if let session = openSession {
-            let drawerOpen = shell.isTerminalDrawerOpen(for: .session(session.key))
-            // the capsule grows in when the first subagent or process shows up, instead of appearing at once
-            // read once per redraw: it walks the host's whole list
-            let handed = shell.subagentHeader == nil ? SessionHeaderCluster.handedOver(shell) : nil
-            let shown = SessionHeaderCluster.shows(shell, subagent: shell.subagentHeader, handed: handed?.lists)
-            Group {
-                if let open = shell.subagentHeader {
-                    // a subagent view wears the window's header: its title and one capsule: its state, the Subagents and Processes counts and, while it runs, Stop
-                    SessionHeaderCluster(shell: shell, subagent: open).transition(SessionHeaderCluster.entrance(reduceMotion: reduceMotion))
-                } else if shown {
-                    SessionHeaderCluster(shell: shell, handed: handed).transition(SessionHeaderCluster.entrance(reduceMotion: reduceMotion))
-                }
-            }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: shown)
-            let terminal = sessionTerminalAvailable(host: session.host)
-            CarrierButtonGroup {
-                IconButton(icon: .squareTerminal, name: terminalButtonName(terminal, drawerOpen: drawerOpen, folder: session.folder), pressed: drawerOpen, size: .toolbar) {
-                    toggleSessionTerminal(for: session)
-                }
-                .disabled(terminal != .available)
-                if session.unprepared == false {
-                    let files = model.files.model(for: session.key)
-                    IconButton(icon: .folder, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow(), pressed: files.isOpen, size: .toolbar) { showFiles(files, files.isOpen == false) }
-                }
-            }
+            SessionHeaderItems(shell: shell, session: session, files: model.files.model(for: session.key))
         }
         if shell.selection == .usage {
             CheckAgainButton(skin: .toolbar, checking: HostConnections.shared.thisMac.usage.isRefreshing, failed: HostConnections.shared.thisMac.usage.error != nil) { AppUsage.refresher.checkAgain() }
@@ -87,12 +63,6 @@ extension PanelView {
             ToolbarPillButton(title: Copy.epicsToolbarStop(), icon: .stopFilled, iconTint: .red) { MenuControls.shared.stopCarrier() }
                 .help(Copy.epicsToolbarStopCarrier())
         }
-    }
-
-    /// What the terminal button says: why it is off, or what it hides or opens.
-    private func terminalButtonName(_ terminal: SessionTerminal, drawerOpen: Bool, folder: String) -> String {
-        if case .unavailable(let reason) = terminal { return reason }
-        return drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(folder))
     }
 
     /// The sidebar's button: over the sidebar's top row or the detail's header, right after the window's buttons, in the same place with the sidebar shown or hidden

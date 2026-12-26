@@ -9,7 +9,7 @@ export class PreferenceError extends Error {}
 
 /** The cases of `SettingsPage`, and "none" for the keys that no page's Reset clears. */
 export const PAGES = [
-  'general', 'providers', 'appearance', 'notifications', 'keybindings', 'dictation', 'keepAwake', 'chat', 'sessions', 'projects', 'sidebar', 'terminal',
+  'general', 'providers', 'appearance', 'notifications', 'keybindings', 'audio', 'dictation', 'calls', 'keepAwake', 'chat', 'sessions', 'projects', 'sidebar', 'terminal',
   'agents', 'watching', 'behavior', 'engine', 'about', 'none',
 ] as const;
 

@@ -108,6 +108,8 @@ public struct SessionRow: Equatable {
     public var unprepared = false
     /// A scratch session (ADR 0105): it belongs to no project, so its `workspace` says "Scratch" and the lists group it by this flag, never by that word.
     public var scratch = false
+    /// The session of a voice call: only its own window shows it, so no list, count or notice has it.
+    public var call = false
     /// Unsent composer draft kept on the session's host (ADR 0110); shown in the sidebar only while this session is not focused.
     public var draft: SessionDraftRecord? = nil
 

@@ -47,7 +47,7 @@ if [ "$GIVEN" = true ]; then
   BUILD=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
 fi
 # what macOS shows when the app asks for the microphone; CARRIER_MIC_USAGE exists so check-app.sh can prove an empty one fails the build
-MIC_USAGE="${CARRIER_MIC_USAGE-Carrier listens through the microphone only while you dictate a message, and the audio never leaves your Mac.}"
+MIC_USAGE="${CARRIER_MIC_USAGE-Carrier listens through the microphone only while you dictate or are in a call, and the audio never leaves your Mac.}"
 # checked before the compile, which takes minutes: the plist check at the end only confirms what is already known here
 [ -n "$MIC_USAGE" ] || { echo "error: NSMicrophoneUsageDescription is empty" >&2; exit 1; }
 # SwiftUI's @State is a macro whose plugin ships only with Xcode, so the Command Line Tools cannot compile the views.

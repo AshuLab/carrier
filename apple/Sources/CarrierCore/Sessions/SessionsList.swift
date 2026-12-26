@@ -131,7 +131,7 @@ public struct SessionQuestion: Identifiable {
 
     /// A change of one server's sessions (`AllSessions.updates`). A server that is gone, or has no list, takes its rows with it.
     public func adopt(_ change: HostSessions) {
-        (hostRows[change.host], keptHosts) = (change.read ? change.rows : nil, change.kept ? keptHosts.union([change.host]) : keptHosts.subtracting([change.host]))
+        (hostRows[change.host], keptHosts) = (change.read ? change.rows.filter { $0.call == false } : nil, change.kept ? keptHosts.union([change.host]) : keptHosts.subtracting([change.host]))
         refresh()
     }
 

@@ -33,7 +33,7 @@ The names change at once; nothing keeps the old ones working, and the ADRs and s
 | `session_list` | `sessions` | The other sessions: title, repository, host, state, whether this one can reach it | `host`? |
 | `session_read` | `session_read` | Reads a session | `sessionId` |
 | `session_create` | `session_create` | Creates an independent session | `task`, `host`?, `account`?, `model`?, `effort`?, `project`?, `requestId`?, `wake`? |
-| `session_send` | `session_send` | Writes to a session | `sessionId`, `message`, `requestId`? |
+| `session_send` | `session_send` | Writes to a session; from a voice call, also into the turn that runs, without stopping it | `sessionId`, `message`, `requestId`? |
 | `session_stop` | `session_stop` | Stops a session | `sessionId` |
 | `project_list` | (new) | The projects registered on this host, for `session_create`'s `project` ([spec](agent-names-the-project-of-a-created-session.md)) | `host`? |
 | `session_wait` | (new) | Waits until none of the sessions is working | `sessionIds` (1 to 4), `timeoutMs` (1000 to 45000)? |
@@ -84,6 +84,8 @@ A session that failed says why it stopped, as a run does, and not its own words.
 The provider records it as a message of the user, which is what it accepts; Carrier stores it as a wake, never as the person's message, and `session_read` shows it as one.
 That turn is a turn like any other: it may create sessions, write to them, stop them and start provider runs.
 The four created sessions and four provider runs that may work at a time, and the single wake of each created session, are what bound a chain.
+
+A voice call is not woken by the sessions it creates: it is told of every session's turn ([0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md)).
 
 A provider run that ends, well or not, wakes its parent the same way and under the same rules, once, and `provider_run_wait` takes the place of `session_wait` ([0101](../adr/sessions/0101-the-end-of-a-provider-run-wakes-its-parent-once.md)).
 

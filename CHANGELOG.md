@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- In the list that `/` and `@` open over the message box, Tab takes the marked row, as Return does, and ⇧Tab goes to the next tab.
+  Both keys can be changed in Settings › Keybindings, under Conversation.
+
 ### Fixed
 
 - A new worktree starts from the repository's default branch (`origin/main`) and no longer from whatever branch the project's folder has checked out.

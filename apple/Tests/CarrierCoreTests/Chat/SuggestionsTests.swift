@@ -29,9 +29,24 @@ struct SuggestionsTests {
         #expect(suggestionRows(found, tab: nil, recent: recent, query: "l") == found)
     }
 
-    @Test func tabKeysGoAroundBothWays() {
-        #expect(nextTab(after: 2, of: 3, backwards: false) == 0)
-        #expect(nextTab(after: 0, of: 3, backwards: true) == 2)
+    @Test func theLineOfKeysSaysTheOnesThePersonSet() {
+        let suite = "suggestions-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let keys = { suggestionKeys(defaults: defaults, bundle: Copy.bundle("en"), locale: Locale(identifier: "en")) }
+        #expect(keys() == "⇥ ↵ take · ↑↓ move · ⇧⇥ next tab · esc close")
+        let table = ShortcutTable(defaults: defaults)
+        table.set(nil, for: .takeSuggestion)
+        table.set(KeyCombo(key: "j", modifiers: .control), for: .nextSuggestionTab)
+        #expect(keys() == "↵ take · ↑↓ move · ⌃J next tab · esc close")
+        table.set(nil, for: .nextSuggestionTab)
+        AppPreferences(defaults: defaults).sendKey = .commandReturn
+        #expect(keys() == "⌘↵ take · ↑↓ move · esc close")
+    }
+
+    @Test func theTabKeyGoesAround() {
+        #expect(nextTab(after: 0, of: 3) == 1)
+        #expect(nextTab(after: 2, of: 3) == 0)
     }
 
     @Test func theTypedLettersAreFoundWhateverTheirCase() {

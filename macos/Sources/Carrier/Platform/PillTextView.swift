@@ -214,6 +214,7 @@ final class PillTextView: NSTextView {
     /// ⌘↓ is the menu's "Jump to the Latest Message" as well, and the menu would take it before the text sees it. In the box it first takes the
     /// caret to the end of the text, as any text field does; with the caret already there (or the box empty) it is the menu's again.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.firstResponder === self, takesListKey(event) { return true }
         guard takesCommandDown(event) else { return super.performKeyEquivalent(with: event) }
         moveToEndOfDocument(nil)
         return true
@@ -227,8 +228,14 @@ final class PillTextView: NSTextView {
         return commandDown && atEnd == false && window?.firstResponder === self
     }
 
+    /// Whether the open list of the box took `event`; never while an input method composes, whose keys are its own.
+    private func takesListKey(_ event: NSEvent) -> Bool {
+        hasMarkedText() == false && (delegate as? CommandTextView.Coordinator)?.pressedListKey(event) == true
+    }
+
     /// ⌘Return does not reach `insertNewline` on its own (the system reads it as a shortcut), so the box asks the coordinator itself.
     override func keyDown(with event: NSEvent) {
+        if takesListKey(event) { return }
         let isReturn = event.keyCode == 36 || event.keyCode == 76
         guard isReturn, event.modifierFlags.contains(.command), let coordinator = delegate as? CommandTextView.Coordinator else {
             return super.keyDown(with: event)

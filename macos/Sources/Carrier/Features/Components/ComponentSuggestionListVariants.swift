@@ -8,7 +8,7 @@ struct ComponentSuggestionListVariants: View {
         .map { SuggestionRow(id: $0, prefix: "/", name: $0, detail: sample(.longDetail), mono: true) }
 
     var body: some View {
-        ComponentSection("1 · commands — ⇥ and ⇧⇥ change the tab; more than about seven rows scroll") {
+        ComponentSection("1 · commands — ⇥ takes the row and ⇧⇥ changes the tab; more than about seven rows scroll") {
             ComponentSample("query: \"\"") { Demo(tabs: tabs(.skill, .command), rows: commands) }
             ComponentSample("query: \"re\" — the typed letters are highlighted") { Demo(tabs: tabs(.skill, .command), rows: commands.filter { $0.id.contains("re") }, query: "re") }
         }

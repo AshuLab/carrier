@@ -4438,8 +4438,12 @@ public enum Copy {
         String(localized: "chatSuggestionsNoReference", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSuggestionsKeys(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSuggestionsKeys", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSuggestionsKeys(take: String, tab: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeys \(take) \(tab)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsKeysNoTab(take: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeysNoTab \(take)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReferenceNoEffort(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -18297,6 +18301,14 @@ public enum Copy {
 
     public static func shortcutCopyAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutCopyAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func shortcutTakeSuggestion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutTakeSuggestion", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func shortcutNextSuggestionTab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutNextSuggestionTab", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutStartOrStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {

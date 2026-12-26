@@ -120,8 +120,17 @@ public func suggestionRows(_ found: [Suggestion], tab: SuggestionKind?, recent: 
     return recent.compactMap { id in shown.first { $0.id == id } } + shown.filter { recent.contains($0.id) == false }
 }
 
-public func nextTab(after tab: Int, of count: Int, backwards: Bool) -> Int {
-    (tab + (backwards ? count - 1 : 1)) % count
+/// The keys under the list, as the person set them in Settings › Keybindings: the send key always takes a row, and a cleared shortcut is not named.
+public func suggestionKeys(defaults: UserDefaults = .standard, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    let table = ShortcutTable(defaults: defaults)
+    let send = AppPreferences(defaults: defaults).sendKey == .return ? "↵" : "⌘↵"
+    let take = [table.combo(for: .takeSuggestion)?.text, send].compactMap { $0 }.joined(separator: " ")
+    guard let tab = table.combo(for: .nextSuggestionTab)?.text else { return Copy.chatSuggestionsKeysNoTab(take: take, bundle: bundle, locale: locale) }
+    return Copy.chatSuggestionsKeys(take: take, tab: tab, bundle: bundle, locale: locale)
+}
+
+public func nextTab(after tab: Int, of count: Int) -> Int {
+    (tab + 1) % count
 }
 
 public func matchRange(of query: String, in label: String) -> Range<String.Index>? {

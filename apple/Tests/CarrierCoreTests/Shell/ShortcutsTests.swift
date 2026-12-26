@@ -93,3 +93,15 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
         #expect(table.clash(of: combo, for: command) == nil && table.command(for: combo) == command, "\(command)")
     }
 }
+
+@Test func tabIsAShortcutOfTheMessageBoxsListAlone() throws {
+    let tab = try #require(KeyCombo(key: "\t", modifiers: []))
+    // with ⇧ the keyboard reports another character
+    let back = try #require(KeyCombo(key: "\u{19}", modifiers: .shift))
+    #expect(tab.text == "⇥" && back.text == "⇧⇥" && KeyCombo(stored: back.stored) == back)
+    #expect(ShortcutCommand.takeSuggestion.defaultCombo == tab && ShortcutCommand.nextSuggestionTab.defaultCombo == back)
+    #expect(ShortcutCommand.allCases.filter { $0.takes(tab) } == [.takeSuggestion, .nextSuggestionTab])
+    // the window leaves both to the box
+    #expect(shortcutAction(key: "\t", modifiers: [], in: freshTable().0) == nil)
+    #expect(KeyCombo(key: "j", modifiers: []) == nil && KeyCombo(key: "j", modifiers: .shift) == nil)
+}

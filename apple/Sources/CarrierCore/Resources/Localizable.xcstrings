@@ -15788,19 +15788,36 @@
         }
       }
     },
-    "chatSuggestionsKeys": {
+    "chatSuggestionsKeys %@ %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "⇥ next tab · ↑↓ move · ↵ take · esc close"
+            "value": "%1$@ take · ↑↓ move · %2$@ next tab · esc close"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "⇥ otra pestaña · ↑↓ mover · ↵ elegir · esc cerrar"
+            "value": "%1$@ elegir · ↑↓ mover · %2$@ otra pestaña · esc cerrar"
+          }
+        }
+      }
+    },
+    "chatSuggestionsKeysNoTab %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ take · ↑↓ move · esc close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ elegir · ↑↓ mover · esc cerrar"
           }
         }
       }
@@ -84626,6 +84643,23 @@
         }
       }
     },
+    "shortcutNextSuggestionTab": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next tab of the / and @ list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pestaña siguiente de la lista de / y @"
+          }
+        }
+      }
+    },
     "shortcutPalette": {
       "extractionState": "manual",
       "localizations": {
@@ -84758,6 +84792,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener al agente"
+          }
+        }
+      }
+    },
+    "shortcutTakeSuggestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the marked command, skill or agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir el comando, skill o agente marcado"
           }
         }
       }

@@ -276,9 +276,12 @@ struct MessageBox<Selects: View>: View {
         switch key {
         case .send:
             if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if marked >= 0 { take(rows[marked]) } else { fire() }
-        case .tab, .backTab:
+        case .take:
+            guard open != nil else { return false }
+            if marked >= 0 { take(rows[marked]) }
+        case .nextTab:
             guard let open else { return false }
-            showTab(nextTab(after: tab, of: open.tabs.count, backwards: key == .backTab))
+            showTab(nextTab(after: tab, of: open.tabs.count))
         case .up:
             guard marked >= 0 else { return false }
             highlighted = max(0, marked - 1)

@@ -1,3 +1,4 @@
+import type { TextParams } from '../orchestration/text-params.ts';
 import type { ModelStatus } from './models/model.ts';
 
 // What the audio core answers and what it says by itself, for its clients in TypeScript (`web/`); the Mac app reads the same shapes in Swift.
@@ -19,7 +20,7 @@ export type Heard =
   | { is: 'talking'; text: string }
   | { is: 'nothing' }
   | { is: 'said'; text: string }
-  | { is: 'failed'; error: string; code: string };
+  | { is: 'failed'; error: string; code: string; params: TextParams };
 
 /** A line with no `id`, which no request asked for. `models` goes to every client; the others to the one the stream or the utterance is of. */
 export type AudioNotice =

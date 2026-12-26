@@ -8,7 +8,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { protocolVersion } from '../../protocol/messages.ts';
 import type { ListenAddress } from '../access/address.ts';
 import type { RemoteDevice } from '../access/tailscale.ts';
-import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReach, type ServiceName, type ServiceSockets } from '../join.ts';
+import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReach, type RemoteSockets, type ServiceName } from '../join.ts';
 
 const log = createScopedLogger('gateway');
 
@@ -39,7 +39,7 @@ const refuseUpgrade = (socket: Duplex, status: string, headers: Record<string, s
   socket.end(`HTTP/1.1 ${status}\r\n${Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('')}Connection: close\r\nContent-Length: 0\r\n\r\n`);
 };
 
-export async function startGateway({ address, token, serverId, version, sockets, start, device, blocked = () => false, connected, heartbeatMs }: { address: ListenAddress; token: () => string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; device?: (remoteAddress: string | undefined) => Promise<RemoteDevice | undefined>; blocked?: (device: RemoteDevice) => boolean; connected?: (device: RemoteDevice | undefined) => () => void; heartbeatMs?: number }): Promise<{ port: number; recheck: () => void; close: () => void }> {
+export async function startGateway({ address, token, serverId, version, sockets, start, device, blocked = () => false, connected, heartbeatMs }: { address: ListenAddress; token: () => string; serverId: string; version: string; sockets: RemoteSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; device?: (remoteAddress: string | undefined) => Promise<RemoteDevice | undefined>; blocked?: (device: RemoteDevice) => boolean; connected?: (device: RemoteDevice | undefined) => () => void; heartbeatMs?: number }): Promise<{ port: number; recheck: () => void; close: () => void }> {
   const upstreams = new Set<Socket>();
   const reach = serviceReach(sockets, start);
 
@@ -105,7 +105,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
       };
       const refused = refusal(caller);
       if (refused !== null) return refuse(refused);
-      const service = serviceOf(new URL(request.url ?? '/', 'http://x').pathname);
+      const service = serviceOf(new URL(request.url ?? '/', 'http://x').pathname, sockets);
       if (service === null) return refuseUpgrade(socket, '404 Not Found');
       const upstream = await reach(service);
       if (upstream === null) return refuseUpgrade(socket, '503 Service Unavailable');

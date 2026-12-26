@@ -16,8 +16,8 @@ const log = createScopedLogger('web');
 //   POST /access {"code"}        from the page: changes a one-use code for the token
 //   POST /code                   from another `carrier web`, with `Authorization: Bearer <key>`: a new code
 //   POST /machine {"cmd",...}     from the page, with `Authorization: Bearer <token>`: what it asks of this machine (`src/machine`), answered like a service answers
-//   GET  /engine or /sessions    from the page: upgrades to a WebSocket joined to that service
-//   GET  /hosts/<id>/sessions    from the page: the same, joined to that service of another machine
+//   GET  /engine, /sessions or /audio   from the page: upgrades to a WebSocket joined to that service
+//   GET  /hosts/<id>/sessions    from the page: the same, joined to that service of another machine; never its audio core
 //
 // Any page open in the browser can reach 127.0.0.1, so every request must name this address in `Host` (a name that was made to resolve here does not), and what gives access must come from this page's own `Origin`.
 // A browser cannot put a header on a WebSocket, so the token rides as a subprotocol, `token.<token>`, beside `carrier`, the one that is answered.
@@ -50,9 +50,9 @@ const codeOf = (body: string | null): string | null => {
 };
 
 /** The service a path names, and the host it is of when it is another machine's. */
-function placeOf(path: string): { service: ServiceName; hostId?: string } | null {
+function placeOf(path: string, sockets: ServiceSockets): { service: ServiceName; hostId?: string } | null {
   const [, hostId, rest] = /^\/hosts\/([0-9a-f-]{36})(\/.*)$/.exec(path) ?? [];
-  const service = serviceOf(rest ?? path);
+  const service = serviceOf(rest ?? path, hostId === undefined ? sockets : { ...sockets, audio: undefined });
   return service === null ? null : { service, ...(hostId !== undefined && { hostId }) };
 }
 
@@ -133,7 +133,7 @@ export async function startWebServer({ port, folder, access, sockets, starts, ma
       log.warn('a WebSocket that is not from this page was refused');
       return refuse('403 Forbidden');
     }
-    const place = placeOf(new URL(request.url ?? '/', `http://${host}`).pathname);
+    const place = placeOf(new URL(request.url ?? '/', `http://${host}`).pathname, sockets);
     if (place === null) return refuse('404 Not Found');
     const accept = (joined: (client: WebSocket) => void) => wss.handleUpgrade(request, socket, head, joined);
     const close = (why: keyof typeof closeCodes) => accept((client) => client.close(closeCodes[why], why));

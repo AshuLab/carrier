@@ -21,6 +21,7 @@ A path that does not fit is the caller's policy: the engine warns and goes on wi
 ## remote
 
 One WebSocket port that checks a token and joins a client to the engine's or the sessions service's Unix socket.
+It does not offer the audio core: what a person says is heard where they are ([0118](../../docs/adr/audio/0118-speech-runs-in-an-audio-core-of-carrier-that-every-front-end-can-use.md)).
 A client on the same machine never comes through here, it opens the Unix socket itself.
 It is a router: it starts nothing of its own accord, and when a client asks for the sessions service and it is not running it asks `carrier sessions-host` to start (the `start` option of `startGateway`, one start at a time), never the engine; keeps no state but its token and its id, and the sockets' protocols pass through untouched (one JSON message per text frame on this side, one line on the other).
 The requests, the status codes and the frame rules are at the top of `gateway.ts` and for people in [the CLI page](../../docs/cli.md#server-remote-connection).
@@ -31,7 +32,7 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
   The command line hangs now and then, so a check gets a short try and a longer one; still unanswered, it is never kept, it lets nobody in without the token, and the caller gets a 503 and not a 401.
   It runs with `TAILSCALE_BE_CLI=1`, or the binary inside the Mac app tries to open the app and exits 0 with no answer.
 - A request with an `Origin` is a browser and is refused: a page must never be able to drive this machine.
-- A new service is a name in `serviceNames` and a socket path in `ServiceSockets`, both of `join.ts`; nothing else here knows what a service says.
+- A new service is a name in `serviceNames` and a socket path in `ServiceSockets` (`RemoteSockets` when another machine may reach it), in `join.ts`; a server answers only the services it has a socket for, and nothing else here knows what a service says.
 - The gateway does not read a connection's requests, so authorization per request is not its job: a token is full control of the machine.
 - Another way to reach the server (SSH, say) is a new way of getting a connection to this one or to the Unix socket, not a change to what flows after it: a new folder beside `remote/`.
 
@@ -41,6 +42,7 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 A browser cannot open a Unix socket, so this is the bridge; the page is [`web/`](../../web/AGENTS.md) at the top of the repository.
 
 - `server.ts`: who gets in, the exchange of a code for the token, the page's requests and the upgrades. Its requests are at the top of the file.
+  Only here is `/audio`, this machine's audio core; `/hosts/<id>/audio` is an unknown path.
 - `page.ts`: the page's files, an allowlist read once.
 - `remote.ts`: a page's connection to another machine: this process opens the one to that `carrier server`, with the token of the hosts file, and joins the two.
 - `access.ts`: the secrets of one run, in memory: the token, the one-use codes and the key.

@@ -6,7 +6,7 @@ import { localKinds } from '../../harnesses/local.ts';
 import { harnessNames } from '../../harnesses/names.ts';
 import { roleSlots, roleFlagSuffixes, extraFlagSuffixes, skillFlagSuffixes, type RoleSlot } from '../wizard/roles.ts';
 
-export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'sessions-host', 'server', 'web', 'usage', 'config'] as const;
+export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'sessions-host', 'audio-host', 'server', 'web', 'usage', 'config'] as const;
 export type CommandName = (typeof commandNames)[number];
 
 export const usage = () => `Usage: carrier --config <path>          run the orchestrator
@@ -26,6 +26,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier chat --archive|--unarchive|--delete <id>   archive, unarchive or delete a chat session
        carrier chat --stop               stop the sessions service
        carrier sessions-host             run the sessions service in the foreground
+       carrier audio-host                run the audio core (the speech models of this machine) in the foreground
        carrier server [--listen <host:port>]   run the server's remote connection in the foreground: one WebSocket port, behind a token, that joins a client to the engine's or the sessions service's socket (loopback or Tailscale addresses only; default 127.0.0.1:47770)
        carrier server start [--listen <host:port>]   the same as a detached run, which starts the sessions service when a client asks for it
        carrier server stop                 end it

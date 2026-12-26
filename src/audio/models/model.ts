@@ -1,3 +1,5 @@
+import type { TextParams } from '../../orchestration/text-params.ts';
+
 /** A file of a model: where it comes from, and what it must be. */
 export type ModelFile = { path: string; url: string; bytes: number; sha256: string };
 export type Voice = { id: string; name: string; female: boolean };
@@ -26,7 +28,7 @@ export type ModelState =
   | { is: 'absent' }
   /** From 0 to 1, by hundredths. */
   | { is: 'downloading'; part: number }
-  | { is: 'failed'; error: string; code: string }
+  | { is: 'failed'; error: string; code: string; params: TextParams }
   | { is: 'ready' };
 
 type Told<Of extends Model> = Omit<Of, 'files' | 'engine'>;

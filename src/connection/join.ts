@@ -15,17 +15,19 @@ export const HEARTBEAT_MS = 30_000;
 export const BUFFER_HIGH = 1024 * 1024;
 export const BUFFER_LOW = 256 * 1024;
 
-const serviceNames = ['engine', 'sessions'] as const;
+const serviceNames = ['engine', 'sessions', 'audio'] as const;
 export type ServiceName = (typeof serviceNames)[number];
-/** Each service's Unix socket. */
-export type ServiceSockets = Record<ServiceName, string>;
+/** The services a client of another machine may reach: each one's Unix socket. */
+export type RemoteSockets = Record<Exclude<ServiceName, 'audio'>, string>;
+/** The Unix socket of each service a server offers. The audio core is for this machine only (ADR 0118). */
+export type ServiceSockets = RemoteSockets & { audio?: string };
 /** How to start a service that is not running. */
 export type ServiceStarts = Partial<Record<ServiceName, () => Promise<void>>>;
 
-/** The service a path names; an allowlist, since the name picks a socket and never builds a path. */
-export const serviceOf = (path: string): ServiceName | null => {
-  const name = path.slice(1);
-  return (serviceNames as readonly string[]).includes(name) ? (name as ServiceName) : null;
+/** The service a path names, of those offered; an allowlist, since the name picks a socket and never builds a path. */
+export const serviceOf = (path: string, offered: Partial<ServiceSockets>): ServiceName | null => {
+  const name = serviceNames.find((known) => path === `/${known}`);
+  return name !== undefined && offered[name] !== undefined ? name : null;
 };
 
 /** Joins to the service's socket; null when nothing answers there (the service is not running). */
@@ -44,14 +46,16 @@ function open(path: string): Promise<Socket | null> {
 export function serviceReach(sockets: ServiceSockets, starts: ServiceStarts = {}) {
   const starting: Partial<Record<ServiceName, Promise<void>>> = {};
   return async (service: ServiceName): Promise<Socket | null> => {
-    const upstream = await open(sockets[service]);
+    const path = sockets[service];
+    if (path === undefined) return null;
+    const upstream = await open(path);
     const start = starts[service];
     if (upstream !== null || start === undefined) return upstream;
     starting[service] ??= start()
       .catch((error) => log.warn(`could not start the ${service} service`, error))
       .finally(() => delete starting[service]);
     await starting[service];
-    return open(sockets[service]);
+    return open(path);
   };
 }
 

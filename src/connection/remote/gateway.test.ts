@@ -341,3 +341,8 @@ test('a client that sends messages is alive, pong or not', async () => {
   clearInterval(sending);
   expect(busy.client.readyState).toBe(WebSocket.OPEN);
 });
+
+test('the server does not offer the audio core: its path is unknown', async () => {
+  const g = await gateway();
+  expect(await open(g.port, '/audio').refused).toBe(404);
+});

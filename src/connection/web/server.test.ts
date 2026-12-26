@@ -30,7 +30,7 @@ beforeEach(async () => {
   writeFileSync(join(dir, 'secret.html'), 'secret');
   access = webAccess(() => now);
   asked = [];
-  web = await startWebServer({ port: 0, folder: join(dir, 'page'), access, sockets: { engine: join(dir, 'e.sock'), sessions: join(dir, 's.sock') }, machine: async (body) => (asked.push(body), { ok: true, data: {} }), hosts: () => undefined });
+  web = await startWebServer({ port: 0, folder: join(dir, 'page'), access, sockets: { engine: join(dir, 'e.sock'), sessions: join(dir, 's.sock'), audio: join(dir, 'a.sock') }, machine: async (body) => (asked.push(body), { ok: true, data: {} }), hosts: () => undefined });
 });
 afterEach(() => {
   for (const client of clients) client.terminate();
@@ -69,13 +69,13 @@ function open(protocols: string[], headers: Record<string, string> = own(), path
   });
 }
 
-async function startService() {
+async function startService(socketName = 's.sock') {
   service = createServer((socket) => {
     sockets.push(socket);
     socket.on('error', () => {});
     socket.write('{"event":"hello"}\n');
   });
-  await new Promise<void>((resolve) => service!.listen(join(dir, 's.sock'), resolve));
+  await new Promise<void>((resolve) => service!.listen(join(dir, socketName), resolve));
 }
 
 test('serves the page and nothing outside its folder', async () => {
@@ -161,4 +161,11 @@ test('another machine is reached only by the id of one in the list, and with the
   expect(await open(['carrier'], own(), path)).toEqual({ closed: 4401 });
   expect(await open(['carrier', `token.${token}`], own(), path)).toEqual({ closed: 4404 });
   for (const wrong of ['/hosts/evil.example/sessions', `${path}/../x`, path.replace('sessions', 'files')]) expect(await open(['carrier', `token.${token}`], own(), wrong), wrong).toEqual({ refused: 404 });
+});
+
+test('the audio core of this machine is joined, and never that of another', async () => {
+  await startService('a.sock');
+  const token = await tokenFor(access.newCode());
+  expect(await open(['carrier', `token.${token}`], own(), '/audio')).toEqual({ message: '{"event":"hello"}' });
+  expect(await open(['carrier', `token.${token}`], own(), '/hosts/0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d/audio')).toEqual({ refused: 404 });
 });

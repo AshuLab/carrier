@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LogLevel } from '@ashulab/universal-logger';
-import { controlSocketIn, desktopPathsOf, enginePlacesOf, sessionsPlacesOf, sessionsSocketIn, webLogPathOf, webStatePathOf } from '../../../config/places.ts';
+import { audioPlacesOf, controlSocketIn, desktopPathsOf, enginePlacesOf, sessionsPlacesOf, sessionsSocketIn, webLogPathOf, webStatePathOf } from '../../../config/places.ts';
 import { webAccess, type WebAccess } from '../../../connection/web/access.ts';
 import { serveAttached } from '../../../connection/web/attached.ts';
 import { startWebServer } from '../../../connection/web/server.ts';
@@ -25,14 +25,17 @@ function portOf(value: string | undefined): number {
   return port;
 }
 
-/** Serves the page of this Carrier. It starts the sessions service when the page asks for it and it is not running, like `carrier server`, and Fleet only when the person asks for it. */
+/** Serves the page of this Carrier. It starts the sessions service and the audio core when the page asks for them and they are not running, like `carrier server`, and Fleet only when the person asks for it. */
 async function serve(folder: string, port: number, access: WebAccess) {
   const machine = webMachine(folder);
-  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state) };
+  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state), audio: audioPlacesOf(folder).socket };
   try {
     return await startWebServer({
       port, folder: pageFolder, access, sockets, machine: machine.answer, hosts: machine.hosts.reach,
-      starts: { sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })) },
+      starts: {
+        sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })),
+        audio: async () => void (await startDetached({ label: 'The audio core', args: ['audio-host'], socketPath: sockets.audio, logPath: join(audioPlacesOf(folder).logs, 'start.log') })),
+      },
     });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') throw new CliError(1, `port ${port} is taken by another program.`, 'Choose another one with: carrier web --port <number>');

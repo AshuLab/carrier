@@ -20,7 +20,7 @@ export const audioRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ id, cmd: z.literal('download'), model }),
   z.strictObject({ id, cmd: z.literal('cancelDownload'), model }),
   z.strictObject({ id, cmd: z.literal('deleteModel'), model }),
-  /** Loads a model that is on the disk, and answers when it can be used. */
+  /** Loads a model that is on the disk, and answers when it can be used. It stays loaded while this client is connected, or until it prepares another of its kind. */
   z.strictObject({ id, cmd: z.literal('prepare'), model }),
   /** Begins to hear, and answers when its model is loaded; what is heard before that waits for it. A dictation is one text that grows; a call is turns, each ended by a silence. */
   z.strictObject({ id, cmd: z.literal('listen'), stream: name, model, language: language.nullable(), how: z.enum(['dictation', 'call']) }),

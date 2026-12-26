@@ -30,7 +30,7 @@ function hostParts(open: OpenTransport, memory: Memory) {
   const catalog = catalogStore(connection);
   const sessions = sessionsStore(connection);
   const owed = owedMarks(connection, sessions);
-  const parts = { connection, catalog, sessions, owed, sessionActions: sessionActions(connection, sessions, owed), newSession: newSessionStore(connection, catalog), conversations: conversations(connection, memory) };
+  const parts = { connection, catalog, sessions, owed, sessionActions: sessionActions(connection, sessions, owed), newSession: newSessionStore(connection, catalog, memory), conversations: conversations(connection, memory) };
   return {
     ...parts,
     start: () => {
@@ -134,9 +134,8 @@ export type Hosts = ReturnType<typeof hostsStore>;
 /** The hosts whose sessions and projects are shown. */
 export const shownHosts = (hosts: Host[]) => hosts.filter(({ sameAs }) => sameAs === undefined);
 
-/** Where a new session starts: the host of what is selected, else the last one used; one that does not answer gives way to this machine, else to the first that does. */
-export function hostForNewSession(hosts: Host[], wanted: { selected?: string; lastUsed?: string }): string | undefined {
+/** Where a new session starts: the host that is wanted; one that does not answer gives way to this machine, else to the first that does. */
+export function hostForNewSession(hosts: Host[], wanted: string): string | undefined {
   const answering = shownHosts(hosts).filter(({ connection }) => connection.state().status === 'connected').map(({ id }) => id);
-  const first = wanted.selected ?? wanted.lastUsed;
-  return first !== undefined && answering.includes(first) ? first : answering[0]; // this machine is the first of the list
+  return answering.includes(wanted) ? wanted : answering[0]; // this machine is the first of the list
 }

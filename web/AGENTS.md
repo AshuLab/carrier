@@ -12,7 +12,7 @@ A dependency only points down.
 
 - `test/`: all of it against the real sessions service with a fake agent (`carrier.fixture.ts`), but for Fleet, whose service is played by hand in the tests of `core`.
 - `src/features/<area>/`: the screens, in React. They read a store of `core` and draw it.
-- `src/platform/`: what the browser gives and Electron gives another way (notifications). `main.tsx` is the only one that puts it together with `core`.
+- `src/platform/`: what the browser gives and Electron gives another way (notifications, files that outlive the page). `main.tsx` is the only one that puts it together with `core`.
 - `src/core/`: state and rules, with no React and no browser API, so its tests need neither. They use the fixtures the Swift tests use (`apple/Tests/Fixtures`).
 - `src/connection/`: `transport.ts` is what carries messages, `browser.ts` the one for a page (the code, the token, the WebSocket), `service.ts` the hello, the requests and the replies over any of them. Another way in, Electron say, is another transport.
   `ask` takes any request of either service, with the fields and the reply Carrier gives it; `machine.ts` is the same for what is asked of the machine and not of a service.
@@ -31,14 +31,15 @@ What `core` has, a folder for each part of the app:
 - `sessions/`: a host's sessions. `sessions.ts` has the lists as the host says them, with what the person just did on top until the host says it too; `actions.ts` is what can be done to one, and `owed.ts` what the host is told with nobody asking (what was seen, a snooze that ended early).
   `rows.ts` is what a session is for the person (its status, its project, its place), `groups.ts` and `filter.ts` how rows are ordered and found, and `lists.ts` the four lists made with them: the sidebar, the Sessions page, the Archive and the snoozed.
   `snooze.ts` and `archive.ts` have when a session can be put off or away.
-- `message/`: what a message is made of, for the chat and for a new session: the words (`composing.ts`: `/`, `@`, quotes and what the button does), the files (`attachments.ts`), the models and reasoning (`agent-options.ts`) and what turns them into a draft (`drafts.ts`).
+- `message/`: what a message is made of and what a box does with it, for the chat and for a new session: the words (`composing.ts`: `/`, `@`, quotes and what the button does), the files (`attachments.ts`), the long texts pasted in it (`pasted.ts`), the messages sent before (`recall.ts`) and the ones put aside (`aside.ts`), the models and reasoning (`agent-options.ts`) and what turns them into a draft (`drafts.ts`).
 - `new-session/`: the session being written, the rules of [the Mac app's](../docs/macos/new-session.md). Nothing exists on the host until `send`, which sends one plan.
-  `new-session.ts` is what a screen uses, made of `state.ts`, `place.ts`, `worktree-name.ts`, `agent.ts` and `draft.ts`; `place-options.ts` is what there is to choose from besides the projects.
+  `new-session.ts` is what a screen uses, made of `state.ts`, `place.ts`, `worktree-name.ts`, `agent.ts` and `draft.ts`; `place-options.ts` is what there is to choose from besides the projects, and `prompts.ts` the first messages of the ones before.
 - `chat/`: `conversation.ts` is one session's transcript, its approvals and options, and what the person does (answer, stop, fork, change its agent, go on with a preparation or cancel it); `message-box.ts` is where the next message is written, queued, steered and sent from, with `box-draft.ts` (the copy the host keeps until it is sent) and `next-agent.ts` (who gets it and with what options).
   `conversations.ts` has the ones in use: one that leaves the screen is followed until what waits in its box is sent and what is written is saved.
+  `background.ts` is what a conversation left going: subagents, processes, runs and the sessions it created.
   `files.ts` is the folder of a session, its files, changes and diffs.
 - `chat/feed/`: a transcript as the rows a chat shows, the same as the apps'. Rows (`rows.ts`) say what happened and never words.
-  `feed.ts` makes them, with the calls and subagents (`calls.ts`) and what was handed to other sessions (`handed.ts`); `preparations.ts` and `around.ts` are what is shown around them.
+  `feed.ts` makes them, with the calls and subagents (`calls.ts`) and what was handed to other sessions (`handed.ts`); `launched.ts` has the subagents at every depth and the work of one; `preparations.ts` and `around.ts` are what is shown around them.
 - `projects/`: `projects.ts` adds, clones, creates, changes and deletes projects, and has the space they take; `workspace.ts` has the rules of branches and worktrees.
   `project-refs.ts` has the branches and worktrees of one, and removes them. A removal carries what the person saw, so the host refuses it if that changed.
 - `settings/`: `settings.ts` is what a host's settings hold and the one way to change them, `roles.ts` who does each part of Fleet's work and what is missing.

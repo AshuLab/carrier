@@ -58,9 +58,9 @@ test('a new session starts on the host that is wanted when it answers, and what 
   await eventually(() => expect(local!.connection.state().status).toBe('connected'));
   const other = { ...local!, id: 'other' };
   const asleep = { ...other, id: 'asleep', connection: { ...local!.connection, state: () => ({ status: 'unreachable' as const }) } };
-  expect(hostForNewSession([local!, other, asleep], { lastUsed: 'other' })).toBe('other');
-  expect(hostForNewSession([local!, other, asleep], { selected: 'asleep', lastUsed: 'other' })).toBe(LOCAL);
-  expect(hostForNewSession([asleep], {})).toBeUndefined();
+  expect(hostForNewSession([local!, other, asleep], 'other')).toBe('other');
+  expect(hostForNewSession([local!, other, asleep], 'asleep')).toBe(LOCAL);
+  expect(hostForNewSession([asleep], LOCAL)).toBeUndefined();
 
   const second = hostsStore({ ask, openLocal: openAt(''), openHost: () => openAt(''), memory });
   await second.start();

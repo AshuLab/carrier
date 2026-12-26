@@ -103,3 +103,4 @@ export function attachments(host: HostConnection, files: () => AttachedFile[], s
     },
   };
 }
+export type Attachments = ReturnType<typeof attachments>;

@@ -5,16 +5,18 @@ import type { Catalog } from '../host/catalog.ts';
 import type { HostConnection } from '../host/host.ts';
 import { choose, shownOptions } from '../message/agent-options.ts';
 import { attachments, messageWith, uploading } from '../message/attachments.ts';
+import { recall } from '../message/recall.ts';
 import { quoted, referencesIn } from '../message/composing.ts';
 import { branchChange, type Side } from '../projects/workspace.ts';
 import { agentChoice } from './agent.ts';
 import { draftKeeper } from './draft.ts';
+import { newSessionPrompts } from './prompts.ts';
 import { placeChoice } from './place.ts';
 import { canSend, nowhere, startOf, unwritten, type NewSessionState } from './state.ts';
 import { worktreeName } from './worktree-name.ts';
 
 /** The session that is being written: where it works, its agent and its first message. Nothing exists on the host until `send`, which sends all of it as one plan. */
-export function newSessionStore(host: HostConnection, catalog: Catalog) {
+export function newSessionStore(host: HostConnection, catalog: Catalog, memory: Pick<Storage, 'getItem' | 'setItem'>) {
   const { state, set, subscribe } = store<NewSessionState>({ ...nowhere, ...unwritten, offered: { options: [], commands: [] }, chosen: {}, loadingOptions: false, sending: false });
   const files = attachments(host, () => state().files, (next) => set({ files: next }));
   const parts = { host, catalog, state, set };
@@ -22,6 +24,10 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
   const worktree = worktreeName(parts);
   const place = placeChoice(parts, agent, worktree);
   const draft = draftKeeper({ ...parts, subscribe }, agent, place);
+
+  const prompts = newSessionPrompts(memory);
+  const walk = recall({ content: () => ({ text: state().text, files: state().files }), put: set, sent: prompts.recent });
+  subscribe(walk.follow);
 
   const onCatalog = () => {
     agent.check();
@@ -61,6 +67,9 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
     options: () => shownOptions(state().offered.options, state().chosen),
 
     setText: (text: string) => set({ text }),
+    /** The first messages of the sessions before, in the box. */
+    walk,
+    replace: (content: Pick<NewSessionState, 'text' | 'references'>) => set({ text: content.text, references: content.references, quote: undefined, files: [], problem: undefined }),
     setQuote: (quote: string | undefined) => set({ quote }),
     /** Keeps what the words `reference.token` of the text name. */
     pick: (reference: Reference) => set({ references: [...state().references.filter(({ token }) => token !== reference.token), reference] }),
@@ -101,6 +110,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
             ...(start !== undefined && { worktree: { ...(name !== '' && { name }), ...(start.side !== undefined && { startFrom: start.side }) } }),
           },
         });
+        prompts.remember(message);
         const { text, draftId, files: now, quote: quoting } = state();
         const typedSince = text === typed ? '' : text.startsWith(typed) ? text.slice(typed.length).trim() : text;
         if (draftId !== undefined) host.ask('deleteNewDraft', { draftId }).catch(() => {}); // it stays in the list, where the person can delete it

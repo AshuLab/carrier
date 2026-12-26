@@ -18,7 +18,7 @@ async function open({ newSession = {}, projects = [] as object[], agents = [{ na
   const fake = fakeService();
   const host = hostConnection(fake.open, 100);
   const catalog = catalogStore(host);
-  const draft = newSessionStore(host, catalog);
+  const draft = newSessionStore(host, catalog, { getItem: () => null, setItem: () => {} });
   catalog.start();
   draft.start();
   host.start();

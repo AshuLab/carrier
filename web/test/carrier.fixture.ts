@@ -98,7 +98,7 @@ export async function carrier({ realGit = false } = {}) {
   ends.push(host.stop);
 
   const catalog = catalogStore(host);
-  const draft = newSessionStore(host, catalog);
+  const draft = newSessionStore(host, catalog, { getItem: () => null, setItem: () => {} });
   catalog.start();
   draft.start();
   await eventually(() => expect([draft.state().agent, draft.state().loadingOptions]).toEqual(['claude', false]));

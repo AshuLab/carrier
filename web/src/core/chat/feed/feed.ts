@@ -1,6 +1,6 @@
 import type { EventsReply, TranscriptEvent } from '../../../connection/protocol.ts';
-import { applyInside, applyTask, callOf, finish, stopCalls } from './calls.ts';
-import { endNotices, field, handOverTools, quietTools, readingsOf } from './handed.ts';
+import { applyInside, applyTask, callOf, field, finish, stopCalls, subagentOf } from './calls.ts';
+import { endNotices, handOverTools, quietTools, readingsOf } from './handed.ts';
 import type { Call, FeedRow, Of, Row, Subagent, Thought, TurnSummary } from './rows.ts';
 
 function summaryOf(end: Of<'turn_end'>, turnStart: number | undefined): TurnSummary | undefined {
@@ -60,7 +60,7 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
         if (launches.has(event.callId) === false) break;
         let subagent = subagents.get(event.callId);
         if (subagent === undefined) {
-          subagent = { id: event.callId, taskId: event.taskId, title: '', status: 'running', steps: 0, calls: [], thoughts: [], startedAt: event.at };
+          subagent = subagentOf(event);
           subagents.set(event.callId, subagent);
           group(id).subagents.push(subagent);
         }

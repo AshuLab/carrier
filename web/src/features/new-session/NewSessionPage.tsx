@@ -1,17 +1,20 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { HostConnection } from '../../core/host/host.ts';
+import type { AsideMessages } from '../../core/message/aside.ts';
 import { type NewSessionStore } from '../../core/new-session/new-session.ts';
-import { canSend, startOf } from '../../core/new-session/state.ts';
+import { canSend, startOf, written } from '../../core/new-session/state.ts';
 import { offersWorktree, startWarning } from '../../core/projects/workspace.ts';
 import { pickedFiles } from '../attach.ts';
+import { AsideList } from '../message/AsideList.tsx';
+import { MessageField } from '../message/MessageField.tsx';
 import { PlacePicker } from './PlacePicker.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.
 
-type Props = { host: HostConnection; catalog: Catalog; store: NewSessionStore; sent(session: { sessionId: string; message: string; typedSince: string }): void };
+type Props = { host: HostConnection; catalog: Catalog; store: NewSessionStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
 
-export function NewSessionPage({ host, catalog, store, sent }: Props) {
+export function NewSessionPage({ host, catalog, store, aside, sent }: Props) {
   const state = useSyncExternalStore(store.subscribe, store.state);
   const has = useSyncExternalStore(catalog.subscribe, catalog.state);
   const [problem, setProblem] = useState('');
@@ -78,7 +81,8 @@ export function NewSessionPage({ host, catalog, store, sent }: Props) {
           void store.send().then((session) => session && sent(session));
         }}
       >
-        <textarea aria-label="Message" value={state.text} onChange={(event) => store.setText(event.target.value)} />
+        <MessageField label="Message" text={state.text} setText={store.setText} walk={store.walk} />
+        <AsideList aside={aside} box={store} empty={written(state) === false} origin="New session" />
         <input
           type="file"
           multiple

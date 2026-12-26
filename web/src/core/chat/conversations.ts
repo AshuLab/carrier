@@ -1,9 +1,10 @@
+import { clearedWork, type ClearedWork } from './background.ts';
 import { conversationStore, type ConversationStore } from './conversation.ts';
 import type { HostConnection } from '../host/host.ts';
 import type { Memory } from './box-state.ts';
 import { messageBox, type MessageBox } from './message-box.ts';
 
-export type OpenConversation = { conversation: ConversationStore; box: MessageBox };
+export type OpenConversation = { conversation: ConversationStore; box: MessageBox; cleared: ClearedWork };
 
 /** The conversations in use. One that leaves the screen is followed until what waits in its box is sent and what is written is saved. */
 export function conversations(host: HostConnection, memory: Memory) {
@@ -28,7 +29,7 @@ export function conversations(host: HostConnection, memory: Memory) {
       let one = open.get(sessionId);
       if (one === undefined) {
         const conversation = conversationStore(host, sessionId);
-        one = { conversation, box: messageBox(host, conversation, sessionId, memory), shown: true, leaving: false };
+        one = { conversation, box: messageBox(host, conversation, sessionId, memory), cleared: clearedWork(), shown: true, leaving: false };
         open.set(sessionId, one);
         for (const { subscribe } of [one.box, conversation]) subscribe(() => void letGo(sessionId));
         conversation.start();
@@ -39,7 +40,10 @@ export function conversations(host: HostConnection, memory: Memory) {
     },
     hide: (sessionId: string) => {
       const one = open.get(sessionId);
-      if (one !== undefined) one.shown = false;
+      if (one !== undefined) {
+        one.shown = false;
+        one.box.walk.cancel();
+      }
       void letGo(sessionId);
     },
     /** Saves what is written in every one, before the page goes. */

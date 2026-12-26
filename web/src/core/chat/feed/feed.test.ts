@@ -112,5 +112,5 @@ test('the first preparation goes under the first message, and a worktree brought
 test('the kinds of tool, the processes that ended and what was sent before', () => {
   expect(['view_file', 'Glob', 'apply_patch', 'command', 'mcp__a__b', 'WebFetch'].map(toolKind)).toEqual(['read', 'search', 'edit', 'shell', 'mcp', 'other']);
   expect(endedProcesses(fixture('subagents-launches')).length).toBeGreaterThan(0);
-  expect(sentBefore([event(1, { kind: 'user', text: 'a' }), event(2, { kind: 'user', text: 'a' }), event(3, { kind: 'user', text: 'b' }), event(4, { kind: 'user', text: 'c', from: { sessionId: 's', title: '' } })])).toEqual(['b', 'a']);
+  expect(sentBefore([event(1, { kind: 'user', text: 'a' }), event(2, { kind: 'user', text: 'a' }), event(3, { kind: 'user', text: 'b' }), event(4, { kind: 'user', text: 'c', from: { sessionId: 's', title: '' } })])).toEqual(['b', 'a', 'a']);
 });

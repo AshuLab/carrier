@@ -8,6 +8,7 @@ import type { Host, Hosts } from '../core/app/hosts.ts';
 import type { Navigation, OpenSession } from '../core/app/navigation.ts';
 import type { Platform } from '../core/preferences/capabilities.ts';
 import type { PreferencesStore } from '../core/preferences/preferences.ts';
+import type { AsideMessages } from '../core/message/aside.ts';
 import type { WhileWorking } from '../core/message/composing.ts';
 import { ConversationPage } from './chat/ConversationPage.tsx';
 import { DictationPage } from './dictation/DictationPage.tsx';
@@ -32,9 +33,9 @@ const words: Record<HostStatus, string> = {
   otherVersion: 'This page is from another version of Carrier. Reload it.',
 };
 
-type Props = { hosts: Hosts; all: AllSessions; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation; where: Navigation; permission: ComponentProps<typeof PreferencesPage>['permission'] };
+type Props = { hosts: Hosts; all: AllSessions; aside: AsideMessages; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation; where: Navigation; permission: ComponentProps<typeof PreferencesPage>['permission'] };
 
-export function App({ hosts, all, fleet, ask, preferences, platform, dictation, where, permission }: Props) {
+export function App({ hosts, all, aside, fleet, ask, preferences, platform, dictation, where, permission }: Props) {
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const { 'chat.whileWorking': whileWorking } = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -44,7 +45,7 @@ export function App({ hosts, all, fleet, ask, preferences, platform, dictation, 
     <main>
       <HostsPage hosts={hosts} chosen={host.id} choose={where.chooseHost} />
       <SessionsPage all={all} hosts={hosts} preferences={preferences} where={where} />
-      <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} />
+      <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} />
       <FleetPage fleet={fleet} />
       <PreferencesPage store={preferences} platform={platform} permission={permission} />
       <DictationPage dictation={dictation} preferences={preferences} />
@@ -54,7 +55,7 @@ export function App({ hosts, all, fleet, ask, preferences, platform, dictation, 
 }
 
 /** What is on screen of one host: a session, or the one being written. */
-function HostPage({ host, where, whileWorking }: { host: Host; where: Navigation; whileWorking: WhileWorking }) {
+function HostPage({ host, where, whileWorking, aside }: { host: Host; where: Navigation; whileWorking: WhileWorking; aside: AsideMessages }) {
   const { connection, sessions, catalog, newSession, conversations } = host;
   const { status } = useSyncExternalStore(connection.subscribe, connection.state);
   const { session: open } = useSyncExternalStore(where.subscribe, where.state);
@@ -65,7 +66,7 @@ function HostPage({ host, where, whileWorking }: { host: Host; where: Navigation
       <DraftsList
         store={sessions}
         open={(draft) => {
-          where.write();
+          where.chooseHost(host.id);
           return newSession.openDraft(draft);
         }}
         remove={newSession.deleteDraft}
@@ -79,14 +80,15 @@ function HostPage({ host, where, whileWorking }: { host: Host; where: Navigation
           catalog={catalog}
           open={(sessionId) => setOpen({ sessionId })}
           whileWorking={whileWorking}
+          aside={aside}
           {...open}
           cancelled={(plan) => {
-            where.write();
+            where.chooseHost(host.id);
             void newSession.restore(plan);
           }}
         />
       ) : (
-        <NewSessionPage host={connection} catalog={catalog} store={newSession} sent={setOpen} />
+        <NewSessionPage host={connection} catalog={catalog} store={newSession} aside={aside} sent={(session) => where.started(host.id, session)} />
       )}
     </>
   );

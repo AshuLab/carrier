@@ -3,7 +3,9 @@ import { Refused } from '../../connection/service.ts';
 import { store } from '../base/store.ts';
 import type { HostConnection } from '../host/host.ts';
 import { attachments, messageWith, splitMessage, uploading } from '../message/attachments.ts';
+import { recall } from '../message/recall.ts';
 import { invokedCommand, joined, quoted, referencesIn, sendAction, type SendAction, type WhileWorking } from '../message/composing.ts';
+import { sentBefore } from './feed/around.ts';
 import { boxDraft } from './box-draft.ts';
 import type { Memory, MessageBoxState } from './box-state.ts';
 import { activityOf, unansweredMessage, type ConversationStore } from './conversation.ts';
@@ -19,11 +21,21 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
   const parts = { host, conversation, sessionId, memory, state, set };
   const draft = boxDraft(parts);
   const agent = nextAgent(parts);
+  const walk = recall({
+    content: () => ({ text: state().text, files: state().files }),
+    put: set,
+    sent: () => [state().queued, state().sending].filter((one) => one !== undefined).concat(sentBefore(conversation.state().events)),
+    readOlder: async () => {
+      const { events } = conversation.state();
+      await conversation.loadOlder();
+      return conversation.state().events[0]?.id !== events[0]?.id;
+    },
+  });
   let unfollow: (() => void) | undefined;
 
   const session = () => conversation.state().session;
-  /** The session of a provider run is only read: who started it is who speaks to it. */
-  const takesMessages = () => (session()?.parentSessionId ?? null) === null;
+  /** The session of a provider run is only read, since who started it is who speaks to it, and so is an archived one until it is restored. */
+  const takesMessages = () => (session()?.parentSessionId ?? null) === null && session()?.archived !== true;
   const asking = () => conversation.state().approvals.length > 0;
   const busy = () => state().sending !== undefined || ['working', 'waiting', 'preparing'].includes(activityOf(session()));
   const invoked = (message: string) => invokedCommand(message, agent.commands());
@@ -87,6 +99,7 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
     if (queued !== undefined) set({ queued: undefined, ...withBack(queued) });
   };
 
+  subscribe(walk.follow);
   subscribe(draft.saveSoon);
   const onConversation = () => {
     draft.hydrate();
@@ -115,6 +128,9 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
     takesMessages,
 
     setText: (text: string) => set({ text }),
+    /** The messages sent before, in the box. */
+    walk,
+    replace: (content: Pick<MessageBoxState, 'text' | 'references'>) => set({ text: content.text, references: content.references, quote: undefined, files: [], problem: undefined }),
     setQuote: (quote: string | undefined) => set({ quote }),
     /** Keeps what the words `reference.token` of the text name. */
     pick: (reference: Reference) => set({ references: [...state().references.filter(({ token }) => token !== reference.token), reference] }),

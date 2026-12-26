@@ -5,11 +5,13 @@ import { fleetConnection } from './core/fleet/fleet.ts';
 import { allSessions } from './core/app/all-sessions.ts';
 import { hostsStore } from './core/app/hosts.ts';
 import { navigation } from './core/app/navigation.ts';
+import { ASIDE_KEY, asideMessages } from './core/message/aside.ts';
 import { notifications } from './core/notifications/notifications.ts';
 import { browserPlatform } from './core/preferences/capabilities.ts';
 import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preferences.ts';
 import { App } from './features/App.tsx';
 import { noticeWords } from './features/notice-words.ts';
+import { browserFiles } from './platform/kept-files.ts';
 import { askToNotify, mayNotify, sharedTabs, showNotice } from './platform/notifications.ts';
 
 await takeAccess().catch(() => {}); // with no access the connection says so
@@ -18,7 +20,8 @@ const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}))
 const preferences = preferencesStore(localStorage);
 const dictated = dictation({ ask: askMachine, preferences }); // no recognizer yet: the speech engine is to be chosen
 const platform = browserPlatform(navigator.platform.startsWith('Mac'));
-const where = navigation();
+const where = navigation(hosts, localStorage);
+const aside = asideMessages(localStorage, browserFiles());
 const all = allSessions(hosts, 'This machine');
 const { inFront, badge } = sharedTabs(() => notices.start());
 const notices = notifications({
@@ -27,6 +30,7 @@ const notices = notifications({
 });
 addEventListener('storage', ({ key }) => {
   if (key === PREFERENCES_KEY) preferences.refresh();
+  if (key === ASIDE_KEY) aside.refresh();
 });
 addEventListener('pagehide', () => void hosts.saveDrafts()); // what is written outlives the tab
 /** What is on screen is read, while somebody looks at the page. */
@@ -44,4 +48,4 @@ document.addEventListener('visibilitychange', () => {
 void hosts.start();
 all.start();
 fleet.start();
-createRoot(document.getElementById('root')!).render(<App hosts={hosts} all={all} fleet={fleet} ask={askMachine} preferences={preferences} platform={platform} dictation={dictated} where={where} permission={{ mayNotify, askToNotify }} />);
+createRoot(document.getElementById('root')!).render(<App hosts={hosts} all={all} aside={aside} fleet={fleet} ask={askMachine} preferences={preferences} platform={platform} dictation={dictated} where={where} permission={{ mayNotify, askToNotify }} />);

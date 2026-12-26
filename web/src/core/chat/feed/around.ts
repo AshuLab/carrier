@@ -21,10 +21,5 @@ export function endedProcesses(events: TranscriptEvent[]): EndedProcess[] {
   return [...byTask.values()].sort((a, b) => b.id - a.id);
 }
 
-/** What the person sent, newest first, to walk with the arrow keys: no repeats in a row, nothing long and nothing with files. */
-export const sentBefore = (events: TranscriptEvent[]): string[] =>
-  events
-    .flatMap((event) => (event.kind === 'user' && event.from === undefined && event.text.length <= 4000 && event.text.includes('Attached files:\n- /') === false ? [event.text] : []))
-    .filter((text, at, all) => text !== all[at - 1])
-    .slice(-50)
-    .reverse();
+/** What the person sent, newest first. */
+export const sentBefore = (events: TranscriptEvent[]): string[] => events.flatMap((event) => (event.kind === 'user' && event.from === undefined ? [event.text] : [])).reverse();

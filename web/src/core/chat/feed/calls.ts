@@ -3,6 +3,17 @@ import type { Call, Of, Subagent, ToolKind } from './rows.ts';
 
 // The calls of tools, of the agent and of its subagents.
 
+/** One field of a JSON text that can be cut: what there is of it. */
+export function field(name: string, json: string): string | undefined {
+  const raw = new RegExp(`"${name}"\\s*:\\s*"((?:[^"\\\\]|\\\\[^])*)`).exec(json)?.[1];
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(`"${raw}"`) as string;
+  } catch {
+    return raw;
+  }
+}
+
 const kinds: Record<Exclude<ToolKind, 'mcp' | 'other'>, string[]> = {
   read: ['Read', 'read_file', 'view_file'],
   search: ['Grep', 'Glob', 'grep_search', 'find_by_name'],
@@ -21,6 +32,7 @@ export const stopCalls = (calls: Call[]) => {
   for (const call of calls) if (call.status === 'running') call.status = 'stopped';
 };
 
+export const subagentOf = (event: Of<'task'>): Subagent => ({ id: event.callId, taskId: event.taskId, title: '', status: 'running', steps: 0, calls: [], thoughts: [], startedAt: event.at });
 export function applyTask(subagent: Subagent, event: Of<'task'>): void {
   subagent.type = event.agentType ?? subagent.type;
   subagent.steps = Math.max(subagent.steps, event.tools ?? 0);

@@ -1,4 +1,5 @@
-import type { SessionSummary, TranscriptEvent } from '../../../connection/protocol.ts';
+import type { TranscriptEvent } from '../../../connection/protocol.ts';
+import type { ListedSession } from '../../sessions/sessions.ts';
 import type { HandedOver, Of, Reading } from './rows.ts';
 
 // What a session hands to others (sessions it creates, runs it starts) and what comes back.
@@ -9,17 +10,6 @@ export const waitTools = new Set([`${own}provider_run_wait`, `${own}session_wait
 export const quietTools = new Set([...waitTools, `${own}provider_run_list`, `${own}provider_run_stop`]);
 export const handOverTools: Record<string, HandedOver['made']> = { [`${own}session_create`]: 'session', [`${own}provider_run_start`]: 'run' };
 export const endNotices = new Set(['createdFinished', 'createdFailed', 'runFinished', 'runFailed'].map((what) => `session.notice.${what}`));
-
-/** One field of a JSON text that can be cut: what there is of it. */
-export function field(name: string, json: string): string | undefined {
-  const raw = new RegExp(`"${name}"\\s*:\\s*"((?:[^"\\\\]|\\\\[^])*)`).exec(json)?.[1];
-  if (raw === undefined) return undefined;
-  try {
-    return JSON.parse(`"${raw}"`) as string;
-  } catch {
-    return raw;
-  }
-}
 
 /** What became of each thing that came back, by the id of its event; one that asks for the person has none. */
 export function readingsOf(events: TranscriptEvent[]): Map<number, Reading> {
@@ -72,10 +62,20 @@ export function readingsOf(events: TranscriptEvent[]): Map<number, Reading> {
   return readings;
 }
 
-/** What the session handed to others and how each goes: the runs it started and the sessions it created. */
-export function handedOut(sessionId: string, sessions: SessionSummary[]) {
+/** The message that gives the agent an answer it was never told: what it is, in the page's words, and the answer. It is known as sent by its end. */
+export const answerMessage = (words: string, { answer }: Pick<Of<'handback'>, 'answer'>) => `${words}\n\n${answer}`;
+
+export type HandedOut = { id: string; agent: string; title: string | null; state: 'needsYou' | 'working' | 'failed' | 'interrupted' | 'done' };
+function handed({ id, agent, title, state, lastOutcome, preparation = null }: Pick<ListedSession, 'id' | 'agent' | 'title' | 'state'> & { lastOutcome: string | null; preparation?: ListedSession['preparation'] }): HandedOut {
+  const ended = lastOutcome === 'error' ? 'failed' : lastOutcome === 'interrupted' ? 'interrupted' : 'done';
+  const now = state === 'waiting_approval' ? 'needsYou' : state === 'idle' ? ended : 'working';
+  return { id, agent, title, state: preparation === 'failed' ? 'failed' : preparation === 'running' ? 'working' : now };
+}
+
+/** What a session handed to others and how each goes: the runs it started and the sessions it created, oldest first. */
+export function handedOut(sessionId: string, sessions: ListedSession[]) {
   return {
-    runs: sessions.find(({ id }) => id === sessionId)?.children ?? [],
-    sessions: sessions.filter(({ createdBySessionId }) => createdBySessionId === sessionId).sort((a, b) => a.createdAt - b.createdAt),
+    runs: (sessions.find(({ id }) => id === sessionId)?.children ?? []).map(handed),
+    created: sessions.filter(({ createdBySessionId }) => createdBySessionId === sessionId).sort((a, b) => a.createdAt - b.createdAt).map(handed),
   };
 }

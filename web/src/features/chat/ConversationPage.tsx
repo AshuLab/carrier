@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PlanRequest } from '../../connection/protocol.ts';
-import { agentMatches, commandMatches, putWord, quoteOf, sessionMatches, tokenFor, wordAt, type SendAction, type WhileWorking } from '../../core/message/composing.ts';
+import { quoteOf, type WhileWorking } from '../../core/message/composing.ts';
 import { activityOf } from '../../core/chat/conversation.ts';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { Conversations, OpenConversation } from '../../core/chat/conversations.ts';
 import { contextUse } from '../../core/chat/feed/around.ts';
 import { feedRows } from '../../core/chat/feed/feed.ts';
 import { preparations } from '../../core/chat/feed/preparations.ts';
-import type { FeedRow } from '../../core/chat/feed/rows.ts';
+import { answerMessage } from '../../core/chat/feed/handed.ts';
+import type { FeedRow, Of } from '../../core/chat/feed/rows.ts';
+import type { AsideMessages } from '../../core/message/aside.ts';
 import type { HostConnection } from '../../core/host/host.ts';
 import type { SessionsStore } from '../../core/sessions/sessions.ts';
-import { pickedFiles } from '../attach.ts';
 import { ApprovalForm } from './ApprovalForm.tsx';
+import { BackgroundPanel } from './BackgroundPanel.tsx';
 import { FilesPanel } from './FilesPanel.tsx';
+import { MessageForm } from './MessageForm.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.
 
@@ -26,6 +29,7 @@ type Props = {
   message?: string;
   typedSince?: string;
   whileWorking: WhileWorking;
+  aside: AsideMessages;
   cancelled(plan: PlanRequest): void;
   open(sessionId: string): void;
 };
@@ -55,14 +59,11 @@ const wordsOf = (row: FeedRow): string => {
   if (row.row === 'handedBack') return `${row.event.title}: ${row.event.answer} (${row.reading ?? ''})`;
   return 'event' in row && 'text' in row.event ? row.event.text : '';
 };
-const actionWords: Record<SendAction, string> = { send: 'Send', steer: 'Steer', queue: 'Queue', interrupt: 'Interrupt and send', stop: 'Stop' };
 
-function Conversation({ host, sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box }: Props & OpenConversation) {
+function Conversation({ host, sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, aside }: Props & OpenConversation) {
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
-  const { offers } = useSyncExternalStore(catalog.subscribe, catalog.state);
-  const [cursor, setCursor] = useState(0);
   const [refused, setRefused] = useState('');
   const { session, events, streaming, approvals } = state;
   const activity = activityOf(session);
@@ -76,15 +77,8 @@ function Conversation({ host, sessions, catalog, sessionId, message, whileWorkin
     setRefused('');
     action.catch((error: Error) => setRefused(error.message));
   };
-  const command = wordAt(written.text, cursor, '/');
-  const mention = wordAt(written.text, cursor, '@');
-  const mentioned = [
-    ...(mention ? agentMatches(offers?.agents ?? [], mention.query) : []).map(({ name }) => ({ kind: 'agent' as const, agent: name, token: tokenFor(name, name, written.references) })),
-    ...(mention ? sessionMatches(listed, mention.query, { current: sessionId, folder: session?.folder }) : []).map(({ id, title }) => ({ kind: 'session' as const, sessionId: id, token: tokenFor(title ?? 'Untitled', id, written.references) })),
-  ];
   const context = contextUse(rows);
   const problems = [refused, written.problem?.message, written.optionProblem?.message, state.refused?.message].filter((one) => one);
-  const action = box.action(whileWorking);
 
   return (
     <section>
@@ -101,6 +95,7 @@ function Conversation({ host, sessions, catalog, sessionId, message, whileWorkin
           <li key={row.id}>
             {row.row}: <span style={{ whiteSpace: 'pre-wrap' }}>{wordsOf(row)}</span>
             {row.row === 'agent' && row.writing === false && <button onClick={() => box.setQuote(quoteOf(row.text))}>Quote</button>}
+            {row.row === 'handedBack' && row.reading === 'unread' && <button disabled={activity !== 'idle'} onClick={() => run(conversation.send(answerMessage(answeredWords(row.event), row.event)))}>Read it in this chat</button>}
             {row.row === 'agent' && row.forkAt !== undefined && <button onClick={() => run(conversation.fork(row.forkAt!).then(({ session: made }) => open(made.id)))}>Fork</button>}
           </li>
         ))}
@@ -116,58 +111,11 @@ function Conversation({ host, sessions, catalog, sessionId, message, whileWorkin
         </p>
       )}
       {problems.map((words) => <p role="alert" key={words}>{words}</p>)}
-      {box.takesMessages() && <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          run(action === 'stop' ? conversation.stopAll() : box.submit(whileWorking));
-        }}
-      >
-        {written.quote && <p>Quoting: {written.quote} <button type="button" onClick={() => box.setQuote(undefined)}>Remove</button></p>}
-        <textarea
-          aria-label="Message"
-          value={written.text}
-          onChange={(event) => {
-            box.setText(event.target.value);
-            setCursor(event.target.selectionStart);
-          }}
-        />
-        {command && commandMatches(box.commands(), command.query).slice(0, 8).map(({ id, name }) => (
-          <button type="button" key={id} onClick={() => box.setText(putWord(written.text, command, `/${name}`).text)}>/{name}</button>
-        ))}
-        {mention && mentioned.slice(0, 8).map((reference) => (
-          <button
-            type="button"
-            key={reference.token}
-            onClick={() => {
-              box.pick(reference);
-              box.setText(putWord(written.text, mention, reference.token).text);
-            }}
-          >
-            {reference.token}
-          </button>
-        ))}
-        <input type="file" multiple aria-label="Files" onChange={(event) => box.files.attach(pickedFiles(event))} />
-        {written.files.map((file) => (
-          <span key={file.id}>{file.name} {file.problem?.message} <button type="button" onClick={() => box.files.remove(file.id)}>Remove</button></span>
-        ))}
-        <label>
-          Agent{' '}
-          <select value={written.agent ?? session?.agent ?? ''} onChange={(event) => box.chooseAgent(event.target.value)}>
-            {(offers?.agents ?? []).filter(({ found }) => found).map(({ name }) => <option key={name}>{name}</option>)}
-          </select>
-        </label>
-        {box.options().map((option) => (
-          <label key={option.id}>
-            {option.label}{' '}
-            <select value={option.current} onChange={(event) => run(box.chooseOption(option.id, event.target.value))}>
-              {option.values.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </label>
-        ))}
-        <button>{actionWords[action]}</button>
-        {activity === 'working' && <button type="button" onClick={() => run(box.escape())}>Stop the turn</button>}
-      </form>}
+      {box.takesMessages() && <MessageForm box={box} conversation={conversation} sessionId={sessionId} catalog={catalog} sessions={listed} whileWorking={whileWorking} aside={aside} run={run} />}
+      <BackgroundPanel sessionId={sessionId} state={state} working={activity !== 'idle'} sessions={listed} conversation={conversation} cleared={cleared} run={run} open={open} />
       <FilesPanel host={host} sessionId={sessionId} />
     </section>
   );
 }
+
+const answeredWords = ({ title, outcome }: Of<'handback'>) => `"${title || 'Untitled'}", a session or run that this chat started, ${outcome === 'failed' ? 'failed' : 'answered'}:`;

@@ -6,6 +6,7 @@ import { store } from '../base/store.ts';
 import { conversations } from '../chat/conversations.ts';
 import type { Memory } from '../chat/box-state.ts';
 import { newSessionStore } from '../new-session/new-session.ts';
+import { startNow } from '../new-session/start-now.ts';
 import { sessionActions } from '../sessions/actions.ts';
 import { owedMarks } from '../sessions/owed.ts';
 import { usageStore } from '../usage/usage.ts';
@@ -50,6 +51,8 @@ function hostParts(open: OpenTransport, memory: Memory) {
       sessions.stop();
       connection.stop();
     },
+    /** Starts a session in a folder with a first message, leaving alone the one being written. */
+    startNow: (folder: string, text: string) => startNow(connection, catalog, memory, folder, text),
     /** Keeps on the host what is written and not sent, before the page goes. */
     saveDrafts: () => Promise.allSettled([parts.newSession.saveDraft(), parts.conversations.saveDrafts()]),
   };

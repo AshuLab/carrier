@@ -1,11 +1,11 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
-import { chosenHosts } from '../../core/app/host-choices.ts';
 import type { Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
+import { chosenSort, personSidebar } from '../../core/app/person-sidebar.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
-import { sortInUse, type SessionGroup, type SessionSort } from '../../core/sessions/groups.ts';
-import { archivePage, counts, sessionsPage, sidebar, snoozedPage } from '../../core/sessions/lists.ts';
+import type { SessionGroup, SessionSort } from '../../core/sessions/groups.ts';
+import { archivePage, counts, sessionsPage, snoozedPage } from '../../core/sessions/lists.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';
 import { lossWords } from './loss-words.ts';
 import { SessionItem } from './SessionItem.tsx';
@@ -20,12 +20,12 @@ export function SessionsPage({ all, hosts, preferences, where }: Props) {
   const [query, setQuery] = useState('');
   const count = counts(rows);
   const search = { query, now };
-  const sort = sortInUse(preferences.isChosen('sidebar.sessionSort') ? chosen['sidebar.sessionSort'] : undefined, listed.length);
+  const sort = chosenSort(preferences, listed.length);
   const groupsOf = (): SessionGroup[] => {
     if (list === 'archive') return archivePage(rows, listed, chosen['sidebar.archiveSort'], search);
     if (list === 'snoozed') return snoozedPage(rows, listed, search);
     if (query.trim() !== '') return sessionsPage(rows, listed, sort, search);
-    const shown = sidebar(rows, { hosts: listed, folded: chosenHosts(chosen['sidebar.foldedHosts']), hidden: chosenHosts(chosen['sidebar.hiddenHosts']), muted: chosenHosts(chosen['notify.mutedHosts']) }, sort, search);
+    const shown = personSidebar({ rows, hosts: listed, now }, preferences);
     return [...shown.pinned, ...shown.sections.flatMap(({ host, groups }) => groups.map((group) => ({ ...group, title: [host.name, group.title].filter(Boolean).join(' · ') }))), ...shown.groups];
   };
   return (

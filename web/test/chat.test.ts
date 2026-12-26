@@ -1,8 +1,8 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { conversations } from '../src/core/chat/conversations.ts';
-import { sessionFiles } from '../src/core/chat/files.ts';
+import { explorerRows, fileExplorer } from '../src/core/files/explorer.ts';
 import { conversationStore, activityOf } from '../src/core/chat/conversation.ts';
 import { sessionsStore } from '../src/core/sessions/sessions.ts';
 import { conversation, eventually } from './carrier.fixture.ts';
@@ -92,11 +92,24 @@ test('the message box: a steer, a message that waits for the turn with its sessi
   await eventually(() => expect(other.box.state().text).toBe('half a thought'));
 
   writeFileSync(join(work, 'a.txt'), 'one');
-  const files = sessionFiles(host, sessionId);
-  const [folder, file] = [files.folder(''), files.file('a.txt')];
-  folder.start();
-  file.start();
-  await eventually(() => expect([folder.state().value?.entries.map(({ name }) => name), file.state().value]).toMatchObject([['a.txt'], { state: 'text', text: 'one' }]));
+  mkdirSync(join(work, 'src'));
+  writeFileSync(join(work, 'src', 'b.txt'), 'in a folder');
+  const files = fileExplorer(host, sessionId, memory);
+  files.start();
+  await files.show('a.txt');
+  const paths = () => explorerRows(files.state()).map((row) => row.path);
+  await eventually(() => expect([paths(), files.state().file]).toMatchObject([['src', 'a.txt'], { state: 'text', text: 'one' }]));
   writeFileSync(join(work, 'a.txt'), 'two');
-  await eventually(() => expect(file.state().value).toMatchObject({ text: 'two' }));
+  await eventually(() => expect(files.state().file).toMatchObject({ text: 'two' }));
+  await files.reveal('src/b.txt', { line: 1 });
+  expect([paths(), files.state().file, files.state().isOpen]).toMatchObject([['src', 'src/b.txt', 'a.txt'], { text: 'in a folder' }, true]);
+  await files.back();
+  expect(files.state()).toMatchObject({ selected: 'a.txt', file: { text: 'two' } });
+  await files.forward();
+  files.stop();
+
+  const again = fileExplorer(host, sessionId, memory);
+  again.start();
+  await eventually(() => expect(again.state()).toMatchObject({ isOpen: true, expanded: ['src'], file: { text: 'in a folder' } }));
+  again.stop();
 });

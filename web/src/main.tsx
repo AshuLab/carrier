@@ -11,7 +11,7 @@ import { notifications } from './core/notifications/notifications.ts';
 import { browserPlatform } from './core/preferences/capabilities.ts';
 import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preferences.ts';
 import { epicLimitWatch } from './core/usage/limits.ts';
-import { App } from './features/App.tsx';
+import { App } from './features/shell/App.tsx';
 import { noticeWords } from './features/notice-words.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { askToNotify, mayNotify, sharedTabs, showNotice } from './platform/notifications.ts';

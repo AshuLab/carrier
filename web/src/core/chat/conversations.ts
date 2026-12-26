@@ -3,9 +3,10 @@ import { conversationStore, type ConversationStore } from './conversation.ts';
 import type { HostConnection } from '../host/host.ts';
 import { limitWatch } from '../usage/limits.ts';
 import type { Memory } from './box-state.ts';
+import { fileExplorer, type FileExplorer } from '../files/explorer.ts';
 import { messageBox, type MessageBox } from './message-box.ts';
 
-export type OpenConversation = { conversation: ConversationStore; box: MessageBox; cleared: ClearedWork };
+export type OpenConversation = { conversation: ConversationStore; box: MessageBox; cleared: ClearedWork; /** Its folder, which its panel starts and stops. */ files: FileExplorer };
 
 /** The conversations in use; `limitReached` is told when the turn of one ends for the account's quota. One that leaves the screen is followed until what waits in its box is sent and what is written is saved. */
 export function conversations(host: HostConnection, memory: Memory, limitReached: () => void) {
@@ -22,15 +23,18 @@ export function conversations(host: HostConnection, memory: Memory, limitReached
     open.delete(sessionId);
     one.box.stop();
     one.conversation.stop();
+    one.files.stop();
   };
 
   return {
+    /** The one of a session that is in use. */
+    find: (sessionId: string): OpenConversation | undefined => open.get(sessionId),
     /** The conversation of a session, followed from now until `hide`. */
     show: (sessionId: string): OpenConversation => {
       let one = open.get(sessionId);
       if (one === undefined) {
         const conversation = conversationStore(host, sessionId);
-        one = { conversation, box: messageBox(host, conversation, sessionId, memory), cleared: clearedWork(), shown: true, leaving: false };
+        one = { conversation, box: messageBox(host, conversation, sessionId, memory), cleared: clearedWork(), files: fileExplorer(host, sessionId, memory), shown: true, leaving: false };
         open.set(sessionId, one);
         for (const { subscribe } of [one.box, conversation]) subscribe(() => void letGo(sessionId));
         const isLimited = limitWatch();

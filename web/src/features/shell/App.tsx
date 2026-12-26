@@ -1,25 +1,26 @@
 import { useSyncExternalStore, type ComponentProps } from 'react';
-import type { AskMachine } from '../connection/machine.ts';
-import type { Dictation } from '../core/dictation/dictation.ts';
-import type { Fleet } from '../core/fleet/fleet.ts';
-import type { HostStatus } from '../core/host/host.ts';
-import type { AllSessions } from '../core/app/all-sessions.ts';
-import type { Host, Hosts } from '../core/app/hosts.ts';
-import type { Navigation, OpenSession } from '../core/app/navigation.ts';
-import type { Platform } from '../core/preferences/capabilities.ts';
-import type { PreferencesStore } from '../core/preferences/preferences.ts';
-import type { AsideMessages } from '../core/message/aside.ts';
-import type { WhileWorking } from '../core/message/composing.ts';
-import { ConversationPage } from './chat/ConversationPage.tsx';
-import { DictationPage } from './dictation/DictationPage.tsx';
-import { FleetPage } from './fleet/FleetPage.tsx';
-import { HostsPage } from './machine/HostsPage.tsx';
-import { MachinePage } from './machine/MachinePage.tsx';
-import { NewSessionPage } from './new-session/NewSessionPage.tsx';
-import { DraftsList } from './sessions/DraftsList.tsx';
-import { SessionsPage } from './sessions/SessionsPage.tsx';
-import { UsagePage } from './usage/UsagePage.tsx';
-import { PreferencesPage } from './settings/PreferencesPage.tsx';
+import type { AskMachine } from '../../connection/machine.ts';
+import type { Dictation } from '../../core/dictation/dictation.ts';
+import type { Fleet } from '../../core/fleet/fleet.ts';
+import type { HostStatus } from '../../core/host/host.ts';
+import type { AllSessions } from '../../core/app/all-sessions.ts';
+import type { Host, Hosts } from '../../core/app/hosts.ts';
+import type { Navigation, OpenSession } from '../../core/app/navigation.ts';
+import type { Platform } from '../../core/preferences/capabilities.ts';
+import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { AsideMessages } from '../../core/message/aside.ts';
+import type { WhileWorking } from '../../core/message/composing.ts';
+import { ConversationPage } from '../chat/ConversationPage.tsx';
+import { DictationPage } from '../dictation/DictationPage.tsx';
+import { FleetPage } from '../fleet/FleetPage.tsx';
+import { HostsPage } from '../machine/HostsPage.tsx';
+import { MachinePage } from '../machine/MachinePage.tsx';
+import { NewSessionPage } from '../new-session/NewSessionPage.tsx';
+import { DraftsList } from '../sessions/DraftsList.tsx';
+import { SessionsPage } from '../sessions/SessionsPage.tsx';
+import { UsagePage } from '../usage/UsagePage.tsx';
+import { Shortcuts } from './Shortcuts.tsx';
+import { PreferencesPage } from '../settings/PreferencesPage.tsx';
 
 const words: Record<HostStatus, string> = {
   connecting: 'Connecting…',
@@ -34,6 +35,10 @@ const words: Record<HostStatus, string> = {
   otherVersion: 'This page is from another version of Carrier. Reload it.',
 };
 
+/** With no design yet everything is on one page: going to a place is having the keyboard there. */
+const placesOf: Record<string, string> = { archive: '#sessions', search: '#sessions input', message: 'textarea' };
+const goTo = (place: string) => document.querySelector<HTMLElement>(placesOf[place] ?? `#${place}`)?.focus();
+
 type Props = { hosts: Hosts; all: AllSessions; aside: AsideMessages; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation; where: Navigation; permission: ComponentProps<typeof PreferencesPage>['permission'] };
 
 export function App({ hosts, all, aside, fleet, ask, preferences, platform, dictation, where, permission }: Props) {
@@ -45,11 +50,12 @@ export function App({ hosts, all, aside, fleet, ask, preferences, platform, dict
   return (
     <main>
       <HostsPage hosts={hosts} chosen={host.id} choose={where.chooseHost} />
-      <SessionsPage all={all} hosts={hosts} preferences={preferences} where={where} />
+      <Shortcuts hosts={hosts} all={all} fleet={fleet} where={where} preferences={preferences} platform={platform} goTo={goTo} />
+      <div id="sessions" tabIndex={-1}><SessionsPage all={all} hosts={hosts} preferences={preferences} where={where} /></div>
       <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} />
-      <UsagePage key={`usage ${host.id}`} usage={host.usage} />
-      <FleetPage fleet={fleet} host={local} where={where} />
-      <PreferencesPage store={preferences} platform={platform} permission={permission} />
+      <div id="usage" tabIndex={-1}><UsagePage key={`usage ${host.id}`} usage={host.usage} /></div>
+      <div id="carrier" tabIndex={-1}><FleetPage fleet={fleet} host={local} where={where} /></div>
+      <div id="settings" tabIndex={-1}><PreferencesPage store={preferences} platform={platform} permission={permission} /></div>
       <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />
     </main>
@@ -76,7 +82,6 @@ function HostPage({ host, where, whileWorking, aside }: { host: Host; where: Nav
       {open ? (
         <ConversationPage
           key={open.sessionId}
-          host={connection}
           all={conversations}
           sessions={sessions}
           catalog={catalog}

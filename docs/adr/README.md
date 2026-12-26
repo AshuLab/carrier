@@ -95,6 +95,10 @@ A status that names a later record means that record changed part or all of this
 - [0030](dictation/0030-dictation-cleanup-runs-on-local-model-servers-through-their-api.md) - Dictation cleanup runs on local model servers through their API, not on agent CLIs (proposed)
 - [0031](dictation/0031-dictation-keeps-a-history-and-its-statistics-live-apart-from-it.md) - Dictation keeps a history, and its statistics live apart from it (proposed)
 
+## audio
+
+- [0118](audio/0118-speech-runs-in-an-audio-core-of-carrier-that-every-front-end-can-use.md) - Speech runs in an audio core of Carrier that every front-end can use (accepted; extends [0023](dictation/0023-dictation-runs-on-recognizers-with-a-fixed-list-of-downloadable-speech-models.md) and [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md))
+
 ## usage
 
 - [0025](usage/0025-usage-runs-inside-the-chat-host.md) - Usage collection and serving run inside the chat host (accepted; its file-only Claude login is extended to the Keychain by [0026](usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md))
@@ -149,8 +153,8 @@ A status that names a later record means that record changed part or all of this
 - [0084](server/0084-the-models-of-antigravity-that-a-role-names-come-from-the-host-even-now-that-the-chat-serves-antigravity.md) - The models of Antigravity that a role names come from the host, even now that the chat serves Antigravity (accepted; amends [0079](server/0079-a-host-says-its-own-models-and-accounts.md): the models of a harness with no chat adapter)
 - [0109](server/0109-a-device-is-blocked-by-a-list-on-the-servers-machine-and-the-token-can-be-renewed.md) - A device is blocked by a list on the server's machine, and the token can be renewed (accepted; amends [0072](server/0072-a-device-of-the-owners-own-tailscale-account-needs-no-token-and-every-other-way-in-keeps-it.md))
 - [0111](server/0111-a-remote-connection-proves-it-is-alive-and-a-check-with-no-answer-is-not-a-no.md) - A remote connection proves it is alive, and a check with no answer is not a no (accepted; amends [0072](server/0072-a-device-of-the-owners-own-tailscale-account-needs-no-token-and-every-other-way-in-keeps-it.md)) - the app pings a quiet connection and checks it on a network change or a wake; a Tailscale command that hangs is tried again and answers 503, never 401
-- [0115](server/0115-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md) - The web client is served on this machine behind a token, and its server does what a page cannot (accepted; extends [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md) and [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md))
-- [0116](server/0116-the-desktop-app-shows-the-web-page-over-a-carrier-web-of-its-own.md) - The desktop app shows the web page over a `carrier web` of its own (accepted; extends [0115](server/0115-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md))
+- [0117](server/0117-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md) - The web client is served on this machine behind a token, and its server does what a page cannot (accepted; extends [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md) and [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md))
+- [0116](server/0116-the-desktop-app-shows-the-web-page-over-a-carrier-web-of-its-own.md) - The desktop app shows the web page over a `carrier web` of its own (accepted; extends [0117](server/0117-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md))
 
 ## design
 

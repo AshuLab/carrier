@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-26
-- Extends: [0115](0115-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md)
+- Extends: [0117](0117-the-web-client-is-served-on-this-machine-behind-a-token-and-its-server-does-what-a-page-cannot.md)
 
 ## Context
 

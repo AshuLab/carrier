@@ -103,3 +103,21 @@ export function sessionsPlacesOf(folder = carrierHome()): SessionsPlaces {
   const state = join(dir, 'state');
   return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), scratch: join(dir, 'scratch'), calls: join(dir, 'calls'), pending: join(dir, 'pending'), data: join(dir, 'data'), icons: join(dir, 'project-icons') };
 }
+
+/** Where the audio core keeps what it owns. The Mac app reads whether a model is there, and nothing else but the core writes in `dir`. */
+export type AudioPlaces = {
+  /** `<folder>/audio`. */
+  dir: string;
+  /** `audio.sock` and the lock. */
+  state: string;
+  socket: string;
+  logs: string;
+  /** One folder a model: `<model>`, with `complete` in it once it is whole and checked. */
+  models: string;
+};
+
+export function audioPlacesOf(folder = carrierHome()): AudioPlaces {
+  const dir = join(folder, 'audio');
+  const state = join(dir, 'state');
+  return { dir, state, socket: join(state, 'audio.sock'), logs: join(dir, 'logs'), models: join(dir, 'models') };
+}

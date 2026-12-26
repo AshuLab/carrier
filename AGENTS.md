@@ -41,6 +41,7 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `connection`: how a front-end reaches a server, on the server's side: the Unix listener and the WebSockets of `carrier server` and `carrier web` ([detail](src/connection/AGENTS.md)).
 - `machine`: what a front-end asks of the machine it runs on and no service answers: start Fleet, share it, its programs, the other hosts ([detail](src/machine/AGENTS.md)).
 - `sessions`: the sessions service, its own process with its own socket and database ([detail](src/sessions/AGENTS.md)).
+- `audio`: the audio core, its own process: the speech models of this machine, to hear and to speak ([detail](src/audio/AGENTS.md)).
 - `usage`: the quotas and the history of what was used, inside the sessions service ([detail](src/usage/AGENTS.md)).
 - `doctor`: the checks, their remedies and the one detector of harnesses and accounts ([detail](src/doctor/AGENTS.md)).
 - `prompts`: what the agents are told ([detail](src/prompts/AGENTS.md)).

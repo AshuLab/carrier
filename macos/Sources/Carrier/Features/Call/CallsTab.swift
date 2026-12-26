@@ -27,7 +27,7 @@ struct CallsTabView: View {
     /// What the Voice and models row says is inside.
     private var voices: String {
         let speaks = CallVoiceModel(rawValue: voiceModel) ?? .kokoro
-        return [speaks.voice(voice, language: call.language).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
+        return [dictationLanguageName(call.language), speaks.voice(voice, language: call.language).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
     }
 
     var body: some View {
@@ -37,14 +37,28 @@ struct CallsTabView: View {
                 .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsHistory(), subtitle: callsSummary(call.log.count)))
         case "voice":
             SettingsPageBody {
+                spoken
                 CallVoicesGroup(language: call.language)
-                CallModelGroups(language: call.language)
+                CallModelGroups()
             }
             .id("voice")
             .onDisappear { CallSample.shared.stop() }
             .onChange(of: voiceModel) { CallSample.shared.stop() }
+            .onChange(of: language) { CallSample.shared.stop() }
             .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsVoiceAndModels(), subtitle: voices))
         default: first
+        }
+    }
+
+    /// The languages of the voice model; a saved one it lacks shows as Automatic and comes back with a model that has it.
+    private var spoken: some View {
+        let languages = (CallVoiceModel(rawValue: voiceModel) ?? .kokoro).languages
+        return SettingsGroup(id: "call-language", title: "", footer: Copy.callsLanguageFooter()) {
+            SettingsTabRow(id: "language", title: Copy.callsLanguage(), detail: Copy.callsLanguageDetail(), first: true) {
+                ChoicePopUp(
+                    label: Copy.callsLanguage(), options: [(value: "", title: Copy.callsAutomatic())] + languages.map { (value: $0, title: dictationLanguageName($0)) },
+                    selection: Binding(get: { languages.contains(language) ? language : "" }, set: { language = $0 }))
+            }
         }
     }
 
@@ -84,11 +98,6 @@ struct CallsTabView: View {
                         label: Copy.callsModel(), options: [(value: "", title: Copy.callsAutomatic())] + families.joined().map { (value: $0.id, title: $0.label) },
                         // a line between a family and the next, and after Automatic
                         groups: Set(families.indices.map { 1 + families[..<$0].joined().count }), selection: $model)
-                }
-                SettingsTabRow(id: "language", title: Copy.callsLanguage(), detail: Copy.callsLanguageDetail()) {
-                    ChoicePopUp(
-                        label: Copy.callsLanguage(), options: [(value: "", title: Copy.callsAutomatic())] + callLanguages.map { (value: $0, title: dictationLanguageName($0)) },
-                        selection: $language)
                 }
             }
             SettingsGroup(id: "call-voices", title: Copy.callsVoice()) {

@@ -46,7 +46,20 @@ import Testing
 @Test func theLanguageOfACallIsTheChosenOneOrTheMacs() {
     #expect(callLanguage(saved: "en", preferred: ["es-AR"]) == "en")
     #expect(callLanguage(saved: "", preferred: ["es-AR"]) == "es")
-    #expect(callLanguage(saved: "", preferred: ["fr-FR"]) == "en")
+    #expect(callLanguage(saved: "", preferred: ["fr-FR"]) == "fr")
+    #expect(callLanguage(saved: "", preferred: ["ja-JP"]) == "en")
+    #expect(callLanguage(saved: "de", among: ["es", "en", "fr"], preferred: ["es-AR"]) == "es")
+}
+
+@Test func everyLanguageOfACallHasItsPhrases() {
+    #expect(Set(callPhrases.keys) == Set(callLanguages))
+}
+
+@Test func theWordsOfEveryLanguageAreHeard() {
+    #expect(["Oui.", "Genau", "Certo", "Tá", "Да", "Угу"].allSatisfy(isBackchannel))
+    #expect(["Arrête !", "Stopp", "Fermati", "Pare.", "Стой!", "Hör auf"].allSatisfy(isStopOrder))
+    #expect(["Attends", "Warte", "Aspetta", "Подожди"].allSatisfy { takesTheWord($0, over: []) })
+    #expect(["Dis à la session de", "Schau dir den Build an und", "Guarda la build e", "Скажи ему, что"].allSatisfy(isUnfinished))
 }
 
 @Test func aFailedTurnIsToldOnce() {

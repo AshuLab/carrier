@@ -2,7 +2,7 @@ import CarrierCore
 import FluidAudio
 import Foundation
 
-/// The models of dictation that can hear a call: they know Spanish and English and write a whole sentence at once. The first is the default.
+/// The models of dictation that can hear a call: they know every language of a call and write a whole sentence at once. The first is the default.
 let hearingModels = ["fluidaudio.parakeet-ultra", "fluidaudio.parakeet-tdt-v3"].compactMap { id in FluidAudioRecognizer.entries.first { $0.model.id == id }?.model }
 
 /// Hears a call: finds where the person starts and stops talking (Silero) and writes what they said (one of `hearingModels`), all on this Mac.
@@ -47,7 +47,7 @@ actor CallListener {
 
     func write(_ samples: [Float]) async throws -> String {
         var decoder = try TdtDecoderState(decoderLayers: await writer.decoderLayerCount)
-        return try await writer.transcribe(samples, decoderState: &decoder, language: language == "es" ? .spanish : .english).text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await writer.transcribe(samples, decoderState: &decoder, language: Language(rawValue: language)).text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// `follows`: the voice sounds, so what the person says is written as they say it, to know whether they take the word.

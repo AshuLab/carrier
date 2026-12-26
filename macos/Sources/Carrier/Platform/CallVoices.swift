@@ -73,6 +73,11 @@ enum CallVoiceModel: String, CaseIterable, Sendable {
     var maker: String { self == .kokoro ? "FluidAudio" : "Argmax" }
     var card: URL { URL(string: "https://huggingface.co/" + (self == .kokoro ? "FluidInference/kokoro-82m-coreml" : "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"))! }
 
+    var languages: [String] { self == .qwen ? callLanguages : ["es", "en", "fr"] }
+
+    /// The language it is held in with this model, from the one saved in Settings.
+    func language(_ saved: String) -> String { callLanguage(saved: saved, among: languages) }
+
     /// The voices to choose from in a language; the first is the one used when none of these is chosen.
     func voices(_ language: String) -> [Voice] {
         switch self {
@@ -83,12 +88,14 @@ enum CallVoiceModel: String, CaseIterable, Sendable {
                 voice(.ryan, false, .dynamic), voice(.aiden, false, .clear), voice(.eric, false, .husky), voice(.dylan, false, .youthful), voice(.uncleFu, false, .mellow),
             ]
         case .kokoro:
-            return language == "es"
-                ? [Voice(id: "ef_dora", name: "Dora", female: true, trait: .other), Voice(id: "em_alex", name: "Alex", female: false, trait: .other), Voice(id: "em_santa", name: "Santa", female: false, trait: .other)]
-                : [
+            return switch language {
+            case "es": [Voice(id: "ef_dora", name: "Dora", female: true, trait: .other), Voice(id: "em_alex", name: "Alex", female: false, trait: .other), Voice(id: "em_santa", name: "Santa", female: false, trait: .other)]
+            case "fr": [Voice(id: "ff_siwis", name: "Siwis", female: true, trait: .other)]
+            default: [
                     Voice(id: "af_heart", name: "Heart", female: true, trait: .american), Voice(id: "bf_emma", name: "Emma", female: true, trait: .british),
                     Voice(id: "am_michael", name: "Michael", female: false, trait: .american), Voice(id: "bm_george", name: "George", female: false, trait: .british),
                 ]
+            }
         }
     }
 
@@ -101,6 +108,8 @@ enum CallVoiceModel: String, CaseIterable, Sendable {
 
 /// A voice of a call, loaded: words in, 24 kHz mono audio out as it is made.
 struct CallVoice: @unchecked Sendable {
+    private static let qwenLanguages: [String: Qwen3Language] = ["es": .spanish, "en": .english, "fr": .french, "de": .german, "it": .italian, "pt": .portuguese, "ru": .russian]
+
     /// What is loaded: Qwen speaks every language with one load and leaves it empty, Kokoro needs one for each.
     struct Choice: Hashable, Sendable {
         let model: CallVoiceModel
@@ -121,7 +130,6 @@ struct CallVoice: @unchecked Sendable {
     /// `downloaded` is told how much of the model is on disk, from 0 to 1, and 1 when it starts to load.
     init(_ choice: Choice, speaker: String = "", speaks: String = "es", downloaded: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
         self.choice = choice
-        let spanish = choice.language == "es"
         switch choice.model {
         case .qwen:
             // the library alone would leave the tokenizer in the person's Documents
@@ -134,7 +142,11 @@ struct CallVoice: @unchecked Sendable {
             downloaded(1)
             engine = .qwen(try await TTSKit(config))
         case .kokoro:
-            let variant = spanish ? KokoroAneVariant.spanish : .english
+            let variant: KokoroAneVariant = switch choice.language {
+            case "es": .spanish
+            case "fr": .french
+            default: .english
+            }
             _ = try await FluidAudioDownloader.online {
                 try await KokoroAneResourceDownloader.ensureModels(variant: variant, directory: callModelsFolder) { downloaded(min(0.99, $0.fractionCompleted)) }
             }
@@ -144,7 +156,7 @@ struct CallVoice: @unchecked Sendable {
             engine = .kokoro(manager)
         }
         // the first sentence is much slower than the rest
-        for try await _ in try await say(speaks == "es" ? "Hola." : "Hello.", voice: choice.model == .qwen ? speaker : "", language: speaks) {}
+        for try await _ in try await say(callPhrases[speaks]!.hello, voice: choice.model == .qwen ? speaker : "", language: speaks) {}
     }
 
     /// `language` is only for Qwen, which takes it with each sentence.
@@ -157,7 +169,7 @@ struct CallVoice: @unchecked Sendable {
                 switch engine {
                 case .qwen(let kit):
                     // one worker: with more, the audio comes only when all of it is made
-                    _ = try await kit.generate(text: text, voice: voice, language: (language == "es" ? Qwen3Language.spanish : .english).rawValue, options: GenerationOptions(concurrentWorkerCount: 1)) { progress in
+                    _ = try await kit.generate(text: text, voice: voice, language: Self.qwenLanguages[language]!.rawValue, options: GenerationOptions(concurrentWorkerCount: 1)) { progress in
                         out.yield(progress.audio)
                         return Task.isCancelled == false
                     }

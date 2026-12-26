@@ -55,7 +55,7 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - Node strips types, it does not compile them: no `enum`, no parameter properties, relative imports end in `.ts`.
 - SQLite is the authority and labels are its mirror ([ADR 0002](docs/adr/orchestration/0002-sqlite-authority-labels-mirror.md)). Importing a result and its transition is one idempotent transaction.
 - No secrets in config, state or logs. Never echo a child's output that could hold a token.
-- All repo content is in English except `design/copy/es.json` ([ui](docs/ui.md) has the shared look, copy and preferences).
+- All repo content is in English except `design/copy/es.json` and what a call says and hears in each of its languages (`apple/Sources/CarrierCore/Call`) ([ui](docs/ui.md) has the shared look, copy and preferences).
 - Every test and script deletes the temporary files it creates, even when it fails.
 - Config schema lives in `src/config/schema.ts` (the engine's), `src/config/providers.ts` (the accounts' `providers.json`) and `src/sessions/config.ts` (the sessions service's `sessions.json`); changing any of them means updating `docs/configuration.md`.
 - A new table file under `src/storage` goes into the list in `drizzle.config.ts`, or drizzle-kit misses it (the sessions service's tables all live in `src/sessions/schema.ts`).

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The models of a call, in the table of dictation's: the ones that can speak, and the ones that can hear, which are dictation's own files.
 struct CallModelGroups: View {
-    let language: String
+    @AppStorage(Preference.callLanguage) private var spoken
     @AppStorage(Preference.callVoiceModel) private var saved
     // the chosen one is read through `CallModels.ear`; this makes the table redraw when it changes, Reset included
     @AppStorage(Preference.callListeningModel) private var savedEar
@@ -27,7 +27,7 @@ struct CallModelGroups: View {
     var body: some View {
         SettingsGroup(id: "voice-model", title: Copy.callsVoiceModel(), footer: Copy.callsVoiceModelFooter()) {
             SpeechModelsTable(
-                rows: CallVoiceModel.allCases.map { callVoiceRow($0, state: models.state($0, language), chosen: $0.rawValue == saved, deletes: models.canDelete($0) && models.busy == false, language: language) },
+                rows: CallVoiceModel.allCases.map { callVoiceRow($0, state: models.state($0, $0.language(spoken)), chosen: $0.rawValue == saved, deletes: models.canDelete($0) && models.busy == false, language: $0.language(spoken)) },
                 titles: (Copy.callsColumnVoices(), Copy.callsColumnBest()), choose: { voice($0, choose) }, download: { voice($0, get) }, delete: { voice($0) { deleting = .voice($0) } })
         }
         .problem(problem)
@@ -51,7 +51,7 @@ struct CallModelGroups: View {
     }
 
     /// The row says how it ends.
-    private func get(_ model: CallVoiceModel) { Task { _ = try? await models.mouth(language, of: model) } }
+    private func get(_ model: CallVoiceModel) { Task { _ = try? await models.mouth(model.language(spoken), of: model) } }
 
     private func delete(_ one: Deleting) {
         problem = nil

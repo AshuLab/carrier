@@ -5818,6 +5818,23 @@
         }
       }
     },
+    "callsLanguageFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which languages there are depends on the voice model."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los idiomas disponibles dependen del modelo de voz."
+          }
+        }
+      }
+    },
     "callsListen %@": {
       "extractionState": "manual",
       "localizations": {
@@ -6362,193 +6379,6 @@
         }
       }
     },
-    "callsSayAllowMe": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I need your permission to go on. You can answer it on the call."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Necesito tu permiso para seguir. Puedes contestarlo en la llamada."
-          }
-        }
-      }
-    },
-    "callsSayFailed %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The provider failed. %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El proveedor falló. %1$@"
-          }
-        }
-      }
-    },
-    "callsSayFinished %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The session %1$@ finished."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La sesión %1$@ terminó."
-          }
-        }
-      }
-    },
-    "callsSayMoment1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Let me look."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voy a mirar."
-          }
-        }
-      }
-    },
-    "callsSayMoment2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Let me see."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A ver."
-          }
-        }
-      }
-    },
-    "callsSayMoment3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One second."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un segundo."
-          }
-        }
-      }
-    },
-    "callsSayNeedsYou %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The session %1$@ needs your permission."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La sesión %1$@ necesita tu permiso."
-          }
-        }
-      }
-    },
-    "callsSayNotSent %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I could not send the message. %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No pude mandar el mensaje. %1$@"
-          }
-        }
-      }
-    },
-    "callsSaySample %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hi, I am %1$@. Two sessions are working and one is waiting for you."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hola, soy %1$@. Hay dos sesiones trabajando y una te está esperando."
-          }
-        }
-      }
-    },
-    "callsSayStopped": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done, stopped."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo, paré."
-          }
-        }
-      }
-    },
-    "callsSayUntitled": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "with no title"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sin título"
-          }
-        }
-      }
-    },
     "callsSearch": {
       "extractionState": "manual",
       "localizations": {
@@ -6946,13 +6776,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How it sounds, and the models that speak and listen"
+            "value": "The language, how it sounds, and the models that speak and listen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo suena, y los modelos que hablan y escuchan"
+            "value": "El idioma, cómo suena, y los modelos que hablan y escuchan"
           }
         }
       }

@@ -42,7 +42,7 @@ import Observation
         try await audio.startSpeaker()
         try Task.checkCancellation()
         var (held, headStart) = ([Float](), mouth.headStart)
-        let phrase = Copy.callsSaySample(name: mouth.choice.model.voice(id, language: language).name, bundle: Copy.bundle(language), locale: Locale(identifier: language))
+        let phrase = callPhrases[language]!.sample(mouth.choice.model.voice(id, language: language).name)
         for try await samples in try await mouth.say(phrase, voice: id, language: language) {
             try Task.checkCancellation()
             held += samples

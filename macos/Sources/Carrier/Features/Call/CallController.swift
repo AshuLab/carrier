@@ -252,7 +252,7 @@ import Observation
         if isStopOrder(said) {
             if model.busy { await model.stop() }
             guard call == calls else { return }
-            queue.append(Line(text: Copy.callsSayStopped(bundle: words.bundle, locale: words.locale)))
+            queue.append(Line(text: phrases.stopped))
             return
         }
         (askedAt, acknowledged, telling) = (Date(), false, nil)
@@ -264,7 +264,7 @@ import Observation
         guard call == calls else { return }
         if taken == false, model.queued == nil {
             askedAt = nil
-            queue.append(Line(text: Copy.callsSayNotSent(reason: model.refusal?.shown() ?? "", bundle: words.bundle, locale: words.locale)))
+            queue.append(Line(text: phrases.notSent(model.refusal?.shown() ?? "")))
         }
     }
 
@@ -319,11 +319,11 @@ import Observation
             var sentences: [String] = []
             if let reason = model.failure(after: seen) {
                 (acknowledged, askedAt) = (true, nil)
-                queue.append(Line(text: Copy.callsSayFailed(reason: reason, bundle: words.bundle, locale: words.locale)))
+                queue.append(Line(text: phrases.failed(reason)))
             }
             if model.waitsForPermission != asked {
                 asked.toggle()
-                if asked { queue.append(Line(text: Copy.callsSayAllowMe(bundle: words.bundle, locale: words.locale))) }
+                if asked { queue.append(Line(text: phrases.allowMe)) }
             }
             for message in model.answers(after: seen) {
                 let rest = spoken.take(message.text, done: true)
@@ -340,7 +340,7 @@ import Observation
                 if held == nil { queue += lines } else { held! += lines }
             } else if let askedAt, acknowledged == false, hearing == false, Date().timeIntervalSince(askedAt) > 1.5 {
                 acknowledged = true
-                queue.append(Line(text: [Copy.callsSayMoment1(bundle: words.bundle, locale: words.locale), Copy.callsSayMoment2(bundle: words.bundle, locale: words.locale), Copy.callsSayMoment3(bundle: words.bundle, locale: words.locale)].randomElement()!))
+                queue.append(Line(text: phrases.moments.randomElement()!))
             }
             for session in others(model.key) {
                 // a turn is over when the session stops working: what its agent writes between tools changes nothing here
@@ -389,8 +389,8 @@ import Observation
             guard call == calls, Task.isCancelled == false else { return }
             callLog("the news could not be given to the agent: \(error)")
             for session in others(model.key) where about.contains(session.id) {
-                let title = session.title ?? Copy.callsSayUntitled(bundle: words.bundle, locale: words.locale)
-                queue.append(Line(text: session.state == .waitingApproval ? Copy.callsSayNeedsYou(title: title, bundle: words.bundle, locale: words.locale) : Copy.callsSayFinished(title: title, bundle: words.bundle, locale: words.locale)))
+                let title = session.title ?? phrases.untitled
+                queue.append(Line(text: session.state == .waitingApproval ? phrases.needsYou(title) : phrases.finished(title)))
             }
         }
     }

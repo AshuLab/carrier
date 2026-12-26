@@ -47,13 +47,17 @@ The operator can write to your sessions only in answer to something you said, an
   A noise, "ajá" or "ok" lets it go on.
   "Stop" said alone stops what the operator is doing.
 - **Headphones with a mute gesture** (some AirPods and Beats) mute the call.
-- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the floating control with its words, its corner and a preview, the shortcuts and the message box.
+- **Settings › Calls** has the provider and the model that answer, the floating control with its words, its corner and a preview, the shortcuts and the message box.
   Automatic takes the provider's fast model (Haiku or Luna).
   Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
   What a call still needs is said at the top, with a button: a provider, models to download, or one that failed, with why.
   Two things have a screen of their own: History, and Voice and models.
-- **Voice and models** has the voices (each with a sample), and the models that speak and the ones that hear, in the table of the Dictation page (`SpeechModelsTable`).
+- **Voice and models** has the language, the voices (each with a sample), and the models that speak and the ones that hear, in the table of the Dictation page (`SpeechModelsTable`).
   Download gets a model without choosing it; its radio chooses it.
+- **The languages** are the voice model's: Kokoro speaks Spanish, English and French; Qwen3 those and German, Italian, Portuguese and Russian.
+  Automatic takes the Mac's language when the voice speaks it, or English.
+  A chosen language the voice model lacks shows as Automatic and comes back with a model that has it.
+  Japanese, Chinese and Korean are left out: the voices speak them and the models that hear do not.
 - **Settings › Audio**, after Dictation and Calls in the Voice group of the sidebar, has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
   Automatic uses the system's, and so does a picked device that is not connected.
   A call goes on when its device changes, after about a second of silence.
@@ -104,7 +108,7 @@ The receiver is told that the person asked for it aloud, in the operator's words
 | Hears when the person talks | Silero VAD | about 1 MB, with the first call |
 | Writes what they said, by default | Parakeet Ultra | 632 MB |
 | Writes what they said, in less space | Parakeet TDT v3 | 483 MB |
-| Speaks, by default | Kokoro: 3 voices in Spanish, 4 in English | about 90 MB |
+| Speaks, by default | Kokoro: 3 voices in Spanish, 4 in English, 1 in French | about 90 MB |
 | Speaks, more natural | Qwen3-TTS 0.6B: 9 voices | about 1 GB |
 
 The models that hear are dictation's, with the same files (`<Carrier folder>/app/cache/models`, `ModelStore`), so one is never downloaded twice.
@@ -128,7 +132,7 @@ The Parakeet Ultra that 0.42.0 kept there is moved to dictation's folder when th
 - `SessionRow.call` marks the operator: `AllSessions`, `PanelModel`, `SessionsList` and `sessionChoices` leave it out.
 - `Carrier/Features/Audio/`: the Audio page.
 - `Carrier/Platform/`: `CallAudio` (microphone and speaker, with Apple's echo cancellation), `CallListener`, `CallVoices` and `AudioHardware`.
-- `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, the past calls (`CallLog`), which device is used.
+- `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: the languages and what Carrier says in each (`CallLanguage`), who takes the word, unfinished sentences, what is said aloud, the past calls (`CallLog`), which device is used.
 - `src/sessions/`: `tellCall`, `steerFromCall`, `endCall` and the age (`agesOf`) in `sessions.ts`, `callDeleteAfterDays` in `config.ts` and `CALL` in `instructions.ts`.
 
 The tests are in the folders of the same name, and in `sessions.test.ts` for the host.
@@ -141,5 +145,6 @@ A failure goes to the app's standard error (`callLog`), never what was said.
 - Not tried yet: an Intel Mac, a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
   With echo or noise, use headphones.
 - A voice or a noise in the background can be taken for the person, and the operator answers it: it does not tell one voice from another.
-- It speaks Spanish and English only, and there is no call on the iPhone.
+- Only Spanish and English have been used in real calls: the other languages' phrases and words to cut in are not checked by a native speaker.
+- There is no call on the iPhone.
 - Half a second of silence ends the person's turn, so a long pause to think cuts it.

@@ -35,23 +35,25 @@ public struct SteadyPhase: Sendable {
     }
 }
 
-/// The languages a call is held in: the ones Carrier's own phrases are written in.
-public let callLanguages = ["es", "en"]
-
-/// The language of a call: the chosen one, or the Mac's when it is one of them, or English.
-public func callLanguage(saved: String, preferred: [String] = Locale.preferredLanguages) -> String {
-    if callLanguages.contains(saved) { return saved }
-    return preferred.first.map { String($0.prefix(2)) }.flatMap { callLanguages.contains($0) ? $0 : nil } ?? "en"
-}
-
 func plainWords(_ heard: String) -> [String] {
     heard.lowercased().folding(options: .diacriticInsensitive, locale: nil).split { $0.isLetter == false }.map(String.init)
 }
 
-// the last ones are how the recognizer writes "ajá" and "okey, dale" when it takes them for another language
-private let backchannels: Set = ["ach", "ja", "okej", "okey", "dalej", "da", "aja", "aha", "mm", "mmm", "mhm", "hm", "hmm", "uh", "huh", "ah", "eh", "oh", "um", "ok", "okay", "dale", "bien", "claro", "si", "ya", "yes", "yeah", "yep", "right", "sure"]
-private let murmurs: Set = ["mm", "mmm", "mhm", "hm", "hmm", "uh", "huh", "ah", "eh", "oh", "um"]
-private let calls: Set = ["no", "pero", "espera", "esperar", "esperame", "para", "stop", "basta", "escucha", "escuchame", "perdon", "disculpa", "momento", "carrier", "wait", "but", "listen", "sorry", "hold"]
+/// As `plainWords` writes them, so a list is written the way its language is.
+private func wordSet(_ list: String) -> Set<String> { Set(plainWords(list)) }
+
+// the lists hold every language at once: people mix them, and the recognizer takes one for another
+// the last Spanish ones are how the recognizer writes "ajá" and "okey, dale" when it takes them for another language
+private let backchannels = wordSet("""
+    ach ja okej okey dalej da aja aha mm mmm mhm hm hmm uh huh ah eh oh um ok okay dale bien claro si ya yes yeah yep right sure
+    oui ouais d'accord super voilà genau gut klar stimmt sì certo esatto bene capito sim tá certo isso beleza entendi да ага угу хорошо ладно понятно ясно
+    """)
+private let murmurs = wordSet("mm mmm mhm hm hmm uh huh ah eh oh um euh ähm эм мм хм")
+private let calls = wordSet("""
+    no pero espera esperar esperame para stop basta escucha escuchame perdon disculpa momento carrier wait but listen sorry hold
+    non mais attends attendez arrête écoute pardon désolé nein aber warte warten stopp halt entschuldigung ma aspetta fermo ferma senti ascolta scusa
+    não mas pera pare escuta desculpa нет но подожди погоди стой стоп слушай извини
+    """)
 
 /// Whether what was heard over the voice only says "I am following", which does not take the word from it.
 public func isBackchannel(_ heard: String) -> Bool {
@@ -93,6 +95,12 @@ public func isUnfinished(_ heard: String) -> Bool {
     if heard.hasSuffix("?") || heard.hasSuffix("!") { return false }
     // "si" is not here: without its accent it is also "sí"
     return plainWords(heard).last.map {
-        ["y", "o", "pero", "que", "porque", "de", "del", "la", "el", "los", "las", "un", "una", "con", "en", "al", "cuando", "por", "and", "or", "but", "that", "because", "of", "the", "an", "with", "if", "to"].contains($0)
+        unfinished.contains($0)
     } ?? false
 }
+
+private let unfinished = wordSet("""
+    y o pero que porque de del la el los las un una con en al cuando por and or but that because of the an with if to
+    et ou mais parce du le les une avec dans quand pour und oder aber dass weil ein eine mit wenn
+    e ma che perché di il lo gli uno quando per mas um uma com и или но что потому в на с если когда чтобы для
+    """)

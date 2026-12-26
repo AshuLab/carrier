@@ -6,9 +6,9 @@ extension CallController {
     /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
     static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
 
-    var language: String { callLanguage(saved: AppPreferences().value(Preference.callLanguage)) }
+    var language: String { CallModels.chosen.language(AppPreferences().value(Preference.callLanguage)) }
     /// Carrier's own phrases in the language of the call, which may not be the app's.
-    var words: (bundle: Bundle, locale: Locale) { (Copy.bundle(language), Locale(identifier: language)) }
+    var phrases: CallPhrases { callPhrases[language]! }
 
     /// The first call downloads its models: asked for before, with what a call does with what is said.
     func mayDownload() -> Bool {
@@ -66,7 +66,7 @@ extension CallController {
     private func opening(_ reach: [MessageReference], before: SessionRecord? = nil) -> String {
         let sessions = reach.map { "- \"\($0.token.dropFirst())\" (id \($0.target))" }.joined(separator: "\n")
         return """
-        (Carrier: a call starts. Speak \(language == "es" ? "Spanish" : "English"). \(reach.isEmpty ? "There are no other sessions." : "Their sessions, the most recent first; session_list says how each one is:")
+        (Carrier: a call starts. Speak \(Locale(identifier: "en_US").localizedString(forLanguageCode: language)!). \(reach.isEmpty ? "There are no other sessions." : "Their sessions, the most recent first; session_list says how each one is:")
         \(sessions)\(before.map { "\nThe call before this one is the session with id \($0.id): read it only if they speak of something from it." } ?? ""))
 
         Greet me in one short sentence, without using tools.

@@ -4,4 +4,4 @@
 >
 > Draft. To add (0.42.0): During a call the menu bar has a handset with the time, and a Call group in its menu.
 >
-> Draft. To add (unreleased): The menu bar icon is Carrier's logo: its trail moves while epics run, with their number; a call is a dark pill, orange with a hand when it asks for permission.
+> Draft. To add (0.43.0): The menu bar icon is Carrier's logo: its trail moves while epics run, with their number; a call is a dark pill, orange with a hand when it asks for permission.

@@ -8,4 +8,4 @@
 >
 > Draft. To add (0.42.0): `labels.triage`, `triageHuman`, `triageFull` and `skills.triage`, `skills.refine`.
 >
-> Draft. To add (unreleased): `callDeleteAfterDays` in `sessions.json`.
+> Draft. To add (0.43.0): `callDeleteAfterDays` in `sessions.json`.

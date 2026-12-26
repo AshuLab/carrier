@@ -6,4 +6,4 @@
 >
 > Draft. To add (0.19.0): The folder of a session's worktree is removed by itself once its pull request is merged, or once archived and idle for 14 days. Files git ignores, such as a local `.env`, are lost; `worktreeCleanup` turns it off.
 >
-> Draft. To add (unreleased): Calls have an age of their own, `callDeleteAfterDays` (30 days), archived or not.
+> Draft. To add (0.43.0): Calls have an age of their own, `callDeleteAfterDays` (30 days), archived or not.

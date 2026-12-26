@@ -8,4 +8,4 @@
 >
 > Draft. To add (0.42.0): The voice models of calls are in `~/Library/Caches/dev.ashulab.carrier/call-models`, outside the Carrier folder.
 >
-> Draft. To add (unreleased): `sessions/calls`, one folder per call; the models that hear are in `app/cache/models`, only the voices stay outside the Carrier folder.
+> Draft. To add (0.43.0): `sessions/calls`, one folder per call; the models that hear are in `app/cache/models`, only the voices stay outside the Carrier folder.

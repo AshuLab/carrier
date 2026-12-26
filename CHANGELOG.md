@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Dictation and calls share the models that hear, so Parakeet Ultra is no longer downloaded and kept twice.
 - Each call has a conversation of its own, kept in `sessions/calls` apart from the scratch sessions.
   Before, one made soon after another went on in the same conversation, and all of them were deleted after 7 days.
+  The calls you already have follow the age of Settings › Calls › History too (30 days at first), even when scratch sessions are set to never be deleted.
 - The conversation of a call no longer has the terminal, the files or the message box.
   Settings › Calls › Write in a call brings the box back for the current call and the last one.
 

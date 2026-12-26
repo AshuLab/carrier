@@ -68,6 +68,9 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         store.delete(model.id)
     }
 
+    /// Dictation deleted its files: the next call downloads it instead of hearing with the copy in memory.
+    func forget(_ id: String) { if listener?.model == id { listener = nil } }
+
     @ObservationIgnored private var idle: Task<Void, Never>?
 
     /// How much of what a call still lacks is downloaded, by the one that has the most left; nil when nothing is being downloaded.

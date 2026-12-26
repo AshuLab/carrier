@@ -28,7 +28,7 @@ struct SpeechModelsGroup: View {
         ) {
             Button(Copy.dictationCancel(), role: .cancel) { deleting = nil }
             Button(Copy.dictationDelete(), role: .destructive) {
-                if let id = deleting { dictation.store.delete(id) }
+                if let id = deleting, dictation.store.delete(id) { CallModels.shared.forget(id) }
                 deleting = nil
             }
         } message: {

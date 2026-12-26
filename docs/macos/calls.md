@@ -115,7 +115,7 @@ The one in use can be deleted: the next call that needs it downloads it again.
 A model that hears goes from dictation too, and the one dictation uses can only be deleted after dictation uses another.
 The models leave memory five minutes after the last use.
 The voices are in `~/Library/Caches/dev.ashulab.carrier/call-models`, for a development build too, outside the Carrier folder, so a throwaway folder does not download them again; it does download the one that hears.
-The Parakeet Ultra that 0.42.0 kept there is moved to dictation's folder when the app starts (`shareOldEars`).
+The Parakeet Ultra that 0.42.0 kept there is moved to dictation's folder when the app starts (`shareOldEars`), but not when `CARRIER_HOME` is set: a throwaway folder never takes the installed app's model.
 
 ## Where it lives in the code
 

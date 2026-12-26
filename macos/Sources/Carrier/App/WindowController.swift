@@ -137,7 +137,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         let callKey = CallWindowController.shared.isKey
         let settingsKey = key != nil && key === SettingsWindowController.shared.window
         var hasBox = false
-        if case .session(let key) = shell.selection { hasBox = AllSessions.shared.row(for: key).map { $0.archived == false } ?? false }
+        if case .session(let key) = shell.selection { hasBox = AllSessions.shared.row(for: key)?.hasMessageBox(inCalls: AppPreferences().value(Preference.callMessageBox)) ?? false }
         return CarrierCore.dictationFront(
             carrierIsFront: NSApp.isActive && key != nil && (key === window || key?.sheetParent === window || settingsKey || callKey),
             settingsShown: settingsKey, selection: shell.selection, sessionHasBox: hasBox)

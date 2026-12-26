@@ -20,3 +20,15 @@ extension SessionsClient {
         let _: AnyReply = try await sessionsRequest(target, "seen", fields: fields)
     }
 }
+
+extension SessionsClient {
+    /// Has the agent of a voice call tell how the turns of other sessions ended, or what they wait for. False when there was nothing left to tell: they went on, or the person stopped them.
+    public func tellCall(_ id: String, about: [String]) async throws -> Bool {
+        let fields = try ",\"sessionId\":\"\(wireId(id))\",\"about\":[" + about.map { "\"\(try wireId($0))\"" }.joined(separator: ",") + "]"
+        let target = address()
+        let reply: ToldReply = try await sessionsRequest(target, "tellCall", fields: fields)
+        return reply.told
+    }
+}
+
+private struct ToldReply: Decodable, Sendable { let told: Bool }

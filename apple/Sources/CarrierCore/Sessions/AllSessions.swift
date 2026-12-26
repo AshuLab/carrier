@@ -98,11 +98,11 @@ public struct HostSessions: Equatable {
         }
     }
 
-    /// The active sessions of every host, newest first; a tie goes to the host listed first.
-    public var active: [SessionRow] { merged(hosts.map(\.active)) }
+    /// The active sessions of every host with no voice call among them, newest first; a tie goes to the host listed first.
+    public var active: [SessionRow] { merged(hosts.map { $0.active.filter { $0.call == false } }) }
 
     /// The archived sessions of every host, in the same order.
-    public var archived: [SessionRow] { merged(hosts.map(\.archived)) }
+    public var archived: [SessionRow] { merged(hosts.map { $0.archived.filter { $0.call == false } }) }
 
     /// The unsent New session drafts of every host, newest first (ADR 0110).
     public var newDrafts: [NewSessionDraftRow] {

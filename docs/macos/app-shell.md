@@ -9,7 +9,8 @@ The first-run flow that can cover the window is in [onboarding](onboarding.md).
 The Carrier menu has About Carrier, Check for Updates… and Welcome to Carrier…, which opens the [first-run flow](onboarding.md#reopening-it) again over the window.
 Besides, it shows one menu bar item at the right of the screen.
 Its menu is a list of groups, each a section header and its rows, rebuilt each time it opens.
-The first three come from what the app keeps alive (`StatusMenuGroups`), so they work with the window closed:
+The first ones come from what the app keeps alive (`StatusMenuGroups`), so they work with the window closed:
+- **Call** (development builds only): the call under way, or calling ([calls](calls.md)).
 - **Sessions** (`Sessions · 2 need you` when some wait; the sessions of a host whose notifications are muted are listed but not counted): what waits for the person first, then the others by how recently they moved, at most four (`menuSessions`), each with a dot for its state (orange needs you, purple working, green unread, a ring for idle) and its project at the right; More sessions holds the next twelve, and New session opens the draft. A click opens the window on that session. The list is the one `watchSessions` polls; the unread dot is worked out from what the person has seen, without writing it back.
 - **Terminals** (`Terminals · 3`): up to five open terminals with their folder, then More terminals, and New terminal. A click opens the window on it.
 - **Dictation**: Dictate now (with the shortcut; off when dictation or Dictate in any app is off; in Hold it ends with a second press, as in Toggle), Copy last transcript (with how long ago), Last transcripts (the last five that were pasted or copied, a click copies, and Open history…). With Keep the text of my dictations off there is nothing to offer, and the row says so.
@@ -39,7 +40,7 @@ While the sidebar is hidden the pill is not shown; with Reduce Motion the glow, 
 The window's content is `WindowRootView` (`Carrier/App/`): the sidebar and the page (`PanelView`), or, while `OnboardingPresenter.isShowing`, the [first-run flow](onboarding.md) alone, which takes the whole window (a 0.35 s fade between the two, none with Reduce Motion).
 They are never both in the view tree: while the flow shows, the window's key monitor and the menu commands that select something do nothing ([onboarding](onboarding.md#how-it-takes-the-window)), and the panel is made again when the flow ends.
 
-The window's sidebar is a stack in a fixed order: Sessions, Terminal, Carrier, then Settings and Usage at the foot, with no line above them.
+The window's sidebar is a stack in a fixed order: Sessions, Terminal, Carrier, then Settings and Usage at the foot, with no line above them (a development build has Call between the two, [calls](calls.md)).
 One section is open at a time and takes all the room that is left, scrolling its own list; the sections above it are folded to their row at the top and the ones under it to their row at the foot (`SidebarView.Slot`).
 With none open, Sessions and Terminal are at the top and Carrier alone at the foot.
 Archive closes the panel of Sessions, under its list, and is there only while Sessions or Archive is open.

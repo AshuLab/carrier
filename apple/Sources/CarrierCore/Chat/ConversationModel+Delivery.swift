@@ -43,14 +43,14 @@ extension ConversationModel {
     /// to the box when it came from there or from the queue (`refill`); on success the box is emptied unless the person has typed something else.
     /// Whether the host took the message.
     @discardableResult
-    func deliver(_ text: String, refill: Bool = true, typed: Bool = true) async -> Bool {
+    func deliver(_ text: String, refill: Bool = true, typed: Bool = true, naming: [MessageReference] = []) async -> Bool {
         guard takesMessages else { return false }
         // the project's folder was deleted: nothing is asked of the host, and what was typed stays in the box
         if folderGone {
             refusal = .folderGone
             return false
         }
-        let tags = sentReferences(in: text, picked: picked)
+        let tags = sentReferences(in: text, picked: picked) + naming
         sends += 1
         waking = true
         asleep = false
@@ -101,7 +101,7 @@ extension ConversationModel {
     /// Shows `outgoing` until the host records the `user` event, leaves any already-queued message intact, and moves the message
     /// cleanly into `queued` without showing an error banner if the host refuses with `session.notSteerable` or `request.invalid`.
     @discardableResult
-    func steer(_ text: String, fromQueue: Bool) async -> Bool {
+    func steer(_ text: String, fromQueue: Bool, naming: [MessageReference] = []) async -> Bool {
         guard takesMessages else { return false }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty == false else { return false }
@@ -120,7 +120,7 @@ extension ConversationModel {
             }
             return false
         }
-        let tags = sentReferences(in: trimmed, picked: picked)
+        let tags = sentReferences(in: trimmed, picked: picked) + naming
         sends += 1
         waking = true
         asleep = false

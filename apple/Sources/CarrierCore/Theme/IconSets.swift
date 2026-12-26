@@ -78,6 +78,8 @@ private func iconNames(_ icon: AppIcon) -> (tabler: String, lucide: String, symb
     case .brain: ("outline/brain", "brain", "brain")
     case .brush: ("outline/brush", "paintbrush", "paintbrush")
     case .calendar: ("outline/calendar", "calendar", "calendar")
+    case .call: ("outline/phone", "phone", "phone")
+    case .callFilled: ("filled/phone", "phone+fill", "phone.fill")
     case .chartBar: ("outline/chart-bar", "chart-bar", "chart.bar")
     case .check: ("outline/check", "check", "checkmark")
     case .checkCircle: ("outline/circle-check", "circle-check", "checkmark.circle")

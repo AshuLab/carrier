@@ -6,7 +6,7 @@ How to build, test and run it is in [README.md](README.md); what each area does 
 ## Packages and the tree
 
 A SwiftPM package for macOS 26+: `Carrier` (AppKit shell) and `CarrierTests` (Swift Testing), on top of `CarrierCore` (library) and `CarrierUI` (library, the pieces), which live in the package [`../apple`](../apple/AGENTS.md) with `CarrierCoreTests` and `CarrierUITests`.
-A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md)); the areas are Lifecycle, Sessions, Chat, Epics, Fleet, Projects, Terminal, Dictation, Usage, KeepAwake, Updates and Settings.
+A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md)); the areas are Lifecycle, Sessions, Chat, Epics, Fleet, Projects, Terminal, Dictation, Call, Audio, Usage, KeepAwake, Updates and Settings.
 
 - `apple/Sources/CarrierCore/<Area>/`: clients, rules, what a view shows, with no SwiftUI or AppKit; `Platform/` has the protocols for what only the machine does, `Connection/` the sockets, `Server/` the transports and the connection to a service of a server ([ADR 0069](../docs/adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md); nothing outside it opens a socket for a new request), and `Projects/` asks the host a project is on and never reads this Mac's disk ([ADR 0071](../docs/adr/server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md)), `Theme/`, `Copy/` and `Settings/` the generated tokens, words and preference keys (`pnpm design`), `Support/` and `Fixtures/` what is shared.
 - `Carrier/App/`: the composition root (`AppDelegate`, `MainMenu`, `PanelModel`, the window), where the controllers are built.
@@ -17,8 +17,7 @@ A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-
 
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.
 No view starts a process, reads or writes a file or opens a socket: it asks a model.
-What each area does is in its doc under `docs/macos/` ([the list](README.md#what-the-app-does)), and the code map and tests of lifecycle, epics, fleet, dictation, terminal and keep awake are in its "Where it lives in the code" section (keep awake: "Code and tests"):
-[lifecycle](../docs/macos/lifecycle.md) (Lifecycle), [app-shell](../docs/macos/app-shell.md) (App), [sessions](../docs/macos/sessions.md), [chat](../docs/macos/chat.md), [new-session](../docs/macos/new-session.md), [epics](../docs/macos/epics.md), [files](../docs/macos/files.md), [fleet](../docs/macos/fleet.md), [projects](../docs/macos/projects.md), [terminal](../docs/macos/terminal.md), [dictation](../docs/macos/dictation.md), [usage](../docs/macos/usage.md), [keep-awake](../docs/macos/keep-awake.md), [notifications](../docs/macos/notifications.md), [palette](../docs/macos/palette.md), [settings](../docs/macos/settings.md) with [Server](../docs/macos/settings-server.md) and [Remote Hosts](../docs/macos/settings-servers.md).
+What each area does is in the doc of its name, some with its code map and tests ("Where it lives in the code"), under `docs/macos/` ([the list](../docs/README.md#the-macos-app-by-area)); App is [app-shell](../docs/macos/app-shell.md), Call and Audio are [calls](../docs/macos/calls.md), and [settings](../docs/macos/settings.md) links the docs of its pages.
 
 ## First-run onboarding
 
@@ -29,6 +28,7 @@ While it shows, `WindowController` leaves the selection, the sidebar and the win
 ## Tests
 
 The gated recognizer tests (`{Apple,FluidAudio,WhisperKit}RecognizerTests`) run only with `CARRIER_IT_DICTATION` naming a folder laid out as the app keeps its models ([layout](../docs/macos/dictation.md#speech-models)).
+The gated tests of calls run only with `CARRIER_IT_CALL` ([how](../docs/macos/calls.md#where-it-lives-in-the-code)).
 The live shell test (`CarrierTerminalStoreTests`) spawns a real shell in a `CarrierTerminal` session offscreen, only with `CARRIER_IT_TERMINAL=1`.
 A test finds the fixtures (`apple/Tests/Fixtures`, shared with the engine's tests), its package's `Sources` (and `apple/Sources`) and the repository root with `testPaths()` (`TestPaths.swift` of each test target), never by climbing from `#filePath`, so a file can move to any depth.
 A test that scans the sources reads every subfolder and fails when it scans fewer files than a minimum (`swiftFiles(under:minimum:)`), and finds a source file by its name, not its path.

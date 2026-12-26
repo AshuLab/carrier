@@ -31,6 +31,14 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     #expect(sessionChoices(sessions, current: nil, folder: "/p/app", query: "1129").isEmpty)
 }
 
+@Test func theSessionOfACallIsInNoList() throws {
+    let json = #"{"id":"op","agent":"claude","harness":"claude","folder":"/s","title":"Operator","state":"waiting_approval","createdAt":1,"lastActiveAt":9,"archived":false,"live":true,"call":true}"#
+    let sessions = try [session("aaaa1", "Fix sync"), JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))]
+    #expect(sessionChoices(sessions, current: nil, folder: nil, query: "").map(\.id) == ["aaaa1"])
+    let rows = sessionRows(sessions, host: "one")
+    #expect(rows.map(\.call) == [false, true])
+}
+
 @Test func theAgentsOfferedAreThoseThatCanTakeADelegation() {
     let agents = [ChatAgent(name: "diego", harness: "claude", found: true), ChatAgent(name: "cx", harness: "codex", found: false), ChatAgent(name: "anti", harness: "agy", found: true)]
     #expect(agentChoices(agents, query: "").map(\.name) == ["diego"])

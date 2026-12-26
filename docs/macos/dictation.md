@@ -7,6 +7,8 @@ Dictation in the message boxes and in any app: the recognizers, the microphone, 
 A real build registers Apple's recognizer (`Carrier/Platform/AppleRecognizer.swift`, over SpeechAnalyzer: native partial text, nothing to download, the language chosen on the Dictation page, which starts on the first language of macOS that it supports) and the microphone capture (`Carrier/Platform/MicrophoneCapture.swift`, which gives the buffers to the recognizer and the level, `CarrierCore/Dictation/AudioLevel.swift`, about thirty times a second).
 The first click asks macOS for the microphone; a denied one draws `mic.slash` and a click opens a popover with Open System Settings; a failure to start shows its cause in a notice over the box ([`DockNotice`](../components/dock-notice.md)) and is appended, cause only, to `<Carrier folder>/app/logs/dictation.log` (`DictationLog.swift`).
 SpeechAnalyzer needs only the microphone permission, not `NSSpeechRecognitionUsageDescription`.
+The microphone and the speaker of the sounds are the ones picked in Settings › Audio (`AudioTab.swift`, development builds only, [calls](calls.md)), shared with calls or each its own; Automatic, and a picked one that is not connected, use the system's.
+A picked microphone is set on the engine before anything reads a format from it, and the tap takes the input side's format: any other order hears nothing (`AudioHardwareTests` tries it on the Mac's own devices).
 
 ## The model ready before the press
 

@@ -60,6 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Self.selfTestPath() == nil, CommandLine.arguments.contains("--smoke-window") == false {
             KeepAwakeController.shared.onChange = { IconController.shared?.setAwake($0.holds) }
             KeepAwakeController.shared.start()
+            if isDevBuild {
+                CallShortcuts.shared.start()
+                CallWidget.shared.start()
+            }
         }
         if isDevBuild { NSApp.dockTile.badgeLabel = dockBadgeLabel(count: 0, devBuild: true) }
 

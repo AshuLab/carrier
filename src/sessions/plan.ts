@@ -28,6 +28,7 @@ export const plan = z
     options: z.record(z.string(), z.string()).optional(),
     text: z.string().min(1),
     references: references.optional(),
+    call: z.literal(true).optional(), // the session of a voice call, which is told to speak and not to write
     branch: branch.optional(),
     worktree: z.strictObject({ name: z.string().max(1000).optional(), startFrom: z.enum(['remote', 'local']).optional() }).optional(),
   })

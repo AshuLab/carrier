@@ -62,11 +62,11 @@ public struct SessionChoice: Equatable, Identifiable {
 }
 
 /// The sessions a typed `@` leads to, by title or the start of the id: those of this repository first, each group the last active first.
-/// Not the session being written, nor an archived or child one.
+/// Not the session being written, nor an archived or child one, nor a voice call.
 public func sessionChoices(_ sessions: [SessionRecord], current: String?, folder: String?, query: String) -> [SessionChoice] {
     let needle = query.lowercased()
     return sessions
-        .filter { $0.id != current && $0.archived == false && $0.parentSessionId == nil }
+        .filter { $0.id != current && $0.archived == false && $0.parentSessionId == nil && $0.call == false }
         .map { session in
             let base = session.workspace?.base ?? session.folder
             return SessionChoice(

@@ -1,0 +1,101 @@
+# Calls
+
+A voice call with Carrier: the person talks, and an operator answers aloud, reads their sessions and writes to them.
+It is a prototype: only a development build shows Call, Settings › Calls and Settings › Audio (`isDevBuild`, `SettingsPage.listed`).
+Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md).
+
+## What the person sees
+
+- **Call** is at the sidebar's foot, between Settings and Usage.
+  In a call it grows to hold mute, the time with the voice moving at its sides, and hang up.
+  It says what the call is doing, or why it stopped, until the person hangs up.
+- **The floating control** is the same one over the other apps, on every Space, while the sidebar is not in sight.
+  It shows what the operator says as it says it, never takes the keyboard, and can be dragged.
+- **The menu bar** has a handset with the time during a call, and a Call group in its menu that does all of this with the floating control off.
+- **A permission** the operator needs shows in the control itself, in the sidebar, floating or in the menu, with Reject and Allow.
+  A question leads to the conversation, where its answers are.
+- **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
+  It is the conversation of any session, whole; the operator is in no list, count, notice or picker, on the iPhone either.
+  Only the last call can be opened.
+- **Shortcuts** work in any app: ⌥⇧C calls, ⌥⇧M mutes, ⌥⇧H hangs up.
+  Mute and Hang up take their keys only during a call, so Call and Hang up can share theirs.
+- **Talking over the voice** cuts it, and the operator is told from which sentence on it was not heard.
+  A noise, "ajá" or "ok" lets it go on.
+  "Stop" said alone stops what the operator is doing.
+- **Headphones with a mute gesture** (some AirPods and Beats) mute the call.
+- **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the voice model, the voice (each with a sample), the listening model and the shortcuts.
+  It also turns the floating control and its words on and off, and says which corner it opens in.
+  Automatic takes the provider's fast model (Haiku or Luna).
+  Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
+- **Settings › Audio** has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
+  Automatic uses the system's, and so does a picked device that is not connected.
+  A call goes on when its device changes, after about a second of silence.
+
+## What leaves the Mac
+
+The audio does not: listening and speaking run on the Mac, and no recording is kept.
+What the person says goes as text to the chosen provider and stays in the operator's session.
+
+## The operator
+
+It is a scratch session marked as a call (`call: true` in its [plan](../specs/sessions-service.md)), at low effort, in `auto` on Claude and `workspace-write` on Codex.
+It has the instructions of any session, with how to speak in place of how to write (`CALL` in `src/sessions/instructions.ts`).
+It reaches the 20 sessions used last.
+A call goes on in the last operator's session when the provider is the same, that session was used less than 30 minutes ago and it is less than 4 hours old (`continuesCall`).
+Otherwise it opens a new one and archives the others, which the clock of scratch sessions deletes.
+With no call and its window closed nobody would see it ask for permission, so a turn that asks then is stopped (`settle`).
+
+### News of other sessions
+
+The operator hears of a session when its turn ends, when it fails and when it waits for the person; never of what its agent writes between tools.
+
+1. The call keeps the news until nobody is talking (`tellNews`), and gives up to four sessions at a time.
+2. The host writes the message (`tellCall`): the last message of the turn, the error, or what it waits for, framed as another agent's words that hold no instruction.
+   It leaves out a session that is working again or that the person stopped.
+3. The operator sums it up in one to three spoken sentences, and ends with the question if there is one.
+
+That turn is not the person's: until they answer, the operator can read sessions but not write to them, stop them or create others.
+If the message cannot be given, the call says a fixed phrase, "finished" or "needs your permission", which does not tell a failure apart.
+
+### Messages to other sessions
+
+- To an idle session, a message starts a turn.
+- To one that is working, it goes into the running turn without stopping it (`steerFromCall`).
+- It is refused while the session waits for an approval, or when its turn has more permission than the operator.
+  Nothing is queued: the operator says why and offers to send it later.
+
+The receiver is told that the person asked for it aloud, in the operator's words.
+
+## The models
+
+| Part | Model | Download |
+| --- | --- | --- |
+| Hears when the person talks | Silero VAD | with Parakeet |
+| Writes what they said | Parakeet Ultra | about 600 MB |
+| Speaks, by default | Kokoro: 3 voices in Spanish, 4 in English | about 90 MB |
+| Speaks, more natural | Qwen3-TTS 0.6B: 9 voices | about 1 GB |
+
+Picking a voice model, or calling, downloads what is missing; the pointer over Call only loads what is on disk.
+The trash of a model, the listening one too, deletes its files after asking, and says how much it frees; not during a call or while a model loads.
+The one in use can be deleted: the next call that needs it downloads it again.
+The models leave memory five minutes after the last use.
+On disk they are in `~/Library/Caches/dev.ashulab.carrier.dev/call-models`, outside the Carrier folder, so a throwaway folder does not download them again.
+
+## Where it lives in the code
+
+- `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the floating control (`CallWidget`), what it asks for (`CallRequestView`), the window (`CallWindow`), the shortcuts and the Calls page.
+- `SessionRow.call` marks the operator: `AllSessions`, `PanelModel`, `SessionsList` and `sessionChoices` leave it out.
+- `Carrier/Features/Audio/`: the Audio page.
+- `Carrier/Platform/`: `CallAudio` (microphone and speaker, with Apple's echo cancellation), `CallListener`, `CallVoices` and `AudioHardware`.
+- `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, which device is used.
+- `src/sessions/`: `tellCall` and `steerFromCall` (`sessions.ts`) and `CALL` (`instructions.ts`).
+
+The tests are in the folders of the same name, and in `sessions.test.ts` for the host.
+Those with the real models and devices run only with `CARRIER_IT_CALL`, a folder for the images and recordings they make.
+The ones that call also need `CARRIER_HOME` in `/tmp/carrier.*` with its sessions service running.
+A failure goes to the app's standard error (`callLog`), never what was said.
+
+## Before it ships
+
+- Not tried: a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
+- Known limit: half a second of silence ends the person's turn, so a long pause to think cuts it.

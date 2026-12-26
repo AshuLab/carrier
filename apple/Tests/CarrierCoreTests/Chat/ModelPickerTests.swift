@@ -63,3 +63,8 @@ private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy"
     #expect(agyModelID(families[0], keeping: nil) == "gemini-4-argon-medium" && agyModelID(families[3], keeping: "high") == "plain")
 }
 
+@Test func theModelsOfAProviderGoByFamilyTheNewestFirst() {
+    func ids(_ labels: [String]) -> [[String]] { modelFamilies(labels.map { ModelOption(id: $0, label: $0) }).map { $0.map(\.label) } }
+    #expect(ids(["Opus 5.6", "Sonnet 5.6", "Haiku 5.5", "Opus 5", "Opus 5.10", "Haiku 4.5", "Opus 5.5"]) == [["Opus 5.10", "Opus 5.6", "Opus 5.5", "Opus 5"], ["Sonnet 5.6"], ["Haiku 5.5", "Haiku 4.5"]])
+    #expect(ids(["GPT-5.6-Luna", "GPT-6-Luna", "Gemini Neon"]) == [["GPT-6-Luna", "GPT-5.6-Luna"], ["Gemini Neon"]])
+}

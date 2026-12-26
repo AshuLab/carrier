@@ -24,6 +24,9 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case brain
     case brush
     case calendar
+    /// A telephone's handset: a voice call. Turned 135 degrees, the filled one hangs up.
+    case call
+    case callFilled
     case chartBar
     case check
     case checkCircle

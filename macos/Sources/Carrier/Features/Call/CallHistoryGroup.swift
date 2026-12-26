@@ -21,13 +21,15 @@ struct CallHistoryGroup: View {
     var body: some View {
         SettingsGroup(id: "call-history", title: "") {
             SettingsTabRow(id: "delete-calls-after", title: Copy.callsDeleteAfter(), detail: Copy.callsDeleteAfterDetail(), first: true, problem: problem) {
-                ChoicePopUp(label: Copy.callsDeleteAfter(), options: choices.map { (value: $0.days, title: $0.title()) }, selection: Binding(get: { days }, set: { save($0 == 0 ? .never : .days($0)) }))
-                    .disabled(kept == nil)
+                if kept != nil {
+                    ChoicePopUp(label: Copy.callsDeleteAfter(), options: choices.map { (value: $0.days, title: $0.title()) }, selection: Binding(get: { days }, set: { save($0 == 0 ? .never : .days($0)) }))
+                }
             }
         }
         .task { await load() }
         if log.isEmpty {
-            SettingsGroup(title: "") { EmptyStateView(icon: .call, title: Copy.callsNoneYet(), line: Copy.callsNoneYetLine()).frame(minHeight: 220) }
+            // nothing is said until the server has told its sessions
+            if HostConnections.shared.thisMac.sessions != nil { SettingsGroup(title: "") { EmptyStateView(icon: .call, title: Copy.callsNoneYet(), line: Copy.callsNoneYetLine()).frame(minHeight: 220) } }
         } else {
             SettingsGroup(title: "") {
                 TextField("", text: $query, prompt: Text(Copy.callsSearch())).accessibilityLabel(Copy.callsSearch()).settingsField(icon: .search)
@@ -82,6 +84,7 @@ private struct CallHistoryRow: View {
     @State private var hovered = false
     @State private var confirmingDelete = false
     @State private var refusal: String?
+    @FocusState private var trashFocused: Bool
 
     private var key: SessionKey { SessionKey(host: HostConnections.shared.thisMac.id, id: entry.id) }
 
@@ -101,7 +104,7 @@ private struct CallHistoryRow: View {
                 }
                 .buttonStyle(.plain).accessibilityHint(Copy.callsSeeHint())
                 // quiet until the pointer is on the row; still there for the keyboard and VoiceOver
-                IconButton(icon: .trash, name: Copy.callsDeleteOne(), enabled: call.isOn(key) == false) { confirmingDelete = true }.opacity(hovered || confirmingDelete ? 1 : 0)
+                IconButton(icon: .trash, name: Copy.callsDeleteOne(), enabled: call.isOn(key) == false) { confirmingDelete = true }.focused($trashFocused).opacity(hovered || trashFocused || confirmingDelete ? 1 : 0)
             }
             if let refusal { ProblemNotice(text: refusal) }
         }

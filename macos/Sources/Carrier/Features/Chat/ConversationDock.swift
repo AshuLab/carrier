@@ -25,10 +25,15 @@ struct ConversationDock: View {
                 }
                 notices
                 DockApproval(model: model, appears: appears)
+                // the box has it, where there is one
+                if hasBox == false, model.showsStop {
+                    Button(Copy.chatStop()) { Task { await model.stop() } }.buttonStyle(CarrierButtonStyle(.glass)).transition(appears)
+                }
             }
         }
         .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)
         .animation(.smooth(duration: 0.25), value: model.queued)
+        .animation(.smooth(duration: 0.25), value: hasBox == false && model.showsStop)
         .animation(.smooth(duration: 0.25), value: model.asleep)
         .animation(.smooth(duration: 0.25), value: model.folderGone)
         .animation(.smooth(duration: 0.25), value: model.optionRefusal)

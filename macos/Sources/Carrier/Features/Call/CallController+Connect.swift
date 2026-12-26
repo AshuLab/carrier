@@ -6,8 +6,8 @@ extension CallController {
     /// The first call downloads its models: asked for before, with what a call does with what is said.
     func mayDownload() -> Bool {
         let models = CallModels.shared
-        if models.onDisk(language) || models.downloading(language) != nil { return true }
         let size = Int64(models.missingMegabytes(language)) * 1_000_000
+        if size == 0 { return true }
         return ask(Question(title: Copy.callsDownloadTitle(), message: Copy.callsDownloadMessage(size: size.formatted(.byteCount(style: .file))), confirm: Copy.callsDownloadConfirm()), destructive: false)
     }
 
@@ -26,14 +26,13 @@ extension CallController {
     func connect(_ agent: ChatAgent, _ brain: String?) async throws -> ConversationModel {
         let mac = HostConnections.shared.thisMac
         let last = ReferenceCatalog.of(mac.id).sessions.filter(\.call).max { $0.lastActiveAt < $1.lastActiveAt }
-        var reach = reachable(from: SessionKey(host: mac.id, id: last?.id ?? ""))
+        // the host takes 20: the last call has a place among them, for the agent to read when the person speaks of it
+        let reach = Array(reachable(from: SessionKey(host: mac.id, id: last?.id ?? "")).prefix(last == nil ? 20 : 19))
         var options = agent.harness == "codex" ? ["sandbox": "workspace-write", "approvalPolicy": "on-request"] : ["permissionMode": "auto"]
         options["effort"] = "low"
         options["model"] = brain
         var plan = SessionPlan(agent: agent.name, workspace: .scratch, options: options, text: opening(reach, before: last))
-        // the host takes 20: the last call has a place among them, for the agent to read when the person speaks of it
-        if let last { reach = reach.prefix(19) + [.session(last.id, token: "@" + (last.title ?? Copy.callsOperator()))] }
-        plan.references = reach
+        plan.references = reach + (last.map { [.session($0.id, token: "@" + ($0.title ?? Copy.callsOperator()))] } ?? [])
         plan.call = true
         let id = try await mac.client.open(plan: plan)
         try await mac.client.rename(id, Copy.callsOperator())

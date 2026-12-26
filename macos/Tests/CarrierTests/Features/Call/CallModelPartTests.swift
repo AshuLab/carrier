@@ -56,6 +56,10 @@ import Testing
     #expect(callEarRows(state: { _ in .downloaded }, chosen: ids[0], dictations: nil, busy: true).allSatisfy { $0.action == .none })
     #expect(callEarRows(state: { _ in .notDownloaded }, chosen: ids[0], dictations: nil, busy: true).allSatisfy { $0.action == .download && $0.radio == nil })
 
+    // one on disk that does not load says why, and only while it is the one in use
+    let damaged = callEarRows(state: { _ in .downloaded }, chosen: ids[0], dictations: ids[0], busy: false, failure: { _ in "damaged" })
+    #expect(damaged.map(\.action) == [.failed(cause: "damaged"), .delete])
+
     let absent = callVoiceRow(.qwen, state: .absent, chosen: true, deletes: false, language: "es")
     #expect(absent.radio == nil && absent.action == .download && absent.size == "1.0 GB")
     #expect(callVoiceRow(.kokoro, state: .onDisk, chosen: true, deletes: true, language: "es").action == .delete)

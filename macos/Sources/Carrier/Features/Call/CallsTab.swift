@@ -57,7 +57,11 @@ struct CallsTabView: View {
             }
         } else if let part = models.downloading(call.language) {
             SettingsGroup(title: "") { ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).padding(.vertical, Tokens.Space.s14) }
-        } else if models.onDisk(call.language) == false {
+        } else if let cause = models.failure(call.language) {
+            SettingsGroup(title: "", card: false) {
+                AlertView(.error, line: Copy.callsModelsFailed(cause: cause), action: (Copy.dictationRetry(), { Task { await models.fetch(call.language) } }))
+            }
+        } else if models.missingMegabytes(call.language) > 0 {
             SettingsGroup(title: "", card: false) {
                 AlertView(
                     .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(Int64(models.missingMegabytes(call.language)) * 1_000_000)),

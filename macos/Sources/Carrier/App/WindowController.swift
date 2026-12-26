@@ -188,7 +188,9 @@ final class WindowController: NSObject, NSWindowDelegate {
     }
 
     /// Opens the window on the session when it can be shown; for one whose host is gone it opens the window as it was (`sessionToSelect`).
+    /// A call opens in the window of its own.
     func open(session key: SessionKey) {
+        if MainActor.assumeIsolated({ AllSessions.shared.row(for: key)?.call == true }) { return MainActor.assumeIsolated { CallWindowController.shared.show(key) } }
         open(epic: nil)
         // what the connections hold now, not the window's copy: a click that opens the app may come before the window has read them
         let (hosts, rows) = MainActor.assumeIsolated { (AllSessions.shared.labels, AllSessions.shared.active + AllSessions.shared.archived) }

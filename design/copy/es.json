@@ -363,6 +363,7 @@
   "callsListeningModelFooter": "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí.",
   "callsDeleteSharedMessage": "Libera {size} en este Mac, y el dictado también lo pierde. Puedes volver a descargarlo.",
   "callsUsesModelToo": "Las llamadas también lo usan: la próxima lo vuelve a descargar.",
+  "callsModelsFailed": "Falló un modelo de la llamada: {cause}",
   "callsModelsMissing": "Las llamadas escuchan y hablan con modelos en este Mac. Faltan {size} por descargar, una sola vez.",
   "callsDownloadCancelled": "se canceló la descarga",
   "callsNoProviderNotice": "Ningún proveedor de este Mac puede atender llamadas. Hace falta una cuenta de Claude o Codex.",

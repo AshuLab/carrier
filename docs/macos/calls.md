@@ -36,7 +36,7 @@ The operator can write to your sessions only in answer to something you said, an
   Show the message box (Settings › Calls, off at first) puts one in the call under way and in the last one; the ones before are only read.
   A permission or a question shows in the conversation with the box or without it.
   If it still waits for a permission once the call is over, the menu bar icon's orange dot says so.
-  With no box there is no Reply: words selected in it can be copied, or asked about in a new session, which opens on Scratch; and the dictation shortcut opens its widget.
+  With no box, Stop shows at the foot while the operator works, and there is no Reply: words selected in it can be copied, or asked about in a new session, which opens on Scratch; and the dictation shortcut opens its widget.
 - **The history** (Settings › Calls › History) has every call this Mac keeps, by day, each named by the first thing the person said.
   The search looks at that, at the last answer and at the provider, not at the whole conversation.
   A call opens in its window, and its trash deletes it after asking; the one under way cannot be deleted.
@@ -50,7 +50,7 @@ The operator can write to your sessions only in answer to something you said, an
 - **Settings › Calls** has the provider and the model that answer, the language (Spanish or English), the floating control with its words, its corner and a preview, the shortcuts and the message box.
   Automatic takes the provider's fast model (Haiku or Luna).
   Antigravity is not offered: it has no permission levels, so it cannot write to other sessions.
-  What a call still needs is said at the top, with a button: a provider, or models to download.
+  What a call still needs is said at the top, with a button: a provider, models to download, or one that failed, with why.
   Two things have a screen of their own: History, and Voice and models.
 - **Voice and models** has the voices (each with a sample), and the models that speak and the ones that hear, in the table of the Dictation page (`SpeechModelsTable`).
   Download gets a model without choosing it; its radio chooses it.
@@ -67,7 +67,7 @@ What the person says goes as text to the chosen provider and stays in the operat
 
 It is a session marked as a call (`call: true` in its [plan](../specs/sessions-service.md)), at low effort, in `auto` on Claude and `workspace-write` on Codex.
 It has the instructions of any session, with how to speak in place of how to write (`CALL` in `src/sessions/instructions.ts`).
-It reaches the 20 sessions used last, and the previous call.
+It reaches the 20 sessions used last; the previous call takes the place of one of them.
 Each call opens a session of its own, in `<folder>/sessions/calls/<id>`, and archives the others.
 A session it starts with no project named is a scratch session.
 The clock deletes them, archived or not, after `callDeleteAfterDays` ([configuration](../configuration.md#the-session-clock)).

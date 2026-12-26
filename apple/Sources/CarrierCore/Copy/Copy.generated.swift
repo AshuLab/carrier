@@ -1552,6 +1552,10 @@ public enum Copy {
         String(localized: "callsUsesModelToo", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func callsModelsFailed(cause: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsModelsFailed \(cause)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func callsModelsMissing(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsModelsMissing \(size)", bundle: bundle ?? carrierResources, locale: locale)
     }

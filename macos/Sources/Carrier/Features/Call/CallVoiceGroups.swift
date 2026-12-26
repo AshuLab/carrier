@@ -37,8 +37,8 @@ struct CallModelGroups: View {
         } message: { Text($0.message) }
         SettingsGroup(id: "listening-model", title: Copy.callsListeningModel(), footer: Copy.callsListeningModelFooter()) {
             SpeechModelsTable(
-                rows: callEarRows(state: dictation.store.state(of:), chosen: CallModels.ear.id, dictations: dictation.chosenModel?.id, busy: models.busy),
-                titles: (Copy.dictationColumnLanguages(), Copy.callsColumnBest()), choose: { savedEar = $0 }, download: dictation.store.download, cancel: dictation.store.cancel,
+                rows: callEarRows(state: dictation.store.state(of:), chosen: CallModels.ear.id, dictations: dictation.chosenModel?.id, busy: models.busy, failure: models.earFailure),
+                titles: (Copy.dictationColumnLanguages(), Copy.callsColumnBest()), choose: { savedEar = $0 }, download: { id in if models.earFailure(id) == nil { dictation.store.download(id) } else { Task { _ = try? await models.ears() } } }, cancel: dictation.store.cancel,
                 delete: { id in deleting = hearingModels.first { $0.id == id }.map { .ear($0) } })
         }
     }
@@ -81,12 +81,13 @@ struct CallModelGroups: View {
 }
 
 /// The models that hear, as dictation's table has them, with what each is good at in a call. The one in use can go too, unless it is dictation's: the next call downloads it.
-@MainActor func callEarRows(state: (SpeechModel) -> ModelState, chosen: String, dictations: String?, busy: Bool) -> [SpeechModelRow] {
+@MainActor func callEarRows(state: (SpeechModel) -> ModelState, chosen: String, dictations: String?, busy: Bool, failure: (String) -> String? = { _ in nil }) -> [SpeechModelRow] {
     speechModelRows(models: hearingModels, filter: nil, state: state, inUse: chosen).map { row in
         var row = row
         let first = row.id == hearingModels[0].id
         (row.text, row.live) = (Copy.callsBestFor(what: first ? .noise : .other), first)
         if row.radio != nil { row.action = busy || row.id == dictations ? .none : .delete }
+        if row.id == chosen, let cause = failure(row.id) { row.action = .failed(cause: cause) }
         return row
     }
 }

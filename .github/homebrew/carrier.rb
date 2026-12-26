@@ -1,5 +1,5 @@
 class Carrier < Formula
-  desc "Autonomous epic orchestrator: ships and reviews Solve epics with AI agents"
+  desc "Run Claude Code, Codex and Antigravity on your own machines, live or unattended"
   homepage "https://github.com/AshuLab/carrier"
   license "MIT"
 

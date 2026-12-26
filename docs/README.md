@@ -55,7 +55,8 @@ The iPhone app, whose code map is `ios/AGENTS.md`:
 - [solve](agents/solve.md): the tracker, branching and worktree commands of the solve skills.
 - [solve-flow](agents/solve-flow.md): how work moves from an idea to a merged epic.
 
-Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-chat.png`, `app-overview.png`).
+Images used by the README: the logo in [assets](assets/) (`carrier-logo.png`), the captures of the site in `website/public/` (`home-*.webp`), and three pictures made from those captures in `assets/readme/` (`hero`, `phones` and `wide`).
+When a capture changes, draw the three again: open `assets/readme/devices.html#hero` (`#phones`, `#wide`) in headless Chrome with `--allow-file-access-from-files --default-background-color=00000000 --hide-scrollbars --window-size=1600,990 --screenshot=<png>` (the height is 990, 1000 and 610), and convert each with `cwebp -q 88`.
 
 ## Specs
 

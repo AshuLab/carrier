@@ -133,7 +133,6 @@ Answered once, from any device, it leaves one line in the conversation.
 _Avoid_: prompt (what is told to an agent), request, permission (one of the three).
 
 **Call** - A conversation by voice with Carrier on the Mac: the person talks and the operator answers aloud ([0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md)).
-A prototype, in development builds only.
 _Avoid_: voice mode, dictation (that writes what is said where the person types), tool call (what an agent does).
 
 **Operator** - The session that answers a call: a scratch session marked as a call, that tells how the other sessions are going and passes on to them what the person says. It is in no list: its conversation has a window of its own.

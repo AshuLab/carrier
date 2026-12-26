@@ -114,7 +114,7 @@
   "call.widget.text": { "type": "bool", "default": true, "page": "calls" },
   "call.widget.position": { "values": ["topLeft", "topRight", "bottomLeft", "bottomRight"], "swift": "CallWidgetPosition", "default": "bottomRight", "page": "calls" },
   "call.widget.spot": { "type": "string", "optional": true, "page": "calls" },
-  "call.shortcut.call": { "type": "string", "default": "6:8:C", "page": "calls" },
+  "call.shortcut.call": { "type": "string", "default": "", "page": "calls" },
   "call.shortcut.mute": { "type": "string", "default": "6:46:M", "page": "calls" },
   "call.shortcut.hangUp": { "type": "string", "default": "6:4:H", "page": "calls" },
   "awake.screen": { "type": "bool", "default": false, "page": "keepAwake" },

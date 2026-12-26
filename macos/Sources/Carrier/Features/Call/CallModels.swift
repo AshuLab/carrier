@@ -77,6 +77,11 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     /// Whether a call can start with nothing to download.
     func onDisk(_ language: String) -> Bool { Self.exists(Self.earsMark) && Self.exists(Self.mark(Self.choice(Self.chosen, language))) }
 
+    /// About how much a call would download now.
+    func missingMegabytes(_ language: String) -> Int {
+        (Self.exists(Self.earsMark) ? 0 : 600) + (Self.exists(Self.mark(Self.choice(Self.chosen, language))) ? 0 : Self.chosen == .kokoro ? 90 : 1000)
+    }
+
     /// Loads what a call needs before it is asked for, never downloading it.
     func warm(_ language: String) async {
         guard onDisk(language) else { return }

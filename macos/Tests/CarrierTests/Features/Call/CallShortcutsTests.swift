@@ -28,6 +28,9 @@ import Testing
     var ran: [CallAction] = []
     let keys = CallShortcuts(shortcuts: board, preferences: preferences) { ran.append($0) }
     keys.refresh()
+    #expect(board.live.isEmpty)
+    defaults.set("6:8:C", forKey: "call.shortcut.call")
+    keys.refresh()
     #expect(board.live == ["⌥⇧ C"])
     board.press("⌥⇧ C")
     keys.inCall = true

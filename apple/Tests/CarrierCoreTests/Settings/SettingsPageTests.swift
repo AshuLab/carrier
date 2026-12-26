@@ -2,12 +2,6 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-@Test func onlyADevelopmentBuildFindsTheCallsPage() {
-    #expect(SettingsPage.listed(devBuild: false) == SettingsPage.allCases.filter { [.calls, .audio].contains($0) == false } && SettingsPage.listed(devBuild: true) == SettingsPage.allCases)
-    // the tests run as a release does
-    #expect(settingsIndex.contains { $0.page == .calls || $0.page == .audio } == false)
-}
-
 @Test func theWorkAndFleetGroupsHoldWhatTheServerOfThisMacConfigures() {
     #expect(SettingsPage.Group.work.heading(bundle: english.bundle, locale: english.locale) == "Work")
     #expect(SettingsPage.Group.work.heading(bundle: spanish.bundle, locale: spanish.locale) == "Trabajo")

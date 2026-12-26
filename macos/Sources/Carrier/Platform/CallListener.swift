@@ -22,7 +22,7 @@ actor CallListener {
     var language = "es"
     /// Moves when what was heard is forgotten, so a block that was being read then does not bring it back.
     private var age = 0
-    // shortcut: a fixed silence ends the turn, so a long pause to think cuts it; Smart Turn (intonation) if this leaves the prototype
+    // shortcut: a fixed silence ends the turn, so a long pause to think cuts it; Smart Turn (intonation) if people are cut
     // the detector reads 256 ms at a time and counts from the end of the first silent one: 0.25 is two of them, half a second
     private let segmentation = VadSegmentationConfig(minSilenceDuration: 0.25)
     /// The longest turn, in samples: a television talks without a pause.

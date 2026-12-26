@@ -7,7 +7,9 @@ import Testing
     let defaults = try #require(UserDefaults(suiteName: name))
     defer { defaults.removePersistentDomain(forName: name) }
     let preferences = AppPreferences(defaults: defaults)
-    #expect(CallAction.allCases.map { preferences.callShortcut($0)?.text } == ["⌥⇧ C", "⌥⇧ M", "⌥⇧ H"])
+    // Call has none until the person records one: its keys would be taken from every app all the time
+    #expect(CallAction.allCases.map { preferences.callShortcut($0)?.text } == [nil, "⌥⇧ M", "⌥⇧ H"])
+    preferences.setCallShortcut(.call, DictationShortcut(stored: "6:8:C"))
     let (call, mute) = (try #require(preferences.callShortcut(.call)), try #require(preferences.callShortcut(.mute)))
     // Call and Hang up are never live together, so one combination may do both
     #expect(preferences.callsUse(call, besides: .hangUp) == false)

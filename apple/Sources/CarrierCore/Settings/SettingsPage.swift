@@ -146,8 +146,5 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         }
     }
 
-    /// The pages a person can find, in the sidebar, the search and the palette. shortcut: Calls is a prototype and only the development build lists it, with Audio, which it shares with Dictation; take the filter out when it ships.
-    public static let listed = listed(devBuild: isDevBuild)
-    static func listed(devBuild: Bool) -> [SettingsPage] { allCases.filter { [.calls, .audio].contains($0) == false || devBuild } }
-    public static func pages(in group: Group) -> [SettingsPage] { listed.filter { $0.group == group } }
+    public static func pages(in group: Group) -> [SettingsPage] { allCases.filter { $0.group == group } }
 }

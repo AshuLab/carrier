@@ -18,6 +18,17 @@ It checks `git`, `gh` and the `claude` and `codex` CLIs and their logins.
 
 Where to look: the panel in the terminal shows each epic's stage, its history, round and reason (for a Carrier started with `carrier start`, `carrier status` prints it once and `carrier watch` follows it). `<folder>/engine/logs/orchestrator.log` has the process log and `<folder>/engine/logs/executions/<id>/` the full output of each agent run (`<folder>` is the Carrier folder: `~/.carrier`, or `CARRIER_HOME`). A detached Carrier writes what it prints to `<folder>/engine/logs/start.log`, replaced at each start (the macOS app's start uses `app-start.log`). None contains tokens. In the panel, select an epic with `↑`/`↓` and press `l` to read what its agent is doing, without leaving it; `?` lists the keys.
 
+## When a call does not work
+
+| Symptom | Look at | Usual cause and what to do |
+|---------|---------|----------------------------|
+| "No provider on this Mac can take it" | Settings > Providers | A call needs a Claude or Codex account on this Mac: add one. Antigravity cannot take calls. |
+| It does not hear you | Settings > Permissions, then Settings > Audio | Allow the microphone, and use Test the microphone to see which one listens. |
+| It hears itself or cuts by itself | Settings > Audio | Echo or noise reaches the microphone: use headphones, or pick another microphone. |
+| A model cannot be loaded | Settings > Calls | Its row says why. Press Retry, or delete the model and download it again. |
+
+More in [calls](macos/calls.md).
+
 ## Installing and updating with Homebrew
 
 ### macOS will not open the app

@@ -37,7 +37,7 @@ struct GlobalDictationGroup: View {
                     id: "shortcut", shortcutText: shortcutText, title: Copy.dictationShortcutTitle(), detail: Copy.dictationShortcutDetail(),
                     name: Copy.dictationShortcutName(),
                     current: { AppPreferences().dictationShortcut }, save: { AppPreferences().dictationShortcut = $0 ?? .standard },
-                    taken: { $0 == AppPreferences().awakeShortcut ? Copy.dictationShortcutTakenByAwake() : isDevBuild && AppPreferences().callsUse($0) ? Copy.callsShortcutTakenByCalls() : nil })
+                    taken: { $0 == AppPreferences().awakeShortcut ? Copy.dictationShortcutTakenByAwake() : AppPreferences().callsUse($0) ? Copy.callsShortcutTakenByCalls() : nil })
                 SettingsTabRow(id: "activation", title: Copy.dictationActivationTitle(), detail: Copy.dictationActivationDetail()) {
                     SegmentedChoice(
                         options: [(DictationActivation.toggle, Copy.dictationActivationToggle(), nil), (.hold, Copy.dictationActivationHold(), nil)], selection: $activation
@@ -301,6 +301,6 @@ struct ShortcutRecorderRow: View {
     private static func listening(_ on: Bool) {
         GlobalDictationController.shared.recording = on
         KeepAwakeController.shared.recordingShortcut = on
-        if isDevBuild { CallShortcuts.shared.recording = on }
+        CallShortcuts.shared.recording = on
     }
 }

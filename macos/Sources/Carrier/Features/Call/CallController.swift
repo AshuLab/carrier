@@ -2,7 +2,7 @@ import CarrierCore
 import Foundation
 import Observation
 
-/// PROTOTYPE of the voice call (development build only): the person talks to Carrier, and a session of its own (the operator) reaches the other sessions through the sessions MCP.
+/// The voice call: the person talks to Carrier, and a session of its own (the operator) reaches the other sessions through the sessions MCP.
 /// The ears and the voice run on this Mac; the brain is that session, on the provider and model the person picks.
 @MainActor @Observable final class CallController {
     static let shared = CallController()
@@ -64,6 +64,7 @@ import Observation
     /// Calls Carrier with what the Calls page of Settings says; pressed again, hangs up.
     func toggle() {
         if active { return hangUp() }
+        guard mayDownload() else { return }
         CallSample.shared.stop()
         active = true
         steady = SteadyPhase(.preparing)

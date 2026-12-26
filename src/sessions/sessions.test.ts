@@ -3883,6 +3883,18 @@ test('the delegation is offered in every mode on the scale, on a harness that is
   expect(s.children()).toEqual([]);
 });
 
+test('a Codex session is offered the delegation while it opens, which is when Codex lists the tools', async () => {
+  const s = delegation();
+  const refusals: (string | undefined)[] = [];
+  const list = s.codex.setup;
+  s.codex.setup = (conversation) => {
+    list(conversation);
+    refusals.push(s.sessions.mcpView.delegationRefusal(s.registry.lookup(s.codex.opened.at(-1)!.mcp!.token)!.sessionId));
+  };
+  await s.sessions.openPlan({ plan: { ...scratchPlan({ call: true }), agent: 'cx' } });
+  await vi.waitFor(() => expect(refusals).toEqual([undefined]));
+});
+
 // The actions of a project run as `action` steps of a preparation (docs/specs/projects.md, Actions; ADR 0039).
 type Act = { name: string; command: string; when?: 'newWorktree' | 'afterClone'; on?: boolean; onFail?: 'warn' | 'stop' };
 const withActions = (path: string, actions?: Act[]) => {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A Codex session can create, list, write to and stop sessions again, a voice call on Codex included: it was not offered those tools.
+
 ## [0.42.0] - 2026-12-26
 
 You can call Carrier on the Mac: ask aloud how your sessions are going, hear when one ends or needs you, and answer it, with the listening and the voice running on your Mac.

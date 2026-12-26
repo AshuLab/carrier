@@ -18,7 +18,7 @@ import { checkFolder, checkNewSessionFolder, checkProjectFolder } from './folder
 import { buildHandoff, wakeText } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
-import { childOptions, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
+import { childOptions, CODEX_DELEGATION_FLOOR, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
 import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
@@ -1915,7 +1915,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (!exists(sessionId)) return { code: 'session.gone', words: 'This session no longer exists' };
     const found = row(sessionId);
     if (found.parentSessionId !== null) return { code: 'session.child.cannotDelegate', words: 'A provider run cannot start provider runs of its own' };
-    const words = delegationRefusal(found.harness, optionsOf(sessionId, found.options), lives.get(sessionId)?.conversation.appServerVersion);
+    const live = lives.get(sessionId);
+    // Codex lists the MCP tools while it is still opening, before its version can be read here: offer them then, and let the call, made only once it is live, decide
+    const version = live === undefined ? CODEX_DELEGATION_FLOOR : live.conversation.appServerVersion;
+    const words = delegationRefusal(found.harness, optionsOf(sessionId, found.options), version);
     return words === undefined ? undefined : { code: 'session.delegation.refused', words }; // levels.ts words it for the agent and carries no code or parameters yet
   };
   const delegationRefusalOf = (sessionId: string) => delegationReasonOf(sessionId)?.words;

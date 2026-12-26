@@ -213,8 +213,3 @@ public func awakeMenuKey(_ shortcut: DictationShortcut?) -> String? {
     guard shortcut.key.count == 1, "←→↑↓".contains(shortcut.key) == false else { return nil }
     return shortcut.key.lowercased()
 }
-
-/// What the icon says to the pointer and to VoiceOver: the icon is a picture of a count and a bar, so the cup needs its words.
-public func awakeIconWords(awake: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> (label: String, tip: String?) {
-    awake ? (Copy.awakeIconAwake(bundle: bundle, locale: locale), Copy.awakeIconTip(bundle: bundle, locale: locale)) : (Copy.appName(bundle: bundle, locale: locale), nil)
-}

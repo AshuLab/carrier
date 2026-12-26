@@ -186,6 +186,7 @@ import Observation
     private func fail(_ reason: String) {
         stoppedAt = Date()
         show(.stopped(reason))
+        showIcon()
         audio?.stop()
         work?.cancel()
     }

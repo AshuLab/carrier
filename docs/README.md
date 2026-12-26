@@ -55,7 +55,7 @@ The iPhone app, whose code map is `ios/AGENTS.md`:
 - [solve](agents/solve.md): the tracker, branching and worktree commands of the solve skills.
 - [solve-flow](agents/solve-flow.md): how work moves from an idea to a merged epic.
 
-Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.png`).
+Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-chat.png`, `app-overview.png`).
 
 ## Specs
 

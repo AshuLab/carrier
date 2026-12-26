@@ -3843,40 +3843,6 @@
         }
       }
     },
-    "awakeIconAwake": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier, keeping the Mac awake"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier, manteniendo el Mac despierto"
-          }
-        }
-      }
-    },
-    "awakeIconTip": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keeping the Mac awake"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manteniendo el Mac despierto"
-          }
-        }
-      }
-    },
     "awakeKeep": {
       "extractionState": "manual",
       "localizations": {
@@ -17732,57 +17698,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tabler"
-          }
-        }
-      }
-    },
-    "choiceIconStyleBarOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bar only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo la barra"
-          }
-        }
-      }
-    },
-    "choiceIconStyleCountAndBar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Count and bar"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contador y barra"
-          }
-        }
-      }
-    },
-    "choiceIconStyleCountOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Count only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo el contador"
           }
         }
       }
@@ -39795,30 +39710,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A segment moves over the bar while epics run, except in Low Power Mode"
+            "value": "The icon moves while epics run and while a call rings, except in Low Power Mode or with Reduce Motion"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un segmento recorre la barra mientras corren epics, salvo en modo de bajo consumo"
-          }
-        }
-      }
-    },
-    "generalAnimateOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an icon style with a bar to animate it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un estilo de icono con barra para animarlo"
+            "value": "El icono se mueve mientras corren epics y mientras una llamada suena, salvo en modo de bajo consumo o con Reducir movimiento"
           }
         }
       }
@@ -39921,40 +39819,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horas"
-          }
-        }
-      }
-    },
-    "generalIconStyle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon style"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estilo del icono"
-          }
-        }
-      }
-    },
-    "generalIconStyleDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A count of running epics, a bar of their progress, or both"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un contador de epics en marcha, una barra con su avance, o ambos"
           }
         }
       }
@@ -40543,6 +40407,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volver a activar las notificaciones"
+          }
+        }
+      }
+    },
+    "iconWords.asks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the call asks for permission"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la llamada pide permiso"
+          }
+        }
+      }
+    },
+    "iconWords.calling": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "calling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "llamando"
+          }
+        }
+      }
+    },
+    "iconWords.inCall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en una llamada"
+          }
+        }
+      }
+    },
+    "iconWords.needsYou": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "something needs you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "algo te necesita"
+          }
+        }
+      }
+    },
+    "iconWords.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keeping the Mac awake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "manteniendo el Mac despierto"
           }
         }
       }
@@ -82337,13 +82286,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A segment moves over the bar while epics run"
+            "value": "The icon moves while epics run and while a call rings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un segmento recorre la barra mientras corren epics"
+            "value": "El icono se mueve mientras corren epics y mientras una llamada suena"
           }
         }
       }

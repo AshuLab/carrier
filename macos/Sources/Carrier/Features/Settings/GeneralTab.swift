@@ -21,7 +21,6 @@ struct GeneralTabView: View {
         }
     }
 
-    @AppStorage(Preference.menuIconStyle) private var style
     @AppStorage(Preference.menuAnimate) private var animates
     @AppStorage(Preference.menuShowEpics) private var showsEpics
     @AppStorage(Preference.displayTimeStyle) private var timeStyle
@@ -67,18 +66,9 @@ struct GeneralTabView: View {
         let page = generalPage()
         SettingsPageBody(reset: { AppPreferences().reset(.general) }) {
             SettingsGroup(id: "menu-bar", title: page.menuBar) {
-                SettingsTabRow(id: "icon-style", title: page.iconStyle.title, detail: page.iconStyle.detail, first: true) {
-                    ChoicePopUp(
-                        label: page.iconStyle.title, options: IconStyle.allCases.map { (value: $0, title: $0.title()) },
-                        selection: $style
-                    )
+                SettingsTabRow(id: "animate-the-icon", title: page.animate.title, detail: page.animate.detail, first: true) {
+                    Toggle(page.animate.title, isOn: $animates).labelsHidden().toggleStyle(.switch)
                 }
-                // count only draws the bar just while nothing runs, so there is nothing to move
-                let still = style == .countOnly
-                SettingsTabRow(id: "animate-the-icon", title: page.animate.title, detail: still ? Copy.generalAnimateOff() : page.animate.detail) {
-                    Toggle(page.animate.title, isOn: $animates).labelsHidden().toggleStyle(.switch).disabled(still)
-                }
-                .foregroundStyle(still ? Color.secondary : Color.primary)
                 SettingsTabRow(id: "list-epics-in-the-menu", title: page.listEpics.title, detail: page.listEpics.detail) {
                     Toggle(page.listEpics.title, isOn: $showsEpics).labelsHidden().toggleStyle(.switch)
                 }

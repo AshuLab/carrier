@@ -96,13 +96,13 @@ extension AppDelegate {
                 EpicMenuSection.shared.menuNeedsUpdate(menu)
                 return menu.items.filter { $0.tag == EpicMenuSection.tag }.map { $0.title.replacingOccurrences(of: "\n", with: " / ") }.joined(separator: ", ")
             }),
-            ("icon styles", {
+            ("icon animation", {
                 guard let icon = IconController.shared else { return "no icon" }
-                // what the Menu bar tab does: write the preference, the icon follows with no relaunch
-                let store = AppPreferences(), saved = store.style
-                defer { store.style = saved; icon.reloadSettings() }
-                return IconStyle.allCases.map { style in
-                    store.style = style
+                // what the General page does: write the preference, the icon follows with no relaunch
+                let store = AppPreferences(), saved = store.animates
+                defer { store.animates = saved; icon.reloadSettings() }
+                return [true, false].map { animates in
+                    store.animates = animates
                     icon.reloadSettings()
                     return icon.summary
                 }.joined(separator: " | ")

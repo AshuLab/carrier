@@ -39,7 +39,9 @@ extension CallController {
         }
     }
 
+    /// A call that stopped on a failure leaves the menu bar: its card is what tells why.
     func showIcon() {
-        IconController.shared?.setCall(active ? CallIcon(time: answeredAt.map { CallIcon.time(Int(Date().timeIntervalSince($0))) }, asks: request != nil) : nil)
+        let stopped = if case .stopped = phase { true } else { false }
+        IconController.shared?.setCall(active && stopped == false ? CallIcon(time: answeredAt.map { CallIcon.time(Int(Date().timeIntervalSince($0))) }, asks: request != nil) : nil)
     }
 }

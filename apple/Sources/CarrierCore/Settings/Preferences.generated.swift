@@ -20,7 +20,6 @@ public struct OptionalPreferenceKey<Value> {
     public init(_ name: String) { self.name = name }
 }
 
-extension IconStyle: PreferenceValue {}
 extension TimeStyle: PreferenceValue {}
 extension ClockHours: PreferenceValue {}
 extension ColorSchemeChoice: PreferenceValue {}
@@ -64,7 +63,6 @@ extension HostStyle: PreferenceValue {}
 extension InspectorTab: PreferenceValue {}
 
 public enum Preference {
-    public static let menuIconStyle = PreferenceKey<IconStyle>("menu.iconStyle", default: IconStyle(rawValue: "countAndBar")!)
     public static let menuAnimate = PreferenceKey<Bool>("menu.animate", default: true)
     public static let menuShowEpics = PreferenceKey<Bool>("menu.showEpics", default: true)
     public static let displayTimeStyle = PreferenceKey<TimeStyle>("display.timeStyle", default: TimeStyle(rawValue: "relative")!)
@@ -374,7 +372,6 @@ public enum Preference {
 
     /// What each preference that has a default reads as while none is saved, as user defaults hold it (an enum by its raw value), by name.
     public static let defaultValues: [String: AnyHashable] = [
-        "menu.iconStyle": "countAndBar",
         "menu.animate": true,
         "menu.showEpics": true,
         "display.timeStyle": "relative",
@@ -627,7 +624,7 @@ public enum Preference {
 
     /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.
     public static let resetNames: [SettingsPage: [String]] = [
-        .general: [menuIconStyle.name, menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, storageCacheLimit.name, displayClock.name],
+        .general: [menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, storageCacheLimit.name, displayClock.name],
         .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
         .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyChatFailed.name, notifyTerminal.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
         .keybindings: [keybindings.name],

@@ -1,11 +1,6 @@
 import Foundation
 
 extension AppPreferences {
-    public var style: IconStyle {
-        get { value(Preference.menuIconStyle) }
-        nonmutating set { store(newValue, for: Preference.menuIconStyle) }
-    }
-
     public var animates: Bool {
         get { value(Preference.menuAnimate) }
         nonmutating set { store(newValue, for: Preference.menuAnimate) }

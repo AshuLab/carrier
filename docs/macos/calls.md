@@ -26,7 +26,7 @@ The operator can write to your sessions only in answer to something you said, an
   It says what the call is doing, or why it stopped, until the person hangs up.
 - **The floating control** is the same one over the other apps, on every Space, while the sidebar is not in sight.
   It shows what the operator says as it says it, never takes the keyboard, and can be dragged.
-- **The menu bar** has a handset with the time during a call, and a Call group in its menu that does all of this with the floating control off.
+- **The menu bar** has a dark pill with a handset and the time during a call, orange and with a hand while it asks for permission, and a Call group in its menu that does all of this with the floating control off.
 - **A permission** the operator needs shows in the control itself, in the sidebar, floating or in the menu, with Reject and Allow.
   A question leads to the conversation, where its answers are.
 - **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
@@ -35,6 +35,7 @@ The operator can write to your sessions only in answer to something you said, an
   It has no message box: a call is spoken.
   Show the message box (Settings › Calls, off at first) puts one in the call under way and in the last one; the ones before are only read.
   A permission or a question shows in the conversation with the box or without it.
+  If it still waits for a permission once the call is over, the menu bar icon's orange dot says so.
   With no box there is no Reply: words selected in it can be copied, or asked about in a new session, which opens on Scratch; and the dictation shortcut opens its widget.
 - **The history** (Settings › Calls › History) has every call this Mac keeps, by day, each named by the first thing the person said.
   The search looks at that, at the last answer and at the provider, not at the whole conversation.

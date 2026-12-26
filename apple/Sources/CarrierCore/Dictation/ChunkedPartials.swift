@@ -81,6 +81,9 @@ public struct ChunkPolicy: Sendable {
     public var firmText: String { settled.joined(separator: " ") + (settled.isEmpty || tentative.isEmpty ? "" : " ") }
     public var tentativeText: String { tentative.joined(separator: " ") }
 
+    /// Whether a segment ever had speech enough. Until one does the level is not trusted: a quiet microphone is under it all along.
+    private var heard = false
+
     private var minimumSamples: Int { Int(Self.minimumSpeech * sampleRate) }
 
     public mutating func add(_ buffer: AudioBuffer) {
@@ -121,7 +124,9 @@ public struct ChunkPolicy: Sendable {
 
     /// The segment ends here: with enough speech its last pass is asked for, without it the audio is only dropped.
     private mutating func closeSegment() {
-        if Double(speechFrames) >= Self.minimumSpeech * 100 { waiting.append(Pass(kind: .closing, segment: segment, samples: samples, sampleRate: sampleRate)) }
+        let spoken = Double(speechFrames) >= Self.minimumSpeech * 100
+        if spoken { heard = true }
+        if spoken || heard == false { waiting.append(Pass(kind: .closing, segment: segment, samples: samples, sampleRate: sampleRate)) }
         segment += 1
         samples = []
         speechFrames = 0
@@ -140,7 +145,8 @@ public struct ChunkPolicy: Sendable {
             guard finalAsked == false else { return nil }
             finalAsked = true
             // no speech, or less than the model takes, is no pass: nothing was said
-            guard partials ? speechFrames > 0 : samples.count >= max(1, minimumSamples) else {
+            let enough = samples.count >= max(1, minimumSamples)
+            guard partials ? speechFrames > 0 || (heard == false && enough) : enough else {
                 isComplete = true
                 return nil
             }

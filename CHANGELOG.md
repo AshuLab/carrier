@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Dictation with a Parakeet model no longer comes back empty when the voice is very quiet.
 - Settings › Dictation shows a new speech model, language or memory choice as soon as you click it, not only after leaving the page and coming back.
 
 ## [0.43.0] - 2026-12-26

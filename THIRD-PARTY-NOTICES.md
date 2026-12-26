@@ -247,7 +247,7 @@ CC BY 4.0.
 
 ## Voice models
 
-Calls, which only a development build of the app has, download these from Hugging Face into `~/Library/Caches/dev.ashulab.carrier.dev/call-models`, together with Parakeet Ultra (above).
+Calls download these from Hugging Face into `~/Library/Caches/dev.ashulab.carrier/call-models`, together with Parakeet Ultra (above).
 None is part of the app or is redistributed by Carrier.
 
 | Model | Licence | Card |

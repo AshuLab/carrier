@@ -28,6 +28,7 @@
 - **Files and terminal.** A read-only [file explorer](docs/macos/files.md) with each session's changes, and Carrier's own [terminal](docs/macos/terminal.md) with tabs and splits.
 - **Projects.** Clone, create and clean up your repositories and their worktrees and branches ([projects](docs/macos/projects.md)).
 - **Other machines.** Add the server of another Mac or a Linux box, over Tailscale or with a token, and see every host's sessions together ([the server](docs/server.md)).
+- **Calls.** Talk with Carrier: ask how your sessions are going, hear when one ends, and answer it aloud. Listening and speaking run on your Mac ([calls](docs/macos/calls.md)).
 - **Usage and dictation.** Live [quotas and history](docs/macos/usage.md) per account, and [dictation](docs/macos/dictation.md) on your Mac, in Carrier or in any app.
 
 ## Install

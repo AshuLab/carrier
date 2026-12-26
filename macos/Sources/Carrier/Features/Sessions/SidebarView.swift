@@ -220,7 +220,7 @@ struct SidebarView: View {
             // the call grows upward when it asks for something, and the two buttons stay on its last line
             HStack(alignment: .bottom, spacing: Tokens.Space.s8) {
                 IconButton(icon: .settings, name: Copy.sidebarSettings(), action: openSettings).frame(height: CallFace.height)
-                if isDevBuild { CallBar() } else { Spacer(minLength: 0) }
+                CallBar()
                 IconButton(icon: .chartBar, name: Copy.sidebarUsage(), pressed: selection == .usage, action: toggleUsage).frame(height: CallFace.height)
             }
             .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)

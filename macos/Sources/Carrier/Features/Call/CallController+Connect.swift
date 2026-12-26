@@ -3,6 +3,14 @@ import Foundation
 
 /// The session of a call: opened, or found again, and told who it can reach.
 extension CallController {
+    /// The first call downloads its models: asked for before, with what a call does with what is said.
+    func mayDownload() -> Bool {
+        let models = CallModels.shared
+        if models.onDisk(language) || models.downloading(language) != nil { return true }
+        let size = Int64(models.missingMegabytes(language)) * 1_000_000
+        return ask(Question(title: Copy.callsDownloadTitle(), message: Copy.callsDownloadMessage(size: size.formatted(.byteCount(style: .file))), confirm: Copy.callsDownloadConfirm()), destructive: false)
+    }
+
     /// Opens the session on the model the page says.
     func dial(_ agent: ChatAgent) async throws -> (ConversationModel, Int) {
         let catalog = ReferenceCatalog.of(HostConnections.shared.thisMac.id)

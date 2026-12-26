@@ -1,8 +1,23 @@
 # Calls
 
 A voice call with Carrier: the person talks, and an operator answers aloud, reads their sessions and writes to them.
-It is a prototype: only a development build shows Call, Settings › Calls and Settings › Audio (`isDevBuild`, `SettingsPage.listed`).
 Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md).
+
+## Making a call
+
+You need a Claude or Codex account in Carrier on this Mac, a microphone, and about 700 MB free for the models.
+
+1. Press **Call** at the foot of the sidebar, or in the menu bar.
+   The first time, Carrier says how much it has to download and asks before it does; then macOS asks for the microphone.
+2. Wait for the greeting, then talk: "how are my sessions going?", "what did the login one find?", "tell it to open the pull request", "start a session that updates the dependencies".
+3. Say "stop" to stop what it is doing, talk over it to cut it, or press the microphone to mute.
+4. Hang up with the red handset.
+   The conversation stays in Settings › Calls › Last call.
+
+To call from any app, record a shortcut for Call in Settings › Calls: it has none at first, because its keys would be taken from every app.
+
+A call uses the quota of the account that answers.
+The operator can write to your sessions only in answer to something you said, and what it needs permission for shows in the call.
 
 ## What the person sees
 
@@ -17,7 +32,7 @@ Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-sess
 - **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
   It is the conversation of any session, whole; the operator is in no list, count, notice or picker, on the iPhone either.
   Only the last call can be opened.
-- **Shortcuts** work in any app: ⌥⇧C calls, ⌥⇧M mutes, ⌥⇧H hangs up.
+- **Shortcuts** work in any app: Call has none until the person records one, ⌥⇧M mutes and ⌥⇧H hangs up.
   Mute and Hang up take their keys only during a call, so Call and Hang up can share theirs.
 - **Talking over the voice** cuts it, and the operator is told from which sentence on it was not heard.
   A noise, "ajá" or "ok" lets it go on.
@@ -75,11 +90,11 @@ The receiver is told that the person asked for it aloud, in the operator's words
 | Speaks, by default | Kokoro: 3 voices in Spanish, 4 in English | about 90 MB |
 | Speaks, more natural | Qwen3-TTS 0.6B: 9 voices | about 1 GB |
 
-Picking a voice model, or calling, downloads what is missing; the pointer over Call only loads what is on disk.
+Picking a voice model downloads it, and calling downloads what is missing after asking (`mayDownload`); the pointer over Call only loads what is on disk.
 The trash of a model, the listening one too, deletes its files after asking, and says how much it frees; not during a call or while a model loads.
 The one in use can be deleted: the next call that needs it downloads it again.
 The models leave memory five minutes after the last use.
-On disk they are in `~/Library/Caches/dev.ashulab.carrier.dev/call-models`, outside the Carrier folder, so a throwaway folder does not download them again.
+On disk they are in `~/Library/Caches/dev.ashulab.carrier/call-models`, for a development build too, outside the Carrier folder, so a throwaway folder does not download them again.
 
 ## Where it lives in the code
 
@@ -95,7 +110,9 @@ Those with the real models and devices run only with `CARRIER_IT_CALL`, a folder
 The ones that call also need `CARRIER_HOME` in `/tmp/carrier.*` with its sessions service running.
 A failure goes to the app's standard error (`callLog`), never what was said.
 
-## Before it ships
+## Limits
 
-- Not tried: a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
-- Known limit: half a second of silence ends the person's turn, so a long pause to think cuts it.
+- Not tried yet: an Intel Mac, a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
+  With echo or noise, use headphones.
+- It speaks Spanish and English only, and there is no call on the iPhone.
+- Half a second of silence ends the person's turn, so a long pause to think cuts it.

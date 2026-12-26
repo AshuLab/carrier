@@ -70,7 +70,7 @@ public func buildSettingsIndex(of pages: [SettingsPage] = SettingsPage.allCases,
 }
 
 /// Every searchable place in the app's language, of the pages this build lists.
-public let settingsIndex: [SettingsEntry] = buildSettingsIndex(of: SettingsPage.listed)
+public let settingsIndex: [SettingsEntry] = buildSettingsIndex(of: SettingsPage.allCases)
 
 /// What reads the words of an entry: a row says its group, title and detail by copy key, and a row whose words a model of the page gives (a
 /// shortcut, a behavior row, a role, a dictation screen) says them as they are.

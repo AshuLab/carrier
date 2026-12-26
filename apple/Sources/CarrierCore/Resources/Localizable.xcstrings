@@ -5383,6 +5383,57 @@
         }
       }
     },
+    "callsDownloadConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download and call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar y llamar"
+          }
+        }
+      }
+    },
+    "callsDownloadMessage %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier listens and speaks on this Mac with models of its own: about %1$@, downloaded once. The text of what you say goes to the provider you choose in Settings › Calls, which can read your sessions and write to them when you ask."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier escucha y habla en este Mac con modelos propios: unos %1$@, que se descargan una sola vez. El texto de lo que dices va al proveedor que elijas en Ajustes › Llamadas, que puede leer tus sesiones y escribirles cuando se lo pidas."
+          }
+        }
+      }
+    },
+    "callsDownloadTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download the models of calls?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descargar los modelos de las llamadas?"
+          }
+        }
+      }
+    },
     "callsGroupBrain": {
       "extractionState": "manual",
       "localizations": {
@@ -48407,13 +48458,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lets Dictation listen"
+            "value": "Lets Dictation and Calls listen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deja que el dictado te escuche"
+            "value": "Deja que el dictado y las llamadas te escuchen"
           }
         }
       }

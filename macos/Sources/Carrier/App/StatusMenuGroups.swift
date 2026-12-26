@@ -23,7 +23,6 @@ import CarrierCore
     var preferences: () -> AppPreferences = { AppPreferences() }
     /// Whether a host has scratch sessions, which the menu's New scratch session needs.
     var offersScratch: () -> Bool = { AppDelegate.offersScratch() }
-    var offersCalls: () -> Bool = { isDevBuild }
 
     /// The latest list of the sessions of every host, from the app's own polls, and how each host stands.
     func react(toSessions rows: [SessionRow], hosts: [HostLabel] = []) {
@@ -34,7 +33,7 @@ import CarrierCore
     func rebuild(_ menu: NSMenu) {
         for item in menu.items where item.tag == Self.tag { menu.removeItem(item) }
         guard let anchor = menu.items.firstIndex(where: { $0.tag == Self.anchorTag }) else { return }
-        let items = (offersCalls() ? callItems() : []) + sessionItems() + terminalItems() + dictationItems()
+        let items = callItems() + sessionItems() + terminalItems() + dictationItems()
         for (offset, item) in items.enumerated() {
             item.tag = Self.tag
             menu.insertItem(item, at: anchor + offset)

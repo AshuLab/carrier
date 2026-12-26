@@ -3,8 +3,8 @@ import FluidAudio
 import Foundation
 import TTSKit
 
-/// Where the prototype keeps the models of a call: a cache of the app, so a throwaway Carrier folder does not download them again.
-let callModelsFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "dev.ashulab.carrier.dev/call-models")
+/// The models of a call: a cache of the app, so a throwaway Carrier folder does not download them again.
+let callModelsFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "dev.ashulab.carrier/call-models")
 
 /// What a call downloads, each deleted by itself: the names are the ones the libraries give their folders.
 enum CallModelPart: Equatable {

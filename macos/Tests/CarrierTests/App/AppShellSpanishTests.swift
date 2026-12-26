@@ -97,7 +97,10 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         anchor.tag = StatusMenuGroups.anchorTag
         menu.addItem(anchor)
         groups.rebuild(menu)
-        return menu.items.filter { $0.tag != StatusMenuGroups.anchorTag }
+        let items = menu.items.filter { $0.tag != StatusMenuGroups.anchorTag }
+        #expect(items.first?.title == Copy.settingsPageCalls(bundle: language.bundle, locale: language.locale))
+        // the Call group is the shared controller's
+        return Array(items.drop { $0.isSeparatorItem == false })
     }
 
     private func titles(_ items: [NSMenuItem]) -> [String] { items.filter { $0.isSeparatorItem == false }.map(\.title) }

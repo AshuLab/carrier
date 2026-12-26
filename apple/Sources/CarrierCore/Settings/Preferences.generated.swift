@@ -179,7 +179,7 @@ public enum Preference {
     public static let callWidgetText = PreferenceKey<Bool>("call.widget.text", default: true)
     public static let callWidgetPosition = PreferenceKey<CallWidgetPosition>("call.widget.position", default: CallWidgetPosition(rawValue: "bottomRight")!)
     public static let callWidgetSpot = OptionalPreferenceKey<String>("call.widget.spot")
-    public static let callShortcutCall = PreferenceKey<String>("call.shortcut.call", default: "6:8:C")
+    public static let callShortcutCall = PreferenceKey<String>("call.shortcut.call", default: "")
     public static let callShortcutMute = PreferenceKey<String>("call.shortcut.mute", default: "6:46:M")
     public static let callShortcutHangUp = PreferenceKey<String>("call.shortcut.hangUp", default: "6:4:H")
     public static let awakeScreen = PreferenceKey<Bool>("awake.screen", default: false)
@@ -472,7 +472,7 @@ public enum Preference {
         "call.widget.shown": true,
         "call.widget.text": true,
         "call.widget.position": "bottomRight",
-        "call.shortcut.call": "6:8:C",
+        "call.shortcut.call": "",
         "call.shortcut.mute": "6:46:M",
         "call.shortcut.hangUp": "6:4:H",
         "awake.screen": false,

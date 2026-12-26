@@ -80,6 +80,9 @@ private struct TestRow: View {
     }
 }
 
+/// The wheel and a glide move with the display's frames, and a display that sleeps gives none.
+private let displayAwake = Testing.ConditionTrait.enabled("needs the display awake") { CGDisplayIsAsleep(CGMainDisplayID()) == 0 }
+
 @MainActor @Suite(.serialized) struct FeedListViewTests {
     @Test func itOpensAtItsEndWithTheScreenFullAndFewRowsMade() {
         let rig = Rig(800)
@@ -148,7 +151,7 @@ private struct TestRow: View {
         #expect(abs(rig.fromEnd) < 1)
     }
 
-    @Test func theWheelOverARowMovesTheFeed() throws {
+    @Test(displayAwake) func theWheelOverARowMovesTheFeed() throws {
         let rig = Rig(100)
         for _ in 0..<20 {
             let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 30, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)))
@@ -232,7 +235,7 @@ private struct TestRow: View {
         #expect(abs(try #require(rig.seen(held.row)) - held.distance) < 1 && rig.isWhole)
     }
 
-    @Test func goingToARowOrToTheEndArrivesWhereItIsThoughTheRowsOnTheWayWereNeverMeasured() throws {
+    @Test(displayAwake) func goingToARowOrToTheEndArrivesWhereItIsThoughTheRowsOnTheWayWereNeverMeasured() throws {
         let rig = Rig(500)
         rig.window.orderBack(nil)
         defer { rig.window.close() }

@@ -79,7 +79,7 @@ Builds go to TestFlight by hand, apart from the release workflow, which keeps bu
 - The app states the lowest protocol it speaks and refuses a server below it with the "different version" state.
 - Each permission is asked when it is needed, never at launch; the local network permission is added only if a real iPhone asks for it.
 - TestFlight by hand: a script makes the signed archive; the upload, App Store Connect and the internal testers are the person's.
-- On the iPhone a file named in a message is text and not a link, because the app does not read files; a Mermaid diagram shows its code; a quoted reply is shown but not written from the phone.
+- On the iPhone a file named in a message is text and not a link, because the app does not read files; a quoted reply is shown but not written from the phone.
 - What the Mac shows on hover (copy, the time, the turn's summary) is always there under an answer on the iPhone, and in a long press menu on what the person wrote.
 
 **Lost:**

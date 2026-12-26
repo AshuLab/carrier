@@ -4016,6 +4016,26 @@ public enum Copy {
         String(localized: "chatComposerReading", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatComposerNoneListed(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerNoneListed \(agent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerNoModelsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerNoModelsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerAsleepTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerAsleepTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerLoadingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerFailedTitle(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerFailedTitle \(agent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatQueued", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19541,6 +19561,10 @@ public enum Copy {
         String(localized: "phoneIconAccessibility \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneWaitingBeside(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWaitingBeside \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneAddServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneAddServer", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19775,6 +19799,14 @@ public enum Copy {
 
     public static func phoneSessionsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneSessionsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneWideEmptyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWideEmptyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneWideEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneWideEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneServersLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -20653,16 +20685,16 @@ public enum Copy {
         String(localized: "phoneTabServersProblem", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneLockRequire(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneLockRequire", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneLockRequire(method: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockRequire \(method)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneLockAfter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneLockAfter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func phoneLockAfterNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "phoneLockAfterNote", bundle: bundle ?? carrierResources, locale: locale)
+    public static func phoneLockAfterNote(method: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneLockAfterNote \(method)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneLockNoPasscode(bundle: Bundle? = nil, locale: Locale = .current) -> String {

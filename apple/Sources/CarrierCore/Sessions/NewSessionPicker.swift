@@ -139,10 +139,13 @@ public func recentProjects(_ sections: [PickerSection], limit: Int = 3) -> [Pick
     func release(_ chat: NewChat) { root.leftChats.removeAll { $0 === chat } }
     func left(_ row: NewSessionDraftRow) -> NewChat? { root.leftChats.first { $0.draft?.savedDraftId == row.record.id && $0.draft?.hostId == row.host } }
     /// The person discards a saved draft: nothing goes on saving it, not even a save that waits for a file.
-    public func forget(_ row: NewSessionDraftRow) {
-        guard let chat = left(row) else { return }
-        chat.stopSaving()
-        chat.draft?.dropSaves()
+    /// `open` is the new session on screen beside the list: when the draft is its own, it is emptied too, or leaving it would save it again.
+    public func forget(_ row: NewSessionDraftRow, open: NewChat? = nil) {
+        for chat in [left(row), open?.holds(row) == true ? open : nil].compactMap({ $0 }) {
+            chat.stopSaving()
+            chat.draft?.dropSaves()
+            chat.draft?.blank()
+        }
     }
 
     private var shown: [HostConnection] { connections.shown.filter { only == nil || $0.id == only } }

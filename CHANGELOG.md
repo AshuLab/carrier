@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The iPhone app now runs on the iPad and on an open iPhone Duo, with all your sessions in a sidebar and the conversation beside them.
+  Folding the phone or turning the iPad keeps the conversation, what you were writing and the place you were reading.
+  While the sidebar is hidden, the conversation's bar says how many other sessions need you.
+- On the iPhone, Mermaid diagrams are drawn in the conversation, as on the Mac: tap one to see it large and pinch to zoom, or switch to its code.
 - On the iPhone, an arrow over the message box takes you to the last message whenever you are reading further up, as on the Mac.
 - Put `carrier:triage` on a small issue and Carrier takes it to a pull request with nobody watching: it runs Solve's `triage`, refines the issue when it has to (`sharpen`, `to-spec` and `to-tickets` in one run), and ships it.
   What follows is read from the labels the skill leaves on the issue; when a decision is a person's it stops with the kind `triage_human`: reply on the issue, then put the label back or resume it.
@@ -18,12 +22,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- On the iPhone, the read-only notice of a provider run and of a subagent is one row, as on the Mac, instead of a tall card.
 - The label that queues an epic is `solve:ready` instead of `solve:epic:ready`, as Solve 0.35.0 writes it.
   Update Solve to 0.35.0 together with this version, run its setup again in each repo, and put `solve:ready` on the open issues that have the old label: they are not queued otherwise.
+- On the iPhone, the agent sheet with no models to list now says why with an icon and a title: still loading, session asleep, or the host could not list them, with Try again.
+  On the Mac, the agent panel's note tells loading from a failure and from an agent with no models, and shows what the host said.
 
 ### Fixed
 
 - On the iPhone, the sessions in the Archive no longer look disabled.
+- "Prepared the session" no longer keeps spinning once the agent has answered, on the Mac and the iPhone.
 - On the iPhone, the theme's color now reaches behind the keyboard: its rounded corners no longer show black.
 - An epic resumed from review or fix goes on from that stage when Carrier is cut before it started, instead of from ship.
 - With SF Symbols as the icon set, subagents no longer wear the chip of provider runs, on the Mac and the iPhone.

@@ -21,6 +21,16 @@ extension ConversationModel {
         return record.isEmpty ? nil : record
     }
 
+    /// The person discarded the draft from the list while the conversation is open: nothing of it stays, and nothing saves it again.
+    public func discardDraft() {
+        hydratingDraft = true
+        defer { hydratingDraft = false }
+        (draft, files, picked) = ("", [], [])
+        draftSyncTask?.cancel()
+        draftSyncTask = nil
+        draftDirty = false
+    }
+
     func draftChanged() {
         memory.saveDraft(key, draft)
         if hydratingDraft == false { markDraftDirty() }

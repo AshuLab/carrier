@@ -88,7 +88,7 @@ import XCTest
 
     func testNetworkSaysWhatThePhoneKnows() {
         launch(["--fixture-open", "network", "--fixture-server", "Mac Studio"])
-        XCTAssertTrue(app.staticTexts["From this iPhone"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["From this device"].waitForExistence(timeout: 20))
         for words in ["127.0.0.1", "This device", "Your device", "ms"] { XCTAssertTrue(element(words).waitForExistence(timeout: 10), words) }
     }
 }

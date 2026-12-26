@@ -9,6 +9,7 @@ public struct DockNotice: View {
     private let action: (title: String, run: () -> Void)?
 
     private let dismiss: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(_ variant: AlertVariant = .neutral, icon: AppIcon? = nil, title: String, line: String?, action: (title: String, run: () -> Void)? = nil, dismiss: (() -> Void)? = nil) {
         (self.variant, self.icon, self.title, self.line, self.action, self.dismiss) = (variant, icon, title, line, action, dismiss)
@@ -23,14 +24,17 @@ public struct DockNotice: View {
     public var body: some View {
         HStack(spacing: Tokens.Space.s8) {
             Glyph(icon ?? variant.icon, size: 14).foregroundStyle(variant == .neutral ? AnyShapeStyle(.secondary) : AnyShapeStyle(variant.color)).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                Text(title).fontWeight(.semibold)
-                if let line { Text(line).foregroundStyle(.secondary).textSelection(.enabled) }
+            let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.s2)) : AnyLayout(HStackLayout(spacing: Tokens.Space.s8))
+            row {
+                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                    Text(title).fontWeight(.semibold)
+                    if let line { Text(line).foregroundStyle(.secondary).textSelection(.enabled) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                if let action { DockButton(title: action.title, action: action.run) }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            if let action { DockButton(title: action.title, action: action.run) }
             if let dismiss { IconButton(icon: .close, name: Copy.dictationDismiss(), action: dismiss) }
         }
         .modifier(DockBar(trailing: action == nil && dismiss == nil ? Tokens.Space.s12 : DockBar.buttonEdge))

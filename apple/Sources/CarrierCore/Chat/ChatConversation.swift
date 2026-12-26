@@ -106,6 +106,9 @@ import Observation
     /// What the picked agent offers (models, reasoning, access), from what the app kept of it and then from the host's answer: the panel lists it while the
     /// agent is only picked, and `pendingOptions` are the values chosen in it, applied right after the switch. Both are empty with no agent picked.
     public internal(set) var pendingOffer: [ChatOption] = []
+    /// Whether the host is still being asked what the picked agent offers, and why it did not say when it failed.
+    public internal(set) var pendingOfferLoading = false
+    public internal(set) var pendingOfferRefusal: String?
     public internal(set) var pendingOptions: [String: String] = [:]
     @ObservationIgnored var pendingRefresh: Task<Void, Never>?
     /// The message just sent and the switch it may go with, shown in the feed from Enter, before the host has answered: the person's message at once and,

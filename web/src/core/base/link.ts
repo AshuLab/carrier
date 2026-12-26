@@ -9,6 +9,8 @@ export type LinkState = { status: HostStatus; answers: string[] };
 
 /** How often a host that does not let this machine in is tried again: the person may be putting it right there. */
 const REFUSED_MS = 30_000;
+/** How many connections apart there are at once; what serves the page takes 64 for every tab. */
+export const MOST_APART = 16;
 const waits = { lost: 'soon', noService: 'soon', unreachable: 'soon', needsToken: 'later', blocked: 'later' } as const;
 
 type Options = {
@@ -26,15 +28,26 @@ export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTran
   let retry: ReturnType<typeof setTimeout> | undefined;
 
   const slow = new Set<Service<Name>>();
+  /** What waits for one of the connections apart to end: it is told whether it can go. */
+  let waiting: ((canGo: boolean) => void)[] = [];
 
   /** Asks on a connection that lasts as long as the answer takes. */
-  const askApart: AskOf<Name> = (cmd, fields) => {
-    const apart = connectService(name, open, { ready: () => {}, ended: () => void slow.delete(apart) });
+  const askApart: AskOf<Name> = async (cmd, fields) => {
+    if (slow.size >= MOST_APART && (await new Promise<boolean>((go) => waiting.push(go))) === false) throw new Disconnected('the connection ended');
+    const apart = connectService(name, open, { ready: () => {}, ended: () => {} });
     slow.add(apart);
-    return apart.ask(cmd, fields).finally(() => {
-      slow.delete(apart);
+    try {
+      return await apart.ask(cmd, fields);
+    } finally {
       apart.close();
-    });
+      if (slow.delete(apart)) waiting.shift()?.(true);
+    }
+  };
+  const endApart = () => {
+    const left = [...slow];
+    slow.clear();
+    for (const go of waiting.splice(0)) go(false);
+    for (const one of left) one.close();
   };
   const ask: AskOf<Name> = (cmd, fields) => {
     if (service === undefined || state().status !== 'connected') return Promise.reject(new Disconnected('not connected'));
@@ -59,8 +72,7 @@ export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTran
     clearTimeout(retry);
     service?.close();
     service = undefined;
-    for (const one of slow) one.close();
-    slow.clear();
+    endApart();
   };
   return {
     state,

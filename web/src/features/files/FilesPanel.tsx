@@ -15,6 +15,7 @@ export function FilesPanel({ explorer, mention }: { explorer: FileExplorer; /** 
   const found = useSyncExternalStore(search.subscribe, search.state);
   const rows = found.words.trim() === '' ? explorerRows(state) : flatRows(found.paths, found.cut, state.changes?.files);
   const tree = useId();
+  const shown = shownPlace(state);
   const at = rows.findIndex((row) => row.row === 'entry' && row.path === state.selected);
   const press = (event: React.KeyboardEvent) => {
     const key = keys[event.key];
@@ -33,7 +34,7 @@ export function FilesPanel({ explorer, mention }: { explorer: FileExplorer; /** 
       <ul role="tree" aria-label="Files" tabIndex={0} aria-activedescendant={at < 0 ? undefined : `${tree}${at}`} onKeyDown={press}>
         {rows.map((row, index) => <Row key={`${row.row} ${row.path}`} id={`${tree}${index}`} row={row} selected={index === at} explorer={explorer} />)}
       </ul>
-      {shownPlace(state) && <ShownFile key={shownPlace(state)!.path} state={state} explorer={explorer} mention={mention} />}
+      {shown && <ShownFile key={`${shown.path}:${shown.line ?? ''}`} state={state} explorer={explorer} mention={mention} />}
     </aside>
   );
 }

@@ -28,7 +28,8 @@ What `core` has, a folder for each part of the app:
   `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden, `person-sidebar.ts` the sidebar as the person left it, and `navigation.ts` where the person is and was.
   `commands.ts` is what a shortcut and the palette run, for the actions that need no screen.
 - `host/`: `host.ts` is the connection to a host's sessions service.
-  The service answers a connection one request at a time, so only what it answers at once goes on the one that is kept (`quick`); any other request has a connection of its own while it lasts, as in the Mac app.
+  The service answers a connection one request at a time, so only what it answers at once goes on the one that is kept (`quick`); any other request has a connection of its own while it lasts, as in the Mac app, with at most `MOST_APART` at once.
+  Requests on connections of their own can arrive in another order, so the ones that need it wait for each other in their store (a model chosen before a message, a stop after it: `inTurn` in `chat/conversation.ts`).
   A store follows a topic (a list, a session, a session's files) through it and is told when to read; it says the subscriptions.
   `catalog.ts` is what a host has to start a session with: its agents, its settings, its projects.
 - `sessions/`: a host's sessions. `sessions.ts` has the lists as the host says them, with what the person just did on top until the host says it too; `activity.ts` says what one is doing and what it still has to do, `actions.ts` is what can be done to one, and `owed.ts` what the host is told with nobody asking (what was seen, a snooze that ended early).

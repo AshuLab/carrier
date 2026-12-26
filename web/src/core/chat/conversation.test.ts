@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { conversationStore } from './conversation.ts';
-import { fakeService } from '../base/fake.ts';
+import { fakeService, settled } from '../base/fake.ts';
 import { hostConnection } from '../host/host.ts';
 
 const said = (id: number, text = `m${id}`) => ({ id, at: id, kind: 'assistant', text });
@@ -88,4 +88,27 @@ test('a session that is gone keeps what was read and is followed no more', async
   expect(conversation.state().gone).toBe(true);
   expect(ids()).toEqual([1]);
   expect(service.sent.at(-1)).toMatchObject({ cmd: 'subscribe', sessionIds: [] });
+});
+
+test('a message goes after the option chosen for it, and a stop after the message that would begin the turn', async () => {
+  const { conversation, service, changed } = open();
+  const asked = () => service.sent.map(({ cmd }) => cmd).filter((cmd) => cmd !== 'subscribe');
+  await service.reply(service.take('events'), reply([], { session: { state: 'idle', turn: false } }));
+  conversation.setOption('model', 'b').catch(() => {});
+  void conversation.send('hi');
+  void conversation.interrupt();
+  await settled();
+  expect(asked()).toEqual(['setOption']);
+  await service.refuse(service.take('setOption'), 'option.unknown'); // the message goes all the same
+  expect(asked()).toEqual(['send']);
+  await service.reply(service.take('send'), {});
+  expect(asked()).toEqual(['interrupt']);
+  service.take('interrupt');
+
+  changed();
+  await service.reply(service.take('events'), reply([], { session: { state: 'working', turn: true } }));
+  void conversation.send('and this', { steer: true });
+  void conversation.interrupt();
+  await settled();
+  expect(asked()).toEqual(['send', 'interrupt']); // there is a turn to stop: it waits for nothing
 });

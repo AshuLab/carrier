@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { OpenTransport } from '../../connection/transport.ts';
 import { fakeService, settled } from '../base/fake.ts';
 import { executionOutput } from './epics/readings.ts';
 import { AWAY_MS, fleetConnection, LOOKING_MS } from './fleet.ts';
@@ -47,5 +48,22 @@ test('the output of an execution is read to its end and no further', async () =>
   await vi.advanceTimersByTimeAsync(LOOKING_MS);
   await settled();
   expect(service.sent.filter(({ cmd }) => cmd === 'events')).toEqual([]);
+  fleet.stop();
+});
+
+test('what waits for git goes on a connection of its own, so a pause is not held back', () => {
+  const sent: string[][] = [];
+  const connections: Parameters<OpenTransport>[1][] = [];
+  const fleet = fleetConnection((_service, on) => {
+    const mine: string[] = [];
+    sent.push(mine);
+    connections.push(on);
+    return { send: (text) => void mine.push(JSON.parse(text).cmd), close: () => {} };
+  }, async () => ({}));
+  fleet.start();
+  connections[0]!.message(JSON.stringify({ event: 'hello', protocol: 3 }));
+  void fleet.ask('files', { repo: 'o/r', issue: 1 }).catch(() => {});
+  void fleet.ask('pause', {}).catch(() => {});
+  expect(sent).toEqual([['snapshot', 'pause'], ['files']]);
   fleet.stop();
 });

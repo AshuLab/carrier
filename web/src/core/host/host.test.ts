@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Disconnected } from '../../connection/service.ts';
 import type { OpenTransport } from '../../connection/transport.ts';
-import { fakeService } from '../base/fake.ts';
+import { fakeService, settled } from '../base/fake.ts';
+import { MOST_APART } from '../base/link.ts';
 import { hostConnection } from './host.ts';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -85,4 +86,26 @@ test('what can take long goes on a connection of its own, which ends with its an
   host.stop();
   await expect(left).rejects.toBeInstanceOf(Disconnected);
   expect(connections[3]!.closed).toBe(true);
+});
+
+test('of many slow requests at once, the ones over the limit wait for a connection to end, or for the host to', async () => {
+  const connections: { closed: boolean; on: Parameters<OpenTransport>[1] }[] = [];
+  const host = hostConnection((_service, on) => {
+    const one = { closed: false, on };
+    connections.push(one);
+    return { send: () => {}, close: () => void (one.closed = true) };
+  });
+  host.start();
+  connections[0]!.on.message(JSON.stringify({ event: 'hello', protocol: 3 }));
+  const asked = Array.from({ length: MOST_APART + 2 }, () => host.ask('providers', {}));
+  const answers = Promise.allSettled(asked);
+  const apart = () => connections.slice(1);
+  expect(apart()).toHaveLength(MOST_APART);
+  apart()[0]!.on.message(JSON.stringify({ id: 1, ok: true, data: { accounts: [] } }));
+  await settled();
+  expect(apart()).toHaveLength(MOST_APART + 1);
+  host.stop();
+  expect((await answers).map(({ status }) => status)).toEqual(['fulfilled', ...Array(MOST_APART + 1).fill('rejected')]);
+  expect(apart()).toHaveLength(MOST_APART + 1);
+  expect(apart().every(({ closed }) => closed)).toBe(true);
 });

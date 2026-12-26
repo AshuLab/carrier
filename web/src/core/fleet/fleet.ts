@@ -1,3 +1,4 @@
+import type { EngineRequest } from '../../connection/protocol.ts';
 import type { OpenTransport } from '../../connection/transport.ts';
 import { serviceLink } from '../base/link.ts';
 import { resource } from '../base/resource.ts';
@@ -9,6 +10,9 @@ export const AWAY_MS = 5000;
 /** How long after the person stopped it a stop is theirs. */
 const STOP_MS = 30_000;
 
+/** What Fleet answers at once; the rest waits for git or GitHub and would hold back a pause or a stop. */
+const quick: ReadonlySet<string> = new Set<EngineRequest['cmd']>(['snapshot', 'sessions', 'events', 'tail', 'pause', 'resume', 'checkNow', 'stop', 'dismissEpic']);
+
 /** Fleet on this machine. Its status is `noService` while it does not run; `start` starts it, and it goes on when the page closes. */
 export function fleetConnection(open: OpenTransport, startIt: () => Promise<unknown>) {
   const readers = new Set<() => void>();
@@ -16,7 +20,7 @@ export function fleetConnection(open: OpenTransport, startIt: () => Promise<unkn
   const readAll = () => {
     if (link.state().status === 'connected') for (const read of [...readers]) read();
   };
-  const link = serviceLink('engine', open, { retryMs: LOOKING_MS, ready: readAll });
+  const link = serviceLink('engine', open, { retryMs: LOOKING_MS, quick, ready: readAll });
   let every: ReturnType<typeof setInterval> | undefined;
   let stoppedAt = -Infinity;
   const pace = (ms: number) => {

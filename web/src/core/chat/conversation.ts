@@ -125,6 +125,20 @@ export function conversationStore(host: HostConnection, sessionId: string) {
     }
   });
 
+  let last: Promise<unknown> | undefined;
+  /** Each of these goes after the one before it was answered: they have connections of their own, where a message could pass the model chosen for it. */
+  const inTurn = <Reply>(act: () => Promise<Reply>): Promise<Reply> => {
+    const mine = last === undefined ? act() : last.then(act);
+    const over: Promise<unknown> = mine.catch(() => {}).then(() => void (last === over && (last = undefined)));
+    last = over;
+    return mine;
+  };
+  /** With no turn open, a stop waits for the message on its way: before it there is nothing to stop. */
+  const interrupt = async (fields: { keepBackground?: true } = {}) => {
+    if (last !== undefined && state().session?.turn !== true) await last;
+    return host.ask('interrupt', { sessionId, ...fields });
+  };
+
   return {
     state,
     subscribe,
@@ -159,25 +173,26 @@ export function conversationStore(host: HostConnection, sessionId: string) {
 
     // What the person does. Each one rejects with `Refused` when the host says no and `Disconnected` when it did not answer; what it changes comes back as a read.
     /** Sends a message, waking the agent when it sleeps. `steer` puts it into the turn that is open instead of being refused for it; with `command`, the text is what follows its name. */
-    send: async (text: string, { steer, command, references = [] }: { steer?: boolean; command?: string; references?: Reference[] } = {}) => {
-      const message = { sessionId, text, ...(command !== undefined && { command }), ...(references.length > 0 && { references }), ...(steer && { steer }) };
-      try {
-        await host.ask('send', message);
-      } catch (error) {
-        if (error instanceof Refused === false || error.code !== 'session.closed') throw error;
-        await host.ask('resume', { sessionId });
-        await host.ask('send', message);
-      }
-    },
-    resume: () => host.ask('resume', { sessionId }),
+    send: (text: string, { steer, command, references = [] }: { steer?: boolean; command?: string; references?: Reference[] } = {}) =>
+      inTurn(async () => {
+        const message = { sessionId, text, ...(command !== undefined && { command }), ...(references.length > 0 && { references }), ...(steer && { steer }) };
+        try {
+          await host.ask('send', message);
+        } catch (error) {
+          if (error instanceof Refused === false || error.code !== 'session.closed') throw error;
+          await host.ask('resume', { sessionId });
+          await host.ask('send', message);
+        }
+      }),
+    resume: () => inTurn(() => host.ask('resume', { sessionId })),
     /** Gives the session to another agent, which gets what was said until now. */
-    switchAgent: (agent: string) => host.ask('switchAgent', { sessionId, agent }),
+    switchAgent: (agent: string) => inTurn(() => host.ask('switchAgent', { sessionId, agent })),
     /** A new session with the conversation up to the end of a turn, one whose event says `forkable`. */
     fork: (eventId: number) => host.ask('fork', { sessionId, eventId }),
     /** Answers an approval with one of its choices; `answers` goes with the ones that are questions. */
     answer: (approvalId: string, choiceId: string, answers?: Record<string, string>) => host.ask('answer', { sessionId, approvalId, choiceId, ...(answers && { answers }) }),
     /** Stops the turn; with `keepBackground`, never what runs in the background. */
-    interrupt: ({ keepBackground }: { keepBackground?: boolean } = {}) => host.ask('interrupt', { sessionId, ...(keepBackground && { keepBackground }) }),
+    interrupt: ({ keepBackground }: { keepBackground?: boolean } = {}) => interrupt(keepBackground ? { keepBackground } : {}),
     /** Goes on with a preparation that failed, from the step that did not finish. */
     retryPreparation: () => host.ask('retryPreparation', { sessionId }),
     /** Stops the preparation. The session is deleted and its plan comes back, to put in the draft; no plan means that the session stays. */
@@ -185,13 +200,14 @@ export function conversationStore(host: HostConnection, sessionId: string) {
     stopTask: (taskId: string) => host.ask('stopTask', { sessionId, taskId }),
     /** Stops the turn and every subagent. */
     stopAll: async () => {
-      await host.ask('interrupt', { sessionId });
+      await interrupt();
       await Promise.allSettled(runningTasks(state().events).map((taskId) => host.ask('stopTask', { sessionId, taskId }))); // one that ended meanwhile is refused
     },
-    setOption: async (option: string, value: string) => {
-      const { options } = await host.ask('setOption', { sessionId, option, value });
-      set({ options });
-    },
+    setOption: (option: string, value: string) =>
+      inTurn(async () => {
+        const { options } = await host.ask('setOption', { sessionId, option, value });
+        set({ options });
+      }),
   };
 }
 export type ConversationStore = ReturnType<typeof conversationStore>;

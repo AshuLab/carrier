@@ -20,11 +20,13 @@
 
 /* The Home: a centered headline with no name above it and no logo beside it. */
 .VPHome .VPHero .container { text-align: center; }
-.VPHome .VPHero .container .main { max-width: 860px; margin: 0 auto; }
+.VPHome .VPHero .container .main { max-width: 1152px; margin: 0 auto; }
 .VPHome .VPHero .text { max-width: none; margin: 0 auto; font-size: 44px; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
-@media (min-width: 640px) { .VPHome .VPHero .text { font-size: 76px; } }
+@media (min-width: 640px) { .VPHome .VPHero .text { font-size: clamp(44px, 5.4vw, 66px); } }
 .VPHome .VPHero .tagline { max-width: 680px; margin: 0 auto; }
 .VPHome .VPHero .actions { justify-content: center; }
+/* the first capture shows without scrolling */
+@media (min-width: 960px) { .VPHome .VPHero { padding-top: calc(var(--vp-nav-height) + 56px); padding-bottom: 0; } }
 
 /* VitePress 2 alpha draws "Last updated:" and the date with no space between them (Vue drops the whitespace between the two elements). */
 .VPLastUpdated bdi { margin-inline-end: 0.3em; }

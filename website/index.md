@@ -2,8 +2,8 @@
 layout: home
 
 hero:
-  text: Run your coding agents like a team
-  tagline: Claude Code, Codex and Antigravity in one Mac app, on your own machines. See who needs you and answer from your desk or your phone.
+  text: One agent writes it. Another reviews it.<br>You decide.
+  tagline: Carrier is a Mac app for Claude Code, Codex and Antigravity on your own machines. Work with them live, or hand over a GitHub issue and come back to a reviewed pull request.
   actions:
     - theme: brand
       text: Download for Mac

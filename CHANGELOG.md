@@ -8,8 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `carrier web` opens Carrier in the browser of this machine: sessions, their chat, projects, settings, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
-  Its pages have no design yet, and it has no terminals and no speech engine for dictation.
+- `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
+  Its pages have no design yet, the ones of Projects and most of Settings are still to be drawn, and it has no terminals and no speech engine for dictation and calls.
 
 ## [0.42.0] - 2026-12-26
 

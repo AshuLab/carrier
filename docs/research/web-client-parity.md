@@ -36,6 +36,7 @@ The page can ask any of them, with the types Carrier gives each reply.
 | **Signing in to and updating an agent** (Providers) | The app opens a terminal with the command (`ProviderTerminal.swift`) | The terminal service, with the command built by Carrier from its closed list |
 | **Dictation in the message box** | The app: microphone, three recognizers for Apple systems (SpeechAnalyzer, FluidAudio, WhisperKit), models | Speech recognition outside the app, on macOS and Linux, with its models: the engine is to be chosen by measuring real Spanish audio. The browser has the microphone (127.0.0.1 counts as a secure page). The rest of a dictation is written and tested (`web/src/core/dictation`) |
 | **Dictation history, statistics, audio and cleanup** | The app, in files of `<folder>/app/state`, and HTTP to LM Studio or Ollama | The audio, which comes with the speech engine. The rest is done: `src/machine` keeps the web's own files, apart from the app's, and asks the model servers |
+| **Voice calls** (0.42.0) | The app: microphone with echo cancellation, Parakeet, Kokoro or Qwen3-TTS, a floating control and shortcuts in any app | The ears and the voice outside the app, with the engine of dictation. The call itself is written and tested with a silent engine (`web/src/core/call`). The floating control and the shortcuts in any app are Electron's |
 | **Starting the sessions service** | The app runs `carrier sessions-host` | Nothing: `carrier web` does it (run and seen working) |
 | **Starting Fleet** | The app runs `carrier start` | Nothing: `carrier web` does it (`startFleet` of `src/machine`, run and seen working) |
 | **Sharing this machine** (`carrier server`: on, off, at login, devices, new token) | The app runs the commands | Nothing: `src/machine` answers it with the same commands. Starting at login is not the page's: it is said and not changed, and Electron does it as the app. Only read on a real machine, never turned on from the page yet |
@@ -49,7 +50,7 @@ The page can ask any of them, with the types Carrier gives each reply.
 | What | In the browser | In Electron |
 |---|---|---|
 | Preferences of look, chat and keys | Kept by the page (`web/src/core/preferences`); the schema and defaults are in `design/preferences.json` | The same |
-| Copy and colours | Generated from `design/`; the output for the web is to be written | The same |
+| Copy and colours | The copy is generated from `design/`; the colours are emitted and tested, and are written with the design | The same |
 | Messages put aside, recents, the last host, how the files were left | The browser's storage (IndexedDB for the files of a message) | The same |
 | Cache of the conversations | Not kept: the page is on the same machine as its service, and what an agent wrote would stay on disk under the page's origin, with a limit and a way to delete it to be built | To be decided |
 | Attaching a folder by its path | No: a page is not told where a file or a folder is, only its content. A file is copied to the host, as on the Mac; a folder has to be chosen from the host's own listing (`listDirectory`) | As the app |
@@ -57,7 +58,9 @@ The page can ask any of them, with the types Carrier gives each reply.
 | Shortcuts in the window | Yes, except the ones the browser keeps | All |
 | Dock, menu bar, badge, updating itself, Touch ID lock | No | To be built with Electron |
 | Global dictation (paste in any app) and global shortcuts | Not possible | Possible in part; Linux under Wayland restricts both |
-| Opening a file in the Finder or an editor | Through a request, on the same machine | Yes |
+| Showing a file in the Finder | Through a request (`showFile`), on the same machine; on Linux, the folder it is in | The same |
+| Opening a file with its app | No | To be decided |
+| Pages of Projects and of most of Settings (accounts, sessions, roles, repositories, behavior) | What they do is written and tested against the real service (`web/src/core/projects`, `web/src/core/settings`); no page draws it yet | The same |
 
 One interface serves both: what only Electron can do is written in the same code, its Settings pages included, and is not visible in the browser.
 For that, the client asks its platform what it can do (`keepAwake`, `startAtLogin`, `globalDictation` and so on) and never asks whether it is Electron.

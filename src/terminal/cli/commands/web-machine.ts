@@ -12,6 +12,7 @@ import { checkHost } from '../../../machine/host-check.ts';
 import { hostsFile } from '../../../machine/hosts.ts';
 import { lookAtPrograms, realProgramsHost } from '../../../machine/programs.ts';
 import { MachineRefused } from '../../../machine/refused.ts';
+import { showFile } from '../../../machine/show-file.ts';
 import { sshWays } from '../../../machine/sharing.ts';
 import { CliError } from '../cli-error.ts';
 import { loadConfigFile, noConfig } from '../config-file.ts';
@@ -60,6 +61,7 @@ export function webMachine(folder: string) {
     answer: machineAnswers({
       startFleet: () => startFleet(folder),
       programs: () => lookAtPrograms(realProgramsHost),
+      showFile: (path) => showFile(realProgramsHost, path),
       hosts,
       dictations: dictationsFile(webDictationPathsOf(folder)),
       cleanup: localCleanup(),

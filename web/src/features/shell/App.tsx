@@ -1,16 +1,18 @@
 import { useCallback, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import type { AskMachine } from '../../connection/machine.ts';
+import type { Calls } from '../../core/call/call.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { EpicActions } from '../../core/fleet/epics/actions.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
 import type { HostStatus } from '../../core/host/host.ts';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
-import type { Host, Hosts } from '../../core/app/hosts.ts';
+import { LOCAL, type Host, type Hosts } from '../../core/app/hosts.ts';
 import type { Navigation, OpenSession } from '../../core/app/navigation.ts';
 import type { Platform } from '../../core/preferences/capabilities.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import type { WhileWorking } from '../../core/message/composing.ts';
+import { CallPanel } from '../call/CallPanel.tsx';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
 import { DictationPage } from '../dictation/DictationPage.tsx';
 import { FleetPage } from '../fleet/FleetPage.tsx';
@@ -50,11 +52,12 @@ type Props = {
   preferences: PreferencesStore;
   platform: Platform;
   dictation: Dictation;
+  calls: Calls;
   where: Navigation;
   permission: ComponentProps<typeof PreferencesPage>['permission'];
 };
 
-export function App({ hosts, all, aside, fleet, epics, ask, preferences, platform, dictation, where, permission }: Props) {
+export function App({ hosts, all, aside, fleet, epics, ask, preferences, platform, dictation, calls, where, permission }: Props) {
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const { 'chat.whileWorking': whileWorking } = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -70,10 +73,11 @@ export function App({ hosts, all, aside, fleet, epics, ask, preferences, platfor
       <HostsPage hosts={hosts} preferences={preferences} chosen={host.id} choose={where.chooseHost} />
       <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
       <div id="sessions" tabIndex={-1}><SessionsPage {...{ all, hosts, preferences, where, list, setList }} /></div>
-      <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} />
+      <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} ask={ask} />
       <div id="usage" tabIndex={-1}><UsagePage key={`usage ${host.id}`} usage={host.usage} /></div>
       <div id="carrier" tabIndex={-1}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></div>
       <div id="settings" tabIndex={-1}><PreferencesPage store={preferences} platform={platform} permission={permission} /></div>
+      <CallPanel calls={calls} locale={navigator.language} open={(sessionId) => where.open(LOCAL, { sessionId })} />
       <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />
     </main>
@@ -81,7 +85,7 @@ export function App({ hosts, all, aside, fleet, epics, ask, preferences, platfor
 }
 
 /** What is on screen of one host: a session, or the one being written. */
-function HostPage({ host, where, whileWorking, aside }: { host: Host; where: Navigation; whileWorking: WhileWorking; aside: AsideMessages }) {
+function HostPage({ host, where, whileWorking, aside, ask }: { host: Host; where: Navigation; whileWorking: WhileWorking; aside: AsideMessages; ask: AskMachine }) {
   const { connection, sessions, catalog, newSession, conversations } = host;
   const { status } = useSyncExternalStore(connection.subscribe, connection.state);
   const { hostId, session } = useSyncExternalStore(where.subscribe, where.state);
@@ -108,6 +112,7 @@ function HostPage({ host, where, whileWorking, aside }: { host: Host; where: Nav
           whileWorking={whileWorking}
           aside={aside}
           usage={host.usage}
+          showFile={host.id === LOCAL ? (path) => ask('showFile', { path }) : undefined}
           {...open}
           cancelled={(plan) => {
             where.chooseHost(host.id);
@@ -115,7 +120,7 @@ function HostPage({ host, where, whileWorking, aside }: { host: Host; where: Nav
           }}
         />
       ) : (
-        <NewSessionPage host={connection} catalog={catalog} store={newSession} aside={aside} sent={(session) => where.started(host.id, session)} />
+        <NewSessionPage host={connection} catalog={catalog} images={host.images} store={newSession} aside={aside} sent={(session) => where.started(host.id, session)} />
       )}
     </>
   );

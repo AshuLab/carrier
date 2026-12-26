@@ -8,13 +8,14 @@ import { offersWorktree, startWarning } from '../../core/projects/workspace.ts';
 import { pickedFiles } from '../attach.ts';
 import { AsideList } from '../message/AsideList.tsx';
 import { MessageField } from '../message/MessageField.tsx';
+import type { ProjectImages } from '../../core/projects/icon-images.ts';
 import { PlacePicker } from './PlacePicker.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.
 
-type Props = { host: HostConnection; catalog: Catalog; store: NewSessionStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
+type Props = { host: HostConnection; catalog: Catalog; images: ProjectImages; store: NewSessionStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
 
-export function NewSessionPage({ host, catalog, store, aside, sent }: Props) {
+export function NewSessionPage({ host, catalog, images, store, aside, sent }: Props) {
   const state = useSyncExternalStore(store.subscribe, store.state);
   const has = useSyncExternalStore(catalog.subscribe, catalog.state);
   const [problem, setProblem] = useState('');
@@ -29,7 +30,7 @@ export function NewSessionPage({ host, catalog, store, aside, sent }: Props) {
     <section>
       <h1>New session</h1>
       {[problem, ...problems.map((one) => one.message)].filter((words) => words !== '').map((words) => <p role="alert" key={words}>{words}</p>)}
-      <PlacePicker host={host} catalog={catalog} store={store} />
+      <PlacePicker host={host} catalog={catalog} images={images} store={store} />
       <p>
         {place === undefined ? 'Nowhere chosen' : place.kind === 'scratch' ? 'Scratch' : place.folder} {place?.kind === 'repo' && place.toClone && '(will be cloned)'}
         {state.placeProblem && <button onClick={() => void store.retryPlace()}>Try again</button>}

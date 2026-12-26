@@ -584,6 +584,7 @@ describe('the tokens', () => {
       'apple/Sources/CarrierCore/Theme/Tokens.generated.swift',
       'apple/Sources/CarrierCore/Settings/Preferences.generated.swift',
       'web/src/core/preferences/preferences.generated.ts',
+      'web/src/core/copy/copy.generated.ts',
       'apple/Sources/CarrierCore/Copy/Copy.generated.swift',
       'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift',
       'apple/Sources/CarrierCore/Resources/Localizable.xcstrings',

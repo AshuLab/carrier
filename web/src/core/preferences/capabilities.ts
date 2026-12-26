@@ -22,13 +22,13 @@ export type Platform = {
 export const browserPlatform = (mac: boolean): Platform => ({ mac, globalDictation: false, keepAwake: false, startAtLogin: false, menuBar: false, lock: false, allKeys: false, updates: false });
 
 export type SettingsPage =
-  | 'server' | 'hosts' | 'general' | 'appearance' | 'chat' | 'sidebar' | 'notifications' | 'keybindings' | 'dictation' | 'keepAwake'
+  | 'server' | 'hosts' | 'general' | 'appearance' | 'chat' | 'sidebar' | 'notifications' | 'keybindings' | 'audio' | 'dictation' | 'calls' | 'keepAwake'
   | 'providers' | 'sessions' | 'projects' | 'watching' | 'roles' | 'identities' | 'behavior' | 'about';
 
 /** Every page of Settings, in order. One that needs what the platform has not is written like the others and is not shown. */
 const pages: { page: SettingsPage; needs?: keyof Platform }[] = [
   { page: 'server' }, { page: 'hosts' },
-  { page: 'general' }, { page: 'appearance' }, { page: 'chat' }, { page: 'sidebar' }, { page: 'notifications' }, { page: 'keybindings' }, { page: 'dictation' }, { page: 'keepAwake', needs: 'keepAwake' },
+  { page: 'general' }, { page: 'appearance' }, { page: 'chat' }, { page: 'sidebar' }, { page: 'notifications' }, { page: 'keybindings' }, { page: 'audio' }, { page: 'dictation' }, { page: 'calls' }, { page: 'keepAwake', needs: 'keepAwake' },
   { page: 'providers' }, { page: 'sessions' }, { page: 'projects' },
   { page: 'watching' }, { page: 'roles' }, { page: 'identities' }, { page: 'behavior' },
   { page: 'about' },

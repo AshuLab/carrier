@@ -1,18 +1,21 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { HostConnection } from '../../core/host/host.ts';
 import type { NewSessionStore } from '../../core/new-session/new-session.ts';
+import type { ProjectImages } from '../../core/projects/icon-images.ts';
 import { foldersStore, otherRepositories, projectNameProblem, repositoriesStore } from '../../core/new-session/place-options.ts';
 
 const nameProblems = { invalid: 'That name cannot be used.', taken: 'There is a folder with that name.' };
 
 /** Where to work: a project, one of the host's folders, a repository of GitHub, a new project or none. */
-export function PlacePicker({ host, catalog, store }: { host: HostConnection; catalog: Catalog; store: NewSessionStore }) {
+export function PlacePicker({ host, catalog, images, store }: { host: HostConnection; catalog: Catalog; images: ProjectImages; store: NewSessionStore }) {
   const { projects, projectsRefused, offers, info } = useSyncExternalStore(catalog.subscribe, catalog.state);
   const repositories = useMemo(() => repositoriesStore(host), [host]);
   const folders = useMemo(() => foldersStore(host), [host]);
   const github = useSyncExternalStore(repositories.subscribe, repositories.state);
   const { listing, problem } = useSyncExternalStore(folders.subscribe, folders.state);
+  useSyncExternalStore(images.subscribe, images.state);
+  useEffect(() => void images.ask(projects), [images, projects]);
   const [name, setName] = useState('');
   const [nameProblem, setNameProblem] = useState('');
 
@@ -30,6 +33,7 @@ export function PlacePicker({ host, catalog, store }: { host: HostConnection; ca
       <ul>
         {projects.filter((project) => project.hidden !== true).map((project) => (
           <li key={project.path}>
+            {images.find(project) && <img src={images.find(project)} alt="" width={16} height={16} />}
             <button disabled={project.status === 'notFound'} onClick={() => void store.chooseFolder(project.path)}>{project.name ?? project.path}</button> {project.repo ?? 'local'}
           </li>
         ))}

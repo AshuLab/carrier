@@ -11,6 +11,7 @@ import { epicSessions, type EpicSession } from '../../core/fleet/epics/sessions.
 import { epicSlices } from '../../core/fleet/epics/slices.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
 import type { FleetConfig } from '../../core/settings/roles.ts';
+import { resumeWords } from './resume-words.ts';
 import { useResource } from '../useResource.ts';
 
 // With no design yet: one epic, with what can be done to it, and what its agents did.
@@ -35,7 +36,7 @@ export function EpicPage({ fleet, config, row, actions, now }: Props) {
       <h2>{row.title ?? name}</h2>
       <ol>{pipeline(row, detail).map(({ step, state }) => <li key={step}>{step}: {state}</li>)}</ol>
       {row.state === 'needsYou' && <p role="alert">{row.epic.needsHumanReason}</p>}
-      {row.state === 'needsYou' && actions.can('resumeEpic') && <button disabled={name in resuming} onClick={() => void actions.resume(row)}>{name in resuming ? 'Resuming…' : 'Resume'}</button>}
+      {row.state === 'needsYou' && actions.can('resumeEpic') && <button disabled={name in resuming} onClick={() => void (confirm(resumeWords(row.epic, navigator.language)) && actions.resume(row))}>{name in resuming ? 'Resuming…' : 'Resume'}</button>}
       {row.state === 'running' && actions.can('recoverEpic') && <button onClick={() => void actions.recover(row)}>Recover</button>}
       {isOver && actions.can('dismissEpic') && <button onClick={() => void actions.dismiss(row)}>Remove from the list</button>}
       {[...refusals].map((words) => <p role="alert" key={words}>{words}</p>)}

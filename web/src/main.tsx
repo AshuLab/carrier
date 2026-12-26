@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { askMachine, openHost, openWebSocket, takeAccess } from './connection/browser.ts';
 import { dictation } from './core/dictation/dictation.ts';
+import { callStore } from './core/call/call.ts';
 import { epicActions } from './core/fleet/epics/actions.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
 import { allSessions } from './core/app/all-sessions.ts';
@@ -53,6 +54,8 @@ document.addEventListener('visibilitychange', () => {
   if (looking) void hosts.refresh();
 });
 void hosts.start();
+const isShown = (sessionId: string) => where.state().hostId === LOCAL && where.state().session?.sessionId === sessionId;
+const calls = callStore({ host: hosts.find(LOCAL)!, preferences, locale: navigator.language, isShown }); // no engine yet: it is to be chosen
 all.start();
 const isLimited = epicLimitWatch();
 fleet.snapshot.subscribe(() => {
@@ -73,6 +76,7 @@ createRoot(document.getElementById('root')!).render(
     preferences={preferences}
     platform={platform}
     dictation={dictated}
+    calls={calls}
     where={where}
     permission={{ mayNotify, askToNotify }}
   />,

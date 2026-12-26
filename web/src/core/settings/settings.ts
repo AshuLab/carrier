@@ -50,6 +50,8 @@ export function settingsStore(host: HostConnection) {
     changes,
     change: <Command extends SettingChange>(key: string, cmd: Command, fields: Parameters<typeof host.ask<Command>>[1]) =>
       changes.save(key, () => (host.ask as Ask)(cmd, fields)) as Promise<SessionsReplies[Command] | undefined>,
+    /** Has the text generator title the sessions from before whose title is still their first line. How many it will. */
+    regenerateTitles: () => changes.save('titles', () => host.ask('regenerateTitles', {})),
     /** The skills the account of a role runs; `fresh` looks again now. */
     skills: (role: Extract<SessionsRequest, { cmd: 'listSkills' }>['role'], fresh = false) => host.ask('listSkills', { role, ...(fresh && { fresh }) }),
     /** The models a role of that agent can have. */

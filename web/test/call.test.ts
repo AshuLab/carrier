@@ -1,0 +1,138 @@
+import { expect, test } from 'vitest';
+import type { FakeConversation } from '../../src/sessions/fake.ts';
+import { callStore } from '../src/core/call/call.ts';
+import type { CallEngine, Heard } from '../src/core/call/engine.ts';
+import { conversationStore } from '../src/core/chat/conversation.ts';
+import { preferencesStore } from '../src/core/preferences/preferences.ts';
+import { sessionsStore } from '../src/core/sessions/sessions.ts';
+import { conversation, ends, eventually } from './carrier.fixture.ts';
+
+/** Ears and a voice with no sound: what is said is a list, and a sentence lasts until the test ends it. */
+function silentEngine({ missing = 0 } = {}) {
+  let ears!: Heard;
+  let soundsSince: number | undefined;
+  const said: string[] = [];
+  const done: string[] = [];
+  const engine: CallEngine = {
+    missingMegabytes: async () => missing,
+    ready: async () => void done.push('ready'),
+    open: async (_how, heard) => {
+      ears = heard;
+      return {
+        mute: () => {},
+        say: async (text, began) => {
+          said.push(text);
+          soundsSince = Date.now() - 1000;
+          began();
+          return Date.now() + 60_000;
+        },
+        hush: () => (soundsSince = undefined),
+        duck: () => {},
+        soundingSince: () => soundsSince,
+        close: () => void done.push('closed'),
+      };
+    },
+  };
+  return { engine, said, done, ears: () => ears, silence: () => (soundsSince = undefined) };
+}
+
+const one = (id: string, value: string) => ({ id, label: id, values: [{ id: value, label: value }], current: value });
+async function calling() {
+  const all = await conversation(); // the session the person has, which is idle
+  const sessions = sessionsStore(all.host);
+  sessions.start();
+  await eventually(() => expect(sessions.state().sessions).toHaveLength(1));
+  const other = all.agent();
+  let operator!: FakeConversation;
+  all.claude.setup = (agent) => {
+    agent.options = [one('permissionMode', 'auto'), one('model', 'a-haiku')];
+    operator = agent;
+  };
+  const voice = silentEngine();
+  const calls = callStore({ host: { connection: all.host, sessions, catalog: all.catalog }, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }), locale: 'es-AR', engine: voice.engine, isShown: () => false });
+  ends.push(calls.hangUp);
+  await calls.start(() => true);
+  await eventually(() => expect(operator?.sent).toHaveLength(1));
+  const answers = (text: string) => operator.emit({ kind: 'assistant', text }, { kind: 'turn_end', outcome: 'ok' });
+  answers('Hola, te escucho.');
+  await eventually(() => expect(voice.said).toEqual(['Hola, te escucho.']));
+  await eventually(() => expect(calls.state()).toMatchObject({ phase: 'speaking', caption: { text: 'Hola, te escucho.' } }));
+  return { ...all, sessions, other, operator, voice, calls, answers };
+}
+
+test('a call: its session is in no list, what is said goes to its agent, and talking over it tells what was not heard', async () => {
+  const { sessions, sessionId, operator, voice, calls, answers } = await calling();
+  expect(operator.sent[0]).toContain(`(id ${sessionId})`);
+  expect(operator.sent[0]).toContain('Speak Spanish');
+  expect([sessions.state().sessions.map(({ id }) => id), sessions.state().calls.map(({ id }) => id)]).toEqual([[sessionId], [calls.sessionId()]]);
+
+  voice.ears().began();
+  voice.ears().said('Ajá.'); // it only follows
+  expect(operator.sent).toHaveLength(1);
+  voice.ears().began();
+  voice.ears().talking('Esperá');
+  voice.ears().said('Esperá, contame de la otra');
+  await eventually(() => expect(operator.sent).toHaveLength(2));
+  expect(operator.sent[1]).toBe('(I talked over you. I did not hear from "Hola, te escucho." on.)\n\nEsperá, contame de la otra');
+
+  operator.emit({ kind: 'delta', text: 'Va bien. Está por' });
+  await eventually(() => expect(voice.said.at(-1)).toBe('Va bien.'));
+  answers('Va bien. Está por terminar.');
+  await eventually(() => expect(voice.said.at(-1)).toBe('Está por terminar.'));
+  voice.ears().said('Pará');
+  await eventually(() => expect(voice.said.at(-1)).toBe('Listo, paré.'));
+});
+
+test('the news of another session are given to its agent once nobody talks, and a hang up stops a turn that asks', async () => {
+  const { host, sessionId, other, operator, voice, calls } = await calling();
+  const chat = conversationStore(host, sessionId);
+  chat.start();
+  ends.push(chat.stop);
+  await chat.send('fix the login');
+  await eventually(() => expect(chat.state().session?.turn).toBe(true));
+  await new Promise((resolve) => setTimeout(resolve, 100)); // the list says that it works
+  other.emit({ kind: 'assistant', text: 'The login works.' }, { kind: 'turn_end', outcome: 'ok' });
+  await eventually(() => expect(chat.state().session?.turn).toBe(false));
+  expect(operator.sent).toHaveLength(1); // the voice still sounds
+  voice.silence();
+  await eventually(() => expect(operator.sent).toHaveLength(2));
+  expect(operator.sent[1]).toContain('The login works.');
+
+  operator.emit({ kind: 'approval', approvalId: 'x', tool: 'Bash', arg: 'ls', choices: [{ id: 'yes', label: 'Allow', allow: true }, { id: 'no', label: 'Deny', allow: false }] });
+  await eventually(() => expect(calls.state().request?.approvalId).toBe('x'));
+  calls.hangUp();
+  expect(calls.state().phase).toBe('off');
+  expect(voice.done.at(-1)).toBe('closed');
+  await eventually(() => expect(operator.interrupts).toBe(1));
+
+  const last = calls.sessionId();
+  await calls.start(() => true); // a short while later it goes on in the same session
+  await eventually(() => expect(operator.sent).toHaveLength(3));
+  expect(operator.sent[2]).toContain('the person calls again');
+  expect(calls.sessionId()).toBe(last);
+});
+
+test('a download that is not wanted starts nothing, and an engine that fails says why until the person hangs up', async () => {
+  const all = await conversation();
+  const sessions = sessionsStore(all.host);
+  sessions.start();
+  const parts = { host: { connection: all.host, sessions, catalog: all.catalog }, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }), locale: 'en', isShown: () => false };
+  const before = all.claude.opened.length;
+  const calls = callStore({ ...parts, engine: silentEngine({ missing: 700 }).engine });
+  await calls.start((megabytes) => megabytes < 700);
+  expect(calls.state().phase).toBe('off');
+  expect(all.claude.opened).toHaveLength(before);
+
+  all.claude.refuseWith = 'signed out';
+  const refused = callStore({ ...parts, engine: silentEngine().engine });
+  await refused.start(() => true);
+  await eventually(() => expect(refused.state()).toMatchObject({ phase: 'stopped', problem: { message: 'signed out' } }));
+  refused.hangUp();
+
+  const problem = new Error('no microphone');
+  const broken = callStore({ ...parts, engine: { ...silentEngine().engine, open: () => Promise.reject(problem) } });
+  await broken.start(() => true);
+  expect(broken.state()).toMatchObject({ phase: 'stopped', problem });
+  broken.hangUp();
+  expect(broken.state()).toMatchObject({ phase: 'off', problem: undefined });
+});

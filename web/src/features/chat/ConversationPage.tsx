@@ -31,6 +31,8 @@ type Props = {
   whileWorking: WhileWorking;
   aside: AsideMessages;
   usage: UsageStore;
+  /** Shows a file of this machine in its folder; absent for a session of another. */
+  showFile?(path: string): Promise<unknown>;
   cancelled(plan: PlanRequest): void;
   open(sessionId: string): void;
 };
@@ -61,7 +63,7 @@ const wordsOf = (row: FeedRow): string => {
   return 'event' in row && 'text' in row.event ? row.event.text : '';
 };
 
-function Conversation({ sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, files, links, aside, usage }: Props & OpenConversation) {
+function Conversation({ sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, files, links, aside, usage, showFile }: Props & OpenConversation) {
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
@@ -95,7 +97,7 @@ function Conversation({ sessions, catalog, sessionId, message, whileWorking, can
         {rows.map((row) => (
           <li key={row.id}>
             {row.row}: <span style={{ whiteSpace: 'pre-wrap' }}>{wordsOf(row)}</span>
-            {row.row === 'agent' && row.writing === false && <NamedFiles text={row.text} links={links} files={files} />}
+            {row.row === 'agent' && row.writing === false && <NamedFiles text={row.text} links={links} files={files} showFile={showFile && ((path) => run(showFile(path)))} />}
             {row.row === 'agent' && row.writing === false && <button onClick={() => box.setQuote(quoteOf(row.text))}>Quote</button>}
             {row.row === 'handedBack' && row.reading === 'unread' && <button disabled={activity !== 'idle'} onClick={() => run(conversation.send(answerMessage(answeredWords(row.event), row.event)))}>Read it in this chat</button>}
             {row.row === 'agent' && row.forkAt !== undefined && <button onClick={() => run(conversation.fork(row.forkAt!).then(({ session: made }) => open(made.id)))}>Fork</button>}

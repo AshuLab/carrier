@@ -5,6 +5,7 @@ import { saver } from '../base/saver.ts';
 import { store } from '../base/store.ts';
 import { conversations } from '../chat/conversations.ts';
 import type { Memory } from '../base/memory.ts';
+import { projectImages } from '../projects/icon-images.ts';
 import { newSessionStore } from '../new-session/new-session.ts';
 import { startNow } from '../new-session/start-now.ts';
 import { sessionActions } from '../sessions/actions.ts';
@@ -39,6 +40,7 @@ function hostParts(open: OpenTransport, memory: Memory) {
     catalog,
     sessions,
     owed,
+    images: projectImages(connection),
     sessionActions: sessionActions(connection, sessions, owed),
     newSession: newSessionStore(connection, catalog, memory),
     conversations: conversations(connection, memory, () => void usage.checkAgain()),

@@ -8,6 +8,7 @@ import { hostsFile } from './hosts.ts';
 import { lookAtPrograms } from './programs.ts';
 import { MachineRefused } from './refused.ts';
 import { sshWays } from './sharing.ts';
+import { showFile } from './show-file.ts';
 
 let dir: string;
 beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), 'machine-'))));
@@ -68,4 +69,22 @@ test('the names for SSH: this machine on the network, its address there and in T
   const entry = (address: string, internal = false) => ({ address, internal, family: 'IPv4' as const, netmask: '', mac: '', cidr: null });
   const interfaces = { lo: [entry('127.0.0.1', true)], tail: [entry('100.64.0.1')], en0: [entry('192.168.1.4')] };
   expect(sshWays({ installed: true, state: 'Running', ips: [], dnsName: 'm.t.ts.net' }, { name: 'studio', interfaces, user: 'me' })).toEqual({ user: 'me', hosts: ['studio.local', '192.168.1.4', 'm.t.ts.net'] });
+});
+
+test('a file is shown where it is and never opened, and only by its whole path', async () => {
+  const file = join(dir, 'tool.sh');
+  writeFileSync(file, '');
+  const ran: string[][] = [];
+  const machine = (system: NodeJS.Platform, code = 0) => ({ system, run: async (command: string, args: string[]) => (ran.push([command, ...args]), { code, output: '' }) });
+  await showFile(machine('darwin'), file);
+  await showFile(machine('linux'), file);
+  await showFile(machine('linux'), dir);
+  expect(ran).toEqual([['/usr/bin/open', '-R', file], ['xdg-open', dir], ['xdg-open', dir]]);
+  await expect(showFile(machine('darwin'), join(dir, 'gone'))).rejects.toMatchObject({ code: 'file.missing' });
+  await expect(showFile(machine('linux', 3), file)).rejects.toMatchObject({ code: 'file.notShown' });
+  const show = vi.fn(async () => {});
+  const answer = machineAnswers({ showFile: show, sharing: {}, hosts: {}, dictations: {}, cleanup: {} } as unknown as MachinePorts);
+  for (const path of ['-a Calculator', 'https://example.com', './x', '/a\0b']) expect(await answer(JSON.stringify({ cmd: 'showFile', path })), path).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(show).not.toHaveBeenCalled();
+  expect(await answer(JSON.stringify({ cmd: 'showFile', path: file }))).toMatchObject({ ok: true });
 });

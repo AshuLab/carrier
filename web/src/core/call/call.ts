@@ -1,0 +1,141 @@
+import { audioChoice } from '../audio/choices.ts';
+import { store } from '../base/store.ts';
+import type { ConversationStore } from '../chat/conversation.ts';
+import type { PreferencesStore } from '../preferences/preferences.ts';
+import { activityOf } from '../sessions/activity.ts';
+import type { CallAudio, CallEngine, Heard } from './engine.ts';
+import { liveCall, type LiveState } from './live.ts';
+import { callAgents, dial, lastCall, type CallHost } from './operator.ts';
+import { callLanguage } from './words.ts';
+
+/** No agent of this machine can take a call. */
+export class NoAgent extends Error {}
+
+export type CallState = Omit<LiveState, 'phase'> & {
+  /** `stopped` keeps why until the person hangs up. */
+  phase: 'off' | 'preparing' | 'stopped' | LiveState['phase'];
+  problem?: Error;
+};
+const off = { phase: 'off', muted: false, answeredAt: undefined, request: undefined, caption: undefined, problem: undefined } satisfies CallState;
+
+type Parts = {
+  /** This machine: a call hears of its sessions only. */
+  host: CallHost;
+  preferences: PreferencesStore;
+  /** This client's language. */
+  locale: string;
+  /** Absent, there are no calls here. */
+  engine?: CallEngine;
+  /** Whether the conversation of the call is on screen, where what it asks for can be answered. */
+  isShown(sessionId: string): boolean;
+};
+
+/** The voice call: the person talks with Carrier, whose agent is a session of its own. The rules of the Mac app's (`docs/macos/calls.md`). */
+export function callStore({ host, preferences, locale, engine, isShown }: Parts) {
+  const { state, set, subscribe } = store<CallState>(off);
+  type Call = { audio?: CallAudio; live?: ReturnType<typeof liveCall>; sessionId?: string; conversation?: ConversationStore };
+  let call: Call | undefined;
+  let settling: (() => void) | undefined;
+
+  const language = () => callLanguage(preferences.state()['call.language'], locale);
+
+  /** With no call and its conversation off the screen nobody would see its agent ask for permission: the turn that asks is stopped. */
+  const settle = (sessionId: string, conversation: ConversationStore) => {
+    const look = () => {
+      const { session, approvals } = conversation.state();
+      const asks = approvals.length > 0;
+      if (activityOf(session) !== 'idle' && (asks === false || isShown(sessionId))) return;
+      if (asks) void conversation.interrupt().catch(() => {});
+      settling?.();
+    };
+    const every = setInterval(look, 1000);
+    settling = () => {
+      clearInterval(every);
+      conversation.stop();
+      settling = undefined;
+    };
+    look();
+  };
+  const end = (last: Partial<CallState> = {}) => {
+    const { live, audio, sessionId, conversation } = call ?? {};
+    call = undefined;
+    if (live) live.end();
+    else audio?.close();
+    set({ ...off, ...last });
+    if (sessionId !== undefined && conversation !== undefined) settle(sessionId, conversation);
+  };
+
+  const begin = async (mine: Call, engine: CallEngine, mayDownload: (megabytes: number) => Promise<boolean> | boolean) => {
+    const isGone = () => call !== mine;
+    const { 'call.provider': provider, 'call.model': model, 'call.voice': voice } = preferences.state();
+    const agents = callAgents(host.catalog.state());
+    const agent = agents.find(({ name }) => name === provider) ?? agents[0];
+    if (agent === undefined) throw new NoAgent('no agent of this machine can take a call');
+    const spoken = language();
+    const missing = await engine.missingMegabytes(spoken);
+    if (isGone()) return;
+    if (missing > 0) {
+      const isAgreed = await mayDownload(missing);
+      if (isGone()) return;
+      if (isAgreed === false) return end();
+      await engine.ready(spoken); // nothing is opened while a download lasts
+      if (isGone()) return;
+    }
+    const failed = (cause: Error) => void (isGone() || end({ phase: 'stopped', problem: cause }));
+    const heard: Heard = {
+      began: () => mine.live?.heard.began(),
+      talking: (words) => mine.live?.heard.talking(words),
+      nothing: () => mine.live?.heard.nothing(),
+      said: (words) => mine.live?.heard.said(words),
+      failed,
+    };
+    const chosen = preferences.state();
+    const opening = engine.open({ language: spoken, voice, input: audioChoice(chosen, 'input', 'call'), output: audioChoice(chosen, 'output', 'call') }, heard).then((audio) => {
+      mine.audio = audio;
+      if (isGone()) audio.close();
+      return audio;
+    });
+    const dialing = dial(host, { agent: agent.name, harness: agent.harness, model, language: spoken }).then((line) => {
+      [mine.sessionId, mine.conversation] = [line.sessionId, line.conversation];
+      if (isGone()) settle(line.sessionId, line.conversation);
+      return line;
+    });
+    const [audio, line] = await Promise.all([opening, dialing, engine.ready(spoken)]);
+    if (isGone()) return;
+    set({ phase: 'calling' });
+    mine.live = liveCall({ host, ...line, audio, language: spoken, set, state: state as () => LiveState, failed });
+  };
+
+  return {
+    state,
+    subscribe,
+    /** Whether there can be calls here. */
+    isAvailable: engine !== undefined,
+    language,
+    /** Calls with what the Calls page of Settings says. */
+    start: async (mayDownload: Parameters<typeof begin>[2]) => {
+      if (engine === undefined || call !== undefined) return;
+      settling?.();
+      const mine: Call = {};
+      call = mine;
+      set({ ...off, phase: 'preparing' });
+      try {
+        await begin(mine, engine, mayDownload);
+      } catch (error) {
+        if (call === mine) end({ phase: 'stopped', problem: error as Error });
+      }
+    },
+    /** Hangs up, and takes away why one stopped. */
+    hangUp: () => end(),
+    setMuted: (muted: boolean) => call?.live?.mute(muted),
+    /** Allows what its agent asks for, or not. A question is answered in the conversation. */
+    answer: async (allow: boolean) => {
+      const { request } = state();
+      const choice = request?.choices.find((one) => one.allow === allow);
+      if (request && choice) await call?.conversation?.answer(request.approvalId, choice.id);
+    },
+    /** The session of the call, or of the last one, to see its conversation. */
+    sessionId: () => call?.sessionId ?? lastCall(host.sessions.state())?.id,
+  };
+}
+export type Calls = ReturnType<typeof callStore>;

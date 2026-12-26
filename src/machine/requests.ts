@@ -40,6 +40,8 @@ export const dictation = z.strictObject({
 export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('startFleet') }),
   z.strictObject({ cmd: z.literal('programs') }),
+  // in the file manager of this machine, never opened: it can be a program
+  z.strictObject({ cmd: z.literal('showFile'), path: z.string().max(4096).startsWith('/').refine((path) => path.includes('\0') === false) }),
   // letting other devices use this machine (`carrier server`)
   z.strictObject({ cmd: z.literal('sharing') }),
   z.strictObject({ cmd: z.literal('startSharing') }),

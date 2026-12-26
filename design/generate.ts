@@ -33,12 +33,13 @@ export function copyOutputs(paths: { swift: string; catalog: string; typescript:
 
 /**
  * The output table: every emitter registers the files it writes here.
- * The tokens', the preferences' and the copy's Swift are written, with the copy catalog; of the TypeScript only the preferences are written, for the web client: the copy's, the tokens' and their CSS are emitted and tested, and wait for its design.
+ * The tokens', the preferences' and the copy's Swift are written, with the copy catalog; of the TypeScript the preferences and the copy are written, for the web client: the tokens' and their CSS are emitted and tested, and wait for its design.
  */
 export const outputs: Output[] = [
   { path: 'apple/Sources/CarrierCore/Theme/Tokens.generated.swift', render: (sources) => emitTokensSwift(sources.tokens) },
   { path: 'apple/Sources/CarrierCore/Settings/Preferences.generated.swift', render: (sources) => emitPreferencesSwift(sources.preferences) },
   { path: 'web/src/core/preferences/preferences.generated.ts', render: (sources) => emitPreferencesTypeScript(sources.preferences) },
+  { path: 'web/src/core/copy/copy.generated.ts', render: (sources) => emitTypeScript(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Copy/Copy.generated.swift', render: (sources) => emitSwift(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift', render: (sources) => emitTextShapes(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Resources/Localizable.xcstrings', render: (sources) => emitCatalog(sources.copy) },

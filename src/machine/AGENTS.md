@@ -8,6 +8,7 @@ The Mac app does the same by itself, in Swift.
 - `answer.ts`: the reply of each one (`MachineReplies`) and the ports that do the work. A refusal has a code and its parameters, like a service's.
 - `sharing.ts`: what is said of `carrier server` on this machine, and its names for SSH.
 - `programs.ts`: `git` and `gh`.
+- `show-file.ts`: shows a file in the file manager. It never opens one, since what an agent names can be a program.
 - `hosts.ts`: the other machines, in `web/hosts.json` (mode 0600). `host-address.ts` has the rules of an address and `host-check.ts` asks a server who it is.
 - `dictations.ts`: what was dictated in the page (`web/dictations.jsonl`) and its counters (`web/dictation-statistics.json`), apart from the Mac app's.
 - `cleanup.ts`: the model servers of this machine that clean a dictation. It asks 127.0.0.1 and follows no redirect.

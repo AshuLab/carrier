@@ -194,7 +194,11 @@ struct ConversationView: View {
                 .padding(.trailing, scrollerRoom)
         }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            Group { if model.archived && model.parentId == nil { archivedBox } else { box } }
+            Group {
+                if model.archived, AllSessions.shared.row(for: model.key)?.call == true {
+                    // a past call is a page of the log: there is nothing to resume
+                } else if model.archived && model.parentId == nil { archivedBox } else { box }
+            }
                 .padding(.trailing, scrollerRoom)
         }
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }

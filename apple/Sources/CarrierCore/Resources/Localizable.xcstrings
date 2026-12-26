@@ -5332,6 +5332,101 @@
         }
       }
     },
+    "callsCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg call"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg calls"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg llamada"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg llamadas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "callsDeleteAfter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete calls after"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar las llamadas después de"
+          }
+        }
+      }
+    },
+    "callsDeleteAfterDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted from the last time each one was used"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde la última vez que se usó cada una"
+          }
+        }
+      }
+    },
     "callsDeleteBusy": {
       "extractionState": "manual",
       "localizations": {
@@ -5349,6 +5444,23 @@
         }
       }
     },
+    "callsDeleteMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its conversation is deleted for good. What it asked of other sessions stays."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su conversación se borra para siempre. Lo que pidió a otras sesiones se queda."
+          }
+        }
+      }
+    },
     "callsDeleteModelMessage %@": {
       "extractionState": "manual",
       "localizations": {
@@ -5362,6 +5474,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Libera %1$@ en este Mac. La próxima llamada que lo necesite lo vuelve a descargar."
+          }
+        }
+      }
+    },
+    "callsDeleteOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar la llamada"
+          }
+        }
+      }
+    },
+    "callsDeleteTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this call?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar esta llamada?"
           }
         }
       }
@@ -5502,6 +5648,40 @@
         }
       }
     },
+    "callsHistory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial"
+          }
+        }
+      }
+    },
+    "callsHistoryDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was said in each call, and for how long it is kept"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se habló en cada llamada y cuánto tiempo se guarda"
+          }
+        }
+      }
+    },
     "callsLanguage": {
       "extractionState": "manual",
       "localizations": {
@@ -5532,57 +5712,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En el que hablas y te responde"
-          }
-        }
-      }
-    },
-    "callsLast": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last call"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Última llamada"
-          }
-        }
-      }
-    },
-    "callsLastDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What was said, in a window of its own"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que se habló, en su propia ventana"
-          }
-        }
-      }
-    },
-    "callsLastNone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is none yet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todavía no hay ninguna"
           }
         }
       }
@@ -5808,6 +5937,40 @@
         }
       }
     },
+    "callsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamada siguiente"
+          }
+        }
+      }
+    },
+    "callsNoMatchLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try another word."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba con otra palabra."
+          }
+        }
+      }
+    },
     "callsNoProvider": {
       "extractionState": "manual",
       "localizations": {
@@ -5842,6 +6005,40 @@
         }
       }
     },
+    "callsNoneYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No calls yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay llamadas"
+          }
+        }
+      }
+    },
+    "callsNoneYetLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Call at the foot of the sidebar to make one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa Llamar al pie de la barra lateral para hacer una."
+          }
+        }
+      }
+    },
     "callsNotTaken": {
       "extractionState": "manual",
       "localizations": {
@@ -5859,6 +6056,23 @@
         }
       }
     },
+    "callsNothingSaid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was said"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se dijo nada"
+          }
+        }
+      }
+    },
     "callsNow": {
       "extractionState": "manual",
       "localizations": {
@@ -5872,6 +6086,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamada en curso"
+          }
+        }
+      }
+    },
+    "callsOlder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamada anterior"
           }
         }
       }
@@ -6148,19 +6379,19 @@
         }
       }
     },
-    "callsSee": {
+    "callsSearch": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See"
+            "value": "Search your calls"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ver"
+            "value": "Buscar en tus llamadas"
           }
         }
       }
@@ -6178,6 +6409,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver la conversación"
+          }
+        }
+      }
+    },
+    "callsSeeHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens its conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre su conversación"
           }
         }
       }

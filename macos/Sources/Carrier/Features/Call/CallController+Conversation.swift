@@ -9,7 +9,16 @@ extension CallController {
         return conversation?.key ?? ReferenceCatalog.of(mac).sessions.filter { $0.call && $0.archived == false }.max { $0.lastActiveAt < $1.lastActiveAt }.map { SessionKey(host: mac, id: $0.id) }
     }
 
+    /// Every call this Mac's server keeps, newest first.
+    var log: [CallEntry] {
+        let held = HostConnections.shared.thisMac.sessions
+        return callLog((held?.active ?? []) + (held?.archived ?? []))
+    }
+
     func showConversation() { if let lastCall { CallWindowController.shared.show(lastCall) } }
+
+    /// Whether this is the conversation of the call under way.
+    func isOn(_ key: SessionKey) -> Bool { active && conversation?.key == key }
 
     func answer(_ request: ApprovalCard, allow: Bool) {
         guard let conversation else { return }

@@ -4,6 +4,8 @@ import SwiftUI
 
 /// The Calls page: who answers a call, and the language and the voice it is held in. The sidebar only starts and ends it.
 struct CallsTabView: View {
+    /// Where the page is: nothing for the first screen, or the history.
+    var place = SettingsPlace(.calls)
     var go: (SettingsPlace) -> Void = { _ in }
     private let call = CallController.shared
     private let catalog = ReferenceCatalog.of(HostConnections.shared.thisMac.id)
@@ -20,6 +22,15 @@ struct CallsTabView: View {
     private var families: [[ModelOption]] { modelFamilies(modelOptions(catalog.offers[agent])) }
 
     var body: some View {
+        if place.path.first == "history" {
+            SettingsPageBody { CallHistoryGroup() }
+                .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsHistory(), subtitle: callsSummary(call.log.count)))
+        } else {
+            first
+        }
+    }
+
+    private var first: some View {
         SettingsPageBody(reset: { AppPreferences().reset(.calls) }) {
             SettingsGroup(id: "brain", title: Copy.callsGroupBrain(), footer: Copy.callsBrainFooter()) {
                 SettingsTabRow(id: "provider", title: Copy.callsProvider(), detail: Copy.callsProviderDetail(), first: true, problem: CallController.agents.isEmpty ? Copy.callsNoProviderYet() : nil) {
@@ -40,9 +51,9 @@ struct CallsTabView: View {
                 }
             }
             CallWidgetGroup()
-            SettingsGroup(id: "last-call", title: "") {
-                SettingsTabRow(id: "last-call", title: Copy.callsLast(), detail: call.lastCall == nil ? Copy.callsLastNone() : Copy.callsLastDetail(), first: true) {
-                    Button(Copy.callsSee()) { call.showConversation() }.buttonStyle(CarrierButtonStyle()).disabled(call.lastCall == nil)
+            SettingsGroup(title: "") {
+                NavigationRow(id: "call-history", title: Copy.callsHistory(), detail: Copy.callsHistoryDetail(), first: true, action: { go(SettingsPlace(.calls, path: ["history"])) }) {
+                    Text(callsSummary(call.log.count)).scaledFont(12).foregroundStyle(.secondary)
                 }
             }
             CallModelGroups(language: call.language)

@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Calls › History lists every call of this Mac by day, with a search, and chooses after how long a call is deleted (30 days at first, or never).
+- The conversation of a call says its day, its time and how long it lasted, and goes back and forward from call to call.
+
+### Changed
+
+- Each call has a conversation of its own, kept in `sessions/calls` apart from the scratch sessions.
+  Before, one made soon after another went on in the same conversation, and all of them were deleted after 7 days.
+- The conversation of a call no longer has the terminal and the files.
+
 ### Fixed
 
 - A Codex session can create, list, write to and stop sessions again, a voice call on Codex included: it was not offered those tools.

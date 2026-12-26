@@ -4,7 +4,7 @@ import Foundation
 // folder is a request, and Node's code writes the file. The host answers it when its hello lists `config`; otherwise `carrier config` takes the same request,
 // without its `id`, on standard input and prints the reply the socket would give, without its `id`, as one line of JSON.
 
-/// What `editSessionsSettings` changes in `sessions.json`: the keys of the two ages and the two of a scratch session, `worktreeStart`, `idleCloseMinutes`, `newSession` and `instructions`; a value equal to its default is removed from the file.
+/// What `editSessionsSettings` changes in `sessions.json`: the keys of the two ages and the two of a scratch session, a call's `callDeleteAfterDays`, `worktreeStart`, `idleCloseMinutes`, `newSession` and `instructions`; a value equal to its default is removed from the file.
 public struct SessionsSettingChanges: Equatable {
     public indirect enum Value: Equatable {
         case days(Int), text(String), remove
@@ -40,6 +40,9 @@ public struct SessionsSettingChanges: Equatable {
             "scratchDeleteAfterDays": value(ages.delete, default: defaultScratchDeleteAfterDays),
         ])
     }
+
+    /// How long a voice call is kept.
+    public static func callAge(_ age: SessionAge) -> SessionsSettingChanges { SessionsSettingChanges(["callDeleteAfterDays": value(age, default: defaultCallDeleteAfterDays)]) }
 
     private static func value(_ age: SessionAge, default fallback: Int) -> Value {
         switch age {

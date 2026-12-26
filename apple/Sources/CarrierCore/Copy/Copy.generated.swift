@@ -1186,24 +1186,72 @@ public enum Copy {
         String(localized: "callsSeeLast", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsLast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsLast", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func callsNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsNow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsLastDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsLastDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsHistory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsHistory", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsLastNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsLastNone", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsHistoryDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsHistoryDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsSee(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsSee", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNoneYet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoneYet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNoneYetLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoneYetLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteAfter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteAfter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteAfterDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNoMatchLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoMatchLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNothingSaid(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNothingSaid", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsSeeHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsSeeHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteOne(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteOne", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsOlder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsOlder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNewer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func callsSettings(bundle: Bundle? = nil, locale: Locale = .current) -> String {

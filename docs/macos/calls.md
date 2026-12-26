@@ -1,7 +1,7 @@
 # Calls
 
 A voice call with Carrier: the person talks, and an operator answers aloud, reads their sessions and writes to them.
-Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md).
+Why it is built this way: [ADR 0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md) and [ADR 0115](../adr/sessions/0115-each-call-is-a-session-of-its-own-with-its-own-folder-and-age.md).
 
 ## Making a call
 
@@ -12,7 +12,7 @@ You need a Claude or Codex account in Carrier on this Mac, a microphone, and abo
 2. Wait for the greeting, then talk: "how are my sessions going?", "what did the login one find?", "tell it to open the pull request", "start a session that updates the dependencies".
 3. Say "stop" to stop what it is doing, talk over it to cut it, or press the microphone to mute.
 4. Hang up with the red handset.
-   The conversation stays in Settings › Calls › Last call.
+   The conversation stays in Settings › Calls › History.
 
 To call from any app, record a shortcut for Call in Settings › Calls: it has none at first, because its keys would be taken from every app.
 
@@ -30,8 +30,13 @@ The operator can write to your sessions only in answer to something you said, an
 - **A permission** the operator needs shows in the control itself, in the sidebar, floating or in the menu, with Reject and Allow.
   A question leads to the conversation, where its answers are.
 - **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
-  It is the conversation of any session, whole; the operator is in no list, count, notice or picker, on the iPhone either.
-  Only the last call can be opened.
+  It is the conversation of any session, whole, with no terminal and no files; the operator is in no list, count, notice or picker, on the iPhone either.
+  Its title is the day, the time and how long the call lasted, and the arrows beside it go to the call before and the one after.
+  Only the last one can still be written to; the ones before it are only read, with no box to write in.
+- **The history** (Settings › Calls › History) has every call this Mac keeps, by day, each named by the first thing the person said.
+  The search looks at that, at the last answer and at the provider, not at the whole conversation.
+  A call opens in its window, and its trash deletes it after asking; the one under way cannot be deleted.
+  Delete calls after chooses 7, 30 or 90 days or Never, counted from the last time the call was used.
 - **Shortcuts** work in any app: Call has none until the person records one, ⌥⇧M mutes and ⌥⇧H hangs up.
   Mute and Hang up take their keys only during a call, so Call and Hang up can share theirs.
 - **Talking over the voice** cuts it, and the operator is told from which sentence on it was not heard.
@@ -53,11 +58,13 @@ What the person says goes as text to the chosen provider and stays in the operat
 
 ## The operator
 
-It is a scratch session marked as a call (`call: true` in its [plan](../specs/sessions-service.md)), at low effort, in `auto` on Claude and `workspace-write` on Codex.
+It is a session marked as a call (`call: true` in its [plan](../specs/sessions-service.md)), at low effort, in `auto` on Claude and `workspace-write` on Codex.
 It has the instructions of any session, with how to speak in place of how to write (`CALL` in `src/sessions/instructions.ts`).
-It reaches the 20 sessions used last.
-A call goes on in the last operator's session when the provider is the same, that session was used less than 30 minutes ago and it is less than 4 hours old (`continuesCall`).
-Otherwise it opens a new one and archives the others, which the clock of scratch sessions deletes.
+It reaches the 20 sessions used last, and the previous call.
+Each call opens a session of its own, in `<folder>/sessions/calls/<id>`, and archives the others.
+The clock deletes them after `callDeleteAfterDays` ([configuration](../configuration.md#the-session-clock)).
+When the person hangs up, the app tells the host how long it lasted (`endCall`) and names the session by the first sentence they said (`callName`).
+A call whose app was closed halfway shows no length.
 With no call and its window closed nobody would see it ask for permission, so a turn that asks then is stopped (`settle`).
 
 ### News of other sessions
@@ -98,11 +105,11 @@ On disk they are in `~/Library/Caches/dev.ashulab.carrier/call-models`, for a de
 
 ## Where it lives in the code
 
-- `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the floating control (`CallWidget`), what it asks for (`CallRequestView`), the window (`CallWindow`), the shortcuts and the Calls page.
+- `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the floating control (`CallWidget`), what it asks for (`CallRequestView`), the window (`CallWindow`), the history (`CallHistoryGroup`), the shortcuts and the Calls page.
 - `SessionRow.call` marks the operator: `AllSessions`, `PanelModel`, `SessionsList` and `sessionChoices` leave it out.
 - `Carrier/Features/Audio/`: the Audio page.
 - `Carrier/Platform/`: `CallAudio` (microphone and speaker, with Apple's echo cancellation), `CallListener`, `CallVoices` and `AudioHardware`.
-- `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, which device is used.
+- `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, the log (`CallLog`), which device is used.
 - `src/sessions/`: `tellCall` and `steerFromCall` (`sessions.ts`) and `CALL` (`instructions.ts`).
 
 The tests are in the folders of the same name, and in `sessions.test.ts` for the host.

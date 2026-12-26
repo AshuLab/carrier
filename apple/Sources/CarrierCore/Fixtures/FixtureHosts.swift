@@ -221,7 +221,7 @@ private final class FixtureHostServer: @unchecked Sendable {
         self.serverId = serverId
         self.usage = ["summary": ["tokens": [String: Int](), "costUsd": 0, "turns": 0] as [String: Any]].merging(usage) { $1 }
         self.harnessModels = harnessModels
-        let builtIn: [String: Any] = ["archiveAfterDays": 15, "deleteAfterDays": 30, "scratchArchiveAfterDays": 3, "scratchDeleteAfterDays": 7, "worktreeStart": "remote", "idleCloseMinutes": 10, "newSession": ["agent": "", "model": "", "effort": "", "access": [String: String](), "workIn": "baseFolder"] as [String: Any]]
+        let builtIn: [String: Any] = ["archiveAfterDays": 15, "deleteAfterDays": 30, "scratchArchiveAfterDays": 3, "scratchDeleteAfterDays": 7, "callDeleteAfterDays": 30, "worktreeStart": "remote", "idleCloseMinutes": 10, "newSession": ["agent": "", "model": "", "effort": "", "access": [String: String](), "workIn": "baseFolder"] as [String: Any]]
         self.settings = builtIn.merging(settings) { $1 }
         var advertised = offers
         if advertised["steer"] == nil { advertised["steer"] = true }

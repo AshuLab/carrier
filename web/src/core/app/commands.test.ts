@@ -14,7 +14,7 @@ test('back and forward through the places, and the next session in the order of 
   const where = navigation({ state: () => ({ hosts: [] }) }, memory());
   const rows = [row('b', 2), row('a', 3), row('c', 1)];
   const all = { state: () => ({ rows, hosts: [{ id: 'local', name: 'x', answers: true }], now: 5 }) };
-  const run = appCommands({ hosts: { find: () => undefined }, all, where, preferences: preferencesStore(memory()), fleet: { subscribe: () => () => {} } } as unknown as Parameters<typeof appCommands>[0], () => true);
+  const run = appCommands({ hosts: { find: () => undefined }, all, where, preferences: preferencesStore(memory()), fleet: { subscribe: () => () => {} } } as unknown as Parameters<typeof appCommands>[0], () => true, () => {});
   const open = () => where.state().session?.sessionId;
   run.nextSession!();
   run.nextSession!();
@@ -34,12 +34,32 @@ test('back and forward through the places, and the next session in the order of 
   expect(open()).toBe('a');
 });
 
-test('stopping Fleet asks first while it works on epics', () => {
-  const stopFleet = vi.fn(async () => {});
-  const fleet = { state: () => ({ status: 'connected' }), snapshot: { state: () => ({ value: { epics: [{ status: 'running' }] } }) }, stopFleet };
-  const app = { fleet } as unknown as Parameters<typeof appCommands>[0];
-  appCommands({ ...app, where: {} as never }, () => false).startOrStop!();
+test('one that was archived is not gone back to, and on screen a new one takes its place', () => {
+  const where = navigation({ state: () => ({ hosts: [] }) }, memory());
+  for (const sessionId of ['a', 'b', 'a', 'c']) where.open('local', { sessionId });
+  where.forget('local', 'b');
+  where.back();
+  expect(where.state().session?.sessionId).toBe('a');
+  where.back();
+  expect(where.state().session).toBeUndefined();
+  where.open('local', { sessionId: 'd' });
+  where.forget('local', 'd');
+  expect(where.state()).toEqual({ hostId: 'local' });
+});
+
+test('Fleet is stopped after asking while it works on epics, and started only when it does not run', () => {
+  const [stopFleet, startFleet] = [vi.fn(async () => {}), vi.fn(async () => {})];
+  let status = 'connected';
+  const fleet = { state: () => ({ status }), snapshot: { state: () => ({ value: { epics: [{ status: 'running' }] } }) }, stopFleet, startFleet };
+  const press = (agrees: boolean) => appCommands({ fleet, where: {} } as unknown as Parameters<typeof appCommands>[0], () => agrees, () => {}).startOrStop!();
+  press(false);
   expect(stopFleet).not.toHaveBeenCalled();
-  appCommands({ ...app, where: {} as never }, () => true).startOrStop!();
+  press(true);
   expect(stopFleet).toHaveBeenCalledOnce();
+  status = 'lost';
+  press(true);
+  expect(startFleet).not.toHaveBeenCalled();
+  status = 'noService';
+  press(true);
+  expect(startFleet).toHaveBeenCalledOnce();
 });

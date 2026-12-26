@@ -6,7 +6,14 @@ import type { Ended, OpenTransport } from './transport.ts';
 // How a page reaches `carrier web`: the one place that knows of codes, the token and WebSockets.
 
 const tokenKey = 'carrier.token';
-const reasons: Record<number, Ended> = { [closeCodes.badToken]: 'denied', [closeCodes.unknownHost]: 'unknownHost', [closeCodes.needsToken]: 'needsToken', [closeCodes.blocked]: 'blocked', [closeCodes.unreachable]: 'unreachable', [closeCodes.noService]: 'noService' };
+const reasons: Record<number, Ended> = {
+  [closeCodes.badToken]: 'denied',
+  [closeCodes.unknownHost]: 'unknownHost',
+  [closeCodes.needsToken]: 'needsToken',
+  [closeCodes.blocked]: 'blocked',
+  [closeCodes.unreachable]: 'unreachable',
+  [closeCodes.noService]: 'noService',
+};
 
 /** Changes the code of the link that opened this page for the token, and takes the code out of the address. The token is kept for this address alone, port included, as a cookie would not be. */
 export async function takeAccess(): Promise<void> {

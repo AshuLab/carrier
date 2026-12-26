@@ -1,5 +1,7 @@
 import type { Losses } from '../../core/sessions/actions.ts';
 
+export const stopsWords = (processes: string[]) => `This stops ${processes.join(', ')}.`;
+
 export function lossWords({ sessions, worktrees, losing, files, commits, processes }: Losses): string {
   return [
     sessions === 1 ? 'Delete this session? It cannot be undone.' : `Delete ${sessions} sessions? It cannot be undone.`,

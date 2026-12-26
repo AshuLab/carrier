@@ -19,7 +19,7 @@ A dependency only points down.
 
 What `core` has, a folder for each part of the app:
 
-- `base/`: what the rest is made of.
+- `base/`: what the rest is made of; `memory.ts` is the browser's storage, and `remember` keeps there what can be lost.
   `store.ts` is a value with listeners, and reads that run one at a time.
   `resource.ts` is anything a service answers whole, read again each time it changes: a screen that only shows a reply needs nothing else.
   `saver.ts` is how a change is saved: each has a key, so the row that made it shows that it is being saved or why it was refused.
@@ -29,7 +29,7 @@ What `core` has, a folder for each part of the app:
   `commands.ts` is what a shortcut and the palette run, for the actions that need no screen.
 - `host/`: `host.ts` is the connection to a host's sessions service. A store follows a topic (a list, a session, a session's files) through it and is told when to read; it says the subscriptions.
   `catalog.ts` is what a host has to start a session with: its agents, its settings, its projects.
-- `sessions/`: a host's sessions. `sessions.ts` has the lists as the host says them, with what the person just did on top until the host says it too; `actions.ts` is what can be done to one, and `owed.ts` what the host is told with nobody asking (what was seen, a snooze that ended early).
+- `sessions/`: a host's sessions. `sessions.ts` has the lists as the host says them, with what the person just did on top until the host says it too; `activity.ts` says what one is doing and what it still has to do, `actions.ts` is what can be done to one, and `owed.ts` what the host is told with nobody asking (what was seen, a snooze that ended early).
   `rows.ts` is what a session is for the person (its status, its project, its place), `groups.ts` and `filter.ts` how rows are ordered and found, and `lists.ts` the four lists made with them: the sidebar, the Sessions page, the Archive and the snoozed.
   `snooze.ts` and `archive.ts` have when a session can be put off or away.
 - `message/`: what a message is made of and what a box does with it, for the chat and for a new session: the words (`composing.ts`: `/`, `@`, quotes and what the button does), the files (`attachments.ts`), the long texts pasted in it (`pasted.ts`), the messages sent before (`recall.ts`) and the ones put aside (`aside.ts`), the models and reasoning (`agent-options.ts`) and what turns them into a draft (`drafts.ts`).
@@ -41,7 +41,7 @@ What `core` has, a folder for each part of the app:
 - `chat/feed/`: a transcript as the rows a chat shows, the same as the apps'. Rows (`rows.ts`) say what happened and never words.
   `feed.ts` makes them, with the calls and subagents (`calls.ts`) and what was handed to other sessions (`handed.ts`); `launched.ts` has the subagents at every depth and the work of one; `preparations.ts` and `around.ts` are what is shown around them.
 - `files/`: the folder of a session, the rules of [the Mac app's](../docs/macos/files.md). `readings.ts` is what the host answers and `explorer.ts` the tree with the file that is shown, kept by session (`kept.ts`); its panel starts it.
-  `tree.ts` has the rows and the keys, `visits.ts` the way back, `search.ts` the files found by name, `lines.ts` the lines picked and the words found in a file, and `links.ts` which names of a conversation are files.
+  `tree.ts` has the rows and the keys, `visits.ts` the way back, `search.ts` the files found by name, `lines.ts` the lines picked and the words found in a file, `mentions.ts` the names in what an agent wrote that can be files, and `links.ts` which of them the host has.
 - `palette/`: the command palette, the rules of [the Mac app's](../docs/macos/palette.md). `entries.ts` is what it lists, `match.ts` how what is typed finds it and `recent.ts` what an empty box shows.
 - `projects/`: `projects.ts` adds, clones, creates, changes and deletes projects, and has the space they take; `workspace.ts` has the rules of branches and worktrees.
   `project-refs.ts` has the branches and worktrees of one, and removes them. A removal carries what the person saw, so the host refuses it if that changed.
@@ -62,6 +62,7 @@ What `core` has, a folder for each part of the app:
 
 ## Rules
 
+- A folder of `core/` never depends on one that depends on it, not even through others (`web/src/structure.test.ts` checks it).
 - A file has one job and at most 400 lines (`web/src/structure.test.ts` checks it). Past that, it is split by responsibility into its folder.
 - Only one tab tells the notices (`platform/notifications.ts`), and `main.tsx` alone gives a screen something of `platform/`.
 - `connection/protocol.ts` is the only file that imports from Carrier's `src/`, and only types.

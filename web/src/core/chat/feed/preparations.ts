@@ -41,7 +41,10 @@ export function preparations(events: TranscriptEvent[], { preparation, complete,
     const first = run[0]!;
     const base = { id: first.id, live, ms: attemptMs(run) };
     const cut = complete === false && live === false; // the first one held can be a restore whose start is older
-    if (at > 0 || (live && restoring) || (cut && run.every(({ step }) => step === 'worktree' || step === 'action'))) return [{ ...base, kind: 'restore', after: rowId(users.findLast(({ id }) => id < first.id) ?? users.at(-1)), steps: stepsOf(run, live === false) }];
+    if (at > 0 || (live && restoring) || (cut && run.every(({ step }) => step === 'worktree' || step === 'action'))) {
+      const after = rowId(users.findLast(({ id }) => id < first.id) ?? users.at(-1));
+      return [{ ...base, kind: 'restore', after, steps: stepsOf(run, live === false) }];
+    }
     if (cut) return [];
     return [{ ...base, kind: fork ? 'fork' : 'start', after: fork ? undefined : rowId(users[0]), steps: stepsOf(run, live === false) }];
   });

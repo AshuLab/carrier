@@ -1,5 +1,5 @@
 import type { ListedSession } from './sessions.ts';
-import { pendingWork } from './snooze.ts';
+import { pendingWork } from './activity.ts';
 
 const DAY = 86_400_000;
 

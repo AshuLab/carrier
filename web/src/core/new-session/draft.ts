@@ -9,8 +9,13 @@ import { found, unwritten, written, type Draft } from './state.ts';
 
 const SAVE_WAIT_MS = 500;
 
+type Parts = Draft & {
+  subscribe(changed: () => void): () => void;
+  /** Puts back what was written, if a message sent before is looked at. */
+  endWalk(): void;
+};
 /** The copy of a new session that the host keeps, for any client to go on with, and the ones it is filled from. */
-export function draftKeeper({ host, catalog, state, set, subscribe }: Draft & { subscribe: (changed: () => void) => () => void }, agents: AgentChoice, places: PlaceChoice) {
+export function draftKeeper({ host, catalog, state, set, subscribe, endWalk }: Parts, agents: AgentChoice, places: PlaceChoice) {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let saved = '';
 
@@ -54,6 +59,7 @@ export function draftKeeper({ host, catalog, state, set, subscribe }: Draft & { 
     }
   };
   const blank = () => {
+    endWalk();
     clearTimeout(saveTimer);
     places.clear();
     set(unwritten);
@@ -103,6 +109,7 @@ export function draftKeeper({ host, catalog, state, set, subscribe }: Draft & { 
     },
     /** Puts back the plan of a session that was cancelled before its agent answered, over what is written now. */
     restore: async (plan: PlanRequest) => {
+      endWalk();
       const message = splitMessage(plan.text);
       const { text, files: attached, references } = state();
       set({

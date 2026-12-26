@@ -1,4 +1,5 @@
 import type { EpicKey } from '../fleet/epics/rows.ts';
+import { remember } from '../base/memory.ts';
 import { store } from '../base/store.ts';
 import { hostForNewSession, LOCAL, type Hosts } from './hosts.ts';
 
@@ -22,6 +23,7 @@ export function navigation(hosts: Pick<Hosts, 'state'>, memory: Pick<Storage, 'g
     enter(place);
   };
   const open = (hostId: string, session: OpenSession) => go({ hostId, session });
+  const toWrite = (): Place => ({ hostId: hostForNewSession(hosts.state().hosts, state().hostId) ?? state().hostId });
   return {
     state,
     subscribe,
@@ -32,10 +34,17 @@ export function navigation(hosts: Pick<Hosts, 'state'>, memory: Pick<Storage, 'g
     /** Opens a session that was just started, whose host is the one the next begins on. */
     started: (hostId: string, session: OpenSession) => {
       open(hostId, session);
-      memory.setItem(LAST_HOST, hostId);
+      remember(memory, LAST_HOST, hostId);
     },
     /** A new session, on the host that is looked at while it answers. */
-    write: () => go({ hostId: hostForNewSession(hosts.state().hosts, state().hostId) ?? state().hostId }),
+    write: () => go(toWrite()),
+    /** One that was archived or deleted is not gone back to; on screen, a new one takes its place. */
+    forget: (hostId: string, sessionId: string) => {
+      const isOther = (place: Place) => place.hostId !== hostId || place.session?.sessionId !== sessionId;
+      const without = (places: Place[]) => places.filter(isOther).filter((place, at, all) => at === 0 || isSamePlace(place, all[at - 1]!) === false);
+      [behind, ahead] = [without(behind), without(ahead)];
+      if (isOther(state()) === false) enter(toWrite());
+    },
     back: () => {
       const place = behind.pop();
       if (place === undefined) return;

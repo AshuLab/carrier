@@ -1,7 +1,8 @@
 import type { ListedProject } from '../../connection/protocol.ts';
 import { expand } from '../projects/workspace.ts';
 import type { ListedSession } from './sessions.ts';
-import { isSnoozed, pendingWork } from './snooze.ts';
+import { pendingWork } from './activity.ts';
+import { isSnoozed } from './snooze.ts';
 
 /** What a session is for the person: it asks for something, answered and was not opened since, was seen, had its agent closed, or works. */
 export const sessionStatuses = ['needsYou', 'unread', 'idle', 'asleep', 'working'] as const;

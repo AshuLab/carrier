@@ -6,24 +6,29 @@ import { outputRows } from '../../core/fleet/epics/output.ts';
 import { epicFigures, pipeline, type EpicDetail } from '../../core/fleet/epics/pipeline.ts';
 import { epicReadings, executionOutput, fileChange } from '../../core/fleet/epics/readings.ts';
 import { epicRounds } from '../../core/fleet/epics/rounds.ts';
-import type { EpicRow } from '../../core/fleet/epics/rows.ts';
+import { pullRequestUrl, type EpicRow } from '../../core/fleet/epics/rows.ts';
 import { epicSessions, type EpicSession } from '../../core/fleet/epics/sessions.ts';
 import { epicSlices } from '../../core/fleet/epics/slices.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
+import type { FleetConfig } from '../../core/settings/roles.ts';
 import { useResource } from '../useResource.ts';
 
 // With no design yet: one epic, with what can be done to it, and what its agents did.
 
-export function EpicPage({ fleet, row, actions, now }: { fleet: Fleet; row: EpicRow; actions: EpicActions; now: number }) {
+type Props = { fleet: Fleet; config?: FleetConfig; row: EpicRow; actions: EpicActions; now: number };
+
+export function EpicPage({ fleet, config, row, actions, now }: Props) {
   const { repo, issue } = row;
   const readings = useMemo(() => epicReadings(fleet, { repo, issue }), [fleet, repo, issue]);
-  const { value: detail } = useResource(readings.detail);
-  const { value: sessions } = useResource(readings.sessions);
-  const { value: files } = useResource(readings.files);
+  const { value: detail, refused: noDetail } = useResource(readings.detail);
+  const { value: sessions, refused: noSessions } = useResource(readings.sessions);
+  const { value: files, refused: noFiles } = useResource(readings.files);
   const { resuming } = useSyncExternalStore(actions.subscribe, actions.state);
   const { problems } = useSyncExternalStore(actions.changes.subscribe, actions.changes.state);
   const [change, setChange] = useState<{ section: string; path: string }>();
   const name = epicName(row);
+  const refusals = new Set([noDetail, noSessions, noFiles, problems[name], problems[`resume ${name}`]].flatMap((problem) => problem?.message ?? []));
+  const pr = detail?.pr?.number ?? ('epic' in row && 'prNumber' in row.epic ? row.epic.prNumber : undefined);
   const isOver = row.state === 'done' || row.state === 'cancelled';
   return (
     <article>
@@ -33,9 +38,10 @@ export function EpicPage({ fleet, row, actions, now }: { fleet: Fleet; row: Epic
       {row.state === 'needsYou' && actions.can('resumeEpic') && <button disabled={name in resuming} onClick={() => void actions.resume(row)}>{name in resuming ? 'Resuming…' : 'Resume'}</button>}
       {row.state === 'running' && actions.can('recoverEpic') && <button onClick={() => void actions.recover(row)}>Recover</button>}
       {isOver && actions.can('dismissEpic') && <button onClick={() => void actions.dismiss(row)}>Remove from the list</button>}
-      {[problems[name], problems[`resume ${name}`]].map((problem) => problem && <p role="alert" key={problem.message}>{problem.message}</p>)}
+      {[...refusals].map((words) => <p role="alert" key={words}>{words}</p>)}
+      {pr && <a href={pullRequestUrl(repo, pr)} target="_blank" rel="noreferrer">Pull request #{pr}</a>}
       <pre>{JSON.stringify({ figures: epicFigures(row, detail, now), slices: epicSlices(row, detail), rounds: epicRounds(row, detail) }, null, 2)}</pre>
-      {sessions && epicSessions(sessions).map((one) => <Execution key={one.session.executionId} fleet={fleet} one={one} detail={detail} />)}
+      {sessions && epicSessions(sessions, config).map((one) => <Execution key={one.session.executionId} fleet={fleet} one={one} detail={detail} />)}
       {files && changedFiles(files).sections.map(({ id, title, files: changed }) => (
         <details key={id}>
           <summary>{title}</summary>
@@ -52,7 +58,9 @@ function Execution({ fleet, one, detail }: { fleet: Fleet; one: EpicSession; det
   const { session } = one;
   return (
     <details open={open} onToggle={({ currentTarget }) => setOpen(currentTarget.open)}>
-      <summary>{one.bot ?? session.agent.harness} {session.stage} {session.round} ({one.state})</summary>
+      <summary>{one.bot ?? session.agent.harness} {session.agent.model} {one.effort} {session.stage} {session.round} ({one.state})</summary>
+      {session.failure && <p role="alert">{session.failure.kind} {session.failure.detail}</p>}
+      {session.result && <p>{session.result.outcome} {session.result.reason} {session.result.verification && `CI ${session.result.verification.ci}: ${session.result.verification.evidence}`}</p>}
       {open && <Output fleet={fleet} executionId={session.executionId} slices={detail?.slices} />}
       <pre>{JSON.stringify(findingsOf(detail, session.stage, session.round), null, 2)}</pre>
     </details>
@@ -61,7 +69,8 @@ function Execution({ fleet, one, detail }: { fleet: Fleet; one: EpicSession; det
 
 function Output({ fleet, executionId, slices }: { fleet: Fleet; executionId: string; slices?: EpicDetail['slices'] }) {
   const output = useMemo(() => executionOutput(fleet, executionId), [fleet, executionId]);
-  const { events, running, structured, tail } = useResource(output);
+  const { events, running, structured, tail, refused } = useResource(output);
+  if (refused) return <p role="alert">{refused.message}</p>;
   return <pre>{structured ? JSON.stringify(outputRows(events, { slices, running }), null, 2) : tail.join('\n')}</pre>;
 }
 

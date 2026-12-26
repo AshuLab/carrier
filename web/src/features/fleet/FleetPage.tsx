@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import type { Host } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
-import { epicActions } from '../../core/fleet/epics/actions.ts';
+import type { EpicActions } from '../../core/fleet/epics/actions.ts';
 import { epicGroups } from '../../core/fleet/epics/groups.ts';
-import { epicRows, isSameEpic } from '../../core/fleet/epics/rows.ts';
+import { epicRows, isSameEpic, type Snapshot } from '../../core/fleet/epics/rows.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
 import { canStartFleet, fleetStanding, fleetWork } from '../../core/fleet/standing.ts';
+import type { FleetConfig } from '../../core/settings/roles.ts';
 import { settingsStore } from '../../core/settings/settings.ts';
 import { useResource } from '../useResource.ts';
 import { EpicPage } from './EpicPage.tsx';
@@ -13,10 +14,10 @@ import { FleetSetupPage } from './FleetSetupPage.tsx';
 
 // With no design yet: where Fleet stands, its setup, its epics and the one that is open.
 
-export function FleetPage({ fleet, host, where }: { fleet: Fleet; host: Host; where: Navigation }) {
+export function FleetPage({ fleet, epics, host, where }: { fleet: Fleet; epics: EpicActions; host: Host; where: Navigation }) {
   const settings = useMemo(() => settingsStore(host.connection), [host.connection]);
   const config = useResource(settings.fleet);
-  const { value: setup } = useResource(settings.setup);
+  const { value: setup, refused: setupRefused } = useResource(settings.setup);
   const link = useSyncExternalStore(fleet.subscribe, fleet.state);
   const { starting, problem } = useSyncExternalStore(fleet.starting.subscribe, fleet.starting.state);
   const { value: snapshot, refused } = useSyncExternalStore(fleet.snapshot.subscribe, fleet.snapshot.state);
@@ -28,21 +29,17 @@ export function FleetPage({ fleet, host, where }: { fleet: Fleet; host: Host; wh
       <p role="status">{starting ? 'starting' : work.is} {work.slots && `${work.slots.busy}/${work.slots.total}`}</p>
       <p>{standing.is} {'what' in standing && standing.what.join(', ')}</p>
       {link.status === 'noService' && <button disabled={starting || canStartFleet(standing) === false} onClick={() => void fleet.startFleet()}>Start Fleet</button>}
-      {[problem?.message, refused?.message, snapshot?.problem].map((words) => words && <p role="alert" key={words}>{words}</p>)}
+      {[problem?.message, config.refused?.message, setupRefused?.message, refused?.message, snapshot?.problem].map((words) => words && <p role="alert" key={words}>{words}</p>)}
       {standing.is === 'notSet' && <FleetSetupPage host={host} done={() => void settings.fleet.refresh()} />}
-      {link.status === 'connected' && snapshot && <Epics fleet={fleet} where={where} snapshot={snapshot} />}
+      {link.status === 'connected' && snapshot && <Epics fleet={fleet} actions={epics} config={config.value?.exists ? config.value.config : undefined} where={where} snapshot={snapshot} />}
     </section>
   );
 }
 
-function Epics({ fleet, where, snapshot }: { fleet: Fleet; where: Navigation; snapshot: Parameters<typeof epicRows>[0] }) {
+type EpicsProps = { fleet: Fleet; actions: EpicActions; config?: FleetConfig; where: Navigation; snapshot: Snapshot };
+function Epics({ fleet, actions, config, where, snapshot }: EpicsProps) {
   const { epic: open } = useSyncExternalStore(where.subscribe, where.state);
-  const actions = useMemo(() => epicActions(fleet), [fleet]);
   const { saving, problems } = useSyncExternalStore(actions.changes.subscribe, actions.changes.state);
-  useEffect(() => {
-    actions.start();
-    return actions.stop;
-  }, [actions]);
   const [search, setSearch] = useState('');
   const [by, setBy] = useState<'status' | 'repo'>('status');
   const rows = epicRows(snapshot);
@@ -64,7 +61,7 @@ function Epics({ fleet, where, snapshot }: { fleet: Fleet; where: Navigation; sn
           </ul>
         </details>
       ))}
-      {shown && <EpicPage key={`${shown.repo}#${shown.issue}`} fleet={fleet} row={shown} actions={actions} now={snapshot.now} />}
+      {shown && <EpicPage key={`${shown.repo}#${shown.issue}`} fleet={fleet} config={config} row={shown} actions={actions} now={snapshot.now} />}
     </>
   );
 }

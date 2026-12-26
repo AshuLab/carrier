@@ -1,24 +1,25 @@
-import { epicActions } from '../fleet/epics/actions.ts';
+import type { EpicActions } from '../fleet/epics/actions.ts';
 import type { Fleet } from '../fleet/fleet.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
 import type { ShortcutCommand } from '../preferences/shortcuts.ts';
-import { processesStopped } from '../sessions/archive.ts';
-import { pendingWork } from '../sessions/snooze.ts';
+import { lastAnswer } from '../chat/conversation.ts';
 import type { AllSessions } from './all-sessions.ts';
 import type { Hosts } from './hosts.ts';
 import type { Navigation } from './navigation.ts';
 import { personSidebar, sidebarOrder } from './person-sidebar.ts';
 
-type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; where: Navigation; preferences: PreferencesStore };
+type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; where: Navigation; preferences: PreferencesStore };
 /** Asks the person before something is lost. */
 export type Confirm = (what: { stops: string[] } | { stopsEpics: number }) => boolean;
+/** Puts words in the clipboard. */
+export type Copy = (words: string) => void;
 export type Commands = Partial<Record<ShortcutCommand, () => void>>;
 
 /** What a shortcut or the palette runs, for the actions that need no screen; the screens add their own. One that has nothing to work on does nothing. */
-export function appCommands({ hosts, all, fleet, where, preferences }: App, confirm: Confirm): Commands {
-  const fleetActions = epicActions(fleet);
+export function appCommands({ hosts, all, fleet, epics, where, preferences }: App, confirm: Confirm, copy: Copy): Commands {
   const host = () => hosts.find(where.state().hostId);
-  const openSession = () => host()?.sessions.find(where.state().session?.sessionId ?? '');
+  const openId = () => where.state().session?.sessionId ?? '';
+  const conversation = () => host()?.conversations.find(openId())?.conversation;
   const isRunning = () => fleet.state().status === 'connected';
 
   const goBy = (by: 1 | -1) => {
@@ -29,12 +30,8 @@ export function appCommands({ hosts, all, fleet, where, preferences }: App, conf
     if (next !== undefined) where.open(next.hostId, { sessionId: next.session.id });
   };
   const archive = async () => {
-    const [mine, session] = [host(), openSession()];
-    if (mine === undefined || session === undefined || session.archived || pendingWork(session) !== undefined) return;
-    const stops = processesStopped(session).map(({ description }) => description);
-    if (stops.length > 0 && confirm({ stops }) === false) return;
-    await mine.sessionActions.archive(session.id);
-    if (mine.sessionActions.changes.state().problems[session.id] === undefined && where.state().session?.sessionId === session.id) where.write();
+    const [mine, session] = [host(), host()?.sessions.find(openId())];
+    if (mine !== undefined && session !== undefined && (await mine.sessionActions.archive(session, (stops) => confirm({ stops })))) where.forget(mine.id, session.id);
   };
   return {
     back: where.back,
@@ -47,13 +44,18 @@ export function appCommands({ hosts, all, fleet, where, preferences }: App, conf
     nextSession: () => goBy(1),
     previousSession: () => goBy(-1),
     archiveSession: () => void archive(),
-    stopAgent: () => void host()?.conversations.find(where.state().session?.sessionId ?? '')?.conversation.stopAll().catch(() => {}), // the turn that goes on says that it was not stopped
-    startOrStop: () => {
-      if (isRunning() === false) return void fleet.startFleet();
-      const epics = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
-      if (epics === 0 || confirm({ stopsEpics: epics })) fleet.stopFleet().catch(() => {}); // the connection says whether it did
+    stopAgent: () => void conversation()?.stopAll().catch(() => {}), // the turn that goes on says that it was not stopped
+    copyAnswer: () => {
+      const answer = lastAnswer(conversation()?.state().events ?? []);
+      if (answer !== undefined) copy(answer);
     },
-    pauseOrResume: () => void (isRunning() && fleetActions.setPaused(fleet.snapshot.state().value?.paused !== true)),
-    checkNow: () => void (isRunning() && fleetActions.checkNow()),
+    startOrStop: () => {
+      if (fleet.state().status === 'noService') return void fleet.startFleet(); // one that cannot start says why
+      if (isRunning() === false) return;
+      const works = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
+      if (works === 0 || confirm({ stopsEpics: works })) fleet.stopFleet().catch(() => {}); // the connection says whether it did
+    },
+    pauseOrResume: () => void (isRunning() && epics.setPaused(fleet.snapshot.state().value?.paused !== true)),
+    checkNow: () => void (isRunning() && epics.checkNow()),
   };
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { AttachedFile } from './attachments.ts';
-import { asideMessages, FilesNotKept } from './aside.ts';
+import { asideMessages, FilesGone, FilesNotKept, WrittenMeanwhile } from './aside.ts';
 import { LONG_PASTE, messageParts, putPaste, withoutPastes } from './pasted.ts';
 import { recall } from './recall.ts';
 
@@ -32,7 +32,7 @@ test('the messages sent before are walked, and the end of the walk brings back w
   const texts = [];
   for (let step = 0; step < 5; step++) texts.push([await walk.older(), content().text]);
   expect(texts).toEqual([[true, 'three'], [true, 'two'], [true, 'zero'], [true, 'one'], [false, 'one']]);
-  expect(walk.place()).toEqual({ back: 3, of: 4 });
+  expect([walk.place(), walk.written()]).toEqual([{ back: 3, of: 4 }, { text: '', files: [file('mine')] }]);
   walk.newer();
   expect(content()).toEqual({ text: 'zero', files: [] });
   walk.cancel();
@@ -63,6 +63,8 @@ test('a long paste is a block on lines of its own, with a fence longer than any 
   expect(putPaste('ab', { start: 1, end: 1 }, 'short')).toEqual({ text: 'ashortb', cursor: 6 });
   const code = '```ts\n\n```';
   expect(messageParts(putPaste(code, { start: 6, end: 6 }, 'y'.repeat(LONG_PASTE + 1)).text)).toMatchObject([{ part: 'code', language: 'ts' }]);
+  const wider = putPaste(code, { start: 6, end: 6 }, 'a\n```\nb');
+  expect([messageParts(wider.text), wider.text.slice(0, wider.cursor)]).toEqual([[{ part: 'code', language: 'ts', text: 'a\n```\nb' }], '````ts\na\n```\nb']);
   expect(messageParts('```\nnot closed')).toEqual([{ part: 'typed', text: '```\nnot closed' }]);
 });
 
@@ -75,7 +77,11 @@ test('a message is put aside with its files and comes back; one whose file canno
   const attached: unknown[] = [];
   const written = { text: 'hello', quote: 'before', references: [], files: [file('a')] };
   let now: object = written;
-  const target = { state: () => now as typeof written, files: { sources: () => [source], attach: (all: unknown[]) => void attached.push(...all) }, replace: (content: object) => void (now = { files: [], ...content }) };
+  let arrives = false;
+  const target = { state: () => now as typeof written, files: { sources: () => [source], settle: async () => {}, attach: (all: unknown[]) => {
+    attached.push(...all);
+    now = { ...now, files: [arrives ? file('b') : { ...file('b'), copy: undefined }] };
+  } }, replace: (content: object) => void (now = { files: [], ...content }) };
 
   await expect(aside.put({ ...target, files: { ...target.files, sources: () => [] } }, 'x')).rejects.toBeInstanceOf(FilesNotKept);
   expect(now).toBe(written);
@@ -84,5 +90,22 @@ test('a message is put aside with its files and comes back; one whose file canno
   const [message] = asideMessages(memory, files).state().messages;
   expect(message).toMatchObject({ text: '> before\n\nhello', files: ['a.txt'.replace('.txt', '')], origin: 'Fix' });
   await aside.take(message!.id, target);
+  expect([(now as { text: string }).text, aside.state().messages.length, kept.has(message!.id)]).toEqual(['> before\n\nhello', 1, true]); // the host does not have its file yet
+  attached.length = 0;
+  now = { text: '', references: [], files: [] };
+  arrives = true;
+  await Promise.all([aside.take(message!.id, target), aside.take(message!.id, target)]);
   expect([(now as { text: string }).text, attached, aside.state().messages, kept.has(message!.id)]).toEqual(['> before\n\nhello', [source], [], false]);
+
+  now = written;
+  const putting = aside.put(target, 'Fix');
+  now = { ...written, text: 'hello again' };
+  await expect(putting).rejects.toBeInstanceOf(WrittenMeanwhile);
+  expect([now, aside.state().messages]).toEqual([{ ...written, text: 'hello again' }, []]);
+
+  await aside.put(target, 'Fix');
+  const { id } = aside.state().messages[0]!;
+  kept.set(id, []);
+  await expect(aside.take(id, target)).rejects.toBeInstanceOf(FilesGone);
+  expect(aside.state().messages).toHaveLength(1);
 });

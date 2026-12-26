@@ -1,6 +1,7 @@
-import { useSyncExternalStore, type ComponentProps } from 'react';
+import { useCallback, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import type { AskMachine } from '../../connection/machine.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
+import type { EpicActions } from '../../core/fleet/epics/actions.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
 import type { HostStatus } from '../../core/host/host.ts';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
@@ -17,7 +18,7 @@ import { HostsPage } from '../machine/HostsPage.tsx';
 import { MachinePage } from '../machine/MachinePage.tsx';
 import { NewSessionPage } from '../new-session/NewSessionPage.tsx';
 import { DraftsList } from '../sessions/DraftsList.tsx';
-import { SessionsPage } from '../sessions/SessionsPage.tsx';
+import { SessionsPage, type SessionsListName } from '../sessions/SessionsPage.tsx';
 import { UsagePage } from '../usage/UsagePage.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
 import { PreferencesPage } from '../settings/PreferencesPage.tsx';
@@ -37,24 +38,41 @@ const words: Record<HostStatus, string> = {
 
 /** With no design yet everything is on one page: going to a place is having the keyboard there. */
 const placesOf: Record<string, string> = { archive: '#sessions', search: '#sessions input', message: 'textarea' };
-const goTo = (place: string) => document.querySelector<HTMLElement>(placesOf[place] ?? `#${place}`)?.focus();
+const focusOn = (place: string) => document.querySelector<HTMLElement>(placesOf[place] ?? `#${place}`)?.focus();
 
-type Props = { hosts: Hosts; all: AllSessions; aside: AsideMessages; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation; where: Navigation; permission: ComponentProps<typeof PreferencesPage>['permission'] };
+type Props = {
+  hosts: Hosts;
+  all: AllSessions;
+  aside: AsideMessages;
+  fleet: Fleet;
+  epics: EpicActions;
+  ask: AskMachine;
+  preferences: PreferencesStore;
+  platform: Platform;
+  dictation: Dictation;
+  where: Navigation;
+  permission: ComponentProps<typeof PreferencesPage>['permission'];
+};
 
-export function App({ hosts, all, aside, fleet, ask, preferences, platform, dictation, where, permission }: Props) {
+export function App({ hosts, all, aside, fleet, epics, ask, preferences, platform, dictation, where, permission }: Props) {
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const { 'chat.whileWorking': whileWorking } = useSyncExternalStore(preferences.subscribe, preferences.state);
+  const [list, setList] = useState<SessionsListName>('sessions');
+  const goTo = useCallback((place: string) => {
+    if (place === 'sessions' || place === 'archive') setList(place);
+    focusOn(place);
+  }, []);
   const local = every[0]!;
   const host = every.find(({ id }) => id === hostId) ?? local;
   return (
     <main>
-      <HostsPage hosts={hosts} chosen={host.id} choose={where.chooseHost} />
-      <Shortcuts hosts={hosts} all={all} fleet={fleet} where={where} preferences={preferences} platform={platform} goTo={goTo} />
-      <div id="sessions" tabIndex={-1}><SessionsPage all={all} hosts={hosts} preferences={preferences} where={where} /></div>
+      <HostsPage hosts={hosts} preferences={preferences} chosen={host.id} choose={where.chooseHost} />
+      <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
+      <div id="sessions" tabIndex={-1}><SessionsPage {...{ all, hosts, preferences, where, list, setList }} /></div>
       <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} />
       <div id="usage" tabIndex={-1}><UsagePage key={`usage ${host.id}`} usage={host.usage} /></div>
-      <div id="carrier" tabIndex={-1}><FleetPage fleet={fleet} host={local} where={where} /></div>
+      <div id="carrier" tabIndex={-1}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></div>
       <div id="settings" tabIndex={-1}><PreferencesPage store={preferences} platform={platform} permission={permission} /></div>
       <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />

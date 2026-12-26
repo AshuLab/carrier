@@ -19,7 +19,16 @@ export type PaletteEntry = { id: string } & (
   | { does: 'command'; command: ShortcutCommand }
   | { does: 'dictate' | 'switchTheme' }
 );
-export type PaletteInput = { sessions: SessionRow[]; projects: PaletteProject[]; pages: SettingsPage[]; fleet: FleetWork['is']; /** The actions there is a way to run now. */ runs: ReadonlySet<string>; /** A session is on screen. */ inSession: boolean };
+export type PaletteInput = {
+  sessions: SessionRow[];
+  projects: PaletteProject[];
+  pages: SettingsPage[];
+  fleet: FleetWork['is'];
+  /** The actions there is a way to run now. */
+  runs: ReadonlySet<string>;
+  /** A session is on screen. */
+  inSession: boolean;
+};
 
 /** The actions only an open session has. */
 const ofSession: ShortcutCommand[] = ['stopAgent', 'archiveSession', 'search', 'focusBox', 'copyAnswer', 'foldTools'];

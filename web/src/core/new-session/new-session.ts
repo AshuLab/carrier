@@ -23,11 +23,11 @@ export function newSessionStore(host: HostConnection, catalog: Catalog, memory: 
   const agent = agentChoice(parts);
   const worktree = worktreeName(parts);
   const place = placeChoice(parts, agent, worktree);
-  const draft = draftKeeper({ ...parts, subscribe }, agent, place);
 
   const prompts = newSessionPrompts(memory);
   const walk = recall({ content: () => ({ text: state().text, files: state().files }), put: set, sent: prompts.recent });
   subscribe(walk.follow);
+  const draft = draftKeeper({ ...parts, state: () => ({ ...state(), ...walk.written() }), subscribe, endWalk: walk.cancel }, agent, place);
 
   const onCatalog = () => {
     agent.check();

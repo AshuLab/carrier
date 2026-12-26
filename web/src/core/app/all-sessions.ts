@@ -16,7 +16,13 @@ export function allSessions(hosts: Hosts, localName: string) {
   const read = () => {
     const now = Date.now();
     const named = shownHosts(hosts.state().hosts).map((host) => ({ host, id: host.id, name: host.record?.name ?? localName, answers: host.connection.state().status === 'connected' }));
-    const rows = rowsOf(named.map(({ host: { sessions, catalog }, ...rest }) => ({ ...rest, sessions: [...sessions.state().sessions, ...sessions.state().archived], projects: catalog.state().projects, home: catalog.state().info?.home })), now);
+    const listed = named.map(({ host: { sessions, catalog }, ...rest }) => ({
+      ...rest,
+      sessions: [...sessions.state().sessions, ...sessions.state().archived],
+      projects: catalog.state().projects,
+      home: catalog.state().info?.home,
+    }));
+    const rows = rowsOf(listed, now);
     set({ rows, hosts: named.map(({ id, name, answers }) => ({ id, name, answers })), now });
     const next = Math.min(new Date(now).setHours(24, 0, 0, 0), ...rows.filter(({ snoozed }) => snoozed).map(({ session }) => session.snoozedUntil!));
     clearTimeout(timer);

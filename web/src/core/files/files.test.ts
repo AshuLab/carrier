@@ -3,6 +3,7 @@ import { settled } from '../base/fake.ts';
 import { keepExplorer, keptExplorer } from './kept.ts';
 import { clicked, fitted, lineReference, linesText, matchesIn, moved } from './lines.ts';
 import { fileLinks, type FileLink } from './links.ts';
+import { fileMentions } from './mentions.ts';
 import { fileSearch } from './search.ts';
 import { changedRows, treeRows, treeStep, type Changes, type Entry, type Folder, type TreeRow } from './tree.ts';
 import { noVisits, step, visit } from './visits.ts';
@@ -83,4 +84,9 @@ test('a search says what answers the last words, and a name is asked once until 
   await settled();
   expect(names).toEqual([['a.ts', 'b.ts', 'c.ts'], ['b.ts', 'c.ts']]);
   expect(Object.keys(links.state().found)).toEqual(['a.ts']);
+});
+
+test('the names of files in what an agent wrote, with their line; code, addresses and versions are none', () => {
+  expect(fileMentions('I changed `src/a.ts:42` and src/b.test.ts:3-8. See README.md, `docs/` and `Makefile`.')).toEqual(['src/a.ts:42', 'docs/', 'Makefile', 'src/b.test.ts:3-8', 'README.md']);
+  expect(fileMentions('`pnpm test a.ts` res.json() process.env Node.js 1.5 and/or/ https://x.dev/a.ts\n```ts\nimport "./c.ts"\n```')).toEqual([]);
 });

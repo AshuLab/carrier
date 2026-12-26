@@ -13,7 +13,7 @@ export type ShortcutCommand = keyof typeof defaults;
 export const shortcutCommands = Object.keys(defaults) as ShortcutCommand[];
 
 /** The keys of a press, as the browser says them. */
-export type KeyPress = { key: string; code: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean };
+export type KeyPress = { key: string; code: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; getModifierState?(key: string): boolean };
 
 /** The key by what it writes, or by where it is when a modifier changes what it writes (⌥E, ⇧1). */
 function keyOf({ key, code }: KeyPress): string | undefined {
@@ -25,6 +25,7 @@ function keyOf({ key, code }: KeyPress): string | undefined {
 
 /** The combination of a press; undefined for one that is only typing: a key alone or with ⇧. */
 export function comboOf(press: KeyPress, { mac }: Pick<Platform, 'mac'>): string | undefined {
+  if (mac === false && press.getModifierState?.('AltGraph')) return undefined; // AltGr writes letters, and Windows says it as Ctrl+Alt
   const key = keyOf(press);
   const mod = mac ? press.metaKey : press.ctrlKey;
   const ctrl = mac && press.ctrlKey;

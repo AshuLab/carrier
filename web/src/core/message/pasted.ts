@@ -26,11 +26,17 @@ export function messageParts(message: string): MessagePart[] {
 /** The message without the texts pasted into it. */
 export const withoutPastes = (message: string) => message.replace(fenced, (whole, _fence, word) => (word === 'pasted' ? '' : whole)).trim();
 
-/** Puts a pasted text over the selection: as it is, or as a block of its own lines when it is long and not inside a block of code. */
+/** Puts a pasted text over the selection: as it is, or as a block of its own lines when it is long. Inside a block of code it is more code, whose fences grow when the text has as many backticks. */
 export function putPaste(text: string, { start, end }: { start: number; end: number }, pasted: string): { text: string; cursor: number } {
   const [before, after] = [text.slice(0, start), text.slice(end)];
-  const inCode = [...text.matchAll(fenced)].some(({ index, 0: whole }) => index < start && end < index + whole.length);
-  if (pasted.length <= LONG_PASTE || inCode) return { text: before + pasted + after, cursor: start + pasted.length };
+  const block = [...text.matchAll(fenced)].find(({ index, 0: whole, 1: marks = '' }) => index + marks.length <= start && end <= index + whole.length - marks.length);
+  if (block !== undefined && longestRun(pasted) >= block[1]!.length) {
+    const [from, to, old] = [block.index, block.index + block[0].length, block[1]!.length];
+    const marks = '`'.repeat(longestRun(pasted) + 1);
+    const code = marks + text.slice(from + old, start) + pasted;
+    return { text: text.slice(0, from) + code + text.slice(end, to - old) + marks + text.slice(to), cursor: from + code.length };
+  }
+  if (pasted.length <= LONG_PASTE || block !== undefined) return { text: before + pasted + after, cursor: start + pasted.length };
   const fence = '`'.repeat(Math.max(3, longestRun(pasted) + 1));
   const head = `${before}${before === '' || before.endsWith('\n') ? '' : '\n'}${fence}pasted\n${pasted.replace(/^\n+|\n+$/g, '')}\n${fence}\n`;
   return { text: head + after.replace(/^\n/, ''), cursor: head.length };

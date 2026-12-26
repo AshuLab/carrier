@@ -1,5 +1,6 @@
 import type { ListedSession } from '../sessions/sessions.ts';
-import { isSnoozed, pendingWork } from '../sessions/snooze.ts';
+import { pendingWork } from '../sessions/activity.ts';
+import { isSnoozed } from '../sessions/snooze.ts';
 import type { Notice, Reading, SessionRef, Waiting } from './notices.ts';
 
 type Session = Pick<ListedSession, 'id' | 'title' | 'state' | 'live' | 'archived' | 'snoozedUntil' | 'preparation' | 'lastOutcome' | 'children' | 'turn' | 'background'>;

@@ -31,14 +31,6 @@ export type ConversationState = {
 };
 const empty = { loaded: false, events: [], hasOlder: false, readingOlder: false, streaming: '' } satisfies Partial<ConversationState>;
 
-/** What the session is doing. `background` is work that goes on with no turn open: a message starts a turn at once. */
-export function activityOf(session: Pick<Facts, 'state' | 'turn'> | undefined): 'idle' | 'preparing' | 'working' | 'waiting' | 'background' {
-  if (session === undefined || session.state === 'idle') return 'idle';
-  if (session.state === 'preparing') return 'preparing';
-  if (session.state === 'waiting_approval') return 'waiting';
-  return session.turn ? 'working' : 'background';
-}
-
 /** The message after the event `settled` whose turn was stopped before its agent did anything. */
 export function unansweredMessage(events: TranscriptEvent[], settled: number) {
   const at = events.findLastIndex((event) => event.kind === 'user');
@@ -47,6 +39,12 @@ export function unansweredMessage(events: TranscriptEvent[], settled: number) {
   const after = events.slice(at + 1);
   const stopped = after.some((event) => event.kind === 'turn_end' && event.outcome === 'interrupted');
   return stopped && after.some(({ kind }) => kind === 'assistant' || kind === 'tool_start' || kind === 'approval') === false ? message : undefined;
+}
+
+/** What the agent said last, for the person to copy; not what a subagent of its did. */
+export function lastAnswer(events: TranscriptEvent[]): string | undefined {
+  const answer = events.findLast((event) => event.kind === 'assistant' && event.parentCallId === undefined);
+  return answer?.kind === 'assistant' ? answer.text : undefined;
 }
 
 /** The subagents that began and did not end, by the id that stops each. */

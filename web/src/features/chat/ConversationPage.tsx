@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PlanRequest } from '../../connection/protocol.ts';
 import { quoteOf, type WhileWorking } from '../../core/message/composing.ts';
-import { activityOf } from '../../core/chat/conversation.ts';
+import { activityOf } from '../../core/sessions/activity.ts';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { Conversations, OpenConversation } from '../../core/chat/conversations.ts';
 import { contextUse } from '../../core/chat/feed/around.ts';
@@ -16,6 +16,7 @@ import { FilesPanel } from '../files/FilesPanel.tsx';
 import { ApprovalForm } from './ApprovalForm.tsx';
 import { BackgroundPanel } from './BackgroundPanel.tsx';
 import { MessageForm } from './MessageForm.tsx';
+import { NamedFiles } from './NamedFiles.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.
 
@@ -60,7 +61,7 @@ const wordsOf = (row: FeedRow): string => {
   return 'event' in row && 'text' in row.event ? row.event.text : '';
 };
 
-function Conversation({ sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, files, aside, usage }: Props & OpenConversation) {
+function Conversation({ sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, files, links, aside, usage }: Props & OpenConversation) {
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
@@ -94,6 +95,7 @@ function Conversation({ sessions, catalog, sessionId, message, whileWorking, can
         {rows.map((row) => (
           <li key={row.id}>
             {row.row}: <span style={{ whiteSpace: 'pre-wrap' }}>{wordsOf(row)}</span>
+            {row.row === 'agent' && row.writing === false && <NamedFiles text={row.text} links={links} files={files} />}
             {row.row === 'agent' && row.writing === false && <button onClick={() => box.setQuote(quoteOf(row.text))}>Quote</button>}
             {row.row === 'handedBack' && row.reading === 'unread' && <button disabled={activity !== 'idle'} onClick={() => run(conversation.send(answerMessage(answeredWords(row.event), row.event)))}>Read it in this chat</button>}
             {row.row === 'agent' && row.forkAt !== undefined && <button onClick={() => run(conversation.fork(row.forkAt!).then(({ session: made }) => open(made.id)))}>Fork</button>}

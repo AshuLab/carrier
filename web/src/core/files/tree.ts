@@ -8,7 +8,20 @@ export type Changes = SessionsReplies['sessionChanges'];
 type Change = Changes['files'][number];
 
 export type TreeRow =
-  | { row: 'entry'; path: string; name: string; depth: number; kind: 'folder' | 'file' | 'link'; open: boolean; ignored: boolean; change?: Change['status']; /** Something in this folder changed. */ holdsChanges: boolean; /** The folder it is in, where the list is flat. */ within?: string }
+  | {
+      row: 'entry';
+      path: string;
+      name: string;
+      depth: number;
+      kind: 'folder' | 'file' | 'link';
+      open: boolean;
+      ignored: boolean;
+      change?: Change['status'];
+      /** Something in this folder changed. */
+      holdsChanges: boolean;
+      /** The folder it is in, where the list is flat. */
+      within?: string;
+    }
   /** A folder being read, or a list with more than it says. */
   | { row: 'loading' | 'cut'; path: string; depth: number };
 type EntryRow = Extract<TreeRow, { row: 'entry' }>;

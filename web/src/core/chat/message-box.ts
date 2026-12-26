@@ -1,5 +1,6 @@
 import type { Reference } from '../../connection/protocol.ts';
 import { Refused } from '../../connection/service.ts';
+import type { Memory } from '../base/memory.ts';
 import { store } from '../base/store.ts';
 import type { HostConnection } from '../host/host.ts';
 import { attachments, messageWith, splitMessage, uploading } from '../message/attachments.ts';
@@ -7,8 +8,9 @@ import { recall } from '../message/recall.ts';
 import { invokedCommand, joined, quoted, referencesIn, sendAction, type SendAction, type WhileWorking } from '../message/composing.ts';
 import { sentBefore } from './feed/around.ts';
 import { boxDraft } from './box-draft.ts';
-import type { Memory, MessageBoxState } from './box-state.ts';
-import { activityOf, unansweredMessage, type ConversationStore } from './conversation.ts';
+import type { MessageBoxState } from './box-state.ts';
+import { activityOf } from '../sessions/activity.ts';
+import { unansweredMessage, type ConversationStore } from './conversation.ts';
 import { nextAgent } from './next-agent.ts';
 
 /** A command waits alone: it cannot be joined to another message. */
@@ -19,7 +21,6 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
   const { state, set, subscribe } = store<MessageBoxState>({ text: '', files: [], references: [], chosen: {} });
   const files = attachments(host, () => state().files, (next) => set({ files: next }));
   const parts = { host, conversation, sessionId, memory, state, set };
-  const draft = boxDraft(parts);
   const agent = nextAgent(parts);
   const walk = recall({
     content: () => ({ text: state().text, files: state().files }),
@@ -31,6 +32,7 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
       return conversation.state().events[0]?.id !== events[0]?.id;
     },
   });
+  const draft = boxDraft({ ...parts, state: () => ({ ...state(), ...walk.written() }) }); // a message that is only looked at is not what is written
   let unfollow: (() => void) | undefined;
 
   const session = () => conversation.state().session;
@@ -128,8 +130,17 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
     takesMessages,
 
     setText: (text: string) => set({ text }),
-    /** The messages sent before, in the box. */
-    walk,
+    /** The messages sent before, in the box. The one that waits is not copied but taken back, or it would be sent twice. */
+    walk: {
+      ...walk,
+      older: async () => {
+        const { text, quote, files: attached, queued } = state();
+        const isEmpty = text === '' && attached.length === 0 && quote === undefined;
+        if (queued === undefined || isEmpty === false) return walk.older();
+        editQueued();
+        return true;
+      },
+    },
     replace: (content: Pick<MessageBoxState, 'text' | 'references'>) => set({ text: content.text, references: content.references, quote: undefined, files: [], problem: undefined }),
     setQuote: (quote: string | undefined) => set({ quote }),
     /** Keeps what the words `reference.token` of the text name. */

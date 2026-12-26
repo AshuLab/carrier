@@ -1,22 +1,26 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
+import { clearArchive } from '../../core/app/clear-archive.ts';
 import type { Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import { chosenSort, personSidebar } from '../../core/app/person-sidebar.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import { isFiltering, noFilter } from '../../core/sessions/filter.ts';
 import type { SessionGroup, SessionSort } from '../../core/sessions/groups.ts';
 import { archivePage, counts, sessionsPage, snoozedPage } from '../../core/sessions/lists.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';
+import { SessionsFilter } from './SessionsFilter.tsx';
 import { lossWords } from './loss-words.ts';
 import { SessionItem } from './SessionItem.tsx';
 
-type Props = { all: AllSessions; hosts: Hosts; preferences: PreferencesStore; where: Navigation };
+export type SessionsListName = 'sessions' | 'snoozed' | 'archive';
+type Props = { all: AllSessions; hosts: Hosts; preferences: PreferencesStore; where: Navigation; list: SessionsListName; setList(list: SessionsListName): void };
 
 /** With no design yet: the sessions of every host, the ones put off and the archived ones. */
-export function SessionsPage({ all, hosts, preferences, where }: Props) {
+export function SessionsPage({ all, hosts, preferences, where, list, setList }: Props) {
   const { rows, hosts: listed, now } = useSyncExternalStore(all.subscribe, all.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
-  const [list, setList] = useState<'sessions' | 'snoozed' | 'archive'>('sessions');
+  const [filter, setFilter] = useState(noFilter);
   const [query, setQuery] = useState('');
   const count = counts(rows);
   const search = { query, now };
@@ -24,10 +28,12 @@ export function SessionsPage({ all, hosts, preferences, where }: Props) {
   const groupsOf = (): SessionGroup[] => {
     if (list === 'archive') return archivePage(rows, listed, chosen['sidebar.archiveSort'], search);
     if (list === 'snoozed') return snoozedPage(rows, listed, search);
-    if (query.trim() !== '') return sessionsPage(rows, listed, sort, search);
+    if (query.trim() !== '' || isFiltering(filter)) return sessionsPage(rows, listed, sort, { ...search, filter });
     const shown = personSidebar({ rows, hosts: listed, now }, preferences);
-    return [...shown.pinned, ...shown.sections.flatMap(({ host, groups }) => groups.map((group) => ({ ...group, title: [host.name, group.title].filter(Boolean).join(' · ') }))), ...shown.groups];
+    const byHost = shown.sections.flatMap(({ host, groups: mine }) => mine.map((group) => ({ ...group, title: [host.name, group.title].filter(Boolean).join(' · ') })));
+    return [...shown.pinned, ...byHost, ...shown.groups];
   };
+  const groups = groupsOf();
   return (
     <section>
       <h1>Sessions</h1>
@@ -39,15 +45,18 @@ export function SessionsPage({ all, hosts, preferences, where }: Props) {
           {(['host', 'workspace', 'age', 'status'] as const).filter((one) => one !== 'host' || listed.length > 1).map((one) => <option key={one}>{one}</option>)}
         </select>
       )}
-      {list === 'archive' && count.archived > 0 && <ClearArchive hosts={hosts} rows={rows.filter(({ session }) => session.archived)} />}
-      {groupsOf().map((group) => (
-        <Group key={`${group.of} ${group.title}`} group={group} hosts={hosts} where={where} now={now} />
+      {list === 'archive' && count.archived > 0 && <ClearArchive hosts={hosts} where={where} rows={rows.filter(({ session }) => session.archived)} />}
+      {list === 'sessions' && <SessionsFilter filter={filter} change={setFilter} rows={rows} hosts={listed} />}
+      {groups.map((group) => (
+        <Group key={`${group.of} ${group.title}`} group={group} hosts={hosts} where={where} asks={chosen['chat.confirmDelete']} now={now} />
       ))}
+      {groups.length === 0 && <p>No sessions.</p>}
     </section>
   );
 }
 
-function Group({ group, hosts, where, now }: { group: SessionGroup; hosts: Hosts; where: Navigation; now: number }) {
+type GroupProps = { group: SessionGroup; hosts: Hosts; where: Navigation; asks: boolean; now: number };
+function Group({ group, hosts, where, asks, now }: GroupProps) {
   const { hostId: at, session: open } = useSyncExternalStore(where.subscribe, where.state);
   return (
     <>
@@ -55,7 +64,18 @@ function Group({ group, hosts, where, now }: { group: SessionGroup; hosts: Hosts
       <ul>
         {group.rows.map((row) => {
           const looking = row.hostId === at && row.session.id === open?.sessionId;
-          return <SessionItem key={keyOf(row)} row={row} actions={hosts.find(row.hostId)!.sessionActions} looking={looking} now={now} open={() => where.open(row.hostId, { sessionId: row.session.id })} gone={() => looking && where.write()} />;
+          return (
+            <SessionItem
+              key={keyOf(row)}
+              row={row}
+              actions={hosts.find(row.hostId)!.sessionActions}
+              looking={looking}
+              asks={asks}
+              now={now}
+              open={() => where.open(row.hostId, { sessionId: row.session.id })}
+              gone={() => where.forget(row.hostId, row.session.id)}
+            />
+          );
         })}
       </ul>
     </>
@@ -63,15 +83,12 @@ function Group({ group, hosts, where, now }: { group: SessionGroup; hosts: Hosts
 }
 
 /** Deletes every archived session, also the ones a search leaves out. */
-function ClearArchive({ hosts, rows }: { hosts: Hosts; rows: SessionRow[] }) {
+function ClearArchive({ hosts, where, rows }: { hosts: Hosts; where: Navigation; rows: SessionRow[] }) {
   const [problem, setProblem] = useState('');
   const clear = async () => {
     setProblem('');
-    const byHost = [...Map.groupBy(rows, ({ hostId }) => hostId)].map(([hostId, mine]) => ({ actions: hosts.find(hostId)!.sessionActions, sessions: mine.map(({ session }) => session) }));
-    const words = (await Promise.all(byHost.map(({ actions, sessions }) => actions.losses(sessions)))).flatMap((losses) => (losses === undefined ? [] : [lossWords(losses)]));
-    if (words.length > 0 && confirm(words.join('\n')) === false) return;
-    const deleted = (await Promise.all(byHost.map(({ actions, sessions }) => actions.remove(sessions.map(({ id }) => id))))).flat().length;
-    if (deleted < rows.length) setProblem(`${deleted} of ${rows.length} were deleted.`);
+    const deleted = await clearArchive(hosts, where, rows, (losses) => confirm(losses.map(lossWords).join('\n')));
+    if (deleted !== undefined && deleted < rows.length) setProblem(`${deleted} of ${rows.length} were deleted.`);
   };
   return (
     <>

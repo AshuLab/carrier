@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { activityOf, type ConversationStore } from '../../core/chat/conversation.ts';
+import type { ConversationStore } from '../../core/chat/conversation.ts';
+import { activityOf } from '../../core/sessions/activity.ts';
 import type { MessageBox } from '../../core/chat/message-box.ts';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
@@ -29,7 +30,11 @@ export function MessageForm({ box, conversation, sessionId, catalog, sessions: l
   const mention = wordAt(written.text, cursor, '@');
   const mentioned = [
     ...(mention ? agentMatches(offers?.agents ?? [], mention.query) : []).map(({ name }) => ({ kind: 'agent' as const, agent: name, token: tokenFor(name, name, written.references) })),
-    ...(mention ? sessionMatches(listed, mention.query, { current: sessionId, folder: session?.folder }) : []).map(({ id, title }) => ({ kind: 'session' as const, sessionId: id, token: tokenFor(title ?? 'Untitled', id, written.references) })),
+    ...(mention ? sessionMatches(listed, mention.query, { current: sessionId, folder: session?.folder }) : []).map(({ id, title }) => ({
+      kind: 'session' as const,
+      sessionId: id,
+      token: tokenFor(title ?? 'Untitled', id, written.references),
+    })),
   ];
   return (
     <form

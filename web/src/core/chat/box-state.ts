@@ -1,4 +1,5 @@
 import type { Reference, SessionsReplies } from '../../connection/protocol.ts';
+import type { Memory } from '../base/memory.ts';
 import type { HostConnection } from '../host/host.ts';
 import type { Chosen } from '../message/agent-options.ts';
 import type { AttachedFile } from '../message/attachments.ts';
@@ -25,9 +26,6 @@ export type MessageBoxState = {
   /** Why an option was not set; the message went all the same. */
   optionProblem?: Error;
 };
-
-/** What this client keeps between visits, by key: the browser's own storage. */
-export type Memory = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** What the parts of a box share. */
 export type Box = { host: HostConnection; conversation: ConversationStore; sessionId: string; memory: Memory; state: () => MessageBoxState; set: (next: Partial<MessageBoxState>) => void };

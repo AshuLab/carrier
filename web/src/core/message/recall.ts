@@ -36,6 +36,8 @@ export function recall(box: Box) {
   return {
     /** Which one is shown, 0 the newest, of how many are read; undefined out of a walk. */
     place: () => walk && { back: walk.at, of: visited(walk.start).length },
+    /** What is being written: in a walk, what there was before it. */
+    written: (): Content => walk?.before ?? box.content(),
     /** False when there is none before. */
     older: async (): Promise<boolean> => {
       const before = walk?.before ?? box.content();

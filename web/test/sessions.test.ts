@@ -39,14 +39,13 @@ test('what the person does to a session is seen at once and kept by the host; wh
   await eventually(async () => expect((await kept())?.snoozedUntil).toBeNull());
   expect(await actions.snooze(sessionId, Date.now() + 60_000)).toBeUndefined();
 
-  // the host does not archive one that works
-  await actions.archive(sessionId);
-  expect(actions.changes.state().problems[sessionId]).toBeDefined();
+  // one that works is not archived
+  expect(await actions.archive(session(), () => true)).toBe(false);
   expect(session().archived).toBe(false);
   agent().emit({ kind: 'turn_end', outcome: 'ok' });
   await eventually(() => expect(statusOf(session())).toBe('unread'));
 
-  await actions.archive(sessionId);
+  expect(await actions.archive(session(), () => true)).toBe(true);
   await eventually(() => expect(store.state().archived.map(({ id }) => id)).toEqual([sessionId]));
   await actions.restore(sessionId);
   await eventually(() => expect(store.state().sessions.map(({ id }) => id)).toEqual([sessionId]));

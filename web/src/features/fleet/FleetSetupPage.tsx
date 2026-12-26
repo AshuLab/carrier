@@ -11,7 +11,8 @@ import { useResource } from '../useResource.ts';
 const nameOf = (identity: Identity) => (identity.kind === 'gh' ? 'Your GitHub login' : identity.agent);
 
 export function FleetSetupPage({ host, done }: { host: Host; done(): void }) {
-  const setup = useMemo(() => fleetSetup(settingsStore(host.connection), host.catalog), [host]);
+  const { connection, catalog } = host; // the host itself is another object each time the list is read
+  const setup = useMemo(() => fleetSetup(settingsStore(connection), catalog), [connection, catalog]);
   const { step, facts, draft, creating, outcome } = useResource(setup);
   const isMade = outcome?.is === 'created' || outcome?.is === 'alreadySetUp';
   useEffect(() => {
@@ -42,7 +43,14 @@ export function FleetSetupPage({ host, done }: { host: Host; done(): void }) {
         </>
       )}
       {step === 'repos' && facts.repos.map((repo) => (
-        <label key={repo}><input type="checkbox" checked={draft.repos.includes(repo)} onChange={({ target }) => setup.change({ repos: target.checked ? [...draft.repos, repo] : draft.repos.filter((other) => other !== repo) })} />{repo}</label>
+        <label key={repo}>
+          <input
+            type="checkbox"
+            checked={draft.repos.includes(repo)}
+            onChange={({ target }) => setup.change({ repos: target.checked ? [...draft.repos, repo] : draft.repos.filter((other) => other !== repo) })}
+          />
+          {repo}
+        </label>
       ))}
       {step === 'summary' && <pre>{JSON.stringify({ ...draft, missing: stillMissing(draft, facts), canOnlyComment: canOnlyComment(draft) }, null, 2)}</pre>}
       {step !== 'who' && <button onClick={setup.back}>Back</button>}

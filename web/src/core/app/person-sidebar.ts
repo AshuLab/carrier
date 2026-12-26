@@ -11,7 +11,13 @@ export const chosenSort = (preferences: PreferencesStore, hosts: number): Sessio
 /** The sidebar as the person left it: its order, and the hosts they folded, hid or muted. */
 export function personSidebar({ rows, hosts, now }: AllSessionsState, preferences: PreferencesStore, query = '') {
   const chosen = preferences.state();
-  return sidebar(rows, { hosts, folded: chosenHosts(chosen['sidebar.foldedHosts']), hidden: chosenHosts(chosen['sidebar.hiddenHosts']), muted: chosenHosts(chosen['notify.mutedHosts']) }, chosenSort(preferences, hosts.length), { query, now });
+  const treated = {
+    hosts,
+    folded: chosenHosts(chosen['sidebar.foldedHosts']),
+    hidden: chosenHosts(chosen['sidebar.hiddenHosts']),
+    muted: chosenHosts(chosen['notify.mutedHosts']),
+  };
+  return sidebar(rows, treated, chosenSort(preferences, hosts.length), { query, now });
 }
 /** Its sessions from top to bottom. */
 export const sidebarOrder = ({ pinned, sections, groups }: ReturnType<typeof sidebar>): SessionRow[] => [...pinned, ...sections.flatMap((section) => section.groups), ...groups].flatMap(({ rows }) => rows);

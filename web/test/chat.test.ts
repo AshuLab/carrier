@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { conversations } from '../src/core/chat/conversations.ts';
 import { explorerRows, fileExplorer } from '../src/core/files/explorer.ts';
-import { conversationStore, activityOf } from '../src/core/chat/conversation.ts';
+import { conversationStore } from '../src/core/chat/conversation.ts';
+import { activityOf } from '../src/core/sessions/activity.ts';
 import { sessionsStore } from '../src/core/sessions/sessions.ts';
 import { conversation, eventually } from './carrier.fixture.ts';
 

@@ -1,7 +1,7 @@
 import { Refused } from '../../connection/service.ts';
 import type { HostConnection } from '../host/host.ts';
 import type { ListedSession, SessionsStore } from './sessions.ts';
-import { pendingWork } from './snooze.ts';
+import { pendingWork } from './activity.ts';
 
 type Owed = { sessionId: string; at: number };
 
@@ -20,7 +20,7 @@ export function seenToSend(sessions: ListedSession[], { looking, leaving }: { lo
   });
 }
 
-/** Tells the host what it is owed with nobody asking: what was seen, and the snoozes that ended before their time because their session works or waits. One request at a time. */
+/** Tells the host what it is owed with nobody asking: what was seen, and the snoozes that ended before their time because their session works, waits or was archived. One request at a time. */
 export function owedMarks(host: HostConnection, store: SessionsStore) {
   const sent = new Map<string, number>();
   const woken = new Map<string, number>();
@@ -35,11 +35,11 @@ export function owedMarks(host: HostConnection, store: SessionsStore) {
     });
   };
   const settle = (leaving?: string) => {
-    const { sessions } = store.state();
+    const { sessions, archived } = store.state();
     for (const { sessionId, at } of seenToSend(sessions, { looking, leaving }, sent)) {
       send(sent, { sessionId, at }, () => store.mark(sessionId, { seenAt: at }, () => host.ask('seen', { sessionId, at })));
     }
-    for (const { id: sessionId, snoozedUntil: at } of sessions.filter((session) => session.archived === false && pendingWork(session) !== undefined)) {
+    for (const { id: sessionId, snoozedUntil: at } of [...sessions.filter((session) => pendingWork(session) !== undefined), ...archived]) {
       if (at !== null && at > Date.now() && woken.get(sessionId) !== at) send(woken, { sessionId, at }, () => store.mark(sessionId, { snoozedUntil: null }, () => host.ask('snooze', { sessionId, until: null })));
     }
   };

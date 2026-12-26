@@ -1,7 +1,7 @@
 import type { SessionsReplies } from '../../connection/protocol.ts';
 import { Refused } from '../../connection/service.ts';
 import { oneAtATime, store } from '../base/store.ts';
-import type { Memory } from '../chat/box-state.ts';
+import type { Memory } from '../base/memory.ts';
 import type { HostConnection } from '../host/host.ts';
 import { keepExplorer, keptExplorer } from './kept.ts';
 import { sessionFiles } from './readings.ts';
@@ -124,6 +124,7 @@ export function fileExplorer(host: HostConnection, sessionId: string, memory: Me
     if (place.folder === false) await readShown();
   };
   const toggle = async (path: string) => {
+    set({ selected: path });
     if (state().expanded.includes(path)) set({ expanded: state().expanded.filter((one) => one !== path) });
     else await expand([path]);
     keep();
@@ -172,6 +173,8 @@ export function fileExplorer(host: HostConnection, sessionId: string, memory: Me
     },
     back: () => move(-1),
     forward: () => move(1),
+    /** The person saw that the file changed. */
+    dismissChange: () => set({ fileChanged: false }),
     chooseTab: async (tab: FileTab) => {
       set({ tab, ...(tab === 'changes' && { fileChanged: false }) });
       keep();
@@ -182,8 +185,9 @@ export function fileExplorer(host: HostConnection, sessionId: string, memory: Me
       set({ ...unread, secret: true });
       await readShown();
     },
-    press: async (key: TreeKey) => {
-      const next = treeStep(key, explorerRows(state()), state().selected);
+    /** A key in the rows on screen, which are others while files are searched. */
+    press: async (key: TreeKey, rows = explorerRows(state())) => {
+      const next = treeStep(key, rows, state().selected);
       if (next === undefined) return;
       if ('select' in next) set({ selected: next.select });
       else if ('toggle' in next) await toggle(next.toggle);

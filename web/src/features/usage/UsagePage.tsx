@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { tokenMix, usageFigures, usageRecords, heaviestPlaces, totalTokens, type Metric } from '../../core/usage/figures.ts';
 import { checkPrice, type PriceDraft } from '../../core/usage/price.ts';
 import { providerUsage } from '../../core/usage/quotas.ts';
-import { isFiltering, type UsageStore } from '../../core/usage/usage.ts';
+import { isFiltering, type UsageFilter, type UsageStore } from '../../core/usage/usage.ts';
 import { useResource } from '../useResource.ts';
 
 const percent = (share: number | undefined) => (share === undefined ? '—' : `${Math.round(share * 100)}%`);
+const left = (meter: { solid: number; refilling: number }) => percent(meter.solid + meter.refilling);
 
 /** With no design yet: what is left of each account, and what was used. */
 export function UsagePage({ usage }: { usage: UsageStore }) {
@@ -20,14 +21,26 @@ export function UsagePage({ usage }: { usage: UsageStore }) {
       <ul>
         {providerUsage(quotas, Date.now()).map(({ provider, mark, meters, resetsAt, accounts }) => (
           <li key={provider}>
-            <button aria-pressed={filter.provider === provider} onClick={() => void usage.toggleProvider(provider)}>{provider}</button> {mark} {meters.map(({ kind, meter }) => `${kind} ${percent(meter.solid + meter.refilling)}`).join(', ')}{' '}
+            <button aria-pressed={filter.provider === provider} onClick={() => void usage.toggleProvider(provider)}>{provider}</button> {mark}{' '}
+            {meters.map(({ kind, meter }) => `${kind} ${left(meter)}`).join(', ')}{' '}
             {resetsAt && `resets ${new Date(resetsAt).toLocaleString()}`}
-            <ul>{accounts.map(({ quota, limits }) => <li key={quota.account}>{quota.displayName ?? quota.account}: {quota.status} {limits.flatMap(({ windows }) => windows).map(({ limit, meter }) => `${limit.label} ${percent(meter.solid + meter.refilling)}`).join(', ')}</li>)}</ul>
+            <ul>
+              {accounts.map(({ quota, limits }) => (
+                <li key={quota.account}>
+                  {quota.displayName ?? quota.account}: {quota.status}{' '}
+                  {limits.flatMap(({ windows }) => windows).map(({ limit, meter }) => `${limit.label} ${left(meter)}`).join(', ')}
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
       <button onClick={() => setMetric(metric === 'cost' ? 'tokens' : 'cost')}>{metric}</button>
       {([1, 7, 14, 30, 90] as const).map((one) => <button key={one} aria-pressed={one === days} onClick={() => void usage.filter({ days: one })}>{one}d</button>)}
+      <select aria-label="Source" value={filter.source ?? 'all'} onChange={({ target }) => void usage.filter({ source: target.value as UsageFilter['source'] })}>
+        {(['all', 'epic', 'chat', 'external'] as const).map((one) => <option key={one}>{one}</option>)}
+      </select>
+      <input type="search" aria-label="Search models and workspaces" value={filter.search ?? ''} onChange={({ target }) => void usage.filter({ search: target.value })} />
       {isFiltering(filter) && <button onClick={() => void usage.clearFilters()}>Clear filters</button>}
       {value && value.summary.turns === 0 && <p>Nothing used.</p>}
       {value && value.summary.turns > 0 && (

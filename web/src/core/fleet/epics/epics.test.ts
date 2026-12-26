@@ -10,6 +10,7 @@ import { countsOf, outputRows, type OutputRow } from './output.ts';
 import { epicFigures, pipeline, type EpicDetail } from './pipeline.ts';
 import { epicRounds } from './rounds.ts';
 import { epicRows, type EpicRow, type Snapshot } from './rows.ts';
+import { epicSessions } from './sessions.ts';
 import { epicSlices } from './slices.ts';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -110,4 +111,11 @@ test('a resumed epic is on its way until it is seen out of its stop, and a refus
   expect(actions.state().resuming).toEqual({});
   actions.stop();
   fleet.stop();
+});
+
+test('the executions of an epic, the newest last and open', () => {
+  const reply = fixture<Parameters<typeof epicSessions>[0]>('reply-sessions');
+  const shown = epicSessions(reply);
+  expect(shown.map(({ session }) => session.executionId)).toEqual(reply.sessions.map(({ executionId }) => executionId).reverse());
+  expect(shown.map(({ startsOpen }) => startsOpen)).toEqual(shown.map((_, at) => at === shown.length - 1));
 });

@@ -22,6 +22,9 @@ export type EpicRow = EpicKey & { title?: string; /** Since when it is so. */ si
   );
 export type EpicState = EpicRow['state'];
 
+/** Its pull request on GitHub; the list knows it once Fleet opened it, the detail (`pr`) before. */
+export const pullRequestUrl = (repo: string, number: number) => `https://github.com/${repo}/pull/${number}`;
+
 export const isSameEpic = (one: EpicKey, other: EpicKey) => one.repo === other.repo && one.issue === other.issue;
 
 /** Every epic Fleet knows, in the order it gives them. */

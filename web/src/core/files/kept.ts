@@ -1,4 +1,4 @@
-import type { Memory } from '../chat/box-state.ts';
+import { remember, type Memory } from '../base/memory.ts';
 import type { FilePlace } from './visits.ts';
 
 // How the files of each session were left, so they open the same.
@@ -30,5 +30,5 @@ export function keptExplorer(memory: Pick<Memory, 'getItem'>, sessionId: string)
 /** The last ones used stay, the rest are forgotten. */
 export function keepExplorer(memory: Memory, sessionId: string, explorer: KeptExplorer): void {
   const { [sessionId]: _, ...others } = all(memory);
-  memory.setItem(KEY, JSON.stringify(Object.fromEntries([...Object.entries(others).slice(1 - MOST), [sessionId, explorer]])));
+  remember(memory, KEY, JSON.stringify(Object.fromEntries([...Object.entries(others).slice(1 - MOST), [sessionId, explorer]])));
 }

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { askMachine, openHost, openWebSocket, takeAccess } from './connection/browser.ts';
 import { dictation } from './core/dictation/dictation.ts';
+import { epicActions } from './core/fleet/epics/actions.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
 import { allSessions } from './core/app/all-sessions.ts';
 import { LOCAL, hostsStore } from './core/app/hosts.ts';
@@ -59,4 +60,20 @@ fleet.snapshot.subscribe(() => {
   if (value !== undefined && isLimited(value)) void hosts.find(LOCAL)?.usage.checkAgain();
 });
 fleet.start();
-createRoot(document.getElementById('root')!).render(<App hosts={hosts} all={all} aside={aside} fleet={fleet} ask={askMachine} preferences={preferences} platform={platform} dictation={dictated} where={where} permission={{ mayNotify, askToNotify }} />);
+const epics = epicActions(fleet);
+epics.start();
+createRoot(document.getElementById('root')!).render(
+  <App
+    hosts={hosts}
+    all={all}
+    aside={aside}
+    fleet={fleet}
+    epics={epics}
+    ask={askMachine}
+    preferences={preferences}
+    platform={platform}
+    dictation={dictated}
+    where={where}
+    permission={{ mayNotify, askToNotify }}
+  />,
+);

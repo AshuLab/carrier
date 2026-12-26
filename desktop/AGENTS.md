@@ -17,7 +17,9 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
   The types are the page's (`web/src/platform/desktop-bridge.ts`), `messages.ts` checks each message, `preload.ts` is all the page sees of Electron and `bridge.ts` hears only the page of the window.
 - `src/system/`: what is done with it: the tray (`tray.ts`, and `tray-host.ts` for whether there is one), holding the machine awake, opening at login and what macOS lets the app do.
   `system.ts` puts them together.
-- `assets/`: the icon of the tray, drawn from `carrier-mark.svg`; the `Template` one is black, and macOS colours it.
+- `assets/`: the icon of the app, `icon.png` and `icon-dev.png` for one run from a clone (`src/icon.ts` picks): to change it, replace the file.
+  They come from the Mac app's (`macos/Resources/Compiled`).
+  Besides, the icon of the tray, drawn from `carrier-mark.svg`; the `Template` one is black, and macOS colours it.
 - `src/menu.ts`: the menu, with the system's keys only.
 - `src/attempts.ts`: how many times something is tried again before the person is asked.
 - `test/`: the real app over a throwaway Carrier folder.

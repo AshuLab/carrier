@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
 import { attempts } from '../attempts.ts';
 import { INSTALLED } from '../bridge/channels.ts';
+import { iconPath } from '../icon.ts';
 import { guardContents } from './guard.ts';
 
 /** Chromium's code for a navigation that another one replaced or that was refused. */
@@ -32,6 +33,7 @@ export function mainWindow({ url, preload, hidden, ready, staysOpen, quitting, p
     minHeight: 400,
     show: false,
     title: 'Carrier',
+    icon: iconPath(), // Linux's; a Mac has it in the Dock
     autoHideMenuBar: true,
     webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: app.isPackaged === false },
   });

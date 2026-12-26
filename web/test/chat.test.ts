@@ -88,7 +88,7 @@ test('the message box: a steer, a message that waits for the turn with its sessi
   const list = sessionsStore(host);
   list.start();
   await eventually(() => expect(list.state().sessions.find(({ id }) => id === sessionId)?.draft?.text).toBe('half a thought'));
-  const other = conversations(host, memory).show(sessionId, () => {});
+  const other = conversations(host, memory, () => {}).show(sessionId);
   await eventually(() => expect(other.box.state().text).toBe('half a thought'));
 
   writeFileSync(join(work, 'a.txt'), 'one');

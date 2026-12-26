@@ -6011,13 +6011,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write in a call"
+            "value": "Show the message box"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribir en una llamada"
+            "value": "Mostrar la caja de mensajes"
           }
         }
       }
@@ -6028,13 +6028,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows a message box in the conversation of the current call and the last one"
+            "value": "Type to Carrier during a call, or in the last one, for what is hard to say aloud"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra una caja de mensajes en la conversación de la llamada en curso y de la última"
+            "value": "Escríbele a Carrier durante una llamada, o en la última, lo que es difícil de decir en voz alta"
           }
         }
       }

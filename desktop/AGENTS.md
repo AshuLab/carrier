@@ -9,7 +9,7 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
 
 ## Tree
 
-- `start.ts`: opens the app from this clone, on a Mac from a copy of Electron with the name and the icon of Carrier Dev.
+- `start.ts`: opens the app from this clone, on a Mac from a copy of Electron with the name Carrier Dev Electron, which tells it from the Mac app's Carrier Dev, and its icon.
 - `src/main.ts`: the only file that puts the rest together, and the life of the app: one copy for each Carrier folder, what quitting waits for, what is asked when something fails.
 - `src/carrier/`: the `carrier web` it runs.
   `run.ts` is one run (`carrier web --attached`), `keep.ts` starts another when it ends by itself, `port.ts` has the port of the page and `program.ts` which Carrier it is.

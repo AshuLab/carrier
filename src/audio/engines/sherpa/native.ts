@@ -26,6 +26,9 @@ export type Native = {
   voiceActivityDetectorReset(detector: Handle): void;
 };
 
+// joined at run time, or Bun puts a second copy of the libraries inside its executable
+const named = (...rest: string[]) => ['sherpa', 'onnx', ...rest].join('-');
+
 function path(): string {
   // only Bun's executable carries the addon beside it, with its two libraries (as sqlite.node, ADR 0108)
   if ('bun' in process.versions) {
@@ -34,8 +37,8 @@ function path(): string {
   }
   const platform = process.platform === 'win32' ? 'win' : process.platform;
   // the platform package is a dependency of sherpa-onnx-node, not of ours: it is resolved from there
-  const wrapper = createRequire(import.meta.url).resolve('sherpa-onnx-node');
-  return createRequire(wrapper).resolve(`sherpa-onnx-${platform}-${process.arch}/sherpa-onnx.node`);
+  const wrapper = createRequire(import.meta.url).resolve(named('node'));
+  return createRequire(wrapper).resolve(`${named(platform, process.arch)}/sherpa-onnx.node`);
 }
 
 let loaded: Native | undefined;

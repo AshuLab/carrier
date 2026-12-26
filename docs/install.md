@@ -13,6 +13,8 @@
 
 **A headless server.** `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` of the same release (`darwin` or `linux`, `arm64` or `x64`) is the same engine without the app, as one executable. Extract it and run `bin/carrier server`; it needs no Node.js ([the server](server.md)).
 
+**iPhone and iPad.** The app is not in the App Store yet: build it from the clone with Xcode, for iOS or iPadOS 27 ([the steps](../README.md#iphone-and-ipad)).
+
 **Homebrew.**
 
 ```bash
@@ -20,7 +22,7 @@ brew install ashulab/tap/carrier          # the `carrier` command
 brew install --cask ashulab/tap/carrier   # the app, in /Applications (optional)
 ```
 
-The first installs the `carrier` command (with `node`, `git` and `gh` if they are missing). A formula and a cask have the same name, so the app needs `--cask`; it depends on the command, and Homebrew installs that first if it is missing. Open the app with a double click: it finds `carrier` by itself, so there is nothing to fill in. Use the full names: it trusts only that formula under Homebrew's tap trust ([ADR 0017](adr/release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md)). The app is notarized (the releases from before that were signed ad hoc), and the cask also clears the quarantine attribute for you; if macOS still refuses to open it, see [troubleshooting](troubleshooting.md#macos-will-not-open-the-app).
+The first installs the `carrier` command (with `git` and `gh` if they are missing). A formula and a cask have the same name, so the app needs `--cask`; it depends on the command, and Homebrew installs that first if it is missing. Open the app with a double click: it finds `carrier` by itself, so there is nothing to fill in. Use the full names: it trusts only that formula under Homebrew's tap trust ([ADR 0017](adr/release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md)). The app is notarized (the releases from before that were signed ad hoc), and the cask also clears the quarantine attribute for you; if macOS still refuses to open it, see [troubleshooting](troubleshooting.md#macos-will-not-open-the-app).
 
 Without Homebrew, the command alone installs with `pnpm add -g @ashulab/carrier` (or `pnpm dlx @ashulab/carrier` to run it without installing). To work on Carrier itself, clone the repo and run `pnpm install`; the app is built from the clone as [`macos/README.md`](../macos/README.md) says.
 

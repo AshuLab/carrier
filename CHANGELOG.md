@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-26
+
+You can call Carrier on the Mac: ask aloud how your sessions are going, hear when one ends or needs you, and answer it, with the listening and the voice running on your Mac.
+The iPhone app now fills the iPad and the open iPhone Duo, and a small issue can go from a label to a pull request with nobody watching.
+Fleet's label is now `solve:ready`: update Solve to 0.35.0 with this version and put the new label on the issues that wait, as told under Changed.
+
 ### Added
 
 - Calls: talk with Carrier on the Mac. Press Call at the foot of the sidebar or in the menu bar, ask how your sessions are going, and tell it what to answer them; it speaks Spanish and English.

@@ -88,5 +88,6 @@ test('carrier server takes its actions, and block and allow with one device, and
 test('carrier web takes a port and no action', () => {
   expect(parseCli(['web'])).toMatchObject({ ok: true, command: 'web' });
   expect(parseCli(['web', '--port', '5000'])).toMatchObject({ ok: true, command: 'web', flags: { port: '5000' } });
+  expect(parseCli(['web', '--attached', '--port', '5000'])).toMatchObject({ ok: true, flags: { attached: true, port: '5000' } });
   expect(parseCli(['web', 'start'])).toMatchObject({ ok: false });
 });

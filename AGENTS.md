@@ -48,6 +48,7 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `apple`: the Swift package the apps share, `CarrierCore` and `CarrierUI`, and the contract fixtures ([detail](apple/AGENTS.md)).
 - `macos`: the native app, a client of the socket ([detail](macos/AGENTS.md)).
 - `web`: the page `carrier web` serves, a client like the apps ([detail](web/AGENTS.md)).
+- `desktop`: the Electron app around that page ([detail](desktop/AGENTS.md)).
 - `ios`: the iPhone app, an Xcode project on `apple/` ([detail](ios/AGENTS.md)).
 - `macos/terminal`: Carrier's own terminal, a Swift package with its own build and tests ([detail](macos/terminal/AGENTS.md)).
 

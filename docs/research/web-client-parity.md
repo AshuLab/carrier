@@ -68,7 +68,7 @@ For that, the client asks its platform what it can do (`keepAwake`, `startAtLogi
 ## Older systems
 
 The app needs macOS 26.
-[Bun](https://bun.com/docs/installation.md), which the engine's executable is made with, asks for macOS 13, and [Electron](https://electronjs.org/docs/latest/breaking-changes) plans to ask for the same from version 44, so macOS 13 is the likely floor.
+[Bun](https://bun.com/docs/installation.md), which the engine's executable is made with, asks for macOS 13, and Electron 45, the one [`desktop/`](../../desktop/AGENTS.md) uses, asks for macOS 13.0.
 Neither was tried on an old Mac.
 
 ## What the base is made of

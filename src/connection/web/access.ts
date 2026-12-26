@@ -7,11 +7,10 @@ const digest = (value: string) => createHash('sha256').update(value).digest();
 const same = (shown: string, real: string) => timingSafeEqual(digest(shown), digest(real));
 
 /**
- * Who may use the web connection of one run of `carrier web`. Everything is made at the start and lives in memory only, so ending the run ends every access:
+ * Who may use the web connection of one run of `carrier web`. Everything is made at the start and lives in memory only, so ending the run ends every access (the desktop app gives its own token, `attached.ts`):
  * the `token` a page shows on each connection, the one-use codes a page changes for it, and the `key` another `carrier web` shows to ask for a code (the one secret that is also in a file, user-only).
  */
-export function webAccess(now: () => number = Date.now) {
-  const token = secret();
+export function webAccess(now: () => number = Date.now, token = secret()) {
   const key = secret();
   const codes = new Map<string, number>(); // each code and when it expires
   return {

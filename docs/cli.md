@@ -16,6 +16,7 @@ Reference for the `carrier` command. The quick tour is in the [README](../README
 | `carrier chat` / `sessions-host` | Talk to an agent in a session. |
 | `carrier server [start\|stop\|status\|install\|uninstall\|logs\|block\|allow\|new-token]` | The server's remote connection: one WebSocket port, behind a token, to the engine and the sessions service. `start` runs it detached, `stop` ends it, `status` says whether it runs, where, the token file and what Tailscale says; `install` makes it start at login and after a crash, `uninstall` undoes that, `logs` shows its log. |
 | `carrier web [--port <number>]` | Opens Carrier in the browser of this machine and keeps it running until Ctrl+C, on 127.0.0.1 only (port 47780). Run again, it opens another tab of the one that runs. Today its pages have no design. Fleet starts from a button of the page and goes on running when this ends. |
+| `carrier web --attached --port <number>` | The same for the desktop app, which starts it: it opens nothing and ends with the app. |
 | `carrier usage` | Live quotas of your accounts and what was used. |
 | `carrier config` | Change a setting of the Carrier folder: one request as a line of JSON on standard input, the reply as a line on standard output. |
 

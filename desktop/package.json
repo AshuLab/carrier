@@ -1,0 +1,15 @@
+{
+  "name": "@ashulab/carrier-desktop",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "vite build",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "vite": "^8.4.6"
+  }
+}

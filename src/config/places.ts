@@ -33,6 +33,8 @@ export const webHostsPathOf = (folder = carrierHome()) => join(folder, 'web', 'h
 /** What was dictated in the page, with its text, and the counters of it, which hold none: this client's own, apart from the Mac app's. */
 export const webDictationPathsOf = (folder = carrierHome()) => ({ history: join(folder, 'web', 'dictations.jsonl'), statistics: join(folder, 'web', 'dictation-statistics.json') });
 export const webLogPathOf = (folder = carrierHome()) => join(folder, 'web', 'logs', 'web.log');
+/** What the desktop app keeps: its own files (the browser inside it, with the page's preferences), the port of its page and the log of the `carrier web` it runs. */
+export const desktopPathsOf = (folder = carrierHome()) => ({ browser: join(folder, 'desktop', 'browser'), port: join(folder, 'desktop', 'port'), log: join(folder, 'desktop', 'logs', 'web.log') });
 
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */
 export const providersPathOf = (folder = carrierHome()) => join(folder, 'providers.json');

@@ -45,6 +45,7 @@ A browser cannot open a Unix socket, so this is the bridge; the page is [`web/`]
 - `remote.ts`: a page's connection to another machine: this process opens the one to that `carrier server`, with the token of the hosts file, and joins the two.
 - `access.ts`: the secrets of one run, in memory: the token, the one-use codes and the key.
 - `POST /machine` hands the body to the `machine` port ([`src/machine`](../machine/AGENTS.md)); nothing here knows what it says.
+- `attached.ts`: `carrier web --attached`, the one the desktop app runs ([ADR 0116](../../docs/adr/server/0116-the-desktop-app-shows-the-web-page-over-a-carrier-web-of-its-own.md)): the app gives the token, and its going is the end. It writes no `web.json`.
 - `state.ts`: `<folder>/web/web.json` (mode 0600), the port and the key of the one that runs, with which a second `carrier web` asks for a code and opens another tab.
 
 Rules:

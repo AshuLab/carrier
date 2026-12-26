@@ -37,6 +37,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier server new-token            make a new token: whoever used the old one is out, and your own Tailscale devices stay
        carrier server status [--json] [--with-token]   whether it runs and where, the token file, what Tailscale says of this machine and the server code (a QR a phone scans); --with-token puts the token in the code
        carrier web [--port <number>]     open Carrier in the browser of this machine and keep it running until Ctrl+C (127.0.0.1 only, default port 47780); run again, it opens another tab
+       carrier web --attached --port <number>   the same for the desktop app that starts it: opens nothing and ends with it
        carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the sessions service if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
        carrier --version                 print the installed version
@@ -86,6 +87,7 @@ const options = {
   config: { type: 'string' },
   listen: { type: 'string' },
   port: { type: 'string' },
+  attached: { type: 'boolean' },
   follow: { type: 'boolean', short: 'f' },
   lines: { type: 'string', short: 'n' },
   repo: { type: 'string', multiple: true },

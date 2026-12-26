@@ -1,0 +1,85 @@
+// The real Electron on the real `carrier web`, hidden, over a throwaway Carrier folder.
+// CARRIER_IT_DESKTOP=1 runs it; it needs `pnpm build:web`, `pnpm --filter ./desktop build` and, on Linux, a display (xvfb-run).
+import { mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { desktopApp } from './app.fixture.ts';
+
+const connected = `document.body.innerText.includes('This machine connected')`;
+
+describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { timeout: 60_000 }, () => {
+  let desktop: ReturnType<typeof desktopApp>;
+  let app: Awaited<ReturnType<typeof desktop.open>>;
+  beforeAll(async () => {
+    desktop = desktopApp(mkdtempSync('/tmp/carrier.')); // short: a Unix socket's path has a limit
+    app = await desktop.open();
+    await app.page.until(connected);
+  }, 60_000);
+  afterAll(() => desktop.close(), 30_000);
+
+  test('the page has nothing of Node and goes nowhere else', async () => {
+    expect(await app.page.evaluate(`[typeof process, typeof require, typeof module].join()`)).toBe('undefined,undefined,undefined');
+    expect(await app.page.evaluate(`window.open('file:///etc/hosts') === null`)).toBe(true);
+    const before = await app.page.evaluate('location.href');
+    await app.page.evaluate(`void (location.href = 'file:///etc/hosts')`);
+    await app.page.evaluate(`void (location.href = 'data:text/html,hello')`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(await app.page.evaluate('location.href')).toBe(before);
+    expect(await app.page.evaluate(`navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'given', (error) => error.name)`)).toBe('NotAllowedError');
+  });
+
+  test('a second one leaves the first alone and ends', async () => {
+    await desktop.launch().ended;
+    expect(desktop.isRunning(app.pid)).toBe(true);
+  });
+
+  test('when its Carrier dies another takes its place, and the page goes on without loading again', async () => {
+    await app.page.evaluate('void (window.same = true)');
+    const first = desktop.carrierOf(app.pid);
+    process.kill(first, 'SIGKILL');
+    const second = await desktop.until(() => [desktop.carrierOf(app.pid)].find((pid) => pid > 0 && pid !== first), 'another Carrier');
+    expect(second).not.toBe(first);
+    await app.page.until(`fetch('/').then(() => ${connected})`);
+    expect(await app.page.evaluate('window.same')).toBe(true);
+  });
+
+  test('a page that dies loads again', async () => {
+    void app.page.send('Page.crash');
+    await new Promise((resolve) => setTimeout(resolve, 2000)); // asked while it dies, the debugging connection never answers again
+    await app.page.until(`window.same === undefined && ${connected}`);
+  });
+
+  test('a page that dies along with its Carrier loads once there is another', async () => {
+    await app.page.evaluate('void (window.same = true)');
+    process.kill(desktop.carrierOf(app.pid), 'SIGKILL');
+    void app.page.send('Page.crash');
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await app.page.until(`window.same === undefined && ${connected}`);
+  });
+
+  test('leaving ends its Carrier, and what the page keeps is there the next time', async () => {
+    await app.page.evaluate(`localStorage.setItem('kept', 'yes')`);
+    await app.page.evaluate(`[...document.querySelectorAll('button')].find(({ innerText }) => innerText === 'Scratch').click()`);
+    await app.page.evaluate(`(() => {
+      const box = document.querySelector('textarea');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, 'written just before leaving');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    const carrier = desktop.carrierOf(app.pid);
+    app.kill('SIGTERM');
+    await app.ended;
+    expect(desktop.isRunning(carrier)).toBe(false);
+    app = await desktop.open();
+    await app.page.until(connected);
+    expect(await app.page.evaluate(`localStorage.getItem('kept')`)).toBe('yes');
+    await app.page.until(`document.body.innerText.includes('written just before leaving')`, 5000);
+  });
+
+  test('one that is killed leaves no Carrier behind', async () => {
+    const carrier = desktop.carrierOf(app.pid);
+    expect(carrier).toBeGreaterThan(0);
+    app.kill('SIGKILL');
+    await app.ended;
+    await desktop.until(() => desktop.isRunning(carrier) === false, 'its Carrier ends');
+  });
+});

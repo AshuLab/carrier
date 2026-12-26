@@ -123,6 +123,7 @@ carrier/
 ├── apple/              # the Swift package the native apps share: CarrierCore (the core) and CarrierUI (the pieces), with their tests and the contract fixtures
 ├── macos/              # the native app: a client of the control socket (see its README)
 ├── web/                # the page `carrier web` serves: core (state and rules), features (screens), test (against the real sessions service)
+├── desktop/            # the Electron app around that page: its window and the `carrier web` it runs
 └── docs/
     ├── specs/          # the specs the features were built from
     ├── adr/            # architecture decision records, one folder per topic and an index

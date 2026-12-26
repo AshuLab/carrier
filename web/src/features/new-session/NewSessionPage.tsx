@@ -4,6 +4,7 @@ import type { HostConnection } from '../../core/host/host.ts';
 import { type NewSessionStore } from '../../core/new-session/new-session.ts';
 import { canSend, startOf } from '../../core/new-session/state.ts';
 import { offersWorktree, startWarning } from '../../core/projects/workspace.ts';
+import { pickedFiles } from '../attach.ts';
 import { PlacePicker } from './PlacePicker.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.
@@ -82,10 +83,7 @@ export function NewSessionPage({ host, catalog, store, sent }: Props) {
           type="file"
           multiple
           aria-label="Attach files"
-          onChange={(event) => {
-            store.files.attach([...(event.target.files ?? [])].map((file) => ({ name: file.name, size: file.size, read: async (from, to) => new Uint8Array(await file.slice(from, to).arrayBuffer()) })));
-            event.target.value = '';
-          }}
+          onChange={(event) => store.files.attach(pickedFiles(event))}
         />
         <ul>
           {state.files.map((file) => (

@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { LOCAL, type Host, type Hosts } from '../../core/host/hosts.ts';
+import { LOCAL, type Host, type Hosts } from '../../core/app/hosts.ts';
 
 // With no design yet: the machines this client uses, the one that is looked at, and adding another.
 

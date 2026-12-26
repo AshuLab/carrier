@@ -11,9 +11,9 @@ export const MAX_CONNECTIONS = 64;
 // the most a request line may weigh on the longest of the services' sockets (MAX_LINE_BYTES of the sessions service in src/sessions/server.ts, 1 MiB): a `send` of 64,000 characters is 192,000 bytes of
 // UTF-8 and more once JSON-escaped, so a smaller frame cap would close the connection (1009) before the service could refuse it with its own code. The engine's socket is stricter (16 KiB) and answers for itself.
 export const MAX_MESSAGE_BYTES = 1024 * 1024;
-const HEARTBEAT_MS = 30_000;
-const BUFFER_HIGH = 1024 * 1024;
-const BUFFER_LOW = 256 * 1024;
+export const HEARTBEAT_MS = 30_000;
+export const BUFFER_HIGH = 1024 * 1024;
+export const BUFFER_LOW = 256 * 1024;
 
 const serviceNames = ['engine', 'sessions'] as const;
 export type ServiceName = (typeof serviceNames)[number];

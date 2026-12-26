@@ -1,8 +1,8 @@
-import { activityOf } from '../chat/conversation.ts';
 import type { ListedSession } from '../sessions/sessions.ts';
+import { isSnoozed, pendingWork } from '../sessions/snooze.ts';
 import type { Notice, Reading, SessionRef, Waiting } from './notices.ts';
 
-type Session = Pick<ListedSession, 'id' | 'title' | 'state' | 'live' | 'archived' | 'snoozedUntil' | 'preparation' | 'lastOutcome' | 'children' | 'turn'>;
+type Session = Pick<ListedSession, 'id' | 'title' | 'state' | 'live' | 'archived' | 'snoozedUntil' | 'preparation' | 'lastOutcome' | 'children' | 'turn' | 'background'>;
 /** A host as it stands now: its list, whether it answers and whether the person muted it. */
 export type HostSessions = { hostId: string; answers: boolean; muted: boolean; sessions?: Session[] };
 
@@ -10,10 +10,8 @@ export type HostSessions = { hostId: string; answers: boolean; muted: boolean; s
 const ONE_BY_ONE = 3;
 
 function stateOf(session: Session): 'working' | 'waiting' | 'idle' {
-  if (session.state === 'preparing') return 'working';
-  if (session.live === false) return 'idle';
-  const activity = activityOf(session);
-  return activity === 'waiting' ? 'waiting' : activity === 'idle' ? 'idle' : 'working';
+  const pending = pendingWork(session);
+  return pending === 'waiting' ? 'waiting' : pending === undefined ? 'idle' : 'working';
 }
 const failureOf = (session: Session) => (stateOf(session) !== 'idle' ? undefined : session.preparation === 'failed' ? 'preparation' : session.lastOutcome === 'error' ? 'turn' : undefined);
 const childrenWaiting = ({ children }: Session) => children.filter(({ needsPerson }) => needsPerson).length;
@@ -42,21 +40,21 @@ export function grouped(notices: Notice[]): Notice[] {
  */
 export function sessionsSource() {
   let memory = new Map<string, Session[]>();
-  return (hosts: HostSessions[]): Reading => {
+  return (hosts: HostSessions[], now = Date.now()): Reading => {
     const news: Notice[] = [];
     const waiting: Waiting[] = [];
     const next = new Map<string, Session[]>();
     for (const { hostId, answers, muted, sessions } of hosts) {
       const before = memory.get(hostId);
-      const now = answers ? (sessions ?? before) : before;
-      if (now === undefined) continue;
-      next.set(hostId, now);
+      const listed = answers ? (sessions ?? before) : before;
+      if (listed === undefined) continue;
+      next.set(hostId, listed);
       if (answers === false || muted) continue;
       const ref = (session: Session): SessionRef => ({ hostId, sessionId: session.id });
       const was = new Map(before?.map((session) => [session.id, session]));
-      news.push(...now.flatMap((session) => (session.archived || was.has(session.id) === false ? [] : (newsOf(session, was.get(session.id)!, ref(session)) ?? []))));
-      for (const session of now) {
-        if (session.archived || session.snoozedUntil !== null) continue;
+      news.push(...listed.flatMap((session) => (session.archived || was.has(session.id) === false ? [] : (newsOf(session, was.get(session.id)!, ref(session)) ?? []))));
+      for (const session of listed) {
+        if (session.archived || isSnoozed(session, now)) continue;
         const { title } = session;
         const asks = stateOf(session) === 'waiting';
         const children = childrenWaiting(session);

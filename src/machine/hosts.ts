@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { hostName, hostUrl } from './host-address.ts';
 import type { checkHost } from './host-check.ts';
-import { writePrivate } from './private-file.ts';
+import { writePrivate } from '../config/private-file.ts';
 import { MachineRefused } from './refused.ts';
 import { hostIcons, type MachineRequest } from './requests.ts';
 

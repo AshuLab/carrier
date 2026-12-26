@@ -2,12 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { cleanupOf, losesWork, projectRefsStore, removalOf } from '../../../web/src/core/projects/project-refs.ts';
-import { projectsStore } from '../../../web/src/core/projects/projects.ts';
-import { roleRows } from '../../../web/src/core/settings/roles.ts';
-import { settingsStore } from '../../../web/src/core/settings/settings.ts';
-import { usageStore } from '../../../web/src/core/usage/usage.ts';
-import { carrier, ends, eventually, root } from './client.fixture.ts';
+import { cleanupOf, losesWork, projectRefsStore, removalOf } from '../src/core/projects/project-refs.ts';
+import { projectsStore } from '../src/core/projects/projects.ts';
+import { roleRows } from '../src/core/settings/roles.ts';
+import { settingsStore } from '../src/core/settings/settings.ts';
+import { usageStore } from '../src/core/usage/usage.ts';
+import { carrier, ends, eventually, root } from './carrier.fixture.ts';
 
 test('settings: an account, the setup of Fleet, a role of one repository and a refusal, each read back as the host has it', async () => {
   const { host } = await carrier();

@@ -1,20 +1,25 @@
 import { conversationStore, type ConversationStore } from './conversation.ts';
 import type { HostConnection } from '../host/host.ts';
-import { messageBox, type Memory, type MessageBox } from './message-box.ts';
+import type { Memory } from './box-state.ts';
+import { messageBox, type MessageBox } from './message-box.ts';
 
 export type OpenConversation = { conversation: ConversationStore; box: MessageBox };
 
-/** The conversations in use. One that leaves the screen is followed until what waits in its box is sent. */
+/** The conversations in use. One that leaves the screen is followed until what waits in its box is sent and what is written is saved. */
 export function conversations(host: HostConnection, memory: Memory) {
-  const open = new Map<string, OpenConversation & { shown: boolean }>();
+  const open = new Map<string, OpenConversation & { shown: boolean; leaving: boolean }>();
 
-  const letGo = (sessionId: string) => {
+  /** Lets go of one that is not on screen once all of it is on the host; what cannot be saved is tried again when something changes. */
+  const letGo = async (sessionId: string) => {
     const one = open.get(sessionId);
-    if (one === undefined || one.shown || (one.box.pending() && one.conversation.state().gone === false)) return;
+    if (one === undefined || one.shown || one.leaving) return;
+    one.leaving = true;
+    await one.box.saveDraft().catch(() => {});
+    one.leaving = false;
+    if (one.shown || (one.box.canLeave() || one.conversation.state().gone) === false) return;
     open.delete(sessionId);
     one.box.stop();
     one.conversation.stop();
-    void one.box.saveDraft().catch(() => {}); // with no connection, what was typed since the last save is lost
   };
 
   return {
@@ -23,9 +28,9 @@ export function conversations(host: HostConnection, memory: Memory) {
       let one = open.get(sessionId);
       if (one === undefined) {
         const conversation = conversationStore(host, sessionId);
-        one = { conversation, box: messageBox(host, conversation, sessionId, memory), shown: true };
+        one = { conversation, box: messageBox(host, conversation, sessionId, memory), shown: true, leaving: false };
         open.set(sessionId, one);
-        one.box.subscribe(() => letGo(sessionId));
+        for (const { subscribe } of [one.box, conversation]) subscribe(() => void letGo(sessionId));
         conversation.start();
         one.box.start();
       }
@@ -35,7 +40,7 @@ export function conversations(host: HostConnection, memory: Memory) {
     hide: (sessionId: string) => {
       const one = open.get(sessionId);
       if (one !== undefined) one.shown = false;
-      letGo(sessionId);
+      void letGo(sessionId);
     },
     /** Saves what is written in every one, before the page goes. */
     saveDrafts: () => Promise.allSettled([...open.values()].map(({ box }) => box.saveDraft())),

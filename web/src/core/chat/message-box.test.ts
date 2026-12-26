@@ -39,11 +39,11 @@ async function open(session: object, lists: object = listed) {
 test('a message leaves the box at once, shows as on its way, and comes back when it is refused', async () => {
   const { box, service, submit, read } = await open(idle);
   box.setText('hello');
-  await submit();
+  await submit('steer');
   expect(box.state()).toMatchObject({ text: '', sending: 'hello' });
   await service.refuse(service.take('send'), 'session.answering');
   expect(box.state()).toMatchObject({ text: 'hello', sending: undefined, problem: { code: 'session.answering' } });
-  await submit();
+  await submit('steer');
   await service.reply(service.take('send'), {});
   expect(box.state().sending).toBe('hello'); // until the conversation has it
   await read(working);
@@ -53,7 +53,7 @@ test('a message leaves the box at once, shows as on its way, and comes back when
 test('a session that went to sleep is woken, and the message sent again', async () => {
   const { box, service, submit } = await open(idle);
   box.setText('hi');
-  await submit();
+  await submit('steer');
   await service.refuse(service.take('send'), 'session.closed');
   await service.reply(service.take('resume'), {});
   expect(service.take('send')).toMatchObject({ text: 'hi' });
@@ -65,7 +65,7 @@ test('what is chosen with no lists goes after the wake and before the message', 
   await box.chooseOption('model', 'b');
   expect(box.options()).toMatchObject([{ current: 'b' }]);
   box.setText('/commit all');
-  await submit();
+  await submit('steer');
   await service.reply(service.take('resume'), {});
   const set = service.take('setOption');
   expect(set).toMatchObject({ option: 'model', value: 'b' });
@@ -76,8 +76,8 @@ test('what is chosen with no lists goes after the wake and before the message', 
 test('while the agent works a message steers; one that cannot waits, joins the next and goes when the turn ends', async () => {
   const { all, box, service, submit, becomes, asked } = await open(working);
   box.setText('one');
-  expect(box.action()).toBe('steer');
-  await submit();
+  expect(box.action('steer')).toBe('steer');
+  await submit('steer');
   const steer = service.take('send');
   expect(steer).toMatchObject({ steer: true });
   await service.refuse(steer, 'session.notSteerable');
@@ -115,7 +115,7 @@ test('another agent gets the session with the next message; escape gives back a 
   box.chooseAgent('codex');
   await service.reply(service.take('agentOptions'), listed);
   box.setText('go on');
-  await submit();
+  await submit('steer');
   const change = service.take('switchAgent');
   expect(change).toMatchObject({ agent: 'codex' });
   await service.reply(change, {});
@@ -132,4 +132,49 @@ test('another agent gets the session with the next message; escape gives back a 
   await read(idle, [{ id: 2, at: 2, kind: 'turn_end', outcome: 'interrupted' }]);
   await read(idle);
   expect(box.state().text).toBe('go on');
+});
+
+test('a message refused after its conversation left the screen is there when it comes back', async () => {
+  const { all, box, service, submit, becomes } = await open(working);
+  box.setText('waits');
+  await submit('queue');
+  all.hide('s');
+  await settled();
+  await becomes(idle);
+  await service.refuse(service.take('send'), 'session.answering');
+  const again = all.show('s').box;
+  expect(again.state()).toMatchObject({ text: 'waits', problem: { code: 'session.answering' } });
+});
+
+test('what is written with no connection stays until it can be saved', async () => {
+  const { all, box, service } = await open(idle);
+  service.end('lost');
+  box.setText('typed');
+  all.hide('s');
+  await settled();
+  expect(all.show('s').box.state().text).toBe('typed');
+});
+
+test('while the agent is woken the message is still in what the page saves as it goes', async () => {
+  const { all, box, service, submit } = await open(idle);
+  box.chooseAgent('codex');
+  await service.reply(service.take('agentOptions'), listed);
+  box.setText('go');
+  await submit('steer');
+  box.setText('more');
+  void all.saveDrafts();
+  expect(service.take('setDraft')).toMatchObject({ draft: { text: 'go\n\nmore' } });
+});
+
+test('Esc takes the waiting message back before it stops the turn, and a provider run takes no message', async () => {
+  const { box, submit, asked } = await open(working);
+  box.setText('waits');
+  await submit('queue');
+  await box.escape();
+  expect(box.state()).toMatchObject({ text: 'waits', queued: undefined });
+  expect(asked('interrupt')).toBe(false);
+  const run = await open({ ...idle, parentSessionId: 'p' });
+  run.box.setText('hi');
+  await run.submit('steer');
+  expect([run.box.takesMessages(), run.asked('send'), run.box.state().text]).toEqual([false, false, 'hi']);
 });

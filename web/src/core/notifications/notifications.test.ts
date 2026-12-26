@@ -1,13 +1,16 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { preferencesStore } from '../preferences/preferences.ts';
 import { fleetSource } from './fleet-source.ts';
 import { isQuiet, noticeHub } from './hub.ts';
 import type { Notice } from './notices.ts';
-import { mutedHosts, setMuted } from './notifications.ts';
+import { mutedHosts, notifications, setMuted } from './notifications.ts';
+import { fakeService } from '../base/fake.ts';
+import { fleetConnection, LOOKING_MS } from '../fleet/fleet.ts';
+import type { Hosts } from '../app/hosts.ts';
 import { grouped, sessionsSource, type HostSessions } from './sessions-source.ts';
 
 type Session = NonNullable<HostSessions['sessions']>[number];
-const session = (id: string, more: Partial<Session> = {}): Session => ({ id, title: id, state: 'idle', live: true, archived: false, snoozedUntil: null, preparation: null, lastOutcome: null, children: [], turn: false, ...more });
+const session = (id: string, more: Partial<Session> = {}): Session => ({ id, title: id, state: 'idle', live: true, archived: false, snoozedUntil: null, preparation: null, lastOutcome: null, children: [], turn: false, background: [], ...more });
 const working = { state: 'working', turn: true } as const;
 const asking = { state: 'waiting_approval', turn: true } as const;
 const host = (sessions: Session[] | undefined, more: Partial<HostSessions> = {}): HostSessions => ({ hostId: 'local', answers: true, muted: false, ...(sessions && { sessions }), ...more });
@@ -27,6 +30,12 @@ test('a host that does not answer is compared later with what it last said; a mu
   expect(read([host([session('a')])]).news).toHaveLength(1);
   read([host([session('a', working)], { muted: true })]);
   expect(read([host([session('a', asking)], { muted: true })])).toEqual({ news: [], waiting: [], keeping: [] });
+});
+
+test('a snoozed session is not counted until its time comes or it needs the person', () => {
+  const read = sessionsSource();
+  const waitingAt = (more: Partial<Session>, now: number) => read([host([session('a', { snoozedUntil: 100, children: [{ needsPerson: true } as Session['children'][number]], ...more })])], now).waiting.length;
+  expect([waitingAt({}, 50), waitingAt({}, 100), waitingAt(asking, 50)]).toEqual([0, 1, 2]);
 });
 
 test('more than three of a kind are said as one', () => {
@@ -105,4 +114,30 @@ test('this machine cannot be silenced, and a host that is gone leaves the list',
   preferences.set('notify.mutedHosts', 'gone,b');
   for (const id of ['local', 'a']) setMuted(preferences, [{ id: 'local' }, { id: 'a' }, { id: 'b' }], id, true);
   expect(mutedHosts(preferences.state()['notify.mutedHosts'])).toEqual(['a', 'b']);
+});
+
+test('Fleet stopping is said once, however many times it is looked for after', async () => {
+  vi.useFakeTimers();
+  try {
+    const { open, opened } = fakeService();
+    const fleet = fleetConnection(open, async () => {});
+    const shown: string[] = [];
+    const { preferences } = hubAt('2026-12-25T12:00:00');
+    const all = notifications({ hosts: { state: () => ({ hosts: [] }), subscribe: () => () => {} } as unknown as Hosts, fleet, preferences, inFront: () => false, show: ({ kind }) => void shown.push(kind), badge: () => {} });
+    fleet.start();
+    all.start();
+    opened[0]!.hello();
+    await opened[0]!.reply(opened[0]!.take('snapshot'), snapshot());
+    opened[0]!.end('noService');
+    for (let retry = 0; retry < 4; retry++) {
+      await vi.advanceTimersByTimeAsync(LOOKING_MS);
+      opened.at(-1)!.end('noService');
+    }
+    expect(opened.length).toBeGreaterThan(3);
+    expect(shown).toEqual(['problem']);
+    all.stop();
+    fleet.stop();
+  } finally {
+    vi.useRealTimers();
+  }
 });

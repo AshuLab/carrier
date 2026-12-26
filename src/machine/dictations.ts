@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { privateFolder, writePrivate } from './private-file.ts';
+import { privateFolder, writePrivate } from '../config/private-file.ts';
 import { MachineRefused } from './refused.ts';
 import { dictation } from './requests.ts';
 
@@ -60,7 +60,8 @@ export function dictationsFile(paths: { history: string; statistics: string }) {
       if (wordsIn(dictation.text) === 0) return;
       if (keep) {
         privateFolder(paths.history);
-        appendFileSync(paths.history, `${JSON.stringify({ id: randomUUID(), ...dictation })}\n`, { mode: 0o600 });
+        const cut = /[^\n]$/.test(textOf(paths.history) ?? ''); // a crash left half a line
+        appendFileSync(paths.history, `${cut ? '\n' : ''}${JSON.stringify({ id: randomUUID(), ...dictation })}\n`, { mode: 0o600 });
       }
       if (dictation.outcome === 'pasted') add(dictation);
     },

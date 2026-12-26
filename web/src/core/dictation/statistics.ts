@@ -24,7 +24,7 @@ const sum = (all: Totals[]): Totals => all.reduce((one, { dictations, words, sec
 
 /** The hours or the days of a range, the oldest first, and the same number before them. */
 function placesOf(range: StatisticsRange, counts: DictationCount[], now: Date): { now: Date[]; before?: Date[] } {
-  const hour = (back: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() - back);
+  const hour = (back: number) => new Date(now.getTime() - now.getMinutes() * 60_000 - back * 3_600_000); // by elapsed time: a clock that changes would repeat one
   const back = (from: number, count: number, at: (index: number) => Date) => Array.from({ length: count }, (_, index) => at(from + count - 1 - index));
   if (range === 'day') return { now: back(0, 24, hour), before: back(24, 24, hour) };
   const day = (index: number) => daysBefore(now, index);

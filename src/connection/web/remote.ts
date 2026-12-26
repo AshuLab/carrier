@@ -1,6 +1,6 @@
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { WebSocket } from 'ws';
-import type { ServiceName } from '../join.ts';
+import { BUFFER_HIGH, BUFFER_LOW, HEARTBEAT_MS, type ServiceName } from '../join.ts';
 
 const log = createScopedLogger('web-remote');
 
@@ -12,17 +12,16 @@ export type RemoteHost = { url: string; token?: string };
 export type RemoteRefusal = 'needsToken' | 'blocked' | 'unreachable' | 'noService';
 
 const HANDSHAKE_MS = 15_000;
-const HEARTBEAT_MS = 30_000;
 /** A service of the host sends more in one message than it takes: a page of a transcript, a file. */
 const MAX_REPLY_BYTES = 64 * 1024 * 1024;
-const BUFFER_HIGH = 1024 * 1024;
-const BUFFER_LOW = 256 * 1024;
 
 export function openRemote({ url, token }: RemoteHost, service: ServiceName): Promise<WebSocket | RemoteRefusal> {
   return new Promise((resolve) => {
     const upstream = new WebSocket(`${url}/${service}`, { handshakeTimeout: HANDSHAKE_MS, maxPayload: MAX_REPLY_BYTES, perMessageDeflate: false, headers: token === undefined ? {} : { Authorization: `Bearer ${token}` } });
-    upstream.pause(); // its hello waits for the join
-    upstream.once('open', () => resolve(upstream));
+    upstream.once('open', () => {
+      upstream.pause(); // its hello waits for the join; before the opening a pause does nothing
+      resolve(upstream);
+    });
     upstream.on('error', (error) => {
       log.debug('remote host error', error);
       resolve('unreachable');

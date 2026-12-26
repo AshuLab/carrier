@@ -96,13 +96,15 @@ Run `pnpm typecheck` and `pnpm test` before opening a PR. `pnpm test:integration
 ```text
 carrier/
 ├── src/
-│   ├── terminal/       # everything a terminal user sees; a web UI would be a sibling of this folder
+│   ├── terminal/       # everything a terminal user sees
 │   │   ├── cli/        #   the command line: args, commands/ (run, start, stop/pause/resume/check, status, watch, init, doctor, schema), the control-socket client, config file, the wiring of the real engine, Ctrl+C
 │   │   ├── prompts/    #   the terminal contract (`Ui`) and its clack implementation: prompts, spinners, check lines
 │   │   ├── wizard/     #   `carrier init`: the flow, what it asks (questions/), what it needs from the machine (deps), the recap
 │   │   └── dashboard/  #   the panel: renderers (dashboard, plain), keys and their state, agent-output tail, each epic's stage history
 │   ├── status/         # what Carrier is doing right now, read from SQLite (the view any front-end draws)
 │   ├── control/        # the control socket: snapshot, pause/resume, check, stop, sessions, events, epic, files, fileDiff, availableRepos (a page at a time), resumeEpic, reload
+│   ├── connection/     # how a front-end reaches a service: the Unix socket, `carrier server` and `carrier web`
+│   ├── machine/        # what `carrier web` does on its machine for its page
 │   ├── doctor/         # the checks of `carrier doctor` and the remedy for each failure
 │   ├── config/         # config schema, the accounts' `providers.json`, the projects' `projects.json`, defaults, loading/merging, per-repo resolution, JSON Schema, default path
 │   ├── orchestration/  # engine: polling, scheduler, stages, retries, restart, final-PR rules, ports + fakes
@@ -120,6 +122,7 @@ carrier/
 │   └── generate.ts      #   writes the generated Swift and TypeScript; `--check` fails when one differs
 ├── apple/              # the Swift package the native apps share: CarrierCore (the core) and CarrierUI (the pieces), with their tests and the contract fixtures
 ├── macos/              # the native app: a client of the control socket (see its README)
+├── web/                # the page `carrier web` serves: core (state and rules), features (screens), test (against the real sessions service)
 └── docs/
     ├── specs/          # the specs the features were built from
     ├── adr/            # architecture decision records, one folder per topic and an index

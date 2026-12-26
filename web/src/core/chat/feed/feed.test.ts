@@ -82,12 +82,14 @@ test('what was handed over says who has it, and what came back whether the agent
   expect(readings([ended, event(3, { kind: 'user', text: '"T" answered:\n\ndone' })])).toEqual(['sent']);
 });
 
-test('a fork is offered on the answer that ends its turn, and /clear says what it freed', () => {
-  const rows = feedRows([
+test('a fork is offered on the answer that ends its turn while nothing works, and /clear says what it freed', () => {
+  const events = [
     event(1, { kind: 'user', text: 'a' }), event(2, { kind: 'assistant', text: 'b' }), event(3, { kind: 'assistant', text: 'c' }),
     event(4, { kind: 'turn_end', outcome: 'ok', forkable: true, usage: { context_tokens: 70 } }),
     event(5, { kind: 'user', text: '/clear' }), event(6, { kind: 'turn_end', outcome: 'ok' }),
-  ]);
+  ];
+  const rows = feedRows(events, { working: false });
+  expect(feedRows(events).some((row) => row.row === 'agent' && row.forkAt !== undefined)).toBe(false);
   expect(rows.flatMap((row) => (row.row === 'agent' ? [row.forkAt] : []))).toEqual([undefined, 4]);
   expect(rows.at(-1)).toMatchObject({ row: 'cleared', freed: 70 });
   expect(contextUse(rows)).toBeUndefined();

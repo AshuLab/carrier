@@ -39,6 +39,16 @@ export function activityOf(session: Pick<Facts, 'state' | 'turn'> | undefined): 
   return session.turn ? 'working' : 'background';
 }
 
+/** The message after the event `settled` whose turn was stopped before its agent did anything. */
+export function unansweredMessage(events: TranscriptEvent[], settled: number) {
+  const at = events.findLastIndex((event) => event.kind === 'user');
+  const message = events[at];
+  if (message?.kind !== 'user' || message.id <= settled || message.from !== undefined) return undefined;
+  const after = events.slice(at + 1);
+  const stopped = after.some((event) => event.kind === 'turn_end' && event.outcome === 'interrupted');
+  return stopped && after.some(({ kind }) => kind === 'assistant' || kind === 'tool_start' || kind === 'approval') === false ? message : undefined;
+}
+
 /** The subagents that began and did not end, by the id that stops each. */
 export function runningTasks(events: TranscriptEvent[]): string[] {
   const running = new Set<string>();

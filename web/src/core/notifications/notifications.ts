@@ -1,5 +1,5 @@
 import type { Fleet } from '../fleet/fleet.ts';
-import { LOCAL, shownHosts, type Host, type Hosts } from '../host/hosts.ts';
+import { LOCAL, shownHosts, type Host, type Hosts } from '../app/hosts.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
 import { fleetSource } from './fleet-source.ts';
 import { noticeHub } from './hub.ts';
@@ -46,7 +46,8 @@ export function notifications({ hosts, fleet, preferences, ...outside }: Parts) 
       })),
     );
   };
-  const readFleet = () => hub.take('fleet', ofFleet({ snapshot: fleet.snapshot.state().value, stopped: fleet.state().status === 'noService', asked: fleet.stopAsked() }));
+  const readFleet = () => hub.take('fleet', // what was read before the connection was lost says nothing of now
+    ofFleet({ snapshot: fleet.state().status === 'connected' ? fleet.snapshot.state().value : undefined, stopped: fleet.state().status === 'noService', asked: fleet.stopAsked() }));
   const watchHosts = () => {
     for (const end of leaveHosts) end();
     leaveHosts = hosts.state().hosts.flatMap(({ sessions, connection }) => [sessions.subscribe(readSessions), connection.subscribe(readSessions)]);
@@ -55,7 +56,10 @@ export function notifications({ hosts, fleet, preferences, ...outside }: Parts) 
   return {
     start: () => {
       if (leave.length > 0) return;
-      const every = setInterval(hub.remind, REMIND_MS);
+      const every = setInterval(() => {
+        readSessions(); // a snooze ends by the clock
+        hub.remind();
+      }, REMIND_MS);
       leave = [
         hosts.subscribe(watchHosts), fleet.subscribe(readFleet), fleet.snapshot.subscribe(readFleet), () => clearInterval(every),
         preferences.subscribe(() => {

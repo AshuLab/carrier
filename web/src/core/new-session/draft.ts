@@ -79,16 +79,20 @@ export function draftKeeper({ host, catalog, state, set, subscribe }: Draft & { 
     saveTimer = setTimeout(() => void saveDraft().catch(() => {}), SAVE_WAIT_MS); // the text is still here, and the next change saves it again
   });
 
+  const discard = async () => {
+    const { draftId } = state();
+    blank();
+    if (draftId !== undefined) await host.ask('deleteNewDraft', { draftId });
+  };
+
   return {
     save: saveDraft,
     leave,
     blank,
     /** Throws away what is written, and the copy on the host. */
-    discard: async () => {
-      const { draftId } = state();
-      blank();
-      if (draftId !== undefined) await host.ask('deleteNewDraft', { draftId });
-    },
+    discard,
+    /** Deletes one kept on the host; the one being written goes with its copy, or it would be saved again. */
+    remove: async (draftId: string) => void (draftId === state().draftId ? await discard() : await host.ask('deleteNewDraft', { draftId })),
     /** Goes on with a draft kept on the host; what was being written is kept there too. */
     open: async (draft: NewSessionDraft) => {
       if (draft.id === state().draftId || state().sending) return;

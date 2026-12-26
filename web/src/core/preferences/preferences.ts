@@ -18,20 +18,22 @@ function fits(name: string, value: unknown): boolean {
 
 /** What the person chose, over the defaults every client of Carrier has (`design/preferences.json`). Only what they chose is kept; what cannot be read is as if it were not there. */
 export function preferencesStore(memory: Memory) {
-  const saved = (): Partial<Preferences> => {
+  /** All that is kept, also what only another version of the page knows. */
+  const kept = (): Record<string, unknown> => {
     try {
-      const kept = JSON.parse(memory.getItem(PREFERENCES_KEY) ?? '{}') as object;
-      return Object.fromEntries(Object.entries(kept ?? {}).filter(([name, value]) => fits(name, value)));
+      const read: unknown = JSON.parse(memory.getItem(PREFERENCES_KEY) ?? '{}');
+      return typeof read === 'object' && read !== null ? { ...read } : {};
     } catch {
       return {};
     }
   };
-  const all = (): Preferences => ({ ...(preferenceDefaults as Preferences), ...saved() });
+  const known = (all: Record<string, unknown>) => Object.fromEntries(Object.entries(all).filter(([name, value]) => fits(name, value)));
+  const all = (): Preferences => ({ ...(preferenceDefaults as Preferences), ...known(kept()) });
   const { state, set, subscribe } = store<Preferences>(all());
   /** What is on screen changes even when it cannot be kept, as with a full storage. */
-  const write = (next: Partial<Preferences>) => {
+  const write = (next: Record<string, unknown>) => {
     const without = Object.fromEntries((Object.keys(preferenceShapes) as PreferenceName[]).map((name) => [name, undefined]));
-    set({ ...without, ...preferenceDefaults, ...next } as Preferences);
+    set({ ...without, ...preferenceDefaults, ...known(next) } as unknown as Preferences);
     memory.setItem(PREFERENCES_KEY, JSON.stringify(next));
   };
   return {
@@ -39,11 +41,11 @@ export function preferencesStore(memory: Memory) {
     subscribe,
     /** Undefined puts one back as it comes. */
     set: <Name extends PreferenceName>(name: Name, value: Preferences[Name] | undefined) => {
-      const { [name]: _, ...others } = saved(); // read again: another tab can have changed one
-      write(value === undefined ? (others as Partial<Preferences>) : { ...others, [name]: value });
+      const { [name]: _, ...others } = kept(); // read again: another tab can have changed one
+      write(value === undefined ? others : { ...others, [name]: value });
     },
     /** Puts back every one of a Settings page. */
-    reset: (page: Exclude<PreferencePage, 'none'>) => write(Object.fromEntries(Object.entries(saved()).filter(([name]) => preferencePages[name as PreferenceName] !== page))),
+    reset: (page: Exclude<PreferencePage, 'none'>) => write(Object.fromEntries(Object.entries(kept()).filter(([name]) => preferencePages[name as PreferenceName] !== page))),
     /** Another tab changed them. */
     refresh: () => set(all()),
   };

@@ -1,12 +1,13 @@
 import { statSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { hostForNewSession, hostsStore, LOCAL, moveNewSession, shownHosts } from '../../../web/src/core/host/hosts.ts';
-import { canStartSession, checksStore, toolRows } from '../../../web/src/core/machine/checks.ts';
-import { sharedAddress, sharingStore, tunnel } from '../../../web/src/core/machine/sharing.ts';
-import { serverIdPathOf, webHostsPathOf } from '../../config/places.ts';
-import { serverId } from '../access/identity.ts';
-import { startGateway } from '../remote/gateway.ts';
-import { carrier, ends, eventually, root } from './client.fixture.ts';
+import { hostForNewSession, hostsStore, LOCAL, shownHosts } from '../src/core/app/hosts.ts';
+import { moveNewSession } from '../src/core/new-session/move.ts';
+import { canStartSession, checksStore, toolRows } from '../src/core/machine/checks.ts';
+import { sharedAddress, sharingStore, tunnel } from '../src/core/machine/sharing.ts';
+import { serverIdPathOf, webHostsPathOf } from '../../src/config/places.ts';
+import { serverId } from '../../src/connection/access/identity.ts';
+import { startGateway } from '../../src/connection/remote/gateway.ts';
+import { carrier, ends, eventually, root } from './carrier.fixture.ts';
 
 test('another machine: added once it answers with its token, connected like this one, and known as the same server', async () => {
   const { ask, openAt, sessionsSocket } = await carrier();
@@ -69,7 +70,7 @@ test('a new session starts on the host that is wanted when it answers, and what 
   local!.newSession.setText('hello');
   local!.newSession.files.attach([{ name: 'a.txt', size: 2, read: async () => new TextEncoder().encode('hi') }]);
   await local!.newSession.files.settle();
-  await moveNewSession(local!, to);
+  await moveNewSession(local!.newSession, to.newSession);
   await to.newSession.files.settle();
   expect([local!.newSession.state().text, to.newSession.state().text, to.newSession.state().files.map(({ name, copy }) => [name, copy !== undefined])]).toEqual(['', 'hello', [['a.txt', true]]]);
 });

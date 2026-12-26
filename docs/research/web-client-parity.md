@@ -42,7 +42,7 @@ The page can ask any of them, with the types Carrier gives each reply.
 | **Onboarding checks** (programs and versions, `gh` login) | The app looks by itself (`ProgramProbe`, `BrewRunner`) | Nothing: `programs` of `src/machine`, and the agents from the sessions service |
 | **Remote hosts** | The app connects to each one with a token from the Keychain | Nothing: `carrier web` connects to them for the page, with the list and the tokens in `web/hosts.json` (tested against a real `carrier server` on the same machine, not on another one) |
 | **Keep awake** | The app (IOKit) | Electron holds the machine; the page does not offer it |
-| **The page in every install** | | The Bun executable (Homebrew, the app, the server tarball) does not carry the page yet; the npm package does |
+| **The page in every install** | | Nothing: the npm package and the Bun executable (Homebrew, the app, the server tarball) carry it, and `scripts/check-engine-aot.sh` asks the executable for it |
 
 ## Of the client
 
@@ -50,7 +50,7 @@ The page can ask any of them, with the types Carrier gives each reply.
 |---|---|---|
 | Preferences of look, chat and keys | Kept by the page (`web/src/core/preferences`); the schema and defaults are in `design/preferences.json` | The same |
 | Copy and colours | Generated from `design/`; the output for the web is to be written | The same |
-| Cache of the conversations, messages saved as drafts, recents | The browser's storage | The same |
+| Cache of the conversations, messages saved as drafts, recents | The browser's storage; not written yet | The same |
 | Attaching a folder by its path | No: a page is not told where a file or a folder is, only its content. A file is copied to the host, as on the Mac; a folder has to be chosen from the host's own listing (`listDirectory`) | As the app |
 | Notifications | With a tab open and permission given (`web/src/core/notifications`); the count goes in the tab's title | The system's |
 | Shortcuts in the window | Yes, except the ones the browser keeps | All |

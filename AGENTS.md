@@ -29,7 +29,7 @@ A Carrier is usually working on this machine while you change this one: the inst
 
 ## Layout
 
-Everything a terminal user sees lives under `src/terminal`, so a future web UI is a sibling folder and not a rename.
+Everything a terminal user sees lives under `src/terminal`; the web page is `web/`, at the top.
 What any front-end would need stays outside it.
 Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md#repository-structure)); a folder with an `AGENTS.md` keeps its detail there.
 

@@ -182,6 +182,17 @@ test('the figures of a range, against the same time before it', () => {
   expect([changeFrom(100, 112), changeFrom(0, 5), timeSaved({ dictations: 1, words: 40, seconds: 20 }, 40), timeSaved({ dictations: 1, words: 1, seconds: 20 }, 40)]).toEqual([12, undefined, 40, 0]);
 });
 
+test('the hour that the clocks skip is not counted twice', () => {
+  vi.stubEnv('TZ', 'Europe/Madrid');
+  try {
+    const { bars } = figures([], 'day', new Date(2026, 2, 29, 12, 30));
+    expect(new Set(bars.map(({ at }) => at.getTime())).size).toBe(24);
+    expect(bars.at(-1)!.at).toEqual(new Date(2026, 2, 29, 12));
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test('a record is of the first day it was reached, and a day with none ends a streak', () => {
   const counts = [count('2026-12-25', 1, 5), count('2026-12-23', 1, 9), count('2026-12-22', 1, 9, { longest: 60 }), count('2026-12-21', 1, 2)];
   expect(records(counts)).toEqual({ dictations: { value: 1, day: new Date(2026, 11, 21) }, words: { value: 9, day: new Date(2026, 11, 22) }, longest: { value: 60, day: new Date(2026, 11, 22) }, streak: 3 });

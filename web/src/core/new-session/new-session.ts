@@ -70,6 +70,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
     leave: draft.leave,
     discard: draft.discard,
     openDraft: draft.open,
+    deleteDraft: draft.remove,
     restore: draft.restore,
 
     /**
@@ -100,10 +101,11 @@ export function newSessionStore(host: HostConnection, catalog: Catalog) {
             ...(start !== undefined && { worktree: { ...(name !== '' && { name }), ...(start.side !== undefined && { startFrom: start.side }) } }),
           },
         });
-        const { text, draftId } = state();
+        const { text, draftId, files: now, quote: quoting } = state();
         const typedSince = text === typed ? '' : text.startsWith(typed) ? text.slice(typed.length).trim() : text;
         if (draftId !== undefined) host.ask('deleteNewDraft', { draftId }).catch(() => {}); // it stays in the list, where the person can delete it
         draft.blank();
+        set({ files: now.filter((file) => attached.every(({ id }) => id !== file.id)), quote: quoting === quote ? undefined : quoting }); // added while it was being sent
         return { sessionId: session.id, message, typedSince };
       } catch (error) {
         set({ problem: error as Error });

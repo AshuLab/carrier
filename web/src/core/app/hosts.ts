@@ -4,11 +4,11 @@ import type { OpenTransport } from '../../connection/transport.ts';
 import { saver } from '../base/saver.ts';
 import { store } from '../base/store.ts';
 import { conversations } from '../chat/conversations.ts';
-import type { Memory } from '../chat/message-box.ts';
+import type { Memory } from '../chat/box-state.ts';
 import { newSessionStore } from '../new-session/new-session.ts';
 import { sessionsStore } from '../sessions/sessions.ts';
-import { catalogStore } from './catalog.ts';
-import { hostConnection } from './host.ts';
+import { catalogStore } from '../host/catalog.ts';
+import { hostConnection } from '../host/host.ts';
 
 /** This machine, which is always the first host. */
 export const LOCAL = 'local';
@@ -133,14 +133,4 @@ export function hostForNewSession(hosts: Host[], wanted: { selected?: string; la
   const answering = shownHosts(hosts).filter(({ connection }) => connection.state().status === 'connected').map(({ id }) => id);
   const first = wanted.selected ?? wanted.lastUsed;
   return first !== undefined && answering.includes(first) ? first : answering[0]; // this machine is the first of the list
-}
-
-/** Goes on with the new session that is being written on another host. Where it works and its agent are that host's to choose; its files are sent there again. */
-export async function moveNewSession(from: Host, to: Host): Promise<void> {
-  const { text, quote } = from.newSession.state();
-  const files = from.newSession.files.sources();
-  to.newSession.setText(text);
-  to.newSession.setQuote(quote);
-  to.newSession.files.attach(files);
-  await from.newSession.discard();
 }

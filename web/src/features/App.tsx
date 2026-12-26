@@ -1,11 +1,13 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ComponentProps } from 'react';
 import type { AskMachine } from '../connection/machine.ts';
 import type { Dictation } from '../core/dictation/dictation.ts';
 import type { Fleet } from '../core/fleet/fleet.ts';
 import type { HostStatus } from '../core/host/host.ts';
-import { LOCAL, type Host, type Hosts } from '../core/host/hosts.ts';
-import type { Platform } from '../core/preferences/platform.ts';
+import type { Host, Hosts } from '../core/app/hosts.ts';
+import type { Navigation, OpenSession } from '../core/app/navigation.ts';
+import type { Platform } from '../core/preferences/capabilities.ts';
 import type { PreferencesStore } from '../core/preferences/preferences.ts';
+import type { WhileWorking } from '../core/message/composing.ts';
 import { ConversationPage } from './chat/ConversationPage.tsx';
 import { DictationPage } from './dictation/DictationPage.tsx';
 import { FleetPage } from './fleet/FleetPage.tsx';
@@ -28,44 +30,44 @@ const words: Record<HostStatus, string> = {
   otherVersion: 'This page is from another version of Carrier. Reload it.',
 };
 
-type Props = { hosts: Hosts; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation };
+type Props = { hosts: Hosts; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation; where: Navigation; permission: ComponentProps<typeof PreferencesPage>['permission'] };
 
-export function App({ hosts, fleet, ask, preferences, platform, dictation }: Props) {
+export function App({ hosts, fleet, ask, preferences, platform, dictation, where, permission }: Props) {
   const { hosts: all } = useSyncExternalStore(hosts.subscribe, hosts.state);
-  const [chosen, choose] = useState(LOCAL);
+  const { hostId } = useSyncExternalStore(where.subscribe, where.state);
+  const { 'chat.whileWorking': whileWorking } = useSyncExternalStore(preferences.subscribe, preferences.state);
   const local = all[0]!;
-  const host = all.find(({ id }) => id === chosen) ?? local;
+  const host = all.find(({ id }) => id === hostId) ?? local;
   return (
     <main>
-      <HostsPage hosts={hosts} chosen={host.id} choose={choose} />
-      <HostPage key={host.id} host={host} />
+      <HostsPage hosts={hosts} chosen={host.id} choose={where.chooseHost} />
+      <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} />
       <FleetPage fleet={fleet} />
-      <PreferencesPage store={preferences} platform={platform} />
+      <PreferencesPage store={preferences} platform={platform} permission={permission} />
       <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />
     </main>
   );
 }
 
-type Open = { sessionId: string; message?: string; typedSince?: string };
-
 /** The sessions of one host, and the one that is open or being written. */
-function HostPage({ host }: { host: Host }) {
+function HostPage({ host, where, whileWorking }: { host: Host; where: Navigation; whileWorking: WhileWorking }) {
   const { connection, sessions, catalog, newSession, conversations } = host;
   const { status } = useSyncExternalStore(connection.subscribe, connection.state);
-  const [open, setOpen] = useState<Open>();
+  const { session: open } = useSyncExternalStore(where.subscribe, where.state);
+  const setOpen = (session: OpenSession) => where.open(host.id, session);
   return (
     <>
       <p role="status">{words[status]}</p>
       <SessionsPage
         store={sessions}
         open={(sessionId) => setOpen({ sessionId })}
-        write={() => setOpen(undefined)}
+        write={() => where.write()}
         openDraft={(draft) => {
-          setOpen(undefined);
+          where.write();
           return newSession.openDraft(draft);
         }}
-        deleteDraft={(draftId) => connection.ask('deleteNewDraft', { draftId })}
+        deleteDraft={newSession.deleteDraft}
       />
       {open ? (
         <ConversationPage
@@ -75,9 +77,10 @@ function HostPage({ host }: { host: Host }) {
           sessions={sessions}
           catalog={catalog}
           open={(sessionId) => setOpen({ sessionId })}
+          whileWorking={whileWorking}
           {...open}
           cancelled={(plan) => {
-            setOpen(undefined);
+            where.write();
             void newSession.restore(plan);
           }}
         />

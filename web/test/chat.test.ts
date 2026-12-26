@@ -1,11 +1,11 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { conversations } from '../../../web/src/core/chat/conversations.ts';
-import { sessionFiles } from '../../../web/src/core/chat/files.ts';
-import { conversationStore, activityOf } from '../../../web/src/core/chat/conversation.ts';
-import { sessionsStore } from '../../../web/src/core/sessions/sessions.ts';
-import { conversation, eventually } from './client.fixture.ts';
+import { conversations } from '../src/core/chat/conversations.ts';
+import { sessionFiles } from '../src/core/chat/files.ts';
+import { conversationStore, activityOf } from '../src/core/chat/conversation.ts';
+import { sessionsStore } from '../src/core/sessions/sessions.ts';
+import { conversation, eventually } from './carrier.fixture.ts';
 
 test('a message, its answer as it is written, an approval, a stop and a cut connection, as the person sees them', async () => {
   const { host, sessionId, agent, cut } = await conversation();
@@ -67,11 +67,11 @@ test('the message box: a steer, a message that waits for the turn with its sessi
   await eventually(() => expect([chat.state().loaded, activityOf(chat.state().session)]).toEqual([true, 'idle']));
 
   box.setText('hello');
-  await box.submit();
+  await box.submit('steer');
   expect(agent().sent.at(-1)).toBe('hello');
   expect([box.state().sending, activityOf(chat.state().session)]).toEqual([undefined, 'working']);
   box.setText('look here too');
-  await box.submit();
+  await box.submit('steer');
   expect(agent().steered).toEqual(['look here too']);
   box.setText('and this');
   await box.submit('queue');

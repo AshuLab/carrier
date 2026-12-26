@@ -26,6 +26,9 @@ test('a dictation is kept and counted; not keeping its text or deleting it chang
   expect([paths.history, paths.statistics].map((path) => statSync(path).mode & 0o777)).toEqual([0o600, 0o600]);
 
   writeFileSync(paths.history, `${readFileSync(paths.history, 'utf8')}{"id": cut`);
+  file.record({ dictation: dictated({ outcome: 'failed', started: at.toISOString() }), keep: true });
+  expect(file.read().entries).toHaveLength(3);
+  file.remove(file.read().entries.find(({ outcome }) => outcome === 'failed')!.id);
   file.remove(file.read().entries[0]!.id);
   expect(file.read()).toMatchObject({ entries: [{ outcome: 'pasted' }], counts });
   expect(readFileSync(paths.history, 'utf8')).not.toContain('cut');

@@ -1,17 +1,12 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { readFileSync, rmSync } from 'node:fs';
+import { writePrivate } from '../../config/private-file.ts';
 
 const ASK_MS = 2000;
 
 /** What a running `carrier web` leaves in `<folder>/web/web.json`, user-only, so another one opens a tab of it instead of starting a second. */
 export type WebState = { port: number; key: string };
 
-export function writeWebState(path: string, state: WebState) {
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(state)}\n`, { mode: 0o600 });
-  renameSync(temporary, path);
-}
+export const writeWebState = (path: string, state: WebState) => writePrivate(path, `${JSON.stringify(state)}\n`);
 
 export function readWebState(path: string): WebState | undefined {
   try {

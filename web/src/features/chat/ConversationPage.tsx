@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PlanRequest } from '../../connection/protocol.ts';
-import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt, type SendAction } from '../../core/message/composing.ts';
+import { agentMatches, commandMatches, putWord, quoteOf, sessionMatches, tokenFor, wordAt, type SendAction, type WhileWorking } from '../../core/message/composing.ts';
 import { activityOf } from '../../core/chat/conversation.ts';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { Conversations, OpenConversation } from '../../core/chat/conversations.ts';
@@ -10,6 +10,8 @@ import { preparations } from '../../core/chat/feed/preparations.ts';
 import type { FeedRow } from '../../core/chat/feed/rows.ts';
 import type { HostConnection } from '../../core/host/host.ts';
 import type { SessionsStore } from '../../core/sessions/sessions.ts';
+import { pickedFiles } from '../attach.ts';
+import { ApprovalForm } from './ApprovalForm.tsx';
 import { FilesPanel } from './FilesPanel.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.
@@ -23,6 +25,7 @@ type Props = {
   /** The first message, until the host records it. */
   message?: string;
   typedSince?: string;
+  whileWorking: WhileWorking;
   cancelled(plan: PlanRequest): void;
   open(sessionId: string): void;
 };
@@ -54,7 +57,7 @@ const wordsOf = (row: FeedRow): string => {
 };
 const actionWords: Record<SendAction, string> = { send: 'Send', steer: 'Steer', queue: 'Queue', interrupt: 'Interrupt and send', stop: 'Stop' };
 
-function Conversation({ host, sessions, catalog, sessionId, message, cancelled, open, conversation, box }: Props & OpenConversation) {
+function Conversation({ host, sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box }: Props & OpenConversation) {
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
@@ -81,7 +84,7 @@ function Conversation({ host, sessions, catalog, sessionId, message, cancelled, 
   ];
   const context = contextUse(rows);
   const problems = [refused, written.problem?.message, written.optionProblem?.message, state.refused?.message].filter((one) => one);
-  const action = box.action();
+  const action = box.action(whileWorking);
 
   return (
     <section>
@@ -97,7 +100,7 @@ function Conversation({ host, sessions, catalog, sessionId, message, cancelled, 
         {rows.map((row) => (
           <li key={row.id}>
             {row.row}: <span style={{ whiteSpace: 'pre-wrap' }}>{wordsOf(row)}</span>
-            {row.row === 'agent' && row.writing === false && <button onClick={() => box.setQuote(row.text)}>Quote</button>}
+            {row.row === 'agent' && row.writing === false && <button onClick={() => box.setQuote(quoteOf(row.text))}>Quote</button>}
             {row.row === 'agent' && row.forkAt !== undefined && <button onClick={() => run(conversation.fork(row.forkAt!).then(({ session: made }) => open(made.id)))}>Fork</button>}
           </li>
         ))}
@@ -106,24 +109,17 @@ function Conversation({ host, sessions, catalog, sessionId, message, cancelled, 
       {state.progress && <p>{String(state.progress)}</p>}
       {session?.preparation === 'failed' && <button onClick={() => run(conversation.retryPreparation())}>Try again</button>}
       {session?.preparation === 'running' && <button onClick={() => run(conversation.cancelPreparation().then((plan) => plan && cancelled(plan)))}>Cancel</button>}
-      {approvals.map((approval) => (
-        <p key={approval.approvalId}>
-          {approval.tool} {approval.arg}{' '}
-          {approval.choices.map((choice) => (
-            <button key={choice.id} onClick={() => run(conversation.answer(approval.approvalId, choice.id))}>{choice.label}</button>
-          ))}
-        </p>
-      ))}
+      {approvals.map((approval) => <ApprovalForm key={approval.approvalId} approval={approval} answer={(choiceId, answers) => run(conversation.answer(approval.approvalId, choiceId, answers))} />)}
       {written.queued && (
         <p>
           Waiting: {written.queued} <button onClick={() => void box.sendQueuedNow()}>Send now</button> <button onClick={box.editQueued}>Edit</button> <button onClick={box.dropQueued}>Drop</button>
         </p>
       )}
       {problems.map((words) => <p role="alert" key={words}>{words}</p>)}
-      <form
+      {box.takesMessages() && <form
         onSubmit={(event) => {
           event.preventDefault();
-          run(action === 'stop' ? conversation.stopAll() : box.submit());
+          run(action === 'stop' ? conversation.stopAll() : box.submit(whileWorking));
         }}
       >
         {written.quote && <p>Quoting: {written.quote} <button type="button" onClick={() => box.setQuote(undefined)}>Remove</button></p>}
@@ -150,7 +146,7 @@ function Conversation({ host, sessions, catalog, sessionId, message, cancelled, 
             {reference.token}
           </button>
         ))}
-        <input type="file" multiple aria-label="Files" onChange={(event) => box.files.attach([...(event.target.files ?? [])].map(localFile))} />
+        <input type="file" multiple aria-label="Files" onChange={(event) => box.files.attach(pickedFiles(event))} />
         {written.files.map((file) => (
           <span key={file.id}>{file.name} {file.problem?.message} <button type="button" onClick={() => box.files.remove(file.id)}>Remove</button></span>
         ))}
@@ -170,10 +166,8 @@ function Conversation({ host, sessions, catalog, sessionId, message, cancelled, 
         ))}
         <button>{actionWords[action]}</button>
         {activity === 'working' && <button type="button" onClick={() => run(box.escape())}>Stop the turn</button>}
-      </form>
+      </form>}
       <FilesPanel host={host} sessionId={sessionId} />
     </section>
   );
 }
-
-const localFile = (file: File) => ({ name: file.name, size: file.size, read: async (from: number, to: number) => new Uint8Array(await file.slice(from, to).arrayBuffer()) });

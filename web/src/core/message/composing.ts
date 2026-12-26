@@ -73,7 +73,7 @@ export function referencesIn(message: string, picked: Reference[]): Reference[] 
 
 const QUOTE_LIMIT = 4000;
 /** What a quote of a whole message keeps of it. */
-export const WHOLE_MESSAGE_QUOTE = 600;
+const WHOLE_MESSAGE_QUOTE = 600;
 
 export function cutQuote(quote: string, limit = QUOTE_LIMIT): string {
   const whole = quote.trim();
@@ -96,6 +96,9 @@ export function splitQuote(message: string): { quote?: string; rest: string } {
   const rest = taken < 1 ? '' : lines.slice(taken).join('\n').trim();
   return rest === '' ? { rest: message } : { quote: lines.slice(0, taken).map((line) => line.replace(/^> ?/, '')).join('\n'), rest };
 }
+
+/** What quoting a whole message quotes: what it says and not what it quoted, cut. */
+export const quoteOf = (message: string) => cutQuote(splitQuote(message).rest, WHOLE_MESSAGE_QUOTE);
 
 /** Two messages that wait to be sent, as one: their words, then the files of both. */
 export function joined(first: string, second: string): string {

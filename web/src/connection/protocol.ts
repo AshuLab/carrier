@@ -20,3 +20,6 @@ export type { SessionSummary } from '../../../src/sessions/sessions.ts';
 
 /** The protocol this page speaks; `satisfies` fails to compile when Carrier's number moves. */
 export const protocolVersion = 3 satisfies typeof import('../../../src/protocol/messages.ts').protocolVersion;
+
+/** How `carrier web` closes a connection it cannot join, checked the same way. */
+export const closeCodes = { badToken: 4401, unknownHost: 4404, needsToken: 4411, blocked: 4412, unreachable: 4502, noService: 4503 } as const satisfies typeof import('../../../src/connection/web/server.ts').closeCodes;

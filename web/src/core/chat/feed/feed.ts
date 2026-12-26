@@ -31,6 +31,7 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
   let turnStart: number | undefined;
   let context: number | undefined;
   let answer: Row<'agent'> | undefined;
+  const ends = new Map<number, Row<'agent'>>();
 
   const group = (id: string): Row<'tools'> => {
     const last = rows.at(-1);
@@ -129,7 +130,7 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
           const last = rows.findLast(({ row }) => row === 'tools' || row === 'user' || row === 'agent');
           if (last?.row === 'tools') last.erred = true;
         }
-        if (event.forkable && answer !== undefined) answer.forkAt = event.id;
+        if (event.forkable && answer !== undefined) ends.set(event.id, answer);
         answer = undefined;
         const last = rows.at(-1);
         if (event.outcome === 'ok' && last?.row === 'user' && last.event.text.trim() === '/clear') {
@@ -163,6 +164,7 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
   }
   if (held.length > 0) group('');
   if (working === false) {
+    for (const [end, row] of ends) row.forkAt = end;
     for (const subagent of subagents.values()) {
       if (subagent.status !== 'running') continue;
       Object.assign(subagent, { status: 'stopped', endedAt: Math.max(subagent.startedAt, events.at(-1)!.at) });

@@ -1,4 +1,4 @@
-import type { Notice } from '../../core/notifications/notices.ts';
+import type { Notice } from '../core/notifications/notices.ts';
 
 /** What a notice reads as. */
 export function noticeWords(notice: Notice): { title: string; body: string } {

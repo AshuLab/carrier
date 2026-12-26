@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { browserPlatform, settingsPages } from './platform.ts';
+import { browserPlatform, settingsPages } from './capabilities.ts';
 import { PREFERENCES_KEY, preferencesStore } from './preferences.ts';
 import { comboOf, shortcutTable, type KeyPress } from './shortcuts.ts';
 
@@ -16,7 +16,7 @@ test('only what the person chose is kept, over the defaults, and a value that is
   expect(Object.keys(preferences.state())).not.toContain('gone.key');
 
   preferences.set('notify.sound', false);
-  expect(place.kept()).toEqual({ 'notify.reminder': 900, 'notify.sound': false });
+  expect(place.kept()).toEqual({ 'notify.reminder': 900, 'notify.sound': false, 'gone.key': 1, toString: 'x' });
   preferences.set('notify.sound', undefined);
   expect(preferences.state()['notify.sound']).toBe(true);
   expect(preferencesStore(memory('not json')).state()['notify.sound']).toBe(true);

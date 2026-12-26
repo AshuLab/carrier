@@ -8,6 +8,7 @@ import type { Memory } from '../chat/box-state.ts';
 import { newSessionStore } from '../new-session/new-session.ts';
 import { sessionActions } from '../sessions/actions.ts';
 import { owedMarks } from '../sessions/owed.ts';
+import { usageStore } from '../usage/usage.ts';
 import { sessionsStore } from '../sessions/sessions.ts';
 import { catalogStore } from '../host/catalog.ts';
 import { hostConnection } from '../host/host.ts';
@@ -30,7 +31,8 @@ function hostParts(open: OpenTransport, memory: Memory) {
   const catalog = catalogStore(connection);
   const sessions = sessionsStore(connection);
   const owed = owedMarks(connection, sessions);
-  const parts = { connection, catalog, sessions, owed, sessionActions: sessionActions(connection, sessions, owed), newSession: newSessionStore(connection, catalog, memory), conversations: conversations(connection, memory) };
+  const usage = usageStore(connection);
+  const parts = { connection, usage, catalog, sessions, owed, sessionActions: sessionActions(connection, sessions, owed), newSession: newSessionStore(connection, catalog, memory), conversations: conversations(connection, memory, () => void usage.checkAgain()) };
   return {
     ...parts,
     start: () => {
@@ -44,6 +46,7 @@ function hostParts(open: OpenTransport, memory: Memory) {
       parts.newSession.stop();
       catalog.stop();
       owed.stop();
+      usage.stop();
       sessions.stop();
       connection.stop();
     },

@@ -18,6 +18,7 @@ import { MachinePage } from './machine/MachinePage.tsx';
 import { NewSessionPage } from './new-session/NewSessionPage.tsx';
 import { DraftsList } from './sessions/DraftsList.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
+import { UsagePage } from './usage/UsagePage.tsx';
 import { PreferencesPage } from './settings/PreferencesPage.tsx';
 
 const words: Record<HostStatus, string> = {
@@ -46,6 +47,7 @@ export function App({ hosts, all, aside, fleet, ask, preferences, platform, dict
       <HostsPage hosts={hosts} chosen={host.id} choose={where.chooseHost} />
       <SessionsPage all={all} hosts={hosts} preferences={preferences} where={where} />
       <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} />
+      <UsagePage key={`usage ${host.id}`} usage={host.usage} />
       <FleetPage fleet={fleet} />
       <PreferencesPage store={preferences} platform={platform} permission={permission} />
       <DictationPage dictation={dictation} preferences={preferences} />
@@ -81,6 +83,7 @@ function HostPage({ host, where, whileWorking, aside }: { host: Host; where: Nav
           open={(sessionId) => setOpen({ sessionId })}
           whileWorking={whileWorking}
           aside={aside}
+          usage={host.usage}
           {...open}
           cancelled={(plan) => {
             where.chooseHost(host.id);

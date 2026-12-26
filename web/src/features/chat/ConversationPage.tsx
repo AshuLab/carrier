@@ -9,6 +9,7 @@ import { feedRows } from '../../core/chat/feed/feed.ts';
 import { preparations } from '../../core/chat/feed/preparations.ts';
 import { answerMessage } from '../../core/chat/feed/handed.ts';
 import type { FeedRow, Of } from '../../core/chat/feed/rows.ts';
+import type { UsageStore } from '../../core/usage/usage.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import type { HostConnection } from '../../core/host/host.ts';
 import type { SessionsStore } from '../../core/sessions/sessions.ts';
@@ -30,6 +31,7 @@ type Props = {
   typedSince?: string;
   whileWorking: WhileWorking;
   aside: AsideMessages;
+  usage: UsageStore;
   cancelled(plan: PlanRequest): void;
   open(sessionId: string): void;
 };
@@ -60,7 +62,7 @@ const wordsOf = (row: FeedRow): string => {
   return 'event' in row && 'text' in row.event ? row.event.text : '';
 };
 
-function Conversation({ host, sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, aside }: Props & OpenConversation) {
+function Conversation({ host, sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, aside, usage }: Props & OpenConversation) {
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
@@ -111,7 +113,7 @@ function Conversation({ host, sessions, catalog, sessionId, message, whileWorkin
         </p>
       )}
       {problems.map((words) => <p role="alert" key={words}>{words}</p>)}
-      {box.takesMessages() && <MessageForm box={box} conversation={conversation} sessionId={sessionId} catalog={catalog} sessions={listed} whileWorking={whileWorking} aside={aside} run={run} />}
+      {box.takesMessages() && <MessageForm box={box} conversation={conversation} sessionId={sessionId} catalog={catalog} sessions={listed} whileWorking={whileWorking} aside={aside} usage={usage} run={run} />}
       <BackgroundPanel sessionId={sessionId} state={state} working={activity !== 'idle'} sessions={listed} conversation={conversation} cleared={cleared} run={run} open={open} />
       <FilesPanel host={host} sessionId={sessionId} />
     </section>

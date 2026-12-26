@@ -15,7 +15,7 @@ async function open(session: object, lists: object = listed) {
   const host = hostConnection(open);
   const kept = new Map<string, string>();
   const memory = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value), removeItem: (key: string) => void kept.delete(key) };
-  const all = conversations(host, memory);
+  const all = conversations(host, memory, () => {});
   host.start();
   const service = opened[0]!;
   service.hello();

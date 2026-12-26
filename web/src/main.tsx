@@ -3,12 +3,13 @@ import { askMachine, openHost, openWebSocket, takeAccess } from './connection/br
 import { dictation } from './core/dictation/dictation.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
 import { allSessions } from './core/app/all-sessions.ts';
-import { hostsStore } from './core/app/hosts.ts';
+import { LOCAL, hostsStore } from './core/app/hosts.ts';
 import { navigation } from './core/app/navigation.ts';
 import { ASIDE_KEY, asideMessages } from './core/message/aside.ts';
 import { notifications } from './core/notifications/notifications.ts';
 import { browserPlatform } from './core/preferences/capabilities.ts';
 import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preferences.ts';
+import { epicLimitWatch } from './core/usage/limits.ts';
 import { App } from './features/App.tsx';
 import { noticeWords } from './features/notice-words.ts';
 import { browserFiles } from './platform/kept-files.ts';
@@ -47,5 +48,10 @@ document.addEventListener('visibilitychange', () => {
 });
 void hosts.start();
 all.start();
+const isLimited = epicLimitWatch();
+fleet.snapshot.subscribe(() => {
+  const { value } = fleet.snapshot.state();
+  if (value !== undefined && isLimited(value)) void hosts.find(LOCAL)?.usage.checkAgain();
+});
 fleet.start();
 createRoot(document.getElementById('root')!).render(<App hosts={hosts} all={all} aside={aside} fleet={fleet} ask={askMachine} preferences={preferences} platform={platform} dictation={dictated} where={where} permission={{ mayNotify, askToNotify }} />);

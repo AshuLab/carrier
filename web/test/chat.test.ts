@@ -62,7 +62,7 @@ test('the message box: a steer, a message that waits for the turn with its sessi
   const { host, sessionId, agent, work } = await conversation();
   const kept = new Map<string, string>();
   const memory = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value), removeItem: (key: string) => void kept.delete(key) };
-  const all = conversations(host, memory);
+  const all = conversations(host, memory, () => {});
   const { box, conversation: chat } = all.show(sessionId);
   await eventually(() => expect([chat.state().loaded, activityOf(chat.state().session)]).toEqual([true, 'idle']));
 
@@ -88,7 +88,7 @@ test('the message box: a steer, a message that waits for the turn with its sessi
   const list = sessionsStore(host);
   list.start();
   await eventually(() => expect(list.state().sessions.find(({ id }) => id === sessionId)?.draft?.text).toBe('half a thought'));
-  const other = conversations(host, memory).show(sessionId);
+  const other = conversations(host, memory).show(sessionId, () => {});
   await eventually(() => expect(other.box.state().text).toBe('half a thought'));
 
   writeFileSync(join(work, 'a.txt'), 'one');

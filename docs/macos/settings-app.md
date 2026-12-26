@@ -4,10 +4,10 @@ The pages of [Settings](settings.md) described here: General, Appearance, Notifi
 
 ## General
 
-The General page (`GeneralTabView` in `Carrier/Features/Settings/GeneralTab.swift`) changes the icon style, the animation and "Show epics in the menu" (`menu.iconStyle`, `menu.animate`, `menu.showEpics`); the keys of the App pages are read by `CarrierCore/Settings/AppPreferences.swift`.
-The bar of the menu icon bounces only while the setting is on, the screens and the Mac are awake and Low Power Mode is off (`iconAnimates`).
+The General page (`GeneralTabView` in `Carrier/Features/Settings/GeneralTab.swift`) changes the animation of the menu bar icon and "Show epics in the menu" (`menu.animate`, `menu.showEpics`); the keys of the App pages are read by `CarrierCore/Settings/AppPreferences.swift`.
+The trail of the logo in the menu bar moves only while the setting is on, the screens and the Mac are awake and Low Power Mode is off (`iconAnimates`).
 The window hiding does not stop it, as it is there to be seen with the window closed, but it costs the window server about four points of a core.
-The row says "except in Low Power Mode", so a switch that is on with no bounce is explained.
+The row says "except in Low Power Mode", so a switch that is on with no movement is explained.
 
 The last group, Storage, is the offline cache (ADR 0094): how much it takes on disk, chats and lists (`SessionCacheKeeper.size`), with Clear cache, which asks first and deletes nothing on a server, and Cache limit (500 MB, 1 GB, 2 GB or 5 GB, 1 GB unless another is chosen, `storage.cacheLimit`, `CacheLimit`).
 A new limit applies as it is picked.
@@ -123,8 +123,8 @@ Tests: `NotificationsMutedTests`, `SidebarHostsTests`, `AppShellSpanishTests`, `
 
 ### The menu bar icon's dot
 
-The icon's orange dot (`IconParts.dot`) is lit when an epic needs a person or the snapshot has a problem (`IconState.attention` above zero, as before) or when `IconState.sessionsWaiting` is above zero: the number of sessions that need a person on a host that answers and is not muted (`sessionsNeedingYou`, the Dock badge's rule: listed, waiting, not the last row of a host that does not answer; any host, a hidden one included).
-Nothing else of the icon changes: the count and the bar are still the running epics', and the dot is the one and only attention state of the icon, in the same place and colour; with Carrier stopped a waiting session can still light it, since the sessions service is not the engine.
+The icon's orange dot (`IconState.dot`) is lit when an epic needs a person or the snapshot has a problem (`IconState.attention` above zero, as before) or when `IconState.sessionsWaiting` is above zero: the number of sessions that need a person on a host that answers and is not muted (`sessionsNeedingYou`, the Dock badge's rule: listed, waiting, not the last row of a host that does not answer; any host, a hidden one included).
+Nothing else of the icon changes: the count and the trail are still the running epics', and the dot stays in the same place and colour (a call that asks for permission turns its own pill orange instead); with Carrier stopped a waiting session can still light it, since the sessions service is not the engine.
 The watcher feeds it (`NotificationWatcher`'s `setWaiting`, called from every `refreshBadge()`, so also when a host's mute changes, and not tied to the Dock badge switch) to `IconController.setSessionsWaiting`, which keeps it beside the connection state and the cup; the self-test line prints it as `sessionsWaiting=`.
 Tested in `NotificationsMutedTests` (`IconState` with a waiting session on an unmuted, a muted and a stale host) and `IconStateTests`.
 

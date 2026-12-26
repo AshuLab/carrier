@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The icon in the Mac's menu bar is now Carrier's logo.
+  Its trail moves while epics run, with their number beside it, and a call shows in a dark pill that turns orange when it asks for permission.
+
+### Removed
+
+- The icon style setting of the menu bar and the progress bar it drew. How far each epic is stays in the menu and in Fleet.
+
 ## [0.42.0] - 2026-12-26
 
 You can call Carrier on the Mac: ask aloud how your sessions are going, hear when one ends or needs you, and answer it, with the listening and the voice running on your Mac.

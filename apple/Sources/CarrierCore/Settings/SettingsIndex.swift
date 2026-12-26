@@ -105,7 +105,7 @@ struct IndexBuilder {
         switch settingsPage {
         case .general:
             return page(.general, "menu-bar", "generalMenuBar", [
-                ("icon-style", "generalIconStyle", "generalIconStyleDetail"), ("animate-the-icon", "generalAnimate", "settingsIndexGeneralAnimateTheIconDetail"),
+                ("animate-the-icon", "generalAnimate", "settingsIndexGeneralAnimateTheIconDetail"),
                 ("list-epics-in-the-menu", "generalListEpics", "generalListEpicsDetail"),
             ]) + page(.general, "display", "generalDisplay", [
                 ("time-format", "generalTimeFormat", "generalTimeFormatDetail"), ("clock", "generalClock", "generalClockDetail"),

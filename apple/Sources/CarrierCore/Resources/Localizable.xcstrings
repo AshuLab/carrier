@@ -17274,57 +17274,6 @@
         }
       }
     },
-    "choiceIconStyleBarOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bar only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo la barra"
-          }
-        }
-      }
-    },
-    "choiceIconStyleCountAndBar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Count and bar"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contador y barra"
-          }
-        }
-      }
-    },
-    "choiceIconStyleCountOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Count only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo el contador"
-          }
-        }
-      }
-    },
     "choiceIdleCloseOneHour": {
       "extractionState": "manual",
       "localizations": {
@@ -39333,30 +39282,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A segment moves over the bar while epics run, except in Low Power Mode"
+            "value": "The logo's trail moves while epics run, except in Low Power Mode"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un segmento recorre la barra mientras corren epics, salvo en modo de bajo consumo"
-          }
-        }
-      }
-    },
-    "generalAnimateOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an icon style with a bar to animate it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un estilo de icono con barra para animarlo"
+            "value": "La estela del logo se mueve mientras corren epics, salvo en modo de bajo consumo"
           }
         }
       }
@@ -39459,40 +39391,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horas"
-          }
-        }
-      }
-    },
-    "generalIconStyle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon style"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estilo del icono"
-          }
-        }
-      }
-    },
-    "generalIconStyleDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A count of running epics, a bar of their progress, or both"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un contador de epics en marcha, una barra con su avance, o ambos"
           }
         }
       }
@@ -81841,13 +81739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A segment moves over the bar while epics run"
+            "value": "The logo's trail moves while epics run"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un segmento recorre la barra mientras corren epics"
+            "value": "La estela del logo se mueve mientras corren epics"
           }
         }
       }

@@ -16250,24 +16250,12 @@ public enum Copy {
         String(localized: "generalMenuBar", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func generalIconStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "generalIconStyle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func generalIconStyleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "generalIconStyleDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func generalAnimate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "generalAnimate", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func generalAnimateDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "generalAnimateDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func generalAnimateOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "generalAnimateOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func generalListEpics(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17996,18 +17984,6 @@ public enum Copy {
 
     public static func connectionRunningLine(epics: Int, busy: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "connectionRunningLine \(epics) \(busy) \(total)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func choiceIconStyleCountAndBar(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceIconStyleCountAndBar", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func choiceIconStyleCountOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceIconStyleCountOnly", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func choiceIconStyleBarOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceIconStyleBarOnly", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutGroupGoTo(bundle: Bundle? = nil, locale: Locale = .current) -> String {

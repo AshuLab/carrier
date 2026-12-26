@@ -13,8 +13,7 @@ Why it was built and what was left out: the [spec](../specs/keep-awake.md).
   Keys the system refused are not shown, and neither are keys with a name and no character, such as an arrow or F5.
 - **Keep awake for**, a submenu of lengths (30 min, 1 hour, 2 hours, 5 hours, Until I turn it off) with the one that runs checked, and a way to the page.
 - **Keep awake while agents work**, a checked item: the same switch as the page's.
-- **The icon**: a small cup shows before the count and the bar while the Mac is held, and goes when it is not.
-  A Mac that Carrier is not running on still shows the cup in full: the rest of the icon is faded, the cup is not.
+- **The icon**: a small cup shows after the rest while the Mac is held, and goes when it is not.
   The icon's tooltip says "Keeping the Mac awake" and VoiceOver reads "Carrier, keeping the Mac awake" (`awakeIconWords`).
 - **The page**: Now (the state in a sentence, and the menu's first item as a button, which starts the default length or stops what runs by hand: a switch would read off while the agents hold the Mac), When you turn it on (Duration, Shortcut), With agents (the switch and Stay awake after they finish: Right away, 5, 15 or 30 min) and While it is awake (Keep the screen on, On battery, and Tell me when it stops by itself), which hold however it got awake.
   Reset puts the page back.

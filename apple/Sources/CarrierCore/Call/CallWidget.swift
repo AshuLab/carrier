@@ -31,7 +31,7 @@ extension AppPreferences {
     }
 }
 
-/// What the menu bar icon draws of a call: a handset, how long it has lasted once it was answered, and the orange dot while it asks for permission.
+/// What the menu bar icon draws of a call: a pill with a handset and how long it has lasted once it was answered, orange while it asks for permission.
 public struct CallIcon: Equatable, Sendable {
     public var time: String?
     public var asks: Bool

@@ -1,0 +1,35 @@
+// What the page can ask of the desktop app around it, and nothing else. `desktop/` implements it and checks every message; this file has only types.
+
+export type DesktopItem = 'line' | { heading: string } | { label: string; detail?: string; checked?: boolean; items?: DesktopItem[]; /** What is told back when it is picked. */ id?: string; role?: 'open' | 'quit' };
+export type SettingsPane = 'notifications' | 'fullDiskAccess' | 'screenRecording';
+
+export type DesktopCommand =
+  | { do: 'show' }
+  | { do: 'badge'; count: number }
+  | { do: 'hold'; system: boolean; screen: boolean }
+  | { do: 'tray'; title: string; tip: string; items: DesktopItem[] }
+  | { do: 'openAtLogin'; on: boolean }
+  | { do: 'openSettings'; pane: SettingsPane };
+
+export type DesktopAnswers = {
+  openAtLogin: boolean;
+  /** What macOS says this app may do, which an agent it starts may too. Undefined when it does not say. */
+  agentPermissions: { fullDiskAccess?: boolean; screenRecording?: boolean };
+};
+
+export type DesktopBridge = {
+  mac: boolean;
+  /** An installed app, and not one run from a clone. */
+  installed: boolean;
+  send: (command: DesktopCommand) => void;
+  ask: <Question extends keyof DesktopAnswers>(question: Question) => Promise<DesktopAnswers[Question]>;
+  /** An item of the tray was picked. */
+  onPick: (listener: (id: string) => void) => void;
+};
+
+declare global {
+  interface Window {
+    /** Only in the desktop app. */
+    carrierDesktop?: DesktopBridge;
+  }
+}

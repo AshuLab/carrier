@@ -1,0 +1,22 @@
+import { z } from 'zod';
+import type { DesktopCommand, DesktopItem } from '../../../web/src/platform/desktop-bridge.ts';
+
+// Everything the page can ask of the app, checked here: what is not on the list does not exist.
+
+const words = z.string().max(300);
+const item: z.ZodType<DesktopItem> = z.lazy(() =>
+  z.union([
+    z.literal('line'),
+    z.strictObject({ heading: words }),
+    z.strictObject({ label: words, detail: words.optional(), checked: z.boolean().optional(), items: z.array(item).max(50).optional(), id: z.string().max(1000).optional(), role: z.enum(['open', 'quit']).optional() }),
+  ]),
+);
+export const desktopCommand: z.ZodType<DesktopCommand> = z.discriminatedUnion('do', [
+  z.strictObject({ do: z.literal('show') }),
+  z.strictObject({ do: z.literal('badge'), count: z.int().min(0).max(100_000) }),
+  z.strictObject({ do: z.literal('hold'), system: z.boolean(), screen: z.boolean() }),
+  z.strictObject({ do: z.literal('tray'), title: z.string().max(20), tip: words, items: z.array(item).max(100) }),
+  z.strictObject({ do: z.literal('openAtLogin'), on: z.boolean() }),
+  z.strictObject({ do: z.literal('openSettings'), pane: z.enum(['notifications', 'fullDiskAccess', 'screenRecording']) }),
+]);
+export const desktopQuestion = z.enum(['openAtLogin', 'agentPermissions']);

@@ -1,3 +1,5 @@
+import type { Permissions } from '../core/onboarding/onboarding.ts';
+
 // The notifications of a browser: with a tab open and the person's permission. Every tab of the page is one client: one of them tells, whichever is looked at.
 
 export const mayNotify = () => 'Notification' in window && Notification.permission === 'granted';
@@ -43,3 +45,7 @@ export function sharedTabs(start: () => void) {
   });
   return { inFront: () => looking.size > 0, badge: (count: number) => say({ count }) };
 }
+
+const answers = { granted: 'allowed', denied: 'denied', default: 'notAsked' } as const;
+/** What the browser lets the page do; one it denied is changed in the browser. */
+export const browserPermissions: Permissions = { look: async () => ('Notification' in window ? { notifications: answers[Notification.permission] } : {}), ask: askToNotify };

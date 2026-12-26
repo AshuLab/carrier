@@ -42,7 +42,7 @@ The page can ask any of them, with the types Carrier gives each reply.
 | **Sharing this machine** (`carrier server`: on, off, at login, devices, new token) | The app runs the commands | Nothing: `src/machine` answers it with the same commands. Starting at login is not the page's: it is said and not changed, and Electron does it as the app. Only read on a real machine, never turned on from the page yet |
 | **Onboarding checks** (programs and versions, `gh` login) | The app looks by itself (`ProgramProbe`, `BrewRunner`) | Nothing: `programs` of `src/machine`, and the agents from the sessions service |
 | **Remote hosts** | The app connects to each one with a token from the Keychain | Nothing: `carrier web` connects to them for the page, with the list and the tokens in `web/hosts.json` (tested against a real `carrier server` on the same machine, not on another one) |
-| **Keep awake** | The app (IOKit) | Electron holds the machine; the page does not offer it |
+| **Keep awake** | The app (IOKit) | Nothing: Electron holds the machine and the page has the rules; the browser does not offer it. Its shortcut in any app is missing |
 | **The page in every install** | | Nothing: the npm package and the Bun executable (Homebrew, the app, the server tarball) carry it, and `scripts/check-engine-aot.sh` asks the executable for it |
 
 ## Of the client
@@ -56,7 +56,9 @@ The page can ask any of them, with the types Carrier gives each reply.
 | Attaching a folder by its path | No: a page is not told where a file or a folder is, only its content. A file is copied to the host, as on the Mac; a folder has to be chosen from the host's own listing (`listDirectory`) | As the app |
 | Notifications | With a tab open and permission given (`web/src/core/notifications`); the count goes in the tab's title | The system's |
 | Shortcuts in the window | Yes, except the ones the browser keeps | All |
-| Dock, menu bar, badge, updating itself, Touch ID lock | No | To be built with Electron |
+| Menu bar or tray, badge, opening at login | No | Yes; the menu has no calls, terminals or dictation yet |
+| First run | The same steps, with the permission to notify | The same, with the Mac's permissions for the agents; the accent and opening a command in a terminal are missing |
+| Updating itself, Touch ID lock | No | To be built |
 | Global dictation (paste in any app) and global shortcuts | Not possible | Possible in part; Linux under Wayland restricts both |
 | Showing a file in the Finder | Through a request (`showFile`), on the same machine; on Linux, the folder it is in | The same |
 | Opening a file with its app | No | To be decided |

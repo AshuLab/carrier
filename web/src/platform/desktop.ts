@@ -1,0 +1,64 @@
+import type { Power } from '../core/keep-awake/rules.ts';
+import type { PermissionName, Permissions } from '../core/onboarding/onboarding.ts';
+import type { TrayItem } from '../core/tray/menu.ts';
+import type { DesktopBridge, DesktopItem } from './desktop-bridge.ts';
+import { askToNotify } from './notifications.ts';
+
+const MOST_LABEL = 100;
+const MOST_DETAIL = 70;
+/** A menu is as wide as its longest line. */
+const cut = (text: string, most: number) => {
+  const line = text.split(/\s+/).join(' ').trim();
+  return line.length > most ? `${line.slice(0, most - 1).trimEnd()}…` : line;
+};
+
+/** Draws the tray, and only when it changed. A function cannot go to the app, so each item goes with a name, the same in every draw: a menu can be open while it changes. */
+export function desktopTray({ send, onPick }: DesktopBridge) {
+  const runs = new Map<string, () => void>();
+  let drawn = '';
+  const toSend = (items: TrayItem[]): DesktopItem[] =>
+    items.map((item) => {
+      if (item === 'line') return item;
+      if ('heading' in item) return { heading: cut(item.heading, MOST_LABEL) };
+      const { label, detail, checked, role, items: under, run, key = label } = item;
+      if (run) runs.set(key, run);
+      return {
+        label: cut(label, MOST_LABEL),
+        ...(detail && { detail: cut(detail, MOST_DETAIL) }),
+        ...(checked && { checked }),
+        ...(role && { role }),
+        ...(under && { items: toSend(under) }),
+        ...(run && { id: key }),
+      };
+    });
+  onPick((id) => runs.get(id)?.());
+  return ({ title, tip, items }: { title: string; tip: string; items: TrayItem[] }) => {
+    const command = { do: 'tray', title, tip, items: toSend(items) } as const;
+    const text = JSON.stringify(command);
+    if (text === drawn) return;
+    drawn = text;
+    send(command);
+  };
+}
+
+type Battery = EventTarget & { charging: boolean; level: number };
+/** How the machine is powered, now and at each change. */
+export async function watchPower(tell: (power: Power) => void): Promise<void> {
+  const battery = await (navigator as Navigator & { getBattery?: () => Promise<Battery> }).getBattery?.();
+  if (battery === undefined) return;
+  const look = () => tell({ onBattery: battery.charging === false, percent: Math.round(battery.level * 100) });
+  for (const change of ['chargingchange', 'levelchange']) battery.addEventListener(change, look);
+  look();
+}
+
+const said = (allowed: boolean | undefined) => (allowed === undefined ? 'unknown' : allowed ? 'allowed' : 'denied');
+/** What the system says of the app. Electron has no way to know whether macOS lets it notify. */
+export const desktopPermissions = ({ mac, ask, send }: DesktopBridge): Permissions => ({
+  look: async () => {
+    if (mac === false) return { notifications: 'allowed' };
+    const { fullDiskAccess, screenRecording } = await ask('agentPermissions');
+    return { notifications: 'unknown', fullDiskAccess: said(fullDiskAccess), screenRecording: said(screenRecording) };
+  },
+  ask: askToNotify,
+  ...(mac && { openSettings: (pane: PermissionName) => send({ do: 'openSettings', pane }) }),
+});

@@ -1,11 +1,14 @@
 import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
 import { app, dialog, session } from 'electron';
 import { carrierHome, desktopPathsOf } from '../../src/config/places.ts';
+import { openBridge } from './bridge/bridge.ts';
 import { keepCarrier } from './carrier/keep.ts';
 import { portOf } from './carrier/port.ts';
 import { carrierProgram } from './carrier/program.ts';
 import { runCarrier } from './carrier/run.ts';
 import { setMenu } from './menu.ts';
+import { systemParts } from './system/system.ts';
 import { guardSession } from './window/guard.ts';
 import { mainWindow, type MainWindow } from './window/main-window.ts';
 
@@ -42,8 +45,19 @@ function run(): void {
     try {
       const { url } = await carrier.start();
       if (window === undefined) {
-        guardSession(session.defaultSession, new URL(url).origin);
-        window = mainWindow({ url, hidden, ready: carrier.start, quitting: () => quitting, failed });
+        const page = new URL(url).origin;
+        const system = await systemParts({ show: () => window?.show(), pick: (id) => bridge.pick(id), hidden });
+        const bridge = openBridge(page, system.commands, system.answers);
+        guardSession(session.defaultSession, page);
+        window = mainWindow({
+          url, hidden, failed,
+          preload: join(import.meta.dirname, 'preload.cjs'),
+          ready: carrier.start,
+          staysOpen: system.canReopen,
+          quitting: () => quitting,
+          pageGone: system.release,
+        });
+        bridge.listenTo(window.contents);
       }
     } catch (error) {
       await failed(error as Error);

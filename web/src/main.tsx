@@ -2,6 +2,8 @@ import { createRoot } from 'react-dom/client';
 import { askMachine, openHost, openWebSocket, takeAccess } from './connection/browser.ts';
 import { dictation } from './core/dictation/dictation.ts';
 import { callStore } from './core/call/call.ts';
+import { checksStore } from './core/machine/checks.ts';
+import { onboarding } from './core/onboarding/onboarding.ts';
 import { epicActions } from './core/fleet/epics/actions.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
 import { allSessions } from './core/app/all-sessions.ts';
@@ -10,20 +12,23 @@ import { navigation } from './core/app/navigation.ts';
 import { ASIDE_KEY, asideMessages } from './core/message/aside.ts';
 import type { Notice } from './core/notifications/notices.ts';
 import { notifications } from './core/notifications/notifications.ts';
-import { browserPlatform } from './core/preferences/capabilities.ts';
+import { browserPlatform, desktopPlatform } from './core/preferences/capabilities.ts';
 import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preferences.ts';
 import { epicLimitWatch } from './core/usage/limits.ts';
+import { startDesktop } from './desktop.ts';
 import { App } from './features/shell/App.tsx';
 import { noticeWords } from './features/notice-words.ts';
 import { browserFiles } from './platform/kept-files.ts';
-import { askToNotify, mayNotify, sharedTabs, showNotice } from './platform/notifications.ts';
+import { desktopPermissions } from './platform/desktop.ts';
+import { askToNotify, browserPermissions, mayNotify, sharedTabs, showNotice } from './platform/notifications.ts';
 
 await takeAccess().catch(() => {}); // with no access the connection says so
 const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
 const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}));
 const preferences = preferencesStore(localStorage);
 const dictated = dictation({ ask: askMachine, preferences }); // no recognizer yet: the speech engine is to be chosen
-const platform = browserPlatform(navigator.platform.startsWith('Mac'));
+const bridge = window.carrierDesktop;
+const platform = bridge ? desktopPlatform(bridge.mac, bridge.installed) : browserPlatform(navigator.platform.startsWith('Mac'));
 const where = navigation(hosts, localStorage, sessionStorage);
 const aside = asideMessages(localStorage, browserFiles());
 const all = allSessions(hosts, 'This machine');
@@ -33,8 +38,15 @@ const openerOf = (notice: Notice) => {
   return 'epic' in notice ? () => where.openEpic(notice.epic) : undefined;
 };
 const notices = notifications({
-  hosts, fleet, preferences, inFront, badge,
-  show: (notice, how) => showNotice(noticeWords(notice), { ...how, open: openerOf(notice) }),
+  hosts, fleet, preferences, inFront,
+  badge: (count) => {
+    badge(count);
+    bridge?.send({ do: 'badge', count });
+  },
+  show: (notice, how) => showNotice(noticeWords(notice), { ...how, open: () => {
+    bridge?.send({ do: 'show' }); // its window can be hidden
+    openerOf(notice)?.();
+  } }),
 });
 addEventListener('storage', ({ key }) => {
   if (key === PREFERENCES_KEY) preferences.refresh();
@@ -53,6 +65,9 @@ document.addEventListener('visibilitychange', () => {
   fleet.setLooking(looking);
   if (looking) void hosts.refresh();
 });
+const checks = checksStore(askMachine, hosts.find(LOCAL)!.connection);
+const firstRun = onboarding({ preferences, checks, permissions: bridge ? desktopPermissions(bridge) : browserPermissions });
+addEventListener('focus', firstRun.look);
 void hosts.start();
 const isShown = (sessionId: string) => where.state().hostId === LOCAL && where.state().session?.sessionId === sessionId;
 const calls = callStore({ host: hosts.find(LOCAL)!, preferences, locale: navigator.language, isShown }); // no engine yet: it is to be chosen
@@ -65,6 +80,8 @@ fleet.snapshot.subscribe(() => {
 fleet.start();
 const epics = epicActions(fleet);
 epics.start();
+firstRun.start();
+const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where });
 createRoot(document.getElementById('root')!).render(
   <App
     hosts={hosts}
@@ -78,6 +95,9 @@ createRoot(document.getElementById('root')!).render(
     dictation={dictated}
     calls={calls}
     where={where}
+    firstRun={firstRun}
+    checks={checks}
+    desktop={desktop}
     permission={{ mayNotify, askToNotify }}
   />,
 );

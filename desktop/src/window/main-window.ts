@@ -1,13 +1,28 @@
 import { setTimeout } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
 import { attempts } from '../attempts.ts';
+import { INSTALLED } from '../bridge/channels.ts';
 import { guardContents } from './guard.ts';
 
 /** Chromium's code for a navigation that another one replaced or that was refused. */
 const ABORTED = -3;
 
-/** The one window. `ready` waits for a Carrier that serves; `hidden` is for the checks, which must not come in front of what the person does. */
-export function mainWindow({ url, hidden, ready, quitting, failed }: { url: string; hidden: boolean; ready: () => Promise<unknown>; quitting: () => boolean; failed: (error: Error) => void }) {
+type Parts = {
+  url: string;
+  preload: string;
+  hidden: boolean;
+  /** Waits for a Carrier that serves. */
+  ready: () => Promise<unknown>;
+  /** Whether closing the window only hides it: something is left to open it again. */
+  staysOpen: () => boolean;
+  quitting: () => boolean;
+  /** The page is gone, and what it asked for with it. */
+  pageGone: () => void;
+  failed: (error: Error) => void;
+};
+
+/** The one window. `hidden` is for the checks, which must not come in front of what the person does. */
+export function mainWindow({ url, preload, hidden, ready, staysOpen, quitting, pageGone, failed }: Parts) {
   const window = new BrowserWindow({
     name: 'main',
     windowStatePersistence: true,
@@ -18,7 +33,7 @@ export function mainWindow({ url, hidden, ready, quitting, failed }: { url: stri
     show: false,
     title: 'Carrier',
     autoHideMenuBar: true,
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: app.isPackaged === false },
+    webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: app.isPackaged === false },
   });
   const { webContents } = window;
   const show = () => {
@@ -29,9 +44,9 @@ export function mainWindow({ url, hidden, ready, quitting, failed }: { url: stri
   guardContents(webContents, new URL(url).origin);
   window.once('ready-to-show', show);
 
-  // on a Mac closing the window is not leaving: the page goes on and tells what happens
+  // the page goes on, and tells what happens
   window.on('close', (event) => {
-    if (process.platform !== 'darwin' || quitting()) return;
+    if (quitting() || staysOpen() === false) return;
     event.preventDefault();
     if (window.isFullScreen() === false) return window.hide();
     window.once('leave-full-screen', () => window.hide()); // hidden in full screen it leaves a black one
@@ -47,13 +62,15 @@ export function mainWindow({ url, hidden, ready, quitting, failed }: { url: stri
     await ready();
     if (window.isDestroyed() === false) webContents.reload();
   };
+  webContents.on('did-navigate', pageGone);
   webContents.on('render-process-gone', (_event, { reason }) => {
+    pageGone();
     if (reason !== 'clean-exit') loadAgain(reason).catch(failed);
   });
   webContents.on('did-fail-load', (_event, code, why, _address, isMainFrame) => {
     if (isMainFrame && code !== ABORTED) loadAgain(why).catch(failed);
   });
   window.loadURL(url).catch(() => {}); // `did-fail-load` tells
-  return { show, reload: () => webContents.reload() };
+  return { contents: webContents, show, reload: () => webContents.reload() };
 }
 export type MainWindow = ReturnType<typeof mainWindow>;

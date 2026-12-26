@@ -1,5 +1,6 @@
 // The real Electron on the real `carrier web`, hidden, over a throwaway Carrier folder.
 // CARRIER_IT_DESKTOP=1 runs it; it needs `pnpm build:web`, `pnpm --filter ./desktop build` and, on Linux, a display (xvfb-run).
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -13,6 +14,9 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
   beforeAll(async () => {
     desktop = desktopApp(mkdtempSync('/tmp/carrier.')); // short: a Unix socket's path has a limit
     app = await desktop.open();
+    await app.page.until(`document.querySelector('main form button[type=button]') !== null`); // the first run: "Skip for now"
+    expect(await app.page.evaluate(connected)).toBe(false);
+    await app.page.evaluate(`document.querySelector('main form button[type=button]').click()`);
     await app.page.until(connected);
   }, 60_000);
   afterAll(() => desktop.close(), 30_000);
@@ -26,6 +30,25 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(await app.page.evaluate('location.href')).toBe(before);
     expect(await app.page.evaluate(`navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'given', (error) => error.name)`)).toBe('NotAllowedError');
+  });
+
+  test('the page has three functions of the app, which does only what is on its list', async () => {
+    expect(await app.page.evaluate(`Object.keys(carrierDesktop).sort().join()`)).toBe('ask,installed,mac,onPick,send');
+    expect(await app.page.evaluate(`carrierDesktop.ask('openAtLogin').then((on) => typeof on)`)).toBe('boolean');
+    expect(await app.page.evaluate(`carrierDesktop.ask('constructor').then(() => 'answered', () => 'refused')`)).toBe('refused');
+  });
+
+  test.runIf(process.platform === 'darwin')('the machine is held awake while the page asks for it, and let go when the page is gone', async () => {
+    const isHeld = () => execFileSync('pmset', ['-g', 'assertions'], { encoding: 'utf8' }).includes(`pid ${app.pid}(`);
+    expect(isHeld()).toBe(false);
+    await app.page.evaluate(`carrierDesktop.send({ do: 'hold', system: 'yes', screen: false })`);
+    await app.page.evaluate(`carrierDesktop.ask('openAtLogin')`); // answered after the one before
+    expect(isHeld()).toBe(false);
+    await app.page.evaluate(`carrierDesktop.send({ do: 'hold', system: true, screen: false })`);
+    await desktop.until(isHeld, 'held awake');
+    await app.page.evaluate('location.reload()');
+    await desktop.until(() => isHeld() === false, 'let go');
+    await app.page.until(connected);
   });
 
   test('a second one leaves the first alone and ends', async () => {

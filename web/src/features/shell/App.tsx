@@ -23,6 +23,11 @@ import { DraftsList } from '../sessions/DraftsList.tsx';
 import { SessionsPage, type SessionsListName } from '../sessions/SessionsPage.tsx';
 import { UsagePage } from '../usage/UsagePage.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
+import type { Checks } from '../../core/machine/checks.ts';
+import type { Onboarding } from '../../core/onboarding/onboarding.ts';
+import type { Desktop } from '../../desktop.ts';
+import { KeepAwakePage } from '../keep-awake/KeepAwakePage.tsx';
+import { OnboardingPage } from '../onboarding/OnboardingPage.tsx';
 import { PreferencesPage } from '../settings/PreferencesPage.tsx';
 
 const words: Record<HostStatus, string> = {
@@ -54,10 +59,20 @@ type Props = {
   dictation: Dictation;
   calls: Calls;
   where: Navigation;
+  firstRun: Onboarding;
+  checks: Checks;
+  /** Only in the desktop app. */
+  desktop?: Desktop;
   permission: ComponentProps<typeof PreferencesPage>['permission'];
 };
 
-export function App({ hosts, all, aside, fleet, epics, ask, preferences, platform, dictation, calls, where, permission }: Props) {
+/** The first run, or everything else: never both, so the keys of what is behind it do nothing. */
+export function App(props: Props) {
+  const { showing } = useSyncExternalStore(props.firstRun.subscribe, props.firstRun.state);
+  return showing ? <OnboardingPage flow={props.firstRun} checks={props.checks} preferences={props.preferences} locale={navigator.language} /> : <Panel {...props} />;
+}
+
+function Panel({ hosts, all, aside, fleet, epics, ask, preferences, platform, dictation, calls, where, firstRun, desktop, permission }: Props) {
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const { 'chat.whileWorking': whileWorking } = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -76,7 +91,8 @@ export function App({ hosts, all, aside, fleet, epics, ask, preferences, platfor
       <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} ask={ask} />
       <div id="usage" tabIndex={-1}><UsagePage key={`usage ${host.id}`} usage={host.usage} /></div>
       <div id="carrier" tabIndex={-1}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></div>
-      <div id="settings" tabIndex={-1}><PreferencesPage store={preferences} platform={platform} permission={permission} /></div>
+      <div id="settings" tabIndex={-1}><PreferencesPage store={preferences} platform={platform} permission={permission} openAtLogin={desktop?.openAtLogin} showWelcome={firstRun.show} /></div>
+      {desktop && <KeepAwakePage awake={desktop.awake} preferences={preferences} locale={navigator.language} />}
       <CallPanel calls={calls} locale={navigator.language} open={(sessionId) => where.open(LOCAL, { sessionId })} />
       <DictationPage dictation={dictation} preferences={preferences} />
       <MachinePage ask={ask} host={local.connection} />

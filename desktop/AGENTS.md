@@ -13,6 +13,11 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
 - `src/carrier/`: the `carrier web` it runs.
   `run.ts` is one run (`carrier web --attached`), `keep.ts` starts another when it ends by itself, `port.ts` has the port of the page and `program.ts` which Carrier it is.
 - `src/window/`: `main-window.ts` is the window and how its page comes back, `guard.ts` what the page may do and `links.ts` where an address opens.
+- `src/bridge/`: what the page can ask of the app.
+  The types are the page's (`web/src/platform/desktop-bridge.ts`), `messages.ts` checks each message, `preload.ts` is all the page sees of Electron and `bridge.ts` hears only the page of the window.
+- `src/system/`: what is done with it: the tray (`tray.ts`, and `tray-host.ts` for whether there is one), holding the machine awake, opening at login and what macOS lets the app do.
+  `system.ts` puts them together.
+- `assets/`: the icon of the tray, drawn from `carrier-mark.svg`; the `Template` one is black, and macOS colours it.
 - `src/menu.ts`: the menu, with the system's keys only.
 - `src/attempts.ts`: how many times something is tried again before the person is asked.
 - `test/`: the real app over a throwaway Carrier folder.
@@ -21,6 +26,10 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
 
 - The page runs in the sandbox, with no Node, and shows no other address.
   What it needs of the machine it asks of `src/machine` over HTTP, like in the browser; only what belongs to the window or to the app goes through Electron.
+- A new thing for the page to ask is a type in `desktop-bridge.ts`, a line in `messages.ts` and its place in `system.ts`; the rule of when to ask it is in `web/src/core`.
+- What an item of the tray does is told by a name and not by its place: a menu can be open while it changes.
+- Closing the window hides it where something can bring it back (the Dock, or a tray), and quits where nothing can.
+- When the page goes, what it held goes with it: the machine is let go.
 - The port is chosen once and kept: the browser keeps the preferences by address, so another port would lose them.
 - The token is given to Carrier over its input, never on its command line, and is the same for every run of it, so the page reconnects without loading again.
 - Carrier ends when its input does. That is what leaves none behind when the app is killed: never hand that pipe to another process.

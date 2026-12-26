@@ -56,6 +56,21 @@ What it hears wrong includes its own errors, and numbers written as digits count
   The person downloads the weights, as with the Mac app's models ([ADR 0023](../adr/dictation/0023-dictation-runs-on-recognizers-with-a-fixed-list-of-downloadable-speech-models.md)).
 - Qwen3-TTS, the Mac app's second voice, has no sherpa-onnx package.
 
+## Apple's Neural Engine
+
+sherpa-onnx can hand its models to Core ML (`provider: 'coreml'`), from Node as from Electron.
+With the int8 models above it did worse than the processor (6 mixed sentences, three times over; the machine was calm):
+
+| | Processor | Core ML |
+| --- | --- | --- |
+| Listening, time over audio | 0.022 | 0.054 |
+| Listening, processor seconds for each second of audio | 0.11 | 0.22 |
+| Speaking, time over audio | 0.13 | 0.20 |
+| Memory after listening | 0.9 GB | 3.2 GB |
+
+Which part of the chip Core ML used was not looked at.
+The way to use it well is the Mac app's own engine (FluidAudio, with models made for Core ML) in a small Swift program that Carrier starts on a Mac; it was not tried.
+
 ## Not checked
 
 - Linux, an Intel Mac and a machine with few cores.

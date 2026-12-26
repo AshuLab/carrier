@@ -43,9 +43,9 @@ public let callPhrases: [String: CallPhrases] = [
         needsYou: { "Die Sitzung \($0) braucht deine Erlaubnis." }, finished: { "Die Sitzung \($0) ist fertig." },
         sample: { "Hallo, ich bin \($0). Zwei Sitzungen arbeiten und eine wartet auf dich." }),
     "it": CallPhrases(
-        hello: "Ciao.", stopped: "Fatto, mi sono fermato.", allowMe: "Mi serve il tuo permesso per continuare. Puoi rispondere nella chiamata.", untitled: "senza titolo",
+        hello: "Ciao.", stopped: "Fatto, mi fermo.", allowMe: "Mi serve il tuo permesso per continuare. Puoi rispondere nella chiamata.", untitled: "senza titolo",
         moments: ["Ora guardo.", "Vediamo.", "Un secondo."],
-        notSent: { "Non sono riuscito a inviare il messaggio. \($0)" }, failed: { "Il fornitore ha dato errore. \($0)" },
+        notSent: { "Non è stato possibile inviare il messaggio. \($0)" }, failed: { "Il fornitore ha dato errore. \($0)" },
         needsYou: { "La sessione \($0) ha bisogno del tuo permesso." }, finished: { "La sessione \($0) è terminata." },
         sample: { "Ciao, sono \($0). Ci sono due sessioni al lavoro e una ti sta aspettando." }),
     "pt": CallPhrases(

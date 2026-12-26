@@ -17,20 +17,20 @@ import Testing
 }
 
 @Test func aCallTellsAWordOfAttentionFromAnInterruption() {
-    #expect(["Ajá.", "Sí", "Ok", "Uh-huh."].allSatisfy(isBackchannel))
-    #expect(["No", "Sí, pero mandalo a la otra", "Pará", ""].contains(where: isBackchannel) == false)
+    #expect(["Ajá.", "Sí", "Ok", "Uh-huh."].allSatisfy { isBackchannel($0, in: "es") })
+    #expect(["No", "Sí, pero mandalo a la otra", "Pará", ""].contains { isBackchannel($0, in: "es") } == false)
 }
 
 @Test func onlyWordsTakeTheWordFromTheVoice() {
     let saying = ["Hay dos sesiones trabajando en el release."]
-    #expect(["Esperá.", "Pará", "No", "Contame de la otra", "Wait", "sí, pero la otra"].allSatisfy { takesTheWord($0, over: saying) })
-    #expect(["", "Mm.", "Ajá, claro", "Yeah.", "Tos", "dos sesiones trabajando", "sesiones trabajando en el release y"].contains { takesTheWord($0, over: saying) } == false)
-    #expect(isMurmur("Mm.") && isMurmur("") && isMurmur("Sí") == false)
+    #expect(["Esperá.", "Pará", "No", "Contame de la otra", "Wait", "sí, pero la otra"].allSatisfy { takesTheWord($0, over: saying, in: "es") })
+    #expect(["", "Mm.", "Ajá, claro", "Yeah.", "Tos", "dos sesiones trabajando", "sesiones trabajando en el release y"].contains { takesTheWord($0, over: saying, in: "es") } == false)
+    #expect(isMurmur("Mm.", in: "es") && isMurmur("", in: "es") && isMurmur("Sí", in: "es") == false)
 }
 
 @Test func aFirstReadingIsNotTrustedUnlessItIsAWordToCutIn() {
     func readings(_ heard: [String]) -> [Bool] {
-        var cutting = CuttingIn()
+        var cutting = CuttingIn(in: "es")
         return heard.map { cutting.takes($0, over: []) }
     }
     #expect(readings(["Aha.", "I had", "Ajá."]) == [false, false, false])
@@ -39,27 +39,8 @@ import Testing
 }
 
 @Test func aSentenceCutInTheMiddleWaitsForTheRest() {
-    #expect(["Decile a la sesión de", "Mirá el build y", "Tell it that."].allSatisfy(isUnfinished))
-    #expect(["Sí", "¿Cómo va?", "Mandale el mensaje a la sesión del release.", ""].contains(where: isUnfinished) == false)
-}
-
-@Test func theLanguageOfACallIsTheChosenOneOrTheMacs() {
-    #expect(callLanguage(saved: "en", preferred: ["es-AR"]) == "en")
-    #expect(callLanguage(saved: "", preferred: ["es-AR"]) == "es")
-    #expect(callLanguage(saved: "", preferred: ["fr-FR"]) == "fr")
-    #expect(callLanguage(saved: "", preferred: ["ja-JP"]) == "en")
-    #expect(callLanguage(saved: "de", among: ["es", "en", "fr"], preferred: ["es-AR"]) == "es")
-}
-
-@Test func everyLanguageOfACallHasItsPhrases() {
-    #expect(Set(callPhrases.keys) == Set(callLanguages))
-}
-
-@Test func theWordsOfEveryLanguageAreHeard() {
-    #expect(["Oui.", "Genau", "Certo", "Tá", "Да", "Угу"].allSatisfy(isBackchannel))
-    #expect(["Arrête !", "Stopp", "Fermati", "Pare.", "Стой!", "Hör auf"].allSatisfy(isStopOrder))
-    #expect(["Attends", "Warte", "Aspetta", "Подожди"].allSatisfy { takesTheWord($0, over: []) })
-    #expect(["Dis à la session de", "Schau dir den Build an und", "Guarda la build e", "Скажи ему, что"].allSatisfy(isUnfinished))
+    #expect(["Decile a la sesión de", "Mirá el build y", "Tell it that."].allSatisfy { isUnfinished($0, in: "es") })
+    #expect(["Sí", "¿Cómo va?", "Mandale el mensaje a la sesión del release.", ""].contains { isUnfinished($0, in: "es") } == false)
 }
 
 @Test func aFailedTurnIsToldOnce() {

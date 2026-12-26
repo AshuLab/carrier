@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The models of a call, in the table of dictation's: the ones that can speak, and the ones that can hear, which are dictation's own files.
 struct CallModelGroups: View {
-    @AppStorage(Preference.callLanguage) private var spoken
+    @AppStorage(Preference.callLanguage) private var savedLanguage
     @AppStorage(Preference.callVoiceModel) private var saved
     // the chosen one is read through `CallModels.ear`; this makes the table redraw when it changes, Reset included
     @AppStorage(Preference.callListeningModel) private var savedEar
@@ -24,10 +24,11 @@ struct CallModelGroups: View {
         }
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        let _ = savedEar
         SettingsGroup(id: "voice-model", title: Copy.callsVoiceModel(), footer: Copy.callsVoiceModelFooter()) {
             SpeechModelsTable(
-                rows: CallVoiceModel.allCases.map { callVoiceRow($0, state: models.state($0, $0.language(spoken)), chosen: $0.rawValue == saved, deletes: models.canDelete($0) && models.busy == false, language: $0.language(spoken)) },
+                rows: CallVoiceModel.allCases.map { callVoiceRow($0, state: models.state($0, $0.language(savedLanguage)), chosen: $0.rawValue == saved, deletes: models.canDelete($0) && models.busy == false, language: $0.language(savedLanguage), onDisk: models.canDelete($0)) },
                 titles: (Copy.callsColumnVoices(), Copy.callsColumnBest()), choose: { voice($0, choose) }, download: { voice($0, get) }, delete: { voice($0) { deleting = .voice($0) } })
         }
         .problem(problem)
@@ -51,7 +52,7 @@ struct CallModelGroups: View {
     }
 
     /// The row says how it ends.
-    private func get(_ model: CallVoiceModel) { Task { _ = try? await models.mouth(model.language(spoken), of: model) } }
+    private func get(_ model: CallVoiceModel) { Task { _ = try? await models.mouth(model.language(savedLanguage), of: model) } }
 
     private func delete(_ one: Deleting) {
         problem = nil
@@ -63,7 +64,7 @@ struct CallModelGroups: View {
 }
 
 /// A voice model as a row of the table.
-@MainActor func callVoiceRow(_ model: CallVoiceModel, state: CallModels.State, chosen: Bool, deletes: Bool, language: String) -> SpeechModelRow {
+@MainActor func callVoiceRow(_ model: CallVoiceModel, state: CallModels.State, chosen: Bool, deletes: Bool, language: String, onDisk: Bool = false) -> SpeechModelRow {
     let (size, voices) = (formatModelSize(model.download), Copy.callsVoiceCount(count: model.voices(language).count))
     let best = Copy.callsBestFor(what: model == .kokoro ? .speed : .natural)
     let (action, status): (SpeechModelRow.Action, String) = switch state {
@@ -76,7 +77,8 @@ struct CallModelGroups: View {
     let there = switch state { case .ready, .onDisk, .activating: true; default: false }
     return SpeechModelRow(
         id: model.rawValue, name: model.name, recognizer: model.maker, licence: "Apache-2.0", card: model.card, size: size, languages: voices, detectsLanguage: false, text: best, live: model == .kokoro,
-        radio: there ? chosen : nil, action: action,
+        // the chosen one stays marked when only the voice of this language is missing
+        radio: there || (chosen && onDisk) ? chosen : nil, action: action,
         label: Copy.dictationRowLabel(model: model.name, recognizer: model.maker, size: size, languages: voices, text: best, status: status))
 }
 
@@ -117,7 +119,9 @@ struct CallVoicesGroup: View {
             .animation(.smooth(duration: 0.25), value: female)
         }
         .problem(problem)
-        .onChange(of: saved) { problem = nil }
+        // a filter left on could show none of the new voices
+        .onChange(of: saved) { (problem, female) = (nil, nil) }
+        .onChange(of: language) { female = nil }
     }
 
     private func listen(_ id: String) {

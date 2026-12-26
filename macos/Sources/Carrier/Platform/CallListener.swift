@@ -76,7 +76,7 @@ actor CallListener {
                 (turn, state) = (nil, result.event?.isEnd == true ? state : .initial())
                 let words = try await write(said)
                 guard mine == age else { return [] }
-                events.append(isMurmur(words) ? .nothing : .said(words))
+                events.append(isMurmur(words, in: language) ? .nothing : .said(words))
             }
         }
         return events

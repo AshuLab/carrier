@@ -1588,6 +1588,10 @@ public enum Copy {
         String(localized: "callsDownloadConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsIndexCallsLanguageKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexCallsLanguageKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func settingsIndexCallsVoiceModelDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexCallsVoiceModelDetail", bundle: bundle ?? carrierResources, locale: locale)
     }

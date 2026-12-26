@@ -12,7 +12,6 @@ struct SpeechModelsGroup: View {
     @State private var deleting: String?
 
     var body: some View {
-        // SwiftUI redraws for a stored value only when the body reads it
         _ = savedModel
         return SettingsGroup(id: "speech-models", title: Copy.dictationGroupModels(), footer: Copy.dictationModelsFooter(), accessory: {
             SegmentedChoice(options: [(value: RecognizerID?.none, title: Copy.dictationFilterAll(), icon: nil)] + RecognizerID.allCases.map { (value: Optional($0), title: $0.title(), icon: nil) }, selection: $filter)

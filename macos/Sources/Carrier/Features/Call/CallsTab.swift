@@ -24,10 +24,13 @@ struct CallsTabView: View {
     private var agent: String { CallController.agents.first { $0.name == provider }?.name ?? CallController.agents.first?.name ?? "" }
     private var families: [[ModelOption]] { modelFamilies(modelOptions(catalog.offers[agent])) }
 
+    private var speaks: CallVoiceModel { CallVoiceModel(rawValue: voiceModel) ?? .kokoro }
+    /// The language of the next call: one under way keeps its own.
+    private var next: String { speaks.language(language) }
+
     /// What the Voice and models row says is inside.
     private var voices: String {
-        let speaks = CallVoiceModel(rawValue: voiceModel) ?? .kokoro
-        return [dictationLanguageName(call.language), speaks.voice(voice, language: call.language).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
+        [dictationLanguageName(next), speaks.voice(voice, language: next).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
     }
 
     var body: some View {
@@ -37,8 +40,8 @@ struct CallsTabView: View {
                 .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsHistory(), subtitle: callsSummary(call.log.count)))
         case "voice":
             SettingsPageBody {
-                spoken
-                CallVoicesGroup(language: call.language)
+                languageGroup
+                CallVoicesGroup(language: next)
                 CallModelGroups()
             }
             .id("voice")
@@ -51,8 +54,8 @@ struct CallsTabView: View {
     }
 
     /// The languages of the voice model; a saved one it lacks shows as Automatic and comes back with a model that has it.
-    private var spoken: some View {
-        let languages = (CallVoiceModel(rawValue: voiceModel) ?? .kokoro).languages
+    private var languageGroup: some View {
+        let languages = speaks.languages
         return SettingsGroup(id: "call-language", title: "", footer: Copy.callsLanguageFooter()) {
             SettingsTabRow(id: "language", title: Copy.callsLanguage(), detail: Copy.callsLanguageDetail(), first: true) {
                 ChoicePopUp(
@@ -69,17 +72,17 @@ struct CallsTabView: View {
             SettingsGroup(title: "", card: false) {
                 AlertView(.warning, line: Copy.callsNoProviderNotice(), action: (Copy.fleetSetupOpenProviders(), { go(SettingsPlace(.providers)) }))
             }
-        } else if let part = models.downloading(call.language) {
+        } else if let part = models.downloading(next) {
             SettingsGroup(title: "") { ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).padding(.vertical, Tokens.Space.s14) }
-        } else if let cause = models.failure(call.language) {
+        } else if let cause = models.failure(next) {
             SettingsGroup(title: "", card: false) {
-                AlertView(.error, line: Copy.callsModelsFailed(cause: cause), action: (Copy.dictationRetry(), { Task { await models.fetch(call.language) } }))
+                AlertView(.error, line: Copy.callsModelsFailed(cause: cause), action: (Copy.dictationRetry(), { Task { await models.fetch(next) } }))
             }
-        } else if models.missingMegabytes(call.language) > 0 {
+        } else if models.missingMegabytes(next) > 0 {
             SettingsGroup(title: "", card: false) {
                 AlertView(
-                    .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(Int64(models.missingMegabytes(call.language)) * 1_000_000)),
-                    action: (Copy.dictationDownload(), { Task { await models.fetch(call.language) } }))
+                    .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(Int64(models.missingMegabytes(next)) * 1_000_000)),
+                    action: (Copy.dictationDownload(), { Task { await models.fetch(next) } }))
             }
         }
     }

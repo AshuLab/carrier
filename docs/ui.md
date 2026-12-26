@@ -19,6 +19,7 @@ They hold for every front-end; the sections after the catalog say how the Mac ap
 - **The theme gives the colours.** The 32 themes, the accents and the semantic colours come from `design/tokens.json`; a piece takes them from its environment and never writes a colour of its own.
   A second front-end that wrote its own would drift from the first in a week.
 - **The words are copy keys.** Every text a person reads is a key of `design/copy/` with an English and a Spanish value, read through `Copy`; a piece shows the text it is given.
+  The one exception is what a call says aloud, and shows as its caption: it is in the language of the call, which the app may not be in (`CarrierCore/Call/CallLanguage.swift`).
 - **A state is never the colour alone.** A word, an icon or a shape says it too (a `Badge` has its word; with "Tell states apart by shape" on, the state pieces draw their symbol).
 - **The text follows the person's size.** Sizes are a base scaled by the text size, never a fixed size; the system's own styles do not follow it.
 - **Light and dark are both looked at.** Every piece is seen in both before a change is done.
@@ -1247,6 +1248,7 @@ The widget of the global dictation (`DictationWidget.swift`) is a floating panel
 
 ## Mistakes seen
 
+- A view that declares an `@AppStorage` and never reads it in `body` is not redrawn when the value changes: the radio stayed where it was until the page was opened again. When the rows read the preference some other way, read the wrapper in `body` too.
 - A `Spacer` inside a view that sits in `safeAreaBar` (the page header) takes all the height the bar offers: the header filled the window. Size such a view by what it holds.
 - `frame` before `padding` and `background` lets a `TextEditor` spill over the row above it. Size last.
 - A page-wide `.buttonStyle(…)` reaches inside menus and forms; a control that must differ sets its own style.

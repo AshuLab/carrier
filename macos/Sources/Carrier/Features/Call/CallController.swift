@@ -50,7 +50,7 @@ import Observation
     @ObservationIgnored private var round = 0
     @ObservationIgnored private var making: Line?
     @ObservationIgnored private var hearing = false
-    @ObservationIgnored private var cutting = CuttingIn()
+    @ObservationIgnored private var cutting = CuttingIn(in: "en")
     @ObservationIgnored private var askedAt: Date?
     @ObservationIgnored private var acknowledged = true
     /// The other sessions whose turn ended, or that wait for the person, and that the agent has not told yet.
@@ -58,11 +58,14 @@ import Observation
     /// The titles of the sessions whose news it is telling.
     @ObservationIgnored private var telling: String?
 
+    @ObservationIgnored var kept: String?
+
     /// Calls Carrier with what the Calls page of Settings says; pressed again, hangs up.
     func toggle() {
         if active { return hangUp() }
         guard mayDownload() else { return }
         CallSample.shared.stop()
+        kept = language
         active = true
         steady = SteadyPhase(.preparing)
         phase = .preparing
@@ -89,7 +92,7 @@ import Observation
         }
         audio?.stop()
         (work, audio, active, muted, queue, news) = (nil, nil, false, false, [], [])
-        (listener, voice) = (nil, nil)
+        (listener, voice, kept) = (nil, nil, nil)
         CallModels.shared.used()
         calls += 1
         (answeredAt, request, caption, telling) = (nil, nil, nil, nil)
@@ -183,12 +186,12 @@ import Observation
                 switch event {
                 case .began:
                     hearing = true
-                    cutting = CuttingIn()
+                    cutting = CuttingIn(in: language)
                     half?.wait.cancel()
                 case .talking(let words):
                     // the first half second of the voice leaks a little until the echo canceller learns the room
                     if let playing = audio?.playingFor, playing < 0.5 { continue }
-                    if cutting.takes(words, over: unsaid.map(\.text)) { interrupt() } else if isMurmur(words) == false { audio?.duck(true) }
+                    if cutting.takes(words, over: unsaid.map(\.text)) { interrupt() } else if isMurmur(words, in: language) == false { audio?.duck(true) }
                 case .nothing:
                     hearing = false
                     resume()
@@ -197,13 +200,13 @@ import Observation
                     hearing = false
                     // a noise or "ajá" over the voice lets it go on, unless "sí" answers what it had asked or it ends a sentence left in the middle
                     let over = unsaid
-                    if half == nil, over.isEmpty == false, takesTheWord(words, over: over.map(\.text)) == false, (isBackchannel(words) && over.contains { $0.text.hasSuffix("?") }) == false {
+                    if half == nil, over.isEmpty == false, takesTheWord(words, over: over.map(\.text), in: language) == false, (isBackchannel(words, in: language) && over.contains { $0.text.hasSuffix("?") }) == false {
                         resume()
                         continue
                     }
                     let whole = [half?.words, words].compactMap(\.self).joined(separator: " ")
                     half = nil
-                    if isUnfinished(whole), isStopOrder(whole) == false {
+                    if isUnfinished(whole, in: language), isStopOrder(whole, in: language) == false {
                         interrupt()
                         sendLater(whole, model)
                     } else {
@@ -249,7 +252,7 @@ import Observation
         held = nil
         talkedOver = model.writing.isEmpty == false
         audio?.duck(false)
-        if isStopOrder(said) {
+        if isStopOrder(said, in: language) {
             if model.busy { await model.stop() }
             guard call == calls else { return }
             queue.append(Line(text: phrases.stopped))

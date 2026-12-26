@@ -6,7 +6,7 @@ extension CallController {
     /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
     static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
 
-    var language: String { CallModels.chosen.language(AppPreferences().value(Preference.callLanguage)) }
+    var language: String { kept ?? CallModels.chosen.language(AppPreferences().value(Preference.callLanguage)) }
     /// Carrier's own phrases in the language of the call, which may not be the app's.
     var phrases: CallPhrases { callPhrases[language]! }
 

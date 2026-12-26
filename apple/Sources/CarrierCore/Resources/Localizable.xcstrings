@@ -5824,13 +5824,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which languages there are depends on the voice model."
+            "value": "German, Italian, Portuguese and Russian need the Qwen3 voice model."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los idiomas disponibles dependen del modelo de voz."
+            "value": "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3."
           }
         }
       }
@@ -81324,6 +81324,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temas, cada uno en claro y oscuro"
+          }
+        }
+      }
+    },
+    "settingsIndexCallsLanguageKeywords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spanish english french german italian portuguese russian"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "español inglés francés alemán italiano portugués ruso"
           }
         }
       }

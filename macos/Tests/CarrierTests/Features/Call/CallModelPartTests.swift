@@ -3,6 +3,10 @@ import Foundation
 import Testing
 @testable import Carrier
 
+@Test func qwenHasEveryLanguageOfACall() {
+    #expect(Set(CallVoice.qwenLanguages.keys) == Set(callLanguages))
+}
+
 /// Deleting one model frees its files and its marks, those of every language too, and touches no other.
 @Test func aCallModelIsDeletedByItself() throws {
     let root = FileManager.default.temporaryDirectory.appending(path: "call-models-\(UUID().uuidString)")
@@ -62,6 +66,7 @@ import Testing
 
     let absent = callVoiceRow(.qwen, state: .absent, chosen: true, deletes: false, language: "es")
     #expect(absent.radio == nil && absent.action == .download && absent.size == "1.0 GB")
+    #expect(callVoiceRow(.kokoro, state: .absent, chosen: true, deletes: true, language: "fr", onDisk: true).radio == true)
     #expect(callVoiceRow(.kokoro, state: .onDisk, chosen: true, deletes: true, language: "es").action == .delete)
     #expect(callVoiceRow(.kokoro, state: .failed("no disk"), chosen: true, deletes: false, language: "es").action == .failed(cause: "no disk"))
 }

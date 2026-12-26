@@ -108,7 +108,7 @@ enum CallVoiceModel: String, CaseIterable, Sendable {
 
 /// A voice of a call, loaded: words in, 24 kHz mono audio out as it is made.
 struct CallVoice: @unchecked Sendable {
-    private static let qwenLanguages: [String: Qwen3Language] = ["es": .spanish, "en": .english, "fr": .french, "de": .german, "it": .italian, "pt": .portuguese, "ru": .russian]
+    static let qwenLanguages: [String: Qwen3Language] = ["es": .spanish, "en": .english, "fr": .french, "de": .german, "it": .italian, "pt": .portuguese, "ru": .russian]
 
     /// What is loaded: Qwen speaks every language with one load and leaves it empty, Kokoro needs one for each.
     struct Choice: Hashable, Sendable {

@@ -38,11 +38,6 @@ public struct SpokenText {
 }
 
 /// Whether what was heard is only an order to stop the agent; anything longer is a message.
-public func isStopOrder(_ heard: String) -> Bool {
-    stopOrders.contains(plainWords(heard).joined(separator: " "))
+public func isStopOrder(_ heard: String, in language: String) -> Bool {
+    callWords(language).stops.contains(plainWords(heard).joined(separator: " "))
 }
-
-private let stopOrders = Set([
-    "para", "para para", "stop", "basta", "frena", "cancela", "cancelar", "detente", "cancel", "arrête", "arrête toi", "annule", "stopp", "halt", "hör auf", "abbrechen",
-    "ferma", "fermati", "annulla", "pare", "parar", "chega", "стоп", "стой", "хватит", "отмена",
-].map { plainWords($0).joined(separator: " ") })

@@ -122,14 +122,14 @@ func aNoiseDoesNotTakeTheWord() async throws {
     let words = ["Esperá, mejor contame de la otra sesión.", "No, no, eso no.", "Pará.", "¿Y cuánto falta para que termine?"]
     func taken(_ audio: [Float]) async throws -> Double? {
         await ears.reset()
-        var (fed, cutting) = (0, CuttingIn())
+        var (fed, cutting) = (0, CuttingIn(in: "es"))
         for start in stride(from: 0, to: audio.count + 16_000, by: 1600) {
             let block = start < audio.count ? Array(audio[start..<min(start + 1600, audio.count)]) : [Float](repeating: 0, count: 1600)
             fed += block.count
             for event in try await ears.hear(block, follows: true) {
                 switch event {
                 case .talking(let heard): if cutting.takes(heard, over: [saying]) { return Double(fed) / 16_000 }
-                case .said(let heard): if takesTheWord(heard, over: [saying]) { return Double(fed) / 16_000 }
+                case .said(let heard): if takesTheWord(heard, over: [saying], in: "es") { return Double(fed) / 16_000 }
                 case .began, .nothing: break
                 }
             }

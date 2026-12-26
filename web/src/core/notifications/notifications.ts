@@ -1,5 +1,6 @@
 import type { Fleet } from '../fleet/fleet.ts';
-import { LOCAL, shownHosts, type Host, type Hosts } from '../app/hosts.ts';
+import { chosenHosts } from '../app/host-choices.ts';
+import { shownHosts, type Hosts } from '../app/hosts.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
 import { fleetSource } from './fleet-source.ts';
 import { noticeHub } from './hub.ts';
@@ -7,17 +8,6 @@ import type { Notice } from './notices.ts';
 import { grouped, sessionsSource } from './sessions-source.ts';
 
 const REMIND_MS = 60_000;
-
-/** The hosts the person silenced: their ids with a comma between, as the preference keeps them. */
-export const mutedHosts = (kept: string) => kept.split(',').filter((id) => id !== '');
-
-/** Silences a host or not. This machine cannot be, and the ids of hosts that are gone leave with the change. */
-export function setMuted(preferences: PreferencesStore, hosts: Pick<Host, 'id'>[], id: string, muted: boolean): void {
-  const now = new Set(mutedHosts(preferences.state()['notify.mutedHosts']));
-  if (muted) now.add(id);
-  else now.delete(id);
-  preferences.set('notify.mutedHosts', hosts.map((host) => host.id).filter((one) => one !== LOCAL && now.has(one)).sort().join(','));
-}
 
 type Parts = {
   hosts: Hosts;
@@ -37,7 +27,7 @@ export function notifications({ hosts, fleet, preferences, ...outside }: Parts) 
   let leaveHosts: (() => void)[] = [];
 
   const readSessions = () => {
-    const muted = mutedHosts(preferences.state()['notify.mutedHosts']);
+    const muted = chosenHosts(preferences.state()['notify.mutedHosts']);
     hub.take(
       'sessions',
       ofSessions(shownHosts(hosts.state().hosts).map(({ id, connection, sessions }) => {

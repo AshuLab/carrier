@@ -3,7 +3,8 @@ import { preferencesStore } from '../preferences/preferences.ts';
 import { fleetSource } from './fleet-source.ts';
 import { isQuiet, noticeHub } from './hub.ts';
 import type { Notice } from './notices.ts';
-import { mutedHosts, notifications, setMuted } from './notifications.ts';
+import { chooseHost, chosenHosts } from '../app/host-choices.ts';
+import { notifications } from './notifications.ts';
 import { fakeService } from '../base/fake.ts';
 import { fleetConnection, LOOKING_MS } from '../fleet/fleet.ts';
 import type { Hosts } from '../app/hosts.ts';
@@ -112,8 +113,8 @@ test('a notice is not said while looking, in the quiet hours or with its switch 
 test('this machine cannot be silenced, and a host that is gone leaves the list', () => {
   const { preferences } = hubAt('2026-12-25T12:00:00');
   preferences.set('notify.mutedHosts', 'gone,b');
-  for (const id of ['local', 'a']) setMuted(preferences, [{ id: 'local' }, { id: 'a' }, { id: 'b' }], id, true);
-  expect(mutedHosts(preferences.state()['notify.mutedHosts'])).toEqual(['a', 'b']);
+  for (const id of ['local', 'a']) chooseHost(preferences, 'notify.mutedHosts', [{ id: 'local' }, { id: 'a' }, { id: 'b' }], id, true);
+  expect(chosenHosts(preferences.state()['notify.mutedHosts'])).toEqual(['a', 'b']);
 });
 
 test('Fleet stopping is said once, however many times it is looked for after', async () => {

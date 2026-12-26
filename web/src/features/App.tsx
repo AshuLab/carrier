@@ -3,6 +3,7 @@ import type { AskMachine } from '../connection/machine.ts';
 import type { Dictation } from '../core/dictation/dictation.ts';
 import type { Fleet } from '../core/fleet/fleet.ts';
 import type { HostStatus } from '../core/host/host.ts';
+import type { AllSessions } from '../core/app/all-sessions.ts';
 import type { Host, Hosts } from '../core/app/hosts.ts';
 import type { Navigation, OpenSession } from '../core/app/navigation.ts';
 import type { Platform } from '../core/preferences/capabilities.ts';
@@ -14,6 +15,7 @@ import { FleetPage } from './fleet/FleetPage.tsx';
 import { HostsPage } from './machine/HostsPage.tsx';
 import { MachinePage } from './machine/MachinePage.tsx';
 import { NewSessionPage } from './new-session/NewSessionPage.tsx';
+import { DraftsList } from './sessions/DraftsList.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
 import { PreferencesPage } from './settings/PreferencesPage.tsx';
 
@@ -30,17 +32,18 @@ const words: Record<HostStatus, string> = {
   otherVersion: 'This page is from another version of Carrier. Reload it.',
 };
 
-type Props = { hosts: Hosts; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation; where: Navigation; permission: ComponentProps<typeof PreferencesPage>['permission'] };
+type Props = { hosts: Hosts; all: AllSessions; fleet: Fleet; ask: AskMachine; preferences: PreferencesStore; platform: Platform; dictation: Dictation; where: Navigation; permission: ComponentProps<typeof PreferencesPage>['permission'] };
 
-export function App({ hosts, fleet, ask, preferences, platform, dictation, where, permission }: Props) {
-  const { hosts: all } = useSyncExternalStore(hosts.subscribe, hosts.state);
+export function App({ hosts, all, fleet, ask, preferences, platform, dictation, where, permission }: Props) {
+  const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const { 'chat.whileWorking': whileWorking } = useSyncExternalStore(preferences.subscribe, preferences.state);
-  const local = all[0]!;
-  const host = all.find(({ id }) => id === hostId) ?? local;
+  const local = every[0]!;
+  const host = every.find(({ id }) => id === hostId) ?? local;
   return (
     <main>
       <HostsPage hosts={hosts} chosen={host.id} choose={where.chooseHost} />
+      <SessionsPage all={all} hosts={hosts} preferences={preferences} where={where} />
       <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} />
       <FleetPage fleet={fleet} />
       <PreferencesPage store={preferences} platform={platform} permission={permission} />
@@ -50,7 +53,7 @@ export function App({ hosts, fleet, ask, preferences, platform, dictation, where
   );
 }
 
-/** The sessions of one host, and the one that is open or being written. */
+/** What is on screen of one host: a session, or the one being written. */
 function HostPage({ host, where, whileWorking }: { host: Host; where: Navigation; whileWorking: WhileWorking }) {
   const { connection, sessions, catalog, newSession, conversations } = host;
   const { status } = useSyncExternalStore(connection.subscribe, connection.state);
@@ -59,15 +62,13 @@ function HostPage({ host, where, whileWorking }: { host: Host; where: Navigation
   return (
     <>
       <p role="status">{words[status]}</p>
-      <SessionsPage
+      <DraftsList
         store={sessions}
-        open={(sessionId) => setOpen({ sessionId })}
-        write={() => where.write()}
-        openDraft={(draft) => {
+        open={(draft) => {
           where.write();
           return newSession.openDraft(draft);
         }}
-        deleteDraft={newSession.deleteDraft}
+        remove={newSession.deleteDraft}
       />
       {open ? (
         <ConversationPage

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { askMachine, openHost, openWebSocket, takeAccess } from './connection/browser.ts';
 import { dictation } from './core/dictation/dictation.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
+import { allSessions } from './core/app/all-sessions.ts';
 import { hostsStore } from './core/app/hosts.ts';
 import { navigation } from './core/app/navigation.ts';
 import { notifications } from './core/notifications/notifications.ts';
@@ -18,6 +19,7 @@ const preferences = preferencesStore(localStorage);
 const dictated = dictation({ ask: askMachine, preferences }); // no recognizer yet: the speech engine is to be chosen
 const platform = browserPlatform(navigator.platform.startsWith('Mac'));
 const where = navigation();
+const all = allSessions(hosts, 'This machine');
 const { inFront, badge } = sharedTabs(() => notices.start());
 const notices = notifications({
   hosts, fleet, preferences, inFront, badge,
@@ -27,11 +29,19 @@ addEventListener('storage', ({ key }) => {
   if (key === PREFERENCES_KEY) preferences.refresh();
 });
 addEventListener('pagehide', () => void hosts.saveDrafts()); // what is written outlives the tab
+/** What is on screen is read, while somebody looks at the page. */
+const look = () => {
+  const { hostId, session } = where.state();
+  for (const host of hosts.state().hosts) host.owed.look(host.id === hostId && document.visibilityState === 'visible' ? session?.sessionId : undefined);
+};
+where.subscribe(look);
 document.addEventListener('visibilitychange', () => {
+  look();
   const looking = document.visibilityState === 'visible';
   fleet.setLooking(looking);
   if (looking) void hosts.refresh();
 });
 void hosts.start();
+all.start();
 fleet.start();
-createRoot(document.getElementById('root')!).render(<App hosts={hosts} fleet={fleet} ask={askMachine} preferences={preferences} platform={platform} dictation={dictated} where={where} permission={{ mayNotify, askToNotify }} />);
+createRoot(document.getElementById('root')!).render(<App hosts={hosts} all={all} fleet={fleet} ask={askMachine} preferences={preferences} platform={platform} dictation={dictated} where={where} permission={{ mayNotify, askToNotify }} />);

@@ -25,10 +25,12 @@ What `core` has, a folder for each part of the app:
   `saver.ts` is how a change is saved: each has a key, so the row that made it shows that it is being saved or why it was refused.
   `link.ts` is a connection to a service that connects again by itself, and `fake.ts` the service the tests play.
 - `app/`: what puts the rest together. `hosts.ts` has every host the client uses, this machine first, each with a connection, a sessions list and stores of its own; which one a new session starts on; and which is the same server twice.
-  `navigation.ts` is where the person is.
+  `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden, and `navigation.ts` where the person is.
 - `host/`: `host.ts` is the connection to a host's sessions service. A store follows a topic (a list, a session, a session's files) through it and is told when to read; it says the subscriptions.
   `catalog.ts` is what a host has to start a session with: its agents, its settings, its projects.
-- `sessions/`: the sessions list, the drafts of new sessions kept on the host and when a session is asleep (`snooze.ts`).
+- `sessions/`: a host's sessions. `sessions.ts` has the lists as the host says them, with what the person just did on top until the host says it too; `actions.ts` is what can be done to one, and `owed.ts` what the host is told with nobody asking (what was seen, a snooze that ended early).
+  `rows.ts` is what a session is for the person (its status, its project, its place), `groups.ts` and `filter.ts` how rows are ordered and found, and `lists.ts` the four lists made with them: the sidebar, the Sessions page, the Archive and the snoozed.
+  `snooze.ts` and `archive.ts` have when a session can be put off or away.
 - `message/`: what a message is made of, for the chat and for a new session: the words (`composing.ts`: `/`, `@`, quotes and what the button does), the files (`attachments.ts`), the models and reasoning (`agent-options.ts`) and what turns them into a draft (`drafts.ts`).
 - `new-session/`: the session being written, the rules of [the Mac app's](../docs/macos/new-session.md). Nothing exists on the host until `send`, which sends one plan.
   `new-session.ts` is what a screen uses, made of `state.ts`, `place.ts`, `worktree-name.ts`, `agent.ts` and `draft.ts`; `place-options.ts` is what there is to choose from besides the projects.

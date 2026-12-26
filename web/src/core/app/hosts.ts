@@ -6,6 +6,8 @@ import { store } from '../base/store.ts';
 import { conversations } from '../chat/conversations.ts';
 import type { Memory } from '../chat/box-state.ts';
 import { newSessionStore } from '../new-session/new-session.ts';
+import { sessionActions } from '../sessions/actions.ts';
+import { owedMarks } from '../sessions/owed.ts';
 import { sessionsStore } from '../sessions/sessions.ts';
 import { catalogStore } from '../host/catalog.ts';
 import { hostConnection } from '../host/host.ts';
@@ -26,11 +28,14 @@ export type HostsState = { hosts: Host[]; /** Why the list could not be read. */
 function hostParts(open: OpenTransport, memory: Memory) {
   const connection = hostConnection(open);
   const catalog = catalogStore(connection);
-  const parts = { connection, catalog, sessions: sessionsStore(connection), newSession: newSessionStore(connection, catalog), conversations: conversations(connection, memory) };
+  const sessions = sessionsStore(connection);
+  const owed = owedMarks(connection, sessions);
+  const parts = { connection, catalog, sessions, owed, sessionActions: sessionActions(connection, sessions, owed), newSession: newSessionStore(connection, catalog), conversations: conversations(connection, memory) };
   return {
     ...parts,
     start: () => {
-      parts.sessions.start();
+      sessions.start();
+      owed.start();
       catalog.start();
       parts.newSession.start();
       connection.start();
@@ -38,7 +43,8 @@ function hostParts(open: OpenTransport, memory: Memory) {
     stop: () => {
       parts.newSession.stop();
       catalog.stop();
-      parts.sessions.stop();
+      owed.stop();
+      sessions.stop();
       connection.stop();
     },
     /** Keeps on the host what is written and not sent, before the page goes. */

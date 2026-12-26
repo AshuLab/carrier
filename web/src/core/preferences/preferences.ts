@@ -39,6 +39,8 @@ export function preferencesStore(memory: Memory) {
   return {
     state,
     subscribe,
+    /** Whether the person chose it, for one whose default depends on something else. */
+    isChosen: (name: PreferenceName) => Object.hasOwn(known(kept()), name),
     /** Undefined puts one back as it comes. */
     set: <Name extends PreferenceName>(name: Name, value: Preferences[Name] | undefined) => {
       const { [name]: _, ...others } = kept(); // read again: another tab can have changed one

@@ -165,8 +165,12 @@ jobs:
             pkg.version = process.env.VERSION;
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
-          pnpm install --frozen-lockfile
-          if [ "$TARGET" = darwin-x64 ]; then export CARRIER_BUN="arch -x86_64 bun"; fi
+          if [ "$TARGET" = darwin-x64 ]; then
+            pnpm install --frozen-lockfile --cpu arm64 --cpu x64
+            export CARRIER_BUN="arch -x86_64 bun"
+          else
+            pnpm install --frozen-lockfile
+          fi
           scripts/build-engine-aot.sh --out "$RUNNER_TEMP/engine"
 
       - name: Pack
@@ -383,7 +387,8 @@ jobs:
             pkg.version = process.env.VERSION;
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
-          pnpm install --frozen-lockfile
+          # both architectures of the speech addon: the Intel app is built on this Apple Silicon runner
+          pnpm install --frozen-lockfile --cpu arm64 --cpu x64
 
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
       - name: Fetch libghostty-vt
@@ -501,11 +506,11 @@ jobs:
             case "$DETAILS" in *"Authority=Developer ID Application"*) ;; *) echo "the app in the image is not signed by a Developer ID Application certificate" >&2; exit 1 ;; esac
             test "$(codesign -d --entitlements - mount/Carrier.app 2>&1 | grep -c 'com.apple.security.cs.')" = 0 || { echo "the app holds a hardened-runtime exception (com.apple.security.cs.*): ADR 0087 gives none" >&2; exit 1; }
           fi
-          # the engine is inside, is this release's, and is one executable of this architecture with its SQLite addon, no Node and no provider CLI (ADR 0108)
+          # the engine is inside, is this release's, and is one executable of this architecture with its native addons, no Node and no provider CLI (ADR 0108)
           ENGINE=mount/Carrier.app/Contents/Resources/engine
           test -x "$ENGINE/carrier" || { echo "the engine is not in the app: $ENGINE/carrier is missing" >&2; exit 1; }
           test "$(cat "$ENGINE/VERSION")" = "$VERSION" || { echo "the engine says $(cat "$ENGINE/VERSION"), not $VERSION" >&2; exit 1; }
-          for f in carrier sqlite.node; do
+          for f in carrier sqlite.node sherpa-onnx.node libsherpa-onnx-c-api.dylib libonnxruntime.dylib; do
             test "$(lipo -archs "$ENGINE/$f")" = "$ARCH" || { echo "the engine's $f is $(lipo -archs "$ENGINE/$f"), not $ARCH" >&2; exit 1; }
           done
           test ! -e "$ENGINE/dist" || { echo "the Node engine is inside the app" >&2; exit 1; }

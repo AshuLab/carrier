@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds the engine as one executable with Bun AOT (ADR 0106): the program, its dependencies, the migrations, the page of `carrier web` and this machine's native modules, and no Node.
+# Builds the engine as one executable with Bun AOT (ADR 0106): the program, its dependencies, the migrations, the page of `carrier web` and this machine's native modules (SQLite's and sherpa-onnx's), and no Node.
 # Usage: scripts/build-engine-aot.sh --out <dir>
-# <dir> must not exist or must be empty. It ends up holding carrier (the executable), sqlite.node (SQLite's addon, loaded from beside it), VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
+# <dir> must not exist or must be empty. It ends up holding carrier (the executable), sqlite.node (SQLite's addon) and sherpa-onnx.node with its two libraries (speech), all loaded from beside it, VERSION, LICENSE and THIRD-PARTY-NOTICES.md.
 # It builds for the machine it runs on: AOT does not cross-compile, so one runner per platform and architecture.
 # The one exception is an Apple Silicon Mac making the Intel executable: CARRIER_BUN="arch -x86_64 /path/to/bun-darwin-x64/bun" runs an x64 Bun under Rosetta, and it builds for x64 (the way the app's Intel build is made on the same runner).
 # CARRIER_BUN is split on spaces, so the path of that Bun cannot hold one.
@@ -58,6 +58,11 @@ TARGET="$("${BUN[@]}" -e 'process.stdout.write(process.platform + "-" + process.
 ADDON="node_modules/better-sqlite3/prebuilds/$TARGET.node"
 [ -f "$ADDON" ] || { echo "error: better-sqlite3 has no addon for $TARGET ($ADDON)" >&2; exit 1; }
 cp "$ADDON" "$OUT/sqlite.node"
+# speech (src/audio/engines/sherpa/native.ts): the addon and the two libraries it finds beside itself. pnpm installs the package of this machine only, so a cross build asks for the other with --cpu
+SPEECH="$(node -e "const { createRequire } = require('node:module'); process.stdout.write(require('node:path').dirname(createRequire(require.resolve('sherpa-onnx-node')).resolve('sherpa-onnx-$TARGET/sherpa-onnx.node')))")" \
+  || { echo "error: sherpa-onnx-$TARGET is not installed: run pnpm install --frozen-lockfile --cpu arm64 --cpu x64" >&2; exit 1; }
+case "$TARGET" in darwin-*) LIB=dylib ;; *) LIB=so ;; esac
+cp "$SPEECH/sherpa-onnx.node" "$SPEECH/libsherpa-onnx-c-api.$LIB" "$SPEECH/libonnxruntime.$LIB" "$OUT/"
 cp LICENSE THIRD-PARTY-NOTICES.md "$OUT/"
 printf '%s\n' "$VERSION" > "$OUT/VERSION"
 done_ok=true

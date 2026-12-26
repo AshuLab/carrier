@@ -258,6 +258,39 @@ None is part of the app or is redistributed by Carrier.
 
 The models are the work of Silero, hexgrad and the Qwen team, converted to Core ML by FluidInference (Silero VAD and Kokoro) and Argmax (Qwen3-TTS).
 
+## Audio core models
+
+The audio core (`carrier audio-host`), which the web page and the desktop app use, downloads these into `audio/models` of the Carrier folder.
+None is part of the app or is redistributed by Carrier.
+
+| Model | Licence | Card |
+| --- | --- | --- |
+| Parakeet Ultra | CC BY 4.0 | [moondream/parakeet-ultra](https://huggingface.co/moondream/parakeet-ultra) |
+| Parakeet TDT v3 | CC BY 4.0 | [nvidia/parakeet-tdt-0.6b-v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) |
+| Whisper large v3 turbo | MIT | [openai/whisper-large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) |
+| Supertonic 3 | OpenRAIL-M | [Supertone/supertonic-3](https://huggingface.co/Supertone/supertonic-3) |
+| Silero VAD | MIT | [snakers4/silero-vad](https://github.com/snakers4/silero-vad) |
+
+The models are the work of Moondream, NVIDIA, OpenAI, Supertone and Silero, converted to ONNX for sherpa-onnx.
+
+## sherpa-onnx and ONNX Runtime
+
+Every release of the engine carries, beside the executable, the Node addon of [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 2.0.4 (`sherpa-onnx.node` and `libsherpa-onnx-c-api`), by the next-gen Kaldi team, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+Carrier does not modify it.
+It runs on [ONNX Runtime](https://github.com/microsoft/onnxruntime) (`libonnxruntime`), carried the same way, under the MIT licence:
+
+```
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ## LiteLLM model prices
 
 The price table of the Usage page (`src/usage/prices.generated.ts`) is a subset of

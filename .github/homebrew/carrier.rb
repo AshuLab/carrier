@@ -29,8 +29,8 @@ class Carrier < Formula
   end
 
   def install
-    # the executable loads sqlite.node from beside its real path, so both stay together in libexec
-    libexec.install "bin/carrier", "bin/sqlite.node"
+    # the executable loads its addons and their libraries from beside its real path, so all stay together in libexec
+    libexec.install Dir["bin/*"]
     bin.install_symlink libexec/"carrier"
   end
 

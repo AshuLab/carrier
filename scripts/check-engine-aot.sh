@@ -47,6 +47,11 @@ else
   case "$EXE" in /*) ;; *) fail "--exe must be an absolute path" ;; esac
 fi
 [ -x "$CARRIER" ] || fail "$CARRIER is not an executable"
+# speech's addon travels beside the executable with its two libraries; loading it needs a model, so here only that they are there and, on Linux, that the loader finds them
+BESIDE="$(dirname "$CARRIER")"
+case "$(uname)" in Darwin) LIB=dylib ;; *) LIB=so ;; esac
+for f in sherpa-onnx.node "libsherpa-onnx-c-api.$LIB" "libonnxruntime.$LIB"; do [ -f "$BESIDE/$f" ] || fail "$f is not beside the executable"; done
+if [ "$LIB" = so ] && ldd "$BESIDE/sherpa-onnx.node" | grep -q "not found"; then fail "sherpa-onnx.node does not find its libraries"; fi
 [ "$(du -k "$CARRIER" | cut -f1)" -le "$BUDGET_KB" ] || fail "the executable is $(du -h "$CARRIER" | cut -f1), over the $((BUDGET_KB / 1000)) MB budget"
 
 # a stand-in gh: every read is an empty list and every write succeeds, with the headers `gh api -i` prints

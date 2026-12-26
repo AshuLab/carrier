@@ -11,7 +11,7 @@ cask "carrier" do
   end
 
   name "Carrier"
-  desc "Mac app for Carrier, the autonomous epic orchestrator"
+  desc "Mac app for Claude Code, Codex and Antigravity on your own machines"
   homepage "https://github.com/AshuLab/carrier"
 
   auto_updates true

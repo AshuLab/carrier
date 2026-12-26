@@ -52,6 +52,16 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     #expect(reading.waiting[2].notification?.body == "A session it started is waiting for your approval or answer")
 }
 
+@Test func aCallThatWaitsIsNotCountedAmongTheSessionsThatNeedYou() {
+    let chat = ChatNotificationSource(bundle: english.bundle, locale: english.locale)
+    var call = session("1", .waiting)
+    call.call = true
+    _ = chat.observe([call])
+    #expect(chat.sessionsWaiting == 0)
+    _ = chat.observe([call, session("2", .waiting)])
+    #expect(chat.sessionsWaiting == 1)
+}
+
 // in Spanish
 
 private let inSpanish = (bundle: spanish.bundle, locale: spanish.locale)

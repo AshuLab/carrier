@@ -44,3 +44,32 @@ private func snapshot(_ epics: [PanelEpic] = [], problem: String? = nil) -> Conn
     #expect(IconState(connected: true, working: 1).dot == false)
     #expect(IconState(attention: 1).dot && IconState(sessionsWaiting: 1).dot)
 }
+
+@Test func theHandsetRingsUntilTheCallIsAnsweredOrAsks() {
+    func rings(_ call: CallIcon?, animates: Bool = true) -> Bool {
+        var state = IconState(animates: animates)
+        state.call = call
+        return state.phoneRings
+    }
+    #expect(rings(CallIcon()) && rings(CallIcon(), animates: false) == false)
+    #expect(rings(nil) == false && rings(CallIcon(time: "0:01")) == false && rings(CallIcon(asks: true)) == false)
+}
+
+@Test func theIconSaysInWordsWhatItDraws() {
+    func words(_ state: IconState) -> [String?] {
+        let said = state.words(bundle: spanish.bundle, locale: spanish.locale)
+        return [said.label, said.tip]
+    }
+    #expect(words(IconState()) == ["Carrier", nil])
+    var state = IconState(connected: true, working: 2, attention: 1)
+    state.awake = true
+    state.call = CallIcon(time: "1:24")
+    let all = state.words(bundle: english.bundle, locale: english.locale)
+    #expect(all.label == "Carrier, 2 epics running, something needs you, in a call, keeping the Mac awake")
+    #expect(all.tip == "2 epics running, something needs you, in a call, keeping the Mac awake")
+    state = IconState()
+    state.call = CallIcon()
+    #expect(words(state) == ["Carrier, llamando", "Llamando"])
+    state.call = CallIcon(time: "1:24", asks: true)
+    #expect(words(state) == ["Carrier, la llamada pide permiso", "La llamada pide permiso"])
+}

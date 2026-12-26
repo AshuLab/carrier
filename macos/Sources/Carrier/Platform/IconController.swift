@@ -24,11 +24,9 @@ final class IconController {
     private let text = CATextLayer(), badge = CALayer(), cup = CALayer(), pill = CALayer(), phone = CALayer(), callTime = CATextLayer()
     /// The body of the logo and the two stripes of its trail: plain color, each cut by its part of the drawing.
     private let logo = [CALayer(), CALayer(), CALayer()]
-    /// The scale the logo's parts were drawn for.
-    private var logoScale: CGFloat?
     private var state = IconState()
     private let store = AppPreferences()
-    private var defaultsWatch: NSObjectProtocol?
+    private var defaultsWatch: NSObjectProtocol?, motionWatch: NSObjectProtocol?
     /// What is moving now; an animation is only attached when this changes, or it would restart every second.
     private var trailMoves = false, phoneMoves = false
     private var appearanceWatch: NSKeyValueObservation?
@@ -41,6 +39,12 @@ final class IconController {
         host.wantsLayer = true
         badge.cornerRadius = 3
         for symbol in [phone, cup] { symbol.contentsGravity = .resizeAspect }
+        for (layer, part) in zip(logo, Self.logoParts()) {
+            let mask = CALayer()
+            mask.frame = CGRect(origin: .zero, size: Self.logoSize)
+            mask.contents = part
+            layer.mask = mask
+        }
         pill.cornerRadius = 9
         pill.borderWidth = 0.5
         for layer in logo + [text, pill, phone, callTime, cup, badge] { host.layer?.addSublayer(layer) }
@@ -49,8 +53,11 @@ final class IconController {
         appearanceWatch = item.button?.observe(\.effectiveAppearance) { [weak self] _, _ in
             DispatchQueue.main.async { self?.draw() }
         }
-        // the Menu bar tab writes user defaults: the icon follows without a relaunch
+        // the General page writes user defaults: the icon follows without a relaunch
         defaultsWatch = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.reloadSettings()
+        }
+        motionWatch = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.reloadSettings()
         }
         state.animates = animates
@@ -87,12 +94,12 @@ final class IconController {
         draw()
     }
 
-    /// The setting, unless nobody can see the bar or the Mac saves power; `refreshPace` tells when that changes.
+    /// The setting, unless nobody can see the bar, the Mac saves power or it asks for less motion; `refreshPace` tells when that changes.
     private var animates: Bool {
-        MainActor.assumeIsolated { iconAnimates(setting: store.animates, state: Viewing.shared.state, lowPower: Viewing.shared.lowPower) }
+        MainActor.assumeIsolated { iconAnimates(setting: store.animates, state: Viewing.shared.state, lowPower: Viewing.shared.lowPower, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) }
     }
 
-    /// Draws again when the animation switch changed.
+    /// Draws again when whether it may move changed.
     func reloadSettings() {
         guard state.animates != animates else { return }
         state.animates = animates
@@ -101,7 +108,7 @@ final class IconController {
 
     /// One line for the self-test log.
     var summary: String {
-"connected=\(state.connected) working=\(state.working) attention=\(state.attention) width=\(item.length) trail=\(trailMoves ? "moving" : "still") awake=\(state.awake) sessionsWaiting=\(state.sessionsWaiting)"
+        "connected=\(state.connected) working=\(state.working) attention=\(state.attention) dot=\(state.dot) call=\(state.call.map { $0.asks ? "asks" : $0.time ?? "ringing" } ?? "none") width=\(item.length) trail=\(trailMoves ? "moving" : "still") awake=\(state.awake) sessionsWaiting=\(state.sessionsWaiting)"
     }
 
     private func color(_ color: NSColor) -> CGColor {
@@ -120,14 +127,14 @@ final class IconController {
         return symbol?.cgImage(forProposedRect: &rect, context: nil, hints: nil)
     }
 
-    /// The logo's parts as images `scale` pixels to the point: the first two paths of the drawing are the body, the other two its trail.
-    static func logoParts(scale: CGFloat) -> [CGImage] {
+    /// The logo's parts as images, two pixels to the point (a display of one halves them): the first two paths of the drawing are the body, the other two its trail.
+    static func logoParts() -> [CGImage] {
         guard let svg = brandMarkURL().flatMap({ try? String(contentsOf: $0, encoding: .utf8) }) else { return [] }
         let lines = svg.split(separator: "\n"), paths = lines.filter { $0.hasPrefix("<path") }
         guard let open = lines.first, paths.count == 4 else { return [] }
         return [paths[0] + paths[1], paths[2], paths[3]].compactMap { drawing in
             let image = NSImage(data: Data("\(open)\(drawing)</svg>".utf8))
-            image?.size = NSSize(width: logoSize.width * scale, height: logoSize.height * scale)
+            image?.size = NSSize(width: logoSize.width * 2, height: logoSize.height * 2)
             return image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
         }
     }
@@ -153,19 +160,10 @@ final class IconController {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
 
-        let words = awakeIconWords(awake: state.awake)
+        let words = state.words()
         item.button?.setAccessibilityLabel(words.label)
-        item.button?.toolTip = words.tip
+        if item.button?.toolTip != words.tip { item.button?.toolTip = words.tip }
 
-        if logoScale != scale {
-            for (layer, part) in zip(logo, Self.logoParts(scale: scale)) {
-                let mask = CALayer()
-                mask.frame = CGRect(origin: .zero, size: Self.logoSize)
-                mask.contents = part
-                layer.mask = mask
-            }
-            logoScale = scale
-        }
         for layer in logo {
             layer.frame = CGRect(origin: CGPoint(x: x, y: (thick - Self.logoSize.height) / 2), size: Self.logoSize)
             layer.backgroundColor = color(.labelColor)
@@ -196,7 +194,7 @@ final class IconController {
             let green = NSColor.systemGreen.resolved(in: NSAppearance(named: .darkAqua) ?? NSApp.effectiveAppearance)
             let start = x + gap
             x = start + pad
-            phone.contents = image("phone.fill", call.asks ? ink : green)
+            phone.contents = image(call.asks ? "hand.raised.fill" : "phone.fill", call.asks ? ink : green)
             phone.contentsScale = scale
             phone.frame = NSRect(x: x, y: (thick - 12) / 2, width: cupWidth, height: 12)
             x += cupWidth
@@ -210,11 +208,9 @@ final class IconController {
             pill.backgroundColor = call.asks ? color(.systemOrange) : NSColor(white: 0.11, alpha: 1).cgColor
             pill.borderColor = NSColor(white: 1, alpha: call.asks ? 0 : 0.22).cgColor
         }
-        // the handset blinks until the call is answered
-        let rings = state.animates && state.call.map { $0.time == nil } == true
-        if phoneMoves != rings {
-            phoneMoves = rings
-            Self.blink(phone, moves: rings)
+        if phoneMoves != state.phoneRings {
+            phoneMoves = state.phoneRings
+            Self.blink(phone, moves: phoneMoves)
         }
 
         cup.isHidden = state.awake == false

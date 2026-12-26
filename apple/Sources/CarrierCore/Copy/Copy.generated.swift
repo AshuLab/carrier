@@ -974,12 +974,15 @@ public enum Copy {
         String(localized: "awakeWaitingOnBattery", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func awakeIconAwake(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "awakeIconAwake", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func awakeIconTip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "awakeIconTip", bundle: bundle ?? carrierResources, locale: locale)
+    public enum IconWords: Sendable { case needsYou; case calling; case inCall; case asks; case other }
+    public static func iconWords(part: IconWords, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch part {
+        case .needsYou: return String(localized: "iconWords.needsYou", bundle: bundle ?? carrierResources, locale: locale)
+        case .calling: return String(localized: "iconWords.calling", bundle: bundle ?? carrierResources, locale: locale)
+        case .inCall: return String(localized: "iconWords.inCall", bundle: bundle ?? carrierResources, locale: locale)
+        case .asks: return String(localized: "iconWords.asks", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "iconWords.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
     }
 
     public static func awakeShortcutTaken(keys: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

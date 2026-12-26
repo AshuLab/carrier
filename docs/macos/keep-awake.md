@@ -14,7 +14,7 @@ Why it was built and what was left out: the [spec](../specs/keep-awake.md).
 - **Keep awake for**, a submenu of lengths (30 min, 1 hour, 2 hours, 5 hours, Until I turn it off) with the one that runs checked, and a way to the page.
 - **Keep awake while agents work**, a checked item: the same switch as the page's.
 - **The icon**: a small cup shows after the rest while the Mac is held, and goes when it is not.
-  The icon's tooltip says "Keeping the Mac awake" and VoiceOver reads "Carrier, keeping the Mac awake" (`awakeIconWords`).
+  The icon's tooltip says "Keeping the Mac awake" and VoiceOver reads "Carrier, keeping the Mac awake" (`IconState.words`, with whatever else the icon draws).
 - **The page**: Now (the state in a sentence, and the menu's first item as a button, which starts the default length or stops what runs by hand: a switch would read off while the agents hold the Mac), When you turn it on (Duration, Shortcut), With agents (the switch and Stay awake after they finish: Right away, 5, 15 or 30 min) and While it is awake (Keep the screen on, On battery, and Tell me when it stops by itself), which hold however it got awake.
   Reset puts the page back.
   The button's result is read out by VoiceOver.

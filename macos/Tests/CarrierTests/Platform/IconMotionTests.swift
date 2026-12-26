@@ -10,12 +10,14 @@ import Testing
     #expect(layer.animationKeys() == ["blink"])
     let blink = try #require(layer.animation(forKey: "blink"))
     #expect(blink.preferredFrameRateRange.maximum == 20)
+    // 0.25 s behind a cycle of 0.9 s
+    #expect(abs(blink.timeOffset - 0.65) < 0.001)
     IconController.blink(layer, moves: false)
     #expect(layer.animationKeys() == nil && layer.opacity == 1)
 }
 
 @Test func theLogoIsDrawnInThreeParts() {
-    #expect(IconController.logoParts(scale: 2).count == 3)
+    #expect(IconController.logoParts().count == 3)
 }
 
 @Test func theIconHasNoTimerOrDisplayLink() throws {

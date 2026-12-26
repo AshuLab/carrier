@@ -74,7 +74,8 @@ public final class ChatNotificationSource: NotificationSource {
         let mutedNow = mutedHosts(muted(), among: hostLabels)
         // what counts: listed rows of a host that answers and is not muted (the Dock badge's rule, `SessionRow.needsPerson`)
         let attending = answeringRows.filter { $0.listed && $0.stale == false && mutedNow.contains($0.host) == false }
-        sessionsWaiting = attending.filter(\.needsPerson).count
+        // a call that waits says so on the icon by itself (`CallIcon.asks`)
+        sessionsWaiting = attending.filter { $0.needsPerson && $0.call == false }.count
         // a host that does not answer is not known to need nothing: its sessions keep their clock until it says so; those of a host that is gone are forgotten with it, and so are a muted host's
         let silent = hostMemory.filter { $0.value.stale && mutedNow.contains($0.key) == false }.keys.flatMap { ["session \($0)/", "children \($0)/"] }
         return Reading(events: due, waiting: waiting(in: attending), keeping: silent)

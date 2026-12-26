@@ -37,4 +37,20 @@ public struct IconState: Equatable {
 
     /// The two stripes of the logo's trail blink one after the other while epics run.
     public var trailMoves: Bool { animates && working > 0 }
+
+    /// The handset blinks until the call is answered.
+    public var phoneRings: Bool { animates && call.map { $0.time == nil && $0.asks == false } == true }
+
+    /// What the picture says, for VoiceOver (after the app's name) and for the pointer; the pointer gets nothing while there is nothing to say.
+    public func words(bundle: Bundle? = nil, locale: Locale = .current) -> (label: String, tip: String?) {
+        func word(_ part: Copy.IconWords) -> String { Copy.iconWords(part: part, bundle: bundle, locale: locale) }
+        var parts: [String] = []
+        if working > 0 { parts.append(Copy.epicsByState(state: .running, count: working, bundle: bundle, locale: locale)) }
+        if dot { parts.append(word(.needsYou)) }
+        if let call { parts.append(word(call.asks ? .asks : call.time == nil ? .calling : .inCall)) }
+        if awake { parts.append(word(.other)) }
+        let said = parts.joined(separator: ", ")
+        let name = Copy.appName(bundle: bundle, locale: locale)
+        return parts.isEmpty ? (name, nil) : ("\(name), \(said)", said.prefix(1).uppercased() + said.dropFirst())
+    }
 }

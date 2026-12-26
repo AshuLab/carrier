@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The icon in the Mac's menu bar is now Carrier's logo.
-  Its trail moves while epics run, with their number beside it, and a call shows in a dark pill that turns orange when it asks for permission.
+  Its trail moves while epics run, with their number beside it, and a call shows in a dark pill that turns orange, with a hand, when it asks for permission.
+  The logo stays in full while Carrier is stopped, the cup of a Mac kept awake comes last, and the tooltip and VoiceOver say what the icon shows.
 
 ### Removed
 

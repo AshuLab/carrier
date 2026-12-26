@@ -26,7 +26,7 @@ features:
     link: /server/
     linkText: Server and machines
   - title: Carrier on your iPhone and iPad
-    details: Follow your sessions from the phone, answer a permission or a plan, and start new work, over Tailscale. The iPad and an open iPhone Duo come with the next release. It is a client of your servers, never a server itself.
+    details: Follow your sessions from the phone, answer a permission or a plan, and start new work, over Tailscale. It also fills the iPad and an open iPhone Duo. It is a client of your servers, never a server itself.
     link: /iphone/
     linkText: Carrier for iPhone and iPad
 ---
@@ -38,7 +38,7 @@ const { theme } = useData()
 
 ## Fleet, in four steps
 
-1. **Mark it.** Add the label `solve:ready` (`solve:epic:ready` up to 0.41.0) to an epic in a repository Carrier watches.
+1. **Mark it.** Add the label `solve:ready` to an epic in a repository Carrier watches.
 2. **Build.** An author agent ships the epic in a worktree of its own.
 3. **Review.** A reviewer with a different GitHub identity reviews the pull request, and the author fixes what it asks.
 4. **Test.** The epic ends ready for test, or needing you. Carrier never merges: you test it and decide.
@@ -53,6 +53,7 @@ const { theme } = useData()
 - **[Terminal](/mac/terminal/).** Carrier's own terminal, with tabs, splits and groups, and a drawer under every session.
 - **[Projects](/mac/projects/).** Clone, create and clean up your repositories, and their worktrees and branches.
 - **[Dictation](/mac/dictation/in-carrier).** Speak instead of typing, in Carrier or in any app.
+- **[Calls](/mac/calls/).** Ask aloud how your sessions are going, and answer them.
 - **[Usage](/mac/usage/).** Live quotas and history per account.
 
 ## Install

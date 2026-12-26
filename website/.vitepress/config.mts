@@ -187,6 +187,16 @@ export default defineConfig({
           ],
         },
         {
+          text: 'Calls',
+          collapsed: true,
+          items: [
+            { text: 'Overview', link: '/mac/calls/' },
+            { text: 'Make a call', link: '/mac/calls/make-a-call' },
+            { text: 'Follow a call', link: '/mac/calls/during-a-call' },
+            { text: 'Voices and settings', link: '/mac/calls/voices-and-settings' },
+          ],
+        },
+        {
           text: 'Usage',
           collapsed: true,
           items: [
@@ -227,6 +237,7 @@ export default defineConfig({
             { text: 'Chat', link: '/mac/settings/chat' },
             { text: 'Sessions', link: '/mac/settings/sessions' },
             { text: 'Appearance', link: '/mac/settings/appearance' },
+            { text: 'Audio', link: '/mac/settings/audio' },
             { text: 'Sidebar', link: '/mac/settings/sidebar' },
             { text: 'Keybindings', link: '/mac/settings/keybindings' },
             { text: 'Permissions', link: '/mac/settings/permissions' },

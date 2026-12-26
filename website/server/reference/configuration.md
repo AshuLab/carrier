@@ -6,4 +6,4 @@
 >
 > Draft. To add (0.40.0): `instructions` in `sessions.json`.
 >
-> Draft. To add (unreleased): `labels.triage`, `triageHuman`, `triageFull` and `skills.triage`, `skills.refine`.
+> Draft. To add (0.42.0): `labels.triage`, `triageHuman`, `triageFull` and `skills.triage`, `skills.refine`.

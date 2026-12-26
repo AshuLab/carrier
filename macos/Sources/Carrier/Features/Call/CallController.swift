@@ -165,6 +165,7 @@ import Observation
     /// The card keeps the reason until the person hangs up.
     private func fail(_ reason: String) {
         show(.stopped(reason))
+        showIcon()
         audio?.stop()
         work?.cancel()
     }

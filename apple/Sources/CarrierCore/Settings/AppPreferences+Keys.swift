@@ -1,7 +1,6 @@
 import Foundation
 
 extension AppPreferences {
-    public static let styleKey = Preference.menuIconStyle.name
     public static let animatesKey = Preference.menuAnimate.name
     public static let confirmStopKey = Preference.stopConfirm.name
     public static let timeStyleKey = Preference.displayTimeStyle.name
@@ -93,7 +92,6 @@ extension AppPreferences {
     public static let terminalCopyOnSelectKey = Preference.terminalInputCopyOnSelect.name
     public static let terminalScrollbackLimitKey = Preference.terminalScrollbackLimit.name
 
-    public static let defaultStyle = Preference.menuIconStyle.defaultValue
     public static let defaultAnimates = Preference.menuAnimate.defaultValue
     public static let defaultShowsEpics = Preference.menuShowEpics.defaultValue
     public static let defaultConfirmStop = Preference.stopConfirm.defaultValue

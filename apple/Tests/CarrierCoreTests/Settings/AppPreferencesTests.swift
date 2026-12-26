@@ -5,11 +5,9 @@ import Testing
 @Test func menuBarSettingsSurviveARelaunch() {
     let name = "menubar-\(UUID().uuidString)"
     let store = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    store.style = .barOnly
     store.animates = false
     store.showsEpics = false
     let relaunched = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(relaunched.style == .barOnly)
     #expect(relaunched.animates == false)
     #expect(relaunched.showsEpics == false)
 }
@@ -431,7 +429,6 @@ private func mapRow<V>(_ key: PreferenceKey<[String: V]>, _ name: String, _ page
 }
 
 private let todaysKeys: [KeyRow] = [
-    row(Preference.menuIconStyle, "menu.iconStyle", IconStyle(rawValue: "countAndBar")!, .general),
     row(Preference.menuAnimate, "menu.animate", true, .general),
     row(Preference.menuShowEpics, "menu.showEpics", true, .general),
     row(Preference.displayTimeStyle, "display.timeStyle", TimeStyle(rawValue: "relative")!, .general),

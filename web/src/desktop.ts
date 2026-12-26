@@ -51,7 +51,7 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
       const count = waiting({ rows, muted }) + (snapshot?.epics.filter(({ status }) => status === 'needs_human').length ?? 0);
       draw({
         title: count > 0 ? String(count) : '',
-        tip: holds(awake.state().decision) ? copy.awakeIconAwake(locale) : copy.appName(locale),
+        tip: holds(awake.state().decision) ? copy.iconWords(locale, { part: 'other' }) : copy.appName(locale),
         items: trayMenu({ rows, muted, snapshot, fleetStopped: fleet.state().status === 'noService', awake: awake.state(), preferences: preferences.state(), locale }, actions),
       });
     }, DRAW_WAIT_MS);

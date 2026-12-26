@@ -2,7 +2,6 @@
 
 /** What each preference holds; an optional one is absent until it is set. */
 export interface Preferences {
-  "menu.iconStyle": "countAndBar" | "countOnly" | "barOnly";
   "menu.animate": boolean;
   "menu.showEpics": boolean;
   "display.timeStyle": "relative" | "clock";
@@ -311,7 +310,6 @@ export interface Preferences {
 
 /** What each preference reads as while none is saved. */
 export const preferenceDefaults = {
-  "menu.iconStyle": "countAndBar",
   "menu.animate": true,
   "menu.showEpics": true,
   "display.timeStyle": "relative",
@@ -565,7 +563,6 @@ export const preferenceDefaults = {
 
 /** What a saved value has to be: its `typeof`, or one of these words. */
 export const preferenceShapes = {
-  "menu.iconStyle": ["countAndBar","countOnly","barOnly"],
   "menu.animate": "boolean",
   "menu.showEpics": "boolean",
   "display.timeStyle": ["relative","clock"],
@@ -874,7 +871,6 @@ export const preferenceShapes = {
 
 /** The Settings page whose Reset clears each preference; 'none' when no page does. */
 export const preferencePages = {
-  "menu.iconStyle": 'general',
   "menu.animate": 'general',
   "menu.showEpics": 'general',
   "display.timeStyle": 'general',

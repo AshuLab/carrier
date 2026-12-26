@@ -1629,17 +1629,10 @@ export function awakeWaitingOnBattery(locale: string): string {
   }
 }
 
-export function awakeIconAwake(locale: string): string {
+export function iconWords(locale: string, args: { part: 'needsYou' | 'calling' | 'inCall' | 'asks' | 'other' }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Carrier, keeping the Mac awake";
-    case 'es': return "Carrier, manteniendo el Mac despierto";
-  }
-}
-
-export function awakeIconTip(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Keeping the Mac awake";
-    case 'es': return "Manteniendo el Mac despierto";
+    case 'en': return ({ "needsYou": "something needs you", "calling": "calling", "inCall": "in a call", "asks": "the call asks for permission", "other": "keeping the Mac awake" })[args.part];
+    case 'es': return ({ "needsYou": "algo te necesita", "calling": "llamando", "inCall": "en una llamada", "asks": "la llamada pide permiso", "other": "manteniendo el Mac despierto" })[args.part];
   }
 }
 
@@ -27340,20 +27333,6 @@ export function generalMenuBar(locale: string): string {
   }
 }
 
-export function generalIconStyle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Icon style";
-    case 'es': return "Estilo del icono";
-  }
-}
-
-export function generalIconStyleDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "A count of running epics, a bar of their progress, or both";
-    case 'es': return "Un contador de epics en marcha, una barra con su avance, o ambos";
-  }
-}
-
 export function generalAnimate(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Animate the icon";
@@ -27363,15 +27342,8 @@ export function generalAnimate(locale: string): string {
 
 export function generalAnimateDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "A segment moves over the bar while epics run, except in Low Power Mode";
-    case 'es': return "Un segmento recorre la barra mientras corren epics, salvo en modo de bajo consumo";
-  }
-}
-
-export function generalAnimateOff(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Choose an icon style with a bar to animate it";
-    case 'es': return "Elige un estilo de icono con barra para animarlo";
+    case 'en': return "The icon moves while epics run and while a call rings, except in Low Power Mode or with Reduce Motion";
+    case 'es': return "El icono se mueve mientras corren epics y mientras una llamada suena, salvo en modo de bajo consumo o con Reducir movimiento";
   }
 }
 
@@ -28777,8 +28749,8 @@ export function choiceOutputLines(locale: string, args: { lines: number }): stri
 
 export function settingsIndexGeneralAnimateTheIconDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "A segment moves over the bar while epics run";
-    case 'es': return "Un segmento recorre la barra mientras corren epics";
+    case 'en': return "The icon moves while epics run and while a call rings";
+    case 'es': return "El icono se mueve mientras corren epics y mientras una llamada suena";
   }
 }
 
@@ -30235,27 +30207,6 @@ export function connectionRunningLine(locale: string, args: { epics: number; bus
   switch (languageOf(locale)) {
     case 'en': return "Fleet running · " + pluralOf(locale, args.epics, { "one": formatNumber(locale, args.epics) + " epic", "other": formatNumber(locale, args.epics) + " epics" }) + " · " + formatNumber(locale, args.busy) + "/" + formatNumber(locale, args.total) + " slots";
     case 'es': return "Fleet en marcha · " + pluralOf(locale, args.epics, { "one": formatNumber(locale, args.epics) + " epic", "other": formatNumber(locale, args.epics) + " epics" }) + " · " + formatNumber(locale, args.busy) + "/" + formatNumber(locale, args.total) + " slots";
-  }
-}
-
-export function choiceIconStyleCountAndBar(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Count and bar";
-    case 'es': return "Contador y barra";
-  }
-}
-
-export function choiceIconStyleCountOnly(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Count only";
-    case 'es': return "Solo el contador";
-  }
-}
-
-export function choiceIconStyleBarOnly(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Bar only";
-    case 'es': return "Solo la barra";
   }
 }
 

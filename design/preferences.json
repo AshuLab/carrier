@@ -1,5 +1,4 @@
 {
-  "menu.iconStyle": { "values": ["countAndBar", "countOnly", "barOnly"], "swift": "IconStyle", "default": "countAndBar", "page": "general" },
   "menu.animate": { "type": "bool", "default": true, "page": "general" },
   "menu.showEpics": { "type": "bool", "default": true, "page": "general" },
   "display.timeStyle": { "values": ["relative", "clock"], "swift": "TimeStyle", "default": "relative", "page": "general" },

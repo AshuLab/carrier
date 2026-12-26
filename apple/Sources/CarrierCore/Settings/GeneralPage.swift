@@ -3,7 +3,6 @@ import Foundation
 /// The words of the General page: its two groups, the rows with the line under each, and the choices the two pop-ups offer.
 public struct GeneralPage: Equatable, Sendable {
     public let menuBar: String
-    public let iconStyle: PageRowText
     public let animate: PageRowText
     public let listEpics: PageRowText
     public let display: String
@@ -19,7 +18,6 @@ public struct GeneralPage: Equatable, Sendable {
 public func generalPage(bundle: Bundle? = nil, locale: Locale = .current) -> GeneralPage {
     GeneralPage(
         menuBar: Copy.generalMenuBar(bundle: bundle, locale: locale),
-        iconStyle: PageRowText(title: Copy.generalIconStyle(bundle: bundle, locale: locale), detail: Copy.generalIconStyleDetail(bundle: bundle, locale: locale)),
         animate: PageRowText(title: Copy.generalAnimate(bundle: bundle, locale: locale), detail: Copy.generalAnimateDetail(bundle: bundle, locale: locale)),
         listEpics: PageRowText(title: Copy.generalListEpics(bundle: bundle, locale: locale), detail: Copy.generalListEpicsDetail(bundle: bundle, locale: locale)),
         display: Copy.generalDisplay(bundle: bundle, locale: locale),

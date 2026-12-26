@@ -12,8 +12,7 @@ private let l = spanish.locale
 @Test func theGeneralPageSaysTheSameEnglishAsBefore() {
     let page = generalPage(bundle: english.bundle, locale: english.locale)
     #expect(page.menuBar == "Menu bar" && page.display == "Times")
-    #expect(page.iconStyle == PageRowText(title: "Icon style", detail: "A count of running epics, a bar of their progress, or both"))
-    #expect(page.animate.detail == "A segment moves over the bar while epics run, except in Low Power Mode")
+    #expect(page.animate.detail == "The icon moves while epics run and while a call rings, except in Low Power Mode or with Reduce Motion")
     #expect(page.timeFormat.detail == "How long ago (“11m”) or the time it happened (“14:32”)")
     #expect([page.relative, page.clockOption, page.system, page.hours12, page.hours24] == ["Relative", "Time of day", "System", "12-hour", "24-hour"])
 }

@@ -26,11 +26,12 @@ The operator can write to your sessions only in answer to something you said, an
   It says what the call is doing, or why it stopped, until the person hangs up.
 - **The floating control** is the same one over the other apps, on every Space, while the sidebar is not in sight.
   It shows what the operator says as it says it, never takes the keyboard, and can be dragged.
-- **The menu bar** has a handset with the time during a call, and a Call group in its menu that does all of this with the floating control off.
+- **The menu bar** has a dark pill with a handset and the time during a call, orange and with a hand while it asks for permission, and a Call group in its menu that does all of this with the floating control off.
 - **A permission** the operator needs shows in the control itself, in the sidebar, floating or in the menu, with Reject and Allow.
   A question leads to the conversation, where its answers are.
 - **The conversation** opens in a window of its own, from the time of the call, a right click on it, the menu bar or Settings › Calls.
   It is the conversation of any session, whole; the operator is in no list, count, notice or picker, on the iPhone either.
+  If it still waits for a permission once the call is over, the menu bar icon's orange dot says so.
   Only the last call can be opened.
 - **Shortcuts** work in any app: Call has none until the person records one, ⌥⇧M mutes and ⌥⇧H hangs up.
   Mute and Hang up take their keys only during a call, so Call and Hang up can share theirs.

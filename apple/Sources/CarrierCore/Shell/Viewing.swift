@@ -61,7 +61,8 @@ public let conversationRetryCeiling: TimeInterval = 5
 /// keeps the open session awake in the sessions service, which closes an idle one that no request names for ten minutes: this has to stay well under half of that.
 public let conversationPause: TimeInterval = 30
 
-/// Whether the menu bar icon's bar may bounce: the person left it on, the screens and the Mac are awake (nobody sees it otherwise) and it is not
-/// Low Power Mode. Not about the window: the bounce is there to be seen with the window closed. It costs the window server about four points of a
-/// core, measured, for a bar of four points.
-public func iconAnimates(setting: Bool, state: ViewingState, lowPower: Bool) -> Bool { setting && state != .asleep && lowPower == false }
+/// Whether the menu bar icon may move: the person left it on, the screens and the Mac are awake (nobody sees it otherwise), it is not
+/// Low Power Mode and the system does not ask for less motion. Not about the window: the icon is there to be seen with the window closed.
+public func iconAnimates(setting: Bool, state: ViewingState, lowPower: Bool, reduceMotion: Bool) -> Bool {
+    setting && state != .asleep && lowPower == false && reduceMotion == false
+}

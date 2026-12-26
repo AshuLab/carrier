@@ -142,7 +142,7 @@ public final class WorkingRingHostView: UIView {
         turn.duration = finished ? Self.finishPeriod : Self.period
         turn.repeatCount = finished ? 1 : .infinity
         turn.timingFunction = CAMediaTimingFunction(name: finished ? .easeOut : .linear)
-        // uncapped, the render server recomposes at the display rate (see IconController.bounce)
+        // uncapped, the render server recomposes at the display rate (see IconController.blink)
         turn.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 20, preferred: 20)
         gradient.add(turn, forKey: Self.key)
     }

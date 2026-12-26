@@ -7,3 +7,5 @@
 > Draft. To add (0.19.0): The folder of a session's worktree is removed by itself once its pull request is merged, or once archived and idle for 14 days. Files git ignores, such as a local `.env`, are lost; `worktreeCleanup` turns it off.
 >
 > Draft. To add (0.42.0): The voice models of calls are in `~/Library/Caches/dev.ashulab.carrier/call-models`, outside the Carrier folder.
+>
+> Draft. To add (unreleased): `sessions/calls`, one folder per call; the models that hear are in `app/cache/models`, only the voices stay outside the Carrier folder.

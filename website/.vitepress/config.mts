@@ -193,6 +193,7 @@ export default defineConfig({
             { text: 'Overview', link: '/mac/calls/' },
             { text: 'Make a call', link: '/mac/calls/make-a-call' },
             { text: 'Follow a call', link: '/mac/calls/during-a-call' },
+            { text: 'Find an old call', link: '/mac/calls/history' },
             { text: 'Voices and settings', link: '/mac/calls/voices-and-settings' },
           ],
         },

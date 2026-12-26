@@ -18,12 +18,14 @@
   --vp-button-brand-text: #fff;
 }
 
-/* The Home: the headline is the title, with no name above it and no logo beside it. */
-.VPHome .VPHero .container .main { max-width: 760px; }
-.VPHome .VPHero .text { font-size: 44px; line-height: 1.15; }
-@media (min-width: 640px) { .VPHome .VPHero .text { font-size: 56px; } }
-.VPHome .VPHero .tagline { max-width: 640px; }
-.VPHome .vp-doc h2 { border-top: none; margin-top: 64px; }
+/* The Home: a centered headline with no name above it and no logo beside it, over a violet glow. */
+.VPHome .VPHero { background: radial-gradient(60% 70% at 50% 0%, var(--vp-c-brand-soft), transparent 70%); }
+.VPHome .VPHero .container { text-align: center; }
+.VPHome .VPHero .container .main { max-width: 860px; margin: 0 auto; }
+.VPHome .VPHero .text { max-width: none; margin: 0 auto; font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+@media (min-width: 640px) { .VPHome .VPHero .text { font-size: 64px; } }
+.VPHome .VPHero .tagline { max-width: 680px; margin: 0 auto; }
+.VPHome .VPHero .actions { justify-content: center; }
 
 /* VitePress 2 alpha draws "Last updated:" and the date with no space between them (Vue drops the whitespace between the two elements). */
 .VPLastUpdated bdi { margin-inline-end: 0.3em; }

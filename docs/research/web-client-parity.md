@@ -53,7 +53,8 @@ The page can ask any of them, with the types Carrier gives each reply.
 | Copy and colours | The copy is generated from `design/`; the colours are emitted and tested, and are written with the design | The same |
 | Messages put aside, recents, the last host, how the files were left | The browser's storage (IndexedDB for the files of a message) | The same |
 | Cache of the conversations | Not kept: the page is on the same machine as its service, and what an agent wrote would stay on disk under the page's origin, with a limit and a way to delete it to be built | To be decided |
-| Attaching a folder by its path | No: a page is not told where a file or a folder is, only its content. A file is copied to the host, as on the Mac; a folder has to be chosen from the host's own listing (`listDirectory`) | As the app |
+| Attaching files | The button, dropping and pasting; each is copied to the host, as on the Mac. One of a message that was sent is read again from the host (`sessionFile` with `attachment`), also when the host is another machine, which the Mac app does not do | The same |
+| Attaching a folder by its path | No: a page is not told where a folder is, and it says so. It could be chosen from the host's own listing (`listDirectory`) | Dropped or pasted, for a session of this machine. The button takes only files, and Carrier's own folder is not refused as on the Mac |
 | Notifications | With a tab open and permission given (`web/src/core/notifications`); the count goes in the tab's title | The system's |
 | Shortcuts in the window | Yes, except the ones the browser keeps | All |
 | Menu bar or tray, badge, opening at login | No | Yes; the menu has no calls, terminals or dictation yet |

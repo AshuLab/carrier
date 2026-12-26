@@ -222,7 +222,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('sessionRoot'), sessionId }),
   z.strictObject({ id, cmd: z.literal('sessionFolder'), sessionId, path: relativePath, generated: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('sessionChanges'), sessionId }),
-  z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath, secret: z.boolean().optional() }),
+  z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath, secret: z.boolean().optional(), attachment: z.uuid().optional() }),
   z.strictObject({ id, cmd: z.literal('sessionDiff'), sessionId, path: relativePath, secret: z.boolean().optional() }),
   // what is typed to find a file by name: words, never a path
   z.strictObject({ id, cmd: z.literal('sessionSearch'), sessionId, query: z.string().min(1).max(MAX_QUERY).refine((query) => query.includes('\0') === false) }),
@@ -379,7 +379,7 @@ export type ChatControls = {
   sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;
   /** `{ files, total, truncated }`: what differs from the folder before the first message, at most 2000 files (`snapshot.ts`); refused as `sessionRoot`, with `files.notTracked` or `files.changesFailed`. */
   sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
-  /** A `FileContent`: a file's text, an image's bytes or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
+  /** A `FileContent`: a file's text, an image's bytes or why it is not drawn (`explorer.ts`), in the session's folder or, with `attachment`, in that upload of a message that was sent; refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
   sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
   /** `{ rows, truncated, note }`: how one file differs from the folder before the first message, the rows of the engine's `fileDiff` (`diff.ts`), at most 1000 and 4 MiB; `note` says why there are none (`binary`, `too-big`, `no-changes`, or `secret` for a probable secret until `secret` is true). Refused as `sessionFile` for its path, and with `files.notTracked` or `files.diffFailed`. Neither wakes an agent nor renews a session's idle time. */
   sessionDiff(args: Args<'sessionDiff'>): Promise<unknown>;
@@ -561,7 +561,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'sessionChanges':
       return controls.sessionChanges({ sessionId: request.sessionId });
     case 'sessionFile':
-      return controls.sessionFile({ sessionId: request.sessionId, path: request.path, secret: request.secret });
+      return controls.sessionFile({ sessionId: request.sessionId, path: request.path, secret: request.secret, attachment: request.attachment });
     case 'sessionDiff':
       return controls.sessionDiff({ sessionId: request.sessionId, path: request.path, secret: request.secret });
     case 'sessionLinks':

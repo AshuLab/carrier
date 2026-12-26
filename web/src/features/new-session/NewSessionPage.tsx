@@ -5,19 +5,21 @@ import type { AsideMessages } from '../../core/message/aside.ts';
 import { type NewSessionStore } from '../../core/new-session/new-session.ts';
 import { canSend, startOf, written } from '../../core/new-session/state.ts';
 import { offersWorktree, startWarning } from '../../core/projects/workspace.ts';
-import { pickedFiles } from '../attach.ts';
+import { useAttach } from '../attach.ts';
 import { AsideList } from '../message/AsideList.tsx';
+import { AttachedFiles } from '../message/AttachedFiles.tsx';
 import { MessageField } from '../message/MessageField.tsx';
 import type { ProjectImages } from '../../core/projects/icon-images.ts';
 import { PlacePicker } from './PlacePicker.tsx';
 
 // With no design yet: it shows what the core gives and calls what it offers, to see them work.
 
-type Props = { host: HostConnection; catalog: Catalog; images: ProjectImages; store: NewSessionStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
+type Props = { host: HostConnection; otherHost?: string; catalog: Catalog; images: ProjectImages; store: NewSessionStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
 
-export function NewSessionPage({ host, catalog, images, store, aside, sent }: Props) {
+export function NewSessionPage({ host, otherHost, catalog, images, store, aside, sent }: Props) {
   const state = useSyncExternalStore(store.subscribe, store.state);
   const has = useSyncExternalStore(catalog.subscribe, catalog.state);
+  const adding = useAttach(store.files, otherHost);
   const [problem, setProblem] = useState('');
   useEffect(() => void catalog.refresh(), [catalog]); // the settings may have changed since
 
@@ -77,28 +79,15 @@ export function NewSessionPage({ host, catalog, images, store, aside, sent }: Pr
         ))}
       </fieldset>
       <form
+        {...adding.dropTarget}
         onSubmit={(event) => {
           event.preventDefault();
           void store.send().then((session) => session && sent(session));
         }}
       >
-        <MessageField label="Message" text={state.text} setText={store.setText} walk={store.walk} />
+        <MessageField label="Message" text={state.text} setText={store.setText} walk={store.walk} pasteFiles={adding.paste} />
         <AsideList aside={aside} box={store} empty={written(state) === false} origin="New session" />
-        <input
-          type="file"
-          multiple
-          aria-label="Attach files"
-          onChange={(event) => store.files.attach(pickedFiles(event))}
-        />
-        <ul>
-          {state.files.map((file) => (
-            <li key={file.id}>
-              {file.name} {file.copy ? 'ready' : (file.problem?.message ?? `${file.sent} of ${file.size}`)}
-              {file.problem && <button type="button" onClick={() => store.files.retry(file.id)}>Try again</button>}
-              <button type="button" onClick={() => store.files.remove(file.id)}>Remove</button>
-            </li>
-          ))}
-        </ul>
+        <AttachedFiles files={state.files} box={store.files} adding={adding} />
         <button disabled={canSend(state, has) === false}>{state.sending ? 'Sending…' : 'Send'}</button>
         <button type="button" onClick={() => void store.leave().then(() => setProblem(''), (error: Error) => setProblem(error.message))}>Save for later</button>
       </form>

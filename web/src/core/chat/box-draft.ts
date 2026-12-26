@@ -1,4 +1,4 @@
-import { messageWith, splitMessage } from '../message/attachments.ts';
+import { attachedAt, messageWith, splitMessage } from '../message/attachments.ts';
 import { joined, quoted } from '../message/composing.ts';
 import { draftReference, referenceOf } from '../message/drafts.ts';
 import type { Box } from './box-state.ts';
@@ -53,7 +53,7 @@ export function boxDraft({ host, conversation, sessionId, state, set }: Box) {
       hydrated = true;
       const { draft } = session;
       if (!draft || state().text.trim() !== '' || state().files.length > 0) return saveSoon();
-      const attached = (draft.files ?? []).map(({ id, name, size, path }) => ({ id, name, size, sent: size, copy: { id, path } }));
+      const attached = (draft.files ?? []).map(({ id, name, size, path }) => attachedAt(id, name, path, size));
       set({ text: draft.text, files: attached, references: (draft.references ?? []).flatMap(referenceOf) });
       saved = JSON.stringify(unsent());
     },

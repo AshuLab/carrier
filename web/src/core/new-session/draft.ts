@@ -1,5 +1,5 @@
 import type { NewSessionDraftPlan, PlanRequest } from '../../connection/protocol.ts';
-import { splitMessage } from '../message/attachments.ts';
+import { attachedAt, splitMessage } from '../message/attachments.ts';
 import { quoted } from '../message/composing.ts';
 import { draftOf, draftReference, referenceOf } from '../message/drafts.ts';
 import type { NewSessionDraft } from '../sessions/sessions.ts';
@@ -104,7 +104,7 @@ export function draftKeeper({ host, catalog, state, set, subscribe, endWalk }: P
       if (draft.id === state().draftId || state().sending) return;
       await leave();
       saved = '';
-      set({ text: draft.text, references: draft.references.flatMap(referenceOf), draftId: draft.id, files: draft.files.map(({ id, name, size, path }) => ({ id, name, size, sent: size, copy: { id, path } })) });
+      set({ text: draft.text, references: draft.references.flatMap(referenceOf), draftId: draft.id, files: draft.files.map(({ id, name, size, path }) => attachedAt(id, name, path, size)) });
       await fill(draft.plan);
     },
     /** Puts back the plan of a session that was cancelled before its agent answered, over what is written now. */

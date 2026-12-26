@@ -20,6 +20,7 @@ import { App } from './features/shell/App.tsx';
 import { noticeWords } from './features/notice-words.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { desktopPermissions } from './platform/desktop.ts';
+import { keepPage } from './platform/local-file.ts';
 import { askToNotify, browserPermissions, mayNotify, sharedTabs, showNotice } from './platform/notifications.ts';
 
 await takeAccess().catch(() => {}); // with no access the connection says so
@@ -52,6 +53,7 @@ addEventListener('storage', ({ key }) => {
   if (key === PREFERENCES_KEY) preferences.refresh();
   if (key === ASIDE_KEY) aside.refresh();
 });
+keepPage();
 addEventListener('pagehide', () => void hosts.saveDrafts()); // what is written outlives the tab
 /** What is on screen is read, while somebody looks at the page. */
 const look = () => {

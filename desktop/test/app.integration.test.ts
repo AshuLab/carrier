@@ -1,7 +1,7 @@
 // The real Electron on the real `carrier web`, hidden, over a throwaway Carrier folder.
 // CARRIER_IT_DESKTOP=1 runs it; it needs `pnpm build:web`, `pnpm --filter ./desktop build` and, on Linux, a display (xvfb-run).
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { desktopApp } from './app.fixture.ts';
@@ -32,8 +32,8 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     expect(await app.page.evaluate(`navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'given', (error) => error.name)`)).toBe('NotAllowedError');
   });
 
-  test('the page has three functions of the app, which does only what is on its list', async () => {
-    expect(await app.page.evaluate(`Object.keys(carrierDesktop).sort().join()`)).toBe('ask,installed,mac,onPick,send');
+  test('the page has four functions of the app, which does only what is on its list', async () => {
+    expect(await app.page.evaluate(`Object.keys(carrierDesktop).sort().join()`)).toBe('ask,installed,mac,onPick,pathOf,send');
     expect(await app.page.evaluate(`carrierDesktop.ask('openAtLogin').then((on) => typeof on)`)).toBe('boolean');
     expect(await app.page.evaluate(`carrierDesktop.ask('constructor').then(() => 'answered', () => 'refused')`)).toBe('refused');
   });
@@ -49,6 +49,35 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     await app.page.evaluate('location.reload()');
     await desktop.until(() => isHeld() === false, 'let go');
     await app.page.until(connected);
+  });
+
+  test('files dropped on a message and pasted in it are attached, a folder by its path, and one dropped anywhere else does not take the page away', async () => {
+    writeFileSync(join(desktop.home, 'dropped file.txt'), 'hello');
+    mkdirSync(join(desktop.home, 'dropped folder'));
+    const drop = async (x: number, y: number) => {
+      const data = { items: [], files: [join(desktop.home, 'dropped file.txt'), join(desktop.home, 'dropped folder')], dragOperationsMask: 1 };
+      for (const type of ['dragEnter', 'dragOver', 'drop']) await app.page.send('Input.dispatchDragEvent', { type, x, y, data });
+    };
+    const before = await app.page.evaluate('location.href');
+    await drop(1, 1);
+    expect(await app.page.evaluate('location.href')).toBe(before);
+    expect(await app.page.evaluate(`document.body.innerText.includes('dropped file.txt')`)).toBe(false);
+
+    const [x, y] = JSON.parse((await app.page.evaluate(`(() => {
+      const box = document.querySelector('textarea');
+      box.scrollIntoView({ block: 'center' });
+      const { left, top } = box.getBoundingClientRect();
+      return JSON.stringify([left + 5, top + 5]);
+    })()`)) as string) as [number, number];
+    await drop(x, y);
+    await app.page.until(`document.body.innerText.includes('dropped file.txt ready') && document.body.innerText.includes('dropped folder/ ready')`);
+
+    await app.page.evaluate(`(() => {
+      const data = new DataTransfer();
+      data.items.add(new File(['x'], 'image.png', { type: 'image/png' }));
+      document.querySelector('textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    })()`);
+    await app.page.until(`/Image \\d{4}-\\d\\d-\\d\\d at [\\d.]+png ready/.test(document.body.innerText)`);
   });
 
   test('a second one leaves the first alone and ends', async () => {

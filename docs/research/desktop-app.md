@@ -14,6 +14,8 @@ Both run agents and keep the work in a process apart from the window, like Carri
 | A Linux desktop can have no tray, and a hidden window could not be brought back | The app asks the desktop, and closing the window there quits |
 | A click on a notification with the window hidden | The page asks for the window first |
 | Electron does not open an app at login on Linux | A file in the person's autostart folder |
+| A page is not told where a dropped folder is | The bridge says it, only for what the person gave the page (`pathOf`) |
+| A file dropped outside the message box opens in the place of the page | The page refuses it, in the browser too |
 | Checks that take the focus of the person's screen (Orca forbids them) | `CARRIER_DESKTOP_HIDDEN=1` |
 
 ## Waiting for a later stage

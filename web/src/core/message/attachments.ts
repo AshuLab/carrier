@@ -15,11 +15,15 @@ export type AttachedFile = {
   size: number;
   /** The bytes the host has. */
   sent: number;
-  /** The copy on the host, once it is whole. */
+  /** The copy on the host, once it is whole; of a folder, the folder itself. */
   copy?: { id: string; path: string };
+  /** A folder of the host's own machine: nothing is copied, and its path ends with a slash. */
+  folder?: true;
   problem?: Error;
 };
 
+/** How much of it the host has, of 100. */
+export const uploaded = ({ sent, size }: AttachedFile) => (size === 0 ? 0 : Math.min(100, Math.floor((sent * 100) / size)));
 export const uploading = (file: AttachedFile) => file.copy === undefined && file.problem === undefined;
 
 export function messageWith(text: string, files: AttachedFile[]): string {
@@ -27,17 +31,32 @@ export function messageWith(text: string, files: AttachedFile[]): string {
   return lines.length === 0 ? text : `${text}\n\n${heading}\n${lines.join('\n')}`.trim();
 }
 
-/** A message the host gave back, in its words and its files: only the copies that still wait for a message are files again. */
-export function splitMessage(message: string): { text: string; files: AttachedFile[] } {
+/** A file that is on the host already, as a draft or a message names it. */
+export const attachedAt = (id: string, name: string, path: string, size = 0): AttachedFile => ({ id, name, size, sent: size, copy: { id, path }, ...(path.endsWith('/') && { folder: true as const }) });
+/** The same folder has the same id each time it is read, in the form a draft takes. */
+function attachedFolder(path: string): AttachedFile {
+  const digest = [...path].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)!) >>> 0, 7);
+  return attachedAt(`folder-${digest.toString(36)}`, path.split('/').at(-2) || '/', path);
+}
+
+/** What a message says and the paths of its files; undefined with none. */
+export function withPaths(message: string): { text: string; paths: string[] } | undefined {
   const whole = `\n\n${message}`; // a message of files alone begins with its block
   const at = whole.lastIndexOf(`\n\n${heading}\n`);
-  if (at < 0) return { text: message, files: [] };
+  if (at < 0) return undefined;
   const lines = whole.slice(at + heading.length + 3).split('\n');
-  const files = lines.flatMap((line) => {
-    const [, path, id, name] = /^- (\/.*\/sessions\/pending\/([\w-]+)\/([^/]+))$/.exec(line) ?? [];
-    return path && id && name ? [{ id, name, size: 0, sent: 0, copy: { id, path } }] : [];
+  return lines.every((line) => line.startsWith('- /')) ? { text: whole.slice(2, at), paths: lines.map((line) => line.slice(2)) } : undefined;
+}
+
+/** A message the host gave back, in its words and its files: only folders and the copies that still wait for a message are files again. */
+export function splitMessage(message: string): { text: string; files: AttachedFile[] } {
+  const { text, paths } = withPaths(message) ?? { text: message, paths: [] };
+  const files = paths.flatMap((path) => {
+    if (path.endsWith('/')) return [attachedFolder(path)];
+    const [, id, name] = /\/sessions\/pending\/([\w-]+)\/([^/]+)$/.exec(path) ?? [];
+    return id && name ? [attachedAt(id, name, path)] : [];
   });
-  return files.length === lines.length ? { text: whole.slice(2, at), files } : { text: message, files: [] };
+  return files.length === paths.length ? { text, files } : { text: message, files: [] };
 }
 
 /** Copies the files of a message box to the host, one at a time. `files` and `set` are the box's own list. */
@@ -86,13 +105,18 @@ export function attachments(host: HostConnection, files: () => AttachedFile[], s
         begin(id);
       }
     },
+    /** Names a folder of the host's machine in the message. */
+    attachFolder: (path: string) => {
+      const folder = attachedFolder(path.endsWith('/') ? path : `${path}/`);
+      if (there(folder.id) === false) set([...files(), folder]);
+    },
     remove: (id: string) => {
-      const copy = files().find((file) => file.id === id)?.copy;
+      const { copy, folder } = files().find((file) => file.id === id) ?? {};
       sources.delete(id);
       set(files().filter((file) => file.id !== id));
-      if (copy !== undefined) discard(copy.id);
+      if (copy !== undefined && folder === undefined) discard(copy.id);
     },
-    /** The files themselves, to attach them somewhere else; not the ones of a draft, which are only on the host. */
+    /** The files themselves, to attach them somewhere else; not a folder nor the ones of a draft, which are only on the host. */
     sources: () => files().flatMap(({ id }) => sources.get(id)?.file ?? []),
     /** Sends again a file that failed. */
     retry: begin,

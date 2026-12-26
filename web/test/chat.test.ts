@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { conversations } from '../src/core/chat/conversations.ts';
+import { readSent, sentMessage } from '../src/core/message/sent.ts';
 import { explorerRows, fileExplorer } from '../src/core/files/explorer.ts';
 import { conversationStore } from '../src/core/chat/conversation.ts';
 import { activityOf } from '../src/core/sessions/activity.ts';
@@ -113,4 +114,37 @@ test('the message box: a steer, a message that waits for the turn with its sessi
   again.start();
   await eventually(() => expect(again.state()).toMatchObject({ isOpen: true, expanded: ['src'], file: { text: 'in a folder' } }));
   again.stop();
+});
+
+test('the files and folders of a message: kept with what is not sent, and read again once it is', async () => {
+  const { host, sessionId, agent, work } = await conversation();
+  const memory = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  const { box, conversation: chat } = conversations(host, memory, () => {}).show(sessionId);
+  await eventually(() => expect(chat.state().loaded).toBe(true));
+  const attach = (name: string, bytes: Uint8Array) => box.files.attach([{ name, size: bytes.length, read: async (from, to) => bytes.slice(from, to) }]);
+  const picture = Uint8Array.from({ length: 40_000 }, (_, at) => at % 251);
+
+  attach('a picture.png', picture);
+  attach('.env', new TextEncoder().encode('KEY=1'));
+  box.files.attachFolder(work);
+  box.files.attachFolder(`${work}/`); // the same one
+  box.setText('look');
+  await box.files.settle();
+  await box.saveDraft();
+  const other = conversations(host, memory, () => {}).show(sessionId).box;
+  await eventually(() => expect(other.state().files.map(({ name, folder }) => [name, folder])).toEqual([['a picture.png', undefined], ['.env', undefined], ['work', true]]));
+  expect([other.canLeave(), other.state().text]).toEqual([true, 'look']);
+
+  await box.submit('steer');
+  expect(agent().sent.at(-1)).toMatch(/^look\n\nAttached files:\n- .*a picture\.png\n- .*\.env\n- .*work\/$/);
+  await eventually(() => expect(chat.state().events.findLast((event) => event.kind === 'user')?.text).toMatch(/^look/));
+  const said = chat.state().events.findLast((event) => event.kind === 'user')!;
+  const { text, files } = sentMessage(said.text);
+  expect([text, files.map(({ name, folder, kept }) => [name, folder, kept?.sessionId])]).toEqual(['look', [['a picture.png', false, sessionId], ['.env', false, sessionId], ['work', true, undefined]]]);
+  const [image, secret] = files.map(({ kept }) => kept!);
+  expect(await readSent(host, image!, 'a picture.png')).toMatchObject({ state: 'image', mime: 'image/png', data: Buffer.from(picture).toString('base64') });
+  expect(await readSent(host, secret!, '.env')).toEqual({ state: 'secret', size: 5 });
+  expect(await readSent(host, secret!, '.env', true)).toMatchObject({ state: 'text', text: 'KEY=1' });
+  await expect(readSent(host, image!, '../../../../sessions.db')).rejects.toMatchObject({ code: 'files.climbs' });
+  expect(await readSent(host, { ...image!, attachment: crypto.randomUUID() }, 'a picture.png')).toEqual({ state: 'missing' });
 });

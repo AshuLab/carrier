@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { putPaste } from '../../core/message/pasted.ts';
 import type { Recall } from '../../core/message/recall.ts';
 
-type Props = { label: string; text: string; setText(text: string): void; walk: Recall; moved?(cursor: number): void };
+type Props = { label: string; text: string; setText(text: string): void; walk: Recall; moved?(cursor: number): void; /** Takes the files of the clipboard; false when there are none. */ pasteFiles(data: DataTransfer): boolean };
 
 /** Where a message is written: a long text pasted in it goes as a block, and Up and Down on its first line walk the messages sent before. */
-export function MessageField({ label, text, setText, walk, moved }: Props) {
+export function MessageField({ label, text, setText, walk, moved, pasteFiles }: Props) {
   const [note, setNote] = useState('');
   return (
     <>
@@ -18,6 +18,7 @@ export function MessageField({ label, text, setText, walk, moved }: Props) {
           moved?.(event.target.selectionStart);
         }}
         onPaste={(event) => {
+          if (pasteFiles(event.clipboardData)) return event.preventDefault();
           const pasted = event.clipboardData.getData('text/plain');
           const { selectionStart: start, selectionEnd: end } = event.currentTarget;
           if (pasted === '') return;

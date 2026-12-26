@@ -23,6 +23,8 @@ export type DesktopBridge = {
   installed: boolean;
   send: (command: DesktopCommand) => void;
   ask: <Question extends keyof DesktopAnswers>(question: Question) => Promise<DesktopAnswers[Question]>;
+  /** Where a file or a folder the person gave the page is; empty for one that is on no disk. */
+  pathOf: (file: File) => string;
   /** An item of the tray was picked. */
   onPick: (listener: (id: string) => void) => void;
 };

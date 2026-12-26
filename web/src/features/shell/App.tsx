@@ -106,6 +106,7 @@ function HostPage({ host, where, whileWorking, aside, ask }: { host: Host; where
   const { status } = useSyncExternalStore(connection.subscribe, connection.state);
   const { hostId, session } = useSyncExternalStore(where.subscribe, where.state);
   const open = hostId === host.id ? session : undefined; // its host can be one that is not read yet
+  const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
   const setOpen = (session: OpenSession) => where.open(host.id, session);
   return (
     <>
@@ -121,6 +122,8 @@ function HostPage({ host, where, whileWorking, aside, ask }: { host: Host; where
       {open ? (
         <ConversationPage
           key={open.sessionId}
+          host={connection}
+          otherHost={otherHost}
           all={conversations}
           sessions={sessions}
           catalog={catalog}
@@ -136,7 +139,7 @@ function HostPage({ host, where, whileWorking, aside, ask }: { host: Host; where
           }}
         />
       ) : (
-        <NewSessionPage host={connection} catalog={catalog} images={host.images} store={newSession} aside={aside} sent={(session) => where.started(host.id, session)} />
+        <NewSessionPage host={connection} otherHost={otherHost} catalog={catalog} images={host.images} store={newSession} aside={aside} sent={(session) => where.started(host.id, session)} />
       )}
     </>
   );

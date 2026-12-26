@@ -54,6 +54,7 @@ export function desktopApp(home: string) {
     return { pid: child.pid!, ended, kill: (signal: NodeJS.Signals) => void child.kill(signal) };
   };
   return {
+    home,
     launch,
     open: async () => {
       const portFile = join(home, 'desktop', 'browser', 'DevToolsActivePort');

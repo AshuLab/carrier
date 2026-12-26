@@ -8,18 +8,20 @@ import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt
 import type { ListedSession } from '../../core/sessions/sessions.ts';
 import { accountUsage } from '../../core/usage/quotas.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
-import { pickedFiles } from '../attach.ts';
+import { useAttach } from '../attach.ts';
 import { AsideList } from '../message/AsideList.tsx';
+import { AttachedFiles } from '../message/AttachedFiles.tsx';
 import { MessageField } from '../message/MessageField.tsx';
 
 const actionWords: Record<SendAction, string> = { send: 'Send', steer: 'Steer', queue: 'Queue', interrupt: 'Interrupt and send', stop: 'Stop' };
-type Props = { box: MessageBox; conversation: ConversationStore; sessionId: string; catalog: Catalog; sessions: ListedSession[]; whileWorking: WhileWorking; aside: AsideMessages; usage: UsageStore; run(action: Promise<unknown>): void };
+type Props = { box: MessageBox; conversation: ConversationStore; sessionId: string; catalog: Catalog; sessions: ListedSession[]; whileWorking: WhileWorking; aside: AsideMessages; usage: UsageStore; otherHost?: string; run(action: Promise<unknown>): void };
 
 /** Where the next message of a session is written, with its agent and options. */
-export function MessageForm({ box, conversation, sessionId, catalog, sessions: listed, whileWorking, aside, usage, run }: Props) {
+export function MessageForm({ box, conversation, sessionId, catalog, sessions: listed, whileWorking, aside, usage, otherHost, run }: Props) {
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { session } = useSyncExternalStore(conversation.subscribe, conversation.state);
   const { offers } = useSyncExternalStore(catalog.subscribe, catalog.state);
+  const adding = useAttach(box.files, otherHost);
   const [cursor, setCursor] = useState(0);
   const { quotas } = useSyncExternalStore(usage.subscribe, usage.state);
   const activity = activityOf(session);
@@ -38,13 +40,14 @@ export function MessageForm({ box, conversation, sessionId, catalog, sessions: l
   ];
   return (
     <form
+      {...adding.dropTarget}
       onSubmit={(event) => {
         event.preventDefault();
         run(action === 'stop' ? conversation.stopAll() : box.submit(whileWorking));
       }}
     >
       {written.quote && <p>Quoting: {written.quote} <button type="button" onClick={() => box.setQuote(undefined)}>Remove</button></p>}
-      <MessageField label="Message" text={written.text} setText={box.setText} walk={box.walk} moved={setCursor} />
+      <MessageField label="Message" text={written.text} setText={box.setText} walk={box.walk} moved={setCursor} pasteFiles={adding.paste} />
       {command && commandMatches(box.commands(), command.query).slice(0, 8).map(({ id, name }) => (
         <button type="button" key={id} onClick={() => box.setText(putWord(written.text, command, `/${name}`).text)}>/{name}</button>
       ))}
@@ -60,10 +63,7 @@ export function MessageForm({ box, conversation, sessionId, catalog, sessions: l
           {reference.token}
         </button>
       ))}
-      <input type="file" multiple aria-label="Files" onChange={(event) => box.files.attach(pickedFiles(event))} />
-      {written.files.map((file) => (
-        <span key={file.id}>{file.name} {file.problem?.message} <button type="button" onClick={() => box.files.remove(file.id)}>Remove</button></span>
-      ))}
+      <AttachedFiles files={written.files} box={box.files} adding={adding} />
       <label>
         Agent{' '}
         <select value={written.agent ?? session?.agent ?? ''} onChange={(event) => box.chooseAgent(event.target.value)}>

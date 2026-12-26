@@ -34,7 +34,7 @@ export function browserFiles(): KeptFiles {
       const copies = await Promise.all(files.map(async ({ name, size, read }) => new File([(await read(0, size)) as Uint8Array<ArrayBuffer>], name)));
       await within('readwrite', (all) => all.put(copies, id));
     },
-    take: async (id) => ((await within('readonly', (all) => all.get(id) as IDBRequest<File[] | undefined>)) ?? []).map(localFile),
+    take: async (id) => ((await within('readonly', (all) => all.get(id) as IDBRequest<File[] | undefined>)) ?? []).map((file) => localFile(file)),
     remove: async (id) => void (await within('readwrite', (all) => all.delete(id))),
   };
 }

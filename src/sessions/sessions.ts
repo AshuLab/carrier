@@ -9,7 +9,7 @@ import { carrierHome, enginePlacesOf, expandHome, sessionsPlacesOf } from '../co
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
 import { readProvidersFile, type Providers } from '../config/providers.ts';
-import { claimAttachments, releaseAttachments, removePendingAttachments, sessionFolder } from './attachments.ts';
+import { claimAttachments, releaseAttachments, removePendingAttachments, sentAttachment, sessionFolder } from './attachments.ts';
 import { type ChatAgent, scratchAges, type SessionsSettings, type WorktreeCleanup } from './config.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
@@ -2442,7 +2442,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     sessionRoot: async ({ sessionId }: { sessionId: string }) => readRoot(git, exploredFolder(sessionId), row(sessionId).startState),
     sessionChanges: async ({ sessionId }: { sessionId: string }) => readChanges(git, exploredFolder(sessionId), sessionId, row(sessionId).startState),
     sessionFolder: async ({ sessionId, path, generated }: { sessionId: string; path: string; generated?: boolean }) => readFolder(git, exploredFolder(sessionId), path, generated),
-    sessionFile: async ({ sessionId, path, secret }: { sessionId: string; path: string; secret?: boolean }) => readFileContent(exploredFolder(sessionId), path, secret),
+    sessionFile: async ({ sessionId, path, secret, attachment }: { sessionId: string; path: string; secret?: boolean; attachment?: string }) =>
+      readFileContent(attachment === undefined ? exploredFolder(sessionId) : sentAttachment(row(sessionId).id, attachment), path, secret),
     sessionDiff: async ({ sessionId, path, secret }: { sessionId: string; path: string; secret?: boolean }) => readDiff(git, exploredFolder(sessionId), sessionId, row(sessionId).startState, path, secret),
     sessionLinks: async ({ sessionId, names }: { sessionId: string; names: string[] }) => readLinks(exploredFolder(sessionId), names),
     sessionSearch: async ({ sessionId, query }: { sessionId: string; query: string }) => readSearch(git, exploredFolder(sessionId), query),

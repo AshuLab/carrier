@@ -1,3 +1,4 @@
+import { splitMessage } from './attachments.ts';
 import { expect, test } from 'vitest';
 import type { ChatCommand, Reference } from '../../connection/protocol.ts';
 import { commandMatches, invokedCommand, joined, putWord, quoted, referencesIn, sendAction, splitQuote, tokenFor, wordAt } from './composing.ts';
@@ -30,6 +31,8 @@ test('what the message names is what was picked and is still in it as a whole wo
 test('a quote goes over the reply and comes apart again; two messages join with their files at the end', () => {
   expect(splitQuote(quoted('a\n\nb', 'yes'))).toEqual({ quote: 'a\n\nb', rest: 'yes' });
   expect(splitQuote('> only a quote')).toEqual({ rest: '> only a quote' });
+  expect(splitMessage('see\n\nAttached files:\n- /me/my notes/').files).toMatchObject([{ name: 'my notes', folder: true, copy: { path: '/me/my notes/' } }]);
+  expect(splitMessage('see\n\nAttached files:\n- /me/a.txt').files).toEqual([]); // one of the host's disk is only words
   const file = (id: string) => `Attached files:\n- /h/sessions/pending/${id}/f.txt`;
   expect(joined(`one\n\n${file('a')}`, `two\n\n${file('b')}`)).toBe(`one\n\ntwo\n\n${file('a')}\n- /h/sessions/pending/b/f.txt`);
 });

@@ -66,6 +66,8 @@ public struct SpeechModelRow: Equatable, Identifiable, Sendable {
         case download
         /// A bar with the percentage and Cancel.
         case downloading(percent: Int)
+        /// It is on disk and loads into memory.
+        case activating
         /// The cause, in red, and Retry.
         case failed(cause: String)
         /// The trash.
@@ -84,13 +86,18 @@ public struct SpeechModelRow: Equatable, Identifiable, Sendable {
     public let languages: String
     public let detectsLanguage: Bool
     /// "Live" or "When you stop".
-    public let text: String
+    public var text: String
     /// Whether the text appears as the person speaks (`text` is "Live"): the chip's tint follows this, not the words.
-    public let live: Bool
+    public var live: Bool
     /// A downloaded row has a radio, filled when it is the model in use; the others have none.
     public let radio: Bool?
-    public let action: Action
+    public var action: Action
     public let label: String
+
+    public init(id: String, name: String, recognizer: String, licence: String, card: URL, size: String, languages: String, detectsLanguage: Bool, text: String, live: Bool, radio: Bool?, action: Action, label: String) {
+        (self.id, self.name, self.recognizer, self.licence, self.card, self.size) = (id, name, recognizer, licence, card, size)
+        (self.languages, self.detectsLanguage, self.text, self.live, self.radio, self.action, self.label) = (languages, detectsLanguage, text, live, radio, action, label)
+    }
 }
 
 /// The rows to draw: the models of the filter (all of them when nil), each with what its state shows and offers.

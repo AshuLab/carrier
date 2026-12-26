@@ -31,12 +31,13 @@ import Testing
     #expect(pace.seconds == PollPace.lowPowerSeconds && pace.looking == false)
 }
 
-@Test func theBarOfTheMenuIconBouncesOnlyWhenTheSettingIsOnTheMacIsAwakeAndNotInLowPower() {
+@Test func theMenuIconMovesOnlyWhenTheSettingIsOnTheMacIsAwakeAndNeitherLowPowerNorReduceMotionIsOn() {
     // the window being hidden does not stop it: it is there to be seen with the window closed
     for state in [ViewingState.focused, .visible, .hidden] {
-        #expect(iconAnimates(setting: true, state: state, lowPower: false), "\(state)")
-        #expect(iconAnimates(setting: true, state: state, lowPower: true) == false, "\(state) in Low Power")
-        #expect(iconAnimates(setting: false, state: state, lowPower: false) == false, "\(state) switched off")
+        #expect(iconAnimates(setting: true, state: state, lowPower: false, reduceMotion: false), "\(state)")
+        #expect(iconAnimates(setting: true, state: state, lowPower: true, reduceMotion: false) == false, "\(state) in Low Power")
+        #expect(iconAnimates(setting: false, state: state, lowPower: false, reduceMotion: false) == false, "\(state) switched off")
+        #expect(iconAnimates(setting: true, state: state, lowPower: false, reduceMotion: true) == false, "\(state) with Reduce Motion")
     }
-    #expect(iconAnimates(setting: true, state: .asleep, lowPower: false) == false)
+    #expect(iconAnimates(setting: true, state: .asleep, lowPower: false, reduceMotion: false) == false)
 }

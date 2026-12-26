@@ -28,6 +28,7 @@ public func sessionInstructionsLength(_ text: String) -> Int { text.utf16.count 
 public struct SessionsSettingsRead: Decodable, Equatable, Sendable {
     public var ages = SessionAges()
     public var scratchAges = SessionAges.scratchDefaults
+    public var callAge = SessionAge.days(defaultCallDeleteAfterDays)
     public var idleClose = defaultIdleClose
     public var defaults = SessionsDefaults()
     /// The person's own instructions, empty when there are none; nil from a host that has no such setting.
@@ -36,7 +37,7 @@ public struct SessionsSettingsRead: Decodable, Equatable, Sendable {
     public init() {}
 
     private enum Key: String, CodingKey {
-        case settings, archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession, instructions, agent, model, effort, access, workIn
+        case settings, archiveAfterDays, deleteAfterDays, scratchArchiveAfterDays, scratchDeleteAfterDays, callDeleteAfterDays, worktreeStart, idleCloseMinutes, newSession, instructions, agent, model, effort, access, workIn
     }
 
     public init(from decoder: Decoder) throws {
@@ -47,6 +48,7 @@ public struct SessionsSettingsRead: Decodable, Equatable, Sendable {
         }
         ages = SessionAges(archive: age(.archiveAfterDays, defaultArchiveAfterDays), delete: age(.deleteAfterDays, defaultDeleteAfterDays))
         scratchAges = SessionAges(archive: age(.scratchArchiveAfterDays, defaultScratchArchiveAfterDays), delete: age(.scratchDeleteAfterDays, defaultScratchDeleteAfterDays))
+        callAge = age(.callDeleteAfterDays, defaultCallDeleteAfterDays)
         idleClose = (try? settings.decode(Int.self, forKey: .idleCloseMinutes)).flatMap(IdleClose.init(rawValue:)) ?? defaultIdleClose
         defaults.worktreeStart = (try? settings.decode(String.self, forKey: .worktreeStart)).flatMap(WorktreeStart.init(rawValue:)) ?? defaultWorktreeStart
         instructions = try? settings.decode(String.self, forKey: .instructions)

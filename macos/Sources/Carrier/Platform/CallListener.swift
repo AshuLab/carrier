@@ -2,7 +2,10 @@ import CarrierCore
 import FluidAudio
 import Foundation
 
-/// Hears a call: finds where the person starts and stops talking (Silero) and writes what they said (Parakeet Ultra), all on this Mac.
+/// The models of dictation that can hear a call: they know Spanish and English and write a whole sentence at once. The first is the default.
+let hearingModels = ["fluidaudio.parakeet-ultra", "fluidaudio.parakeet-tdt-v3"].compactMap { id in FluidAudioRecognizer.entries.first { $0.model.id == id }?.model }
+
+/// Hears a call: finds where the person starts and stops talking (Silero) and writes what they said (one of `hearingModels`), all on this Mac.
 actor CallListener {
     enum Event {
         /// Something like a voice: a word, a cough, a door.
@@ -30,11 +33,12 @@ actor CallListener {
     /// What is read again and again while the person talks over the voice: the last eight seconds.
     private static let recent = 8 * 16_000
 
-    /// `downloaded` is told how much of the recognizer is on disk, from 0 to 1.
-    init(downloaded: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
-        let (detector, models) = try await FluidAudioDownloader.online {
-            (try await VadManager(config: VadConfig(defaultThreshold: 0.75), modelDirectory: callModelsFolder.appending(path: "vad")),
-             try await AsrModels.downloadAndLoad(to: callModelsFolder.appending(path: Repo.parakeetUltra.folderName), version: .ultra) { if case .downloading = $0.phase { downloaded($0.fractionCompleted) } else if case .compiling = $0.phase { downloaded(1) } })
+    /// `model` is one that dictation downloads too, read from the same folder (`root`); the detector, of a few megabytes, is downloaded here the first time.
+    init(_ model: SpeechModel = hearingModels[0], in root: URL = dictationModelsRoot()) async throws {
+        guard let engine = FluidAudioRecognizer.engine(of: model), case .batch(let version, _) = engine else { throw DictationFailure(.notAFluidAudioModel(model.name)) }
+        let models = try AsrModels.loadLocal(from: FluidAudioRecognizer.files(engine, in: ModelStore.folder(in: root, for: model)), version: version)
+        let detector = try await FluidAudioDownloader.online {
+            try await VadManager(config: VadConfig(defaultThreshold: 0.75), modelDirectory: callModelsFolder.appending(path: "vad"))
         }
         self.detector = detector
         writer = AsrManager(models: models)

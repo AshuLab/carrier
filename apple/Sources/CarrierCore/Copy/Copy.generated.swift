@@ -974,12 +974,15 @@ public enum Copy {
         String(localized: "awakeWaitingOnBattery", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func awakeIconAwake(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "awakeIconAwake", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func awakeIconTip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "awakeIconTip", bundle: bundle ?? carrierResources, locale: locale)
+    public enum IconWords: Sendable { case needsYou; case calling; case inCall; case asks; case other }
+    public static func iconWords(part: IconWords, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch part {
+        case .needsYou: return String(localized: "iconWords.needsYou", bundle: bundle ?? carrierResources, locale: locale)
+        case .calling: return String(localized: "iconWords.calling", bundle: bundle ?? carrierResources, locale: locale)
+        case .inCall: return String(localized: "iconWords.inCall", bundle: bundle ?? carrierResources, locale: locale)
+        case .asks: return String(localized: "iconWords.asks", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "iconWords.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
     }
 
     public static func awakeShortcutTaken(keys: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -1134,10 +1137,6 @@ public enum Copy {
         String(localized: "callsNoProvider", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsNoProviderYet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsNoProviderYet", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func callsNotTaken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsNotTaken", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -1186,24 +1185,80 @@ public enum Copy {
         String(localized: "callsSeeLast", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsLast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsLast", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func callsNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsNow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsLastDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsLastDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsMessageBox(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsMessageBox", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsLastNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsLastNone", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsMessageBoxDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsMessageBoxDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsSee(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsSee", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsHistory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsHistory", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsHistoryDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsHistoryDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNoneYet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoneYet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNoneYetLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoneYetLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteAfter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteAfter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteAfterDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNoMatchLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoMatchLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNothingSaid(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNothingSaid", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsSeeHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsSeeHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteOne(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteOne", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsOlder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsOlder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNewer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func callsSettings(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -1396,14 +1451,6 @@ public enum Copy {
         String(localized: "callsVoiceModel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum CallsVoiceModelDetail: Sendable { case kokoro; case other }
-    public static func callsVoiceModelDetail(model: CallsVoiceModelDetail, count: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch model {
-        case .kokoro: return String(localized: "callsVoiceModelDetail.kokoro \(count)", bundle: bundle ?? carrierResources, locale: locale)
-        case .other: return String(localized: "callsVoiceModelDetail.other \(count)", bundle: bundle ?? carrierResources, locale: locale)
-        }
-    }
-
     public enum CallsVoiceKind: Sendable { case female; case other }
     public static func callsVoiceKind(kind: CallsVoiceKind, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch kind {
@@ -1459,28 +1506,70 @@ public enum Copy {
         String(localized: "callsVoiceActivating", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsVoiceReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsVoiceReady", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsVoiceAndModels(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsVoiceAndModels", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsVoiceOnDisk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsVoiceOnDisk", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsVoiceAndModelsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsVoiceAndModelsDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsVoiceModelFailed(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsVoiceModelFailed \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsColumnVoices(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsColumnVoices", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsVoiceFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsVoiceFooter", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsColumnBest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsColumnBest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum CallsBestFor: Sendable { case speed; case natural; case noise; case other }
+    public static func callsBestFor(what: CallsBestFor, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch what {
+        case .speed: return String(localized: "callsBestFor.speed", bundle: bundle ?? carrierResources, locale: locale)
+        case .natural: return String(localized: "callsBestFor.natural", bundle: bundle ?? carrierResources, locale: locale)
+        case .noise: return String(localized: "callsBestFor.noise", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "callsBestFor.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func callsVoiceCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsVoiceCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsVoiceModelFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsVoiceModelFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsListeningModelFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsListeningModelFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDeleteSharedMessage(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDeleteSharedMessage \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsUsesModelToo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsUsesModelToo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsModelsFailed(cause: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsModelsFailed \(cause)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsModelsMissing(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsModelsMissing \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDownloadCancelled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDownloadCancelled", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsNoProviderNotice(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsNoProviderNotice", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func callsListeningModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsListeningModel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func callsListeningModelDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsListeningModelDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func callsDeleteModelMessage(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -1545,6 +1634,10 @@ public enum Copy {
 
     public static func settingsIndexCallsVoiceDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexCallsVoiceDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexCallsListeningModelDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexCallsListeningModelDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func awakeRowAgents(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15178,6 +15271,10 @@ public enum Copy {
         String(localized: "settingsGroupWorkspace", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsGroupVoice(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupVoice", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func settingsGroupSystem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsGroupSystem", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -16250,24 +16347,12 @@ public enum Copy {
         String(localized: "generalMenuBar", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func generalIconStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "generalIconStyle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func generalIconStyleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "generalIconStyleDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func generalAnimate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "generalAnimate", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func generalAnimateDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "generalAnimateDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func generalAnimateOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "generalAnimateOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func generalListEpics(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17996,18 +18081,6 @@ public enum Copy {
 
     public static func connectionRunningLine(epics: Int, busy: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "connectionRunningLine \(epics) \(busy) \(total)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func choiceIconStyleCountAndBar(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceIconStyleCountAndBar", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func choiceIconStyleCountOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceIconStyleCountOnly", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func choiceIconStyleBarOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "choiceIconStyleBarOnly", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutGroupGoTo(bundle: Bundle? = nil, locale: Locale = .current) -> String {

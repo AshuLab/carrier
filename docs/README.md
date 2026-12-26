@@ -31,7 +31,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.
 - [terminal](macos/terminal.md): Terminal: the terminal of the app, Carrier's own.
 - [dictation](macos/dictation.md): Dictation: recognizers, the microphone, the global shortcut and the Dictation page.
-- [calls](macos/calls.md): Calls: the voice call with Carrier, how to make one, its operator, the voices and the Audio page.
+- [calls](macos/calls.md): Calls: the voice call with Carrier, how to make one, its operator, its history, the models and the Audio page.
 - [usage](macos/usage.md): Usage: the quotas and the history of what was used.
 - [keep-awake](macos/keep-awake.md): KeepAwake: keeping the Mac from sleeping.
 - [notifications](macos/notifications.md): the map of what the Mac app tells the person, when, and which switch turns it off.
@@ -55,7 +55,7 @@ The iPhone app, whose code map is `ios/AGENTS.md`:
 - [solve](agents/solve.md): the tracker, branching and worktree commands of the solve skills.
 - [solve-flow](agents/solve-flow.md): how work moves from an idea to a merged epic.
 
-Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.png`).
+Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-chat.png`, `app-overview.png`).
 
 ## Specs
 

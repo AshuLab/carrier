@@ -2,11 +2,12 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What an open session puts at the right of its window's header, the main one and a call's: the capsule of its counts, its terminal and its files.
+/// What an open session puts at the right of its window's header, the main one and a call's: the capsule of its counts and, but for a call, its terminal and its files.
 struct SessionHeaderItems: View {
     let shell: WindowShell
     let session: SessionRow
-    let files: FileExplorerModel
+    /// Nil for a call, which has no terminal and no files.
+    var files: FileExplorerModel? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -26,13 +27,15 @@ struct SessionHeaderItems: View {
                 }
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: shown)
-            let terminal = sessionTerminalAvailable(host: session.host)
-            CarrierButtonGroup {
-                IconButton(icon: .squareTerminal, name: terminalButtonName(terminal, drawerOpen: drawerOpen), pressed: drawerOpen, size: .toolbar) { toggleTerminal(owner) }
-                    .disabled(terminal != .available)
-                if session.unprepared == false {
-                    IconButton(icon: .folder, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow(), pressed: files.isOpen, size: .toolbar) {
-                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { files.isOpen.toggle() }
+            if let files {
+                let terminal = sessionTerminalAvailable(host: session.host)
+                CarrierButtonGroup {
+                    IconButton(icon: .squareTerminal, name: terminalButtonName(terminal, drawerOpen: drawerOpen), pressed: drawerOpen, size: .toolbar) { toggleTerminal(owner) }
+                        .disabled(terminal != .available)
+                    if session.unprepared == false {
+                        IconButton(icon: .folder, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow(), pressed: files.isOpen, size: .toolbar) {
+                            withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { files.isOpen.toggle() }
+                        }
                     }
                 }
             }

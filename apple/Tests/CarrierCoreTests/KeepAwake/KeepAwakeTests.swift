@@ -94,6 +94,4 @@ private struct RecordingRefused: Error {}
     #expect(awakeEndedNotice(.unplugged, bundle: spanish.bundle, locale: spanish.locale).body == "Tu Mac funciona con batería. Ya puede dormirse; conéctalo y sigue.")
     #expect(awakeWaitingNotice(.batteryLow(10), bundle: spanish.bundle, locale: spanish.locale) == ("Mantener despierto está esperando", "La batería está al 10 %. Se activa solo cuando conectes el Mac."))
     #expect(awakeWaitingNotice(.unplugged, bundle: spanish.bundle, locale: spanish.locale).body.hasPrefix("Tu Mac funciona con batería y elegiste mantenerlo despierto"))
-    #expect(awakeIconWords(awake: true, bundle: spanish.bundle, locale: spanish.locale) == ("Carrier, manteniendo el Mac despierto", "Manteniendo el Mac despierto"))
-    #expect(awakeIconWords(awake: false, bundle: spanish.bundle, locale: spanish.locale) == ("Carrier", nil))
 }

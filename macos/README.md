@@ -1,6 +1,6 @@
 # Carrier.app
 
-Menu bar app for Carrier.
+The macOS app of Carrier: a window, an icon in the Dock and one in the menu bar.
 Building needs **Xcode** (see Toolchain).
 
 ## Install
@@ -70,7 +70,7 @@ swift build && swift test
 (cd ../apple && swift build && swift test)   # CarrierCore and CarrierUI, with their tests
 ```
 
-The shell's layers have no automated tests (`CarrierTests` only checks that the icon's layer host takes no clicks); the logic behind them is tested in `CarrierCoreTests` (in `apple/`).
+The shell's layers have no automated tests (of the menu bar icon, `CarrierTests` checks what blinks, that the logo is cut in its three parts and that it takes no clicks); the logic behind them is tested in `CarrierCoreTests` (in `apple/`).
 Its smoke check is the self-test flag: it runs the menu's actions from code, one a second (pause, resume and check now are sent to a running Carrier, resume putting back the pause state it found; Stop is only checked, as it would end the Carrier under test), appends a line per step to the file and ends with a line saying the process was still alive.
 It also opens each page of Settings in turn (`settings page <name>`, the name always in English, whatever the language of the app), so a page that cannot be drawn ends the process before that last line (under `--fixture` also the screen of the first project).
 

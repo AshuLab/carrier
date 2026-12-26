@@ -56,11 +56,11 @@ extension NewSessionModel {
         return true
     }
 
-    /// "Ask in a new session" from a session: the draft opens in its project (with a worktree from its branch when it works in one), or on Scratch for a scratch session, whose folder is never a project's.
-    /// False, and nothing asked, for a scratch session whose host cannot start one.
+    /// "Ask in a new session" from a session: the draft opens in its project (with a worktree from its branch when it works in one), or on Scratch for a scratch session or a call, whose folder is never a project's.
+    /// False, and nothing asked, for one of those whose host cannot start a scratch session.
     @discardableResult
     public func start(askingAbout row: SessionRow) -> Bool {
-        guard row.scratch else {
+        guard row.scratch || row.call else {
             start(in: row.base, host: row.host, branch: row.branch)
             return true
         }

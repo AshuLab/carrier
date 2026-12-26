@@ -31,4 +31,13 @@ extension SessionsClient {
     }
 }
 
+extension SessionsClient {
+    /// Says how long a voice call lasted, for the log of calls.
+    public func endCall(_ id: String, seconds: Int) async throws {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\",\"seconds\":\(max(0, seconds))"
+        let target = address()
+        let _: AnyReply = try await sessionsRequest(target, "endCall", fields: fields)
+    }
+}
+
 private struct ToldReply: Decodable, Sendable { let told: Bool }

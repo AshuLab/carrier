@@ -43,3 +43,15 @@ import Testing
         #expect(try #require(renderer.cgImage).height == 60)
     }
 }
+
+@MainActor @Test func replyIsOfferedOnlyWhereThereIsABoxForTheQuote() {
+    let model = ConversationModel(hosts: { _ in nil }, key: SessionKey(thisMac: "a1000000-0000-4000-8000-000000000001"))
+    let actions = FeedActions(model: model)
+    #expect(actions.canReply && FeedActions(model: model, hasBox: false).canReply == false)
+    model.archived = true // an archived session, and a past call
+    #expect(actions.canReply == false)
+    (model.archived, model.parentId) = (false, "a1000000-0000-4000-8000-000000000002") // a provider run
+    #expect(actions.canReply == false)
+    // the sample of Settings has no conversation and shows the button
+    #expect(FeedActions(model: nil, isSample: true).canReply && FeedActions(model: nil).canReply == false)
+}

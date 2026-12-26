@@ -1,31 +1,23 @@
-import CarrierCore
 import Foundation
 import QuartzCore
 import Testing
 @testable import Carrier
 
-@Test func noTravelLeavesNoAnimationAndANewOneReplacesTheOld() throws {
+@Test func aLayerBlinksOnceAndStopsWhole() throws {
     let layer = CALayer()
-    IconController.bounce(layer, travel: 5)
-    IconController.bounce(layer, travel: 9)
-    #expect(layer.animationKeys() == ["bounce"])
-    #expect(try #require(layer.animation(forKey: "bounce") as? CABasicAnimation).toValue as? Double == 9)
-    IconController.bounce(layer, travel: nil)
-    #expect(layer.animationKeys() == nil)
+    IconController.blink(layer, moves: true)
+    IconController.blink(layer, moves: true, late: 0.25)
+    #expect(layer.animationKeys() == ["blink"])
+    let blink = try #require(layer.animation(forKey: "blink"))
+    #expect(blink.preferredFrameRateRange.maximum == 20)
+    // 0.25 s behind a cycle of 0.9 s
+    #expect(abs(blink.timeOffset - 0.65) < 0.001)
+    IconController.blink(layer, moves: false)
+    #expect(layer.animationKeys() == nil && layer.opacity == 1)
 }
 
-@Test func theBounceDoesNotAttachWhenTheAnimationSwitchIsOff() {
-    var state = IconState(connected: true, working: 1)
-    let layer = CALayer()
-    IconController.bounce(layer, travel: state.segmentTravel(trackWidth: 18))
-    #expect(layer.animationKeys() == ["bounce"])
-    // switching it off replaces what moves the layer with nothing
-    state.animates = false
-    IconController.bounce(layer, travel: state.segmentTravel(trackWidth: 18))
-    #expect(layer.animationKeys() == nil)
-    let fresh = CALayer()
-    IconController.bounce(fresh, travel: state.segmentTravel(trackWidth: 18))
-    #expect(fresh.animationKeys() == nil)
+@Test func theLogoIsDrawnInThreeParts() {
+    #expect(IconController.logoParts().count == 3)
 }
 
 @Test func theIconHasNoTimerOrDisplayLink() throws {

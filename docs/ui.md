@@ -1072,7 +1072,7 @@ A solid icon (`.warningFilled`, `.playFilled`) is a filled file where the set ha
 
 What the system draws stays in SF Symbols whatever the set is, so that it looks like the rest of the Mac.
 The exception is the sessions' sort and filter menu (`sessionViewMenu`), which draws the app's icons.
-That is the window's toolbar (⋯ and the like), the items of any menu (the status item's, a context menu, the composer's pop-ups), the menu bar's icon, the check and chevrons of a select and the disclosure of a list.
+That is the window's toolbar (⋯ and the like), the items of any menu (the status item's, a context menu, the composer's pop-ups), the symbols of the menu bar's icon (a call's, the cup; the logo is Carrier's own mark), the check and chevrons of a select and the disclosure of a list.
 The item of a menu and the native button of the window's toolbar are `Label("Reveal", systemIcon: .folder)`.
 The system draws their images, so they take the icon's SF Symbol, and a `Label(icon:)` there would lose its image.
 The glass pills of the toolbar (`ToolbarPillButton`, `IconButton`) are ours and use `AppIcon`.

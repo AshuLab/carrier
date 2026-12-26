@@ -49,6 +49,9 @@ import SwiftUI
         return window
     }
 
+    /// Closes over a call that was deleted.
+    func leave(_ key: SessionKey) { if shell.selection == .session(key) { window?.close() } }
+
     func windowDidChangeOcclusionState(_ notification: Notification) { WindowController.shared.refreshPace() }
 
     func windowWillClose(_ notification: Notification) {
@@ -61,18 +64,14 @@ import SwiftUI
     }
 }
 
-/// The conversation as the main window shows one, with its header, its terminal and its files.
+/// The conversation as the main window shows one, with no terminal and no files: a call has no work of its own. Its header goes from call to call.
 private struct CallWindowView: View {
     let model: PanelModel
     let shell: WindowShell
     private let call = CallController.shared
-    private let terminals = CarrierTerminalStore.shared
     @Environment(WindowChrome.self) private var chrome
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Preference.appearanceCards) private var cards
     @AppStorage(Preference.appearanceCardBorder) private var cardBorder
-    @AppStorage(Preference.terminalDrawerHeight) private var drawerHeight
-    @State private var width: CGFloat = 0
 
     private var key: SessionKey? { if case .session(let key) = shell.selection { key } else { nil } }
     private var layout: LayoutMetrics { LayoutMetrics(cards: cards, border: cardBorder) }
@@ -80,7 +79,6 @@ private struct CallWindowView: View {
 
     var body: some View {
         Group { if let key { page(key, row: AllSessions.shared.row(for: key)) } }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .windowCorners(layout)
             .padding(layout.gap)
             .ignoresSafeArea(.container, edges: .top)
@@ -102,61 +100,42 @@ private struct CallWindowView: View {
 
     private func page(_ key: SessionKey, row: SessionRow?) -> some View {
         @Bindable var shell = shell
-        let files = model.files.model(for: key)
-        let showsFiles = row?.unprepared == false && files.isOpen
-        return HStack(spacing: Tokens.Space.none) {
-            VStack(spacing: layout.gap) {
-                ConversationView(
-                    key: key, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run,
-                    forked: { WindowController.shared.open(session: $0) },
-                    newSession: { key, words in
-                        WindowController.shared.open()
-                        model.startNewSession(quoting: words, from: key)
-                    }
-                )
-                .id(key)
-                .environment(\.fileExplorer, files)
-                .environment(\.promptDraftOrigin, row?.title ?? "")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .windowHeader { _ in header(row, files) }
-                .panelCard(layout)
-                if let row { drawer(row) }
+        return ConversationView(
+            key: key, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, run: $shell.run, isCall: true,
+            forked: { WindowController.shared.open(session: $0) },
+            newSession: { key, words in
+                WindowController.shared.open()
+                model.startNewSession(quoting: words, from: key)
             }
-            .opacity(showsFiles && files.isFilled ? 0 : 1).allowsHitTesting((showsFiles && files.isFilled) == false).accessibilityHidden(showsFiles && files.isFilled)
-            if showsFiles {
-                FileExplorerSlot(model: files, detailWidth: width, layout: layout, windowButtonsInset: leadingInset) {
-                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { files.isOpen = false }
-                }
-                .id(key)
-                .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-        }
+        )
+        .id(key)
+        .environment(\.promptDraftOrigin, row?.title ?? "")
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .windowHeader { _ in header(key, row) }
+        .panelCard(layout)
     }
 
-    private func header(_ row: SessionRow?, _ files: FileExplorerModel) -> some View {
-        WindowHeader(leadingInset: leadingInset) {
+    private func header(_ key: SessionKey, _ row: SessionRow?) -> some View {
+        let log = call.log
+        let (entry, beside) = (log.first { $0.id == key.id }, callsBeside(key.id, in: log))
+        let title = entry?.title() ?? Copy.callsOperator()
+        return WindowHeader(leadingInset: leadingInset) {
             if let open = shell.subagentHeader {
                 CarrierButtonGroup { IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBackToConversation(), size: .large) { shell.leaveSubagent() } }
-                HeaderTitle(title: open.title, subtitle: open.subtitle(of: row.map { conversationTitle($0) } ?? ""))
+                HeaderTitle(title: open.title, subtitle: open.subtitle(of: title))
             } else {
-                HeaderTitle(title: row.map { conversationTitle($0) } ?? Copy.callsOperator(), subtitle: call.active ? Copy.callsNow() : Copy.callsLast())
+                CarrierButtonGroup {
+                    IconButton(icon: .chevronLeft, name: Copy.callsOlder(), enabled: beside.older != nil, size: .large) { go(to: beside.older) }
+                    IconButton(icon: .chevronRight, name: Copy.callsNewer(), enabled: beside.newer != nil, size: .large) { go(to: beside.newer) }
+                }
+                HeaderTitle(title: title, subtitle: call.isOn(key) ? Copy.callsNow() : entry?.said ?? Copy.callsNothingSaid())
             }
         } trailing: {
-            if let row { SessionHeaderItems(shell: shell, session: row, files: files) }
+            if let row { SessionHeaderItems(shell: shell, session: row) }
         }
     }
 
-    @ViewBuilder private func drawer(_ row: SessionRow) -> some View {
-        let owner = TerminalOwner.session(row.key)
-        if shell.isTerminalDrawerOpen(for: owner) {
-            let close = { withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { shell.setTerminalDrawerOpen(false, for: owner) } }
-            DrawerCeiling { ceiling in
-                TerminalDrawerView(
-                    store: terminals, owner: owner, defaultDirectory: row.folder, dismissLabel: Copy.epicsToolbarHideTerminal(),
-                    height: Binding(get: { CGFloat(drawerHeight) }, set: { drawerHeight = Double($0) }), maxHeight: ceiling, dismissDrawer: close, autoHideOnEmpty: close)
-            }
-            .id(owner)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
+    private func go(to entry: CallEntry?) {
+        if let entry, let key { shell.selection = .session(SessionKey(host: key.host, id: entry.id)) }
     }
 }

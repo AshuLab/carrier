@@ -3843,40 +3843,6 @@
         }
       }
     },
-    "awakeIconAwake": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier, keeping the Mac awake"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier, manteniendo el Mac despierto"
-          }
-        }
-      }
-    },
-    "awakeIconTip": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keeping the Mac awake"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manteniendo el Mac despierto"
-          }
-        }
-      }
-    },
     "awakeKeep": {
       "extractionState": "manual",
       "localizations": {
@@ -5281,6 +5247,74 @@
         }
       }
     },
+    "callsBestFor.natural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naturalness"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naturalidad"
+          }
+        }
+      }
+    },
+    "callsBestFor.noise": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noisy places"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con ruido"
+          }
+        }
+      }
+    },
+    "callsBestFor.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less space"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos espacio"
+          }
+        }
+      }
+    },
+    "callsBestFor.speed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapidez"
+          }
+        }
+      }
+    },
     "callsBrainFooter": {
       "extractionState": "manual",
       "localizations": {
@@ -5332,6 +5366,135 @@
         }
       }
     },
+    "callsColumnBest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best for"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideal para"
+          }
+        }
+      }
+    },
+    "callsColumnVoices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voces"
+          }
+        }
+      }
+    },
+    "callsCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg call"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg calls"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg llamada"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg llamadas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "callsDeleteAfter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete calls after"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar las llamadas después de"
+          }
+        }
+      }
+    },
+    "callsDeleteAfterDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted from the last time each one was used"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde la última vez que se usó cada una"
+          }
+        }
+      }
+    },
     "callsDeleteBusy": {
       "extractionState": "manual",
       "localizations": {
@@ -5345,6 +5508,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No durante una llamada ni mientras se carga un modelo"
+          }
+        }
+      }
+    },
+    "callsDeleteMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its conversation is deleted for good. What it asked of other sessions stays."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su conversación se borra para siempre. Lo que pidió a otras sesiones se queda."
           }
         }
       }
@@ -5366,6 +5546,57 @@
         }
       }
     },
+    "callsDeleteOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar la llamada"
+          }
+        }
+      }
+    },
+    "callsDeleteSharedMessage %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It frees %1$@ on this Mac, and dictation loses it too. You can download it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libera %1$@ en este Mac, y el dictado también lo pierde. Puedes volver a descargarlo."
+          }
+        }
+      }
+    },
+    "callsDeleteTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this call?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar esta llamada?"
+          }
+        }
+      }
+    },
     "callsDeviceChanged": {
       "extractionState": "manual",
       "localizations": {
@@ -5379,6 +5610,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "cambió el dispositivo de audio. Llama otra vez."
+          }
+        }
+      }
+    },
+    "callsDownloadCancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the download was cancelled"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "se canceló la descarga"
           }
         }
       }
@@ -5502,6 +5750,40 @@
         }
       }
     },
+    "callsHistory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial"
+          }
+        }
+      }
+    },
+    "callsHistoryDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was said in each call, and for how long it is kept"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se habló en cada llamada y cuánto tiempo se guarda"
+          }
+        }
+      }
+    },
     "callsLanguage": {
       "extractionState": "manual",
       "localizations": {
@@ -5532,57 +5814,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En el que hablas y te responde"
-          }
-        }
-      }
-    },
-    "callsLast": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last call"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Última llamada"
-          }
-        }
-      }
-    },
-    "callsLastDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What was said, in a window of its own"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que se habló, en su propia ventana"
-          }
-        }
-      }
-    },
-    "callsLastNone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is none yet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todavía no hay ninguna"
           }
         }
       }
@@ -5672,19 +5903,19 @@
         }
       }
     },
-    "callsListeningModelDetail": {
+    "callsListeningModelFooter": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Understands what you say, whatever the voice · 600 MB"
+            "value": "Dictation and calls share these files. The one dictation uses cannot be deleted here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entiende lo que dices, con cualquier voz · 600 MB"
+            "value": "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí."
           }
         }
       }
@@ -5740,6 +5971,40 @@
         }
       }
     },
+    "callsMessageBox": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the message box"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la caja de mensajes"
+          }
+        }
+      }
+    },
+    "callsMessageBoxDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type to Carrier during a call, or in the last one, for what is hard to say aloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escríbele a Carrier durante una llamada, o en la última, lo que es difícil de decir en voz alta"
+          }
+        }
+      }
+    },
     "callsModel": {
       "extractionState": "manual",
       "localizations": {
@@ -5770,6 +6035,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automático usa el más rápido"
+          }
+        }
+      }
+    },
+    "callsModelsFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A model of the call failed: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló un modelo de la llamada: %1$@"
+          }
+        }
+      }
+    },
+    "callsModelsMissing %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls listen and speak with models on this Mac. %1$@ left to download, only once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las llamadas escuchan y hablan con modelos en este Mac. Faltan %1$@ por descargar, una sola vez."
           }
         }
       }
@@ -5808,6 +6107,40 @@
         }
       }
     },
+    "callsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamada siguiente"
+          }
+        }
+      }
+    },
+    "callsNoMatchLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try another word."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba con otra palabra."
+          }
+        }
+      }
+    },
     "callsNoProvider": {
       "extractionState": "manual",
       "localizations": {
@@ -5825,19 +6158,53 @@
         }
       }
     },
-    "callsNoProviderYet": {
+    "callsNoProviderNotice": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No provider on this Mac can take a call: add one in Providers."
+            "value": "No provider on this Mac can answer calls. They need a Claude or Codex account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún proveedor de este Mac puede atender llamadas: agrega uno en Proveedores."
+            "value": "Ningún proveedor de este Mac puede atender llamadas. Hace falta una cuenta de Claude o Codex."
+          }
+        }
+      }
+    },
+    "callsNoneYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No calls yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay llamadas"
+          }
+        }
+      }
+    },
+    "callsNoneYetLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Call at the foot of the sidebar to make one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa Llamar al pie de la barra lateral para hacer una."
           }
         }
       }
@@ -5859,6 +6226,23 @@
         }
       }
     },
+    "callsNothingSaid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was said"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se dijo nada"
+          }
+        }
+      }
+    },
     "callsNow": {
       "extractionState": "manual",
       "localizations": {
@@ -5872,6 +6256,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamada en curso"
+          }
+        }
+      }
+    },
+    "callsOlder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamada anterior"
           }
         }
       }
@@ -6148,19 +6549,19 @@
         }
       }
     },
-    "callsSee": {
+    "callsSearch": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See"
+            "value": "Search your calls"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ver"
+            "value": "Buscar en tus llamadas"
           }
         }
       }
@@ -6178,6 +6579,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver la conversación"
+          }
+        }
+      }
+    },
+    "callsSeeHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens its conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre su conversación"
           }
         }
       }
@@ -6454,6 +6872,23 @@
         }
       }
     },
+    "callsUsesModelToo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls use it too: the next one downloads it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las llamadas también lo usan: la próxima lo vuelve a descargar."
+          }
+        }
+      }
+    },
     "callsVoice": {
       "extractionState": "manual",
       "localizations": {
@@ -6484,6 +6919,101 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activando…"
+          }
+        }
+      }
+    },
+    "callsVoiceAndModels": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice and models"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz y modelos"
+          }
+        }
+      }
+    },
+    "callsVoiceAndModelsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it sounds, and the models that speak and listen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo suena, y los modelos que hablan y escuchan"
+          }
+        }
+      }
+    },
+    "callsVoiceCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voice"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voices"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voz"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg voces"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6573,23 +7103,6 @@
         }
       }
     },
-    "callsVoiceFooter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The voice and what you say are processed on this Mac. The text of what you say goes to the provider."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La voz y lo que dices se procesan en este Mac. El texto de lo que dices va al proveedor."
-          }
-        }
-      }
-    },
     "callsVoiceKind.female": {
       "extractionState": "manual",
       "localizations": {
@@ -6641,87 +7154,19 @@
         }
       }
     },
-    "callsVoiceModelDetail.kokoro %@": {
+    "callsVoiceModelFooter": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faster and lighter on this Mac · %1$@ voices · 90 MB"
+            "value": "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más rápido y liviano para este Mac · %1$@ voces · 90 MB"
-          }
-        }
-      }
-    },
-    "callsVoiceModelDetail.other %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More natural and expressive · %1$@ voices · 1 GB"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más natural y expresivo · %1$@ voces · 1 GB"
-          }
-        }
-      }
-    },
-    "callsVoiceModelFailed %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It could not be loaded: %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo cargar: %1$@"
-          }
-        }
-      }
-    },
-    "callsVoiceOnDisk": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloaded"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descargado"
-          }
-        }
-      }
-    },
-    "callsVoiceReady": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo"
+            "value": "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor."
           }
         }
       }
@@ -17270,57 +17715,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tabler"
-          }
-        }
-      }
-    },
-    "choiceIconStyleBarOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bar only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo la barra"
-          }
-        }
-      }
-    },
-    "choiceIconStyleCountAndBar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Count and bar"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contador y barra"
-          }
-        }
-      }
-    },
-    "choiceIconStyleCountOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Count only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo el contador"
           }
         }
       }
@@ -39333,30 +39727,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A segment moves over the bar while epics run, except in Low Power Mode"
+            "value": "The icon moves while epics run and while a call rings, except in Low Power Mode or with Reduce Motion"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un segmento recorre la barra mientras corren epics, salvo en modo de bajo consumo"
-          }
-        }
-      }
-    },
-    "generalAnimateOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an icon style with a bar to animate it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un estilo de icono con barra para animarlo"
+            "value": "El icono se mueve mientras corren epics y mientras una llamada suena, salvo en modo de bajo consumo o con Reducir movimiento"
           }
         }
       }
@@ -39459,40 +39836,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horas"
-          }
-        }
-      }
-    },
-    "generalIconStyle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon style"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estilo del icono"
-          }
-        }
-      }
-    },
-    "generalIconStyleDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A count of running epics, a bar of their progress, or both"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un contador de epics en marcha, una barra con su avance, o ambos"
           }
         }
       }
@@ -40081,6 +40424,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volver a activar las notificaciones"
+          }
+        }
+      }
+    },
+    "iconWords.asks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the call asks for permission"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la llamada pide permiso"
+          }
+        }
+      }
+    },
+    "iconWords.calling": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "calling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "llamando"
+          }
+        }
+      }
+    },
+    "iconWords.inCall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in a call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en una llamada"
+          }
+        }
+      }
+    },
+    "iconWords.needsYou": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "something needs you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "algo te necesita"
+          }
+        }
+      }
+    },
+    "iconWords.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keeping the Mac awake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "manteniendo el Mac despierto"
           }
         }
       }
@@ -80900,6 +81328,23 @@
         }
       }
     },
+    "settingsGroupVoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz"
+          }
+        }
+      }
+    },
     "settingsGroupWork": {
       "extractionState": "manual",
       "localizations": {
@@ -81049,6 +81494,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temas, cada uno en claro y oscuro"
+          }
+        }
+      }
+    },
+    "settingsIndexCallsListeningModelDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which model understands what you say"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué modelo entiende lo que dices"
           }
         }
       }
@@ -81841,13 +82303,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A segment moves over the bar while epics run"
+            "value": "The icon moves while epics run and while a call rings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un segmento recorre la barra mientras corren epics"
+            "value": "El icono se mueve mientras corren epics y mientras una llamada suena"
           }
         }
       }

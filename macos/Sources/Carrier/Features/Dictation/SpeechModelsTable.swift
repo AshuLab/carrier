@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The speech models of the Dictation page, in the columns of the design (`dictation-settings-spec.html`): a radio on the downloaded rows, the
+/// The models of the Dictation page and of a call, in the columns of the design (`dictation-settings-spec.html`): a radio on the downloaded rows, the
 /// name over its recognizer and its licence (a link to the model's card), the size, the languages, how the text appears and the action of the
 /// row's state. What each row shows and offers is `speechModelRows`; this only draws it.
 struct SpeechModelsTable: View {
@@ -12,9 +12,12 @@ struct SpeechModelsTable: View {
     }
 
     let rows: [SpeechModelRow]
+    /// What the two columns that are not the same for every model say: the languages and how the text appears, or what a call puts there.
+    var titles = (languages: Copy.dictationColumnLanguages(), text: Copy.dictationColumnText())
     let choose: (String) -> Void
     let download: (String) -> Void
-    let cancel: (String) -> Void
+    /// Nil for a model whose download cannot be stopped.
+    var cancel: ((String) -> Void)?
     let delete: (String) -> Void
 
     /// Below this width the columns do not leave the name room: each row is its name, what it says of the model under it, and its action.
@@ -40,8 +43,8 @@ struct SpeechModelsTable: View {
                 Color.clear.frame(width: Column.radio, height: 1)
                 Text(Copy.dictationColumnModel()).frame(maxWidth: .infinity, alignment: .leading)
                 Text(Copy.dictationColumnSize()).frame(width: Column.size, alignment: .leading)
-                Text(Copy.dictationColumnLanguages()).frame(width: Column.languages, alignment: .leading)
-                Text(Copy.dictationColumnText()).frame(width: Column.text, alignment: .leading)
+                Text(titles.languages).frame(width: Column.languages, alignment: .leading)
+                Text(titles.text).frame(width: Column.text, alignment: .leading)
                 Color.clear.frame(width: Column.action, height: 1)
             }
             .sectionLabel().padding(.vertical, Tokens.Space.s10)
@@ -56,7 +59,7 @@ private struct SpeechModelRowView: View {
     let compact: Bool
     let choose: (String) -> Void
     let download: (String) -> Void
-    let cancel: (String) -> Void
+    let cancel: ((String) -> Void)?
     let delete: (String) -> Void
 
     private var nameAndLicence: some View {
@@ -103,7 +106,7 @@ private struct SpeechModelRowView: View {
         switch row.action {
         case .none: EmptyView()
         case .download, .delete: action.fixedSize()
-        case .downloading: action.frame(width: SpeechModelsTable.Column.action - 24)
+        case .downloading, .activating: action.frame(width: SpeechModelsTable.Column.action - 24)
         case .failed: action.frame(maxWidth: SpeechModelsTable.Column.action, alignment: .trailing)
         }
     }
@@ -140,7 +143,12 @@ private struct SpeechModelRowView: View {
         case .downloading(let percent):
             HStack(spacing: Tokens.Space.s6) {
                 ProgressLine(Double(percent) / 100, "\(percent)%")
-                IconButton(icon: .close, name: Copy.dictationCancelDownload(model: row.name)) { cancel(row.id) }
+                if let cancel { IconButton(icon: .close, name: Copy.dictationCancelDownload(model: row.name)) { cancel(row.id) } }
+            }
+        case .activating:
+            HStack(spacing: Tokens.Space.s6) {
+                ProgressView().controlSize(.small)
+                Text(Copy.callsVoiceActivating()).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
             }
         case .failed(let cause):
             VStack(alignment: .trailing, spacing: Tokens.Space.s2) {

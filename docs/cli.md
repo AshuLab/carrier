@@ -297,7 +297,7 @@ It is how the Mac app saves when the process that owns the file is not running, 
 - `carrier init` writes `engine.json` and `providers.json` through the same code.
 
 The sessions service owns the files of its fifteen requests.
-For `sessions.json`: `editSessionsSettings` (`archiveAfterDays`, `deleteAfterDays`, `scratchArchiveAfterDays`, `scratchDeleteAfterDays`, `worktreeStart`, `idleCloseMinutes`, `newSession`, `instructions`) and `setProjectsFolder { folder }`.
+For `sessions.json`: `editSessionsSettings` (`archiveAfterDays`, `deleteAfterDays`, `scratchArchiveAfterDays`, `scratchDeleteAfterDays`, `callDeleteAfterDays`, `worktreeStart`, `idleCloseMinutes`, `newSession`, `instructions`) and `setProjectsFolder { folder }`.
 For `providers.json`:
 `setAccounts` (`{"accounts":[{"name":"agy","harness":"agy"}]}`, adds each account),
 `addAccount` (`{"account":{"name":"claude-work","harness":"claude","configDir":"~/.claude-work"}}`),

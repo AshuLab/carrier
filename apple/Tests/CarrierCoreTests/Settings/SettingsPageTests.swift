@@ -8,6 +8,8 @@ import Testing
     #expect(SettingsPage.Group.fleet.heading(bundle: english.bundle, locale: english.locale) == "Fleet")
     #expect(SettingsPage.Group.fleet.heading(bundle: spanish.bundle, locale: spanish.locale) == "Fleet")
     #expect(SettingsPage.pages(in: .work) == [.providers, .sessions, .projects])
+    #expect(SettingsPage.pages(in: .voice) == [.dictation, .calls, .audio])
+    #expect(SettingsPage.pages(in: .system) == [.keepAwake, .permissions, .about])
     #expect(SettingsPage.pages(in: .fleet) == [.watching, .roles, .identities, .behavior])
     #expect(SettingsPage.sessions.detail(bundle: english.bundle, locale: english.locale) == "New sessions, sleep and cleanup")
     #expect(SettingsPage.identities.title(bundle: english.bundle, locale: english.locale) == "Identities" && SettingsPage.identities.rawValue == "identities" && SettingsPage.identities.icon == .user)
@@ -24,11 +26,11 @@ import Testing
     #expect(SettingsPage.Group.allCases.drop { $0.isServerSide }.allSatisfy { $0.isServerSide == false })
     let serverSide = SettingsPage.allCases.filter { $0.group.isServerSide }
     #expect(serverSide == [.server, .servers, .providers, .sessions, .projects, .watching, .roles, .identities, .behavior])
-    #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
+    #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .chat, .sidebar, .terminal, .dictation, .calls, .audio, .keepAwake, .permissions, .about])
 }
 
 @Test func thePagesOfSettingsThatAreSettingsFormsAreTheOnesMadeOfSimpleRows() {
-    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .general, .appearance, .notifications, .keybindings, .audio, .dictation, .calls, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
+    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .general, .appearance, .notifications, .keybindings, .chat, .sidebar, .terminal, .dictation, .calls, .audio, .keepAwake, .permissions, .about])
 }
 
 @Test func theLastSettingsPageIsSavedByItsIdentifierAndAnEarlierBuildsTitleStillOpensIt() {

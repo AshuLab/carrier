@@ -49,18 +49,6 @@ import Testing
     #expect(callLanguage(saved: "", preferred: ["fr-FR"]) == "en")
 }
 
-@Test func aCallGoesOnInTheLastOnesSessionOnlyForAWhile() throws {
-    let minute = 60_000
-    func last(quiet: Int, age: Int) throws -> SessionRecord {
-        try JSONDecoder().decode(SessionRecord.self, from: Data(#"{"id":"a","agent":"claude","harness":"claude","folder":"/f","title":"t","state":"idle","createdAt":\#(1_000_000_000 - age * minute),"lastActiveAt":\#(1_000_000_000 - quiet * minute),"archived":false,"call":true,"workspace":{"kind":"folder"},"live":false}"#.utf8))
-    }
-    let now = Date(timeIntervalSince1970: 1_000_000)
-    #expect(continuesCall(try last(quiet: 5, age: 60), agent: "claude", now: now))
-    #expect(continuesCall(try last(quiet: 5, age: 60), agent: "codex", now: now) == false)
-    #expect(continuesCall(try last(quiet: 31, age: 60), agent: "claude", now: now) == false)
-    #expect(continuesCall(try last(quiet: 5, age: 241), agent: "claude", now: now) == false)
-}
-
 @Test func aFailedTurnIsToldOnce() {
     let (asked, error, end) = (ChatEvent(id: 1, at: 0, kind: "user", text: "a"), ChatEvent(id: 2, at: 0, kind: "error", text: "no quota"), ChatEvent(id: 3, at: 0, kind: "turn_end", outcome: "error"))
     #expect(callFailure([asked, error, end], after: 1) == "no quota")

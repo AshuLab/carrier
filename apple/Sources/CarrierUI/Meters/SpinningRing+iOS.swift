@@ -50,7 +50,7 @@ fileprivate extension CALayer {
         spin.duration = 1
         spin.repeatCount = .infinity
         spin.timingFunction = CAMediaTimingFunction(name: .linear)
-        // uncapped, the render server recomposes at the display rate (see IconController.bounce)
+        // uncapped, the render server recomposes at the display rate (see IconController.blink)
         spin.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 20, preferred: 20)
         add(spin, forKey: RingLayer.spinKey)
     }

@@ -15,10 +15,13 @@ public struct FeedActions: Equatable {
     public var seesAll: (String, ToolCall) -> Void = { _, _ in }
     /// The rows are a sample drawn in Settings: with no conversation behind them they still offer what a conversation does (Reply), and do nothing when it is used.
     public var isSample = false
+    /// Whether the view around the feed has a message box: a call's may have none.
+    public var hasBox = true
 
-    public init(model: ConversationModel?, isSample: Bool = false, opens: @escaping (String) -> Void = { _ in }, opensNew: @escaping (String) -> Void = { _ in }, seesAll: @escaping (String, ToolCall) -> Void = { _, _ in }) {
+    public init(model: ConversationModel?, isSample: Bool = false, hasBox: Bool = true, opens: @escaping (String) -> Void = { _ in }, opensNew: @escaping (String) -> Void = { _ in }, seesAll: @escaping (String, ToolCall) -> Void = { _, _ in }) {
         self.model = model
         self.isSample = isSample
+        self.hasBox = hasBox
         self.opens = opens
         self.opensNew = opensNew
         self.seesAll = seesAll
@@ -28,6 +31,8 @@ public struct FeedActions: Equatable {
     public func open(_ id: String) { opens(id) }
     public func continueTurn() { if let model { Task { await model.continueTurn() } } }
     public func retry() { if let model { Task { await model.retry() } } }
+    /// Whether there is a message box for a quote to go to: a provider run, an archived session and most calls have none.
+    @MainActor public var canReply: Bool { model.map { hasBox && $0.takesMessages && $0.archived == false } ?? isSample }
     /// The words become the quote the next message replies to, and with an agent they are handed to it.
     @MainActor public func reply(_ words: String, asking agent: ChatAgent? = nil) { model?.reply(to: words, asking: agent) }
     /// A click on the quote of a reply: goes to the words it quotes and lights them up.
@@ -36,7 +41,7 @@ public struct FeedActions: Equatable {
     @MainActor public func newSession(quoting words: String) { opensNew(cutQuote(words)) }
     public func fork(at eventId: Int) { if let model { Task { await model.fork(at: eventId) } } }
 
-    public static func == (a: Self, b: Self) -> Bool { a.model === b.model && a.isSample == b.isSample }
+    public static func == (a: Self, b: Self) -> Bool { a.model === b.model && a.isSample == b.isSample && a.hasBox == b.hasBox }
 }
 
 extension EnvironmentValues {

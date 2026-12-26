@@ -121,7 +121,7 @@ struct SettingsPages: View {
         case .dictation: DictationTabView(place: navigator.place, go: navigator.go)
         case .keybindings: KeybindingsTabView()
         case .audio: AudioTabView()
-        case .calls: CallsTabView(go: navigator.go)
+        case .calls: CallsTabView(place: navigator.place, go: navigator.go)
         case .keepAwake: KeepAwakeTabView()
         case .about: AboutTabView(updater: AppUpdater.shared)
         case .providers: ProvidersTabView(place: navigator.place, go: navigator.go, back: navigator.back, openRoles: { navigator.go(.roles) })

@@ -21,12 +21,10 @@ import Testing
         #expect(abs(origin.x - 500) < 0.001 && abs(origin.y - 300) < 0.001)
     }
 
-    @Test func theIconSaysHowLongTheCallIsAndThatItAsks() {
+    @Test func theIconSaysHowLongTheCallIsAndACallThatAsksLeavesTheDotAlone() {
         #expect(CallIcon.time(84) == "1:24" && CallIcon.time(3725) == "1:02:05")
         var icon = IconState()
-        icon.call = CallIcon()
-        #expect(icon.parts.dot == false)
         icon.call = CallIcon(asks: true)
-        #expect(icon.parts.dot)
+        #expect(icon.dot == false)
     }
 }

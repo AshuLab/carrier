@@ -20,6 +20,7 @@ export function OwnReviewers(props: SettingsProps & { config: FleetConfig; repo:
   const { config, repo, settings } = props;
   const ask = useAsk();
   const problem = useProblem(settings);
+  const [taken, setTaken] = useState<string>();
   const [editing, setEditing] = useState<string>();
   const now = repoExtras(config, repo);
   const plain = (all: Record<string, Reviewer> = {}): Reviewers => Object.fromEntries(Object.entries(all).map(([key, { type, name, profile, provider, model, effort }]) => [key, { type, name, ...(profile && { profile }), ...(provider && { provider }), ...(model && { model }), ...(effort && { effort }) }]));
@@ -43,13 +44,15 @@ export function OwnReviewers(props: SettingsProps & { config: FleetConfig; repo:
     return one !== undefined && identityKey(one) === identityKey(identity);
   });
   const keep = async ({ name, type, identity, provider, model, effort }: NewRole) => {
-    const profile = profileOf(identity);
+    const isTaken = Object.entries(own).some(([key, one]) => key !== editing && one.name.toLowerCase() === name.toLowerCase());
+    setTaken(isTaken ? copy.watchingOwnNameTaken(locale, { name }) : undefined);
+    const profile = isTaken ? undefined : profileOf(identity);
     if (profile === undefined) return false;
     return save({ ...own, [editing || keyFor(name, Object.keys(own))]: { name, type, profile, provider, model, ...(effort && { effort }) } });
   };
   if (editing !== undefined) {
     const start = own[editing];
-    return <RoleDraft {...props} key={editing} isNamed profiles={Object.keys(config.profiles).flatMap((name) => identityOfProfile(config, name) ?? [])} title={start?.name ?? copy.rolesNewReviewer(locale)} detail={copy.watchingMoreFooter(locale, { which: 'ownList' })} start={start && { ...start, identity: identityOfProfile(config, start.profile) }} problem={problem('reviewers')} save={keep} close={() => setEditing(undefined)} />;
+    return <RoleDraft {...props} key={editing} isNamed profiles={Object.keys(config.profiles).flatMap((name) => identityOfProfile(config, name) ?? [])} title={start?.name ?? copy.rolesNewReviewer(locale)} detail={copy.watchingMoreFooter(locale, { which: 'ownList' })} start={start && { ...start, identity: identityOfProfile(config, start.profile) }} problem={taken ?? problem('reviewers')} save={keep} close={() => (setTaken(undefined), setEditing(undefined))} />;
   }
   const shown = now === 'own' ? own : now === 'everywhere' ? everywhere : {};
   const which = ({ everywhere: 'sameAsEverywhere', own: 'ownList', none: 'noExtras' } as const)[now];
@@ -63,6 +66,7 @@ export function OwnReviewers(props: SettingsProps & { config: FleetConfig; repo:
           {now === 'own' ? <><Button size="sm" variant="outline" onClick={() => setEditing(key)}>{copy.providersChange(locale)}</Button><Button size="sm" variant="outline" onClick={() => void remove(key, reviewer.name)}>{copy.watchingOwnRemoveButton(locale)}</Button></> : <span className="text-xs text-muted-foreground">{copy.watchingMoreFromRoles(locale)}</span>}
         </Row>
       ))}
+      {Object.keys(shown).length === 0 && <Row title={now === 'none' ? copy.watchingMoreOnlyReviewer(locale) : now === 'own' ? copy.watchingOwnEmpty(locale) : copy.watchingMoreNoneInRoles(locale)} />}
     </RowGroup>
   );
 }

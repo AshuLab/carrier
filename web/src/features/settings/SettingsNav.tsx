@@ -7,11 +7,16 @@ import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, Sideba
 import { fold } from '../../core/base/fold.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { SettingsPage } from '../../core/preferences/capabilities.ts';
+import { roleRows } from '../../core/settings/roles.ts';
+import type { Settings } from '../../core/settings/settings.ts';
 import { pageGroups, pageNames } from './page-names.ts';
-import { searchRows } from './search-rows.ts';
+import { useResource } from '../useResource.ts';
+import { roleName } from './fleet/role-words.ts';
+import { accountName } from './providers/account-words.ts';
+import { searchRows, type SearchRow } from './search-rows.ts';
 
 const locale = navigator.language;
-type Props = { isDesktop: boolean; /** How many things a page asks for. */ counts: Partial<Record<SettingsPage, number>>; pages: SettingsPage[]; page: SettingsPage; /** `row` is the title of what was looked for. */ open(path: string, row?: string): void };
+type Props = { settings: Settings; isDesktop: boolean; /** How many things a page asks for. */ counts: Partial<Record<SettingsPage, number>>; pages: SettingsPage[]; page: SettingsPage; /** `row` is the title of what was looked for. */ open(path: string, row?: string): void };
 
 const Line = ({ words, detail, count = 0, isActive, go }: { words: string; detail?: string; count?: number; isActive?: boolean; go(): void }) => (
   <SidebarMenuItem>
@@ -19,13 +24,19 @@ const Line = ({ words, detail, count = 0, isActive, go }: { words: string; detai
   </SidebarMenuItem>
 );
 
-export function SettingsNav({ isDesktop, counts, pages, page, open }: Props) {
+export function SettingsNav({ isDesktop, counts, settings, pages, page, open }: Props) {
   const [typed, setTyped] = useState('');
   const words = fold(typed.trim());
   const has = (...texts: (string | undefined)[]) => texts.some((text) => text !== undefined && fold(text).includes(words));
   const groups = pageGroups.map((group) => ({ ...group, pages: group.pages.filter((one) => pages.includes(one)) }));
   const foundPages = groups.flatMap(({ title, pages: mine }) => mine.filter((one) => has(pageNames[one].title, pageNames[one].detail, title)));
-  const foundRows = searchRows.filter(({ page: one, title, desktop }) => pages.includes(one) && (isDesktop || !desktop) && has(title));
+  const accounts = useResource(settings.accounts).value?.accounts ?? [];
+  const fleet = useResource(settings.fleet).value;
+  const named: SearchRow[] = [
+    ...accounts.map((one): SearchRow => ({ page: 'providers', inside: encodeURIComponent(one.name), title: accountName(one) })),
+    ...(fleet?.exists ? roleRows(fleet.config, []).map((row): SearchRow => ({ page: 'roles', inside: encodeURIComponent(row.key), title: roleName(row, fleet.config) })) : []),
+  ];
+  const foundRows = [...searchRows, ...named].filter(({ page: one, title, desktop }) => pages.includes(one) && (isDesktop || !desktop) && has(title));
   return (
     <nav aria-label={copy.sidebarSettings(locale)} className="hidden w-56 shrink-0 flex-col gap-3 overflow-y-auto border-r p-3 @3xl:flex">
       <InputGroup>

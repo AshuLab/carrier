@@ -1,5 +1,6 @@
 import { RefreshCwIcon } from '@/components/icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Problem } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { Combobox, ComboboxContent, ComboboxGroup, ComboboxInput, ComboboxItem, 
 import type { SessionsReplies } from '../../../connection/protocol.ts';
 import { fold } from '../../../core/base/fold.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
-import { roleSkills, skillAnswer, skillInvocation, type SkillStage, type StageSkill } from '../../../core/settings/role-skills.ts';
+import { roleSkills, skillAnswer, skillInvocation, skillNameProblem, type SkillStage, type StageSkill } from '../../../core/settings/role-skills.ts';
 import type { FleetConfig, RoleRow } from '../../../core/settings/roles.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { useProblem } from './FleetSettings.tsx';
@@ -39,12 +40,16 @@ export function SkillRows({ settings, config, row, role }: SettingsProps & { con
     return (await choose(writing!.stage, name)) === undefined ? 'notChosen' : 'ready';
   };
   const isLead = row.key === 'leadReviewer' && row.extra === false;
+  const stages = roleSkills(config, row.key, row.extra);
+  const missing = list?.approximate !== false ? [] : stages.filter(({ name, origin }, at) => name !== null && skillAnswer(list, { name, origin }) === 'missing' && stages.findIndex((one) => one.name === name) === at);
   const words = (stage: SkillStage) => ({ ship: 'first', fix: 'answer', review: isLead ? 'leadReview' : 'review', publish: isLead ? 'leadPost' : 'post' } as const)[stage];
   const line = isReading ? copy.rolesSkillListReading(locale) : isFailed || list === undefined ? copy.rolesSkillListFailed(locale)
     : (list.approximate ? copy.rolesSkillListLineApproximate : copy.rolesSkillListLine)(locale, { harness: harnessNames[list.harness], account: list.account, count: list.skills.length, when: copy.rolesSkillListNow(locale) });
   return (
+    <>
+    {missing.map(({ stage, name }) => <Problem key={name} action={skillNameProblem(name!, []) === undefined && <Button size="sm" variant="outline" onClick={() => setWriting({ stage, name: name! })}>{copy.rolesPickerCreate(locale, { name: name! })}</Button>}>{copy.rolesSkillMissing(locale, { name: name!, reason: copy.sidebarNeedSkillMissing(locale) })}</Problem>)}
     <RowGroup title={copy.rolesGroupSkills(locale)} note={<>{line}<br />{copy.rolesSkillsFooter(locale)}</>} action={<Button size="icon-sm" variant="ghost" aria-label={copy.rolesPickerRefresh(locale)} disabled={isReading} onClick={() => look(true)}><RefreshCwIcon /></Button>}>
-      {roleSkills(config, row.key, row.extra).map((skill) => {
+      {stages.map((skill) => {
         const { stage, name, origin } = skill;
         const answer = name === null || list === undefined ? undefined : skillAnswer(list, { name, origin });
         const which = words(stage);
@@ -62,6 +67,7 @@ export function SkillRows({ settings, config, row, role }: SettingsProps & { con
       })}
       {writing && <NewSkill {...{ settings, list }} stage={writing.stage} stageWords={copy.rolesStageTitle(locale, { which: words(writing.stage) })} startName={writing.name} close={() => setWriting(undefined)} give={give} />}
     </RowGroup>
+    </>
   );
 }
 
@@ -99,7 +105,7 @@ function SkillPicker({ skill: { stage, name }, list, choose, create }: { skill: 
             );
           })}
           {plain !== '' && shown.some((one) => one.name === plain) === false && line(plain, copy.rolesPickerUse(locale, { name: plain }), copy.rolesPickerUseDetail(locale))}
-          {line(NEW, copy.rolesPickerNew(locale))}
+          {plain !== '' && shown.length === 0 && skillNameProblem(plain, []) === undefined ? line(NEW, copy.rolesPickerCreate(locale, { name: plain }), copy.rolesPickerCreateDetail(locale)) : line(NEW, copy.rolesPickerNew(locale), copy.rolesPickerNewDetail(locale))}
         </ComboboxList>
       </ComboboxContent>
     </Combobox>

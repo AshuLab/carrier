@@ -56,7 +56,7 @@ export function SettingsView(props: SettingsParts) {
         )}
       </PageHeader>
       <div className="@container flex min-h-0 flex-1">
-        <SettingsNav counts={counts} isDesktop={props.desktop !== undefined} pages={pages} page={page} open={(next, row) => {
+        <SettingsNav settings={settings} counts={counts} isDesktop={props.desktop !== undefined} pages={pages} page={page} open={(next, row) => {
           open(next);
           setWanted(row);
         }} />

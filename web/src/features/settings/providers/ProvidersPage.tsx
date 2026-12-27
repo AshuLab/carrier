@@ -19,6 +19,7 @@ import { useProblem } from '../fleet/FleetSettings.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 import { AccountScreen } from './AccountScreen.tsx';
 import { accountName, harnesses, stateWords, usesWords, type Harness } from './account-words.ts';
+import { useSharedFolder } from './useSharedFolder.ts';
 import { UsageMeters } from './UsageMeters.tsx';
 
 const locale = navigator.language;
@@ -68,7 +69,7 @@ export function ProvidersPage(props: SettingsProps) {
                 {unadded && <Button size="sm" disabled={saving.includes(`add ${harness}`)} onClick={() => void settings.change(`add ${harness}`, 'addAccount', { account: { name: harness, harness } })}>{copy.providersAdd(locale)}</Button>}
               </Row>
             )}
-            {adding === harness && <AddAccount settings={settings} harness={harness} close={() => setAdding(undefined)} />}
+            {adding === harness && <AddAccount settings={settings} hosts={hosts} harness={harness} close={() => setAdding(undefined)} />}
           </RowGroup>
         );
       })}
@@ -77,22 +78,24 @@ export function ProvidersPage(props: SettingsProps) {
   );
 }
 
-function AddAccount({ settings, harness, close }: Pick<SettingsProps, 'settings'> & { harness: Harness; close(): void }) {
+function AddAccount({ settings, hosts, harness, close }: Pick<SettingsProps, 'settings' | 'hosts'> & { harness: Harness; close(): void }) {
   const problem = useProblem(settings);
   const [name, setName] = useState('');
+  const [folder, setFolder] = useState('');
+  const shared = useSharedFolder({ settings, hosts })({ harness }, folder);
   const isRight = /^[a-z][a-z\d-]{0,39}$/.test(name);
   const { variable } = harnesses[harness];
-  const add = async (form: FormData) => {
-    const configDir = String(form.get('folder') ?? '').trim();
+  const add = async () => {
+    const configDir = folder.trim();
     if ((await settings.change('add', 'addAccount', { account: { name, harness, ...(configDir !== '' && { configDir }) } })) !== undefined) close();
   };
   return (
     <form className="divide-y" onSubmit={(event) => {
       event.preventDefault();
-      void add(new FormData(event.currentTarget));
+      void add();
     }}>
       <Row htmlFor="account-name" title={copy.providersAddName(locale)} detail={copy.providersAddNameDetail(locale)} problem={name !== '' && !isRight ? copy.providersNameProblem(locale) : problem('add')}><Input id="account-name" autoFocus className="w-56" placeholder={copy.providersAddNamePlaceholder(locale, { harness })} value={name} onChange={({ target }) => setName(target.value)} /></Row>
-      {variable && <Row htmlFor="account-folder" title={copy.providersConfigFolder(locale)} detail={copy.providersAddFolderDetail(locale, { variable })}><Input id="account-folder" name="folder" className="w-56" placeholder={copy.providersConfigFolderPlaceholder(locale, { harness })} /></Row>}
+      {variable && <Row htmlFor="account-folder" title={copy.providersConfigFolder(locale)} detail={<>{copy.providersAddFolderDetail(locale, { variable })}{shared && <><br />{shared}</>}</>}><Input id="account-folder" className="w-56" value={folder} onChange={({ target }) => setFolder(target.value)} placeholder={copy.providersConfigFolderPlaceholder(locale, { harness })} /></Row>}
       <div className="flex justify-end gap-2 p-3"><Button type="button" size="sm" variant="outline" onClick={close}>{copy.providersCancel(locale)}</Button><Button type="submit" size="sm" disabled={!isRight}>{copy.providersAdd(locale)}</Button></div>
     </form>
   );

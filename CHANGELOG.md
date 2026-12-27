@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Settings › Calls lets you hear each voice, and the desktop app's dictation widget has the Mac app's sizes and themes.
   A project's page removes several worktrees and branches at once, and Settings › Roles draws the path of an epic and writes a new skill from a template.
   Settings › Behavior shows where Carrier keeps its files, and Settings › Server says whether macOS takes SSH here and gives the line that tests the tunnel.
+  A table in the chat can be copied as Markdown or for a spreadsheet.
   It has no terminals.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.

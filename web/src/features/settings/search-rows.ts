@@ -2,7 +2,7 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import type { SettingsPage } from '../../core/preferences/capabilities.ts';
 
 const locale = navigator.language;
-type SearchRow = { page: SettingsPage; /** The screen of the page it is in. */ inside?: string; title: string; /** Only the desktop app draws it. */ desktop?: true };
+export type SearchRow = { page: SettingsPage; /** The screen of the page it is in. */ inside?: string; title: string; /** Only the desktop app draws it. */ desktop?: true };
 const rows = (path: string, titles: string[], desktop?: true): SearchRow[] => {
   const [page, inside] = path.split('/') as [SettingsPage, string?];
   return titles.map((title) => ({ page, inside, title, desktop }));

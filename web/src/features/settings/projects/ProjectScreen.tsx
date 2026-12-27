@@ -2,6 +2,7 @@ import { PinIcon, XIcon } from '@/components/icons';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { colorMark, iconMark } from '@/components/mark-choices';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +14,7 @@ import type { ListedProject } from '../../../connection/protocol.ts';
 import { LOCAL, type Host } from '../../../core/app/hosts.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { canDeleteFolder, openSessionsOf, type Projects } from '../../../core/projects/projects.ts';
+import { expand } from '../../../core/projects/workspace.ts';
 import { iconOf } from '../../../platform/project-icon.ts';
 import { FolderList } from '../../new-session/place-lists.tsx';
 import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
@@ -75,8 +77,8 @@ export function ProjectScreen(props: Props) {
         <Row title={copy.projectsName(locale)} problem={problem('name')}><SaveField label={copy.projectsName(locale)} className="w-56" value={project.name ?? ''} placeholder={name} save={(next) => void store.change('name', 'updateProject', { path, name: next.trim() || null })} /></Row>
         <Row title={copy.projectsMark(locale)} detail={icon?.image ? copy.projectsIconCustom(locale) : undefined} problem={iconProblem ?? problem('icon')}>
           <ProjectIcon host={host} project={project} path={path} name={name} />
-          <ChoiceSelect label={copy.projectsMark(locale)} value={icon?.mark ?? ''} choices={[{ value: '', words: copy.rolesInitials(locale) }, ...Object.entries(markWords).map(([value, words]) => ({ value, words }))]} choose={(mark) => void store.change('icon', 'updateProjectIcon', { path, changes: { mark: mark || null } })} />
-          <ChoiceSelect label={copy.projectsColor(locale)} value={icon?.color ?? ''} choices={[{ value: '', words: copy.projectsIconAutoColor(locale) }, ...colors.map((which) => ({ value: which as string, words: copy.providersColorName(locale, { which }) }))]} choose={(color) => void store.change('icon', 'updateProjectIcon', { path, changes: { color: color || null } })} />
+          <ChoiceSelect label={copy.projectsMark(locale)} value={icon?.mark ?? ''} choices={[{ value: '', words: copy.rolesInitials(locale) }, ...Object.entries(markWords).map(([value, words]) => ({ value, words, mark: iconMark(value) }))]} choose={(mark) => void store.change('icon', 'updateProjectIcon', { path, changes: { mark: mark || null } })} />
+          <ChoiceSelect label={copy.projectsColor(locale)} value={icon?.color ?? ''} choices={[{ value: '', words: copy.projectsIconAutoColor(locale) }, ...colors.map((which) => ({ value: which as string, words: copy.providersColorName(locale, { which }), mark: colorMark(which) }))]} choose={(color) => void store.change('icon', 'updateProjectIcon', { path, changes: { color: color || null } })} />
           <input ref={picture} type="file" accept="image/*" hidden onChange={({ target }) => {
             void choosePicture(target.files?.[0]);
             target.value = '';
@@ -99,7 +101,7 @@ export function ProjectScreen(props: Props) {
       {host.id === LOCAL && project.repo && <Watched {...props} repo={project.repo} />}
       <RowGroup title={copy.projectsFolder(locale)}>
         <Row title={copy.projectsFolder(locale)} detail={<span className="font-mono">{path}</span>} problem={project.status === 'notFound' ? copy.projectsFolderNotFound(locale) : problem(path)}>
-          {host.id === LOCAL && project.status === 'ok' && <Button size="sm" variant="outline" onClick={() => void ask('showFile', { path: absolute(path, info?.home) }).catch(() => {})}>{copy.watchingReveal(locale)}</Button>}
+          {host.id === LOCAL && project.status === 'ok' && <Button size="sm" variant="outline" onClick={() => void ask('showFile', { path: expand(path, info?.home ?? '') }).catch(() => {})}>{copy.watchingReveal(locale)}</Button>}
           <Button size="sm" variant="outline" onClick={() => setMoving(true)}>{copy.projectsLocate(locale)}</Button>
         </Row>
         {project.repo && <Row title={copy.projectsGitHub(locale)} detail={project.repo}><Button size="sm" variant="outline" nativeButton={false} render={<a href={`https://github.com/${project.repo}`} target="_blank" rel="noreferrer noopener" />}>{copy.projectsOpenGitHub(locale)}</Button></Row>}
@@ -125,7 +127,6 @@ export function ProjectScreen(props: Props) {
 }
 
 /** What opens a file takes a whole path, and a project can be kept from the home folder. */
-const absolute = (path: string, home = '') => (path.startsWith('~/') ? home + path.slice(1) : path);
 
 /** What a session of this project starts with, over what every session does. */
 function Defaults({ host, store, project: { path, defaults = {}, isGit }, problem }: Props & { problem(key: string): string | undefined }) {

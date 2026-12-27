@@ -58,12 +58,13 @@ test('two clicks are one start, a refusal keeps its code, and nothing else is a 
 });
 
 test('git behind the shim of macOS and gh with no connection are told from missing and signed out', async () => {
-  const look = (system: NodeJS.Platform, codes: Record<string, [number | undefined, string]>) => lookAtPrograms({ system, resolve: (name) => `/usr/bin/${name}`, run: async (command) => ({ code: codes[command]![0], output: codes[command]![1] }) });
+  const look = (system: NodeJS.Platform, codes: Record<string, [number | undefined, string]>) => lookAtPrograms({ system, self: { carrier: { path: '/opt/carrier', version: '1' }, path: '/usr/bin' }, resolve: (name) => `/usr/bin/${name}`, run: async (command) => ({ code: codes[command]![0], output: codes[command]![1] }) });
   const git: [number, string] = [0, 'git version 2.50.1 (Apple Git-155)'];
   expect(await look('darwin', { '/usr/bin/xcode-select': [2, ''], '/usr/bin/git': git, '/usr/bin/gh': [1, 'not logged in'] })).toMatchObject({ git: { found: false }, gh: { found: true, signedIn: false } });
   const linux = await look('linux', { '/usr/bin/git': git, '/usr/bin/gh': [1, 'error connecting to api.github.com'] });
   expect(linux.git).toEqual({ found: true, path: '/usr/bin/git', version: '2.50.1' });
   expect(linux.gh).toEqual({ found: true, path: '/usr/bin/gh' });
+  expect([linux.carrier.path, linux.path]).toEqual(['/opt/carrier', '/usr/bin']);
 });
 
 test('the names for SSH: this machine on the network, its address there and in Tailscale', () => {

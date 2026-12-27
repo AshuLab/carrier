@@ -23,7 +23,7 @@ export function FleetSettings({ settings, where, children }: Pick<SettingsProps,
   }
   return (
     <>
-      {fleet?.engine === 'refused' && <Problem>{copy.engineReloadRefused(locale, { reason: fleet.reason.error })}</Problem>}
+      {fleet?.engine === 'refused' && <Problem title={copy.watchingRefusalTitle(locale)}>{copy.watchingRefusalConsequence(locale)}{'\n'}{copy.watchingRawLabel(locale)}: {fleet.reason.error}</Problem>}
       {fleet?.engine === 'notRunning' && <p role="status" className="text-xs text-muted-foreground">{copy.engineReloadStopped(locale)}</p>}
       {children(value.config)}
     </>

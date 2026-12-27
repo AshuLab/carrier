@@ -1,4 +1,4 @@
-import { GlobeIcon, KeyRoundIcon, MonitorSmartphoneIcon, SmartphoneIcon } from '@/components/icons';
+import { GlobeIcon, KeyRoundIcon, MonitorSmartphoneIcon, SmartphoneIcon, TerminalIcon } from '@/components/icons';
 import { useMemo, useSyncExternalStore } from 'react';
 import { CopyLine } from '@/components/CopyLine';
 import { InfoTip } from '@/components/InfoTip';
@@ -40,7 +40,8 @@ export function ServerPage(props: SettingsProps) {
 function FirstScreen({ hosts, checks, preferences, desktop, server, open, sharing, value, refused }: SettingsProps & { sharing: SharingStore; value?: Sharing; refused?: string }) {
   const { hosts: all } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { saving, problems } = useSyncExternalStore(sharing.changes.subscribe, sharing.changes.state);
-  const rows = toolRows(useResource(checks));
+  const found = useResource(checks);
+  const programs = found.programs === 'noAnswer' ? undefined : found.programs;
   const isChanging = saving.includes('sharing');
   const connected = value?.devices.filter(({ connectedAt }) => connectedAt !== null).length ?? 0;
   const shared = value === undefined ? undefined : !value.running ? copy.serverShareOff(locale) : isLoopback(value) ? copy.serverShareOnLoopback(locale) : copy.serverShareOnTailscale(locale);
@@ -77,10 +78,16 @@ function FirstScreen({ hosts, checks, preferences, desktop, server, open, sharin
         {desktop && <SwitchRow preferences={preferences} name="engine.startOnOpen" title={copy.engineStartOnOpenTitle(locale)} detail={copy.engineStartOnOpenDetail(locale)} />}
         <SwitchRow preferences={preferences} name="stop.confirm" title={copy.engineConfirmStopTitle(locale)} detail={copy.engineConfirmStopDetail(locale)} />
       </RowGroup>
-      <ToolsStep rows={rows} look={checks.look} />
+      <ToolsStep rows={toolRows(found)} look={checks.look}>
+        {programs && <SelfRow name="carrier" {...programs.carrier} />}
+        {programs?.node && <SelfRow name="node" {...programs.node} />}
+      </ToolsStep>
+      {programs && <RowGroup title={copy.engineGroupEnvironment(locale)}><Row title="PATH" detail={copy.enginePathDetail(locale)} below={<p className="font-mono text-xs break-all text-muted-foreground">{programs.path}</p>} /></RowGroup>}
     </>
   );
 }
+
+const SelfRow = ({ name, path, version }: { name: string; path: string; version: string }) => <Row icon={<TerminalIcon />} title={name} detail={<>{version}<br /><span className="font-mono break-all">{path}</span></>} />;
 
 const isLoopback = ({ listen }: Sharing) => listen === null || listen.host === '::1' || listen.host.startsWith('127.');
 

@@ -1,4 +1,5 @@
 import type { SessionsReplies } from '../../connection/protocol.ts';
+import { identityKey, identityOfProfile } from './identities.ts';
 
 // Who does each part of Fleet's work, for every repository or as one changes it, and what is missing for it to work.
 
@@ -61,6 +62,16 @@ export function repoExtras(config: FleetConfig, repo: string): 'everywhere' | 'o
 export function sharedIdentity(rows: RoleRow[]): string | undefined {
   const signs = (key: RoleName) => rows.find((row) => row.key === key)?.value.profile;
   return signs('author') === signs('reviewer') ? signs('author') : undefined;
+}
+
+/** The other roles that work as the same account. Two profiles can name one. */
+export function rolesSharing(config: Pick<FleetConfig, 'profiles'>, rows: RoleRow[], { key, value }: RoleRow): RoleRow[] {
+  const accountOf = (profile: string | undefined) => {
+    const identity = identityOfProfile(config, profile);
+    return identity && identityKey(identity);
+  };
+  const mine = accountOf(value.profile);
+  return mine === undefined ? [] : rows.filter((row) => row.key !== key && accountOf(row.value.profile) === mine);
 }
 
 /** A key for a new reviewer: its name in lowercase letters, digits and hyphens, one no other has. */

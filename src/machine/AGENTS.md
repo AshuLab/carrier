@@ -8,7 +8,7 @@ The Mac app does the same by itself, in Swift.
 - `answer.ts`: the reply of each one (`MachineReplies`) and the ports that do the work. A refusal has a code and its parameters, like a service's.
 - `sharing.ts`: what is said of `carrier server` on this machine, and its names for SSH, and whether macOS has Remote Login on.
   `keepSharing` installs or removes its login job; only a Mac has one (`canKeep`).
-- `programs.ts`: `git` and `gh`.
+- `programs.ts`: `git` and `gh`, and the `carrier` that answers, with its PATH.
 - `show-file.ts`: shows a file in the file manager.
 - `open-file.ts`: opens one in its program, only when it is of a kind that cannot run; any other is shown, since what an agent names can be a program.
 - `hosts.ts`: the other machines, in `web/hosts.json` (mode 0600). `host-address.ts` has the rules of an address and `host-check.ts` asks a server who it is.

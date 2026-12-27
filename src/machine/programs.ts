@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { version } from '../protocol/version.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 
 export type Program = { found: false } | { found: true; path: string; version?: string; /** Absent when nobody could tell. */ signedIn?: boolean };
@@ -8,12 +9,20 @@ export interface ProgramsHost {
   system: NodeJS.Platform;
   /** The program on the PATH; throws when there is none. */
   resolve(name: string): string;
+  /** This `carrier`, and the PATH it was started with, which is the one Fleet and the server get from it. */
+  self: { carrier: { path: string; version: string }; /** Only for a `carrier` that is a script. */ node?: { path: string; version: string }; path: string };
   run(command: string, args: string[], timeoutMs: number): Promise<{ code: number | undefined; output: string }>;
 }
 
+const isScript = process.versions.bun === undefined;
 export const realProgramsHost: ProgramsHost = {
   system: process.platform,
   resolve: (name) => resolveBinary(name),
+  self: {
+    carrier: { path: isScript ? process.argv[1]! : process.execPath, version },
+    ...(isScript && { node: { path: process.execPath, version: process.versions.node } }),
+    path: process.env.PATH ?? '',
+  },
   run: (command, args, timeout) =>
     new Promise((resolve) =>
       execFile(command, args, { timeout, killSignal: 'SIGKILL', encoding: 'utf8', env: { ...process.env, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1' } }, (error, stdout, stderr) =>
@@ -22,7 +31,7 @@ export const realProgramsHost: ProgramsHost = {
 };
 
 /** The programs a session and Fleet need besides the agents: `git`, and `gh` for the pull requests. Only whether `gh` is signed in is read, nothing of the account. */
-export async function lookAtPrograms({ system, resolve, run }: ProgramsHost): Promise<{ system: NodeJS.Platform; git: Program; gh: Program }> {
+export async function lookAtPrograms({ system, resolve, run, self }: ProgramsHost): Promise<{ system: NodeJS.Platform; git: Program; gh: Program } & ProgramsHost['self']> {
   const find = (name: string) => {
     try {
       return resolve(name);
@@ -48,5 +57,5 @@ export async function lookAtPrograms({ system, resolve, run }: ProgramsHost): Pr
     return { found: true, path, signedIn: code === 0 };
   };
   const [gitFound, ghFound] = await Promise.all([git(), gh()]);
-  return { system, git: gitFound, gh: ghFound };
+  return { system, git: gitFound, gh: ghFound, ...self };
 }

@@ -1,5 +1,5 @@
 import { FolderIcon, PinIcon, PlusIcon, XIcon } from '@/components/icons';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
@@ -12,13 +12,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LOCAL, shownHosts, type Host } from '../../../core/app/hosts.ts';
 import { fold } from '../../../core/base/fold.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
-import { projectsStore, type Projects } from '../../../core/projects/projects.ts';
+import { lastActiveOf, projectsStore, type Projects } from '../../../core/projects/projects.ts';
+import { expand } from '../../../core/projects/workspace.ts';
+import { timeWords } from '../../../core/preferences/time.ts';
 import { FolderList, GitHubList, NewProject } from '../../new-session/place-lists.tsx';
 import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
 import { useResource } from '../../useResource.ts';
+import { usePreferences } from '../preference-rows.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 import { ProjectScreen } from './ProjectScreen.tsx';
-import { projectName, problemOf } from './project-words.ts';
+import { projectName, problemOf, sizeWords } from './project-words.ts';
 
 const locale = navigator.language;
 const NEW = '+';
@@ -51,11 +54,20 @@ function OneProject({ path, host, ...props }: SettingsProps & { host: Host; path
   return project ? <ProjectScreen {...props} host={host} store={store} project={project} /> : <p role="status" className="text-sm text-muted-foreground">{copy.projectsNothingMatches(locale)}</p>;
 }
 
-function HostProjects({ host, isOnly, words, startsAdding, open }: SettingsProps & { host: Host; isOnly: boolean; words: string; startsAdding: boolean }) {
+function HostProjects({ host, isOnly, words, startsAdding, open, preferences }: SettingsProps & { host: Host; isOnly: boolean; words: string; startsAdding: boolean }) {
   const store = useProjects(host);
-  const { clones } = store.state();
+  const { clones, disk } = store.state();
+  const { sessions } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
+  const chosen = usePreferences(preferences);
   const { projects, info, projectsRefused } = useSyncExternalStore(host.catalog.subscribe, host.catalog.state);
   const { problems } = useSyncExternalStore(store.changes.subscribe, store.changes.state);
+  const paths = projects.filter(({ status }) => status === 'ok').map(({ path }) => path).join('\n');
+  useEffect(() => void store.measure(paths === '' ? [] : paths.split('\n')).catch(() => {}), [store, paths]); // with no figure there is none to show
+  const meta = (path: string) => {
+    const at = lastActiveOf(sessions, path, info?.home ?? '');
+    const bytes = disk[expand(path, info?.home ?? '')]?.bytes;
+    return [copy.projectsMetaLastActive(locale, { when: at === undefined ? copy.projectsNever(locale) : timeWords(at, Date.now(), chosen, locale) }), bytes != null && copy.projectsMetaSize(locale, { size: sizeWords(bytes) })].filter(Boolean).join(' · ');
+  };
   const [asking, setAsking] = useState<'project' | 'folder' | undefined>(startsAdding ? 'project' : undefined);
   const shown = projects
     .filter((one) => fold([one.name, one.path, one.repo, ...(one.tags ?? [])].join('\n')).includes(words))
@@ -72,7 +84,7 @@ function HostProjects({ host, isOnly, words, startsAdding, open }: SettingsProps
       ))}
       {shown.map((project) => {
         const chips = [...(project.tags ?? []).slice(0, 3).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>), project.hidden && <Badge key="hidden" variant="outline">{copy.projectsHidden(locale)}</Badge>, project.status === 'notFound' && <Badge key="gone" variant="destructive">{copy.projectsFolderNotFound(locale)}</Badge>, project.pinned && <PinIcon key="pin" aria-label={copy.projectsPinned(locale)} className="size-3.5" />];
-        return <LinkRow key={project.path} icon={<ProjectIcon host={host} project={project} path={project.path} name={projectName(project)} />} title={projectName(project)} detail={project.repo ? `${project.repo} · ${project.path}` : project.path} value={<>{chips}</>} open={() => open(place(project.path))} />;
+        return <LinkRow key={project.path} icon={<ProjectIcon host={host} project={project} path={project.path} name={projectName(project)} />} title={projectName(project)} detail={<>{project.repo ? `${project.repo} · ${project.path}` : project.path}<br />{meta(project.path)}</>} value={<>{chips}</>} open={() => open(place(project.path))} />;
       })}
       {shown.length === 0 && clones.length === 0 && <EmptyState icon={<FolderIcon />} title={projects.length === 0 ? copy.projectsNoneYet(locale) : copy.projectsNothingMatches(locale)} line={projects.length === 0 ? copy.projectsNoneYetLine(locale) : copy.projectsNothingMatchesLine(locale)} />}
       <Row title={copy.projectsClonesGoTo(locale)} detail={info?.projectsFolder} problem={problems.folder?.message}><Button size="sm" variant="outline" title={copy.projectsChangeHelp(locale)} onClick={() => setAsking('folder')}>{copy.projectsChange(locale)}</Button></Row>

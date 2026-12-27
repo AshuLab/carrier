@@ -14,6 +14,7 @@ import { repoExtras, type FleetConfig } from '../../../core/settings/roles.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { FleetSettings, useProblem } from './FleetSettings.tsx';
 import { RepoRoleScreen } from './RepoRoleScreen.tsx';
+import { epicCounts } from './watching-words.ts';
 import { RepoScreen } from './RepoScreen.tsx';
 
 const locale = navigator.language;
@@ -27,6 +28,7 @@ function Repos(props: SettingsProps & { config: FleetConfig }) {
   const { value: snapshot } = useSyncExternalStore(fleet.snapshot.subscribe, fleet.snapshot.state);
   const { status } = useSyncExternalStore(fleet.subscribe, fleet.state);
   const problem = useProblem(settings);
+  const isFailing = (name: string) => snapshot?.watched.some((one) => one.repo === name && one.error) === true;
   const [isChoosing, setChoosing] = useState(false);
   const watched = config.repos.map(({ name }) => name);
   if (repo !== undefined && watched.includes(repo)) return role ? <RepoRoleScreen key={repo + role} {...props} repo={repo} role={role} /> : <RepoScreen key={repo} {...props} repo={repo} />;
@@ -38,7 +40,7 @@ function Repos(props: SettingsProps & { config: FleetConfig }) {
   return (
     <>
       <RowGroup title={copy.watchingGroupRepositories(locale)} action={<Button size="sm" variant="outline" onClick={() => setChoosing(true)}><PlusIcon />{copy.watchingWatchProject(locale)}</Button>}>
-        {watched.map((name) => <LinkRow key={name} icon={<FolderGit2Icon />} title={name} detail={projects.find((project) => project.repo === name)?.path ?? copy.watchingNoProject(locale)} value={<>{hasOwnRoles(config, name) && <Badge variant="outline">{copy.rolesOwn(locale)}</Badge>}{repoExtras(config, name) !== 'everywhere' && <Badge variant="outline">{repoExtras(config, name) === 'own' ? copy.watchingChipOwnReviewers(locale) : copy.watchingChipNoReviewers(locale)}</Badge>}{pill(name)}</>} open={() => open(`watching/${encodeURIComponent(name)}`)} />)}
+        {watched.toSorted((a, b) => Number(isFailing(b)) - Number(isFailing(a)) || a.localeCompare(b)).map((name) => <LinkRow key={name} icon={<FolderGit2Icon />} title={name} detail={[projects.find((project) => project.repo === name)?.path ?? copy.watchingNoProject(locale), status === 'connected' && snapshot && epicCounts(snapshot, name)].filter(Boolean).join(' · ')} value={<>{hasOwnRoles(config, name) && <Badge variant="outline">{copy.rolesOwn(locale)}</Badge>}{repoExtras(config, name) !== 'everywhere' && <Badge variant="outline">{repoExtras(config, name) === 'own' ? copy.watchingChipOwnReviewers(locale) : copy.watchingChipNoReviewers(locale)}</Badge>}{pill(name)}</>} open={() => open(`watching/${encodeURIComponent(name)}`)} />)}
         {watched.length === 0 && <EmptyState icon={<FolderGitIcon />} title={copy.watchingEmptyTitle(locale)} line={copy.watchingEmptyLine(locale)} />}
       </RowGroup>
       <Dialog open={isChoosing} onOpenChange={setChoosing}>

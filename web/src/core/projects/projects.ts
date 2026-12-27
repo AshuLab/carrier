@@ -127,6 +127,12 @@ export type Projects = ReturnType<typeof projectsStore>;
 
 /** Only what Carrier cloned or created can be deleted from the disk. */
 export const canDeleteFolder = ({ origin }: Pick<ListedProject, 'origin'>) => origin === 'cloned' || origin === 'created';
+type Listed = SessionsReplies['list']['sessions'];
+const isOf = (path: string, home: string) => ({ workspace, folder }: Listed[number]) => expand('base' in workspace ? workspace.base : folder, home) === expand(path, home);
+/** When a session last worked in a project. */
+export const lastActiveOf = (sessions: Listed, path: string, home: string): number | undefined => {
+  const times = sessions.filter(isOf(path, home)).map(({ lastActiveAt }) => lastActiveAt);
+  return times.length === 0 ? undefined : Math.max(...times);
+};
 /** The sessions of a project that must end before its folder is deleted. */
-export const openSessionsOf = (sessions: SessionsReplies['list']['sessions'], path: string, home: string) =>
-  sessions.filter(({ workspace, folder, live, state }) => expand('base' in workspace ? workspace.base : folder, home) === expand(path, home) && (live || state !== 'idle'));
+export const openSessionsOf = (sessions: Listed, path: string, home: string) => sessions.filter(isOf(path, home)).filter(({ live, state }) => live || state !== 'idle');

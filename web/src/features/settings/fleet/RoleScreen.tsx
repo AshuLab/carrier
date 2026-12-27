@@ -5,7 +5,7 @@ import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { identityOfProfile } from '../../../core/settings/identities.ts';
-import type { FleetConfig, RoleFields, RoleName, RoleRow } from '../../../core/settings/roles.ts';
+import { rolesSharing, type FleetConfig, type RoleFields, type RoleName, type RoleRow } from '../../../core/settings/roles.ts';
 import type { Chosen } from '../ModelChoice.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 import { RoleStrip } from './EpicRail.tsx';
@@ -28,6 +28,7 @@ export function RoleScreen(props: SettingsProps & { config: FleetConfig; row: Ro
   const isLead = key === 'leadReviewer' && extra === false;
   const own = extra ? config.agents.extraReviewers?.[key] : undefined;
   const steps = (extra ? own?.failover : config.failover?.roles?.[key as RoleName]) as Step[] | undefined;
+  const sharing = rolesSharing(config, rows, row);
   const persona = value.persona as RoleFields['persona'];
   const edit = (field: string, changes: Parameters<typeof settings.change<'editRole'>>[2]['changes']) => void settings.change(field, 'editRole', { role, changes });
   const saveStep = (at: 0 | 1, { agent, model, effort }: Chosen) => {
@@ -51,14 +52,15 @@ export function RoleScreen(props: SettingsProps & { config: FleetConfig; row: Ro
       <h2 className="px-1 text-base font-medium">{name}</h2>
       <RoleStrip config={config} rows={rows} current={key} open={(other) => open(`roles/${encodeURIComponent(other)}`)} />
       {row.problems.length > 0 && <Problem>{row.problems.map((what) => <p key={what}>{copy.rolesProblemLine(locale, { role: name, text: problemWords(what, row) })}</p>)}</Problem>}
-      <RowGroup title={copy.rolesGroupWho(locale)}>
+      <RowGroup title={copy.rolesGroupWho(locale)} note={isLead && sharing.some((one) => one.key === 'author') ? copy.rolesLeadSignsAsAuthor(locale) : undefined}>
         {own && <Row title={copy.rolesExtraNameTitle(locale)} detail={copy.rolesExtraNameDetail(locale)} problem={problem('name')}><SaveField label={copy.rolesExtraNameTitle(locale)} className="w-56" maxLength={40} value={own.name} save={(next) => edit('name', { name: next })} /></Row>}
         {own && <Row title={copy.rolesExtraTypeTitle(locale)} detail={copy.rolesExtraTypeDetail(locale)} problem={problem('type')}><SaveField label={copy.rolesExtraTypeTitle(locale)} className="w-56" maxLength={40} value={own.type} save={(next) => edit('type', { type: next })} /></Row>}
-        <IdentityRow settings={settings} identity={identityOfProfile(config, value.profile)} problem={problem('identity')} choose={(identity) => edit('identity', { identity })} />
+        <IdentityRow settings={settings} identity={identityOfProfile(config, value.profile)} problem={problem('identity')} choose={(identity) => edit('identity', { identity })} open={open} />
+        {sharing.length > 0 && <Row title={copy.rolesSharedWithTitle(locale)} detail={copy.rolesSharedWithDetail(locale)}>{sharing.map((other) => <Button key={other.key} size="sm" variant="outline" onClick={() => open(`roles/${encodeURIComponent(other.key)}`)}>{roleName(other, config)}</Button>)}</Row>}
         <ModelRow {...props} title={copy.rolesModel(locale)} detail={copy.rolesModelDetail(locale)} value={{ agent: value.provider, model: value.model, effort: value.effort }} problem={problem('model')} save={({ agent, model, effort }) => edit('model', { provider: agent, model, effort: effort ?? null })} />
       </RowGroup>
       <PersonaRows name={persona?.name} prompt={persona?.prompt} problem={problem('persona')} save={({ name: called, prompt }) => void settings.change('persona', 'editPersona', { role, name: called || null, prompt: prompt || null })} />
-      <RowGroup title={copy.rolesGroupTokens(locale)} note={steps && steps.length > 2 ? copy.rolesMoreSteps(locale, { count: steps.length - 2 }) : isLead && !steps?.length ? copy.rolesSameAsReviewer(locale) : copy.rolesSwitchDetail(locale)}>
+      <RowGroup title={copy.rolesGroupTokens(locale)} note={steps && steps.length > 2 ? copy.rolesMoreSteps(locale, { count: steps.length - 2 }) : (isLead || extra) && !steps?.length ? copy.rolesSameAsReviewer(locale) : copy.rolesSwitchDetail(locale)}>
         {step(0)}
         {steps?.[0] && step(1)}
       </RowGroup>

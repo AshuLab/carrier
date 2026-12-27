@@ -21,13 +21,13 @@ function Rows({ settings, open, config }: SettingsProps & { config: FleetConfig 
   type Changes = Parameters<typeof settings.change<'editBehavior'>>[2]['changes'];
   const change = (key: string, changes: Changes) => void settings.change(key, 'editBehavior', { changes });
   /** What is typed is checked here, so that a wrong one says so by its field; the host checks it again. */
-  const number = (key: string, title: string, detail: string, value: number, unit: 'minutes' | 'days' | 'seconds' | 'hours' | undefined, least: number, save: (value: number) => Changes, more: { disabled?: boolean; most?: number; before?: ReactNode } = {}) => (
+  const number = (key: string, title: string, detail: string, value: number, unit: 'minutes' | 'days' | 'seconds' | 'hours' | undefined, least: number, save: (value: number) => Changes, more: { isDecimal?: boolean; disabled?: boolean; most?: number; before?: ReactNode } = {}) => (
     <Row key={key} title={title} detail={detail} problem={wrong[key] ?? problem(key)}>
       {more.before}
-      <SaveField label={title} className="w-20 text-right" inputMode="numeric" disabled={more.disabled} value={String(value)} save={(typed) => {
-        const next = Number(typed.trim());
-        const isWhole = typed.trim() !== '' && Number.isInteger(next);
-        const why = isWhole === false ? copy.behaviorMustBeNumber(locale) : more.most !== undefined && (next < least || next > more.most) ? copy.engineDaysRange(locale) : next < least ? copy.engineMustBeAtLeast(locale, { minimum: least }) : undefined;
+      <SaveField label={title} className="w-20 text-right" inputMode={more.isDecimal ? 'decimal' : 'numeric'} disabled={more.disabled} value={String(value)} save={(typed) => {
+        const next = Number(typed.trim().replace(',', '.'));
+        const isRight = typed.trim() !== '' && (more.isDecimal ? Number.isFinite(next) : Number.isInteger(next));
+        const why = isRight === false ? copy.behaviorMustBeNumber(locale) : more.most !== undefined && (next < least || next > more.most) ? copy.engineDaysRange(locale) : more.isDecimal && next <= 0 ? copy.engineMustBeOverZero(locale) : next < least ? copy.engineMustBeAtLeast(locale, { minimum: least }) : undefined;
         setWrong(({ [key]: _, ...others }) => (why === undefined ? others : { ...others, [key]: why }));
         if (why === undefined) change(key, save(next));
       }} />
@@ -39,7 +39,7 @@ function Rows({ settings, open, config }: SettingsProps & { config: FleetConfig 
   return (
     <>
       <RowGroup title={copy.behaviorPace(locale)}>
-        {number('poll', copy.behaviorPollTitle(locale), copy.behaviorPollDetail(locale), config.pollIntervalMinutes, 'minutes', 1, (pollIntervalMinutes) => ({ pollIntervalMinutes }))}
+        {number('poll', copy.behaviorPollTitle(locale), copy.behaviorPollDetail(locale), config.pollIntervalMinutes, 'minutes', 0, (pollIntervalMinutes) => ({ pollIntervalMinutes }), { isDecimal: true })}
         {number('concurrent', copy.behaviorConcurrentTitle(locale), copy.behaviorConcurrentDetail(locale), limits.maxConcurrentEpics, undefined, 1, (maxConcurrentEpics) => ({ limits: { maxConcurrentEpics } }))}
       </RowGroup>
       <RowGroup title={copy.behaviorWrong(locale)}>

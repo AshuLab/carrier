@@ -1,5 +1,5 @@
 import { BotIcon, GitBranchIcon, GitPullRequestIcon, RefreshCwIcon } from '@/components/icons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CopyLine } from '@/components/CopyLine';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +13,7 @@ const locale = navigator.language;
 const isProgram = ({ tool }: ToolRow) => tool === 'git' || tool === 'gh';
 
 /** What this machine has for a session to start, with the command that puts right what is missing. Also in Settings › Server. */
-export function ToolsStep({ rows, look }: { rows: ToolRow[]; look(): Promise<unknown> }) {
+export function ToolsStep({ rows, look, children }: { rows: ToolRow[]; look(): Promise<unknown>; /** Before the programs. */ children?: ReactNode }) {
   const [isLooking, setLooking] = useState(false);
   const again = () => {
     setLooking(true);
@@ -27,7 +27,7 @@ export function ToolsStep({ rows, look }: { rows: ToolRow[]; look(): Promise<unk
   return (
     <>
       <RowGroup title={copy.onboardingAgentsGroup(locale)}>{rows.filter((one) => isProgram(one) === false).map(row)}</RowGroup>
-      <RowGroup title={copy.engineGroupPrograms(locale)} action={<Button type="button" variant="ghost" size="sm" disabled={isLooking} onClick={again}>{isLooking ? <Spinner /> : <RefreshCwIcon />}{copy.pieceCheckAgain(locale)}</Button>}>{rows.filter(isProgram).map(row)}</RowGroup>
+      <RowGroup title={copy.engineGroupPrograms(locale)} action={<Button type="button" variant="ghost" size="sm" disabled={isLooking} onClick={again}>{isLooking ? <Spinner /> : <RefreshCwIcon />}{copy.pieceCheckAgain(locale)}</Button>}>{children}{rows.filter(isProgram).map(row)}</RowGroup>
     </>
   );
 }

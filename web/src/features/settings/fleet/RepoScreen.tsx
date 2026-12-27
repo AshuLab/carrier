@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LOCAL } from '../../../core/app/hosts.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
-import { epicRows } from '../../../core/fleet/epics/rows.ts';
+import { expand } from '../../../core/projects/workspace.ts';
 import { timeAgoWords } from '../../../core/preferences/time.ts';
 import { roleRows, type FleetConfig, type RoleName } from '../../../core/settings/roles.ts';
 import { usePreferences } from '../preference-rows.tsx';
@@ -15,6 +15,7 @@ import type { SettingsProps } from '../settings-props.ts';
 import { useProblem } from './FleetSettings.tsx';
 import { OwnReviewers } from './OwnReviewers.tsx';
 import { roleHeadline } from './role-words.ts';
+import { epicCounts } from './watching-words.ts';
 import { useAccounts } from './role-rows.tsx';
 
 const locale = navigator.language;
@@ -23,7 +24,7 @@ const locale = navigator.language;
 export function RepoScreen(props: SettingsProps & { config: FleetConfig; repo: string }) {
   const { config, repo, settings, hosts, fleet, epics, preferences, open } = props;
   const { catalog } = hosts.find(LOCAL)!;
-  const { projects } = useSyncExternalStore(catalog.subscribe, catalog.state);
+  const { projects, info } = useSyncExternalStore(catalog.subscribe, catalog.state);
   const { value: snapshot } = useSyncExternalStore(fleet.snapshot.subscribe, fleet.snapshot.state);
   const { status } = useSyncExternalStore(fleet.subscribe, fleet.state);
   const chosen = usePreferences(preferences);
@@ -33,9 +34,7 @@ export function RepoScreen(props: SettingsProps & { config: FleetConfig; repo: s
   const accounts = useAccounts(props).map(({ value }) => value);
   const isRunning = status === 'connected' && snapshot !== undefined;
   const now = isRunning ? snapshot.watched.find((one) => one.repo === repo) : undefined;
-  const rows = isRunning ? epicRows(snapshot).filter((one) => one.repo === repo) : [];
-  const count = (state: string) => rows.filter((one) => one.state === state).length;
-  const counts = [count('running') && copy.watchingRunning(locale, { count: count('running') }), count('waiting') && copy.watchingQueued(locale, { count: count('waiting') }), count('needsYou') && copy.watchingNeedsYou(locale, { count: count('needsYou') })].filter(Boolean).join(' · ');
+  const counts = isRunning ? epicCounts(snapshot, repo) : '';
   const checked = !isRunning ? copy.watchingCarrierStopped(locale) : now === undefined ? copy.watchingNotInUse(locale) : now.lastCheckedAt === null ? copy.watchingNotCheckedYet(locale) : copy.watchingCheckedAgo(locale, { ago: timeAgoWords(now.lastCheckedAt, Date.now(), chosen, locale) });
   const project = projects.find((one) => one.repo === repo);
   const stop = async () => {
@@ -61,6 +60,7 @@ export function RepoScreen(props: SettingsProps & { config: FleetConfig; repo: s
       <OwnReviewers {...props} />
       <RowGroup title={copy.watchingGroupRepository(locale)}>
         {project ? <LinkRow title={copy.watchingProject(locale)} detail={project.path} value={copy.watchingOpenProject(locale)} open={() => open(`projects/${encodeURIComponent(project.path)}`)} /> : <Row title={copy.watchingProject(locale)} detail={copy.watchingNotAProject(locale)} />}
+        {project && <Row title={copy.watchingClone(locale)} detail={<span className="font-mono">{project.path}</span>}>{project.status === 'ok' && <Button size="sm" variant="outline" onClick={() => void props.ask('showFile', { path: expand(project.path, info?.home ?? '') }).catch(() => {})}>{copy.watchingReveal(locale)}</Button>}</Row>}
         <Row title={copy.watchingOnGitHub(locale)} detail={`github.com/${repo}`}><Button size="sm" variant="outline" nativeButton={false} render={<a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer noopener" />}>{copy.watchingOpenOnGitHub(locale)}</Button></Row>
         <Row title={copy.watchingStopTitle(locale)} detail={copy.watchingStopDetail(locale)} problem={problem('stop')}><Button size="sm" variant="destructive" onClick={() => void stop()}>{copy.watchingStopButton(locale)}</Button></Row>
       </RowGroup>

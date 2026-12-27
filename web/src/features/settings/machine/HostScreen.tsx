@@ -2,6 +2,7 @@ import { useId, useSyncExternalStore } from 'react';
 import { Problem } from '@/components/Notice';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { iconMark } from '@/components/mark-choices';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,7 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
         <Row title={copy.serversNameTitle(locale)} detail={copy.serversNameHelp(locale)}><SaveField label={copy.serversNameTitle(locale)} className="w-64" maxLength={100} value={record.name} save={(name) => void hosts.edit(id, { name })} /></Row>
         <Row title={copy.serversAddressTitle(locale)} detail={copy.serversAddressDetail(locale)}><SaveField label={copy.serversAddressTitle(locale)} className="w-64" value={record.url} save={(address) => void hosts.edit(id, { address })} /></Row>
         <TokenRow key={String(record.hasToken)} hasToken={record.hasToken} isNeeded={status === 'needsToken'} isSaving={saving.includes(id)} save={(token) => hosts.edit(id, { token })} />
-        <Row title={copy.serversIconTitle(locale)}><ChoiceSelect label={copy.serversIconTitle(locale)} value={record.icon ?? 'server'} choices={(Object.entries(icons) as [Icon, string][]).map(([value, words]) => ({ value, words }))} choose={(icon) => void hosts.edit(id, { icon })} /></Row>
+        <Row title={copy.serversIconTitle(locale)}><ChoiceSelect label={copy.serversIconTitle(locale)} value={record.icon ?? 'server'} choices={(Object.entries(icons) as [Icon, string][]).map(([value, words]) => ({ value, words, mark: iconMark(value) }))} choose={(icon) => void hosts.edit(id, { icon })} /></Row>
       </RowGroup>
       <RowGroup>
         <Choice {...{ hosts, preferences, id }} name="notify.mutedHosts" isOpposite title={copy.serversNotifyTitle(locale)} detail={copy.serversNotifyDetail(locale)} />

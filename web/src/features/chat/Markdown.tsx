@@ -1,10 +1,11 @@
-import { memo, useMemo, type MouseEvent } from 'react';
+import { memo, useMemo, useRef, type MouseEvent } from 'react';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CodeBlock, CodeBlockActions, CodeBlockCopyButton, CodeBlockLine } from '@/components/ui/code-block';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CodeText } from '@/components/CodeText';
 import { useHighlightedCode } from '@/hooks/use-highlighted-code';
+import { CopiedTable } from './CopiedTable.tsx';
 import { FILE, linkFiles } from './file-names.ts';
 
 function Code({ value, language }: { value: string; language: string }) {
@@ -28,7 +29,6 @@ const plain: Components = {
   },
   // what an agent names is not asked for by the page: that would tell its address to whoever has it
   img: ({ src, alt }) => (typeof src === 'string' && isWeb(src) ? <a href={src} target="_blank" rel="noreferrer noopener">{alt || src}</a> : <>{alt}</>),
-  table: ({ children }) => <Table>{children}</Table>,
   thead: ({ children }) => <TableHeader>{children}</TableHeader>,
   tbody: ({ children }) => <TableBody>{children}</TableBody>,
   tr: ({ children }) => <TableRow>{children}</TableRow>,
@@ -41,8 +41,11 @@ const urlOf = (url: string) => (url.startsWith(FILE) ? url : defaultUrlTransform
 export const Markdown = memo(function Markdown({ text, files = [], openFile }: { text: string; files?: string[]; openFile?(name: string, event: MouseEvent): void }) {
   const names = files.join('\n');
   const plugins = useMemo(() => [remarkGfm, linkFiles(names === '' ? [] : names.split('\n'))], [names]);
+  const whole = useRef(text); // a new `components` for each piece of an answer would draw its tables again from nothing
+  whole.current = text;
   const components = useMemo<Components>(() => ({
     ...plain,
+    table: ({ children, node }) => <CopiedTable written={() => whole.current.slice(node?.position?.start.offset, node?.position?.end.offset)}>{children}</CopiedTable>,
     a: ({ href = '', children }) => {
       if (href.startsWith(FILE)) return <button type="button" className="cursor-pointer text-left underline underline-offset-3" onClick={(event) => openFile?.(decodeURIComponent(href.slice(FILE.length)), event)}>{children}</button>;
       return isWeb(href) ? <a className="underline underline-offset-3" href={href} target="_blank" rel="noreferrer noopener">{children}</a> : <>{children}</>;

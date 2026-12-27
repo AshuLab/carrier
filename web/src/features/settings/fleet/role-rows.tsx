@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
+import { Button } from '@/components/ui/button';
 import { SaveField } from '@/components/SaveField';
 import { LOCAL } from '../../../core/app/hosts.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -21,7 +22,7 @@ export function useIdentities({ settings }: Pick<Reads, 'settings'>) {
   return [...(value?.agents ?? []).map(({ name, label }) => ({ value: `bot:${name}`, words: label || name })), { value: 'gh', words: setup?.login ?? copy.rolesIdentityGh(locale) }];
 }
 
-export function IdentityRow({ settings, identity, only, problem, choose }: Pick<Reads, 'settings'> & { identity: Identity | undefined; only?: Identity[]; problem?: string; choose(identity: Identity): void }) {
+export function IdentityRow({ settings, identity, only, problem, choose, open }: Pick<Reads, 'settings'> & { identity: Identity | undefined; only?: Identity[]; problem?: string; choose(identity: Identity): void; /** Goes to the page of the identity. */ open?(path: string): void }) {
   const all = useIdentities({ settings });
   const key = identity && identityKey(identity);
   const offered = all.filter(({ value }) => only === undefined || only.some((one) => identityKey(one) === value));
@@ -29,6 +30,7 @@ export function IdentityRow({ settings, identity, only, problem, choose }: Pick<
   return (
     <Row title={copy.rolesIdentity(locale)} detail={copy.watchingIdentityDetail(locale)} problem={problem}>
       <ChoiceSelect label={copy.rolesIdentity(locale)} value={key} empty={copy.rolesChoose(locale)} choices={choices} choose={(next) => choose(identityAt(next))} />
+      {open && key && <Button size="sm" variant="ghost" onClick={() => open(`identities/${encodeURIComponent(key)}`)}>{copy.identitiesOpenIdentity(locale)}</Button>}
     </Row>
   );
 }

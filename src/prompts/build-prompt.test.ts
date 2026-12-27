@@ -295,7 +295,9 @@ test.each(['triage', 'refine', 'ship', 'review', 'fix', 'lead'] as const)('the %
   const to = lines.findIndex((line) => line.startsWith('Before finishing, write exactly one JSON'));
   expect(lines.slice(from + 1, from + 7)).toEqual(['The option they chose: B', 'Their words:', '> use B', '> not A', 'The files they attached (copies on this machine):', '- /e/answers/x/0/shot.png']);
   expect([...lines.slice(0, from), ...lines.slice(to)].join('\n')).toBe(plain);
+  expect(lines.some((line) => line.startsWith('What they said is between them and you'))).toBe(true);
   expect(plain).not.toContain('A person answered');
+  expect(plain).not.toContain('What they said is between them and you');
   if (stage === 'triage') expect(lines.join('\n')).toContain('Write your route label again');
 });
 

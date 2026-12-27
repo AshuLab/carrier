@@ -14,7 +14,7 @@ A comment is public to whoever sees the repository, and it is trusted only by wh
 
 **A resume can carry an answer: text, a chosen option and files.**
 It is internal.
-Carrier stores it with the epic and hands it to the agent; it never posts it on GitHub.
+Carrier stores it with the epic and hands it to the agent; it never posts it on GitHub, and the prompt tells the agent not to quote it there either.
 
 **The answer goes into the session of the agent that asked.**
 The epic resumes at the stage that stopped, keeps its reviews, and continues that agent's session, in every stage, triage and refine included.

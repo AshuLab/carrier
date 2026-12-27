@@ -5839,6 +5839,8 @@ test('stop when finished imports what ends, launches nothing more, writes the la
   expect(stagesLaunched()).toEqual(['ship']);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'review', prNumber: 50, labelPending: false });
   expect(rows(engine.db)[1]).toMatchObject({ status: 'queued' });
+  expect(done).not.toHaveBeenCalled(); // a front-end still reads how it ended
+  await clock.advance(10_000);
   expect(done).toHaveBeenCalledTimes(1);
   expect(() => engine.keepRunning()).toThrow('shutting down');
 
@@ -5869,6 +5871,7 @@ test('keep running launches what was held, with no recovery counted', async () =
   expect(stagesLaunched()).toEqual(['ship']);
   // the run was imported with the request standing, so nothing is left to hold the stop
   await settled(engine);
+  await clock.advance(10_000);
   expect(done).toHaveBeenCalledTimes(1);
 });
 
@@ -5890,6 +5893,7 @@ test('a run that ends as the request arrives is imported and its next stage held
   await Promise.resolve();
   expect(engine.stopWhenFinished(done)).toBe(false);
   await settled(engine);
+  await clock.advance(10_000);
   expect(stagesLaunched()).toEqual(['ship']);
   expect(done).toHaveBeenCalledTimes(1);
 });
@@ -5901,6 +5905,7 @@ test('a next stage whose checkout is being prepared when the request arrives is 
   workspaces.prepareReviewer = async (...args) => (engine.stopWhenFinished(done), prepare(...args));
   gate.open();
   await settled(engine);
+  await clock.advance(10_000);
   expect(stagesLaunched()).toEqual(['ship']);
   expect(executionsOf(engine.db)).toHaveLength(1);
   expect(done).toHaveBeenCalledTimes(1);
@@ -5931,6 +5936,7 @@ test.each(['keep running', 'the next start'] as const)('a request between two re
   } else {
     gate.open();
     await settled(engine);
+    await clock.advance(10_000);
     expect(done).toHaveBeenCalledTimes(1);
     await engine.shutdown();
     engine = await start(1, config);
@@ -6047,6 +6053,7 @@ test('a resume waiting for the epic, and one asked while stopping, are refused',
   await expect(engine.recoverEpic('AshuLab/a', 1)).rejects.toMatchObject({ code: 'recover.stopping' });
   gate.open();
   await settled(engine);
+  await clock.advance(10_000);
   expect(done).toHaveBeenCalledTimes(1);
 });
 
@@ -6101,4 +6108,17 @@ test('a side decided again replaces the one no run received', async () => {
   engine.db.insert(answers).values({ epicId: 1, at: clock.now(), stage: 'review', side: 'author', text: 'old', files: [], executionId: 'asked' }).run(); // the engine died before the label
   await answerResume(engine, { side: 'reviewer', text: 'new' });
   expect(runner.tasks[0]!.context.decisions).toMatchObject([{ side: 'reviewer', text: 'new' }]);
+});
+
+test('keep running after the last run ended, before the process does, goes on with the next stage', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  engine.stopWhenFinished(done);
+  gate.open();
+  await settled(engine);
+  runner.behavior = () => ({ exit: 'hang' });
+  engine.keepRunning();
+  await clock.advance(10_000);
+  await vi.waitFor(() => expect(stagesLaunched()).toEqual(['ship', 'review']));
+  expect(done).not.toHaveBeenCalled();
 });

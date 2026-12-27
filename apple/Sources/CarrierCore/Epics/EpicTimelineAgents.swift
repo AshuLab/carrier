@@ -35,7 +35,9 @@ extension TimelineBuilder {
             made.badge = .init(text: Copy.fleetOffCut(bundle: bundle, locale: locale), tone: .neutral)
         } else {
             let result = session.result
-            made.says = result.map { $0.outcome == "needs_human" ? $0.reason ?? $0.summary : $0.summary } ?? session.failure.map { $0.detail.isEmpty ? $0.kind : $0.detail }
+            // the box right under it says the question
+            let boxSaysIt = asking && answering
+            made.says = result.map { $0.outcome == "needs_human" && boxSaysIt == false ? $0.reason ?? $0.summary : $0.summary } ?? session.failure.map { $0.detail.isEmpty ? $0.kind : $0.detail }
             // the run that ran out did not fail: it says so, or when it goes on
             made.badge = epic?.needsHumanKind == "usage_limit" && (asking || session.failure?.kind == "usage_limit")
                 ? quotaBadge

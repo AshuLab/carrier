@@ -88,6 +88,7 @@ export type EngineOptions = {
 
 const log = createScopedLogger('engine');
 const activityEveryMs = 10_000;
+const lastLookMs = 10_000; // the slowest a front-end polls
 const resumeWaitMs = 30_000;
 const resumeTickMs = 1_000;
 // Slices read outside the poll: at most one read per epic in each window, and a timer as a net for what no event signals.
@@ -1211,10 +1212,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   };
 
   const finished = () => finishing && !stopping && !polling && !recoveringNow && active.size === 0 && inflight.size === 0 && asked.size === 0 && resuming.size === 0;
-  // A turn later, so the reply of the request whose end this is goes out first, and checked again then: a keep running may have come in.
+  // The process ends a moment later: the front-ends poll, and one that never reads the last run's end shows its agent as cut. Checked again then: a keep running may have come in.
   function stopIfFinished() {
     if (!onFinished || !finished()) return;
-    setImmediate(() => {
+    clock.after(lastLookMs, async () => {
       if (!onFinished || !finished()) return;
       const done = onFinished;
       onFinished = null;

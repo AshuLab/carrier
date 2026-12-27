@@ -152,7 +152,8 @@ struct SidebarView: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityHint(expanded ? Copy.sidebarFoldGroup() : Copy.sidebarUnfoldGroup())
                         if expanded {
-                            ForEach(group.rows, id: \.selection) { row in
+                            // a row is its group's: with one id in both, the lazy stack draws an epic that changes group as it was in the old one
+                            ForEach(group.rows.map { (id: "\(group.id) \($0.repo)#\($0.issue)", row: $0) }, id: \.id) { _, row in
                                 SidebarRowView(row: row, off: epicsOff).selectableSidebarRow(selected: selection.page == row.selection) { selection = row.selection }
                             }
                         }

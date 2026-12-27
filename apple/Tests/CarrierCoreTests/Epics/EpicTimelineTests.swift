@@ -269,6 +269,9 @@ func anAnsweredStopIsNotWaitingAnyMoreAlthoughTheSnapshotStillSaysStopped(name: 
         )
     }
     #expect(current(steps(false)).agents.first?.badge?.text == "waiting for you")
+    // the box under it says the question
+    let result = try #require(fixture.sessions?.first?.result)
+    #expect(current(steps(false)).agents.first?.says == result.summary && current(steps(true)).agents.first?.says == result.reason ?? result.summary)
     if case .stopped = current(steps(false)).state {} else { Issue.record("not stopped before the answer") }
     #expect(current(steps(true)).agents.first?.badge == TimelineAgent.Badge(text: "asked", tone: .neutral))
     #expect(current(steps(true)).state == .current)

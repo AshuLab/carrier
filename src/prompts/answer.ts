@@ -35,16 +35,19 @@ function decided(author: boolean, { side, of, blockers, ...given }: Decision): s
   ];
 }
 
+const inside = 'What they said is between them and you. Do not quote it, and do not mention that a person answered or decided, in an issue, a pull request, a comment or a commit: the code and the docs say what was settled, in your own words.';
+
 /** What a person said when they resumed the epic, and the disagreements they decided (ADR 0116): nothing without either. */
 export function answer({ stage, context }: AgentTask): string[] {
   const decisions = (context.decisions ?? []).flatMap((decision) => decided(stage === 'fix', decision));
   const given = context.answer;
-  if (!given) return decisions;
+  if (!given) return decisions.length > 0 ? [...decisions, inside] : [];
   return [
     'A person answered the stop of this epic from Carrier. What follows is their own answer, given here and not on the issue or the pull request: take it as their decision.',
     ...words(given),
     ...(stage === 'triage' ? ['This is the decision that was left to a person: do not leave the same question to them again. Write your route label again.'] : []),
     ...(stage === 'refine' ? ['This settles what you stopped for: do not wait for a reply on the issue, and put the ready label again when the work is ready.'] : []),
     ...decisions,
+    inside,
   ];
 }

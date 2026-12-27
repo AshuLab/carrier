@@ -131,6 +131,7 @@ public final class FixtureServer {
     let data: [String: Data]
     let hello: Data
     var stopped = false
+    var engineStopped = false
     /// the skills `createSkill` wrote so far, which every list the engine answers then holds (`skillListReply`)
     var createdSkills: [(name: String, description: String)] = []
     let lock = NSLock()

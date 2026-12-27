@@ -65,7 +65,6 @@ attachment.writeFailed||=
 config.invalid||=
 config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|invalidName=|exists=path:s|notWritten=path:s|invalid=path:s|alreadySetUp=|empty=path:s|other=path:s
 dismiss.notClosed||=
-engine.shuttingDown||=
 epic.stop.agentNeedsHuman||=reason:s
 epic.stop.auth||=profile:s detail:s
 epic.stop.authProfileRemoved||=profile:s
@@ -189,6 +188,7 @@ resume.quotaTimeUnknown||=
 resume.reviewersWithoutKey||=
 resume.roleUnknown||=
 resume.savedWhileStopping||=
+resume.shuttingDown||=
 resume.sideNeedsDisagreement||=
 resume.sideTakesNoStage||=
 resume.stopping||=

@@ -6,13 +6,15 @@ import Testing
 
 private func run(
     _ id: String, _ stage: String, round: Int? = nil, slot: String? = nil, status: String = "finished", account: String? = "work", at: Int, until: Int? = nil,
-    outcome: String? = nil, failure: String? = nil
+    outcome: String? = nil, failure: String? = nil, conversation: String? = nil, setAside: Bool = false
 ) -> SessionsReply.Session {
     var session = SessionsReply.Session(
         executionId: id, stage: stage, role: stage == "review" ? "reviewer" : "author", reviewer: slot, round: round,
         agent: PanelSnapshot.Agent(harness: "claude", model: "m", provider: account), status: status, startedAt: at, finishedAt: status == "running" ? nil : until ?? at + 10,
-        resume: nil
+        // as the engine sends it: none while it runs
+        resume: status == "running" ? nil : conversation.map { ResumeDescriptor(harness: "claude", sessionId: $0, cwd: "/w") }
     )
+    session.setAside = setAside ? true : nil
     session.result = outcome.map { SessionResult(outcome: $0, summary: "s", verification: nil, reason: nil) }
     session.failure = failure.map { SessionFailure(kind: $0, detail: "") }
     return session
@@ -27,8 +29,8 @@ private func epic(_ status: String = "running") -> EpicSubject {
 }
 
 /// Oldest first; the engine sends them the other way round.
-private func open(_ id: String, _ history: [SessionsReply.Session], _ subject: EpicSubject = epic(), now: Int = 1000) -> AgentSession? {
-    agentSession(id, subject, sessions: SessionsReply(sessions: history.reversed()), reply: nil, now: now, bundle: english.bundle, locale: english.locale)
+private func open(_ id: String, _ history: [SessionsReply.Session], _ subject: EpicSubject = epic(), off: Bool = false, now: Int = 1000) -> AgentSession? {
+    agentSession(id, subject, sessions: SessionsReply(sessions: history.reversed()), reply: nil, off: off, now: now, bundle: english.bundle, locale: english.locale)
 }
 
 private let history = [
@@ -82,15 +84,59 @@ private let history = [
     #expect(stopped.state == .stopped && stopped.startedAt == 0)
 }
 
-@Test func theHeaderHasTheStateOnlyWithSubagents() throws {
-    let builder = try #require(open("ship", history))
-    var transcript = Transcript()
-    transcript.apply(EventsReply(events: [ExecEvent(id: 1, at: 1, kind: "say", text: "x")], next: 1, running: false, structured: true))
-    #expect(builder.subagentsHeader(["ship": transcript]) == nil)
-    transcript.apply(EventsReply(events: [ExecEvent(id: 2, at: 2, kind: "say", text: "y", agentId: "lane")], next: 2, running: false, structured: true))
-    #expect(builder.subagentsHeader(["ship": transcript])?.state == .running)
-    // another session's subagents are not this one's
-    #expect(try #require(open("r1", history)).subagentsHeader(["ship": transcript]) == nil)
+@Test func theHeaderHasTheStateOfEverySession() throws {
+    #expect(try #require(open("ship", history)).header.state == .running)
+    let review = try #require(open("r1", history))
+    #expect(review.header.stateWords(now: 0, bundle: english.bundle, locale: english.locale) == "Finished · \(formatCallDuration(10))")
+}
+
+@Test func aRetryGoesOnInTheSameConversation() throws {
+    let interrupted = run("a", "ship", status: "interrupted", at: 0, conversation: "one")
+    #expect(try #require(open("a", [interrupted, run("b", "ship", status: "running", at: 20)])).runs.map(\.id) == ["a", "b"])
+    #expect(try #require(open("a", [interrupted, run("b", "ship", at: 20, conversation: "one")])).runs.map(\.id) == ["a", "b"])
+    let failed = run("a", "review", round: 1, status: "failed", at: 0, failure: "api_error", conversation: "one")
+    #expect(try #require(open("a", [failed, run("b", "review", round: 1, status: "running", at: 20)])).runs.map(\.id) == ["a", "b"])
+    #expect(try #require(open("a", [failed, run("b", "review", round: 1, at: 20, conversation: "one")])).runs.map(\.id) == ["a", "b"])
+    // the conversation was lost, so the retry is a new one
+    let lost = run("a", "ship", status: "failed", at: 0, failure: "session_lost", conversation: "one")
+    #expect(try #require(open("b", [lost, run("b", "ship", status: "running", at: 20)])).runs.map(\.id) == ["b"])
+    #expect(try #require(open("b", [lost, run("b", "ship", at: 20, conversation: "two")])).runs.map(\.id) == ["b"])
+}
+
+@Test func aReviewLaunchedAgainIsAnotherSession() throws {
+    let aside = run("a", "review", round: 1, at: 0, outcome: "completed", conversation: "one", setAside: true)
+    #expect(try #require(open("b", [aside, run("b", "review", round: 1, status: "running", at: 20)])).runs.map(\.id) == ["b"])
+    let done = run("a", "review", round: 1, at: 0, outcome: "changes_requested", conversation: "one")
+    #expect(try #require(open("b", [done, run("b", "review", round: 1, status: "running", at: 20)])).runs.map(\.id) == ["b"])
+    #expect(try #require(open("b", [done, run("b", "review", round: 1, at: 20, conversation: "two")])).runs.map(\.id) == ["b"])
+    let cut = run("a", "review", round: 1, status: "interrupted", at: 0, conversation: "one")
+    #expect(try #require(open("b", [cut, run("b", "review", round: 1, at: 20, conversation: "two")])).runs.map(\.id) == ["b"])
+    // a resume after a timeout starts the review anew
+    let slow = run("a", "review", round: 1, status: "timed_out", at: 0, failure: "timeout", conversation: "one")
+    #expect(try #require(open("b", [slow, run("b", "review", round: 1, status: "running", at: 20)])).runs.map(\.id) == ["b"])
+}
+
+@Test func theFixRunThatFollowsAReviewShowsWhatItLeftOnce() throws {
+    let runs = [
+        run("ship", "ship", at: 0), run("r1", "review", round: 1, at: 20, outcome: "changes_requested"),
+        run("fix", "fix", round: 1, status: "interrupted", at: 40, conversation: "one"), run("again", "fix", round: 1, at: 60, conversation: "one"),
+    ]
+    #expect(try #require(open("fix", runs)).runs.map(\.answers) == [false, true, false])
+    // after a restart the reply's review 1 is the new one
+    let restarted = runs + [run("ship2", "ship", at: 80), run("new", "review", round: 1, at: 100), run("fix2", "fix", round: 1, at: 120)]
+    #expect(try #require(open("fix2", restarted.filter { $0.executionId != "again" })).runs.filter(\.answers).map(\.id) == ["fix2"])
+}
+
+@Test func aStoppedFleetCutsTheRunItWasIn() throws {
+    let cut = try #require(open("ship", history, off: true))
+    #expect(cut.cut && cut.state == .stopped && cut.header.durationMs == 20)
+    #expect(try #require(open("a", [run("a", "ship", status: "interrupted", at: 0)], off: true)).cut)
+    #expect(try #require(open("r1", history, off: true)).cut == false)
+    let sessions = SessionsReply(sessions: [run("a", "ship", status: "running", at: 0)])
+    var empty = Transcript()
+    empty.apply(EventsReply(events: [], next: 0, running: true, structured: true))
+    let section = sessionList(sessions, transcripts: ["a": empty], off: true, bundle: english.bundle, locale: english.locale).sections[0]
+    #expect(section.state == .stopped && section.body == .loading)
 }
 
 @Test func nothingOpensUntilTheSessionsAnswered() {

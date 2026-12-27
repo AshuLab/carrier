@@ -21,18 +21,23 @@ The engine's `sessions` reply gives the key of `profiles` a session acted as (`p
 An engine that sends no key gets the bot of `agents.author` or `agents.reviewer`, and the role's `effort` when the session ran on the role's model.
 A repository's own `agents` override is not read.
 
+While Fleet is stopped, the step that was running is halfway (a pause on the line), its agent says "cut" and that it goes on in the same session, and the pill under the title says where it stopped ([what is kept](lifecycle.md#the-fleet-home-while-the-engine-starts-stops-and-is-off)).
+
 ## An agent's session
 
-It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header, Back to Agent output under the session and Esc return to it where it was, scroll and folds included.
+It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Back under the session and Esc always return to the timeline, where it was, scroll and folds included.
 It is a place of the window's history (`Selection.agent`), so › opens it again.
 Esc does nothing while the epic's terminal drawer or the command palette is open.
-The builder has one session through its ship and fix runs, with a cut before each run that answers a review ("Review 1 · 2 changes").
+The builder has one session through its ship and fix runs, with a cut before each run that answers a review ("Review 1 · 2 changes"), followed by what that review left.
 A reviewer, the lead reviewer, triage and refine have one for each review, and a run that resumes after a question goes on in the same session.
-A run that ends badly or changes account or tool ends the session: the next run is a session of its own ("2nd attempt").
-The header says the agent's role (and the review, for a reviewer) over "Agent of <epic>", and at the right only the state of a session that has subagents.
+Runs that share a provider conversation (`resume.sessionId`) are one session, a retry or a run after an interruption included.
+A review set aside, a review launched again, a lost conversation or another account or tool ends the session: the next run is a session of its own ("2nd attempt" after a failure).
+The header says the agent's role (and the review, for a reviewer) over "Agent of <epic>", and at the right the session's state and the right panel's button.
 A running session opens at its end and follows it, a finished one opens at its start.
 Only the runs of the open session are read, a page at a time: the running one live, the others newest first.
 A run that ended with no events says its transcript was not kept.
+A read that fails is asked again every 10 s.
+While Fleet is stopped nothing is read: the page shows what is in memory, says in one line that the rest can be read once Fleet starts, and marks the run it cut ("cut"), with no Continue in Terminal for it.
 `CarrierCore/Epics/AgentSession.swift` decides the runs, the cuts and the header (`AgentSessionTests`), and `Carrier/Features/Epics/AgentSessionView.swift` draws it.
 
 ## Resume card

@@ -34,7 +34,7 @@ public struct DetailsTabModel: Equatable {
 }
 
 public func detailsTab(
-    _ subject: EpicSubject?, reply: EpicReply?, sessions: SessionsReply? = nil, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil,
+    _ subject: EpicSubject?, reply: EpicReply?, sessions: SessionsReply? = nil, off: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil,
     locale: Locale = .current
 ) -> DetailsTabModel {
     guard let subject else { return DetailsTabModel(groups: []) }
@@ -61,7 +61,10 @@ public func detailsTab(
     // Timing
     let started = active?.startedAt ?? reply?.stages.first { $0.stage != "queued" }?.startedAt
     let stageRow: DetailsRow
-    if let active {
+    let halted = off && active?.status == .running
+    if halted, let active {
+        stageRow = row(.stage, say(Copy.epicsDetailsLabelStage), Copy.fleetOffStoppedAt(stage: runningLine(active, bundle: bundle, locale: locale), bundle: bundle, locale: locale), nil)
+    } else if let active {
         let name = Copy.epicsDetailsStage(stage: active.stage.map(\.detailsStage) ?? .ship, bundle: bundle, locale: locale)
         stageRow = row(
             .stage, say(Copy.epicsDetailsLabelStage), active.status == .needsHuman ? Copy.epicsDetailsNeedsYou(stage: name, bundle: bundle, locale: locale) : name,
@@ -73,10 +76,10 @@ public func detailsTab(
     } else {
         stageRow = row(.stage, say(Copy.epicsDetailsLabelStage), queuePlace, queuedAt.map { formatDuration(now - $0) })
     }
-    let end = finished.map { $0.finishedAt } ?? active.map { _ in now }
+    let end = halted ? nil : finished.map { $0.finishedAt } ?? active.map { _ in now }
     // Only a running epic has a last activity; for the others the Stage row already says when it ended or how long it waits
     var timing = [stageRow]
-    if let active {
+    if let active, halted == false {
         timing.append(row(
             .lastActivity, say(Copy.epicsDetailsLabelLastActivity), active.status == .needsHuman ? say(Copy.epicsDetailsNoMovement) : say(Copy.epicsDetailsAgentOutput),
             active.lastActivityAt.map { agoLine($0, now: now, time: time, bundle: bundle, locale: locale) } ?? say(Copy.epicsDetailsNoActivity)

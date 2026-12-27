@@ -171,9 +171,6 @@
   "dismiss.notClosed": {
     "params": {}
   },
-  "engine.shuttingDown": {
-    "params": {}
-  },
   "epic.stop.agentNeedsHuman": {
     "params": {
       "reason": "example"
@@ -710,6 +707,9 @@
     "params": {}
   },
   "resume.savedWhileStopping": {
+    "params": {}
+  },
+  "resume.shuttingDown": {
     "params": {}
   },
   "resume.sideNeedsDisagreement": {

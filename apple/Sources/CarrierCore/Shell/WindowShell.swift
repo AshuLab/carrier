@@ -165,6 +165,12 @@ public struct ArchiveRequest: Equatable {
         navigate(to: history.current)
     }
 
+    /// Out of an agent's session, always to its epic's timeline: as ‹ when that is the place before, so › opens the session again.
+    public func leaveAgent() {
+        guard case .agent = selection else { return }
+        if history.previous == selection.page { goBack() } else { selection = selection.page }
+    }
+
     /// ›: the selection goes to the one after.
     public func goForward() {
         history.forward()

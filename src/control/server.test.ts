@@ -112,8 +112,8 @@ test('keepRunning is handed over, and its refusal carries the code', async () =>
   await open(() => snapshotData, { ...fakeControls().controls, keepRunning });
   const c = await client();
   expect(await c.ask('{"id":1,"cmd":"keepRunning"}')).toEqual({ id: 1, ok: true });
-  keepRunning.mockImplementation(() => { throw new ResumeRefused('engine.shuttingDown', 'shutting down'); });
-  expect(await c.ask('{"id":2,"cmd":"keepRunning"}')).toMatchObject({ id: 2, ok: false, code: 'engine.shuttingDown' });
+  keepRunning.mockImplementation(() => { throw new ResumeRefused('resume.shuttingDown', 'shutting down'); });
+  expect(await c.ask('{"id":2,"cmd":"keepRunning"}')).toMatchObject({ id: 2, ok: false, code: 'resume.shuttingDown' });
 });
 
 test('every command in the schema gets a real reply, none is "not supported"', async () => {
@@ -786,8 +786,8 @@ test('stopWhenFinished stops after the reply when nothing is working, later when
   expect(stopped).not.toHaveBeenCalled();
   finish();
   expect(stopped).toHaveBeenCalledTimes(1);
-  keepRunning.mockImplementationOnce(() => { throw new ResumeRefused('engine.shuttingDown', 'shutting down'); });
-  expect(await c.ask('{"id":3,"cmd":"keepRunning"}')).toMatchObject({ id: 3, ok: false, code: 'engine.shuttingDown' });
+  keepRunning.mockImplementationOnce(() => { throw new ResumeRefused('resume.shuttingDown', 'shutting down'); });
+  expect(await c.ask('{"id":3,"cmd":"keepRunning"}')).toMatchObject({ id: 3, ok: false, code: 'resume.shuttingDown' });
   stopWhenFinished.mockImplementationOnce(() => true);
   expect(await c.ask('{"id":4,"cmd":"stopWhenFinished"}')).toEqual({ id: 4, ok: true });
   await vi.waitFor(() => expect(stopped).toHaveBeenCalledTimes(2));

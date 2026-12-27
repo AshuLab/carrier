@@ -13,7 +13,7 @@ extension ControlClient {
 
     public func events(executionId: String, after: Int = 0, limit: Int = 200) throws -> EventsReply? {
         guard (1...200).contains(limit), after >= 0 else { throw ControlError.remote(.rangeInvalid) }
-        return try ask(.events, "events", ",\"executionId\":\"\(try uuid(executionId))\",\"after\":\(after),\"limit\":\(limit)")
+        return try ask(.events, "events", keepOnRefusal: true, ",\"executionId\":\"\(try uuid(executionId))\",\"after\":\(after),\"limit\":\(limit)")
     }
 
     public func epic(repo: String, issue: Int) throws -> EpicReply? {

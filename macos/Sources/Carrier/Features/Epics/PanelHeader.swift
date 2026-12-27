@@ -4,7 +4,7 @@ import CarrierUI
 import SwiftUI
 
 /// The window's header, which changes with the page (`WindowHeader`, drawn by us: the window has no native toolbar): ‹ › (or a subagent view's own
-/// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's links and inspector, a session's capsule and terminal, Usage's check, Carrier's controls,
+/// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's links and inspector, a session's capsule and terminal, Usage's check (Fleet adds nothing: its controls are on its home)
 /// and for the pages that keep their own state (Sessions, Archive, Terminal) what they put there with `windowHeaderTrailing`.
 extension PanelView {
     /// The session of the agent that is open over the epic's timeline, by the execution id it was opened with.
@@ -16,7 +16,7 @@ extension PanelView {
     var agentPage: AgentSession? {
         guard let agentId, let epic else { return nil }
         let data = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]
-        return agentSession(agentId, epic.subject, sessions: data?.sessions, reply: data?.epic, now: epic.now)
+        return agentSession(agentId, epic.subject, sessions: data?.sessions, reply: data?.epic, off: shown?.off == true, now: epic.now)
     }
 
     func header(pageItems: AnyView?) -> some View {
@@ -47,12 +47,12 @@ extension PanelView {
     /// What the selection puts at the right of the header itself; the pages that hold state of their own add theirs after it.
     @ViewBuilder private var trailingItems: some View {
         let shell = model.shell
-        if let epic, agentId != nil {
-            // read only: the state of a session with subagents, and nothing else
-            let transcripts = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]?.transcripts ?? [:]
-            if let header = shell.subagentHeader ?? agentPage?.subagentsHeader(transcripts) {
+        if agentId != nil, epic != nil {
+            // read only: the session's state, and the right panel's button
+            if let header = shell.subagentHeader ?? agentPage?.header {
                 SubagentStateSegment(header: header).glassSurface(in: .capsule)
             }
+            inspectorToggle
         } else if let epic {
             if let open = shell.subagentHeader {
                 // a slice card's subagent view: its state in a glass capsule like the conversation's (the session's counts are not this epic's)
@@ -60,7 +60,7 @@ extension PanelView {
             } else {
                 EpicLinks(prURL: epic.header.prURL, issueURL: epic.header.issueURL)
             }
-            IconButton(icon: .sidebarRight, name: Copy.epicsToolbarInspectorHelp(), pressed: shell.inspectorShown, size: .large) { withAnimation(.smooth(duration: 0.25)) { shell.toggleInspector() } }
+            inspectorToggle
         }
         if let session = openSession {
             SessionHeaderItems(shell: shell, session: session, files: model.files.model(for: session.key))
@@ -69,20 +69,10 @@ extension PanelView {
             CheckAgainButton(skin: .toolbar, checking: HostConnections.shared.thisMac.usage.isRefreshing, failed: HostConnections.shared.thisMac.usage.error != nil) { AppUsage.refresher.checkAgain() }
                 .help(Copy.epicsToolbarCheckUsageHelp())
         }
-        if let snapshot, shell.selection == .carrier {
-            // the check against GitHub, then what governs Carrier itself (intake and stopping)
-            // the engine polls on its own after the answer: the button says so until the next check is scheduled again
-            let checking = isChecking(snapshot, asked: checkAsked, now: Date())
-            CheckAgainButton(skin: .toolbar, title: Copy.epicsToolbarCheckNow(), checking: checking) {
-                checkAsked = CheckAsked(at: Date(), nextCheckAt: snapshot.nextCheckAt)
-                MenuControls.shared.checkNow()
-            }
-            .help(checking ? Copy.epicsToolbarChecking() : Copy.epicsToolbarCheckGithub())
-            ToolbarPillButton(title: snapshot.paused ? Copy.lifecycleIntakeResume() : Copy.lifecycleIntakePause(), icon: snapshot.paused ? .playFilled : .pauseFilled) { MenuControls.shared.pauseOrResume() }
-                .help(snapshot.paused ? Copy.epicsToolbarResumeIntake() : Copy.epicsToolbarPauseIntake())
-            ToolbarPillButton(title: Copy.epicsToolbarStop(), icon: .stopFilled, iconTint: .red) { MenuControls.shared.stopCarrier() }
-                .help(Copy.epicsToolbarStopCarrier())
-        }
+    }
+
+    private var inspectorToggle: some View {
+        IconButton(icon: .sidebarRight, name: Copy.epicsToolbarInspectorHelp(), pressed: model.shell.inspectorShown, size: .large) { withAnimation(.smooth(duration: 0.25)) { model.shell.toggleInspector() } }
     }
 
     /// The sidebar's button: over the sidebar's top row or the detail's header, right after the window's buttons, in the same place with the sidebar shown or hidden

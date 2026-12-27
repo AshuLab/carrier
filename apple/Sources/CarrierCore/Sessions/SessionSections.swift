@@ -121,11 +121,13 @@ func sessionState(_ status: String) -> SessionSection.State {
 public func sessionList(
     _ reply: SessionsReply?, transcripts: [String: Transcript] = [:], slices: [EpicReply.Slice] = [],
     now: Int = Int(Date().timeIntervalSince1970 * 1000), time: TimeFormat = .stored(), resumable: Bool = true,
-    open: Set<String>? = nil, bundle: Bundle? = nil, locale: Locale = .current
+    open: Set<String>? = nil, off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SessionList {
     let all = reply?.sessions ?? []
     let built = all.map { session -> SessionSection in
-        let state = sessionState(session.status)
+        // with Fleet stopped nothing runs
+        let cut = off && session.status == "running"
+        let state = cut ? .stopped : sessionState(session.status)
         let transcript = transcripts[session.executionId]
         let agent = agentName(session.agent.harness)
         var section = SessionSection(
@@ -145,6 +147,8 @@ public func sessionList(
         )
         if open?.contains(section.id) ?? true {
             section.body = transcriptBody(transcript, slices: slices, running: state == .running, now: now, time: time, bundle: bundle, locale: locale)
+            // nothing of the cut run in memory: unread, not "not kept"
+            if cut, section.body == .items([]) || section.body == .tail([]) { section.body = .loading }
         }
         return section
     }

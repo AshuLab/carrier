@@ -5,10 +5,10 @@ import Foundation
 
 public func epicTimeline(
     _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, live: [PanelSnapshot.Session] = [], slots: PanelSnapshot.Slots? = nil,
-    roles: RoleIdentities = .none, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
+    roles: RoleIdentities = .none, off: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [TimelineStep] {
     TimelineBuilder(
-        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, now: now, time: time, bundle: bundle, locale: locale
+        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, off: off, now: now, time: time, bundle: bundle, locale: locale
     ).steps()
 }
 
@@ -20,6 +20,7 @@ struct TimelineBuilder {
     let live: [PanelSnapshot.Session]
     let slots: PanelSnapshot.Slots?
     let roles: RoleIdentities
+    let off: Bool
     let now: Int
     let time: TimeFormat
     let bundle: Bundle?
@@ -130,18 +131,19 @@ struct TimelineBuilder {
     private func currentStep(_ group: Group, id: Int) -> TimelineStep {
         let epic = epic!
         let stopped = epic.status == .needsHuman
+        let halted = stopped || off
         let agents = agents(group, stopped: stopped)
         var title = noun(group.kind)
         var detail: [String] = []
         if case .review(let number) = group.kind {
             let max = max(maxReviews, number)
-            if stopped {
+            if halted {
                 title = Copy.epicsTimelineReviewTitleOf(number: number, max: max, bundle: bundle, locale: locale)
             } else {
                 detail.append(Copy.epicsTimelineReviewOf(number: number, max: max, bundle: bundle, locale: locale))
             }
         }
-        if stopped == false {
+        if halted == false {
             let fixing = group.sessions.contains { $0.status == "running" && $0.stage == "fix" }
             let verb: Copy.EpicsTimelineVerb? = switch group.kind {
             case .triage: .triage
@@ -153,10 +155,11 @@ struct TimelineBuilder {
             if let verb { title = Copy.epicsTimelineVerb(kind: verb, bundle: bundle, locale: locale) }
         }
         // a step the engine has just entered has no session yet: its time is the stage's
-        let time = group.sessions.isEmpty ? (stopped ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped ? nil : now)
+        let time = off && stopped == false ? nil
+            : group.sessions.isEmpty ? (stopped ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped ? nil : now)
         detail += [time].compactMap { $0 }
         return TimelineStep(
-            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : .current, title: title,
+            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : .current, title: title,
             detail: detail.isEmpty ? nil : detail.joined(separator: " · "), agents: agents
         )
     }

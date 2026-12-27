@@ -11,6 +11,8 @@ struct SidebarView: View {
     private let timeChanges = TimeFormatChanges()
     let snapshot: PanelSnapshot?
     let state: ConnectionState?
+    /// `snapshot` is the kept one of a stopped Fleet.
+    var epicsOff = false
     let sessions: Sessions
     let terminalStore: CarrierTerminalStore
     @Binding var selection: Selection
@@ -120,7 +122,7 @@ struct SidebarView: View {
                         SidebarSearchField(placeholder: Copy.sidebarSearchEpics(), text: $query, focus: $searchFocused, close: { searching = false })
                     }
                     let queried = query.trimmingCharacters(in: .whitespaces).isEmpty == false
-                    let groups = sidebarGroups(snapshot, by: groupBy, query: query)
+                    let groups = sidebarGroups(snapshot, by: groupBy, query: query, off: epicsOff)
                     switch SidebarListState(shown: groups.reduce(0) { $0 + $1.count }, of: epicCount, query: query) {
                     case .empty: EmptyStateView(state: .noEpics, size: .compact)
                     case .noMatch(let typed): EmptyStateView.noResults(query: typed, clear: { query = "" })
@@ -150,7 +152,7 @@ struct SidebarView: View {
                         .accessibilityHint(expanded ? Copy.sidebarFoldGroup() : Copy.sidebarUnfoldGroup())
                         if expanded {
                             ForEach(group.rows, id: \.selection) { row in
-                                SidebarRowView(row: row).selectableSidebarRow(selected: selection.page == row.selection) { selection = row.selection }
+                                SidebarRowView(row: row, off: epicsOff).selectableSidebarRow(selected: selection.page == row.selection) { selection = row.selection }
                             }
                         }
                     }

@@ -13,12 +13,18 @@ struct SessionContentView: View {
     /// Who wrote the review of the findings card.
     let reviewer: String
     @Binding var flipped: Set<String>
+    /// A fix run: it starts with what the review it answers left.
+    let answers: Bool
+    /// Fleet is stopped: a transcript that is not in memory is not on its way, and the page says so.
+    let off: Bool
     /// nil for a run that is not the session's last: there is one Continue in Terminal.
     let onContinueInTerminal: ((SessionSection, ValidResume) -> Void)?
 
     var body: some View {
+        if answers, let card = findingsCard(reply, stage: section.stage, round: section.round) { findings(card, merged: false) }
         // a run that ended with nothing to show had its transcript purged, or never wrote one
-        if section.state != .running, section.body == .items([]) || section.body == .tail([]) {
+        if off, section.body == .loading {
+        } else if section.state != .running, section.body == .items([]) || section.body == .tail([]) {
             EmptyLine(Copy.epicsSessionNoTranscript()).frame(minHeight: 64).sessionRow()
         } else {
             TranscriptRows(content: section.body, flipped: $flipped)
@@ -26,17 +32,19 @@ struct SessionContentView: View {
         // the reviewer's verification is the foot of its findings card; a stop keeps its own row
         // round numbers restart after a requeue: only the newest session of a round shows what the round found
         let latestOfRound = list.sections.last { $0.stage == section.stage && $0.round == section.round }?.id == section.id
-        let findings = latestOfRound ? findingsCard(reply, stage: section.stage, round: section.round) : nil
-        let merged = findings != nil && section.stage == "review" && section.result?.tone != .stop
-        if let card = findings {
-            FindingsCardView(
-                card: card, reviewer: section.stage == "review" ? reviewer : nil,
-                verification: merged ? section.result?.ci : nil, evidenceOpen: resultOpen, toggleEvidence: toggleResult
-            )
-            .padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s4)
-        }
+        let found = latestOfRound && section.stage == "review" ? findingsCard(reply, stage: section.stage, round: section.round) : nil
+        let merged = found != nil && section.result?.tone != .stop
+        if let found { findings(found, merged: merged) }
         if let result = section.result, merged == false { ResultCardView(card: result, open: resultOpen, toggle: toggleResult) }
         if let onContinueInTerminal { ContinueInTerminalView(section: section) { resume in onContinueInTerminal(section, resume) } }
+    }
+
+    private func findings(_ card: FindingsCard, merged: Bool) -> some View {
+        FindingsCardView(
+            card: card, reviewer: section.stage == "review" ? reviewer : nil,
+            verification: merged ? section.result?.ci : nil, evidenceOpen: resultOpen, toggleEvidence: toggleResult
+        )
+        .padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s4)
     }
 
     private var resultOpen: Bool { flipped.contains("result:\(section.id)") }

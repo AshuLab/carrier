@@ -22,6 +22,8 @@ struct EpicView: View {
     let back: () -> Void
     /// Whether Esc goes back: not while something over the page takes it.
     let escapes: Bool
+    /// Fleet is stopped and this is what was kept of it: nothing here asks the engine.
+    var fleetOff = false
     /// The subagent views open over the tab, the window's (`WindowShell.subagents`; a slice card opens the one of its lane), and what the
     /// window's header says of it.
     @Binding var subagents: [String]
@@ -49,8 +51,8 @@ struct EpicView: View {
             .overlay {
                 if let agent {
                     AgentSessionView(
-                        session: agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, now: now), sessions: sessions, reply: reply,
-                        back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal
+                        session: agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, off: fleetOff, now: now), sessions: sessions, reply: reply,
+                        off: fleetOff, back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal
                     )
                     .id(agent)
                     .covered(by: subagents.isEmpty == false)
@@ -80,7 +82,7 @@ struct EpicView: View {
     private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s18) {
-                EpicHeaderView(header: epicHeader(subject, reply: reply))
+                EpicHeaderView(header: epicHeader(subject, reply: reply, off: fleetOff))
                 UnderlineTabs(
                     items: EpicTab.allCases.map { item in
                         UnderlineTabs.Item(id: item, title: item.title(), icon: item.icon, count: item == .filesChanged && filesChanged > 0 ? "\(filesChanged)" : nil)
@@ -107,7 +109,7 @@ struct EpicView: View {
     private var timeline: some View {
         EpicTimelineView(
             subject: subject,
-            steps: epicTimeline(subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, now: now),
+            steps: epicTimeline(subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, off: fleetOff, now: now),
             reply: reply, resume: resume, open: open
         )
     }

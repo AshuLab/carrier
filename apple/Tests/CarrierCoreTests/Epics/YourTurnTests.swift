@@ -21,7 +21,7 @@ private func small(_ issues: Set<Int> = [4, 5], _ change: (inout PanelSnapshot) 
 @Test func blockersAreCountedOnlyWhenThereAreSome() throws {
     let some = yourTurn(try small([4]) { $0.epics[2].blockers = 2 }, bundle: english.bundle, locale: english.locale)
     #expect(some.first { $0.title == "api #4" }?.detail.contains("2 blockers open") == true)
-    let none = yourTurn(try small([4]), bundle: english.bundle, locale: english.locale).first { $0.title == "api #4" }
+    let none = yourTurn(try small([4]) { $0.epics[2].blockers = 0 }, bundle: english.bundle, locale: english.locale).first { $0.title == "api #4" }
     #expect(none?.detail.contains("blocker") == false)
 }
 

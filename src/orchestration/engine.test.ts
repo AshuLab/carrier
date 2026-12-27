@@ -2364,7 +2364,7 @@ const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
   'quota time unknown': 'resume.quotaTimeUnknown',
   stopping: 'resume.stopping',
   'saved while stopping': 'resume.savedWhileStopping',
-  'shutting down': 'engine.shuttingDown',
+  'shutting down': 'resume.shuttingDown',
   'unknown epic': 'epic.unknown',
   'github unavailable': 'github.unavailable',
   'not stopped': 'resume.notStopped',

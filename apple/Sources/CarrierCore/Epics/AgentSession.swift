@@ -82,7 +82,7 @@ public func agentSession(
     _ id: String, _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, roles: RoleIdentities = .none, off: Bool = false, now: Int, bundle: Bundle? = nil, locale: Locale = .current
 ) -> AgentSession? {
     let builder = TimelineBuilder(
-        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: [], slots: nil, roles: roles, off: off, now: now, time: .stored(), bundle: bundle, locale: locale
+        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: [], slots: nil, roles: roles, answers: [], answering: false, answered: false, off: off, now: now, time: .stored(), bundle: bundle, locale: locale
     )
     return builder.agentSession(id)
 }

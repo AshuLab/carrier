@@ -2140,7 +2140,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
      * at `review` an open pull request whose head moved is accepted and the epic stores the new head, which the `resumed` event reports.
      * One that stopped on the review limit then gets `extraRounds` more rounds from the current one, `maxReviews` when none is named.
      * An issue that stopped in triage or refine gets the trigger label instead and goes on from that stage, and naming one is refused.
-     * Rejects with ResumeRefused: nothing was changed unless it is `did not restart`, which leaves the label for the next check.
+     * Rejects with ResumeRefused: nothing was changed unless it is `did not restart` or `saved, did not restart` (an answer was stored), which leave the label for the next check.
      */
     async resumeEpic(repo: string, issue: number, chosen: { author?: string; reviewer?: string; extraReviewers?: Record<string, string>; lead?: string; from?: 'ship' | 'review' | 'fix'; extraRounds?: number; answer?: Answer } = {}) {
       // The socket answers while the start recovers, and the recovery is not the epic's wait: it is waited for on its own, up to the same 30 seconds, and
@@ -2249,6 +2249,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
           if (finishing) throw new ResumeRefused('resume.savedWhileStopping', 'saved while stopping');
           if (clock.now() >= deadline) {
             restarts.delete(epic.id);
+            // the answer stays with the epic: a client that took this for a failure would send it twice
+            if (answerId !== undefined) throw new ResumeRefused('resume.savedNotRestarted', 'saved, did not restart');
             throw new ResumeRefused('resume.didNotRestart', 'did not restart');
           }
           if (settled && !again) {

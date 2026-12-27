@@ -76,6 +76,11 @@ public func fleetControl(
     return FleetControl(kind: .stopped, title: title, line: line, buttons: [.start])
 }
 
+/// The play or pause beside Fleet in the sidebar: the block's own, and only while the block offers it.
+public func fleetRowButton(_ control: FleetControl) -> FleetButton? {
+    control.canStart ? control.buttons.first { [.pause, .resume, .start, .retry].contains($0) } : nil
+}
+
 /// The word beside Fleet in the sidebar: the block's while a start is under way or failed.
 public func fleetRowBadge(_ fleet: FleetState, connection: ConnectionState?, starting: Bool, failure: String?, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     let control = fleetControl(fleet, connection: connection, starting: starting, failure: failure, bundle: bundle, locale: locale)

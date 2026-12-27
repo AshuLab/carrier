@@ -180,13 +180,12 @@ private func snapshot(_ epics: [PanelEpic] = [], queue: [PanelSnapshot.QueuedEpi
         finished: [ended(6, .merged, 12), ended(7, .merged, nil), ended(8, .cancelled, nil)]
     )
     let groups = sidebarGroups(all, by: .status, bundle: es.bundle, locale: es.locale)
-    #expect(groups.map(\.title) == ["Requieren atención", "En marcha", "A continuación", "Listos para probar", "Hechos", "Cancelados"])
-    #expect(groups[0].rows.map(\.detail) == ["tiempo agotado"])
-    #expect(groups[1].rows.map(\.detail) == ["ship"])
-    #expect(groups[2].rows.map(\.detail) == ["esperando un slot"])
-    #expect(groups[3].rows.map(\.detail) == ["PR #9", "listo para probar"])
-    #expect(groups[4].rows.map(\.detail) == ["PR #12 fusionado", "fusionado"])
-    #expect(groups[5].rows.map(\.detail) == ["cancelado"])
+    #expect(groups.map(\.title) == ["Te necesitan", "Listos para probar", "Trabajando", "En cola", "Terminados"])
+    #expect(groups[0].rows.map(\.detail) == ["Tiempo agotado"] && groups[0].rows.map(\.age) == ["Falló"])
+    #expect(groups[2].rows.map(\.detail) == ["Construyendo"])
+    #expect(groups[2].countLabel(bundle: es.bundle, locale: es.locale).contains(" de "))
+    #expect(groups[3].rows.map(\.age) == ["1.º"])
+    #expect(groups[4].rows.map(\.detail) == ["Fusionado", "Fusionado", "Cancelado"])
 }
 
 @Test func everyKindOfInterventionIsSpanish() {

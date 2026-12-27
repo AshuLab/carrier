@@ -28,7 +28,9 @@ While Fleet is stopped, the step that was running is halfway (a pause on the lin
 It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Back under the session and Esc always return to the timeline, where it was, scroll and folds included.
 It is a place of the window's history (`Selection.agent`), so › opens it again.
 Esc does nothing while the epic's terminal drawer or the command palette is open.
-The session of the agent the epic waits for has the [box of the timeline](#answering-an-agent) over the read-only note, with the same draft and the same send; while the person writes in it, Esc is the box's.
+The session of the agent the epic waits for has the [box of the timeline](#answering-an-agent) in the place of the read-only note, with the same draft and the same send; while the person writes in it, Esc is the box's, and ‹ in the header is the way back.
+The note returns once the answer is sent.
+The timeline's own box, under the page, is hidden: it holds no keyboard focus and takes no key.
 A disagreement is answered in the timeline only.
 An answer is shown after the run that asked, as "You".
 The builder has one session through its ship and fix runs, with a cut before each run that answers a review ("Review 1 · 2 changes"), followed by what that review left.
@@ -47,7 +49,8 @@ While Fleet is stopped nothing is read: the page shows what is in memory, says i
 
 An epic stopped in needs-human shows a notice in its current step, under the agents (`CarrierCore/Epics/Resume.swift` builds it from the stuck kind, `Carrier/Features/Epics/ResumeCardView.swift` draws it as an `AlertView`): the reason as the title, one line of what resuming does for that kind, a warning when a person's input is needed and an error when something failed.
 The errors (the red [attention colour](../glossary/app.md)) say their cause and how to fix it in that line, with the engine's own reason, selectable, under it; no error has a text field.
-The same line is the epic's text in the Fleet home, the menu bar menu and the notification, and the red is the one of the header, the home, the menu and the menu bar icon's dot.
+An authentication error names Settings › Providers when the agent's account was refused, and Settings › Identities when its GitHub identity was removed or no token could be made.
+The same line is the epic's text in the menu bar menu and the notification; the Fleet home's row gives only the kind and the age, and the red is the one of the header, the home, the menu and the menu bar icon's dot.
 It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses); against any other engine the card shows the reason and the words with no button.
 Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in orange, under the notice's line.
 

@@ -55,13 +55,12 @@ public func yourTurn(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale: L
 }
 
 /// The kind, capitalised, then the engine's own reason when it says more than the kind's name; review limit also says the round.
+/// An error gives only its kind: its cause and fix are on the card, and here they would cut the age.
 private func needsYouLine(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String {
     let kind = interventionLine(epic, bundle: bundle, locale: locale)
     var line = kind.prefix(1).uppercased() + kind.dropFirst()
     if epic.needsHumanKind == "review_limit", let round = epic.round { line += " (\(round)/\(epic.maxReviews))" }
-    if let words = errorWords(epic, bundle: bundle, locale: locale) {
-        line += " · \(words)"
-    } else if epic.needsHumanKind != nil, let reason = epic.shownNeedsHumanReason(bundle: bundle, locale: locale), reason.isEmpty == false, reason.lowercased() != kind.lowercased(), spaced(reason) != spaced(epic.needsHumanKind ?? "") {
+    if Attention(kind: epic.needsHumanKind) != .error, epic.needsHumanKind != nil, let reason = epic.shownNeedsHumanReason(bundle: bundle, locale: locale), reason.isEmpty == false, reason.lowercased() != kind.lowercased(), spaced(reason) != spaced(epic.needsHumanKind ?? "") {
         line += " · \(reason)"
     }
     return line

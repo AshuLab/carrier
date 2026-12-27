@@ -74,10 +74,25 @@ private let allKinds = ["review_limit", "agent_needs_human"] + failures
     let menu = epicMenu(stopped, showEpics: true, bundle: english.bundle, locale: english.locale)?.items.first
     #expect(menu?.attention == .error && menu?.detail == words)
     let turn = yourTurn(stopped, bundle: english.bundle, locale: english.locale).first { $0.kind == .needsYou }
-    #expect(turn?.attention == .error && turn?.detail.contains("Skill missing · \(words)") == true && turn?.detail.contains("raw") == false)
+    // the home has one short line: the kind and the age, the cause and the fix are the card's
+    #expect(turn?.attention == .error && turn?.detail.contains("Skill missing · ") == true && turn?.detail.contains(words) == false && turn?.detail.contains("raw") == false)
     let source = EngineNotificationSource(bundle: english.bundle, locale: english.locale)
     let events = source.events(from: try snapshot([]), to: stopped)
     #expect(events.first { $0.kind == .epicNeedsYou }?.body == words)
+}
+
+@Test func anAuthStopNamesTheSettingsPageThatFixesIt() {
+    func words(_ code: String?, _ detail: String = "") -> String {
+        var epic = stuck("auth")
+        epic.needsHumanCode = code
+        epic.needsHumanParams = ["profile": "forge", "detail": .string(detail)]
+        return resumeCard(epic, canResume: true, bundle: english.bundle, locale: english.locale)?.words ?? ""
+    }
+    func pages(_ words: String) -> [Bool] { [words.contains("Providers"), words.contains("Identities")] }
+    #expect(pages(words("epic.stop.auth", "HTTP 401")) == [true, false])
+    #expect(pages(words("epic.stop.auth")) == [false, true])
+    #expect(pages(words("epic.stop.authProfileRemoved")) == [false, true])
+    #expect(pages(words(nil)) == [true, true])
 }
 
 // MARK: the request

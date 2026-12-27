@@ -51,13 +51,22 @@ func errorWords(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String? {
     switch epic.needsHumanKind {
     case "retries_exhausted": Copy.epicsErrorRetriesExhausted(bundle: bundle, locale: locale)
     case "timeout": Copy.epicsErrorTimeout(bundle: bundle, locale: locale)
-    case "auth": Copy.epicsErrorAuth(bundle: bundle, locale: locale)
+    case "auth": Copy.epicsErrorAuth(which: refused(epic), bundle: bundle, locale: locale)
     case "workspace": Copy.epicsErrorWorkspace(bundle: bundle, locale: locale)
     case "pr_invalid": Copy.epicsErrorPrInvalid(bundle: bundle, locale: locale)
     case "skill_missing": Copy.epicsErrorSkillMissing(bundle: bundle, locale: locale)
     case "engine_error": Copy.epicsErrorEngine(bundle: bundle, locale: locale)
     case "reviewers_failed": Copy.epicsErrorReviewersFailed(bundle: bundle, locale: locale)
     default: nil
+    }
+}
+
+// with no detail no GitHub token could be made, so no agent ran; with one, the agent's tool refused its account
+private func refused(_ epic: PanelEpic) -> Copy.EpicsErrorAuth {
+    switch epic.needsHumanCode {
+    case "epic.stop.authProfileRemoved": .identity
+    case "epic.stop.auth": if case .string(let detail)? = epic.needsHumanParams?["detail"], detail.isEmpty == false { .account } else { .identity }
+    default: .other
     }
 }
 

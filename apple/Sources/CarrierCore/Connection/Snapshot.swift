@@ -15,6 +15,8 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         public var issue: Int
         public var title: String?
         public var queuedAt: Int?
+        /// Built without tickets; absent when not, and from an engine that predates it.
+        public var single: Bool?
     }
 
     public struct Agent: Codable, Equatable, Sendable {
@@ -87,6 +89,7 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         public var title: String?
         /// Absent when none were left, and from an engine that predates the field.
         public var unansweredObservations: UnansweredObservations?
+        public var single: Bool?
     }
 
     /// A merged or cancelled epic that ended inside the engine's finished window.
@@ -105,10 +108,11 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         /// The stored reason; nil when merged.
         public var cancelReason: String?
         public var executionId: String?
+        public var single: Bool?
 
         /// The same epic as a ready-for-test one, for what is drawn from a `DoneEpic` (links, the details tab).
         public var asDone: DoneEpic {
-            DoneEpic(repo: repo, issue: issue, prNumber: prNumber, finishedAt: finishedAt, executionId: executionId, title: title)
+            DoneEpic(repo: repo, issue: issue, prNumber: prNumber, finishedAt: finishedAt, executionId: executionId, title: title, single: single)
         }
     }
 
@@ -176,6 +180,9 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     public var stage: Stage?
     public var preparing: String?
     public var lead: Bool?
+    /// The author is fixing what the lead reviewer asked for.
+    public var leadFix: Bool?
+    public var single: Bool?
     public var round: Int?
     public var maxReviews: Int
     public var blockers: Int

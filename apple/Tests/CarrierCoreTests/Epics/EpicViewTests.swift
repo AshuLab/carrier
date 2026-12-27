@@ -38,7 +38,7 @@ private func reply(stages: [EpicReply.Stage], rounds: Int = 0) -> EpicReply {
         "pr_invalid": "pull request invalid",
     ]
     for (kind, text) in words {
-        #expect(line(pipelineSteps(.active(epic(.needsHuman, stage: .ship, kind: kind)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:e:\(text)", "Review / Fix:w", "Ready:w"])
+        #expect(line(pipelineSteps(.active(epic(.needsHuman, stage: .ship, kind: kind)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Build:e:\(text)", "Review / Fix:w", "Ready:w"])
     }
     #expect(line(pipelineSteps(.active(epic(.needsHuman, stage: .review, kind: "timeout")), bundle: english.bundle, locale: english.locale))[2] == "Review / Fix:e:timed out")
 }
@@ -98,11 +98,11 @@ private func ended(_ status: PanelSnapshot.FinishedEpic.Status, reason: String? 
 }
 
 @Test func aMergedEpicIsDoneEverywhereAndACancelledOneStopsWhereItHadNotGot() {
-    #expect(line(pipelineSteps(.ended(ended(.merged)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:d", "Review / Fix:d", "Ready:d"])
+    #expect(line(pipelineSteps(.ended(ended(.merged)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Build:d", "Review / Fix:d", "Ready:d"])
     // without the reply only the queue is known to have been passed
-    #expect(line(pipelineSteps(.ended(ended(.cancelled)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:x:cancelled", "Review / Fix:w", "Ready:w"])
+    #expect(line(pipelineSteps(.ended(ended(.cancelled)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Build:x:cancelled", "Review / Fix:w", "Ready:w"])
     let shipped = reply(stages: [.init(stage: "queued", startedAt: 0, endedAt: 60_000), .init(stage: "ship", startedAt: 60_000, endedAt: 360_000)])
-    #expect(line(pipelineSteps(.ended(ended(.cancelled)), reply: shipped, bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:d", "Review / Fix:x:cancelled", "Ready:w"])
+    #expect(line(pipelineSteps(.ended(ended(.cancelled)), reply: shipped, bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Build:d", "Review / Fix:x:cancelled", "Ready:w"])
     let reviewed = reply(stages: shipped.stages, rounds: 2)
     #expect(line(pipelineSteps(.ended(ended(.cancelled)), reply: reviewed, bundle: english.bundle, locale: english.locale))[3] == "Ready:x:cancelled")
 }

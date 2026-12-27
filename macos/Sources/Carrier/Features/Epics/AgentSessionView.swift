@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An agent's whole session over the epic's timeline, read only: who it is, then its runs oldest first, a cut before the one that answers
+/// An agent's whole session over the epic's timeline, read only unless its agent is the one that asks: who it is, then its runs oldest first, a cut before the one that answers
 /// a review. A running one opens at its end and follows it.
 struct AgentSessionView: View {
     /// nil until `sessions` answered, or for a session it does not have.
@@ -44,18 +44,21 @@ struct AgentSessionView: View {
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s16)
             .frame(maxWidth: messageWidth.points, alignment: .leading)
             .frame(maxWidth: .infinity)
+            .hiddenWhenCovered()
         }
         .defaultScrollAnchor(end, for: .initialOffset)
         .defaultScrollAnchor(end, for: .sizeChanges)
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            VStack(spacing: Tokens.Space.s10) {
+            Group {
                 if let box {
                     AnswerPieceView(piece: box.piece, epic: box.epic, asker: box.asker, resume: box.resume).id(box.piece.stop)
+                } else {
+                    ReadOnlyNote(words: Copy.epicsSessionReadOnly(), backToChat: back, backTitle: Copy.epicsToolbarBack(), backLabel: Copy.epicsToolbarBackToOutput())
                 }
-                ReadOnlyNote(words: Copy.epicsSessionReadOnly(), backToChat: back, backTitle: Copy.epicsToolbarBack(), backLabel: Copy.epicsToolbarBackToOutput())
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s12)
             .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
+            .hiddenWhenCovered()
         }
         // not on the note's Back: a key equivalent runs before the text view, and would take the box's own Esc
         .background {

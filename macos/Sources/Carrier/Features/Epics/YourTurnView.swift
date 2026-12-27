@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Carrier home's Your turn section; a thin mapping of `yourTurn(_:)`. Clicking a row selects the epic.
+/// The Carrier home's Your turn and Ready for test sections; a thin mapping of `yourTurn(_:)`. Clicking a row selects the epic.
 struct YourTurnView: View {
     private let timeChanges = TimeFormatChanges()
     let snapshot: PanelSnapshot
@@ -11,7 +11,9 @@ struct YourTurnView: View {
     @Binding var selection: Selection
 
     var body: some View {
-        let items = yourTurn(snapshot)
+        let all = yourTurn(snapshot)
+        let items = all.filter { $0.kind != .ready }
+        let ready = all.filter { $0.kind == .ready }
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             OverviewTitle(title: title, detail: items.isEmpty ? nil : Copy.epicsItems(count: items.count))
             OverviewCard {
@@ -19,6 +21,14 @@ struct YourTurnView: View {
                     EmptyStateView(state: .nothingNeedsYou).frame(minHeight: 170)
                 } else {
                     ForEach(items.indices, id: \.self) { row(items[$0]) }
+                }
+            }
+        }
+        if ready.isEmpty == false {
+            VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+                OverviewTitle(title: Copy.sidebarGroupReadyForTest(), detail: Copy.epicsItems(count: ready.count))
+                OverviewCard {
+                    ForEach(ready.indices, id: \.self) { row(ready[$0]) }
                 }
             }
         }

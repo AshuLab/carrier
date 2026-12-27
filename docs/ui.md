@@ -630,8 +630,8 @@ Use for: a model that downloads or loads, in its row (the speech models of Dicta
 
 ### SegmentedProgress
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SegmentedProgress.swift` · Web: `<SegmentedProgress>`
-Takes: `done`, `total`, `tint`.
-States: some done; all done; more than 20 steps (it stays at 20 segments).
+Takes: `done`, `total`, `tint`, `current` (the colour of the first step not done: under way, or where it stopped), `height` (6 pt; 4 in a sidebar row).
+States: some done; one under way or stopped; all done; more than 20 steps (it stays at 20 segments).
 Use for: a progress bar of separate steps. Not for: a quota (that is `QuotaBar`).
 
 ### SpinningRing
@@ -944,10 +944,10 @@ Work the agent did (calls, thoughts, messages, an error) is drawn with the chat'
   VoiceOver reads the folded line as the title, the summary and "N failed" with Opened or Folded as its value, and a row as "Read <title>, 2 messages" (failed or stopped in its place) with the same value.
 - **Read-only note (`ReadOnlyNote`, in `SubagentView.swift`)**: what stands in the message box's place when nothing can be typed: a `workCard()` with a line ("Subagent work is read-only.", "This run is read-only.") and a ‹ Back to chat button (‹ Back to the session from a slice card; ‹ Back from an agent's session, whose accessibility label says Back to Agent output; for a provider run, the session that started it).
   The subagent view and the conversation of a provider run share it; for a run an approval it waits for is the card in the dock, above the note, a refusal of its answer is in the dock, and neither the composer nor the note is drawn until the first reply says whether it is a run.
-- **Agent session page (`AgentSessionView`)**: what replaces an epic's timeline when one of its agents is clicked: a `workCard()` with who it is (`AgentAvatar`, `AgentIdentityLine`, the attempt as a `Badge`), then its runs with the session views, a hairline with words before the run that answers a review and that review's findings card right under it, and `ReadOnlyNote` at the foot.
+- **Agent session page (`AgentSessionView`)**: what replaces an epic's timeline when one of its agents is clicked: a `workCard()` with who it is (`AgentAvatar`, `AgentIdentityLine`, the attempt as a `Badge`), then its runs with the session views, a hairline with words before the run that answers a review and that review's findings card right under it, and `ReadOnlyNote` at the foot; when its agent is the one that asks, the timeline's answer piece takes the note's place until the answer is sent.
   With Fleet stopped the card of a cut run also has a "cut" `Badge`, and what is not in memory is one `EmptyLine`, never a spinner.
   Its header has no links and no Stop: only `SubagentStateSegment`, for every session, and the right panel's button.
-  Esc is the note's Back button, off while the terminal drawer or the command palette is open.
+  Esc goes back as the note's Back does (in the answer box it is the box's), off while the terminal drawer or the command palette is open.
 - **Subagent view (`SubagentView`)**: what replaces the conversation when a row of the Subagents list is tapped, one component that takes `SubagentWork` (header description, brief and flow items) and so serves the epic's slice card (`SliceCardView`, a row that opens it) unchanged.
   It puts the brief first in the flow, scrolling with it (under the header's blur, never part of the header), as `SubagentBriefCard` (`.workCard()`, labelled "Brief", two lines with a header control to open the rest when longer, and hidden when there is no brief) while `FlowItemView` for the subagent's own groups, thoughts and messages (the same live line and chip, keeping one run line per launch with no nested subagent row) and `SubagentResultCard` scroll under it, and in the message box's place `ReadOnlyNote` (below).
   All three are on `glassSurface` or the work card shell, so Settings > Appearance > Glass applies.
@@ -1256,6 +1256,7 @@ The widget of the global dictation (`DictationWidget.swift`) is a floating panel
 
 ## Mistakes seen
 
+- A page drawn over another left the keyboard in the hidden page's message box: `opacity`, `disabled` and `accessibilityHidden` do not reach an AppKit view. Cover a page with `covered(by:)` (`EpicView.swift`), which the text view of the box reads (`isCovered`).
 - A view that declares an `@AppStorage` and never reads it in `body` is not redrawn when the value changes: the radio stayed where it was until the page was opened again.
   When the rows read the preference some other way, read the wrapper in `body` too.
 - A `Spacer` inside a view that sits in `safeAreaBar` (the page header) takes all the height the bar offers: the header filled the window. Size such a view by what it holds.

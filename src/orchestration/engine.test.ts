@@ -4716,6 +4716,52 @@ test('an issue with only the trigger label runs triage beside the epic\'s worktr
   expect(labelsOf(1).toSorted()).toEqual(['bug', 'carrier:status:running', 'solve:epic', 'solve:triage:contained']);
 });
 
+/** `single` of every row the snapshot has of the issue, whichever list it is in. */
+const singles = (db: Db) => {
+  const { queue, epics, done, finished } = buildSnapshot(db, { now: clock.now(), maxConcurrentEpics: 1, maxReviews: 5, finishedWindowDays: 15, startedAt: 0, repos: 1, nextCheckAt: null, problem: null, paused: false, slices: () => null, version: 'x', pollIntervalMs: 1, labels: defaultLabels });
+  return [...queue, ...epics, ...done, ...finished!].map((row) => row.single ?? false);
+};
+
+test('an issue triage judged contained is single from the queue to finished, with the trigger label long gone', async () => {
+  labelled('carrier:triage');
+  const engine = await start(0);
+  await clock.advance(5 * MIN);
+  expect(singles(engine.db)).toEqual([true]); // queued
+  runner.behavior = triageLeaves(['solve:ready']);
+  settings.maxConcurrentEpics = 1;
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'ship']));
+  expect(labelsOf(1)).not.toContain('carrier:triage');
+  expect(singles(engine.db)).toEqual([true]); // building
+  for (const row of [{ stage: 'review' }, { status: 'needs_human' }, { status: 'ready_for_test', finishedAt: clock.now() }, { status: 'queued', stage: null, finishedAt: null }, { status: 'merged', finishedAt: clock.now() }] as const) {
+    engine.db.update(epics).set(row).run();
+    expect(singles(engine.db)).toEqual([true]);
+  }
+});
+
+test('an issue triage judged to need shaping is not single, while it is refined and after', async () => {
+  labelled('carrier:triage');
+  runner.behavior = triageLeaves([routes.full]);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesRun()).toEqual(['triage', 'refine']));
+  expect(singles(engine.db)).toEqual([false]);
+  engine.db.update(epics).set({ stage: 'ship' }).run();
+  expect(singles(engine.db)).toEqual([false]);
+});
+
+test('an issue triage left to a person is still single, and one marked ready by hand never was', async () => {
+  labelled('carrier:triage');
+  runner.behavior = triageLeaves([routes.human]);
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human' }));
+  expect(singles(engine.db)).toEqual([true]);
+  engine.db.delete(executions).run();
+  engine.db.update(epics).set({ status: 'running', stage: 'ship' }).run();
+  expect(singles(engine.db)).toEqual([false]);
+});
+
 test('an issue with both the trigger label and ready goes straight to ship', async () => {
   labelled('solve:epic', 'carrier:triage', 'solve:ready');
   const engine = await start(1);

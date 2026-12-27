@@ -90,7 +90,7 @@ private struct SliceCardRowView: View {
 
     private var title: Text {
         guard let number = row.number else { return Text(row.title) }
-        return Text("\(Text("#\(number)").foregroundStyle(.tertiary).fontWeight(.medium))  \(Text(row.title))")
+        return Text("\(Text(verbatim: "#\(number)").foregroundStyle(.tertiary).fontWeight(.medium))  \(Text(row.title))")
     }
 
     private var quiet: some View {

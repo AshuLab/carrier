@@ -74,7 +74,7 @@ public struct PipelineStep: Equatable {
 /// Queued, Ship, Review / Fix and Ready, each with its state; a stuck or cancelled step carries its words.
 public func pipelineSteps(_ subject: EpicSubject, reply: EpicReply? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> [PipelineStep] {
     let names = [
-        Copy.epicsStepQueued(bundle: bundle, locale: locale), Copy.sessionPlaceShip(bundle: bundle, locale: locale),
+        Copy.epicsStepQueued(bundle: bundle, locale: locale), Copy.epicsTimelineNoun(kind: .build, bundle: bundle, locale: locale),
         Copy.epicsStepReviewFix(bundle: bundle, locale: locale), Copy.epicsStepReady(bundle: bundle, locale: locale),
     ]
     func steps(_ states: [StepState], words: String? = nil) -> [PipelineStep] {

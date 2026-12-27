@@ -102,6 +102,7 @@ struct EpicView: View {
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.top, Tokens.Space.s20).padding(.bottom, Tokens.Space.s20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .hiddenWhenCovered()
         }
     }
 
@@ -132,11 +133,25 @@ struct EpicView: View {
     }
 }
 
-private extension View {
+extension EnvironmentValues {
+    /// Under another page (`covered(by:)`): SwiftUI's `opacity` and `disabled` leave an AppKit view with the keyboard.
+    @Entry var isCovered = false
+}
+
+extension View {
     /// Under another view: kept as it is, but not drawn, and it takes no keys or taps.
     func covered(by other: Bool) -> some View {
-        opacity(other ? 0 : 1).disabled(other).accessibilityHidden(other)
+        opacity(other ? 0 : 1).disabled(other).accessibilityHidden(other).environment(\.isCovered, other)
     }
+
+    /// For what a `ScrollView` of a page holds: `accessibilityHidden` on the scroll view or above it does not reach it.
+    func hiddenWhenCovered() -> some View { modifier(HiddenWhenCovered()) }
+}
+
+private struct HiddenWhenCovered: ViewModifier {
+    @Environment(\.isCovered) private var covered
+
+    func body(content: Content) -> some View { content.accessibilityHidden(covered) }
 }
 
 /// The title block: the state's glyph centred beside the title, and under it a pill with the state in words, the repository and

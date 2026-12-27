@@ -102,4 +102,10 @@ import Testing
     #expect(NSCursor.current == .arrow)
     try move(to: 40)
     #expect(NSCursor.current == .iBeam)
+    // under another text (the message box over the feed) the cursor is that text's
+    let box = NSTextView(frame: host.bounds)
+    host.addSubview(box)
+    NSCursor.crosshair.set()
+    try move(to: 40)
+    #expect(NSCursor.current == .crosshair)
 }

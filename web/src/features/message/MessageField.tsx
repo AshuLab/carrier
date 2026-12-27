@@ -1,47 +1,91 @@
-import { useState } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { InputGroupTextarea } from '@/components/ui/input-group';
+import { returnSends } from '../../core/chat/look.ts';
 import { putPaste } from '../../core/message/pasted.ts';
 import type { Recall } from '../../core/message/recall.ts';
+import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 
-type Props = { label: string; text: string; setText(text: string): void; walk: Recall; moved?(cursor: number): void; /** Takes the files of the clipboard; false when there are none. */ pasteFiles(data: DataTransfer): boolean };
+type Props = {
+  ref?: Ref<HTMLTextAreaElement>;
+  label: string;
+  text: string;
+  setText(text: string): void;
+  walk: Recall;
+  chosen: Preferences;
+  moved?(cursor: number): void;
+  /** Takes the files of the clipboard; false when there are none. */
+  pasteFiles(data: DataTransfer): boolean;
+  send(): void;
+  /** What has the keys before the box: the list of suggestions. True when it took one. */
+  before?(event: KeyboardEvent): boolean;
+  escape?(): void;
+  /** Reads what suggestions show, for who hears the page. */
+  controls?: { list: string; option?: string };
+};
+const isMac = navigator.platform.startsWith('Mac');
 
 /** Where a message is written: a long text pasted in it goes as a block, and Up and Down on its first line walk the messages sent before. */
-export function MessageField({ label, text, setText, walk, moved, pasteFiles }: Props) {
+export function MessageField({ ref, label, text, setText, walk, chosen, moved, pasteFiles, send, before, escape, controls }: Props) {
   const [note, setNote] = useState('');
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [cursor, setCursor] = useState<number>();
+  useImperativeHandle(ref, () => field.current!);
+  useLayoutEffect(() => {
+    if (cursor !== undefined) field.current!.setSelectionRange(cursor, cursor);
+    setCursor(undefined);
+  }, [cursor]);
+  const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return; // the key is of who writes with an input method
+    if (before?.(event)) return event.preventDefault();
+    const { selectionStart: start, selectionEnd: end } = event.currentTarget;
+    const firstLine = start === end && text.slice(0, start).includes('\n') === false;
+    if (event.key === 'Enter' && returnSends(chosen['chat.sendKey'], { mod: isMac ? event.metaKey : event.ctrlKey, shift: event.shiftKey })) {
+      event.preventDefault();
+      send();
+    } else if (event.key === 'ArrowUp' && (firstLine || walk.place() !== undefined)) {
+      event.preventDefault();
+      void walk.older().then((moved) => setNote(moved ? '' : 'No message before this one'));
+    } else if (event.key === 'ArrowDown' && walk.place() !== undefined) {
+      event.preventDefault();
+      setNote('');
+      walk.newer();
+    } else if (event.key === 'Escape') {
+      event.stopPropagation();
+      if (walk.place() === undefined) escape?.();
+      else walk.cancel();
+    }
+  };
   return (
     <>
-      <textarea
+      <InputGroupTextarea
+        ref={field}
+        id="message"
+        className="max-h-[40vh] min-h-16 overflow-y-auto"
         aria-label={label}
+        placeholder={label}
+        aria-controls={controls?.list}
+        aria-activedescendant={controls?.option}
+        spellCheck={chosen['chat.checkSpelling']}
         value={text}
-        onChange={(event) => {
-          setText(event.target.value);
+        onChange={({ target }) => {
+          setText(target.value);
+          moved?.(target.selectionStart);
           setNote('');
-          moved?.(event.target.selectionStart);
         }}
+        onSelect={({ currentTarget }) => moved?.(currentTarget.selectionStart)}
         onPaste={(event) => {
           if (pasteFiles(event.clipboardData)) return event.preventDefault();
           const pasted = event.clipboardData.getData('text/plain');
           const { selectionStart: start, selectionEnd: end } = event.currentTarget;
           if (pasted === '') return;
           event.preventDefault();
-          setText(putPaste(text, { start, end }, pasted).text);
+          const put = putPaste(text, { start, end }, pasted);
+          setText(put.text);
+          setCursor(put.cursor);
         }}
-        onKeyDown={(event) => {
-          const { selectionStart: start, selectionEnd: end } = event.currentTarget;
-          const firstLine = start === end && text.slice(0, start).includes('\n') === false;
-          if (event.key === 'ArrowUp' && (firstLine || walk.place() !== undefined)) {
-            event.preventDefault();
-            void walk.older().then((moved) => setNote(moved ? '' : 'No message before this one'));
-          } else if (event.key === 'ArrowDown' && walk.place() !== undefined) {
-            event.preventDefault();
-            setNote('');
-            walk.newer();
-          } else if (event.key === 'Escape' && walk.place() !== undefined) {
-            event.stopPropagation();
-            walk.cancel();
-          }
-        }}
+        onKeyDown={press}
       />
-      {note && <p role="status">{note}</p>}
+      {note && <p role="status" className="w-full px-3 text-xs text-muted-foreground">{note}</p>}
     </>
   );
 }

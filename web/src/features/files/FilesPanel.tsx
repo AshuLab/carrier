@@ -1,52 +1,70 @@
-import { useId, useMemo, useSyncExternalStore } from 'react';
+import { ArrowLeftIcon, ArrowRightIcon, EllipsisIcon, XIcon } from 'lucide-react';
+import { useId, useMemo, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { Toggle } from '@/components/ui/toggle';
+import * as copy from '../../core/copy/copy.generated.ts';
 import { explorerRows, shownPlace, type FileExplorer } from '../../core/files/explorer.ts';
 import { fileSearch } from '../../core/files/search.ts';
-import { flatRows, type TreeKey, type TreeRow } from '../../core/files/tree.ts';
+import { flatRows, type TreeKey } from '../../core/files/tree.ts';
 import { useResource } from '../useResource.ts';
 import { ShownFile } from './ShownFile.tsx';
+import { TreeLine } from './TreeLine.tsx';
 
-// With no design yet: the tree of a session's folder, what changed in it, and a file.
-
+const locale = navigator.language;
 const keys: Record<string, TreeKey> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end', Enter: 'activate', ' ': 'activate' };
+const Small = ({ words, off, onClick, children }: { words: string; off?: boolean; onClick(): void; children: ReactNode }) => <Button variant="ghost" size="icon-xs" aria-label={words} title={words} disabled={off} onClick={onClick}>{children}</Button>;
 
-export function FilesPanel({ explorer, mention }: { explorer: FileExplorer; /** Puts a name in the message. */ mention(name: string): void }) {
+/** The tree of a session's folder, what changed in it, and under it the file that is looked at. `mention` puts a name in the message. */
+export function FilesPanel({ explorer, mention }: { explorer: FileExplorer; mention?(name: string): void }) {
   const search = useMemo(() => fileSearch(explorer.files), [explorer]);
   const state = useResource(explorer);
   const found = useSyncExternalStore(search.subscribe, search.state);
-  const rows = found.words.trim() === '' ? explorerRows(state) : flatRows(found.paths, found.cut, state.changes?.files);
+  const isSearching = found.words.trim() !== '';
+  const rows = isSearching ? flatRows(found.paths, found.cut, state.changes?.files) : explorerRows(state);
   const tree = useId();
+  const { root, changes, visits, selected, changedOnly, showGenerated } = state;
   const shown = shownPlace(state);
-  const at = rows.findIndex((row) => row.row === 'entry' && row.path === state.selected);
-  const press = (event: React.KeyboardEvent) => {
+  const at = rows.findIndex((row) => row.row === 'entry' && row.path === selected);
+  const press = (event: KeyboardEvent) => {
     const key = keys[event.key];
     if (key === undefined || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     void explorer.press(key, rows);
   };
+  const nothing = isSearching ? copy.explorerFindNone(locale) : changedOnly ? copy.explorerNoChangesTitle(locale) : root === undefined ? copy.explorerLoadingTitle(locale) : copy.explorerEmptyTitle(locale);
   return (
-    <aside>
-      <h2>Files {state.root?.name} {state.root?.branch}</h2>
-      {[state.problem?.message, found.problem?.message].map((words) => words && <p role="alert" key={words}>{words}</p>)}
-      <button onClick={() => void explorer.back()}>Back</button> <button onClick={() => void explorer.forward()}>Forward</button>
-      <input type="search" aria-label="Find a file" value={found.words} onChange={({ target }) => search.type(target.value)} />
-      {state.root?.tracked && <label><input type="checkbox" checked={state.changedOnly} onChange={({ target }) => explorer.setChangedOnly(target.checked)} />Only what changed ({state.changes?.total ?? 0})</label>}
-      <label><input type="checkbox" checked={state.showGenerated} onChange={({ target }) => void explorer.setShowGenerated(target.checked)} />Generated files too</label>
-      <ul role="tree" aria-label="Files" tabIndex={0} aria-activedescendant={at < 0 ? undefined : `${tree}${at}`} onKeyDown={press}>
-        {rows.map((row, index) => <Row key={`${row.row} ${row.path}`} id={`${tree}${index}`} row={row} selected={index === at} explorer={explorer} />)}
-      </ul>
-      {shown && <ShownFile key={`${shown.path}:${shown.line ?? ''}`} state={state} explorer={explorer} mention={mention} />}
+    <aside aria-label={copy.explorerTree(locale)} className="flex min-h-0 flex-1 flex-col text-sm">
+      <div className="flex shrink-0 items-center gap-1 px-3 py-2">
+        <h2 className="min-w-0 flex-1 truncate font-medium">{root?.name} <span className="font-normal text-muted-foreground">{root?.branch}</span></h2>
+        <Small words={copy.explorerGoBack(locale)} off={visits.at <= 0} onClick={() => void explorer.back()}><ArrowLeftIcon /></Small>
+        <Small words={copy.explorerGoForward(locale)} off={visits.at >= visits.places.length - 1} onClick={() => void explorer.forward()}><ArrowRightIcon /></Small>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={copy.explorerMore(locale)} title={copy.explorerMore(locale)} />}><EllipsisIcon /></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48"><DropdownMenuCheckboxItem checked={showGenerated} onCheckedChange={(on) => void explorer.setShowGenerated(on)}>{copy.explorerShowGenerated(locale)}</DropdownMenuCheckboxItem></DropdownMenuContent>
+        </DropdownMenu>
+        <Small words={copy.explorerClose(locale)} onClick={() => explorer.setOpen(false)}><XIcon /></Small>
+      </div>
+      <div className="flex shrink-0 items-center gap-2 px-3 pb-2">
+        <Input type="search" className="h-7" aria-label={copy.explorerFilterPrompt(locale)} placeholder={copy.explorerFilterPrompt(locale)} value={found.words} onChange={({ target }) => search.type(target.value)} />
+        {root?.tracked && <Toggle variant="outline" size="sm" pressed={changedOnly} onPressedChange={explorer.setChangedOnly}>{copy.explorerChangedCount(locale, { count: changes?.total ?? 0 })}</Toggle>}
+      </div>
+      {[state.problem?.message, found.problem?.message].map((words) => words && <Alert key={words} variant="destructive" className="mx-3 mb-2 w-auto"><AlertDescription>{words}</AlertDescription></Alert>)}
+      <div className="min-h-0 flex-1">
+        <ResizablePanelGroup orientation="vertical">
+          <ResizablePanel id="tree" minSize={96} className="flex flex-col">
+            <ul role="tree" aria-label={copy.explorerTree(locale)} tabIndex={0} aria-activedescendant={at < 0 ? undefined : `${tree}${at}`} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring/50" onKeyDown={press}>
+              {rows.map((row, index) => <TreeLine key={`${row.row} ${row.path}`} id={`${tree}${index}`} row={row} isSelected={index === at} explorer={explorer} mention={mention} />)}
+              {rows.length === 0 && <li role="none" className="p-2 text-muted-foreground">{found.searching ? copy.explorerSearchLoadingTitle(locale) : nothing}</li>}
+            </ul>
+          </ResizablePanel>
+          {shown && <ResizableHandle aria-label={copy.explorerTreeResize(locale)} />}
+          {shown && <ResizablePanel id="file" minSize={120} defaultSize="65" className="flex min-w-0 flex-col"><ShownFile key={`${shown.path}:${shown.line ?? ''}`} state={state} explorer={explorer} mention={mention} /></ResizablePanel>}
+        </ResizablePanelGroup>
+      </div>
     </aside>
-  );
-}
-
-function Row({ id, row, selected, explorer }: { id: string; row: TreeRow; selected: boolean; explorer: FileExplorer }) {
-  if (row.row !== 'entry') return <li role="none">{row.row === 'loading' ? 'Loading…' : 'There are more'}</li>;
-  const isFolder = row.kind === 'folder';
-  return (
-    <li id={id} role="treeitem" aria-level={row.depth + 1} aria-selected={selected} aria-expanded={isFolder ? row.open : undefined}>
-      <button tabIndex={-1} style={{ marginLeft: `${row.depth}em` }} onClick={() => void (isFolder ? explorer.toggle(row.path) : explorer.show(row.path))}>
-        {row.name}{isFolder && '/'} {row.within} {row.change} {row.holdsChanges && '•'}
-      </button>
-    </li>
   );
 }

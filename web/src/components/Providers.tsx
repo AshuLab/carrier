@@ -1,5 +1,6 @@
 import { CSPProvider } from '@base-ui/react/csp-provider';
 import type { ReactNode } from 'react';
+import { AskProvider } from './Ask.tsx';
 import { Toaster } from '@/components/ui/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -8,7 +9,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <CSPProvider disableStyleElements>
       <TooltipProvider>
-        <Toaster>{children}</Toaster>
+        <Toaster><AskProvider>{children}</AskProvider></Toaster>
       </TooltipProvider>
     </CSPProvider>
   );

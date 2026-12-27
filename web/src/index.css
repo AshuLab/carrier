@@ -132,3 +132,12 @@
 .base-ui-disable-scrollbar {
   scrollbar-width: none;
 }
+/* the pages with no design yet: what the reset takes from their controls, so that they can be used; it goes with the last of them */
+.undesigned :is(button, input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+  margin: 0.125rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.undesigned :is(button, input, select, textarea):disabled { opacity: 0.5; }
+.undesigned :is(h1, h2, legend) { margin-block: 0.75rem 0.25rem; font-weight: 500; }

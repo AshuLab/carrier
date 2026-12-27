@@ -12,6 +12,9 @@ A dependency only points down.
 
 - `test/`: all of it against the real sessions service with a fake agent (`carrier.fixture.ts`), but for Fleet, whose service is played by hand in the tests of `core`.
 - `src/features/<area>/`: the screens, in React. They read a store of `core` and draw it. `shell/` is the page around them, with its keys, the palette and the quick open.
+  `App.tsx` is the sidebar and, beside it, the page `navigation.ts` says; every page begins with a `PageHeader`.
+  A page inside `PlainPage` has no design yet: the class `undesigned` of `index.css` is all it has.
+  `message/MessageFrame.tsx` is the one box a message is written in, for a session and for a new one.
 - `src/components/ui/`: the components, written by shadcn over Base UI and ours to change. `Providers.tsx` is what they need around them.
   `src/lib` and `src/hooks` are what they use, and `src/index.css` has the colors and the sizes.
 - `src/gallery/`: every component on one page, for development only: `pnpm --filter ./web dev` and open `/components.html`. The build leaves it out.
@@ -89,6 +92,7 @@ What `core` has, a folder for each part of the app:
 
 - Every component is over Base UI. One that brings another base is not added: `command` brings Radix, so the palette is made with `combobox`, and the notices use `toast` and not `sonner`.
 - A new component is shown in `src/gallery/`.
+- A confirmation asks with `useAsk` (`components/Ask.tsx`) and never with `window.confirm`.
 - The page's policy refuses a `<style>` put in it by a script, so `Providers` tells Base UI to put none and `index.css` has those rules.
 - `sidebar` keeps no cookie: a cookie of 127.0.0.1 reaches every server of the machine.
 

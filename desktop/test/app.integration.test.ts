@@ -7,7 +7,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { desktopApp } from './app.fixture.ts';
 
-const connected = `document.body.innerText.includes('This machine connected')`;
+/** The page at the new session, with its Carrier answering. */
+const connected = `document.querySelector('textarea') !== null && document.querySelector('[data-slot=alert], #connecting') === null`;
+const press = (words: string) => `[...document.querySelectorAll('button')].find(({ innerText }) => innerText.trim().startsWith('${words}')).click()`;
 
 describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { timeout: 60_000 }, () => {
   let desktop: ReturnType<typeof desktopApp>;
@@ -38,12 +40,16 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
   test('a call is seen over the other apps while the page is not in sight, as big as what it says', async () => {
     // nothing is downloaded nor opened: the call stops where it would ask
     await app.page.evaluate(`window.confirm = () => { throw new Error('not here'); }; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange'))`);
+    await app.page.evaluate(press('Call'));
+    await app.page.until(`document.querySelector('section[aria-label="Call"] button') !== null`);
     await app.page.evaluate(`[...document.querySelectorAll('section[aria-label="Call"] button')][0].click()`);
     await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => /^[01][.]\\d+,bottom,24$/.test(is))`);
     await app.page.until(`document.querySelector('section[aria-label="Call"] [role=status]').innerText !== ''`);
     await app.page.evaluate(`[...document.querySelectorAll('section[aria-label="Call"] button')][0].click()`); // hangs up
     await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => is === '')`);
     await app.page.evaluate(`delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'))`);
+    await app.page.evaluate(`document.querySelector('button[aria-label="New session"]').click()`);
+    await app.page.until(connected);
   });
 
   test('the page has one window over the other apps, which it draws, and says where it is', async () => {
@@ -96,14 +102,14 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
       return JSON.stringify([left + 5, top + 5]);
     })()`)) as string) as [number, number];
     await drop(x, y);
-    await app.page.until(`document.body.innerText.includes('dropped file.txt ready') && document.body.innerText.includes('dropped folder/ ready')`);
+    await app.page.until(`['dropped file.txt', 'dropped folder'].every((name) => document.querySelector('[data-name="' + name + '"][data-state=done]') !== null)`);
 
     await app.page.evaluate(`(() => {
       const data = new DataTransfer();
       data.items.add(new File(['x'], 'image.png', { type: 'image/png' }));
       document.querySelector('textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     })()`);
-    await app.page.until(`/Image \\d{4}-\\d\\d-\\d\\d at [\\d.]+png ready/.test(document.body.innerText)`);
+    await app.page.until(`[...document.querySelectorAll('[data-state=done]')].some(({ dataset }) => /^Image \\d{4}-\\d\\d-\\d\\d at [\\d.]+png$/.test(dataset.name))`);
   });
 
   test('a second one leaves the first alone and ends', async () => {
@@ -137,7 +143,9 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
 
   test('leaving ends its Carrier, and what the page keeps is there the next time', async () => {
     await app.page.evaluate(`localStorage.setItem('kept', 'yes')`);
-    await app.page.evaluate(`[...document.querySelectorAll('button')].find(({ innerText }) => innerText === 'Scratch').click()`);
+    await app.page.evaluate(press('Choose a workspace'));
+    await app.page.until(`document.querySelector('[role=dialog]')?.innerText.includes('Scratch')`);
+    await app.page.evaluate(press('Scratch'));
     await app.page.evaluate(`(() => {
       const box = document.querySelector('textarea');
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, 'written just before leaving');

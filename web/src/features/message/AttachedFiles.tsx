@@ -1,21 +1,33 @@
+import { FileIcon, FolderIcon, RotateCwIcon, XIcon } from 'lucide-react';
+import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from '@/components/ui/attachment';
+import { Spinner } from '@/components/ui/spinner';
+import * as copy from '../../core/copy/copy.generated.ts';
 import { uploaded, uploading, type AttachedFile, type Attachments } from '../../core/message/attachments.ts';
-import type { Attach } from '../attach.ts';
 
-/** With no design yet: the files of the message that is being written, and how each one goes. */
-export function AttachedFiles({ files, box, adding }: { files: AttachedFile[]; box: Attachments; adding: Attach }) {
+const locale = navigator.language;
+
+/** The files of the message that is being written, and how each one goes. */
+export function AttachedFiles({ files, box }: { files: AttachedFile[]; box: Attachments }) {
+  if (files.length === 0) return null;
   return (
-    <>
-      <input type="file" multiple aria-label="Attach files" onChange={adding.pick} />
-      {adding.refused && <p role="alert">{adding.refused}</p>}
-      <ul>
-        {files.map((file) => (
-          <li key={file.id}>
-            {file.name}{file.folder && '/'} {file.problem?.message ?? (uploading(file) ? `${uploaded(file)}%` : 'ready')}{' '}
-            {file.problem && <button type="button" onClick={() => box.retry(file.id)}>Try again</button>}
-            <button type="button" onClick={() => box.remove(file.id)}>Remove</button>
-          </li>
-        ))}
-      </ul>
-    </>
+    <AttachmentGroup>
+      {files.map((file) => {
+        const isUploading = uploading(file);
+        const state = file.problem ? 'error' : isUploading ? 'uploading' : 'done';
+        return (
+          <Attachment key={file.id} size="xs" state={state} data-name={file.name}>
+            <AttachmentMedia>{isUploading ? <Spinner /> : file.folder ? <FolderIcon /> : <FileIcon />}</AttachmentMedia>
+            <AttachmentContent>
+              <AttachmentTitle>{file.name}{file.folder && '/'}</AttachmentTitle>
+              {state !== 'done' && <AttachmentDescription>{file.problem?.message ?? copy.chatAttachmentUploading(locale, { percent: uploaded(file) })}</AttachmentDescription>}
+            </AttachmentContent>
+            <AttachmentActions>
+              {file.problem && <AttachmentAction aria-label={copy.epicsTryAgain(locale)} title={copy.epicsTryAgain(locale)} onClick={() => box.retry(file.id)}><RotateCwIcon /></AttachmentAction>}
+              <AttachmentAction aria-label={copy.chatAttachmentRemove(locale, { name: file.name })} title={copy.chatAttachmentTakeOut(locale)} onClick={() => box.remove(file.id)}><XIcon /></AttachmentAction>
+            </AttachmentActions>
+          </Attachment>
+        );
+      })}
+    </AttachmentGroup>
   );
 }

@@ -1,96 +1,76 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { Catalog } from '../../core/host/catalog.ts';
-import type { HostConnection } from '../../core/host/host.ts';
+import { ArrowUpIcon, FileClockIcon } from 'lucide-react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { InputGroupButton } from '@/components/ui/input-group';
+import { Spinner } from '@/components/ui/spinner';
+import { toast } from '@/components/ui/toast';
+import type { Host } from '../../core/app/hosts.ts';
+import type { Navigation } from '../../core/app/navigation.ts';
+import * as copy from '../../core/copy/copy.generated.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
-import { type NewSessionStore } from '../../core/new-session/new-session.ts';
-import { canSend, startOf, written } from '../../core/new-session/state.ts';
-import { offersWorktree, startWarning } from '../../core/projects/workspace.ts';
-import { useAttach } from '../attach.ts';
+import { canSend, written } from '../../core/new-session/state.ts';
+import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import { AgentOptions } from '../message/AgentOptions.tsx';
 import { AsideList } from '../message/AsideList.tsx';
-import { AttachedFiles } from '../message/AttachedFiles.tsx';
-import { MessageField } from '../message/MessageField.tsx';
-import type { ProjectImages } from '../../core/projects/icon-images.ts';
-import { PlacePicker } from './PlacePicker.tsx';
+import { MessageFrame } from '../message/MessageFrame.tsx';
+import { useSuggestions } from '../message/useSuggestions.ts';
+import { PageHeader } from '../shell/PageHeader.tsx';
+import { BranchChoice } from './BranchChoice.tsx';
+import { PlaceDialog } from './PlaceDialog.tsx';
 
-// With no design yet: it shows what the core gives and calls what it offers, to see them work.
+const locale = navigator.language;
+type Props = { host: Host; otherHost?: string; where: Navigation; preferences: PreferencesStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
 
-type Props = { host: HostConnection; otherHost?: string; catalog: Catalog; images: ProjectImages; store: NewSessionStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
-
-export function NewSessionPage({ host, otherHost, catalog, images, store, aside, sent }: Props) {
+/** Where a session begins: the place it works in, its agent and its first message. */
+export function NewSessionPage({ host, otherHost, where, preferences, aside, sent }: Props) {
+  const { catalog, newSession: store, sessions } = host;
   const state = useSyncExternalStore(store.subscribe, store.state);
   const has = useSyncExternalStore(catalog.subscribe, catalog.state);
-  const adding = useAttach(store.files, otherHost);
-  const [problem, setProblem] = useState('');
+  const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
+  const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
   useEffect(() => void catalog.refresh(), [catalog]); // the settings may have changed since
-
-  const { place, info } = state;
-  const start = startOf(state, has);
-  const warning = info && start && startWarning(info, start);
+  const suggestions = useSuggestions(store, { text: state.text, references: state.references, commands: state.offered.commands, offers: has.offers, sessions: listed });
+  const isWritten = written(state);
   const problems = [has.offersRefused, state.placeProblem, state.fetchProblem, state.optionsProblem, state.problem].filter((one) => one !== undefined);
-
+  const send = () => void store.send().then((session) => session && sent(session));
   return (
-    <section>
-      <h1>New session</h1>
-      {[problem, ...problems.map((one) => one.message)].filter((words) => words !== '').map((words) => <p role="alert" key={words}>{words}</p>)}
-      <PlacePicker host={host} catalog={catalog} images={images} store={store} />
-      <p>
-        {place === undefined ? 'Nowhere chosen' : place.kind === 'scratch' ? 'Scratch' : place.folder} {place?.kind === 'repo' && place.toClone && '(will be cloned)'}
-        {state.placeProblem && <button onClick={() => void store.retryPlace()}>Try again</button>}
-      </p>
-      {info && info.branches.length > 0 && (
-        <fieldset>
-          <legend>Branch</legend>
-          <select aria-label="Branch" value={state.picked ?? info.branch ?? ''} onChange={(event) => store.chooseBranch(event.target.value)}>
-            <option value="" disabled>Choose a branch</option>
-            {info.branches.map((branch) => <option key={branch.name}>{branch.name}</option>)}
-          </select>
-          {place?.kind !== 'repo' || place.toClone === false ? <button disabled={state.fetching} onClick={() => void store.fetchNow()}>Fetch now</button> : null}
-          {state.unreachable && <p>origin could not be reached.</p>}
-          {info.dirty > 0 && state.worktree === false && <p>{info.dirty} files with changes not committed.</p>}
-          <label><input type="checkbox" disabled={offersWorktree(info) === false} checked={state.worktree} onChange={(event) => void store.useWorktree(event.target.checked)} /> New worktree</label>
-          {state.worktree && (
-            <p>
-              carrier/<input aria-label="Worktree name" value={state.name} onChange={(event) => store.setName(event.target.value)} /> <button onClick={() => void store.rollName()}>Another</button> {state.nameState} {state.nameReason}
-              {start?.side && (
-                <select aria-label="Start from" value={start.side} onChange={(event) => store.chooseBranch(start.branch, event.target.value as 'remote' | 'local')}>
-                  <option value="remote">remote</option>
-                  <option value="local">local</option>
-                </select>
-              )}
-              {warning && ` ${warning.count} ${warning.kind === 'behind' ? 'behind origin' : 'not pushed'}`}
-            </p>
-          )}
-        </fieldset>
-      )}
-      <fieldset>
-        <legend>Agent</legend>
-        <select aria-label="Agent" value={state.agent ?? ''} onChange={(event) => store.chooseAgent(event.target.value)}>
-          <option value="" disabled>No agent</option>
-          {has.offers?.agents.map((agent) => <option key={agent.name} disabled={agent.found === false}>{agent.name}</option>)}
-        </select>
-        {state.loadingOptions && ' Loading its options…'}
-        {store.options().map((option) => (
-          <label key={option.id}>
-            {' '}{option.label}{' '}
-            <select value={option.current} onChange={(event) => store.chooseOption(option.id, event.target.value)}>
-              {option.values.map((value) => <option key={value.id} value={value.id}>{value.label}</option>)}
-            </select>
-          </label>
-        ))}
-      </fieldset>
-      <form
-        {...adding.dropTarget}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void store.send().then((session) => session && sent(session));
-        }}
-      >
-        <MessageField label="Message" text={state.text} setText={store.setText} walk={store.walk} pasteFiles={adding.paste} />
-        <AsideList aside={aside} box={store} empty={written(state) === false} origin="New session" />
-        <AttachedFiles files={state.files} box={store.files} adding={adding} />
-        <button disabled={canSend(state, has) === false}>{state.sending ? 'Sending…' : 'Send'}</button>
-        <button type="button" onClick={() => void store.leave().then(() => setProblem(''), (error: Error) => setProblem(error.message))}>Save for later</button>
-      </form>
-    </section>
+    <>
+      <PageHeader where={where} title={copy.sessionsNew(locale)} subtitle={otherHost} />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
+        <div className="m-auto flex w-full max-w-3xl flex-col gap-4">
+          <h2 className="text-2xl font-semibold">{copy.newSessionTitle(locale)}</h2>
+          <div className="flex flex-wrap items-center gap-2"><PlaceDialog host={host} /><BranchChoice store={store} has={has} /></div>
+          {problems.map((problem) => (
+            <Alert key={problem.message} variant="destructive">
+              <AlertDescription>{problem.message}</AlertDescription>
+              {problem === state.placeProblem && <AlertAction><Button variant="outline" size="xs" onClick={() => void store.retryPlace()}>{copy.epicsTryAgain(locale)}</Button></AlertAction>}
+            </Alert>
+          ))}
+          <MessageFrame
+            box={store}
+            written={state}
+            label={copy.newSessionPlaceholderWrite(locale)}
+            otherHost={otherHost}
+            chosen={chosen}
+            suggestions={suggestions}
+            send={send}
+            tools={
+              <>
+                <AsideList aside={aside} box={store} empty={isWritten === false} origin={copy.sessionsNew(locale)} />
+                <AgentOptions offers={has.offers} agent={state.agent} chooseAgent={store.chooseAgent} options={store.options()} chooseOption={store.chooseOption} />
+                {state.loadingOptions && <Spinner aria-label={copy.newSessionReadingOptions(locale)} />}
+              </>
+            }
+            actions={
+              <>
+                {isWritten && <InputGroupButton size="icon-sm" aria-label="Save for later" title="Save for later" onClick={() => void store.leave().catch((error: Error) => toast.add({ type: 'error', title: error.message }))}><FileClockIcon /></InputGroupButton>}
+                <InputGroupButton type="submit" variant="default" size="icon-sm" aria-label={copy.newSessionSend(locale)} title={copy.newSessionSend(locale)} disabled={canSend(state, has) === false}>{state.sending ? <Spinner /> : <ArrowUpIcon />}</InputGroupButton>
+              </>
+            }
+          />
+        </div>
+      </div>
+    </>
   );
 }

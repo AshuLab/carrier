@@ -10,7 +10,7 @@ import { personSidebar, sidebarOrder } from './person-sidebar.ts';
 
 type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; where: Navigation; preferences: PreferencesStore };
 /** Asks the person before something is lost. */
-export type Confirm = (what: { stops: string[] } | { stopsEpics: number }) => boolean;
+export type Confirm = (what: { stops: string[] } | { stopsEpics: number }) => Promise<boolean>;
 /** Puts words in the clipboard. */
 export type Copy = (words: string) => void;
 export type Commands = Partial<Record<ShortcutCommand, () => void>>;
@@ -33,6 +33,12 @@ export function appCommands({ hosts, all, fleet, epics, where, preferences }: Ap
     const [mine, session] = [host(), host()?.sessions.find(openId())];
     if (mine !== undefined && session !== undefined && (await mine.sessionActions.archive(session, (stops) => confirm({ stops })))) where.forget(mine.id, session.id);
   };
+  const startOrStop = async () => {
+    if (fleet.state().status === 'noService') return void fleet.startFleet(); // one that cannot start says why
+    if (isRunning() === false) return;
+    const works = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
+    if (works === 0 || preferences.state()['stop.confirm'] === false || (await confirm({ stopsEpics: works }))) fleet.stopFleet().catch(() => {}); // the connection says whether it did
+  };
   return {
     back: where.back,
     forward: where.forward,
@@ -49,12 +55,7 @@ export function appCommands({ hosts, all, fleet, epics, where, preferences }: Ap
       const answer = lastAnswer(conversation()?.state().events ?? []);
       if (answer !== undefined) copy(answer);
     },
-    startOrStop: () => {
-      if (fleet.state().status === 'noService') return void fleet.startFleet(); // one that cannot start says why
-      if (isRunning() === false) return;
-      const works = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
-      if (works === 0 || preferences.state()['stop.confirm'] === false || confirm({ stopsEpics: works })) fleet.stopFleet().catch(() => {}); // the connection says whether it did
-    },
+    startOrStop: () => void startOrStop(),
     pauseOrResume: () => void (isRunning() && epics.setPaused(fleet.snapshot.state().value?.paused !== true)),
     checkNow: () => void (isRunning() && epics.checkNow()),
   };

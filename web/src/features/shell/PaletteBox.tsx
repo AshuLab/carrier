@@ -48,8 +48,9 @@ export function PaletteBox({ label, typed, type, items, note = 'Nothing matches'
     run();
   };
   return (
-    <dialog ref={box} aria-label={label} onClose={close}>
+    <dialog ref={box} aria-label={label} onClose={close} className="mx-auto mt-[15vh] w-full max-w-xl overflow-hidden rounded-xl border bg-popover text-sm text-popover-foreground shadow-lg backdrop:bg-black/20">
       <input
+        className="h-11 w-full border-b bg-transparent px-4 outline-none"
         role="combobox"
         aria-expanded
         aria-controls="palette-list"
@@ -61,15 +62,15 @@ export function PaletteBox({ label, typed, type, items, note = 'Nothing matches'
         onChange={({ target }) => type(target.value)}
         onKeyDown={press}
       />
-      <ul id="palette-list" role="listbox" aria-label={label}>
+      <ul className="max-h-80 overflow-y-auto p-1 empty:hidden" id="palette-list" role="listbox" aria-label={label}>
         {items.map((item) => (
-          <li key={item.id} id={`palette-${item.id}`} role="option" aria-selected={item === picked} aria-disabled={busy} onClick={busy ? undefined : item.pick}>
+          <li className="cursor-default truncate rounded-md px-3 py-1.5 hover:bg-accent aria-selected:bg-accent" key={item.id} id={`palette-${item.id}`} role="option" aria-selected={item === picked} aria-disabled={busy} onClick={busy ? undefined : item.pick}>
             {item.words}
           </li>
         ))}
       </ul>
-      {items.length === 0 && <p role="status">{note}</p>}
-      {problem && <p role="alert">{problem}</p>}
+      {items.length === 0 && <p role="status" className="p-4 text-muted-foreground">{note}</p>}
+      {problem && <p role="alert" className="p-4 text-destructive">{problem}</p>}
     </dialog>
   );
 }

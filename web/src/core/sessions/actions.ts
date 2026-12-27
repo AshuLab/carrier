@@ -31,10 +31,10 @@ export function sessionActions(host: HostConnection, store: SessionsStore, owed:
       return seen(sessionId, 0);
     },
     /** Archives one that has nothing left to do, once the person agrees to stop its processes. Whether it was archived. */
-    archive: async (session: ListedSession, confirm: (stops: string[]) => boolean): Promise<boolean> => {
+    archive: async (session: ListedSession, confirm: (stops: string[]) => Promise<boolean>): Promise<boolean> => {
       if (session.archived || pendingWork(session) !== undefined) return false;
       const stops = processesStopped(session).map(({ description }) => description);
-      return (stops.length === 0 || confirm(stops)) && (await archive(session.id)) !== undefined;
+      return (stops.length === 0 || (await confirm(stops))) && (await archive(session.id)) !== undefined;
     },
     restore: (sessionId: string) => save(sessionId, () => store.mark(sessionId, { archived: false }, () => host.ask('archive', { sessionId, archived: false }))),
     rename: (sessionId: string, title: string) => save(sessionId, () => store.mark(sessionId, { title: title.trim() || null }, () => host.ask('rename', { sessionId, title }))),

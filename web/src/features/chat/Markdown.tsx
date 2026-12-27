@@ -1,0 +1,49 @@
+import { memo, useMemo, type ComponentProps, type MouseEvent } from 'react';
+import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockLine } from '@/components/ui/code-block';
+import { useHighlightedCode } from '@/hooks/use-highlighted-code';
+import { FILE, linkFiles } from './file-names.ts';
+
+function Code({ value, language }: { value: string; language: string }) {
+  const lines = useHighlightedCode(value, language);
+  return (
+    <CodeBlock>
+      <CodeBlockActions><CodeBlockCopyButton value={value} /></CodeBlockActions>
+      <CodeBlockContent>{lines.map((line, at) => <CodeBlockLine key={at}>{line}</CodeBlockLine>)}</CodeBlockContent>
+    </CodeBlock>
+  );
+}
+
+const isWeb = (href: string) => /^https?:\/\//i.test(href);
+const plain: Components = {
+  pre: ({ children }) => <>{children}</>,
+  code: ({ className, children, node }) => {
+    const value = String(children);
+    const language = /language-(\S+)/.exec(className ?? '')?.[1];
+    const isBlock = language !== undefined || value.endsWith('\n') || node?.position?.start.line !== node?.position?.end.line;
+    return isBlock ? <Code value={value.replace(/\n$/, '')} language={language ?? 'text'} /> : <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">{children}</code>;
+  },
+  // what an agent names is not asked for by the page: that would tell its address to whoever has it
+  img: ({ src, alt }) => (typeof src === 'string' && isWeb(src) ? <a href={src} target="_blank" rel="noreferrer noopener">{alt || src}</a> : <>{alt}</>),
+  table: (props: ComponentProps<'table'>) => <div className="overflow-x-auto"><table className="w-full text-left [&_td]:border-t [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2 [&_th]:py-1.5 [&_th]:font-medium">{props.children}</table></div>,
+};
+const urlOf = (url: string) => (url.startsWith(FILE) ? url : defaultUrlTransform(url));
+
+/** What an agent wrote, drawn as elements and never as HTML. `files` are the names in it that open something. */
+export const Markdown = memo(function Markdown({ text, files = [], openFile }: { text: string; files?: string[]; openFile?(name: string, event: MouseEvent): void }) {
+  const names = files.join('\n');
+  const plugins = useMemo(() => [remarkGfm, linkFiles(names === '' ? [] : names.split('\n'))], [names]);
+  const components = useMemo<Components>(() => ({
+    ...plain,
+    a: ({ href = '', children }) => {
+      if (href.startsWith(FILE)) return <button type="button" className="cursor-pointer text-left underline underline-offset-3" onClick={(event) => openFile?.(decodeURIComponent(href.slice(FILE.length)), event)}>{children}</button>;
+      return isWeb(href) ? <a className="underline underline-offset-3" href={href} target="_blank" rel="noreferrer noopener">{children}</a> : <>{children}</>;
+    },
+  }), [openFile]);
+  return (
+    <div className="flex min-w-0 flex-col gap-3 leading-relaxed wrap-break-word [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_ul:has(input)]:list-none [&_ul:has(input)]:pl-1">
+      <ReactMarkdown remarkPlugins={plugins} components={components} urlTransform={urlOf}>{text}</ReactMarkdown>
+    </div>
+  );
+});

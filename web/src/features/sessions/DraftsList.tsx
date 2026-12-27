@@ -1,28 +1,35 @@
-import { useState, useSyncExternalStore } from 'react';
-import type { NewSessionDraft, SessionsStore } from '../../core/sessions/sessions.ts';
-
-type Props = { store: SessionsStore; open(draft: NewSessionDraft): Promise<void>; remove(draftId: string): Promise<unknown> };
+import { Trash2Icon } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { SidebarGroup, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { toast } from '@/components/ui/toast';
+import type { Host } from '../../core/app/hosts.ts';
+import type { Navigation } from '../../core/app/navigation.ts';
+import * as copy from '../../core/copy/copy.generated.ts';
 
 /** The new sessions of a host that were written and not sent. */
-export function DraftsList({ store, open, remove }: Props) {
-  const [problem, setProblem] = useState('');
-  const { drafts, refused } = useSyncExternalStore(store.subscribe, store.state);
-  const run = (action: Promise<unknown>) => {
-    setProblem('');
-    action.catch((error: Error) => setProblem(error.message));
-  };
-  const shown = problem || refused?.message;
+export function DraftsList({ host: { id, sessions, newSession }, where }: { host: Host; where: Navigation }) {
+  const locale = navigator.language;
+  const { drafts } = useSyncExternalStore(sessions.subscribe, sessions.state);
+  const told = (doing: Promise<unknown>) => void doing.catch((error: Error) => toast.add({ type: 'error', title: error.message }));
+  if (drafts.length === 0) return null;
   return (
-    <>
-      {shown && <p role="alert">{shown}</p>}
-      {drafts.length > 0 && <h2>Not sent</h2>}
-      <ul>
+    <SidebarGroup className="py-1">
+      <SidebarMenu>
         {drafts.map((draft) => (
-          <li key={draft.id}>
-            <button onClick={() => run(open(draft))}>{draft.text || draft.files[0]?.name}</button> <button onClick={() => run(remove(draft.id))}>Delete</button>
-          </li>
+          <SidebarMenuItem key={draft.id}>
+            <SidebarMenuButton
+              onClick={() => {
+                where.chooseHost(id);
+                told(newSession.openDraft(draft));
+              }}
+            >
+              <Badge variant="outline">{copy.sessionDraftBadge(locale)}</Badge><span>{draft.text || draft.files[0]?.name || copy.sessionDraftUntitled(locale)}</span>
+            </SidebarMenuButton>
+            <SidebarMenuAction showOnHover aria-label={copy.sessionDraftDiscard(locale)} title={copy.sessionDraftDiscard(locale)} onClick={() => told(newSession.deleteDraft(draft.id))}><Trash2Icon /></SidebarMenuAction>
+          </SidebarMenuItem>
         ))}
-      </ul>
-    </>
+      </SidebarMenu>
+    </SidebarGroup>
   );
 }

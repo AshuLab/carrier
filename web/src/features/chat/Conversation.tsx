@@ -1,0 +1,97 @@
+import { FolderTreeIcon } from 'lucide-react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
+import { backgroundWork } from '../../core/chat/background.ts';
+import type { OpenConversation } from '../../core/chat/conversations.ts';
+import { contextUse } from '../../core/chat/feed/around.ts';
+import { feedRows } from '../../core/chat/feed/feed.ts';
+import { subagentWork } from '../../core/chat/feed/launched.ts';
+import { preparations } from '../../core/chat/feed/preparations.ts';
+import * as copy from '../../core/copy/copy.generated.ts';
+import { quoteOf } from '../../core/message/composing.ts';
+import { activityOf } from '../../core/sessions/activity.ts';
+import { FilesPanel } from '../files/FilesPanel.tsx';
+import { WithFiles } from '../files/WithFiles.tsx';
+import { SentMessage } from '../message/SentMessage.tsx';
+import { titleOf } from '../sessions/session-words.ts';
+import { PageHeader } from '../shell/PageHeader.tsx';
+import { BackgroundMenus } from './BackgroundMenus.tsx';
+import type { ConversationProps } from './ConversationPage.tsx';
+import { Dock } from './Dock.tsx';
+import { Feed, type FeedProps } from './Feed.tsx';
+import type { ItemActions } from './FeedItem.tsx';
+import { PreparationCard } from './PreparationCard.tsx';
+import { SubagentView } from './SubagentView.tsx';
+import { PersonMessage } from './PersonMessage.tsx';
+
+const locale = navigator.language;
+
+/** What a session said and did, where the next message is written, and its files at the right. */
+export function Conversation(props: ConversationProps & OpenConversation) {
+  const { host, where, preferences, openSession: { sessionId, message }, openHere, open, conversation, box, cleared, files, links } = props;
+  const state = useSyncExternalStore(conversation.subscribe, conversation.state);
+  const written = useSyncExternalStore(box.subscribe, box.state);
+  const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
+  const explorer = useSyncExternalStore(files.subscribe, files.state);
+  const { sessions } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
+  const { cleared: gone } = useSyncExternalStore(cleared.subscribe, cleared.state);
+  const [subagent, setSubagent] = useState<string>();
+  const { session, events, streaming, approvals, hasOlder } = state;
+  const activity = activityOf(session);
+  const isBusy = activity !== 'idle';
+
+  const rows = useMemo(() => feedRows(events, { streaming, waiting: approvals.map(({ approvalId }) => approvalId), working: isBusy }), [events, streaming, approvals, isBusy]);
+  const steps = useMemo(() => preparations(events, { preparation: session?.preparation ?? null, complete: hasOlder === false }), [events, session?.preparation, hasOlder]);
+  const looked = useMemo(() => (subagent === undefined ? undefined : subagentWork(events, subagent, isBusy)), [events, subagent, isBusy]);
+  const scope = looked?.subagent.taskId;
+  const background = session?.background;
+  const work = useMemo(() => backgroundWork({ sessionId, events, working: isBusy, background: background ?? [], sessions, cleared: gone, scope }), [sessionId, events, isBusy, background, sessions, gone, scope]);
+
+  const canWrite = box.takesMessages() && state.gone === false;
+  const folder = openHere && session?.folder;
+  const run = useMemo(() => (action: Promise<unknown>) => void action.catch((error: Error) => toast.add({ type: 'error', title: copy.chatProblemFailed(locale), description: error.message })), []);
+  const actions = useMemo<ItemActions>(() => ({
+    host: host.connection,
+    agent: session?.agent,
+    isBusy,
+    files: { links, files, folder, openHere: (action) => openHere && run(openHere(action)) },
+    openSession: open,
+    openSubagent: setSubagent,
+    ...(canWrite && {
+      quote: (words: string) => {
+        box.setQuote(quoteOf(words));
+        document.getElementById('message')?.focus();
+      },
+      send: (words: string) => run(conversation.send(words)),
+    }),
+    fork: (eventId) => run(conversation.fork(eventId).then(({ session: made }) => open(made.id))),
+  }), [host, session?.agent, isBusy, links, files, folder, openHere, open, canWrite, box, conversation, run]);
+
+  const isFirst = events.every(({ kind }) => kind !== 'user');
+  const cards = (after: string | undefined) => steps.filter((one) => one.after === after).map((one) => <PreparationCard key={one.id} preparation={one} />);
+  const feed: Omit<FeedProps, 'rows'> = {
+    events, chosen, actions,
+    older: hasOlder ? { reading: state.readingOlder, load: () => void conversation.loadOlder() } : undefined,
+    before: <>{message && isFirst && <PersonMessage><SentMessage host={host.connection} message={message} /></PersonMessage>}{cards(undefined)}</>,
+    under: Object.fromEntries(steps.flatMap(({ after }) => (after === undefined ? [] : [[after, cards(after)]]))),
+    after: written.sending && (message !== written.sending || isFirst === false) && <PersonMessage isSending><SentMessage host={host.connection} message={written.sending} /></PersonMessage>,
+  };
+  const place = session && (session.scratch ? copy.sessionScratchFolder(locale) : session.workspace.kind === 'worktree' ? session.workspace.branch : session.folder.split('/').at(-1));
+  return (
+    <>
+      <PageHeader where={where} title={titleOf(session ?? { title: null })} subtitle={[session?.agent, place].filter(Boolean).join(' · ')}>
+        <BackgroundMenus work={work} cleared={cleared} open={open} openSubagent={setSubagent} stop={(tasks) => run(Promise.all(tasks.map((taskId) => conversation.stopTask(taskId))))} />
+        <Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderTreeIcon /></Button>
+      </PageHeader>
+      <WithFiles panel={explorer.isOpen && <FilesPanel explorer={files} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
+        {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
+          <>
+            <Feed key="feed" rows={rows} {...feed} />
+            <Dock {...props} context={contextUse(rows)} run={run} />
+          </>
+        )}
+      </WithFiles>
+    </>
+  );
+}

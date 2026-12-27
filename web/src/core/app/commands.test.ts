@@ -14,7 +14,7 @@ test('back and forward through the places, and the next session in the order of 
   const where = navigation({ state: () => ({ hosts: [] }) }, memory(), memory());
   const rows = [row('b', 2), row('a', 3), row('c', 1)];
   const all = { state: () => ({ rows, hosts: [{ id: 'local', name: 'x', answers: true }], now: 5 }) };
-  const run = appCommands({ hosts: { find: () => undefined }, all, where, preferences: preferencesStore(memory()), fleet: { subscribe: () => () => {} } } as unknown as Parameters<typeof appCommands>[0], () => true, () => {});
+  const run = appCommands({ hosts: { find: () => undefined }, all, where, preferences: preferencesStore(memory()), fleet: { subscribe: () => () => {} } } as unknown as Parameters<typeof appCommands>[0], async () => true, () => {});
   const open = () => where.state().session?.sessionId;
   run.nextSession!();
   run.nextSession!();
@@ -29,7 +29,7 @@ test('back and forward through the places, and the next session in the order of 
   run.back!();
   where.openEpic({ repo: 'a/b', issue: 1 });
   run.forward!(); // going elsewhere drops what was ahead
-  expect(where.state()).toEqual({ hostId: 'local', session: undefined, epic: { repo: 'a/b', issue: 1 } });
+  expect(where.state()).toEqual({ hostId: 'local', session: undefined, view: 'fleet', epic: { repo: 'a/b', issue: 1 } });
   run.back!();
   expect(open()).toBe('a');
 });
@@ -40,6 +40,10 @@ test('a tab that is loaded again goes on where it was; a new one begins with a n
   begin(tab).started('far', { sessionId: 'a', message: 'hello' });
   expect(begin(tab).state()).toEqual({ hostId: 'far', session: { sessionId: 'a' } });
   expect(begin(memory()).state()).toEqual({ hostId: 'far' });
+  begin(tab).show('archive');
+  expect(begin(tab).state()).toEqual({ hostId: 'far', view: 'archive' });
+  tab.setItem('carrier.place', '{"hostId":"far","view":"other"}');
+  expect(begin(tab).state()).toEqual({ hostId: 'far' });
   tab.setItem('carrier.place', '{"hostId":1}');
   expect(begin(tab).state()).toEqual({ hostId: 'far' });
 });
@@ -57,23 +61,29 @@ test('one that was archived is not gone back to, and on screen a new one takes i
   expect(where.state()).toEqual({ hostId: 'local' });
 });
 
-test('Fleet is stopped after asking while it works on epics, and started only when it does not run', () => {
+test('Fleet is stopped after asking while it works on epics, and started only when it does not run', async () => {
   const [stopFleet, startFleet] = [vi.fn(async () => {}), vi.fn(async () => {})];
   let status = 'connected';
   const preferences = preferencesStore(memory());
   const fleet = { state: () => ({ status }), snapshot: { state: () => ({ value: { epics: [{ status: 'running' }] } }) }, stopFleet, startFleet };
-  const press = (agrees: boolean) => appCommands({ fleet, preferences, where: {} } as unknown as Parameters<typeof appCommands>[0], () => agrees, () => {}).startOrStop!();
+  const press = (agrees: boolean) => appCommands({ fleet, preferences, where: {} } as unknown as Parameters<typeof appCommands>[0], async () => agrees, () => {}).startOrStop!();
+  const settled = () => new Promise((resolve) => setTimeout(resolve));
   press(false);
+  await settled();
   expect(stopFleet).not.toHaveBeenCalled();
   press(true);
+  await settled();
   expect(stopFleet).toHaveBeenCalledOnce();
   preferences.set('stop.confirm', false); // the person does not want to be asked
   press(false);
+  await settled();
   expect(stopFleet).toHaveBeenCalledTimes(2);
   status = 'lost';
   press(true);
+  await settled();
   expect(startFleet).not.toHaveBeenCalled();
   status = 'noService';
   press(true);
+  await settled();
   expect(startFleet).toHaveBeenCalledOnce();
 });

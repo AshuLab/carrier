@@ -1,0 +1,58 @@
+import * as copy from '../../core/copy/copy.generated.ts';
+import type { Losses } from '../../core/sessions/actions.ts';
+import type { SessionGroup, SessionSort } from '../../core/sessions/groups.ts';
+import type { SessionRow, SessionStatus } from '../../core/sessions/rows.ts';
+import type { SnoozeOption } from '../../core/sessions/snooze.ts';
+import { pendingWork } from '../../core/sessions/activity.ts';
+import type { ListedSession } from '../../core/sessions/sessions.ts';
+
+const locale = navigator.language;
+
+export const titleOf = ({ title }: Pick<ListedSession, 'title'>) => title ?? copy.chatSessionUntitled(locale);
+
+export const statusWords: Record<SessionStatus, string> = {
+  needsYou: copy.sessionStatusNeedsYou(locale), working: copy.sessionStatusWorking(locale), unread: copy.sessionStatusUnread(locale), idle: copy.sessionStatusIdle(locale), asleep: copy.sessionStatusAsleep(locale),
+};
+const groupWords: Record<Exclude<SessionGroup['of'], 'project' | 'host'>, string> = {
+  ...statusWords, pinned: copy.sessionGroupPinned(locale), scratch: copy.sessionScratch(locale), today: copy.sessionGroupToday(locale), yesterday: copy.sessionGroupYesterday(locale),
+  lastWeek: copy.sessionGroupLast7Days(locale), lastMonth: copy.archiveGroupLast30Days(locale), older: copy.sessionGroupOlder(locale), tomorrow: copy.snoozedGroupTomorrow(locale), later: copy.snoozedGroupLater(locale), results: copy.sessionGroupResults(locale),
+};
+export const groupTitle = ({ of, title }: SessionGroup) => title ?? (of === 'project' || of === 'host' ? '' : groupWords[of]);
+export const sortWords: Record<SessionSort, string> = { host: copy.sessionSortByHost(locale), workspace: copy.sessionSortByWorkspace(locale), age: copy.sessionSortByAge(locale), status: copy.sessionSortByState(locale) };
+export const snoozeWords: Record<SnoozeOption, string> = {
+  thisEvening: copy.snoozeThisEvening(locale), inOneHour: copy.snoozeInOneHour(locale), inThreeHours: copy.snoozeInThreeHours(locale), tomorrow: copy.snoozeTomorrow(locale), nextWeek: copy.snoozeNextWeek(locale),
+};
+
+/** Where it works: its worktree's branch, or the project's own folder. */
+export const placeWords = ({ session: { scratch, workspace } }: SessionRow) =>
+  scratch ? copy.sessionScratchFolder(locale) : workspace.kind === 'worktree' ? workspace.branch : copy.sessionBaseFolder(locale);
+
+/** Why it cannot be put away now. */
+export function blockWords(session: ListedSession, put: 'archive' | 'snooze'): string | undefined {
+  const pending = pendingWork(session);
+  if (pending === undefined) return undefined;
+  const count = session.background.filter(({ agentWork }) => agentWork).length;
+  if (pending === 'background') return put === 'archive' ? copy.archiveBlockBackground(locale, { count }) : copy.snoozeBlockBackground(locale, { count });
+  const words = { archive: { working: copy.archiveBlockWorking, waiting: copy.archiveBlockWaiting }, snooze: { working: copy.snoozeBlockWorking, waiting: copy.snoozeBlockWaiting } };
+  return words[put][pending](locale);
+}
+
+const lostWords = ({ files, commits }: Pick<Losses, 'files' | 'commits'>) =>
+  files > 0 && commits > 0 ? copy.archiveLostBoth(locale, { files, commits }) : files > 0 ? copy.archiveLostFiles(locale, { count: files }) : copy.archiveLostCommits(locale, { count: commits });
+export const processNames = (losses: Losses) => losses.processes.map(({ description }) => description);
+
+/** What deleting one session loses. */
+export function deleteWords(losses: Losses): string {
+  const what = losses.losing > 0 ? copy.archiveDeleteMessageLosing(locale, { lost: lostWords(losses) }) : losses.worktrees > 0 ? copy.archiveDeleteMessageWorktree(locale) : copy.archiveDeleteMessage(locale);
+  return [...(losses.processes.length > 0 ? [copy.archiveStopsMessage(locale, { names: processNames(losses).join(', ') })] : []), what].join('\n');
+}
+
+/** What deleting every archived one loses, on all the hosts. */
+export function clearWords(all: Losses[]): string {
+  const sum = (of: 'losing' | 'files' | 'commits' | 'worktrees') => all.reduce((total, one) => total + one[of], 0);
+  const [losing, worktrees] = [sum('losing'), sum('worktrees')];
+  const lost = lostWords({ files: sum('files'), commits: sum('commits') });
+  const names = all.flatMap(processNames);
+  const what = losing > 0 ? copy.archiveClearMessageLosing(locale, { count: losing, lost }) : worktrees > 0 ? copy.archiveClearMessageWorktrees(locale, { count: worktrees }) : copy.archiveClearMessage(locale);
+  return [...(names.length > 0 ? [copy.archiveStopsMessage(locale, { names: names.join(', ') })] : []), what].join('\n');
+}

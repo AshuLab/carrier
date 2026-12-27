@@ -15,6 +15,12 @@ export type Confirm = (what: { stops: string[] } | { stopsEpics: number }) => Pr
 export type Copy = (words: string) => void;
 export type Commands = Partial<Record<ShortcutCommand, () => void>>;
 
+/** Stops Fleet, asking first when it has epics running and the person wants to be asked. */
+export async function stopFleet(fleet: Fleet, preferences: PreferencesStore, confirm: (stopsEpics: number) => Promise<boolean>) {
+  const works = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
+  if (works === 0 || preferences.state()['stop.confirm'] === false || (await confirm(works))) fleet.stopFleet().catch(() => {}); // the connection says whether it did
+}
+
 /** What a shortcut or the palette runs, for the actions that need no screen; the screens add their own. One that has nothing to work on does nothing. */
 export function appCommands({ hosts, all, fleet, epics, where, preferences }: App, confirm: Confirm, copy: Copy): Commands {
   const host = () => hosts.find(where.state().hostId);
@@ -35,9 +41,7 @@ export function appCommands({ hosts, all, fleet, epics, where, preferences }: Ap
   };
   const startOrStop = async () => {
     if (fleet.state().status === 'noService') return void fleet.startFleet(); // one that cannot start says why
-    if (isRunning() === false) return;
-    const works = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
-    if (works === 0 || preferences.state()['stop.confirm'] === false || (await confirm({ stopsEpics: works }))) fleet.stopFleet().catch(() => {}); // the connection says whether it did
+    if (isRunning()) await stopFleet(fleet, preferences, (stopsEpics) => confirm({ stopsEpics }));
   };
   return {
     back: where.back,

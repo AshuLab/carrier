@@ -37,6 +37,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
   What it needs of the machine it asks of `src/machine` over HTTP, like in the browser; only what belongs to the window or to the app goes through Electron.
 - A new thing for the page to ask is a type in `desktop-bridge.ts`, a line in `messages.ts` and its place in `system.ts`; the rule of when to ask it is in `web/src/core`.
 - What an item of the tray does is told by a name and not by its place: a menu can be open while it changes.
+- The window has no bar of its own: the page draws it (`window-bar` in `web/src/index.css`, the top of the sidebar and `PageHeader`), and leaves room for the system's buttons.
 - Closing the window hides it where something can bring it back (the Dock, or a tray), and quits where nothing can.
 - When the page goes, what it held goes with it: the machine is let go.
 - The port is chosen once and kept: the browser keeps the preferences by address, so another port would lose them.

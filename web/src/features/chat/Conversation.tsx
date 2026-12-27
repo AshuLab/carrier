@@ -1,5 +1,6 @@
 import { FolderTreeIcon } from 'lucide-react';
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { WithPanel } from '@/components/WithPanel';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { backgroundWork } from '../../core/chat/background.ts';
@@ -13,7 +14,6 @@ import { quoteOf } from '../../core/message/composing.ts';
 import { activityOf } from '../../core/sessions/activity.ts';
 import { CallHeader } from '../call/CallHeader.tsx';
 import { FilesPanel } from '../files/FilesPanel.tsx';
-import { WithFiles } from '../files/WithFiles.tsx';
 import { SentMessage } from '../message/SentMessage.tsx';
 import { titleOf } from '../sessions/session-words.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
@@ -86,14 +86,14 @@ export function Conversation(props: ConversationProps & OpenConversation) {
         {menus}
         <Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderTreeIcon /></Button>
       </PageHeader>}
-      <WithFiles panel={explorer.isOpen && <FilesPanel explorer={files} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
+      <WithPanel label={copy.explorerResize(navigator.language)} size={420} panel={explorer.isOpen && <FilesPanel explorer={files} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
         {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
           <>
             <Feed key="feed" rows={rows} {...feed} />
             <Dock {...props} context={contextUse(rows)} run={run} />
           </>
         )}
-      </WithFiles>
+      </WithPanel>
     </>
   );
 }

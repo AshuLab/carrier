@@ -38,15 +38,15 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
   });
 
   test('a call is seen over the other apps while the page is not in sight, as big as what it says', async () => {
-    // nothing is downloaded nor opened: the call stops where it would ask
-    await app.page.evaluate(`window.confirm = () => { throw new Error('not here'); }; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange'))`);
-    await app.page.evaluate(press('Call'));
-    await app.page.until(`document.querySelector('section[aria-label="Call"] button') !== null`);
-    await app.page.evaluate(`[...document.querySelectorAll('section[aria-label="Call"] button')][0].click()`);
+    // nothing is downloaded nor opened: the call waits where it asks, and the answer is no
+    await app.page.evaluate(`Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange'))`);
+    const [start, end] = [`document.querySelector('button[aria-label="Call Carrier"]')`, `document.querySelector('button[aria-label="Hang up"], button[aria-label="Close"]')`];
+    await app.page.evaluate(`${start}.click()`);
+    await app.page.until(`${end} !== null`);
     await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => /^[01][.]\\d+,bottom,24$/.test(is))`);
-    await app.page.until(`document.querySelector('section[aria-label="Call"] [role=status]').innerText !== ''`);
-    await app.page.evaluate(`[...document.querySelectorAll('section[aria-label="Call"] button')][0].click()`); // hangs up
-    await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => is === '')`);
+    await app.page.evaluate(`document.querySelector('[role=alertdialog] button[type=button]')?.click()`);
+    await app.page.evaluate(`${end}?.click()`);
+    await app.page.until(`${start} !== null && window.carrierDesktop.ask('floatingSpot').then((is) => is === '')`);
     await app.page.evaluate(`delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'))`);
     await app.page.evaluate(`document.querySelector('button[aria-label="New session"]').click()`);
     await app.page.until(connected);

@@ -6,6 +6,7 @@ import { CopyLine } from '@/components/CopyLine';
 import { Dot, type Tone } from '@/components/Dot';
 import { EmptyLine, EmptyState } from '@/components/EmptyState';
 import { FoldCard, FoldRow } from '@/components/FoldCard';
+import { InfoTip } from '@/components/InfoTip';
 import { LinkRow } from '@/components/LinkRow';
 import { Meter } from '@/components/Meter';
 import { Notice, Problem } from '@/components/Notice';
@@ -15,6 +16,9 @@ import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
 import { SidebarSection } from '@/components/SidebarSection';
 import { Slots } from '@/components/Slots';
+import { StepPage } from '@/components/StepPage';
+import { WebLink } from '@/components/WebLink';
+import { WithPanel } from '@/components/WithPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -55,6 +59,8 @@ export function Carrier() {
             <Row title="Name"><SaveField label="Name" value="Shop" save={() => {}} /></Row>
             <Row title="Address" below={<CopyLine text="127.0.0.1:7420" />} />
             <LinkRow icon={<FolderIcon />} title="Shop" detail="~/work/shop" value="me/shop" open={() => {}} />
+            <LinkRow title="Sign in with a passkey" detail="shop #12 · review limit reached" action={<WebLink to="https://github.com">Open issue</WebLink>} open={() => {}} />
+            <Row title={<>Lanes<InfoTip>What it is, in one or two sentences.</InfoTip></>}><WebLink asTag to="https://github.com">me/shop</WebLink></Row>
           </RowGroup>
         </div>
       </Piece>
@@ -75,6 +81,8 @@ export function Carrier() {
           <SidebarSection icon={<BotIcon />} title="Fleet" isOpen={section === 'two'} press={() => setSection('two')} below={<Slots busy={1} total={3} />}><EmptyLine>Its epics</EmptyLine></SidebarSection>
         </div>
       </Piece>
+      <Piece name="StepPage"><div className="h-96 w-full border"><StepPage step="one" at={0} total={3} icon={<BotIcon className="size-10" />} title="Set up Fleet" lead="What it asks, in a line or two." next={() => {}} back={() => {}} /></div></Piece>
+      <Piece name="WithPanel"><div className="flex h-40 w-full border"><WithPanel label="Panel resize handle" size={320} panel={<EmptyLine>The panel</EmptyLine>}><EmptyLine>The page</EmptyLine></WithPanel></div></Piece>
       <Piece name="QrCode"><QrCode text="carrier://example" label="An example" /></Piece>
     </>
   );

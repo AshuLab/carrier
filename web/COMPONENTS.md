@@ -17,6 +17,10 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
 | `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
 | `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
+| `StepPage` | A screen of a guide: where it is in it, what it asks, and back and next (the first run, the setup of Fleet) | A form of Settings |
+| `WithPanel` | A panel at the right of the page that the person can resize (the files, the inspector of an epic) | The sidebar |
+| `WebLink` | Something that opens in the browser: a button or, among words, a tag (`asTag`) | A link inside what an agent wrote (`Markdown`) |
+| `InfoTip` | More about the words beside it, for who wants it | What everyone has to read (`detail` of a `Row`) |
 | `ChoiceSelect` | One of a list | A few short ones that fit side by side (`Segmented`) |
 | `Segmented` | One of a few short ones, all in sight: a range, a metric | More than five, or long words (`ChoiceSelect`) |
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
@@ -30,5 +34,7 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 
 - `FoldCard` has its slots always in the same order: mark, title, accessory, summary, and at the right alert, time and chevron.
   A button of its own goes in `action`, outside what folds, and what must be seen while it is folded goes in `footer`.
+- A `LinkRow` with an `action` has no chevron: its button is at the end of the row, and the row opens the screen.
+- `WebLink` opens only `http` and `https`: with any other address the button is not drawn and the tag is only words.
 - With nothing inside yet, a `FoldCard` keeps the place of its chevron, so nothing moves when the first step comes.
 - `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own.

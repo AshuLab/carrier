@@ -4,6 +4,7 @@ import { appCommands, type Commands, type Confirm } from '../../core/app/command
 import { shortcutTable } from '../../core/preferences/shortcuts.ts';
 import { useAsk } from '@/components/Ask';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { stopQuestion } from '../fleet/epic-words.ts';
 import { titleOf } from '../sessions/session-words.ts';
 import { Palette, type PaletteProps } from './Palette.tsx';
 import { QuickOpen } from './QuickOpen.tsx';
@@ -31,7 +32,7 @@ export function Shortcuts(props: Omit<PaletteProps, 'commands' | 'close'>) {
       const title = titleOf(hosts.find(at)?.sessions.find(looked?.sessionId ?? '') ?? { title: null });
       const said = 'stops' in what
         ? await ask({ title: copy.archiveStopsTitle(locale, { title }), detail: copy.archiveStopsMessage(locale, { names: what.stops.join(', ') }), action: copy.sessionArchive(locale) })
-        : await ask({ title: copy.alertStopTitle(locale), detail: copy.alertStopMessage(locale, { running: what.stopsEpics }), action: copy.chatStop(locale), destructive: true });
+        : await ask(stopQuestion(what.stopsEpics));
       return said !== undefined;
     };
     return {

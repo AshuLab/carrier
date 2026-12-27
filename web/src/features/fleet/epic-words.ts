@@ -23,6 +23,9 @@ export function stageLine({ stage, round, maxReviews, slices }: ActiveEpic): str
   return slices !== null && slices.total > 0 ? copy.sidebarStageSlices(locale, { stage: words, done: slices.done, total: slices.total }) : words;
 }
 
+/** What is asked before Fleet stops with epics running. */
+export const stopQuestion = (running: number) => ({ title: copy.alertStopTitle(locale), detail: copy.alertStopMessage(locale, { running }), action: copy.chatStop(locale), destructive: true });
+
 const needs: Partial<Record<string, string>> = {
   review_limit: copy.sidebarNeedReviewLimit(locale), agent_needs_human: copy.sidebarNeedAgentNeedsHuman(locale), retries_exhausted: copy.sidebarNeedRetriesExhausted(locale), timeout: copy.sidebarNeedTimeout(locale), auth: copy.sidebarNeedAuth(locale),
   workspace: copy.sidebarNeedWorkspace(locale), pr_invalid: copy.sidebarNeedPrInvalid(locale), skill_missing: copy.sidebarNeedSkillMissing(locale), reviewers_failed: copy.sidebarNeedReviewersFailed(locale), lead_limit: copy.sidebarNeedLeadLimit(locale),

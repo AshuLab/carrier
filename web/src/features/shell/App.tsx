@@ -3,7 +3,6 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { LOCAL, type Host } from '../../core/app/hosts.ts';
 import type { OpenSession } from '../../core/app/navigation.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
 import { FloatingWindow } from '../floating/FloatingWindow.tsx';
@@ -13,7 +12,6 @@ import { SessionsPage } from '../sessions/SessionsPage.tsx';
 import { UsagePage } from '../usage/UsagePage.tsx';
 import { AppSidebar } from './AppSidebar.tsx';
 import { HostNotice } from './HostNotice.tsx';
-import { PlainPage } from './PlainPage.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
 import { sidebarWidth } from './SidebarResizer.tsx';
 import { OnboardingPage } from '../onboarding/OnboardingPage.tsx';
@@ -64,10 +62,9 @@ function Window(props: Props) {
 function Page({ host, ...props }: Props & { host: Host }) {
   const { hosts, all, aside, fleet, epics, ask, preferences, where } = props;
   const { view, session } = useSyncExternalStore(where.subscribe, where.state);
-  const locale = navigator.language;
   const local = hosts.find(LOCAL)!;
   if (view === 'sessions' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
-  if (view === 'fleet') return <PlainPage where={where} title={copy.fleetName(locale)}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></PlainPage>;
+  if (view === 'fleet') return <FleetPage {...{ fleet, epics, where, preferences }} host={local} />;
   if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
   if (view === 'settings') return <SettingsView {...props} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);

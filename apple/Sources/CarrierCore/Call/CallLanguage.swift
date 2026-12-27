@@ -4,7 +4,7 @@ import Foundation
 public let callLanguages = ["es", "en", "fr", "de", "it", "pt", "ru"]
 
 /// The language of a call: the chosen one, or the Mac's, when the voice can speak it, or English.
-public func callLanguage(saved: String, among: [String] = callLanguages, preferred: [String] = Locale.preferredLanguages) -> String {
+public func callLanguage(saved: String, among: [String], preferred: [String] = Locale.preferredLanguages) -> String {
     if among.contains(saved) { return saved }
     return preferred.first.map { String($0.prefix(2)) }.flatMap { among.contains($0) ? $0 : nil } ?? "en"
 }

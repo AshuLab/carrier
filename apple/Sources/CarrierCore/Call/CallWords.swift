@@ -35,7 +35,7 @@ private let spanishAndEnglish = CallWords(
     unfinished: "y o pero que porque de del la el los las un una con en al cuando por and or but that because of the an with if to",
     stops: ["para", "para para", "stop", "basta", "frena", "cancela", "cancelar", "detente", "cancel"])
 
-private let wordsByLanguage: [String: CallWords] = {
+let wordsByLanguage: [String: CallWords] = {
     var portuguese = CallWords(
         backchannels: "sim tá certo isso beleza entendi", murmurs: "hã",
         cutIns: "não mas espera pera para pare escuta desculpa",

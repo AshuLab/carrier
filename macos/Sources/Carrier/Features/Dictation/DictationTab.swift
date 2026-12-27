@@ -32,6 +32,8 @@ struct DictationTabView: View {
 
     var body: some View {
         let enabled = dictation.enabled
+        // the Speech recognition summary reads these through the controller
+        let _ = (savedModel, savedLanguage)
         // the id makes each screen its own body: the Reset it offers (the first screen's alone) is taken in when it appears and given back when it goes
         SettingsPageBody(reset: screen == nil ? { dictation.reset() } : nil) {
             switch screen {

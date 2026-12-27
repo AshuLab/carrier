@@ -81,9 +81,6 @@ public struct ChunkPolicy: Sendable {
     public var firmText: String { settled.joined(separator: " ") + (settled.isEmpty || tentative.isEmpty ? "" : " ") }
     public var tentativeText: String { tentative.joined(separator: " ") }
 
-    /// Whether a segment ever had speech enough. Until one does the level is not trusted: a quiet microphone is under it all along.
-    private var heard = false
-
     private var minimumSamples: Int { Int(Self.minimumSpeech * sampleRate) }
 
     public mutating func add(_ buffer: AudioBuffer) {
@@ -122,11 +119,10 @@ public struct ChunkPolicy: Sendable {
         if quietFrames == Int((Self.pause * 100).rounded()), Double(speechFrames) >= Self.minimumSpeech * 100 { closeSegment() }
     }
 
-    /// The segment ends here: with enough speech its last pass is asked for, without it the audio is only dropped.
+    /// The segment ends here: its last pass is asked for, or, without speech enough and with words already settled, the audio is only dropped.
     private mutating func closeSegment() {
-        let spoken = Double(speechFrames) >= Self.minimumSpeech * 100
-        if spoken { heard = true }
-        if spoken || heard == false { waiting.append(Pass(kind: .closing, segment: segment, samples: samples, sampleRate: sampleRate)) }
+        // until a word is settled the level is not trusted: a quiet microphone is under it all along, and a cough over it says nothing
+        if Double(speechFrames) >= Self.minimumSpeech * 100 || settled.isEmpty { waiting.append(Pass(kind: .closing, segment: segment, samples: samples, sampleRate: sampleRate)) }
         segment += 1
         samples = []
         speechFrames = 0
@@ -144,9 +140,9 @@ public struct ChunkPolicy: Sendable {
         if ended {
             guard finalAsked == false else { return nil }
             finalAsked = true
-            // no speech, or less than the model takes, is no pass: nothing was said
+            // nothing said, or less than the model takes, is no pass
             let enough = samples.count >= max(1, minimumSamples)
-            guard partials ? speechFrames > 0 || (heard == false && enough) : enough else {
+            guard partials ? speechFrames > 0 || (settled.isEmpty && enough) : enough else {
                 isComplete = true
                 return nil
             }

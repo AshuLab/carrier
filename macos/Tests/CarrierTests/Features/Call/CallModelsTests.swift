@@ -278,3 +278,10 @@ private let scratchHome = ProcessInfo.processInfo.environment["CARRIER_HOME"]?.h
     print("CALL over: \(messages.joined(separator: " || ").replacingOccurrences(of: "\n", with: " ")) => \(call.conversation?.answers(after: 0).suffix(2).map(\.text) ?? [])")
     #expect(messages.count == 2 && messages.last!.contains("I talked over you"))
 }
+
+@MainActor @Test func aCallKeepsTheVoiceModelAndTheLanguageItStartedWith() {
+    let call = CallController.shared
+    call.atStart = (.qwen, "de")
+    defer { call.atStart = nil }
+    #expect(call.speaks == .qwen && call.language == "de" && call.phrases.hello == "Hallo.")
+}

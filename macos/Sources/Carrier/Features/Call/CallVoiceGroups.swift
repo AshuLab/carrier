@@ -106,13 +106,17 @@ struct CallVoicesGroup: View {
         // the page draws again when the model changes
         let model = CallVoiceModel(rawValue: saved) ?? .kokoro
         let chosen = model.voice(voice, language: language)
+        let voices = model.voices(language)
         SettingsGroup(id: "call-voice", title: Copy.callsVoice(), card: false) {
-            SegmentedChoice(
-                options: [(value: nil, title: Copy.callsVoiceFilter(kind: .other), icon: nil), (value: true, title: Copy.callsVoiceFilter(kind: .female), icon: nil), (value: false, title: Copy.callsVoiceFilter(kind: .male), icon: nil)],
-                selection: $female)
+            // voices of one kind only leave nothing to filter
+            if Set(voices.map(\.female)).count > 1 {
+                SegmentedChoice(
+                    options: [(value: nil, title: Copy.callsVoiceFilter(kind: .other), icon: nil), (value: true, title: Copy.callsVoiceFilter(kind: .female), icon: nil), (value: false, title: Copy.callsVoiceFilter(kind: .male), icon: nil)],
+                    selection: $female)
+            }
         } content: {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: Tokens.Space.s8)], spacing: Tokens.Space.s8) {
-                ForEach(model.voices(language).filter { female == nil || $0.female == female }) { one in
+                ForEach(voices.filter { female == nil || $0.female == female }) { one in
                     CallVoiceTile(voice: one, chosen: one == chosen, choose: { voice = one.id }, listen: { listen(one.id) })
                 }
             }

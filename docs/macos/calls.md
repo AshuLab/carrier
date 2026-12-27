@@ -59,7 +59,7 @@ The operator can write to your sessions only in answer to something you said, an
   Automatic takes the Mac's language when the voice speaks it, or English.
   A chosen language the voice model lacks shows as Automatic and comes back with a model that has it.
   Japanese, Chinese and Korean are left out: the voices speak them and the models that hear do not.
-  A call keeps the language it began with; a change applies to the next one.
+  A call keeps the voice model and the language it began with; a change applies to the next one.
 - **Settings › Audio**, after Dictation and Calls in the Voice group of the sidebar, has the microphone and the speaker of dictation and calls, shared or each its own, and a test of each.
   Automatic uses the system's, and so does a picked device that is not connected.
   A call goes on when its device changes, after about a second of silence.

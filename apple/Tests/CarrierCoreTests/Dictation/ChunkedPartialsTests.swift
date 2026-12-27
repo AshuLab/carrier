@@ -38,6 +38,16 @@ private func words(_ count: Int, from first: Int = 0) -> [TimedWord] {
     #expect(policy.nextPass()?.samples.count == Int(rate))
 }
 
+@Test func aNoiseThatWritesNothingDoesNotMakeAQuietVoiceBeDropped() {
+    var policy = ChunkPolicy(partials: true)
+    policy.add(speech(0.5))
+    policy.add(silence(0.2))
+    policy.finish(policy.nextPass()!, words: [])
+    policy.add(AudioBuffer(samples: Array(repeating: 0.001, count: Int(rate)), sampleRate: rate))
+    policy.end()
+    #expect(policy.nextPass() != nil)
+}
+
 @Test func aSegmentOf12sWithNoPauseSettlesTheWordsTwoPassesAgreeOnMinusTheLastTwoAndCutsInTheMiddleOfTheGap() {
     var policy = ChunkPolicy(partials: true)
     for second in 1...11 {

@@ -5824,13 +5824,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "German, Italian, Portuguese and Russian need the Qwen3 voice model."
+            "value": "German, Italian, Portuguese and Russian need the Qwen3 voice model. A change starts with the next call."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3."
+            "value": "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3. Un cambio se aplica en la próxima llamada."
           }
         }
       }

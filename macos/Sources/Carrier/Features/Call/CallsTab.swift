@@ -34,6 +34,8 @@ struct CallsTabView: View {
     }
 
     var body: some View {
+        // the Voice and models summary reads it through `CallModels.ear`
+        let _ = listeningModel
         switch place.path.first {
         case "history":
             SettingsPageBody { CallHistoryGroup() }.id("history")

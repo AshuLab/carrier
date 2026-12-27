@@ -58,14 +58,14 @@ import Observation
     /// The titles of the sessions whose news it is telling.
     @ObservationIgnored private var telling: String?
 
-    @ObservationIgnored var kept: String?
+    @ObservationIgnored var atStart: (model: CallVoiceModel, language: String)?
 
     /// Calls Carrier with what the Calls page of Settings says; pressed again, hangs up.
     func toggle() {
         if active { return hangUp() }
         guard mayDownload() else { return }
         CallSample.shared.stop()
-        kept = language
+        atStart = (speaks, language)
         active = true
         steady = SteadyPhase(.preparing)
         phase = .preparing
@@ -77,7 +77,7 @@ import Observation
     /// Loads the ears and the voice, which takes some ten seconds after a while with no call: the pointer over the button asks for it before the person presses it (`CallModels.warm`).
     func prepare() async throws {
         async let ears = CallModels.shared.ears()
-        async let mouth = CallModels.shared.mouth(language)
+        async let mouth = CallModels.shared.mouth(language, of: speaks)
         (listener, voice) = try await (ears, mouth)
     }
 
@@ -92,7 +92,7 @@ import Observation
         }
         audio?.stop()
         (work, audio, active, muted, queue, news) = (nil, nil, false, false, [], [])
-        (listener, voice, kept) = (nil, nil, nil)
+        (listener, voice, atStart) = (nil, nil, nil)
         CallModels.shared.used()
         calls += 1
         (answeredAt, request, caption, telling) = (nil, nil, nil, nil)

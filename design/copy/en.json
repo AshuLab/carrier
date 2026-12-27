@@ -340,7 +340,7 @@
   "callsBrainFooter": "A change starts with the next call.",
   "callsLanguage": "Language",
   "callsLanguageDetail": "What you speak and what it answers in",
-  "callsLanguageFooter": "German, Italian, Portuguese and Russian need the Qwen3 voice model.",
+  "callsLanguageFooter": "German, Italian, Portuguese and Russian need the Qwen3 voice model. A change starts with the next call.",
   "callsVoice": "Voice",
   "callsListen": "Listen to {name}",
   "callsVoiceModel": "Voice model",

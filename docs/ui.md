@@ -1248,7 +1248,8 @@ The widget of the global dictation (`DictationWidget.swift`) is a floating panel
 
 ## Mistakes seen
 
-- A view that declares an `@AppStorage` and never reads it in `body` is not redrawn when the value changes: the radio stayed where it was until the page was opened again. When the rows read the preference some other way, read the wrapper in `body` too.
+- A view that declares an `@AppStorage` and never reads it in `body` is not redrawn when the value changes: the radio stayed where it was until the page was opened again.
+  When the rows read the preference some other way, read the wrapper in `body` too.
 - A `Spacer` inside a view that sits in `safeAreaBar` (the page header) takes all the height the bar offers: the header filled the window. Size such a view by what it holds.
 - `frame` before `padding` and `background` lets a `TextEditor` spill over the row above it. Size last.
 - A page-wide `.buttonStyle(…)` reaches inside menus and forms; a control that must differ sets its own style.

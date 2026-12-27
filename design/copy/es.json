@@ -340,7 +340,7 @@
   "callsBrainFooter": "Un cambio se aplica en la próxima llamada.",
   "callsLanguage": "Idioma",
   "callsLanguageDetail": "En el que hablas y te responde",
-  "callsLanguageFooter": "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3.",
+  "callsLanguageFooter": "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3. Un cambio se aplica en la próxima llamada.",
   "callsVoice": "Voz",
   "callsListen": "Escuchar a {name}",
   "callsVoiceModel": "Modelo de voz",

@@ -2,15 +2,20 @@
 import Testing
 
 @Test func theLanguageOfACallIsTheChosenOneOrTheMacs() {
-    #expect(callLanguage(saved: "en", preferred: ["es-AR"]) == "en")
-    #expect(callLanguage(saved: "", preferred: ["es-AR"]) == "es")
-    #expect(callLanguage(saved: "", preferred: ["fr-FR"]) == "fr")
-    #expect(callLanguage(saved: "", preferred: ["ja-JP"]) == "en")
+    #expect(callLanguage(saved: "en", among: callLanguages, preferred: ["es-AR"]) == "en")
+    #expect(callLanguage(saved: "", among: callLanguages, preferred: ["es-AR"]) == "es")
+    #expect(callLanguage(saved: "", among: callLanguages, preferred: ["fr-FR"]) == "fr")
+    #expect(callLanguage(saved: "", among: callLanguages, preferred: ["ja-JP"]) == "en")
     #expect(callLanguage(saved: "de", among: ["es", "en", "fr"], preferred: ["es-AR"]) == "es")
 }
 
 @Test func everyLanguageOfACallHasItsPhrases() {
     #expect(Set(callPhrases.keys) == Set(callLanguages))
+}
+
+@Test func everyLanguageOfACallHasItsWords() {
+    // Spanish and English share the list a language without one of its own would get
+    #expect(Set(wordsByLanguage.keys).union(["es", "en"]) == Set(callLanguages))
 }
 
 @Test(arguments: [

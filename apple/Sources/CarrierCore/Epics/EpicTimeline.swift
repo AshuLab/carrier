@@ -5,10 +5,10 @@ import Foundation
 
 public func epicTimeline(
     _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, live: [PanelSnapshot.Session] = [], slots: PanelSnapshot.Slots? = nil,
-    roles: RoleIdentities = .none, answers: [EpicReply.Answer] = [], answering: Bool = false, answered: Bool = false, off: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
+    roles: RoleIdentities = .none, answers: [EpicReply.Answer] = [], answering: Bool = false, answered: Bool = false, off: Bool = false, stopping: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [TimelineStep] {
     TimelineBuilder(
-        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, answers: answers, answering: answering, answered: answered, off: off, now: now, time: time, bundle: bundle, locale: locale
+        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, answers: answers, answering: answering, answered: answered, off: off, stopping: stopping, now: now, time: time, bundle: bundle, locale: locale
     ).steps()
 }
 
@@ -26,6 +26,8 @@ struct TimelineBuilder {
     /// The stop has its answer, and the snapshot does not say the epic runs again yet.
     let answered: Bool
     let off: Bool
+    /// Fleet stops when the agents finish: no step after this one is promised.
+    let stopping: Bool
     let now: Int
     let time: TimeFormat
     let bundle: Bundle?
@@ -275,6 +277,10 @@ struct TimelineBuilder {
                 ? Copy.epicsAnswerThen(stage: disputed ? .decision : group.kind == .triage || group.kind == .refine ? .triage : group.kind == .build ? .build : .other, bundle: bundle, locale: locale)
                 : Copy.epicsTimelineThenResume(bundle: bundle, locale: locale)
         }
+        // a stopped epic with no box keeps its sentence: its notice already says Fleet is stopping
+        if stopping, stopped == false || answering {
+            then = stopped ? Copy.fleetStoppingAnswer(bundle: bundle, locale: locale) : Copy.fleetStoppingStep(bundle: bundle, locale: locale)
+        }
         var steps = kinds.enumerated().map { coming($0.element, id: from + $0.offset) }
         steps[0].line = then
         return steps
@@ -294,7 +300,7 @@ struct TimelineBuilder {
     // MARK: queued, ready and ended
 
     private func queued(_ position: Int) -> [TimelineStep] {
-        let line = slots.map { slots in
+        let line = stopping ? Copy.fleetStoppingRoom(bundle: bundle, locale: locale) : slots.map { slots in
             slots.busy < slots.total
                 ? Copy.epicsTimelineQueuedRoom(busy: slots.busy, total: slots.total, bundle: bundle, locale: locale)
                 : Copy.epicsTimelineQueuedFull(busy: slots.busy, total: slots.total, bundle: bundle, locale: locale)

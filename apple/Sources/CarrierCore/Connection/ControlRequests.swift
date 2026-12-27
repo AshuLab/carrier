@@ -5,7 +5,11 @@ import Foundation
 // (a newer engine answering something this app cannot read is treated as having none of it); a dead connection does not.
 extension ControlClient {
     /// What the engine reports, decoded from the reply as it is read; a snapshot this app cannot read throws `SnapshotError` with the field.
-    public func snapshot() throws -> PanelSnapshot { try request("snapshot", as: PanelSnapshot.self, decoding: decodeSnapshot) }
+    public func snapshot() throws -> PanelSnapshot {
+        var snapshot = try request("snapshot", as: PanelSnapshot.self, decoding: decodeSnapshot)
+        if capabilities.contains(.stopWhenFinished) { snapshot.canStopWhenFinished = true }
+        return snapshot
+    }
 
     public func sessions(repo: String, issue: Int) throws -> SessionsReply? {
         try ask(.sessions, "sessions", try epicFields(repo, issue))

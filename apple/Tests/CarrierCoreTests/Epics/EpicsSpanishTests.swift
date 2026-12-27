@@ -13,6 +13,7 @@ private let utc = TimeFormat(style: .relative, hours: .h24, timeZone: TimeZone(i
 
 private func fixture(_ change: (inout PanelSnapshot) -> Void = { _ in }) throws -> PanelSnapshot {
     var snapshot = try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json")))
+    snapshot.stopping = nil  // the golden one is stopping
     change(&snapshot)
     return snapshot
 }

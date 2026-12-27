@@ -50,7 +50,7 @@ public struct CarrierBox: Equatable {
 }
 
 public func carrierBox(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> CarrierBox {
-    var rows = [CarrierBox.Row(label: Copy.lifecycleBoxNextCheck(bundle: bundle, locale: locale), value: nextCheckValue(snapshot, bundle: bundle, locale: locale))]
+    var rows = snapshot.isStopping ? [] : [CarrierBox.Row(label: Copy.lifecycleBoxNextCheck(bundle: bundle, locale: locale), value: nextCheckValue(snapshot, bundle: bundle, locale: locale))]
     if let limit = snapshot.engine?.rateLimit {
         let reset = limit.resetAt <= snapshot.now
             ? Copy.lifecycleBoxRateReset(bundle: bundle, locale: locale)

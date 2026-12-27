@@ -14,6 +14,7 @@ struct EpicView: View {
     /// The snapshot's running sessions, each with what it did last.
     let live: [PanelSnapshot.Session]
     let slots: PanelSnapshot.Slots?
+    var fleetStopping = false
     /// The snapshot's time, ms since epoch.
     let now: Int
     /// The session open over the timeline, which stays mounted under it so Back finds it as it was.
@@ -122,7 +123,7 @@ struct EpicView: View {
         let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
         let steps = epicTimeline(
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
-            answering: piece != nil && answered == false, answered: answered, off: fleetOff, now: now
+            answering: piece != nil && answered == false, answered: answered, off: fleetOff, stopping: fleetStopping, now: now
         )
         return (ref, piece, steps)
     }

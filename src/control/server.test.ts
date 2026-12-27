@@ -107,6 +107,21 @@ test.each([['with nothing running', true], ['when the last run ends', false]] as
   await vi.waitFor(() => expect(stopped).toHaveBeenCalledTimes(1));
 });
 
+test('a client that goes away does not change the wait', async () => {
+  const stopped = vi.fn(async () => {});
+  let done = () => {};
+  const keepRunning = vi.fn();
+  await open(() => snapshotData, { ...fakeControls().controls, keepRunning, stopWhenFinished: (then: () => void) => ((done = then), false) }, stopped);
+  const c = await client();
+  await c.ask('{"id":1,"cmd":"stopWhenFinished"}');
+  c.socket.destroy();
+  const next = await client();
+  await next.ask('{"id":1,"cmd":"snapshot"}');
+  expect(keepRunning).not.toHaveBeenCalled();
+  done();
+  await vi.waitFor(() => expect(stopped).toHaveBeenCalledTimes(1));
+});
+
 test('keepRunning is handed over, and its refusal carries the code', async () => {
   const keepRunning = vi.fn();
   await open(() => snapshotData, { ...fakeControls().controls, keepRunning });

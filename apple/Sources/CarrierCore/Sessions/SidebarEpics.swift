@@ -138,8 +138,9 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
     switch groupBy {
     case .status:
         let working = off ? Copy.fleetOffHalfway(bundle: bundle, locale: locale) : Copy.sidebarGroupWorking(bundle: bundle, locale: locale)
-        let next = snapshot.paused && off == false
-            ? Copy.sidebarGroupPaused(bundle: bundle, locale: locale) : Copy.sidebarGroupUpNext(bundle: bundle, locale: locale)
+        let next = off ? Copy.sidebarGroupUpNext(bundle: bundle, locale: locale)
+            : snapshot.isStopping ? Copy.sidebarGroupStopping(bundle: bundle, locale: locale)
+            : snapshot.paused ? Copy.sidebarGroupPaused(bundle: bundle, locale: locale) : Copy.sidebarGroupUpNext(bundle: bundle, locale: locale)
         return [
             SidebarGroup(id: "needsYou", title: Copy.sidebarGroupNeedsAttention(bundle: bundle, locale: locale), rows: needsYou),
             SidebarGroup(id: "ready", title: Copy.sidebarGroupReadyForTest(bundle: bundle, locale: locale), rows: ready),

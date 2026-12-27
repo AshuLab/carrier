@@ -131,6 +131,12 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
     public var sessions: [Session]?
     /// Newest first. An engine that predates the field sends none: decoded as empty.
     public var finished: [FinishedEpic] = []
+    /// Stopping when the agents finish; absent when not.
+    public var stopping: Bool?
+    /// Not the engine's: `ControlClient.snapshot()` says here that this engine can be asked to stop when finished.
+    public var canStopWhenFinished: Bool?
+
+    public var isStopping: Bool { stopping == true }
 }
 
 extension PanelSnapshot {
@@ -150,6 +156,7 @@ extension PanelSnapshot {
         watched = try c.decodeIfPresent([Watched].self, forKey: .watched)
         sessions = try c.decodeIfPresent([Session].self, forKey: .sessions)
         finished = try c.decodeIfPresent([FinishedEpic].self, forKey: .finished) ?? []
+        stopping = try c.decodeIfPresent(Bool.self, forKey: .stopping)
     }
 }
 

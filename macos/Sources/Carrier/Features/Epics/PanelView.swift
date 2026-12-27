@@ -49,8 +49,8 @@ struct PanelView: View {
     }
 
     private func resumeCard(_ subject: EpicSubject) -> ResumeCard? {
-        guard case .active(let active) = subject, snapshot != nil else { return nil }
-        return CarrierCore.resumeCard(active, canResume: model.epics.canResume)
+        guard case .active(let active) = subject, let snapshot else { return nil }
+        return CarrierCore.resumeCard(active, canResume: model.epics.canResume, stopping: snapshot.isStopping)
     }
 
     /// What the engine is asked for: the selected epic's data, nothing with no epic selected.
@@ -144,7 +144,7 @@ struct PanelView: View {
         EpicView(
             subject: subject, reply: data?.epic, filesChanged: data?.filesChanged.fileCount ?? 0,
             sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: now, resumable: over == false, open: agentId.map { agentRunIds($0, in: data?.sessions) } ?? [], off: off),
-            sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: now, agent: agentId, open: { shell.selection = .agent(repo: ref.repo, issue: ref.issue, session: $0) }, back: { shell.leaveAgent() }, escapes: shell.paletteOpen == false && shell.isTerminalDrawerOpen(for: .epic(repo: ref.repo, issue: ref.issue)) == false, fleetOff: off, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
+            sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.isStopping == true ? nil : snapshot?.slots, fleetStopping: snapshot?.isStopping == true, now: now, agent: agentId, open: { shell.selection = .agent(repo: ref.repo, issue: ref.issue, session: $0) }, back: { shell.leaveAgent() }, escapes: shell.paletteOpen == false && shell.isTerminalDrawerOpen(for: .epic(repo: ref.repo, issue: ref.issue)) == false, fleetOff: off, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
             resume: resumeCard(subject).map { ($0, model.epics) },
             canAnswer: model.epics.canAnswer && engineRunning,
             fileDiffs: epics.canOpenFiles && off == false ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,

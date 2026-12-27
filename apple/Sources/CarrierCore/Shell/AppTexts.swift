@@ -10,11 +10,22 @@ public struct AlertText: Equatable, Sendable {
     public let buttons: [String]
 }
 
-/// The question before Carrier is stopped while epics run.
-public func stopCarrierAlert(interrupting running: Int, bundle: Bundle? = nil, locale: Locale = .current) -> AlertText {
-    AlertText(
+/// The question before Carrier is stopped while agents work; 0 when how many is not known.
+public func stopCarrierAlert(interrupting running: Int, canWait: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> AlertText {
+    if canWait {
+        return AlertText(
+            title: Copy.alertStopTitle(bundle: bundle, locale: locale), message: Copy.stopChoiceMessage(running: running, bundle: bundle, locale: locale),
+            buttons: [Copy.stopChoiceFinish(bundle: bundle, locale: locale), Copy.stopChoiceNow(bundle: bundle, locale: locale), Copy.alertCancel(bundle: bundle, locale: locale)])
+    }
+    return AlertText(
         title: Copy.alertStopTitle(bundle: bundle, locale: locale), message: Copy.alertStopMessage(running: running, bundle: bundle, locale: locale),
         buttons: [Copy.epicsToolbarStopCarrier(bundle: bundle, locale: locale), Copy.alertCancel(bundle: bundle, locale: locale)])
+}
+
+/// Keep running was refused, or its reply never came.
+public func keepRunningFailedAlert(_ error: any Error, bundle: Bundle? = nil, locale: Locale = .current) -> AlertText {
+    let why = if case ControlError.remote(let refusal) = error { refusal.shown(bundle: bundle, locale: locale) } else { Copy.stopKeepNoAnswer(bundle: bundle, locale: locale) }
+    return AlertText(title: Copy.stopKeepFailedTitle(bundle: bundle, locale: locale), message: why, buttons: [])
 }
 
 /// The alert that asks for a session's new title.

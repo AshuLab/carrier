@@ -36110,3 +36110,80 @@ export function phoneSearchClear(locale: string): string {
     case 'es': return "Borrar";
   }
 }
+
+export function generalOpenAtLogin(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open at login";
+    case 'es': return "Abrir al iniciar sesión";
+  }
+}
+
+export function generalOpenAtLoginDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Carrier opens by itself when you log in";
+    case 'es': return "Carrier se abre solo cuando inicias sesión";
+  }
+}
+
+export function keybindingsBrowsers(locale: string, args: { combo: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The browser keeps " + args.combo + " for itself";
+    case 'es': return "El navegador se queda con " + args.combo;
+  }
+}
+
+export function dictationAnyAppCopies(locale: string, args: { shortcut: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.shortcut + " opens a small window over any app and copies what you said";
+    case 'es': return args.shortcut + " abre una ventana pequeña sobre cualquier app y copia lo que dijiste";
+  }
+}
+
+export function dictationShortcutAnyApp(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Shortcut for any app";
+    case 'es': return "Atajo para cualquier app";
+  }
+}
+
+export function dictationPause(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Pause";
+    case 'es': return "Pausar";
+  }
+}
+
+export function projectsFolderIsWorktree(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "That folder is a worktree linked to another project";
+    case 'es': return "Esa carpeta es un worktree de otro proyecto";
+  }
+}
+
+export function projectsFolderClash(locale: string, args: { project: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Its worktrees would share a folder with the ones of " + args.project;
+    case 'es': return "Sus worktrees compartirían carpeta con los de " + args.project;
+  }
+}
+
+export function projectsDeleteOnDisk(locale: string, args: { path: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Deletes " + args.path + " and its worktrees from the disk. This can’t be undone.";
+    case 'es': return "Borra " + args.path + " y sus worktrees del disco. No se puede deshacer.";
+  }
+}
+
+export function projectsRefsScope(locale: string, args: { which: 'all' | 'sessions' | 'epics' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "all": "All", "sessions": "Sessions", "epics": "Epics", "other": "Other" })[args.which];
+    case 'es': return ({ "all": "Todos", "sessions": "Sesiones", "epics": "Épicas", "other": "Otros" })[args.which];
+  }
+}
+
+export function aboutWelcomeAgain(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Run it again";
+    case 'es': return "Volver a hacerla";
+  }
+}

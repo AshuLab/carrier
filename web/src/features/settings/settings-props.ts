@@ -1,0 +1,50 @@
+import type { AskMachine } from '../../connection/machine.ts';
+import type { Hosts } from '../../core/app/hosts.ts';
+import type { Navigation } from '../../core/app/navigation.ts';
+import type { DeviceList } from '../../core/audio/device-list.ts';
+import type { DeviceTest } from '../../core/audio/device-test.ts';
+import type { AudioModels } from '../../core/audio/models.ts';
+import type { Calls } from '../../core/call/call.ts';
+import type { Dictation } from '../../core/dictation/dictation.ts';
+import type { RecordingPlayer } from '../../core/dictation/recording.ts';
+import type { DictationSounds } from '../../core/dictation/sounds.ts';
+import type { EpicActions } from '../../core/fleet/epics/actions.ts';
+import type { Fleet } from '../../core/fleet/fleet.ts';
+import type { Checks } from '../../core/machine/checks.ts';
+import type { Onboarding } from '../../core/onboarding/onboarding.ts';
+import type { Platform } from '../../core/preferences/capabilities.ts';
+import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { Settings } from '../../core/settings/settings.ts';
+import type { Desktop } from '../../desktop.ts';
+
+/** What the app has that a page of Settings shows or changes. */
+export type SettingsParts = {
+  hosts: Hosts;
+  where: Navigation;
+  preferences: PreferencesStore;
+  platform: Platform;
+  permission: { mayNotify(): boolean; askToNotify(): Promise<boolean>; /** Shows one, to see how it looks. */ test(): void };
+  /** Only in the desktop app. */
+  desktop?: Desktop;
+  firstRun: Onboarding;
+  checks: Checks;
+  ask: AskMachine;
+  audio: { list: DeviceList; test: DeviceTest };
+  models: AudioModels;
+  dictation: Dictation;
+  recording: RecordingPlayer;
+  sounds?: DictationSounds;
+  calls: Calls;
+  fleet: Fleet;
+  epics: EpicActions;
+  /** Starts the sessions service of this machine, for who does not want it to start by itself. */
+  startServer(): void;
+};
+export type SettingsProps = SettingsParts & {
+  /** What is open in the page: the parts of `settingsPath` after it. */
+  inside: string[];
+  /** Goes to a page, or to what is in one. */
+  open(path: string): void;
+  /** The settings of this machine's host. */
+  settings: Settings;
+};

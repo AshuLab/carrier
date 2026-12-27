@@ -5535,5 +5535,16 @@
   "phoneStateDone": "Lista · {age}",
   "phoneSnoozedLine": "{count, plural, one {# sesión} other {# sesiones}} · vuelven solas",
   "phoneSearchRecent": "Recientes",
-  "phoneSearchClear": "Borrar"
+  "phoneSearchClear": "Borrar",
+  "generalOpenAtLogin": "Abrir al iniciar sesión",
+  "generalOpenAtLoginDetail": "Carrier se abre solo cuando inicias sesión",
+  "keybindingsBrowsers": "El navegador se queda con {combo}",
+  "dictationAnyAppCopies": "{shortcut} abre una ventana pequeña sobre cualquier app y copia lo que dijiste",
+  "dictationShortcutAnyApp": "Atajo para cualquier app",
+  "dictationPause": "Pausar",
+  "projectsFolderIsWorktree": "Esa carpeta es un worktree de otro proyecto",
+  "projectsFolderClash": "Sus worktrees compartirían carpeta con los de {project}",
+  "projectsDeleteOnDisk": "Borra {path} y sus worktrees del disco. No se puede deshacer.",
+  "projectsRefsScope": "{which, select, all {Todos} sessions {Sesiones} epics {Épicas} other {Otros}}",
+  "aboutWelcomeAgain": "Volver a hacerla"
 }

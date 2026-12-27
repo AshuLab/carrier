@@ -57,6 +57,8 @@ test('the person changes and clears a shortcut, and is told why one cannot be', 
   table.set('newSession', 'mod+alt+k');
   expect(table.commandOf(press('˚', { code: 'KeyK', metaKey: true, altKey: true }))).toBe('newSession');
   expect(shortcutTable(preferences, { ...browserPlatform(true), allKeys: true }).problemOf('mod+n', 'search')).toBeUndefined();
+  table.reset('newSession');
+  expect([table.comboFor('newSession'), table.comboFor('search')]).toEqual(['mod+n', undefined]);
 });
 
 test('a page of Settings that needs what the browser has not is there for the platform that has it', () => {

@@ -1,6 +1,7 @@
 import { BotIcon, BrainIcon, CheckIcon, CircleSlashIcon, FileTextIcon, PencilIcon, PlugIcon, SearchIcon, TerminalIcon, WrenchIcon, XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { CodeBlock, CodeBlockContent, CodeBlockCopyButton, CodeBlockActions, CodeBlockLine } from '@/components/ui/code-block';
+import { CodeText } from '@/components/CodeText';
+import { CodeBlock, CodeBlockCopyButton, CodeBlockActions, CodeBlockLine } from '@/components/ui/code-block';
 import { Spinner } from '@/components/ui/spinner';
 import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from '@/components/ui/trace';
 import { Button } from '@/components/ui/button';
@@ -79,11 +80,11 @@ function CallOutput({ call: { arg, output, status }, most }: { call: Call; most:
   return (
     <CodeBlock size="sm">
       <CodeBlockActions><CodeBlockCopyButton value={[arg, ...output].join('\n')} aria-label={copy.chatCopyCommandHelp(locale)} /></CodeBlockActions>
-      <CodeBlockContent>
+      <CodeText>
         {arg !== '' && arg.split('\n').map((line, at) => <CodeBlockLine key={`a${at}`} className="font-medium">{line}</CodeBlockLine>)}
         {shown.map((line, at) => <CodeBlockLine key={at}>{line}</CodeBlockLine>)}
         {output.length === 0 && status !== 'running' && <CodeBlockLine className="opacity-60">{copy.chatCallNoOutput(locale)}</CodeBlockLine>}
-      </CodeBlockContent>
+      </CodeText>
       {output.length > shown.length && <Button variant="ghost" size="xs" onClick={() => setWhole(true)}>{copy.chatSubagentResultShowMore(locale)}</Button>}
     </CodeBlock>
   );

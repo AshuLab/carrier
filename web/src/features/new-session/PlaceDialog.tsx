@@ -17,7 +17,11 @@ export function PlaceDialog({ host }: { host: Host }) {
   const [isOpen, setOpen] = useState(false);
   const known = place && place.kind !== 'scratch' ? projects.find(({ path, repo }) => path === place.folder || (place.kind === 'repo' && repo === place.repo))?.name : undefined;
   const words = place === undefined ? copy.newSessionChooseWorkspace(locale) : place.kind === 'scratch' ? copy.sessionScratch(locale) : place.kind === 'repo' ? (known ?? place.repo) : place.kind === 'project' ? place.name : (known ?? place.folder.split('/').at(-1));
-  const props = { host, chosen: () => setOpen(false) };
+  const close = () => setOpen(false);
+  const pick = (choose: (place: string) => unknown) => (place: string) => {
+    void choose(place);
+    close();
+  };
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" />}>{words}<ChevronDownIcon /></DialogTrigger>
@@ -30,10 +34,10 @@ export function PlaceDialog({ host }: { host: Host }) {
             <TabsTrigger value="github">{copy.projectsGitHub(locale)}</TabsTrigger>
             <TabsTrigger value="new">{copy.projectsNewTitle(locale)}</TabsTrigger>
           </TabsList>
-          <TabsContent value="projects"><ProjectList {...props} /></TabsContent>
-          <TabsContent value="folder"><FolderList {...props} /></TabsContent>
-          <TabsContent value="github"><GitHubList {...props} /></TabsContent>
-          <TabsContent value="new"><NewProject {...props} /></TabsContent>
+          <TabsContent value="projects"><ProjectList host={host} chosen={close} /></TabsContent>
+          <TabsContent value="folder"><FolderList host={host} pick={pick(store.chooseFolder)} /></TabsContent>
+          <TabsContent value="github"><GitHubList host={host} pick={pick(store.chooseRepo)} /></TabsContent>
+          <TabsContent value="new"><NewProject host={host} pick={pick(store.chooseNewProject)} /></TabsContent>
         </Tabs>
       </DialogContent>
     </Dialog>

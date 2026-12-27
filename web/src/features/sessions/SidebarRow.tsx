@@ -20,7 +20,7 @@ export function SidebarRow({ row, deeds, looking, chosen, now }: Props) {
   const Place = session.workspace.kind === 'worktree' ? GitBranchIcon : FolderIcon;
   return (
     <SessionContextMenu row={row} deeds={deeds} looking={looking} inList now={now} trigger={<SidebarMenuItem className="group/row" />}>
-      <SidebarMenuButton isActive={looking} aria-current={looking || undefined} className="h-auto items-start py-1.5 [&_svg]:size-3" onClick={deeds.open}>
+      <SidebarMenuButton isActive={looking} aria-current={looking || undefined} className="h-auto items-start py-(--row-space) [&_svg]:size-3" onClick={deeds.open}>
         <span className="flex h-5 items-center"><StatusMark status={status} /></span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex h-5 items-center gap-2">

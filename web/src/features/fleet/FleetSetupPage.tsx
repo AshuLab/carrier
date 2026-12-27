@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Host } from '../../core/app/hosts.ts';
 import { canOnlyComment, stillMissing, type SetupRole } from '../../core/fleet/setup/draft.ts';
-import { identitiesOf, type Identity } from '../../core/fleet/setup/facts.ts';
+import { identitiesOf } from '../../core/fleet/setup/facts.ts';
+import type { Identity } from '../../core/settings/identities.ts';
 import { fleetSetup } from '../../core/fleet/setup/setup.ts';
 import { settingsStore } from '../../core/settings/settings.ts';
 import { useResource } from '../useResource.ts';

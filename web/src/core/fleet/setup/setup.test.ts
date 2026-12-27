@@ -5,7 +5,8 @@ import { Refused } from '../../../connection/service.ts';
 import { canStartFleet, fleetStanding, fleetWork } from '../standing.ts';
 import type { Snapshot } from '../epics/rows.ts';
 import { canOnlyComment, creationOf, firstDraft, reconciled, stillMissing } from './draft.ts';
-import type { Identity, SetupFacts } from './facts.ts';
+import type { Identity } from '../../settings/identities.ts';
+import type { SetupFacts } from './facts.ts';
 
 type Case = { name: string; accounts: SetupFacts['accounts']; bots: string[]; login: string | null; expect: Record<string, string> };
 const cases = JSON.parse(readFileSync(new URL('../../../../../apple/Tests/Fixtures/fleet-defaults.json', import.meta.url), 'utf8')) as Case[];

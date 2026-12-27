@@ -18,7 +18,7 @@ export function LineList({ rows, lines, pick, match, cut }: Props) {
       aria-multiselectable
       tabIndex={0}
       aria-activedescendant={lines && `${list}${lines.head}`}
-      className="min-h-0 flex-1 overflow-auto py-1 font-mono text-xs leading-5 outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring/50"
+      className="min-h-0 flex-1 overflow-auto py-1 font-mono text-(length:--code-size) leading-(--code-line) outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring/50"
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();

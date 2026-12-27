@@ -21387,4 +21387,54 @@ public enum Copy {
     public static func phoneSearchClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneSearchClear", bundle: bundle ?? carrierResources, locale: locale)
     }
+
+    public static func generalOpenAtLogin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "generalOpenAtLogin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func generalOpenAtLoginDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "generalOpenAtLoginDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func keybindingsBrowsers(combo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "keybindingsBrowsers \(combo)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationAnyAppCopies(shortcut: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationAnyAppCopies \(shortcut)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationShortcutAnyApp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationShortcutAnyApp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationPause(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationPause", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsFolderIsWorktree(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsFolderIsWorktree", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsFolderClash(project: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsFolderClash \(project)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsDeleteOnDisk(path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsDeleteOnDisk \(path)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum ProjectsRefsScope: Sendable { case all; case sessions; case epics; case other }
+    public static func projectsRefsScope(which: ProjectsRefsScope, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .all: return String(localized: "projectsRefsScope.all", bundle: bundle ?? carrierResources, locale: locale)
+        case .sessions: return String(localized: "projectsRefsScope.sessions", bundle: bundle ?? carrierResources, locale: locale)
+        case .epics: return String(localized: "projectsRefsScope.epics", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "projectsRefsScope.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func aboutWelcomeAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "aboutWelcomeAgain", bundle: bundle ?? carrierResources, locale: locale)
+    }
 }

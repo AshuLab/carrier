@@ -40,8 +40,8 @@ test('a tab that is loaded again goes on where it was; a new one begins with a n
   begin(tab).started('far', { sessionId: 'a', message: 'hello' });
   expect(begin(tab).state()).toEqual({ hostId: 'far', session: { sessionId: 'a' } });
   expect(begin(memory()).state()).toEqual({ hostId: 'far' });
-  begin(tab).show('archive');
-  expect(begin(tab).state()).toEqual({ hostId: 'far', view: 'archive' });
+  begin(tab).show('settings', 'roles/author');
+  expect(begin(tab).state()).toEqual({ hostId: 'far', view: 'settings', page: 'roles/author' });
   tab.setItem('carrier.place', '{"hostId":"far","view":"other"}');
   expect(begin(tab).state()).toEqual({ hostId: 'far' });
   tab.setItem('carrier.place', '{"hostId":1}');
@@ -56,6 +56,10 @@ test('one that was archived is not gone back to, and on screen a new one takes i
   expect(where.state().session?.sessionId).toBe('a');
   where.back();
   expect(where.state().session).toBeUndefined();
+  where.show('settings', 'roles');
+  where.show('usage');
+  where.show('settings');
+  expect(where.state().page).toBe('roles');
   where.open('local', { sessionId: 'd' });
   where.forget('local', 'd');
   expect(where.state()).toEqual({ hostId: 'local' });

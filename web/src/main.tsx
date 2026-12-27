@@ -4,6 +4,7 @@ import { Providers } from './components/Providers.tsx';
 import { askMachine, openHost, openLocal, takeAccess } from './connection/browser.ts';
 import { audioClient } from './core/audio/client.ts';
 import { deviceList } from './core/audio/device-list.ts';
+import { audioModels } from './core/audio/models.ts';
 import { deviceTest } from './core/audio/device-test.ts';
 import { ANYWHERE, dictation } from './core/dictation/dictation.ts';
 import { speechRecognizer } from './core/dictation/listen.ts';
@@ -26,6 +27,7 @@ import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preference
 import { epicLimitWatch } from './core/usage/limits.ts';
 import { startDesktop } from './desktop.ts';
 import { App } from './features/shell/App.tsx';
+import * as copy from './core/copy/copy.generated.ts';
 import { noticeWords } from './features/notice-words.ts';
 import { audioHardware } from './platform/audio-hardware.ts';
 import { followColorScheme } from './platform/color-scheme.ts';
@@ -116,6 +118,7 @@ const epics = epicActions(fleet);
 epics.start();
 firstRun.start();
 const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
+const testNotice = { title: 'Carrier', body: copy.notificationsTest(navigator.language) };
 createRoot(document.getElementById('root')!).render(
   <Providers>
     <App
@@ -130,6 +133,7 @@ createRoot(document.getElementById('root')!).render(
       dictation={dictated}
       recording={recording}
       sounds={sounds}
+      models={audioModels(audio, preferences)}
       audio={{ list: devices, test: deviceTests }}
       startServer={() => {
         isServerAsked = true;
@@ -140,7 +144,7 @@ createRoot(document.getElementById('root')!).render(
       firstRun={firstRun}
       checks={checks}
       desktop={desktop}
-      permission={{ mayNotify, askToNotify }}
+      permission={{ mayNotify, askToNotify, test: () => showNotice(testNotice, { sound: preferences.state()['notify.sound'] }) }}
     />
   </Providers>,
 );

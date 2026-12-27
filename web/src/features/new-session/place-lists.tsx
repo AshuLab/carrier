@@ -9,6 +9,8 @@ import { foldersStore, otherRepositories, projectNameProblem, repositoriesStore 
 
 const locale = navigator.language;
 type Props = { host: Host; chosen(): void };
+/** The ones another screen has too: what is done with what was picked is its own. */
+type PickProps = { host: Pick<Host, 'connection' | 'catalog'>; pick(place: string): void };
 
 const List = ({ children }: { children: ReactNode }) => <ul className="mt-2 h-80 overflow-y-auto">{children}</ul>;
 function Choice({ icon, words, detail, off, pick }: { icon: ReactNode; words: string; detail?: string; off?: boolean; pick(): void }) {
@@ -47,7 +49,7 @@ export function ProjectList({ host: { catalog, images, newSession: store }, chos
   );
 }
 
-export function FolderList({ host: { connection, newSession: store }, chosen }: Props) {
+export function FolderList({ host: { connection }, pick, words = copy.projectsSheetUseThisFolder(locale) }: PickProps & { words?: string }) {
   const folders = useMemo(() => foldersStore(connection), [connection]);
   const { listing, problem } = useSyncExternalStore(folders.subscribe, folders.state);
   useEffect(() => void folders.open('~'), [folders]);
@@ -55,10 +57,7 @@ export function FolderList({ host: { connection, newSession: store }, chosen }: 
     <>
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate font-mono text-xs">{listing?.path}</p>
-        <Button size="sm" disabled={listing === undefined} onClick={() => {
-          void store.chooseFolder(listing!.path);
-          chosen();
-        }}>{copy.projectsSheetUseThisFolder(locale)}</Button>
+        <Button size="sm" disabled={listing === undefined} onClick={() => pick(listing!.path)}>{words}</Button>
       </div>
       <Problem error={problem} />
       <List>
@@ -69,7 +68,7 @@ export function FolderList({ host: { connection, newSession: store }, chosen }: 
   );
 }
 
-export function GitHubList({ host: { connection, catalog, newSession: store }, chosen }: Props) {
+export function GitHubList({ host: { connection, catalog }, pick }: PickProps) {
   const repositories = useMemo(() => repositoriesStore(connection), [connection]);
   const { repos, problem, hasMore, loading } = useSyncExternalStore(repositories.subscribe, repositories.state);
   const { projects } = useSyncExternalStore(catalog.subscribe, catalog.state);
@@ -78,10 +77,7 @@ export function GitHubList({ host: { connection, catalog, newSession: store }, c
     <>
       <Problem error={problem} />
       <List>
-        {otherRepositories(repos, projects).map(({ name }) => <Choice key={name} icon={<FolderGitIcon />} words={name} pick={() => {
-          void store.chooseRepo(name);
-          chosen();
-        }} />)}
+        {otherRepositories(repos, projects).map(({ name }) => <Choice key={name} icon={<FolderGitIcon />} words={name} pick={() => pick(name)} />)}
         {hasMore && <li><Button variant="ghost" size="sm" disabled={loading} onClick={() => void repositories.loadMore()}>{loading ? copy.epicsToolbarChecking(locale) : problem ? copy.epicsTryAgain(locale) : copy.chatSubagentResultShowMore(locale)}</Button></li>}
       </List>
     </>
@@ -89,7 +85,7 @@ export function GitHubList({ host: { connection, catalog, newSession: store }, c
 }
 
 const nameProblems = { invalid: 'That name cannot be used.', taken: 'There is a folder with that name.' };
-export function NewProject({ host: { connection, catalog, newSession: store }, chosen }: Props) {
+export function NewProject({ host: { connection, catalog }, pick }: PickProps) {
   const { info } = useSyncExternalStore(catalog.subscribe, catalog.state);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState('');
@@ -97,8 +93,7 @@ export function NewProject({ host: { connection, catalog, newSession: store }, c
     const why = await projectNameProblem(connection, info!.projectsFolder, name);
     setProblem(why ? nameProblems[why] : '');
     if (why !== undefined) return;
-    void store.chooseNewProject(name);
-    chosen();
+    pick(name);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();

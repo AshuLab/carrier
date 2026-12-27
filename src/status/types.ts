@@ -144,7 +144,7 @@ export type PanelSession = {
   last: { kind: string; text: string; at: number } | null;
 };
 
-export type ControlSnapshot = Omit<PanelSnapshot, 'queue' | 'epics'> & {
+export type ControlSnapshot = Omit<PanelSnapshot, 'queue' | 'epics' | 'watched'> & {
   queue: (PanelSnapshot['queue'][number] & { title: string | null; queuedAt: number })[];
   labels: Labels;
   epics: (PanelEpic & EpicAdditions)[];

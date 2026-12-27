@@ -392,6 +392,23 @@
         }
       }
     },
+    "aboutWelcomeAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run it again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a hacerla"
+          }
+        }
+      }
+    },
     "aboutWelcomeDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -20263,6 +20280,23 @@
         }
       }
     },
+    "dictationAnyAppCopies %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ opens a small window over any app and copies what you said"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ abre una ventana pequeña sobre cualquier app y copia lo que dijiste"
+          }
+        }
+      }
+    },
     "dictationAnyAppDetail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -23993,6 +24027,23 @@
         }
       }
     },
+    "dictationPause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar"
+          }
+        }
+      }
+    },
     "dictationPerDay %@": {
       "extractionState": "manual",
       "localizations": {
@@ -25046,6 +25097,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pulsa las teclas nuevas, o Escape para cancelar"
+          }
+        }
+      }
+    },
+    "dictationShortcutAnyApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut for any app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajo para cualquier app"
           }
         }
       }
@@ -39891,6 +39959,40 @@
         }
       }
     },
+    "generalOpenAtLogin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir al iniciar sesión"
+          }
+        }
+      }
+    },
+    "generalOpenAtLoginDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier opens by itself when you log in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier se abre solo cuando inicias sesión"
+          }
+        }
+      }
+    },
     "generalTimeClock": {
       "extractionState": "manual",
       "localizations": {
@@ -40917,6 +41019,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volver al predeterminado de %1$@"
+          }
+        }
+      }
+    },
+    "keybindingsBrowsers %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The browser keeps %1$@ for itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El navegador se queda con %1$@"
           }
         }
       }
@@ -57820,6 +57939,23 @@
         }
       }
     },
+    "projectsDeleteOnDisk %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes %1$@ and its worktrees from the disk. This can’t be undone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra %1$@ y sus worktrees del disco. No se puede deshacer."
+          }
+        }
+      }
+    },
     "projectsDeleteOnlyHere": {
       "extractionState": "manual",
       "localizations": {
@@ -58241,6 +58377,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esa carpeta ya es un proyecto"
+          }
+        }
+      }
+    },
+    "projectsFolderClash %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its worktrees would share a folder with the ones of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus worktrees compartirían carpeta con los de %1$@"
+          }
+        }
+      }
+    },
+    "projectsFolderIsWorktree": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That folder is a worktree linked to another project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa carpeta es un worktree de otro proyecto"
           }
         }
       }
@@ -62064,6 +62234,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su sesión está abierta. Primero se detiene y lo que el agente está haciendo se pierde."
+          }
+        }
+      }
+    },
+    "projectsRefsScope.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos"
+          }
+        }
+      }
+    },
+    "projectsRefsScope.epics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epics"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épicas"
+          }
+        }
+      }
+    },
+    "projectsRefsScope.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros"
+          }
+        }
+      }
+    },
+    "projectsRefsScope.sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
           }
         }
       }

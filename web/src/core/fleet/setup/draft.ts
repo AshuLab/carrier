@@ -1,6 +1,7 @@
 import type { SessionsRequest } from '../../../connection/protocol.ts';
 import type { Missing } from '../standing.ts';
-import { hasIdentity, identitiesOf, isSameIdentity, type Identity, type SetupFacts } from './facts.ts';
+import { hasIdentity, identitiesOf, isSameIdentity, type SetupFacts } from './facts.ts';
+import type { Identity } from '../../settings/identities.ts';
 
 export const MOST_REPOS = 500;
 /** Whether Fleet signs as the person or as bots, whose reviews can approve. */

@@ -1,7 +1,7 @@
 import type { ListedProject, SessionsReplies, SessionsRequest } from '../../../connection/protocol.ts';
 import type { FleetSetup } from '../standing.ts';
+import type { Identity } from '../../settings/identities.ts';
 
-export type Identity = Extract<SessionsRequest, { cmd: 'createEngineConfig' }>['author']['identity'];
 type Account = SessionsReplies['providers']['accounts'][number];
 /** What this machine has to set Fleet up with. */
 export type SetupFacts = { login?: string; forge: FleetSetup['forge']; accounts: Pick<Account, 'name' | 'harness' | 'displayName'>[]; repos: string[] };

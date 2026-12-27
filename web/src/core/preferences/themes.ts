@@ -43,3 +43,18 @@ export function lookVariables({ 'appearance.theme': theme, 'appearance.accent': 
     ...(main && { '--primary': main, '--primary-foreground': inkOn(main), '--ring': main }),
   };
 }
+
+type Sizes = Pick<Preferences, 'appearance.textSize' | 'appearance.density' | 'appearance.mono.size' | 'appearance.mono.lineHeight' | 'chat.textSize' | 'chat.lineSpacing'>;
+const codeLines = { tight: 1.35, normal: 1.6, loose: 1.9 };
+const chatLines = { tight: 1.4, normal: 1.625, loose: 1.9 };
+const rem = (size: number) => `${size / 16}rem`;
+
+/** The sizes the person chose, as `index.css` reads them. In `rem`, so that the text size of the whole page moves them all. */
+export const sizeVariables = (chosen: Sizes): Record<string, string> => ({
+  'font-size': `${chosen['appearance.textSize']}%`,
+  '--row-space': chosen['appearance.density'] === 'compact' ? '0.125rem' : '0.375rem',
+  '--code-size': rem(chosen['appearance.mono.size']),
+  '--code-line': String(codeLines[chosen['appearance.mono.lineHeight']]),
+  '--chat-size': rem(chosen['chat.textSize'] + 1), // a point of the Mac's text is a little more than one here
+  '--chat-line': String(chatLines[chosen['chat.lineSpacing']]),
+});

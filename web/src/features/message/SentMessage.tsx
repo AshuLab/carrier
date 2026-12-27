@@ -20,7 +20,7 @@ export function SentMessage({ host, message }: { host: HostConnection; message: 
   return (
     <div className="flex flex-col gap-2">
       {quote && <blockquote className="line-clamp-3 border-l-2 border-current/30 pl-2 opacity-70">{quote}</blockquote>}
-      {text && <p className="whitespace-pre-wrap">{text}</p>}
+      {text && <p className="text-(length:--chat-size) leading-(--chat-line) whitespace-pre-wrap">{text}</p>}
       {files.length > 0 && <div className="flex flex-wrap gap-1">{files.map((file) => <OneFile key={file.path} host={host} file={file} />)}</div>}
     </div>
   );

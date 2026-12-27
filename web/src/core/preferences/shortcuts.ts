@@ -61,6 +61,11 @@ export function shortcutTable(preferences: Pick<PreferencesStore, 'state' | 'set
       const by = other(combo, command);
       return by === undefined ? undefined : { why: 'taken', by };
     },
+    /** Back to its default. */
+    reset: (command: ShortcutCommand) => {
+      const { [command]: _, ...others } = preferences.state().keybindings;
+      preferences.set('keybindings', others);
+    },
     /** Undefined clears it. */
     set: (command: ShortcutCommand, combo: string | undefined) => {
       const { [command]: _, ...others } = preferences.state().keybindings;

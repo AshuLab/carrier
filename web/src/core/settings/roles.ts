@@ -62,3 +62,11 @@ export function sharedIdentity(rows: RoleRow[]): string | undefined {
   const signs = (key: RoleName) => rows.find((row) => row.key === key)?.value.profile;
   return signs('author') === signs('reviewer') ? signs('author') : undefined;
 }
+
+/** A key for a new reviewer: its name in lowercase letters, digits and hyphens, one no other has. */
+export function keyFor(name: string, taken: string[]): string {
+  const plain = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z\d]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 36) || 'reviewer';
+  let key = plain;
+  for (let at = 2; taken.includes(key); at++) key = `${plain}-${at}`;
+  return key;
+}

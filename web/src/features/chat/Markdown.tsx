@@ -1,7 +1,8 @@
 import { memo, useMemo, type ComponentProps, type MouseEvent } from 'react';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockLine } from '@/components/ui/code-block';
+import { CodeBlock, CodeBlockActions, CodeBlockCopyButton, CodeBlockLine } from '@/components/ui/code-block';
+import { CodeText } from '@/components/CodeText';
 import { useHighlightedCode } from '@/hooks/use-highlighted-code';
 import { FILE, linkFiles } from './file-names.ts';
 
@@ -10,7 +11,7 @@ function Code({ value, language }: { value: string; language: string }) {
   return (
     <CodeBlock>
       <CodeBlockActions><CodeBlockCopyButton value={value} /></CodeBlockActions>
-      <CodeBlockContent>{lines.map((line, at) => <CodeBlockLine key={at}>{line}</CodeBlockLine>)}</CodeBlockContent>
+      <CodeText>{lines.map((line, at) => <CodeBlockLine key={at}>{line}</CodeBlockLine>)}</CodeText>
     </CodeBlock>
   );
 }
@@ -42,7 +43,7 @@ export const Markdown = memo(function Markdown({ text, files = [], openFile }: {
     },
   }), [openFile]);
   return (
-    <div className="flex min-w-0 flex-col gap-3 leading-relaxed wrap-break-word [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_ul:has(input)]:list-none [&_ul:has(input)]:pl-1">
+    <div className="flex min-w-0 flex-col gap-3 text-(length:--chat-size) leading-(--chat-line) wrap-break-word [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_ul:has(input)]:list-none [&_ul:has(input)]:pl-1">
       <ReactMarkdown remarkPlugins={plugins} components={components} urlTransform={urlOf}>{text}</ReactMarkdown>
     </div>
   );

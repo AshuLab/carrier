@@ -13,8 +13,32 @@ export const MAX_PAGE_BYTES = 5 * MIB;
 
 const pagePath = (sessionId: string, page: string) => join(sessionFolder(sessionId), 'pages', `${page}.html`);
 
-/** A script or a stylesheet of a file or an address: the apps show a page with no network and no files, so it would come out broken. */
-const outside = /<script\b[^>]*?\ssrc\s*=\s*["']?(?!data:|blob:)([^"'\s>]+)|<link\b(?=[^>]*\brel\s*=\s*["']?stylesheet)[^>]*?\shref\s*=\s*["']?(?!data:)([^"'\s>]+)/i;
+const source = /(?:^|[\s/"'])src\s*=\s*["']?(?!data:|blob:)([^"'\s>]+)/i;
+const sheet = /[\s/"']href\s*=\s*["']?(?!data:)([^"'\s>]+)/i;
+const imported = /\b(?:from|import)\s*["'](https?:\/\/[^"'\s]+)/;
+
+/** The first script or stylesheet of a file or an address: the apps show a page with no network and no files, so it would come out broken. Comments and the text of a script are not tags. One pass, as a page can be 5 MiB. */
+function outside(html: string): string | undefined {
+  const tags = /<!--|<(script|link)\b([^<>]*)>/gi;
+  for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+    const [, name, attributes = ''] = tag;
+    if (name?.toLowerCase() === 'link') {
+      const address = /\brel\s*=[^=]*\bstylesheet\b/i.test(attributes) ? sheet.exec(attributes)?.[1] : undefined;
+      if (address !== undefined) return address;
+      continue;
+    }
+    const end = name === undefined ? /-->/g : /<\/script/gi;
+    end.lastIndex = tags.lastIndex;
+    const close = end.exec(html)?.index ?? html.length;
+    if (name !== undefined) {
+      const module = /\btype\s*=\s*["']?module\b/i.test(attributes) ? imported.exec(html.slice(tags.lastIndex, close))?.[1] : undefined;
+      const address = source.exec(attributes)?.[1] ?? module;
+      if (address !== undefined) return address;
+    }
+    tags.lastIndex = close;
+  }
+  return undefined;
+}
 
 const tooBig = () => new ChatRefused('page.tooBig', `A page can have at most ${MAX_PAGE_BYTES / MIB} MB`, { megabytes: MAX_PAGE_BYTES / MIB });
 
@@ -39,9 +63,8 @@ async function readPage(path: string): Promise<string> {
 export async function keepPage(sessionId: string, folder: string, source: { html: string } | { path: string }): Promise<string> {
   const html = 'html' in source ? source.html : await readPage(resolve(folder, source.path));
   if (Buffer.byteLength(html) > MAX_PAGE_BYTES) throw tooBig();
-  const found = outside.exec(html);
-  if (found !== null) {
-    const address = (found[1] ?? found[2]!).slice(0, 200);
+  const address = outside(html)?.slice(0, 200);
+  if (address !== undefined) {
     throw new ChatRefused('page.outside', `The page has no network and no files beside it, so ${address} would not load: put its content inside the page`, { address });
   }
   const page = randomUUID();

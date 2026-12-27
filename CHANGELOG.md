@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - An agent can show an HTML page in the conversation (a chart, a mockup, a report), on the Mac and the iPhone: ask for one, or it shows one when it helps.
   The page works where it stands and opens large with Expand.
-  It has no internet access, and its links open in your browser.
+  It has no internet access, and a link in it shows its address and asks before it opens in your browser.
 
 ## [0.44.0] - 2026-12-27
 

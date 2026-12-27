@@ -4,7 +4,7 @@ import Foundation
 let fixturePages: [[String: Any]] = [
     ["kind": "page", "page": "d0000000-0000-4000-8000-000000000001", "title": "Sales", "html": """
     <!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0;padding:20px;font:17px system-ui;background:#0f172a;color:#e2e8f0">
-    <h1 style="font-size:20px">Sales by month</h1><button onclick="this.textContent='It was tapped'">Tap me</button><div style="height:180px;margin-top:16px;background:#4f46e5"></div></body>
+    <h1 style="font-size:20px">Sales by month</h1><button onclick="this.textContent='It was tapped'">Tap me</button> <a href="https://example.com/sales?from=page" style="color:inherit">Source</a><div style="height:180px;margin-top:16px;background:#4f46e5"></div></body>
     """],
     ["kind": "page", "page": "d0000000-0000-4000-8000-000000000002", "title": "A page that is gone"],
 ]

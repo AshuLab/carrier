@@ -1509,6 +1509,8 @@
   "chatDiagramZoomOut": "Alejar",
   "chatDiagramFit": "Ajustar",
   "chatPageExpand": "Ampliar la página",
+  "chatPageLinkOpen": "Abrir en el navegador",
+  "chatPageLinkTitle": "¿Abrir {host}?",
   "chatPageLoading": "Cargando la página",
   "chatAlertNote": "Nota",
   "chatAlertTip": "Consejo",

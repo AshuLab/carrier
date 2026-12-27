@@ -440,6 +440,11 @@ import XCTest
         button.tap()
         XCTAssertTrue(app.webViews.buttons["It was tapped"].waitForExistence(timeout: 5), "its scripts run")
         keep("page")
+        app.webViews.links["Source"].firstMatch.tap()
+        XCTAssertTrue(app.alerts["Open example.com?"].waitForExistence(timeout: 5), "a link says where it goes before it opens")
+        XCTAssertTrue(app.staticTexts["https://example.com/sales?from=page"].exists, "with its whole address")
+        keep("page link")
+        app.alerts.buttons["Cancel"].tap()
         app.buttons["Expand the page, Sales"].tap()
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 5), "it opens large")

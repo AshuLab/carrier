@@ -42,13 +42,24 @@ test('a script or a stylesheet the page would have to load is refused, naming it
     ['<script src="https://cdn.example.com/chart.js"></script>', 'https://cdn.example.com/chart.js'],
     ['<script defer src=./app.js></script>', './app.js'],
     ['<LINK href=\'//x.test/a.css\' rel=\'stylesheet\'>', '//x.test/a.css'],
+    ['<script/src="/app.js"></script>', '/app.js'],
+    ['<!-- a --><link rel="preload stylesheet" href="a.css">', 'a.css'],
+    ['<script>1</script><script type="module">import * as three from "https://x.test/three.js"</script>', 'https://x.test/three.js'],
   ] as const) await expect(keepPage('s1', dir, { html })).rejects.toMatchObject({ code: 'page.outside', params: { address } });
   const fine = '<link rel="icon" href="https://x.test/i.png"><script src="data:text/javascript,1"></script><script>let src = "https://x.test"</script><a href="https://x.test">x</a>';
-  expect(await textOf(await keepPage('s1', dir, { html: fine }))).toBe(fine);
+  const quoted = '<!-- <script src="https://x.test/a.js"></script> --><script>const s = \'<script src="https://x.test/a.js">\'</script><link rel="icon" data-href="stylesheet" href="i.png">';
+  for (const html of [fine, quoted]) expect(await textOf(await keepPage('s1', dir, { html }))).toBe(html);
+});
+
+test('a page of tags that never close is read in one pass', async () => {
+  const started = performance.now();
+  for (const piece of ['<script ', '<link ', '<!--', '<script>']) await keepPage('s1', dir, { html: piece.repeat(500_000) });
+  expect(performance.now() - started).toBeLessThan(5000);
 });
 
 test('html_show takes a title and one of path and html', () => {
   const takes = (args: unknown) => htmlShow.input.safeParse(args).success;
   expect([takes({ title: 'A', path: '/tmp/a.html' }), takes({ title: 'A', html: '<p>' })]).toEqual([true, true]);
+  expect(takes({ title: 'A', html: 'x'.repeat(170_001) })).toBe(false);
   expect([takes({ title: 'A' }), takes({ title: 'A', path: 'a.html', html: '<p>' }), takes({ title: 'A', path: '/etc/passwd' }), takes({ path: 'a.html' })]).toEqual([false, false, false, false]);
 });

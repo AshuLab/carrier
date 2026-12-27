@@ -96,6 +96,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [session-lifecycle](specs/session-lifecycle.md): sessions are archived and deleted by the clock. Implemented (v0.1.0).
 - [session-prepared-on-first-message](specs/session-prepared-on-first-message.md): a new session is a plan prepared when the first message is sent. Implemented (v0.1.0).
 - [sessions-mcp-engine](specs/sessions-mcp-engine.md): the sessions service serves an MCP to the agents of its sessions. Implemented (unreleased); its exclusion of a tool that sees another session is lifted in part by switch-and-delegate-between-agents, for a parent and its children's `session_read`.
+- [html-pages](specs/html-pages.md): an agent shows an HTML page in the conversation with `html_show`, and the apps draw it with no network. Implemented, unreleased.
 - [switch-and-delegate-between-agents](specs/switch-and-delegate-between-agents.md): a session changes agent and hands work to other agents. Spec, epic #1024.
 - [delegate-from-any-mode](specs/delegate-from-any-mode.md): a session delegates in any mode, with no approval, and a child runs at its parent's permission level. Spec, epic #1129.
 - [session-titles-from-a-text-generator](specs/session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
@@ -165,7 +166,6 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 ### macOS app: structure
 
 - [macos-app-as-the-base-for-a-web-front-end](specs/macos-app-as-the-base-for-a-web-front-end.md): the macOS app is reorganized as the base a web front-end is built on.
-- [html-pages](specs/html-pages.md): an agent shows an HTML page in the conversation with `html_show`, and the apps draw it with no network. Implemented, unreleased.
 
 [specs/README.md](specs/README.md) says what each spec became.
 

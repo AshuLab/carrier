@@ -51,6 +51,8 @@ public struct PageContent: View {
     @State private var html: String?
     @State private var problem: String?
     @State private var attempt = 0
+    @State private var link: URL?
+    @Environment(\.openURL) private var openURL
 
     public init(page: ChatPage, model: ConversationModel?, measured: ((CGFloat) -> Void)? = nil) {
         self.page = page
@@ -61,7 +63,7 @@ public struct PageContent: View {
     public var body: some View {
         Group {
             if let html {
-                WebPage(html: html, measured: measured).accessibilityLabel(page.title)
+                WebPage(html: html, measured: measured) { link = $0 }.accessibilityLabel(page.title)
             } else if let problem {
                 VStack(spacing: Tokens.Space.s8) {
                     Text(problem).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -73,6 +75,13 @@ public struct PageContent: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // the page can dress a link as anything and put what it knows in the address, so the person sees where it goes
+        .alert(Copy.chatPageLinkTitle(host: link?.host() ?? ""), isPresented: Binding(get: { link != nil }, set: { if $0 == false { link = nil } }), presenting: link) { link in
+            Button(Copy.alertCancel(), role: .cancel) {}
+            Button(Copy.chatPageLinkOpen()) { openURL(link) }
+        } message: { link in
+            Text(link.absoluteString.count > 300 ? link.absoluteString.prefix(300) + "…" : link.absoluteString)
+        }
         .task(id: attempt) {
             guard html == nil, let model else { return }
             switch await model.html(of: page) {

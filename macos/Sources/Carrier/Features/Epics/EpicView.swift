@@ -16,6 +16,8 @@ struct EpicView: View {
     let slots: PanelSnapshot.Slots?
     /// The snapshot's time, ms since epoch.
     let now: Int
+    /// Fleet is stopped and this is what was kept of it: nothing here asks the engine.
+    var fleetOff = false
     @Binding var folds: SessionFolds
     /// The subagent views open over the tab, the window's (`WindowShell.subagents`; a slice card opens the one of its lane), and what the
     /// window's header says of it.
@@ -67,7 +69,7 @@ struct EpicView: View {
     private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s18) {
-                EpicHeaderView(header: epicHeader(subject, reply: reply))
+                EpicHeaderView(header: epicHeader(subject, reply: reply, off: fleetOff))
                 UnderlineTabs(
                     items: EpicTab.allCases.map { item in
                         UnderlineTabs.Item(id: item, title: item.title(), icon: item.icon, count: item == .filesChanged && filesChanged > 0 ? "\(filesChanged)" : nil)
@@ -92,12 +94,12 @@ struct EpicView: View {
 
     @ViewBuilder private var timeline: some View {
         // a queued epic has no sessions to wait for
-        if sessions.loaded == false, subject.isQueued == false {
+        if sessions.loaded == false, subject.isQueued == false, fleetOff == false {
             EmptyStateView(loading: Copy.epicsLoadingTitle(), line: Copy.epicsLoadingLine()).frame(minHeight: 260)
         } else {
             EpicTimelineView(
                 subject: subject,
-                steps: epicTimeline(subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, now: now),
+                steps: epicTimeline(subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, off: fleetOff, now: now),
                 sessions: sessions, reply: reply, folds: $folds, resume: resume, onContinueInTerminal: onContinueInTerminal
             )
         }

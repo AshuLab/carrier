@@ -67,7 +67,12 @@ public struct CarrierLauncher {
                 case .failed(let failure)?:
                     let exited = if case .exited = failure { true } else { false }
                     return (LaunchFailure(reason: startFailureText(failure, name: name, bundle: bundle, locale: locale), tail: tail(of: log, bundle: bundle, locale: locale)), exited)
-                case nil: try? await Task.sleep(for: poll)
+                case nil:
+                    if Task.isCancelled {
+                        process.terminate()
+                        return nil
+                    }
+                    try? await Task.sleep(for: poll)
                 }
             }
         } catch {
@@ -128,7 +133,9 @@ public final class CarrierStart: @unchecked Sendable {
     public func start(_ command: StartCommand?, configExists: Bool, retry: StartRetry? = nil) async -> StartResult {
         guard configExists, let command, begin() else { return .notStarted }
         defer { end() }
-        if let failure = await launcher.launch(command, retry: retry) { return .failed(failure) }
+        let failure = await launcher.launch(command, retry: retry)
+        if Task.isCancelled { return .notStarted }
+        if let failure { return .failed(failure) }
         return .up
     }
 

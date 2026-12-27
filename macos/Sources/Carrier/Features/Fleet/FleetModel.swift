@@ -12,6 +12,14 @@ import Observation
     /// A look at the host is running (the Check again buttons say so).
     private(set) var looking = false
 
+    /// The last snapshot, in the Carrier folder; read on first use, which is after `--fixture` chose its folder.
+    @ObservationIgnored private lazy var keeper = SnapshotKeeper(places: CarrierPlaces())
+
+    func hear(_ state: ConnectionState) { keeper.hear(state) }
+
+    /// What the window draws: the live snapshot, or the kept one while the engine is off.
+    func shown(_ state: ConnectionState?) -> ShownSnapshot? { keeper.shown(state) }
+
     private var host: HostConnection { HostConnections.shared.thisMac }
 
     var facts: FleetFacts {

@@ -43,7 +43,7 @@ struct SystemProcessRunner: ProcessRunner {
         var pid: pid_t = 0
         let result = posix_spawn(&pid, command.program, &actions, &attributes, argv, envp)
         guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: result) ?? .EIO) }
-        let spawned = SpawnedExit()
+        let spawned = SpawnedExit(pid)
         // the app is the parent: the exit has to be collected, whenever it comes
         Thread.detachNewThread { spawned.set(Self.wait(for: pid)) }
         return spawned
@@ -64,6 +64,9 @@ struct SystemProcessRunner: ProcessRunner {
 private final class SpawnedExit: SpawnedProcess, @unchecked Sendable {
     private let lock = NSLock()
     private var code: Int32?
+    private let pid: pid_t
+    init(_ pid: pid_t) { self.pid = pid }
+    func terminate() { lock.lock(); defer { lock.unlock() }; if code == nil { kill(pid, SIGTERM) } }
     var exitCode: Int32? { lock.lock(); defer { lock.unlock() }; return code }
     func set(_ code: Int32) { lock.lock(); self.code = code; lock.unlock() }
 }

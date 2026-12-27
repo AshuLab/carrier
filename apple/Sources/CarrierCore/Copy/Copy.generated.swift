@@ -730,10 +730,6 @@ public enum Copy {
         String(localized: "lifecycleStartMissing \(missing)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleStarting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleStarting", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func lifecycleSessionsServiceCannotStart(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "lifecycleSessionsServiceCannotStart", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -848,6 +844,110 @@ public enum Copy {
 
     public static func lifecycleOpenSettings(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "lifecycleOpenSettings", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlStarting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlStarting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlStartingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlStartingLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlFailedLine(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlFailedLine \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlWorking(busy: Int, free: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlWorking \(busy) \(free)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlFull(busy: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlFull \(busy)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlIdle(total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlIdle \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlNextCheck(duration: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlNextCheck \(duration)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlPaused(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlPaused", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlPausedBusy(busy: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlPausedBusy \(busy)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlResumes(count: Int, repos: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlResumes \(count) \(repos)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlLooks(repos: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlLooks \(repos)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlSteps(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlSteps", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepPrograms(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepPrograms", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepReady", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepEngine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepEngine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepWaiting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepResume(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepResume", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepAfter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepAfter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStepFix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStepFix", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetOffHalfway(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetOffHalfway", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetOffStoppedAt(stage: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetOffStoppedAt \(stage)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetOffYourTurn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetOffYourTurn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetOffCut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetOffCut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetOffGoesOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetOffGoesOn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func checkAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {

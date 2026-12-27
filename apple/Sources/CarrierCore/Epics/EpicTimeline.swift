@@ -5,9 +5,9 @@ import Foundation
 
 public func epicTimeline(
     _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, live: [PanelSnapshot.Session] = [], slots: PanelSnapshot.Slots? = nil,
-    roles: RoleIdentities = .none, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
+    roles: RoleIdentities = .none, off: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [TimelineStep] {
-    TimelineBuilder(subject: subject, reply: reply, live: live, slots: slots, roles: roles, now: now, time: time, bundle: bundle, locale: locale)
+    TimelineBuilder(subject: subject, reply: reply, live: live, slots: slots, roles: roles, off: off, now: now, time: time, bundle: bundle, locale: locale)
         .steps((sessions?.sessions ?? []).reversed())
 }
 
@@ -17,6 +17,7 @@ private struct TimelineBuilder {
     let live: [PanelSnapshot.Session]
     let slots: PanelSnapshot.Slots?
     let roles: RoleIdentities
+    let off: Bool
     let now: Int
     let time: TimeFormat
     let bundle: Bundle?
@@ -108,7 +109,8 @@ private struct TimelineBuilder {
 
     private func agent(_ session: SessionsReply.Session, in group: Group, attempt: Int, asking: Bool) -> TimelineAgent {
         // a session the engine left marked as running in an epic that is stopped is not working
-        let working = session.status == "running" && epic?.status == .running
+        let working = session.status == "running" && epic?.status == .running && off == false
+        let cut = session.status == "running" && epic?.status == .running && off
         let identity = roles.identity(profile: session.profile, role: session.role, model: session.agent.model)
         var made = TimelineAgent(
             id: session.executionId, role: role(session), harness: session.agent.harness, account: session.agent.provider.flatMap { $0.isEmpty ? nil : $0 },
@@ -118,6 +120,10 @@ private struct TimelineBuilder {
         if working {
             made.says = sentence(session, in: group)
             made.action = live.first { $0.executionId == session.executionId }?.last.map(action)
+        } else if cut {
+            made.says = Copy.fleetOffGoesOn(bundle: bundle, locale: locale)
+            made.badge = .init(text: Copy.fleetOffCut(bundle: bundle, locale: locale), tone: .neutral)
+            made.time = formatDuration(max(0, now - session.startedAt))
         } else {
             let result = session.result
             made.says = result.map { $0.outcome == "needs_human" ? $0.reason ?? $0.summary : $0.summary } ?? session.failure.map { $0.detail.isEmpty ? $0.kind : $0.detail }
@@ -221,18 +227,19 @@ private struct TimelineBuilder {
     private func currentStep(_ group: Group, id: Int) -> TimelineStep {
         let epic = epic!
         let stopped = epic.status == .needsHuman
+        let halted = stopped || off
         let agents = agents(group, stopped: stopped)
         var title = noun(group.kind)
         var detail: [String] = []
         if case .review(let number) = group.kind {
             let max = max(maxReviews, number)
-            if stopped {
+            if halted {
                 title = Copy.epicsTimelineReviewTitleOf(number: number, max: max, bundle: bundle, locale: locale)
             } else {
                 detail.append(Copy.epicsTimelineReviewOf(number: number, max: max, bundle: bundle, locale: locale))
             }
         }
-        if stopped == false {
+        if halted == false {
             let fixing = group.sessions.contains { $0.status == "running" && $0.stage == "fix" }
             let verb: Copy.EpicsTimelineVerb? = switch group.kind {
             case .triage: .triage
@@ -247,7 +254,7 @@ private struct TimelineBuilder {
         let time = group.sessions.isEmpty ? formatDuration(max(0, now - epic.stageSince)) : span(group, until: stopped ? nil : now)
         detail += [time].compactMap { $0 }
         return TimelineStep(
-            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : .current, title: title,
+            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : .current, title: title,
             detail: detail.isEmpty ? nil : detail.joined(separator: " · "), agents: agents
         )
     }

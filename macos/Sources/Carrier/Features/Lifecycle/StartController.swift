@@ -13,6 +13,9 @@ final class StartController: ObservableObject {
     private let core = CarrierStart(launcher: StartController.launcher)
 
     @Published private(set) var starting = false
+    /// Why the last start did not come up, until the next one.
+    @Published private(set) var failure: LaunchFailure?
+    private var attempt: Task<Void, Never>?
 
     var missing: [String] { SetupController.shared.missing }
 
@@ -32,7 +35,10 @@ final class StartController: ObservableObject {
     }
 
     /// `done` is called on the main thread with whether Carrier came up (also false when nothing was started).
-    func start(done: ((Bool) -> Void)? = nil) {
+    /// `alert` is off for the Fleet home, which says a failure in its own block.
+    func start(alert: Bool = true, done: ((Bool) -> Void)? = nil) {
+        guard starting == false else { done?(false); return }
+        failure = nil
         let carrier = SetupController.shared.carrier, environment = ProcessInfo.processInfo.environment
         let command = startCommand(settings: SetupController.shared.settings, carrier: carrier, environment: environment)
         // a tool the PATH lacks: the shell is asked again and the start tried once more (`CarrierLauncher.launch`); the settings live on the main thread
@@ -41,14 +47,28 @@ final class StartController: ObservableObject {
             command: { startCommand(settings: $0, carrier: carrier, environment: environment) },
             save: { fresh in await MainActor.run { SetupController.shared.settings = fresh } }
         )
-        Task {
+        attempt = Task {
             // the server's own answer now, so a press never acts on one up to a page old
             let exists = await refreshConfig()
             let result = await core.start(command, configExists: exists, retry: retry)
             await MainActor.run {
-                if case .failed(let failure) = result { Self.showAlert(reason: failure.reason, tail: failure.tail) }
+                if case .failed(let failure) = result {
+                    self.failure = failure
+                    if alert { Self.showAlert(reason: failure.reason, tail: failure.tail) }
+                }
                 done?(result == .up)
             }
+        }
+    }
+
+    /// Ends the process this start spawned, and only that one.
+    func cancel() { attempt?.cancel() }
+
+    /// `--fixture-start <starting|failed>`: a state of the block with nothing started.
+    func showForFixture(_ state: String) {
+        if state == "starting" { starting = true }
+        if state == "failed" {
+            failure = LaunchFailure(reason: startFailureText(.exited(1)), tail: "carrier: gh: authentication failed for acme-reviewer")
         }
     }
 
@@ -78,28 +98,5 @@ final class StartController: ObservableObject {
         // an accessory app is not frontmost, and its alert would open behind the other windows
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
-    }
-}
-
-/// The window's Start Carrier button, shown while Carrier is stopped; disabled while there is no config or the settings lack something
-/// (the stopped view says what).
-struct StartCarrierButton: View {
-    @ObservedObject private var start = StartController.shared
-    @ObservedObject private var setup = SetupController.shared
-
-    var body: some View {
-        VStack(spacing: Tokens.Space.s6) {
-            HStack {
-                // shown while stopped: Fleet can start when no program is missing and `engine.json` is complete (`FleetState.canStart`)
-                let blocked = FleetModel.shared.state(.stopped).canStart == false || start.starting
-                Button { start.start() } label: { Label(Copy.lifecycleStart(), icon: .playFilled, size: CarrierButtonStyle.Size.large.glyph) }
-                    .buttonStyle(.carrier(.primary, size: .large))
-                    .disabled(blocked)
-                if start.starting {
-                    ProgressView().controlSize(.small)
-                    Text(Copy.lifecycleStarting()).foregroundStyle(.secondary)
-                }
-            }
-        }
     }
 }

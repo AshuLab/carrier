@@ -16,6 +16,8 @@ The engine's `sessions` reply gives the key of `profiles` a session acted as (`p
 An engine that sends no key gets the bot of `agents.author` or `agents.reviewer`, and the role's `effort` when the session ran on the role's model.
 A repository's own `agents` override is not read.
 
+While Fleet is stopped, the step that was running is halfway (a pause on the line), its agent says "cut" and that it goes on in the same session, and the pill under the title says where it stopped ([what is kept](lifecycle.md#the-fleet-home-while-the-engine-starts-stops-and-is-off)).
+
 ## Resume card
 
 An epic stopped in needs-human shows a notice in its current step, under the agents (`CarrierCore/Epics/Resume.swift` builds it from the stuck kind, `Carrier/Features/Epics/ResumeCardView.swift` draws it as an `AlertView`): the reason as the title, one line of what resuming does for that kind, a warning when a person's input is needed and an error when something failed.

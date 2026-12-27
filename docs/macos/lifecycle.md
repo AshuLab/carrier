@@ -113,6 +113,12 @@ Before the app has heard from the engine it draws neither, so a launch over a ru
 Nothing drawn from it offers Resume, Check now, Pause or Stop, and a live snapshot always replaces it.
 The finished steps of an epic's timeline come from the `sessions` and `epic` replies, which are not kept: after the app opens again it has the current step and what is to come.
 
+## The buttons of Your turn
+
+Each epic of the Fleet home's Your turn has one button that opens it at what it asks: Answer for a question, Decide for a disagreement (for these two the box takes the keyboard), Choose for its quota, See for every other stop, and See for one ready for test.
+With an engine that does not list `resumeWithAnswer`, and while Fleet is stopped, a stopped epic keeps Open issue (`CarrierCore/Epics/YourTurn.swift`, `YourTurnTests`).
+The issue and the pull request stay on the epic's page.
+
 ## Where it lives in the code
 
 Where `carrier` is, which one it is and the engine inside the app are `CarrierCore/Lifecycle/SetupDetection.swift` (`carrierPath`, `embeddedCarrierPath`, `carrierSource`; `SetupDetectionTests`, pure, the embedded path is given), and the Node.js version a script needs is `NodeVersion.swift` (`parseNodeVersion`, `NodeVersionTests`: `v22.0.0`, `v21.9.0`, `v26.12.0` and what is not a version); the refusal of an old node is `CarrierLauncher` (`CarrierLauncherTests`).

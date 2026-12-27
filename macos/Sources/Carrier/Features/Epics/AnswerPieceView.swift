@@ -2,6 +2,65 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
+/// The frame of what a stopped epic asks: its mark, title and line, over the content. Minimized it is one line.
+struct AskFrame<Content: View>: View {
+    let title: String
+    let subtitle: String
+    let icon: AppIcon
+    let minimized: Bool
+    let minimize: (Bool) -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Group {
+            if minimized { line } else { full }
+        }
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.attention.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(Color.attention.opacity(0.3), lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+
+    private var line: some View {
+        Button { minimize(false) } label: {
+            HStack(spacing: Tokens.Space.s10) {
+                mark(side: 22)
+                Text(title).scaledFont(13, weight: .semibold).lineLimit(1)
+                Spacer(minLength: Tokens.Space.s8)
+                Glyph(.chevronUp, size: 12).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, Tokens.Space.s12)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Copy.chatApprovalShow(title: title))
+    }
+
+    private var full: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+            HStack(spacing: Tokens.Space.s10) {
+                mark(side: 26)
+                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                    Text(title).scaledFont(14, weight: .semibold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text(subtitle).scaledFont(11).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                IconButton(icon: .chevronDown, name: Copy.chatApprovalMinimize(), size: .mini) { minimize(true) }
+            }
+            content
+        }
+        .padding(Tokens.Space.s12)
+        .onExitCommand { minimize(true) }
+    }
+
+    private func mark(side: CGFloat) -> some View {
+        Glyph(icon, size: 12, bold: true).foregroundStyle(.white)
+            .frame(width: side, height: side).background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.attention))
+            .accessibilityHidden(true)
+    }
+}
+
 /// The question of a stopped epic and the chat's message box, one piece (`CarrierCore/Epics/EpicAnswer.swift` decides what it says and
 /// what is sent). Minimized it is one line.
 struct AnswerPieceView: View {
@@ -42,81 +101,37 @@ private struct AnswerForm: View {
     private var resuming: Bool { resume?.store.resuming.contains(epic) ?? false }
 
     var body: some View {
-        Group {
-            if box.minimized { line } else { full }
-        }
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.attention.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(Color.attention.opacity(0.3), lineWidth: 1))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(piece.title)
+        AskFrame(title: piece.title, subtitle: piece.subtitle, icon: .question, minimized: box.minimized, minimize: minimize) { full }
+            .onAppear { if EpicAnswers.standard.isAsked(epic) { box.minimized = false } }
     }
 
-    private var line: some View {
-        Button { minimize(false) } label: {
-            HStack(spacing: Tokens.Space.s10) {
-                mark(side: 22)
-                Text(piece.title).scaledFont(13, weight: .semibold).lineLimit(1)
-                Spacer(minLength: Tokens.Space.s8)
-                Glyph(.chevronUp, size: 12).foregroundStyle(.secondary)
+    @ViewBuilder private var full: some View {
+        if let words = piece.words {
+            ScrollView {
+                Text(words).scaledFont(13.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
             }
-            .padding(.horizontal, Tokens.Space.s12)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(wordsHeight, 220))
+            .padding(.leading, Tokens.Space.s34)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Copy.chatApprovalShow(title: piece.title))
-    }
-
-    private var full: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-            head
-            if let words = piece.words {
-                ScrollView {
-                    Text(words).scaledFont(13.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(wordsHeight, 220))
-                .padding(.leading, Tokens.Space.s34)
-            }
-            if piece.options.isEmpty == false { options }
-            if cut.isEmpty == false {
-                Button(Copy.epicsAnswerShowPositions(open: allShown ? .shown : .other)) { allShown.toggle() }
-                    .buttonStyle(.carrier(size: .small)).padding(.leading, Tokens.Space.s10)
-            }
-            // in the flow, not floating over the question
-            BoxNotices(dictation: DictationController.shared, owner: dictationOwner, attachNotice: $attachNotice)
-            composer
-            status
-            if let resume, resume.card.showsButton {
-                ResumeCardView(
-                    card: resume.card, store: resume.store, epic: epic, quiet: true,
-                    quietWords: piece.sides.isEmpty ? Copy.epicsAnswerAlreadyDid() : Copy.epicsAnswerDecideNothing()
-                )
-                .disabled(sending)
-            }
+        if piece.options.isEmpty == false { options }
+        if cut.isEmpty == false {
+            Button(Copy.epicsAnswerShowPositions(open: allShown ? .shown : .other)) { allShown.toggle() }
+                .buttonStyle(.carrier(size: .small)).padding(.leading, Tokens.Space.s10)
         }
-        .padding(Tokens.Space.s12)
-        .onExitCommand { minimize(true) }
-    }
-
-    private var head: some View {
-        HStack(spacing: Tokens.Space.s10) {
-            mark(side: 26)
-            VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                Text(piece.title).scaledFont(14, weight: .semibold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                Text(piece.subtitle).scaledFont(11).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-            IconButton(icon: .chevronDown, name: Copy.chatApprovalMinimize(), size: .mini) { minimize(true) }
+        // in the flow, not floating over the question
+        BoxNotices(dictation: DictationController.shared, owner: dictationOwner, attachNotice: $attachNotice)
+        composer
+        status
+        if let resume, resume.card.showsButton {
+            ResumeCardView(
+                card: resume.card, store: resume.store, epic: epic, quiet: true,
+                quietWords: piece.sides.isEmpty ? Copy.epicsAnswerAlreadyDid() : Copy.epicsAnswerDecideNothing()
+            )
+            .disabled(sending)
         }
-    }
-
-    private func mark(side: CGFloat) -> some View {
-        Glyph(.question, size: 12, bold: true).foregroundStyle(.white)
-            .frame(width: side, height: side).background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.attention))
-            .accessibilityHidden(true)
     }
 
     private var options: some View {
@@ -165,6 +180,9 @@ private struct AnswerForm: View {
             }
         }
         .disabled(sending || resuming)
+        .onAppear {
+            if EpicAnswers.standard.takeFocus(epic) { focused = true }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.epicsAnswerBox())
     }

@@ -39,10 +39,22 @@ extension ControlClient {
 
     /// Asks the engine to put a stopped epic back in the queue; it answers when the epic has started again. false, with nothing sent,
     /// when this engine cannot be asked. A refusal throws `.remote(reason)` and leaves the capability alone: it says nothing about the engine.
-    public func resumeEpic(repo: String, issue: Int, answer: EpicAnswer? = nil) throws -> Bool {
+    public func resumeEpic(repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) throws -> Bool {
         var fields = try epicFields(repo, issue)
-        if let answer { fields += ",\"answer\":" + String(decoding: try JSONEncoder().encode(answer), as: UTF8.self) }
+        func add(_ name: String, _ value: some Encodable) throws { fields += ",\"\(name)\":" + String(decoding: try JSONEncoder().encode(value), as: UTF8.self) }
+        if let answer { try add("answer", answer) }
+        if let value = move?.author { try add("author", value) }
+        if let value = move?.reviewer { try add("reviewer", value) }
+        if let value = move?.lead { try add("lead", value) }
+        if let value = move?.extraReviewers { try add("extraReviewers", value) }
+        if let value = move?.from { try add("from", value) }
         return try request("resumeEpic", requires: answer == nil ? .resumeEpic : .resumeWithAnswer, fields: fields) != nil
+    }
+
+    /// Schedules one epic stopped on its quota for when it comes back. false, with nothing sent, when this engine cannot be asked; a refusal is
+    /// about that epic and leaves the capability alone.
+    public func waitForQuota(repo: String, issue: Int) throws -> Bool {
+        try request("waitForQuota", requires: .waitForQuota, fields: try epicFields(repo, issue)) != nil
     }
 
     /// Asks the engine to read `engine.json` and `providers.json` again; it answers when it runs on them. false, with nothing sent, when this

@@ -43,3 +43,23 @@ private let four = Selection.epic(repo: "acme/api", issue: 4)
     #expect(yourTurn(try small([]) { $0.problem = nil; $0.done = [] }, bundle: english.bundle, locale: english.locale).isEmpty)
 }
 
+
+@Test func theButtonOfARowSaysWhatTheEpicsPageHasAndAnOlderEngineKeepsOpenIssue() throws {
+    func row(_ kind: String, canAnswer: Bool = true, quota: QuotaCan = QuotaCan(wait: true)) throws -> YourTurnItem {
+        let snapshot = try small([4]) {
+            $0.epics[2].needsHumanKind = kind
+            $0.epics[2].quotaBackAt = $0.now + 3_600_000
+            $0.epics[2].needsHumanParams = ["cause": "quota"]
+            $0.epics[2].positions = .init(reviewer: .init(slot: "reviewer", blockers: ["x"]))
+        }
+        return try #require(yourTurn(snapshot, canAnswer: canAnswer, quota: quota, bundle: english.bundle, locale: english.locale).first { $0.selection == four })
+    }
+    for (kind, word) in [("agent_needs_human", "Answer"), ("triage_human", "Answer"), ("review_limit", "Decide"), ("lead_limit", "Decide"), ("usage_limit", "Choose"), ("timeout", "See")] {
+        let item = try row(kind)
+        #expect(item.action == word && item.issueLink == nil, "\(kind)")
+        #expect(item.focuses == ["Answer", "Decide"].contains(word), "\(kind)")
+    }
+    #expect(try row("usage_limit", quota: QuotaCan()).action == "See")
+    let older = try row("agent_needs_human", canAnswer: false)
+    #expect(older.action == nil && older.issueLink != nil)
+}

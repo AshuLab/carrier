@@ -200,6 +200,8 @@ let answerConfirmWait = 60_000
     }
 
     private var sent: [EpicRef: [Sent]] = [:]
+    /// The epic whose box was asked for from outside its page: it takes the keyboard once.
+    @ObservationIgnored private var asked: EpicRef?
     @ObservationIgnored private var boxes: [EpicRef: AnswerBox] = [:]
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let carrier: String
@@ -270,6 +272,16 @@ let answerConfirmWait = 60_000
     private func drop(_ epic: EpicRef) {
         boxes[epic] = nil
         stored[name(epic)] = nil
+    }
+
+    public func askFocus(_ epic: EpicRef) { asked = epic }
+
+    public func isAsked(_ epic: EpicRef) -> Bool { asked == epic }
+
+    public func takeFocus(_ epic: EpicRef) -> Bool {
+        guard asked == epic else { return false }
+        asked = nil
+        return true
     }
 
     /// Whether this stop has its answer: the box goes although the snapshot still shows the epic stopped.

@@ -59,7 +59,7 @@ public func repoEpics(_ repo: String, snapshot: PanelSnapshot?) -> RepoEpics? {
     return RepoEpics(
         running: snapshot.epics.filter { $0.repo == repo && $0.status == .running }.count,
         queued: snapshot.queue.filter { $0.repo == repo }.count,
-        needsYou: snapshot.epics.filter { $0.repo == repo && $0.status == .needsHuman }.count
+        needsYou: snapshot.epics.filter { $0.repo == repo && $0.needsYou }.count
     )
 }
 

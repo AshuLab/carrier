@@ -28,7 +28,7 @@ public struct IconState: Equatable {
         self.init(
             connected: true,
             working: snapshot.epics.filter { $0.status == .running }.count,
-            attention: snapshot.epics.filter { $0.status == .needsHuman }.count + (snapshot.problem == nil ? 0 : 1),
+            attention: snapshot.epics.filter(\.needsYou).count + (snapshot.problem == nil ? 0 : 1),
             animates: animates
         )
         failed = snapshot.epics.contains { $0.status == .needsHuman && Attention(kind: $0.needsHumanKind) == .error }

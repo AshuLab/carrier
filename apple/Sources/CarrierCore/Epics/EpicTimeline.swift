@@ -5,10 +5,10 @@ import Foundation
 
 public func epicTimeline(
     _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, live: [PanelSnapshot.Session] = [], slots: PanelSnapshot.Slots? = nil,
-    roles: RoleIdentities = .none, answers: [EpicReply.Answer] = [], answering: Bool = false, answered: Bool = false, off: Bool = false, stopping: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
+    roles: RoleIdentities = .none, answers: [EpicReply.Answer] = [], answering: Bool = false, choosing: Bool = false, answered: Bool = false, off: Bool = false, stopping: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [TimelineStep] {
     TimelineBuilder(
-        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, answers: answers, answering: answering, answered: answered, off: off, stopping: stopping, now: now, time: time, bundle: bundle, locale: locale
+        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, answers: answers, answering: answering, choosing: choosing, answered: answered, off: off, stopping: stopping, now: now, time: time, bundle: bundle, locale: locale
     ).steps()
 }
 
@@ -23,6 +23,8 @@ struct TimelineBuilder {
     let answers: [EpicReply.Answer]
     /// The box to answer is there.
     let answering: Bool
+    /// The quota piece is there.
+    var choosing = false
     /// The stop has its answer, and the snapshot does not say the epic runs again yet.
     let answered: Bool
     let off: Bool
@@ -58,7 +60,7 @@ struct TimelineBuilder {
         for answer in answers { place(answer, in: &steps, groups) }
         switch subject {
         case .queued: break
-        case .active(let epic): steps += toCome(after: groups.last!, stopped: epic.status == .needsHuman && answered == false, from: steps.count)
+        case .active(let epic): steps += toCome(after: groups.last!, stopped: epic.needsYou && choosing == false && answered == false, from: steps.count)
         case .finished(let done): steps += ready(done, after: steps, from: steps.count)
         case .ended(let ended): steps.append(end(ended, id: steps.count))
         }
@@ -165,8 +167,8 @@ struct TimelineBuilder {
 
     private func currentStep(_ group: Group, id: Int) -> TimelineStep {
         let epic = epic!
-        let stopped = epic.status == .needsHuman && answered == false
-        let halted = stopped || off
+        let stopped = epic.needsYou && answered == false
+        let halted = stopped || off || epic.isWaiting
         let agents = agents(group, stopped: epic.status == .needsHuman)
         var title = noun(group.kind)
         var detail: [String] = []
@@ -191,10 +193,10 @@ struct TimelineBuilder {
         }
         // a step the engine has just entered has no session yet: its time is the stage's
         let time = off && stopped == false ? nil
-            : group.sessions.isEmpty ? (stopped ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped ? nil : now)
+            : group.sessions.isEmpty ? (stopped || epic.isWaiting ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped || epic.isWaiting ? nil : now)
         detail += [time].compactMap { $0 }
         return TimelineStep(
-            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : .current, title: title,
+            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : epic.isWaiting ? .waiting : .current, title: title,
             detail: detail.isEmpty ? nil : detail.joined(separator: " · "), agents: agents
         )
     }

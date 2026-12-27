@@ -16,6 +16,7 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .user(_, let text): "user: \(text)"
         case .handedOver(_, let reach): "handed over: \(reach.action) \(reach.agent ?? "")"
         case .handedBack(_, let back): "handed back: \(back.outcome) \(back.session)"
+        case .page: "page"
         case .agent(_, let text, let inProgress): "agent\(inProgress ? "…" : ""): \(text.prefix(24))"
         case .turnEnd(_, let summary): "end: \(summary.text(bundle: english.bundle, locale: english.locale))"
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"

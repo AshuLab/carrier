@@ -494,6 +494,7 @@ struct FeedReading {
         case .row(.user(_, let text)): return 28 + lines(text) * 22
         case .row(.agent(_, let text, _)): return 56 + lines(text) * 24
         case .row(.tools), .row(.handedOver), .row(.handedBack): return 56
+        case .row(.page): return 290
         case .row(.line), .row(.turnEnd), .row(.decided): return 30
         case .row: return 70
         case .preparation: return 120

@@ -3174,6 +3174,25 @@ test('a session on an Antigravity agent runs on the agy runner, its options prob
   expect(s.agy.opened).toHaveLength(2); // the probe and the session: the refusal spent nothing
 });
 
+test('a page an agent shows is an event of its conversation that names the kept copy, and goes with the session', async () => {
+  const s = delegation();
+  const eventsOf = () => s.sessions.events({ sessionId: me.id, limit: 200 }).events as any[];
+  const me = await s.parent();
+  await s.sessions.mcpView.showPage(me.id, 'Sales', { html: '<p>hi</p>' });
+  const shown = eventsOf().find((event) => event.kind === 'page')!;
+  expect(shown).toMatchObject({ title: 'Sales', page: expect.any(String) });
+  const page = String(shown.page);
+  expect(Buffer.from((await s.sessions.sessionPage({ sessionId: me.id, page })).data, 'base64').toString()).toBe('<p>hi</p>');
+  const other = await s.parent();
+  await expect(s.sessions.sessionPage({ sessionId: other.id, page })).rejects.toMatchObject({ code: 'page.missing' });
+  const kept = join(dir, 'home/sessions/data', me.id, 'pages');
+  expect(readdirSync(kept)).toEqual([`${page}.html`]);
+  await expect(s.sessions.mcpView.showPage(me.id, 'Broken', { path: 'none.html' })).rejects.toMatchObject({ code: 'page.unreadable' });
+  expect(eventsOf().filter((event) => event.kind === 'page')).toHaveLength(1);
+  await s.sessions.delete({ sessionId: me.id });
+  expect(existsSync(kept)).toBe(false);
+});
+
 test('the turns of a child record its own harness, agent and conversation, not its parent\'s', async () => {
   const s = delegation();
   const parent = await s.parent();

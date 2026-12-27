@@ -431,6 +431,23 @@ import XCTest
         XCTAssertTrue(code.waitForExistence(timeout: 5), "the chat is back")
     }
 
+    /// A page of the agent runs in the feed and opens over the whole screen; one the host lost says so.
+    func testAPageRunsInTheFeedAndOpensLarge() {
+        open("Pages")
+        let button = app.webViews.buttons["Tap me"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 15), "the page is drawn")
+        XCTAssertTrue(app.staticTexts["This page is no longer there"].waitForExistence(timeout: 5), "the lost one says so")
+        button.tap()
+        XCTAssertTrue(app.webViews.buttons["It was tapped"].waitForExistence(timeout: 5), "its scripts run")
+        keep("page")
+        app.buttons["Expand the page, Sales"].tap()
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "it opens large")
+        keep("page large")
+        close.tap()
+        XCTAssertTrue(button.waitForExistence(timeout: 5) || app.webViews.buttons["It was tapped"].exists, "the chat is back")
+    }
+
     /// The cells are reused: a diagram left on its code is still on it after the row went off the screen and came back.
     func testADiagramKeepsItsCodeAfterItsRowWentAway() {
         open("Long conversation")

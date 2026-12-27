@@ -162,6 +162,7 @@ const controls = (): ChatControls => ({
     if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
     return { args };
   },
+  sessionPage: async (args) => ({ args }),
   sessionDiff: async (args) => {
     if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
     if (args.path === 'unread') throw new ChatRefused('files.diffFailed', 'The changes of that file could not be read');
@@ -341,6 +342,8 @@ test('the explorer requests name a session and a relative path, strict, and a re
   expect(await c.ask('{"id":7,"cmd":"sessionChanges","sessionId":"00000000-0000-4000-8000-000000000000"}')).toMatchObject({ id: 7, ok: false, code: 'files.notTracked' });
   expect(await c.ask(`{"id":8,"cmd":"sessionFile","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 8, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
   expect(await c.ask(`{"id":9,"cmd":"sessionFile","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 9, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });
+  expect(await c.ask(`{"id":9,"cmd":"sessionPage","sessionId":"${uuid}","page":"${uuid}"}`)).toEqual({ id: 9, ok: true, data: { args: { sessionId: uuid, page: uuid } } });
+  expect(await c.ask(`{"id":9,"cmd":"sessionPage","sessionId":"${uuid}","page":"../x"}`)).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(await c.ask(`{"id":10,"cmd":"sessionFile","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 10, ok: false, code: 'files.climbs' });
   expect(await c.ask(`{"id":11,"cmd":"sessionDiff","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 11, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
   expect(await c.ask(`{"id":12,"cmd":"sessionDiff","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 12, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });

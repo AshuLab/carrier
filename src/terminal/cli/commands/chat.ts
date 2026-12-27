@@ -83,6 +83,7 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
       else if (event.kind === 'error') write(`error: ${event.text}\n`);
       else if (event.kind === 'notice' || event.kind === 'wake') write(`[${event.text}]\n`);
       else if (event.kind === 'handback') write(`[${handBackLine(event)}]\n`);
+      else if (event.kind === 'page') write(`[page: ${event.title}]\n`);
       else if (event.kind === 'turn_end') {
         finished = true;
         printed = 0;
@@ -109,6 +110,7 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
       else if (event.kind === 'error') write(`error: ${event.text}\n`);
       else if (event.kind === 'notice' || event.kind === 'wake') write(`[${event.text}]\n`);
       else if (event.kind === 'handback') write(`[${handBackLine(event)}]\n`);
+      else if (event.kind === 'page') write(`[page: ${event.title}]\n`);
     }
   }
 

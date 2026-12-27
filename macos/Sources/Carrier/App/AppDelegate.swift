@@ -170,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // to measure a session's opening with nobody to click: once the list is there, the first conversation is selected
         if CommandLine.arguments.contains("--fixture-open-session") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { WindowController.shared.selectFirstConversation() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { WindowController.shared.selectFirstConversation(titled: Self.argument("--fixture-open-session")) }
         }
         // the reports belong to the real app: a fixture, a self-test and a smoke run leave none
         if Self.fixturesPath() == nil, Self.selfTestPath() == nil, CommandLine.arguments.contains("--smoke-window") == false {

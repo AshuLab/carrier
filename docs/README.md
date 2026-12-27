@@ -165,6 +165,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 ### macOS app: structure
 
 - [macos-app-as-the-base-for-a-web-front-end](specs/macos-app-as-the-base-for-a-web-front-end.md): the macOS app is reorganized as the base a web front-end is built on.
+- [html-pages](specs/html-pages.md): an agent shows an HTML page in the conversation with `html_show`, and the apps draw it with no network. Implemented, unreleased.
 
 [specs/README.md](specs/README.md) says what each spec became.
 

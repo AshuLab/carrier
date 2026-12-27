@@ -6,8 +6,8 @@ import Foundation
 /// The tools that hold the agent until a session or run ends and give it the answer.
 let delegationWaits: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__session_wait"]
 
-/// The tools whose answers say how the delegated agents stand.
-let delegationPolls: Set<String> = delegationWaits.union(["mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop"])
+/// The tools whose answers say how the delegated agents stand, and the one whose page is a row of its own: a call that went well is not a step of the feed.
+let delegationPolls: Set<String> = delegationWaits.union(["mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop", "mcp__carrier-sessions__html_show"])
 
 /// Where a handed-over agent stands, as the header lists it.
 public enum DelegationState: Equatable {

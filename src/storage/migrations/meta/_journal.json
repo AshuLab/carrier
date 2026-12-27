@@ -274,6 +274,20 @@
       "when": 1798333808213,
       "tag": "0038_romantic_overlord",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1798338276579,
+      "tag": "0039_spicy_paladin",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798338667168,
+      "tag": "0040_spicy_meteorite",
+      "breakpoints": true
     }
   ]
 }

@@ -926,7 +926,7 @@ test('an epic wakes up at most three times in a row: the stop after the third st
   await clock.advance(6 * HOUR);
 
   expect(shipTasks()).toBe(4);
-  expect(fakeQuota.asked).toHaveLength(6); // the fourth stop does not ask
+  expect(fakeQuota.asked).toHaveLength(7); // the fourth stop asks when the window comes back and schedules nothing
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'usage_limit', resumeAt: null, autoResumes: 3 });
   expect(rows(engine.db)[0]?.needsHumanReason).toContain('it already resumed by itself 3 times in a row: it will not again');
   expect(rows(engine.db)[0]).toMatchObject({ needsHumanCode: 'epic.stop.usageLimit', needsHumanParams: { wake: 'spent', times: 3 } });
@@ -2358,6 +2358,13 @@ async function stoppedEpic() {
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 // the code each reason of a refusal carries ([ADR 0055](../../docs/adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)): `refusal` checks it beside the words
 const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
+  'side needs a disagreement': 'resume.sideNeedsDisagreement',
+  'side takes no stage': 'resume.sideTakesNoStage',
+  'not stopped on quota': 'resume.notOnQuota',
+  'quota time unknown': 'resume.quotaTimeUnknown',
+  stopping: 'resume.stopping',
+  'saved while stopping': 'resume.savedWhileStopping',
+  'shutting down': 'resume.shuttingDown',
   'unknown epic': 'epic.unknown',
   'github unavailable': 'github.unavailable',
   'not stopped': 'resume.notStopped',
@@ -5426,4 +5433,471 @@ test('a failover keeps the answer in the run on the next option', async () => {
   await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
   expect(runner.tasks[1]).toMatchObject({ option: 'codex', context: { answer: said } });
   expect(runner.tasks[1]!.resumeSession).toBeUndefined();
+});
+
+// --- deciding a disagreement (ADR 0116) ---
+
+const disputed = 'rename the column';
+const authorSaid = 'the column is public';
+// An epic stopped on the review limit, or the lead's: the author's ship, its fix and the review that still asked.
+function disputedAt(db: Db, kind: 'review_limit' | 'lead_limit', epic: Partial<typeof epics.$inferInsert> = {}) {
+  const stage = kind === 'lead_limit' ? 'lead' as const : 'review' as const;
+  seedEpic(db, 1, { status: 'needs_human', stage, needsHumanKind: kind, needsHumanReason: 'limit', round: 2, prNumber: 50, prHeadSha: SHA, workspace: '/w/epic', ...(kind === 'lead_limit' && { leadRound: 3 }), ...epic });
+  const asked = JSON.stringify({ outcome: 'changes_requested', summary: 's', blockers: [{ title: disputed }] });
+  seedExecution(db, 'ship', 1, { status: 'finished', option: 'o' });
+  seedExecution(db, 'fix', 1, { status: 'finished', stage: 'fix', option: 'o', round: 1 });
+  db.insert(callerResults).values({ executionId: 'fix', outcome: 'completed', result: JSON.stringify({ outcome: 'completed', summary: authorSaid }) }).run();
+  seedExecution(db, 'last', 1, { status: 'finished', stage, reviewer: kind === 'lead_limit' ? 'lead' : 'reviewer', option: 'o', round: 2, headSha: SHA });
+  db.insert(callerResults).values({ executionId: 'last', outcome: 'changes_requested', result: asked }).run();
+  github.ready = { 'AshuLab/a': ready(1) };
+  pull(50);
+}
+const panelOf = (db: Db) => buildSnapshot(db, { now: clock.now(), maxConcurrentEpics: 1, maxReviews: 5, finishedWindowDays: 15, startedAt: 0, repos: 1, nextCheckAt: null, problem: null, paused: false, slices: () => null, version: 'x', pollIntervalMs: 1, labels: defaultLabels }).epics[0]!;
+const decided = (side: 'author' | 'reviewer' | 'more', of: 'reviewer' | 'lead' = 'reviewer') => ({ side, of, blockers: [disputed], files: [] });
+
+test.each([
+  ['review_limit', 'reviewer', 'fix'], ['review_limit', 'more', 'fix'], ['review_limit', 'author', 'review'],
+  ['lead_limit', 'reviewer', 'fix'], ['lead_limit', 'more', 'fix'], ['lead_limit', 'author', 'review'],
+] as const)('a %s decided for %s goes on at %s with maxReviews more, and the run gets the decision', async (kind, side, stage) => {
+  const engine = await start(1, kind === 'lead_limit' ? [withLead()] : repos, 4, 3, 2);
+  disputedAt(engine.db, kind);
+  await answerResume(engine, { side });
+  expect(runner.tasks).toHaveLength(1);
+  expect(runner.tasks[0]).toMatchObject({ stage, context: { decisions: [decided(side, kind === 'lead_limit' ? 'lead' : 'reviewer')] } });
+  expect(runner.tasks[0]!.context.answer).toBeUndefined();
+  expect(rows(engine.db)[0]).toMatchObject({ stage, round: 2, prNumber: 50, roundLimit: 4, leadRound: null });
+  expect(storedAnswers(engine.db)).toMatchObject([{ side, stage }]);
+});
+
+test.each(['author', 'reviewer'] as const)('a decision for %s is given to the author and to every later review and lead run of the attempt', async (side) => {
+  const engine = await start(1, [withLead()]);
+  disputedAt(engine.db, 'review_limit', { config: withLead() });
+  let asks = side === 'author' ? 1 : 0; // one more round of changes, so the author has a turn either way
+  runner.behavior = (task): Behavior => {
+    const pr = { number: 50, headSha: SHA };
+    if (task.stage === 'fix') return fixDone(task);
+    if (task.stage === 'review' && asks-- > 0) return { write: result(task, { outcome: 'changes_requested', pr, blockers: [{ title: 'another' }] }) };
+    if (task.stage === 'review') return { write: result(task, { ...ok, pr }) };
+    return { exit: 'hang' };
+  };
+  await answerResume(engine, { side, text: 'keep it' });
+  await vi.waitFor(() => expect(runner.tasks.at(-1)!.stage).toBe('lead'));
+  expect(runner.tasks.map((t) => t.stage)).toEqual(side === 'author' ? ['review', 'fix', 'review', 'lead'] : ['fix', 'review', 'lead']);
+  for (const task of runner.tasks) expect(task.context.decisions).toEqual([{ ...decided(side), text: 'keep it' }]);
+});
+
+test('a restart from ship ends the decision', async () => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit');
+  await answerResume(engine, { side: 'more' });
+  runner.tasks = [];
+  runner.behavior = (task): Behavior => (task.stage === 'ship' ? { write: completed(task) } : { exit: 'hang' });
+  engine.db.update(executions).set({ status: 'interrupted' }).where(eq(executions.status, 'running')).run();
+  engine.db.update(epics).set({ status: 'needs_human', needsHumanKind: 'agent_needs_human' }).run();
+  await clock.advance(1000);
+  const again = engine.resumeEpic('AshuLab/a', 1, { from: 'ship' });
+  await flush();
+  await clock.advance(1000);
+  await again;
+  await vi.waitFor(() => expect(runner.tasks.map((t) => t.stage)).toEqual(['ship', 'review']));
+  expect(runner.tasks.map((t) => t.context.decisions)).toEqual([undefined, undefined]);
+});
+
+test.each([
+  ['a side on a stop that is no disagreement', 'agent_needs_human', { answer: { side: 'more' } }, 'side needs a disagreement'],
+  ['a side with a stage', 'review_limit', { answer: { side: 'more' }, from: 'review' }, 'side takes no stage'],
+] as const)('%s is refused and stores nothing', async (_name, kind, chosen, reason) => {
+  const engine = await start(1);
+  disputedAt(engine.db, 'review_limit', { needsHumanKind: kind });
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 1, chosen))).toBe(reason);
+  expect(storedAnswers(engine.db)).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeStage: null });
+});
+
+test('an epic decided once and stopped again on the limit resumes with no side', async () => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit');
+  engine.db.insert(answers).values({ epicId: 1, at: 0, stage: 'fix', side: 'more', dispute: { of: 'reviewer', blockers: [] }, files: [], doneAt: 0 }).run();
+  const resumed = engine.resumeEpic('AshuLab/a', 1, { from: 'review' });
+  await flush();
+  await clock.advance(1000);
+  await resumed;
+  expect(runner.tasks[0]).toMatchObject({ stage: 'review', context: { decisions: [{ side: 'more' }] } });
+});
+
+test.each([['review_limit', 'reviewer'], ['lead_limit', 'lead']] as const)('the snapshot of a %s stop says who defends each position', async (kind, slot) => {
+  const engine = await start(0);
+  disputedAt(engine.db, kind, { config: withLead() });
+  expect(panelOf(engine.db).positions).toEqual({ reviewer: { slot, blockers: [disputed] }, author: { summary: authorSaid } });
+  engine.db.update(epics).set({ needsHumanKind: 'agent_needs_human' }).run();
+  expect(panelOf(engine.db).positions).toBeUndefined();
+});
+
+test('with several reviewers the position is the first one with blockers, by its name, and the others are named on theirs', async () => {
+  const engine = await start(0);
+  disputedAt(engine.db, 'review_limit', { config: everyRole(false)[0] });
+  engine.db.update(executions).set({ reviewer: 'usabilidad' }).where(eq(executions.executionId, 'last')).run();
+  expect(panelOf(engine.db).positions!.reviewer).toEqual({ slot: 'usabilidad', name: 'Usabilidad', blockers: [disputed] });
+  seedExecution(engine.db, 'main', 1, { status: 'finished', stage: 'review', reviewer: 'reviewer', round: 2 });
+  engine.db.insert(callerResults).values({ executionId: 'main', outcome: 'changes_requested', result: JSON.stringify({ blockers: [{ title: 'ghp_012345678901234567890123456789012345' }] }) }).run();
+  const { slot, blockers } = panelOf(engine.db).positions!.reviewer;
+  expect(slot).toBe('reviewer');
+  expect(blockers).toEqual([expect.not.stringContaining('ghp_0123'), `Usabilidad: ${disputed}`]);
+});
+
+// --- one epic waits for its quota (ADR 0049) ---
+
+const waitFor = (engine: Awaited<ReturnType<typeof start>>) => engine.waitForQuota('AshuLab/a', 1);
+const autoResumedOf = (db: Db) => eventsOf(db).filter((e) => e.type === 'auto_resumed');
+
+test('with auto-resume off a usage_limit stop carries when the window comes back and schedules nothing', async () => {
+  const engine = await stoppedForQuota({ autoResume: false });
+  expect(rows(engine.db)[0]).toMatchObject({ quotaBackAt: WAKE, resumeAt: null, needsHumanParams: { wake: 'off', when: '' } });
+  expect(panelOf(engine.db)).toMatchObject({ quotaBackAt: WAKE });
+  expect(panelOf(engine.db).resumeAt).toBeUndefined();
+  expect(rows(engine.db)[0]!.needsHumanReason).not.toContain('resumes by itself');
+  expect(eventTypes(engine.db)).toEqual([]);
+  await clock.advance(5 * HOUR);
+  expect(shipTasks()).toBe(1);
+});
+
+test('a time the provider does not give is absent from the snapshot and no wait is offered', async () => {
+  fakeQuota.failing = true;
+  const engine = await stopOnQuota({ autoResume: false });
+  expect(panelOf(engine.db).quotaBackAt).toBeUndefined();
+  expect(await refusal(waitFor(engine))).toBe('quota time unknown');
+  expect(rows(engine.db)[0]!.resumeAt).toBeNull();
+});
+
+test('waiting schedules that epic alone, wakes once, and the next stop does not schedule itself', async () => {
+  const engine = await stoppedForQuota({ autoResume: false, autoResumeMaxHours: 1 });
+  seedEpic(engine.db, 2, { status: 'needs_human', needsHumanKind: 'usage_limit', quotaBackAt: 0 });
+  await waitFor(engine);
+  expect(panelOf(engine.db).resumeAt).toBe(WAKE);
+  expect(rows(engine.db)[0]).toMatchObject({ needsHumanParams: { wake: 'scheduled', when: new Date(WAKE).toISOString() } });
+  expect(rows(engine.db)[0]!.needsHumanReason).toContain(`resumes by itself at ${new Date(WAKE).toISOString()}`);
+  expect(eventsOf(engine.db).at(-1)).toMatchObject({ type: 'auto_resume_scheduled', data: { resumeAt: WAKE, by: 'command' } });
+  runner.behavior = (task) => outOf('claude')(task, { exit: 'hang' });
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(3 * HOUR);
+  await vi.waitFor(() => expect(shipTasks()).toBe(2));
+  await engine.idle();
+  expect(autoResumedOf(engine.db)).toHaveLength(1);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'usage_limit', resumeAt: null, autoResumes: 0 });
+  expect(rows(engine.db)[1]).toMatchObject({ status: 'needs_human', resumeAt: null });
+});
+
+test('a wait a person asked for is not held by the three automatic resumes in a row, and its reason stops saying it will not resume', async () => {
+  const engine = await stoppedForQuota();
+  engine.db.update(epics).set({ autoResumes: 3, resumeAt: null }).run();
+  const reason = rows(engine.db)[0]!.needsHumanReason!;
+  engine.db.update(epics).set({ needsHumanReason: reason.replace(/ · resumes by itself at [^ ]+/, ' · it already resumed by itself 3 times in a row: it will not again'), needsHumanParams: { ...rows(engine.db)[0]!.needsHumanParams, wake: 'spent', when: '' } }).run();
+  await waitFor(engine);
+  expect(rows(engine.db)[0]!.needsHumanReason).not.toContain('it will not again');
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(3 * HOUR);
+  expect(shipTasks()).toBe(2);
+});
+
+test('a manual pause holds a wait, and a window that is not back at the wake is waited for again', async () => {
+  const engine = await stoppedForQuota({ autoResume: false });
+  await waitFor(engine);
+  engine.setPaused(true);
+  await clock.advance(3 * HOUR);
+  expect(shipTasks()).toBe(1);
+  await engine.setPaused(false);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeAt: WAKE });
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(5 * MIN);
+  expect(shipTasks()).toBe(2);
+});
+
+test.each([['an epic it does not know', 9, 'unknown epic'], ['a stop on anything else', 1, 'not stopped on quota']] as const)('waiting on %s is refused', async (_name, issue, reason) => {
+  const engine = await start(0);
+  seedEpic(engine.db, 1, { status: 'needs_human', needsHumanKind: 'agent_needs_human', quotaBackAt: 1 });
+  expect(await refusal(engine.waitForQuota('AshuLab/a', issue))).toBe(reason);
+  expect(rows(engine.db)[0]!.resumeAt).toBeNull();
+});
+
+test('a wake-up refused for good offers no other wait', async () => {
+  const engine = await start(0);
+  seedEpic(engine.db, 1, { status: 'needs_human', needsHumanKind: 'usage_limit', stage: 'review', round: 1, prNumber: 50, prHeadSha: SHA, quotaBackAt: 5 * MIN, needsHumanReason: 'ran out' });
+  pull(50, { headSha: 'b'.repeat(40) });
+  await engine.waitForQuota('AshuLab/a', 1);
+  await clock.advance(10 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeAt: null, quotaBackAt: null });
+  expect(await refusal(engine.waitForQuota('AshuLab/a', 1))).toBe('quota time unknown');
+});
+
+test('a lead limit decided for the reviewer goes back through the reviewers before the lead', async () => {
+  const engine = await start(1, [withLead()], 4, 3, 2);
+  disputedAt(engine.db, 'lead_limit');
+  runner.behavior = (task) => (task.stage === 'fix' ? fixDone(task) : { exit: 'hang' });
+  await answerResume(engine, { side: 'reviewer' });
+  await vi.waitFor(() => expect(runner.tasks.map((t) => t.stage)).toEqual(['fix', 'review']));
+});
+
+// --- stop when finished ---
+
+// ship of epic 1 running, a second epic queued behind it; `end` lets the ship finish with its pull request.
+async function shipping(end: (task: AgentTask) => Behavior = (task) => ({ write: completed(task) })) {
+  github.ready = { 'AshuLab/a': ready(1, 2) };
+  pull(50);
+  const gate = lateOpen();
+  runner.behavior = (task) => (task.stage === 'ship' && task.epic === 1 ? { ...end(task), when: gate.when } : { exit: 'hang' });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  return { engine, gate };
+}
+const stagesLaunched = () => runner.tasks.map((t) => t.stage);
+const settled = async (engine: { idle: () => Promise<void> }) => { await flush(); await engine.idle(); await flush(); };
+
+test('stop when finished imports what ends, launches nothing more, writes the labels and then stops', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  expect(engine.stopWhenFinished(done)).toBe(false);
+  await clock.advance(5 * MIN);
+  expect(done).not.toHaveBeenCalled();
+  gate.open();
+  await settled(engine);
+  expect(stagesLaunched()).toEqual(['ship']);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'review', prNumber: 50, labelPending: false });
+  expect(rows(engine.db)[1]).toMatchObject({ status: 'queued' });
+  expect(done).toHaveBeenCalledTimes(1);
+  expect(() => engine.keepRunning()).toThrow('shutting down');
+
+  await engine.shutdown();
+  runner.tasks = [];
+  const next = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesLaunched()).toEqual(['review']));
+  expect(rows(next.db)[0]).toMatchObject({ recoveries: 0 });
+  expect(retriesOf(next.db)).toEqual([]);
+});
+
+test('keep running launches what was held, with no recovery counted', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  engine.stopWhenFinished(done);
+  engine.keepRunning();
+  engine.stopWhenFinished(done);
+  await engine.setPaused(false);
+  engine.reload(() => {});
+  await flush();
+  expect(stagesLaunched()).toEqual(['ship']);
+  engine.keepRunning();
+  engine.stopWhenFinished(done);
+  runner.behavior = () => ({ exit: 'hang' });
+  gate.open();
+  await flush();
+  expect(stagesLaunched()).toEqual(['ship']);
+  // the run was imported with the request standing, so nothing is left to hold the stop
+  await settled(engine);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test('keep running before the last run ends goes back to normal', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  engine.stopWhenFinished(done);
+  engine.keepRunning();
+  gate.open();
+  await vi.waitFor(() => expect(stagesLaunched()).toEqual(['ship', 'review']));
+  await flush();
+  expect(done).not.toHaveBeenCalled();
+});
+
+test('a run that ends as the request arrives is imported and its next stage held', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  gate.open();
+  await Promise.resolve();
+  expect(engine.stopWhenFinished(done)).toBe(false);
+  await settled(engine);
+  expect(stagesLaunched()).toEqual(['ship']);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test('a next stage whose checkout is being prepared when the request arrives is not launched', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  const prepare = workspaces.prepareReviewer.bind(workspaces);
+  workspaces.prepareReviewer = async (...args) => (engine.stopWhenFinished(done), prepare(...args));
+  gate.open();
+  await settled(engine);
+  expect(stagesLaunched()).toEqual(['ship']);
+  expect(executionsOf(engine.db)).toHaveLength(1);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test.each(['keep running', 'the next start'] as const)('a request between two reviewers of a round holds the others, which %s launches', async (how) => {
+  const config = everyRole(false);
+  github.ready = { 'AshuLab/a': ready(1) };
+  pull(50);
+  const done = vi.fn();
+  const gate = lateOpen();
+  let engine: Awaited<ReturnType<typeof start>>;
+  runner.behavior = (task) => {
+    if (task.stage === 'ship') return { write: completed(task) };
+    if (task.reviewer !== 'reviewer' || runner.tasks.length > 2) return { exit: 'hang' };
+    engine.stopWhenFinished(done);
+    return { when: gate.when, write: result(task, { ...ok, pr: { number: 50, headSha: SHA } }) };
+  };
+  engine = await start(1, config);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  await flush();
+  expect(runner.tasks).toHaveLength(2);
+  expect(done).not.toHaveBeenCalled();
+  if (how === 'keep running') {
+    engine.keepRunning();
+    await vi.waitFor(() => expect(runner.tasks).toHaveLength(4));
+  } else {
+    gate.open();
+    await settled(engine);
+    expect(done).toHaveBeenCalledTimes(1);
+    await engine.shutdown();
+    engine = await start(1, config);
+    await clock.advance(5 * MIN);
+    await vi.waitFor(() => expect(runner.tasks).toHaveLength(4));
+  }
+  expect(runner.tasks.slice(2).map((t) => t.reviewer)).toEqual(['seguridad-api', 'usabilidad']);
+  expect(rows(engine.db)[0]).toMatchObject({ recoveries: 0 });
+});
+
+test('keep running retries a failed run that was held, spending that one retry', async () => {
+  const { engine, gate } = await shipping(() => ({ sessionId: 's', exit: 'failed' }));
+  engine.stopWhenFinished(() => {});
+  runner.behavior = () => ({ exit: 'hang' });
+  gate.open();
+  await flush();
+  expect(retriesOf(engine.db)).toEqual([]);
+  engine.keepRunning();
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  await flush();
+  expect(runner.tasks).toHaveLength(2);
+  expect(retriesOf(engine.db)).toMatchObject([{ type: 'execution_retried', data: { attempt: 2 } }]);
+});
+
+test('a retry held while its checkout was made is launched once by keep running, however long the checkout takes', async () => {
+  github.ready = { 'AshuLab/a': ready(1, 2) };
+  pull(50);
+  runner.behavior = (task) => (task.epic === 2 ? { exit: 'hang' } : task.stage === 'ship' ? { write: completed(task) } : runner.tasks.filter((t) => t.stage === 'review').length === 1 ? { exit: 'failed' } : { exit: 'hang' });
+  const engine = await start(2);
+  const prepare = workspaces.prepareReviewer.bind(workspaces);
+  const slow = lateOpen();
+  let made = 0;
+  workspaces.prepareReviewer = async (...args) => {
+    made++;
+    if (made === 2) engine.stopWhenFinished(() => {});
+    if (made > 2) await slow.when;
+    return prepare(...args);
+  };
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(made).toBe(2));
+  await flush();
+  engine.keepRunning();
+  for (let i = 0; i < 20; i++) await flush();
+  slow.open();
+  for (let i = 0; i < 20; i++) await flush();
+  expect(runner.tasks.filter((t) => t.stage === 'review')).toHaveLength(2);
+});
+
+test('an epic waiting for its retry does not hold the stop, and no run at all stops at once', async () => {
+  const down: AgentFailure = { kind: 'api_error', detail: 'HTTP 503', exitCode: 1, signal: null, hostFreeMemMb: null, hostLoad: null };
+  const { engine, gate } = await shipping(() => ({ sessionId: 's', exit: 'failed', failure: down }));
+  gate.open();
+  await settled(engine);
+  expect(rows(engine.db)[0]!.retryAt).not.toBeNull();
+  expect(engine.stopWhenFinished(() => {})).toBe(true);
+  await clock.advance(60 * MIN);
+  expect(runner.tasks).toHaveLength(1);
+});
+
+test('the other option of a failover waits for keep running', async () => {
+  github.ready = { 'AshuLab/a': ready(1) };
+  let engine: Awaited<ReturnType<typeof start>>;
+  runner.behavior = (task) => (task.option === 'claude' ? (engine.stopWhenFinished(() => {}), outOf('claude')(task, { exit: 'hang' })) : { exit: 'hang' });
+  engine = await start(1, failoverRepos({ author: [{ provider: 'spare' }] }));
+  await clock.advance(5 * MIN);
+  await settled(engine);
+  expect(runner.tasks).toHaveLength(1);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running' });
+  expect(eventTypes(engine.db)).toEqual([]); // the switch is written when it is made, so a restart does not write it twice
+});
+
+test('an epic reserved as the request arrives goes back to the queue', async () => {
+  github.ready = { 'AshuLab/a': ready(1) };
+  const engine = await start(1);
+  const get = github.getIssue.bind(github);
+  github.getIssue = async (repo, issue) => (engine.stopWhenFinished(() => {}), get(repo, issue));
+  await clock.advance(5 * MIN);
+  await settled(engine);
+  expect(runner.tasks).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'queued', startedAt: null });
+});
+
+test('a stop during the wait is the stop of always', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  engine.stopWhenFinished(done);
+  await engine.shutdown();
+  gate.open();
+  await flush();
+  expect(done).not.toHaveBeenCalled();
+  expect(statuses(engine.db)).toEqual(['interrupted']);
+});
+
+test('no wake-up while stopping', async () => {
+  const engine = await stoppedForQuota();
+  expect(engine.stopWhenFinished(() => {})).toBe(true);
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(5 * HOUR);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeAt: WAKE });
+});
+
+test('a resume waiting for the epic, and one asked while stopping, are refused', async () => {
+  const { engine, gate } = await shipping();
+  seedEpic(engine.db, 9, { status: 'needs_human', needsHumanKind: 'agent_needs_human' });
+  const done = vi.fn();
+  const waiting = refusal(engine.resumeEpic('AshuLab/a', 9, { answer: said }));
+  await flush();
+  engine.stopWhenFinished(done);
+  await clock.advance(1000);
+  expect(await waiting).toBe('saved while stopping');
+  const before = storedAnswers(engine.db).length;
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 9, { answer: said }))).toBe('stopping');
+  expect(storedAnswers(engine.db)).toHaveLength(before);
+  await expect(engine.recoverEpic('AshuLab/a', 1)).rejects.toMatchObject({ code: 'recover.stopping' });
+  gate.open();
+  await settled(engine);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test('a check while stopping neither reserves the queue nor recovers what is held', async () => {
+  const { engine, gate } = await shipping();
+  seedEpic(engine.db, 7, { status: 'running', stage: 'review', prNumber: 50, prHeadSha: SHA, workspace: '/w' });
+  const prepare = vi.spyOn(workspaces, 'prepareReviewer');
+  const read = vi.spyOn(github, 'getIssue');
+  engine.stopWhenFinished(() => {});
+  settings = { ...settings, maxConcurrentEpics: 5 };
+  await clock.advance(5 * MIN);
+  await flush();
+  expect(prepare).not.toHaveBeenCalled();
+  expect(read.mock.calls.filter(([, issue]) => issue === 2)).toEqual([]);
+  expect(eventTypes(engine.db)).toEqual([]);
+  gate.open();
+});
+
+test('a recovery under way when the request arrives counts nothing', async () => {
+  const engine = await start(1);
+  seedEpic(engine.db, 7, { status: 'running', stage: 'review', prNumber: 50, prHeadSha: SHA, workspace: '/w' });
+  const prepare = workspaces.prepareReviewer.bind(workspaces);
+  workspaces.prepareReviewer = async (...args) => (engine.stopWhenFinished(() => {}), prepare(...args));
+  await clock.advance(5 * MIN);
+  await settled(engine);
+  expect(runner.tasks).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ recoveries: 0 });
+  expect(eventTypes(engine.db)).toEqual([]);
 });

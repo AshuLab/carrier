@@ -63,6 +63,10 @@ export const epics = sqliteTable(
     roundLimit: integer(),
     // ms since epoch: when the provider says the window an epic stopped on (`usage_limit`) comes back, with `limits.autoResume` on; cleared by any change of status. Null: no wake-up.
     resumeAt: integer(),
+    // ms since epoch: when the provider says that window comes back, asked at every `usage_limit` stop; null when it does not say.
+    quotaBackAt: integer(),
+    // A person asked for this wait (`waitForQuota`): it wakes with `limits.autoResume` off and past the limit of automatic resumes. Read only while `resumeAt` is set.
+    waitAsked: integer({ mode: 'boolean' }).notNull().default(false),
     // Automatic resumes in a row (ADR 0049): back to 0 when one of the epic's executions ends with anything but `usage_limit`; the stop after the third stays in needs-human.
     autoResumes: integer().notNull().default(0),
     // Reviews made again in a row because the pull request's head moved while one ran (ADR 0047): back to 0 when a review completes on its own head or the epic starts a new attempt; a third move stops it in `pr_invalid`.

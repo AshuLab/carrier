@@ -130,3 +130,8 @@ test('an epic with several reviewers says how many gave a verdict out of how man
   ]);
   expect(renderPanel(snapshot({ epics: [epic({ stage: 'fix', round: 1 })] })).join('\n')).not.toContain('reviewers');
 });
+
+test('a stop waiting for the agents is said, and absent otherwise', () => {
+  expect(renderPanel(snapshot({ stopping: true }))[0]).toContain('stopping when the agents finish');
+  expect(renderPanel(snapshot())[0]).not.toContain('stopping');
+});

@@ -148,8 +148,8 @@ test('the epic reply equals reply-epic.json', () => {
       },
     ],
     answers: [
-      { at: 38_000, stage: 'ship', round: null, slot: null, text: 'Keep the old route for a month.\nThen delete it.', option: 'Keep both', files: ['routes.png'] },
-      { at: 61_000, stage: 'review', round: 2, slot: 'seguridad-api', text: null, option: 'Accept the risk', files: [] },
+      { at: 38_000, stage: 'ship', round: null, slot: null, text: 'Keep the old route for a month.\nThen delete it.', option: 'Keep both', files: ['routes.png'], side: null },
+      { at: 61_000, stage: 'review', round: 2, slot: 'seguridad-api', text: null, option: 'Accept the risk', files: [], side: 'author' },
     ],
     slices: [
       { number: 121, title: 'Request schemas', state: 'closed', blockedBy: [], prNumber: 130, prState: 'merged', prMergedAt: 49_000, closedAt: 50_000, readAt: 99_000 },

@@ -208,7 +208,8 @@
       "option": "Keep both",
       "files": [
         "routes.png"
-      ]
+      ],
+      "side": null
     },
     {
       "at": 61000,
@@ -217,7 +218,8 @@
       "slot": "seguridad-api",
       "text": null,
       "option": "Accept the risk",
-      "files": []
+      "files": [],
+      "side": "author"
     }
   ],
   "slices": [
